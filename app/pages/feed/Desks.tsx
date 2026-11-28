@@ -1,13 +1,14 @@
 // ◆ DESKS — teams ("clans") ranked by their COMBINED verifiable record.
 // A desk's score = the aggregate of its members' public-price-graded calls (same
 // trustless grading as the caller board) — so a desk can't fake its rank either.
-// Create / join / leave are wallet-signed; one desk per wallet (enforced server-side).
-// Reuses the cached `nexus_agent_sig_{addr}` session signature (no extra prompt if
-// the user already signed for the agent).
+// Create / join / leave are signed with the Nexus LAB signature (sendSigned: the connected wallet's provider, so
+// WalletConnect and the Android app work), one desk per wallet (enforced server-side, routes-desks.mjs).
+// Never the trading signature ('nexus-trading-key-v1', which seeds agent keys): this file used to sign it through an
+// injected wallet, cache it, and send it here (fixed 2026-11-28; pinned by app/lib/desksAuth.test.mjs).
 import { StripHead } from "@/components/ui/StripHead";
 import { ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { useEffect, useState } from "react";
-import { signWithInjected } from "@/utils/injectedWallet";
+import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
 
 const API_BASE = "https://og.nexustradinglabs.com";
 const green = "#ededf0";
@@ -17,15 +18,8 @@ type Desk = {
   calls: number; hitRate: number; avgR: number; totalR: number; score: number;
 };
 
-async function getSig(address: string): Promise<string> {
-  const key = `nexus_agent_sig_${address.toLowerCase()}`;
-  try { const c = JSON.parse(sessionStorage.getItem(key) || "null"); if (c?.sig) return c.sig; } catch { /* ignore */ }
-  const sig = await signWithInjected(address, "nexus-trading-key-v1");
-  try { sessionStorage.setItem(key, JSON.stringify({ sig })); } catch { /* ignore */ }
-  return sig;
-}
-
 export default function Desks({ walletAddress }: { walletAddress: string | null }) {
+  const wallet = useLabWallet();
   const [desks, setDesks] = useState<Desk[] | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,27 +32,27 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
       .catch(() => setDesks([]));
   useEffect(() => { load(); }, []);
 
-  async function act(fn: () => Promise<Response>, okMsg: string) {
-    if (!walletAddress) { setMsg("connect your wallet first"); return; }
+  // One signed POST through sendSigned (the Lab signature in the body; a 401 clears the cached one so the next tap
+  // re-signs). null = the wallet didn't sign: nothing was sent.
+  async function act(path: string, extra: Record<string, unknown>, okMsg: string) {
+    if (!walletAddress) { setMsg("Connect your wallet first."); return; }
     setBusy(true); setMsg(null);
     try {
-      const res = await fn();
-      const d = await res.json();
-      if (res.ok && d.ok) { setMsg(okMsg); setMyDeskId(d?.desk?.id ?? myDeskId); setName(""); await load(); }
-      else if (d.error === "already_in_desk") { setMyDeskId(d.deskId || null); setMsg("You're already in a desk. Leave it first."); }
-      else setMsg(d.message || d.error || "action failed");
+      const res = await sendSigned(`${API_BASE}${path}`, "POST", walletAddress, wallet, { walletAddress, ...extra });
+      if (!res) { setMsg("Sign the Nexus Lab message to change your desk. Nothing was changed."); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) { setMsg(okMsg); setMyDeskId(d?.desk?.id ?? null); setName(""); await load(); }
+      else if (d.error === "already_in_desk") { setMyDeskId(d.deskId || null); setMsg("You’re already in a desk. Leave it first."); }
+      else if (res.status === 401) setMsg("The signature was refused or ran out. Tap again to sign. Nothing was changed.");
+      else if (d.error === "busy") setMsg("Another desk change is in flight. Try again.");
+      else setMsg(d.hint || d.error || "That didn’t go through. Nothing was changed.");
     } catch (e) { setMsg((e as Error)?.message || "error"); }
     finally { setBusy(false); }
   }
 
-  const sigBody = async (extra: Record<string, unknown> = {}) => {
-    const sig = await getSig(walletAddress as string);
-    return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletAddress, walletSig: sig, ...extra }) };
-  };
-
-  const create = () => name.trim() && act(async () => fetch(`${API_BASE}/desks`, await sigBody({ name: name.trim() })), `Created “${name.trim()}”. Recruit your desk.`);
-  const join = (id: string) => act(async () => fetch(`${API_BASE}/desks/${id}/join`, await sigBody()), "Joined the desk.");
-  const leave = (id: string) => act(async () => fetch(`${API_BASE}/desks/${id}/leave`, await sigBody()), "Left the desk.");
+  const create = () => { const n = name.trim(); if (n) void act("/desks", { name: n }, `Created “${n}”. Recruit your desk.`); };
+  const join = (id: string) => act(`/desks/${encodeURIComponent(id)}/join`, {}, "Joined the desk.");
+  const leave = (id: string) => act(`/desks/${encodeURIComponent(id)}/leave`, {}, "Left the desk.");
 
   return (
     <div style={{ marginTop: 18 }}>

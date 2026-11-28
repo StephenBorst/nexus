@@ -15,10 +15,10 @@ import { isPublicCall } from "./routes-verify.mjs";
  * Does `labAuth` prove the caller is `claimed`? `claimed` = the wallet the request acts as (a body
  * field or the URL). Returns { ok, wallet } (lowercased, as the stores key it) or { ok:false, reason }.
  */
-export function provenWallet(claimed, labAuth, now = Date.now()) {
+export function provenWallet(claimed, labAuth, now = Date.now(), opts = {}) {
   const wallet = typeof claimed === "string" ? claimed.trim().toLowerCase() : "";
   if (!wallet) return { ok: false, reason: "missing_wallet" };
-  const v = checkLabAuth(wallet, labAuth, now);
+  const v = checkLabAuth(wallet, labAuth, now, opts);
   return v.ok ? { ok: true, wallet } : { ok: false, reason: v.reason };
 }
 

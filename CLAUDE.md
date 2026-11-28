@@ -946,9 +946,18 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Lab signature** (`labSaveMessage`, `app/lib/labAuth.mjs`; EVM or Solana; valid 24h; body only, never stored, never
   in a URL) is required for: Lab writes + full read (`PUT /lab`, `DELETE /lab/.../thesis`, `PUT /profile`, `POST
   /lab/:a/read`), comments, reactions, takes, follows, notifications (read = `POST /notifications/:w`; GET 401),
-  push subscribe/topics, the Telegram link, `/ops/revenue`. `socialAuth.mjs provenWallet`; client `useLabAuth` /
-  `sendSigned`. `labAuthScope.test.mjs` fails if a new file accepts it or a use isn't named in the message. The Bankr
-  skill's copy of the message must match word for word.
+  push subscribe/topics, the Telegram link, `/ops/revenue`, desks (create / join / leave, `routes-desks.mjs`, since
+  2026-11-28). `socialAuth.mjs provenWallet`; client `useLabAuth` / `sendSigned`. `labAuthScope.test.mjs` fails if a new
+  file accepts it or a use isn't named in the message. The Bankr skill's copy of the message must match word for word.
+  **Message v2 (2026-11-28):** the text now ends "…phone alerts, Telegram link and desk membership." The worker also
+  accepts the frozen older text (`labSaveMessageV1`) everywhere it named the use (`legacyOk`, default true), so day-old
+  signatures and the Bankr skill's copy keep working; desks refuse it (`legacyOk: false`, reason `resign`). The browser
+  caches a signature with its text version (`m`, `LAB_AUTH_MESSAGE_VERSION`) and never reuses an older one. Update the
+  Bankr skill's copy in BankrBot before ever dropping `labSaveMessageV1`.
+- **Desks never take the trading signature** (2026-11-28, `routes-desks.mjs`, tests `routes-desks.test.mjs` +
+  `app/lib/desksAuth.test.mjs`): they used to verify `walletSig` = 'nexus-trading-key-v1' (the key seed), signed through an
+  injected wallet and cached in sessionStorage. Now the Lab signature only; a body carrying `walletSig` is refused (400
+  `trading_signature_refused`, never read); every mutation under NexusLock `LOCK_KEYS.desks`; leave refuses a non-member.
 - Notification text names the author the server FINDS (`verifiedAuthor`) and the stored market/side, never the body's.
 - **Trading signature** 'nexus-trading-key-v1' seeds agent keys: body only (`/positions`, `/balance` refuse it in a URL).
   Nothing stores a seed (`scrubStoredSeeds` removes old ones; a test fails if index.js writes `seed`).

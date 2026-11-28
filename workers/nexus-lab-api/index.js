@@ -170,6 +170,7 @@ import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdra
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
 import { gradedStatusOf, fetchGradeHistory, gradePublicTheses, computeCallerStats, snapshotStances, isCurrentStamp, applyFillStamp } from "./grading.mjs";
+import { handleDesks } from "./routes-desks.mjs";
 import { prepareSeal } from "./labWrite.mjs";
 import { aesGcmEncrypt, scrubStoredSeeds } from "./seedVault.mjs";
 import { readPublishMark } from "./publishMark.mjs";
@@ -6428,98 +6429,8 @@ document.getElementById("btn").addEventListener("click",go);
       }
     }
 
-    // ── /desks — team layer ("clans") ranked by aggregate TRUSTLESS call score ──
-    // A Desk groups wallets; its rank = the COMBINED graded-call record of its
-    // members (same public-price grading as the caller leaderboard, via the shared
-    // computeCallerStats). One desk per wallet. Mutations require walletSig
-    // ownership. Identity = members' already-public wallets/profiles — no new PII.
-    if (parts[0] === "desks") {
-      const KV = env.LAB_STORE;
-      const ownsWallet = (sig, addr) => typeof sig === "string" && recoverEthAddress("nexus-trading-key-v1", sig) === addr;
-      const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
-
-      // POST /desks — create (creator = first member)
-      if (request.method === "POST" && !parts[1]) {
-        let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-        const { name, walletAddress, walletSig } = body || {};
-        const addr = String(walletAddress || "").toLowerCase();
-        if (!name || !addr || !ownsWallet(walletSig, addr)) return json({ error: "name + walletAddress + valid walletSig required" }, request, 401);
-        const existing = await KV.get(`desk:mem:${addr}`);
-        if (existing) return json({ error: "already_in_desk", deskId: existing, hint: "Leave your current desk first." }, request, 409);
-        const base = slugify(name) || `desk-${Date.now().toString(36)}`;
-        let id = base, n = 1;
-        while (await KV.get(`desk:rec:${id}`)) id = `${base}-${++n}`;
-        const desk = { id, name: String(name).slice(0, 40), owner: addr, members: [addr], createdAt: Date.now() };
-        await KV.put(`desk:rec:${id}`, JSON.stringify(desk));
-        await KV.put(`desk:mem:${addr}`, id);
-        return json({ ok: true, desk }, request);
-      }
-
-      // POST /desks/:id/join | /leave
-      if (request.method === "POST" && parts[1] && (parts[2] === "join" || parts[2] === "leave")) {
-        const id = parts[1];
-        let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-        const addr = String(body?.walletAddress || "").toLowerCase();
-        if (!addr || !ownsWallet(body?.walletSig, addr)) return json({ error: "walletAddress + valid walletSig required" }, request, 401);
-        const raw = await KV.get(`desk:rec:${id}`);
-        if (!raw) return json({ error: "desk_not_found" }, request, 404);
-        const desk = JSON.parse(raw);
-        if (parts[2] === "join") {
-          const existing = await KV.get(`desk:mem:${addr}`);
-          if (existing) return json({ error: "already_in_desk", deskId: existing }, request, 409);
-          if (!desk.members.includes(addr)) desk.members.push(addr);
-          await KV.put(`desk:rec:${id}`, JSON.stringify(desk));
-          await KV.put(`desk:mem:${addr}`, id);
-          return json({ ok: true, desk }, request);
-        }
-        // leave — disband if empty; transfer ownership if the owner leaves
-        desk.members = desk.members.filter((m) => m !== addr);
-        await KV.delete(`desk:mem:${addr}`);
-        if (desk.members.length === 0) { await KV.delete(`desk:rec:${id}`); return json({ ok: true, disbanded: true }, request); }
-        if (desk.owner === addr) desk.owner = desk.members[0];
-        await KV.put(`desk:rec:${id}`, JSON.stringify(desk));
-        return json({ ok: true, desk }, request);
-      }
-
-      // GET /desks/:id — detail (members + per-member graded stats)
-      if (request.method === "GET" && parts[1]) {
-        const raw = await KV.get(`desk:rec:${parts[1]}`);
-        if (!raw) return json({ error: "desk_not_found" }, request, 404);
-        const d = JSON.parse(raw);
-        const stats = await computeCallerStats(env);
-        const memberStats = await Promise.all(d.members.map(async (m) => {
-          const a = stats[m] || { calls: 0, wins: 0, rSum: 0 };
-          const profileRaw = await KV.get(`profile:${m}`);
-          const p = profileRaw ? JSON.parse(profileRaw) : {};
-          return { wallet: m, displayName: p.displayName || null, pfp: p.pfp || null, calls: a.calls, hitRate: a.calls ? Math.round((a.wins / a.calls) * 1000) / 10 : 0, totalR: Math.round(a.rSum * 100) / 100 };
-        }));
-        return json({ desk: { ...d, memberStats } }, request);
-      }
-
-      // GET /desks — ranked desk leaderboard
-      if (request.method === "GET" && !parts[1]) {
-        const MIN_CALLS = 5, FULL_CONF = 30;
-        const stats = await computeCallerStats(env);
-        const listed = await KV.list({ prefix: "desk:rec:" });
-        const desks = [];
-        for (const k of listed.keys) {
-          const raw = await KV.get(k.name);
-          if (!raw) continue;
-          const d = JSON.parse(raw);
-          let calls = 0, wins = 0, rSum = 0;
-          for (const m of d.members) { const a = stats[m]; if (a) { calls += a.calls; wins += a.wins; rSum += a.rSum; } }
-          const hitRate = calls ? wins / calls : 0, avgR = calls ? rSum / calls : 0;
-          const rScore = Math.max(0, Math.min(avgR, 3)) / 3, conf = Math.min(1, calls / FULL_CONF);
-          const score = calls >= MIN_CALLS && avgR > 0 ? Math.round((0.5 * hitRate + 0.5 * rScore) * conf * 1000) / 10 : 0;
-          desks.push({ id: d.id, name: d.name, members: d.members.length, owner: d.owner, calls, hitRate: Math.round(hitRate * 1000) / 10, avgR: Math.round(avgR * 100) / 100, totalR: Math.round(rSum * 100) / 100, score });
-        }
-        desks.sort((a, b) => b.score - a.score || b.totalR - a.totalR || b.members - a.members);
-        desks.forEach((d, i) => { d.rank = i + 1; });
-        return json({ desks }, request);
-      }
-
-      return json({ error: "not found" }, request, 404);
-    }
+    // ── /desks (routes-desks.mjs): mutations take the Lab signature, never the trading one ──
+    if (parts[0] === "desks") return await handleDesks(parts, request, env, { computeCallerStats });
 
     // awaited so a throw still lands in the topErr catch below (it did when this was inline)
     if (parts[0] === "profile") return await handleProfile(parts, request, env);
