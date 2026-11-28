@@ -132,15 +132,10 @@ test("refused: a different page, a non-owner, a forged signer, an old signature,
   assert.equal(env.LAB_STORE.m.has(JUDGMENT_SIGS_KEY), false, "nothing written on a refusal");
 });
 
-test("btc_lead_lag (house run + a claimed wallet): the claimed wallet gets its own page to sign", async () => {
-  const claim = { axis: "btc_lead_lag", wallet: PW, at: "2026-11-28T00:00:00Z", startedAt: "2026-11-27T23:00:00Z" };
-  const env = envWith({ claims: { btc_lead_lag: claim } });
-  const res = await get(env, "btc_lead_lag", { lock: deps.lock, fetchImpl: deps.fetchImpl });
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.match(body.page, /BTC_LEAD_LAG_PAPER_CONFIG/);
-  assert.equal(body.sha256, sha(pageAboveResults(body.page)));
-  // no claim: the house run's signed page covers it, so nothing is drafted
-  const res2 = await get(envWith({ claims: {} }), "btc_lead_lag", { lock: deps.lock, fetchImpl: deps.fetchImpl });
-  assert.equal(res2.status, 404);
+test("btc_lead_lag: its signed page is in the code (2026-11-28), so nothing is drafted, claim or no claim", async () => {
+  const claim = { axis: "btc_lead_lag", wallet: "0x1f74e1ec61427c9ba3f95d7f406a195b7fbdeeeb", at: "2026-11-27T23:05:07.091Z", startedAt: "2026-11-27T21:02:47.245Z" };
+  for (const claims of [{ btc_lead_lag: claim }, {}]) {
+    const res = await get(envWith({ claims }), "btc_lead_lag", { lock: deps.lock, fetchImpl: deps.fetchImpl });
+    assert.equal(res.status, 404, "the page is in git; the drafting path is covered by session_fade above");
+  }
 });
