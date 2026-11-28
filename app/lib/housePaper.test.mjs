@@ -8,6 +8,7 @@ import {
   HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP, HOUSE_PAPER_TAG, isHousePaper, housePaperRead, housePaperConfig, housePaperPlan,
 } from "./housePaper.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
+import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
 import { RETIRED_UNDER_OLD_RULE } from "./proofCopy.mjs";
 import { LEVEL_RECLAIM_MAIN_SYMBOLS, LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -27,7 +28,12 @@ test("every registered read has a house run or a stated reason, never both", () 
     if (skip && /own paper wallet/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(r.paperWallet, `${r.axis} has no own paper wallet`);
     if (skip && /old rule/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(RETIRED_UNDER_OLD_RULE[r.axis], `${r.axis} wasn't retired under the old rule`);
     if (skip) assert.match(HOUSE_PAPER_SKIP[r.axis], /own paper wallet|old rule/, `${r.axis}: no other reason to skip a read`);
-    if (has) assert.ok(!r.paperWallet, `${r.axis} already has its own paper wallet`);
+    // A read whose claimed wallet reached the code (btc_lead_lag, 2026-11-27) keeps its house run trading as data,
+    // but the judgment follows its own wallet, never the house run (paperJudge.mjs judgmentsFor).
+    if (has && r.paperWallet) {
+      assert.equal(PAPER_JUDGMENTS[r.axis]?.wallet?.toLowerCase(), r.paperWallet.toLowerCase(), `${r.axis}: judged on its own wallet`);
+      assert.notEqual(PAPER_JUDGMENTS[r.axis]?.doc, "docs/research/paper-judgment-house-runs.md", `${r.axis}: not on the house page`);
+    }
   }
   for (const k of [...Object.keys(HOUSE_PAPER_IDS), ...Object.keys(HOUSE_PAPER_SKIP)]) {
     assert.ok(REGISTERED_READS.some((r) => r.axis === k), `${k} is not registered`);

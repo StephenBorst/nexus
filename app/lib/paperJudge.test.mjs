@@ -277,14 +277,21 @@ test("house runs: one code entry per run, the page's numbers, signed under Resul
   for (const [axis, wallet] of Object.entries(HOUSE_PAPER_IDS)) {
     const rule = PAPER_JUDGMENTS[axis];
     assert.ok(rule, `${axis} has no judgment entry`);
+    // the page's table lists every house run with its id and its record start, judged or not
+    assert.match(DOC_HOUSE, new RegExp(`\\| ${axis} \\| \`${wallet}\` \\| 2026-11-20T01:17:22Z \\|`));
+    assert.equal(housePaperConfig(axis).mode, "PAPER");
+    const own = registrationFor(axis)?.paperWallet;
+    if (own) {
+      // its own wallet reached the code: the judgment follows that wallet's own page (btc_lead_lag, 2026-11-27)
+      assert.equal(rule.wallet.toLowerCase(), own.toLowerCase(), axis);
+      assert.notEqual(rule.doc, "docs/research/paper-judgment-house-runs.md", axis);
+      continue;
+    }
     assert.equal(rule.doc, "docs/research/paper-judgment-house-runs.md");
     assert.equal(rule.wallet, wallet);
     assert.equal(rule.signedAt, "2026-11-20T00:00:00Z", "rule 3's reset cut-off");
     assert.equal(rule.signature, "signed");
     for (const k of ["trades", "feeBps", "tapeTolBps", "parityEarlyMs", "paritySettleMs", "passAboveBps"]) assert.equal(rule[k], RULE_4H[k], `${axis} ${k}`);
-    // the page's table lists this run with its id and its record start
-    assert.match(DOC_HOUSE, new RegExp(`\\| ${axis} \\| \`${wallet}\` \\| 2026-11-20T01:17:22Z \\|`));
-    assert.equal(housePaperConfig(axis).mode, "PAPER");
   }
   const rows = DOC_HOUSE.match(/^\| [a-z0-9_]+ \| `0x[0-9a-f]{40}` \|/gm) || [];
   assert.equal(rows.length, Object.keys(HOUSE_PAPER_IDS).length, "the table lists exactly the house runs");

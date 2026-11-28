@@ -121,21 +121,24 @@ test("the route: 404 for a read with no judgment, 405 for a write, null for anot
   assert.deepEqual([body.verdict, body.count, body.recorded], ["ACCRUING", 6, false]);
 });
 
-// borst 2026-11-27, option (a): a claimed paper wallet replaces its read's house run in the judgment.
-test("a read with a claimed wallet: its house run is not judged, and the route has no judgment for it yet", async () => {
+// borst 2026-11-27, option (a): a claimed paper wallet replaces its read's house run in the judgment. btc_lead_lag's claim
+// reached the code on 2026-11-28 (pipelineRecords.mjs), so its own wallet is judged with or without a stored claim.
+test("a read whose wallet is in code: judged on that wallet, never its house run, whatever the stored claims say", async () => {
   const { PAPER_CLAIMS_KEY } = await import("../../app/lib/paperClaim.mjs");
-  const claims = { btc_lead_lag: { axis: "btc_lead_lag", wallet: "0x" + "7".repeat(40), at: "2026-11-28T00:00:00Z", startedAt: "2026-11-27T23:00:00Z" } };
-  const env = { NEXUS_AGENT: kv({}), LAB_STORE: kv({ [PAPER_CLAIMS_KEY]: claims }) };
-  const r = await runPaperJudge(env, { eventsFor: async () => [] });
-  assert.ok(!("btc_lead_lag" in r), "the house run is not judged once a wallet is claimed");
-  assert.ok("rsi_reset_deep" in r, "other house runs still are");
-  assert.ok(!env.NEXUS_AGENT.gets.includes("agent:state:0x97371cec6dc63aa0e9c0747110e5e3042b6217a5"));
-  const res = await handlePaperJudge(["signals", "paper-judge", "btc_lead_lag"], new Request("https://og.test/x"), env);
-  assert.equal(res.status, 404);
-  // without the claim it is the house run's judgment, as before
-  const env2 = { NEXUS_AGENT: kv({}), LAB_STORE: kv({}) };
-  const res2 = await handlePaperJudge(["signals", "paper-judge", "btc_lead_lag"], new Request("https://og.test/x"), env2);
-  assert.equal((await res2.json()).wallet, "0x97371cec6dc63aa0e9c0747110e5e3042b6217a5");
+  const OWN = "0x1f74e1ec61427c9ba3f95d7f406a195b7fbdeeeb", HOUSE = "0x97371cec6dc63aa0e9c0747110e5e3042b6217a5";
+  const other = { btc_lead_lag: { axis: "btc_lead_lag", wallet: "0x" + "7".repeat(40), at: "2026-11-28T00:00:00Z", startedAt: "2026-11-27T23:00:00Z" } };
+  for (const claims of [other, {}]) {
+    const env = { NEXUS_AGENT: kv({}), LAB_STORE: kv({ [PAPER_CLAIMS_KEY]: claims }) };
+    const r = await runPaperJudge(env, { eventsFor: async () => [] });
+    assert.ok("btc_lead_lag" in r, "its own page judges it");
+    assert.ok("rsi_reset_deep" in r, "other house runs still are");
+    assert.ok(env.NEXUS_AGENT.gets.includes(`agent:state:${OWN}`), "reads its own wallet");
+    assert.ok(!env.NEXUS_AGENT.gets.includes(`agent:state:${HOUSE}`), "never the house run");
+    assert.ok(!env.NEXUS_AGENT.gets.includes(`agent:state:${"0x" + "7".repeat(40)}`), "never a stored claim over the code");
+    const res = await handlePaperJudge(["signals", "paper-judge", "btc_lead_lag"], new Request("https://og.test/x"), env);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).wallet, OWN);
+  }
 });
 
 test("claims that can't be read: the hourly job records nothing (never a house run judged in a claimed wallet's place)", async () => {

@@ -353,7 +353,9 @@ test("btc_lead_lag: registered at p90 · lag 0.75, cooldown 12h, 360h of BTC his
     { pct: 0.9, lagFrac: 0.75, cooldownH: 12, minHistory: 360, lookbackH: 720 });
   const reg = REGISTERED_READS.find((r) => r.axis === "btc_lead_lag");
   assert.equal(reg.registeredAt, "2026-11-08T00:00:00Z");
-  assert.ok(reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
+  assert.ok(reg.holdout && reg.gradedExit && reg.side === "BOTH");
+  // its claimed paper wallet (2026-11-27), copied into git by the watcher (pipelineRecords.mjs)
+  assert.equal(reg.paperWallet, "0x1f74e1ec61427c9ba3f95d7f406a195b7fbdeeeb");
 });
 
 test("btc_lead_lag: an outsized BTC hour + an alt under 0.75 of it → follow BTC on the alt; BTC never fires; no BTC = nothing", () => {
