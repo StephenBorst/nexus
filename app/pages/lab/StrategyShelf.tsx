@@ -14,10 +14,8 @@ import { C } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { useIsMobile } from "./useIsMobile";
 import { CardHead, CardShell, Tiles, WHY, WordChip } from "@/components/ReadCard";
-import { ExecutionGapCard, type Gap } from "./ExecutionGapCard";
-import { ReadChecklist, type Checklist } from "@/components/ReadChecklist";
-import { readChecklist } from "@/lib/readChecklist.mjs";
-import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
+import type { Gap } from "@/hooks/useExecutionGap";
+import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
 
 const SCOREBOARD = "https://og.nexustradinglabs.com/intel/axis-backtest";
 const MONO = "var(--nx-font-mono)";
@@ -28,16 +26,15 @@ type ShelfRow = ReturnType<typeof shelfRows>[number];
 export type ShelfLoad = { name: string; stageWord: string; config: Record<string, unknown> };
 
 // `mine`: the connected wallet's own paper run, if it runs one of these reads: that card shows it (counts + pairs).
-export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: { wallet: string | null; read: string | null; gap?: Gap | null | "failed" } }) {
+type Mine = { wallet: string | null; read: string | null; gap?: Gap | null | "failed" };
+type Runs = Record<string, { count?: number; target?: number; open?: boolean; unread?: boolean }>;
+
+export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: Mine }) {
   const [rows, setRows] = useState<ShelfRow[] | null>(null);
-  // The board's own read rows (the stage + its served gates), kept for each card's "what it still needs" checklist.
-  const [regs, setRegs] = useState<Record<string, { axis: string; stage: string } & Record<string, unknown>>>({});
-  // Recorded 30-trade judgments, read only where they can matter: 30+ paper trades, or a read at Tradeable / Paper.
-  const [judgments, setJudgments] = useState<Record<string, unknown>>({});
   const [failed, setFailed] = useState(false);
   // Every registered read also runs its own public paper agent (house runs): each row links to it, so you can see
   // the strategy's own paper record before you load it (2026-11-22).
-  const [runs, setRuns] = useState<Record<string, { count?: number; target?: number; open?: boolean; unread?: boolean }>>({});
+  const [runs, setRuns] = useState<Runs>({});
   const isMobile = useIsMobile();
   useEffect(() => {
     let alive = true;
@@ -47,36 +44,16 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
 
   useEffect(() => {
     let alive = true;
-    fetch(SCOREBOARD)
-      .then((r) => (r.ok ? r.json() : null))
+    // The same shared copy of the scoreboard each card's read block reads (one request), so rows and blocks agree.
+    sharedJson(SCOREBOARD)
       .then((sc) => {
         if (!alive) return;
-        const out = shelfRows(sc);
+        const out = sc ? shelfRows(sc) : [];
         if (out.length) setRows(out); else setFailed(true);
-        const reads = Array.isArray(sc?.pipeline?.reads) ? sc.pipeline.reads : [];
-        setRegs(Object.fromEntries(reads.map((r: { axis: string; stage: string }) => [r.axis, r])));
       })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []);
-
-  const judgeKey = Object.values(regs)
-    .filter((r) => r.stage === "PAPER" || r.stage === "TRADEABLE" || (runs[r.axis]?.count ?? 0) >= 30)
-    .map((r) => r.axis).sort().join(",");
-  useEffect(() => {
-    if (!judgeKey) return;
-    let alive = true;
-    Promise.all(judgeKey.split(",").map((ax) => sharedJson(`https://og.nexustradinglabs.com/signals/paper-judge/${encodeURIComponent(ax)}`)
-      .then((j) => [ax, j ?? null] as const).catch(() => [ax, null] as const)))
-      .then((pairs) => { if (alive) setJudgments(Object.fromEntries(pairs)); });
-    return () => { alive = false; };
-  }, [judgeKey]);
-  const checklistFor = (axis: string): Checklist | null => {
-    const reg = regs[axis];
-    if (!reg) return null;
-    const judgment = (Object.prototype.hasOwnProperty.call(judgments, axis) ? judgments[axis] : undefined) as object | null | undefined;
-    return readChecklist({ reg, paper: runs[axis] || null, judgment, locks: PROMOTION_LOCKS }) as Checklist;
-  };
 
   return (
     <div style={agentCardStyle}>
@@ -94,57 +71,62 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
       )}
       {rows && (
         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(260px, 1fr))", gap: 10, marginTop: 12 }}>
-          {rows.map((r) => (
-            <CardShell key={r.id}>
-              <CardHead title={r.name} stage={r.stageWord} />
-              {r.rule && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: -4 }}>{r.rule}</div>}
-
-              {/* The numbers: new-data trades + how often it beat random. No mean R here, so nothing stands alone. */}
-              {r.grade && (
-                <>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <WordChip word={{ key: r.grade.key, text: r.grade.word }} />
-                  </div>
-                  <Tiles tiles={[
-                    { key: "n", big: r.grade.events, cap: "NEW TRADES", why: WHY.trades },
-                    { key: "pct", big: r.grade.events >= 5 && r.grade.pct != null ? `${Math.round(r.grade.pct)}%` : "—", cap: "BEAT RANDOM", why: WHY.beat },
-                  ]} />
-                </>
-              )}
-              {r.note && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.45 }}>{r.note}</div>}
-
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <Button variant={r.canLoad ? "primary" : "secondary"} size="sm" disabled={!r.canLoad}
-                  onClick={() => { const config = shelfConfig(r); if (r.canLoad && config) onLoad({ name: r.name, stageWord: r.stageWord, config }); }}
-                  title={r.reason}>
-                  {shelfButtonLabel(r)}
-                </Button>
-                {r.kind === "read" && runs[r.id] && (
-                  <Link to={`/proof/paper/${r.id}`} style={{ color: C.text.fog, fontFamily: UI, fontSize: 11.5, textDecoration: "none" }}>
-                    {paperCountLine(runs[r.id])} →
-                  </Link>
-                )}
-              </div>
-              {!r.canLoad && <span style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, lineHeight: 1.4 }}>{r.reason}</span>}
-
-              {/* Your own paper run of this read, beside the read's own (2026-11-28, counts + pairs only). */}
-              {r.kind === "read" && mine && mine.read === r.id && (
-                <ExecutionGapCard wallet={mine.wallet} read={r.id} gap={mine.gap} compact />
-              )}
-
-              {/* What it still needs, in numbers: the next stage's served bars → the later stages → the CLEARED stretch
-                  (app/lib/readChecklist.mjs). Replaces the one-line "Needs …" for registered reads. */}
-              {r.kind === "read" && regs[r.id] ? (
-                <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8 }}><ReadChecklist list={checklistFor(r.id)} compact /></div>
-              ) : (r.need || r.eta) && (
-                <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8, color: C.text.muted, fontFamily: UI, fontSize: 11, lineHeight: 1.45 }}>
-                  {r.need && <>Needs {r.need}.</>}{r.eta && <span style={{ fontFamily: MONO, fontSize: 10 }}>{r.need ? " " : ""}{r.eta}</span>}
-                </div>
-              )}
-            </CardShell>
-          ))}
+          {rows.map((r) => <ShelfCard key={r.id} r={r} runs={runs} mine={mine} onLoad={onLoad} />)}
         </div>
       )}
     </div>
+  );
+}
+
+// One card. A registered read's card carries its read block (app/components/ReadBlock.tsx, compact): the chip is the
+// block's stage word (the board's own words, a failing label only when the 100-event check set it), then what it still
+// needs, then the connected wallet's own run of this read, if it is the one the agent runs.
+function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: Mine; onLoad: (load: ShelfLoad) => void }) {
+  const isRead = r.kind === "read";
+  const yours = isRead && mine && mine.read === r.id ? mine : null;
+  const block = useReadBlock({ read: isRead ? r.id : null, wallet: yours?.wallet ?? null, gap: yours ? (yours.gap ?? null) : null });
+  const stageWord = isRead && block?.kind === "read" ? block.stageWord : r.stageWord;
+  return (
+    <CardShell>
+      <CardHead title={r.name} stage={stageWord} />
+      {r.rule && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: -4 }}>{r.rule}</div>}
+
+      {/* The numbers: new-data trades + how often it beat random. No mean R here, so nothing stands alone. */}
+      {r.grade && (
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <WordChip word={{ key: r.grade.key, text: r.grade.word }} />
+          </div>
+          <Tiles tiles={[
+            { key: "n", big: r.grade.events, cap: "NEW TRADES", why: WHY.trades },
+            { key: "pct", big: r.grade.events >= 5 && r.grade.pct != null ? `${Math.round(r.grade.pct)}%` : "—", cap: "BEAT RANDOM", why: WHY.beat },
+          ]} />
+        </>
+      )}
+      {r.note && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.45 }}>{r.note}</div>}
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <Button variant={r.canLoad ? "primary" : "secondary"} size="sm" disabled={!r.canLoad}
+          onClick={() => { const config = shelfConfig(r); if (r.canLoad && config) onLoad({ name: r.name, stageWord: stageWord || r.stageWord, config }); }}
+          title={r.reason}>
+          {shelfButtonLabel(r)}
+        </Button>
+        {isRead && runs[r.id] && (
+          <Link to={`/proof/paper/${r.id}`} style={{ color: C.text.fog, fontFamily: UI, fontSize: 11.5, textDecoration: "none" }}>
+            {paperCountLine(runs[r.id])} →
+          </Link>
+        )}
+      </div>
+      {!r.canLoad && <span style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, lineHeight: 1.4 }}>{r.reason}</span>}
+
+      {/* A registered read: its block (stage → what it still needs → your run of it). Anything else: its own "Needs …". */}
+      {isRead && block?.kind === "read" ? (
+        <ReadBlockView block={block} size="compact" />
+      ) : (r.need || r.eta) && (
+        <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 8, color: C.text.muted, fontFamily: UI, fontSize: 11, lineHeight: 1.45 }}>
+          {r.need && <>Needs {r.need}.</>}{r.eta && <span style={{ fontFamily: MONO, fontSize: 10 }}>{r.need ? " " : ""}{r.eta}</span>}
+        </div>
+      )}
+    </CardShell>
   );
 }

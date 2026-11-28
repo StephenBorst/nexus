@@ -232,24 +232,32 @@ product is what sits on top:
   off paper, lab-api 409s the graded exit live. A user's run moves no stage and is never a read's `paperWallet`. Brain
   cost is per READ (shared), not per wallet; a user adding coins beyond the 11 adds series reads.
 - **Execution gap** (borst 2026-11-26, the moat list; rules `app/lib/executionGap.mjs`, route `GET /agent/:a/gap`
-  `routes-gap.mjs`, card `ExecutionGapCard.tsx` on the Agent tab): a PAPER agent on a registered read vs that read's own run
+  `routes-gap.mjs`, shown inside the read block below; hook `app/hooks/useExecutionGap.ts`): a PAPER agent on a registered read vs that read's own run
   (paper wallet, claim, else house id, as `paperRun` resolves it), from the later record start. Pairs = same coin + side
   opened within `PAIR_WINDOW_MIN` 10 min, nearest first; per pair the lag, entry / exit in bps (+ = yours worse) and both
   R's side by side (never summed); missed / extra; config fields that change entries named (sizing apart). Both paper at
   the mark: timing, caps and busy, "not slippage". Display only. **Numbers only** (borst 2026-11-28, "counts + pairs until
   30"): each run as n of 30 (`runs`, `lifetimeCount`), medians only from `GAP_MIN_MATCHED` 5 pairs, signed bps / minutes,
   no comparative words, no mean R / beat-random before a run's 30-trade verdict, `NO_STAGE_LINE` always (test-pinned).
-  One read (`useExecutionGap`) feeds the Agent-tab card, the read's Shelf card (compact) and its `/proof/paper/:axis` page
-  (the connected wallet's run; renders only when the wallet's run IS that read and isn't the read's own wallet).
-- **What a read still needs** (borst 2026-11-28, pipeline item #2; rules `app/lib/readChecklist.mjs`, UI
-  `app/components/ReadChecklist.tsx`, tested): on each read's Shelf card (compact: head + next 2 open rows + "Show all")
-  and its `/proof/paper/:axis` page (full). No new source: the next stage's served `gates` (/intel/axis-backtest, numbers
+  One read (`useExecutionGap`) is shared by the Agent tab and the Shelf; it renders only when the wallet's run IS that read
+  and isn't the read's own wallet.
+- **What a read still needs** (borst 2026-11-28, pipeline item #2; rules `app/lib/readChecklist.mjs`, tested), shown
+  inside the read block below. No new source: the next stage's served `gates` (/intel/axis-backtest, numbers
   now vs bar, the checklist's own number-only titles) → the later stages' bars from `PIPELINE_RULES` ("checked at that
   stage") → the CLEARED stretch (30 closed paper trades from the judgment's count or /signals/paper-counts; after-fees
   average > 0 from `/signals/paper-judge/:axis`; ≥ `BADGE_BAR.beatPct`% of 300 random entries under it) + the failing
   label / a promotion lock. CLEARED (`isCleared`) is the only passed state; rows are ✓ ○ … ? in ink; a row that can't be
   measured says "needs N more closed trades". No comparative words (test-pinned). The Shelf fetches a judgment only at
   30+ trades or Tradeable / Paper.
+- **The read block** (borst 2026-11-28, "the congruency block"; rules `app/lib/readBlock.mjs`, UI + hook
+  `app/components/ReadBlock.tsx`, tested `readBlock.test.mjs`): ONE component, ONE hook (`useReadBlock`) for a registered
+  read's live stage + what it still needs + your run vs its own run. Compact on each Shelf card (head, next 2 open rows,
+  "Show all", your run as counts + line; the card's chip = the block's stage word), full on `/proof/paper/:axis` (the page
+  hands in its own count + judgment) and on the Agent tab (`showNone`: a strategy that isn't a registered read says "Not a
+  registered read: no stage, no bars."). Stage = the SERVED pipeline row, never the watcher's snapshot; group =
+  `boardGroupOf` (signalCard.mjs, the rule `boardGroups` sorts by), so CLEARED / lock / failing match the board. Your-run
+  half hidden with no wallet. Output is plain data (`readBlock` → `blockView`), so the coming one-liner is a pure function
+  of it. The old `ExecutionGapCard.tsx` and `ReadChecklist.tsx` are deleted (test-pinned).
 - **Paper record card** (Agent tab, borst 2026-11-27, rules `app/lib/paperGraduation.mjs`, `PaperRecordCard` in
   AgentPanels.tsx, tested): replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 trades of fee-free paper
   P&L. Under 30 lifetime trades (`paper_agg`) = "n OF 30", nothing to switch; 30+ = judged on the after-costs re-read

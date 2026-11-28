@@ -38,7 +38,8 @@ import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSi
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
 import { agentStory } from "@/lib/agentStory.mjs";
-import { ExecutionGapCard, useExecutionGap } from "./ExecutionGapCard";
+import { useExecutionGap } from "@/hooks/useExecutionGap";
+import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
@@ -761,8 +762,12 @@ export function AgentView() {
         );
       })()}
 
-      {/* ── Your paper run of a registered read vs that read's own run (rule app/lib/executionGap.mjs). Paper only. ── */}
-      <ExecutionGapCard wallet={walletAddress} read={config.mode === "PAPER" ? axisForConfig(config as unknown as Record<string, unknown>) : null} gap={gapRead} />
+      {/* ── The read block (app/components/ReadBlock.tsx, full): the agent's read, its live stage, what it still needs, and
+          (on paper) this run vs the read's own run. A strategy that isn't a registered read says so in one line. ── */}
+      <div style={{ marginBottom: 12 }}>
+        <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={walletAddress}
+          gap={config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title="YOUR AGENT’S READ" />
+      </div>
 
       {/* ── Telegram trade alerts — passive updates without opening the app ── */}
       {walletAddress && (

@@ -15,7 +15,8 @@ import { PIPELINE_RULES, PAPER_MIN_TRADES, STAGES } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 import { isCleared } from "./signalCard.mjs";
 
-const STAGE_NAME = { REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" };
+/** The board's own stage words (signalCard.mjs groups: Leads = LEAD…PAPER, Still testing = REGISTERED). */
+export const STAGE_NAME = Object.freeze({ REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" });
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const signed = (v, unit) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}${unit}`;
 
