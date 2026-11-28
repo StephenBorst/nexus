@@ -20,6 +20,7 @@ const USES = {
   "routes-pricealerts.mjs": ["notifications", "phone alerts"], // price alerts you set: delivered as notifications + phone alerts
   "routes-telegram.mjs": ["Telegram link"],
   "routes-revenue.mjs": ["sign in"],                           // the owner revenue page: a read, proof of who is looking
+  "routes-desks.mjs": ["desk membership"],                     // create / join / leave a desk (2026-11-28; was the trading signature)
 };
 
 test("every worker file that accepts the Lab signature is listed, and the message names its use", () => {

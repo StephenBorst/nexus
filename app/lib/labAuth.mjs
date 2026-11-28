@@ -35,9 +35,27 @@ const who = (signer) => (isEvmAddress(signer) ? signer.toLowerCase() : String(si
 export function labSaveMessage(signer, ts) {
   return "Nexus Lab: sign in with this wallet\n"
     + "Lets Nexus save and open your calls, notes and profile, post your comments, reactions and takes, "
+    + "and update your follows, notifications, phone alerts, Telegram link and desk membership.\n"
+    + `Address: ${who(signer)}\nTimestamp: ${ts}\nNo funds move. No trades. Valid 24 hours.`;
+}
+
+/**
+ * The message as it read before desks moved onto it (2026-11-28). Desks used to take the TRADING signature
+ * ('nexus-trading-key-v1', the one that seeds agent keys), so joining a desk handed out a credential that can never
+ * be rotated. Desks now take this Lab signature, and the message names "desk membership".
+ * The app signs the new text from today. The worker still accepts this older text for every use it named, so a
+ * signature made yesterday (or the Bankr skill's copy of the text) keeps working until it expires or the copy is
+ * updated; it is NEVER accepted for desks, which it doesn't name (`legacyOk: false`). Frozen: never edit.
+ */
+export function labSaveMessageV1(signer, ts) {
+  return "Nexus Lab: sign in with this wallet\n"
+    + "Lets Nexus save and open your calls, notes and profile, post your comments, reactions and takes, "
     + "and update your follows, notifications, phone alerts and Telegram link.\n"
     + `Address: ${who(signer)}\nTimestamp: ${ts}\nNo funds move. No trades. Valid 24 hours.`;
 }
+
+/** The text version the browser caches a signature under (useLabAuth): a cached older version is re-signed. */
+export const LAB_AUTH_MESSAGE_VERSION = 2;
 
 
 /**
@@ -47,7 +65,7 @@ export function labSaveMessage(signer, ts) {
  *           verifySol: (message: string, sigHex: string, signerB58: string) => boolean }} p
  * @returns {{ ok: true, signer: string } | { ok: false, reason: string }}
  */
-export function verifyLabAuth({ address, auth, now = Date.now(), recoverEvm, verifySol }) {
+export function verifyLabAuth({ address, auth, now = Date.now(), recoverEvm, verifySol, legacyOk = true }) {
   const addr = String(address || "").trim().toLowerCase();
   if (!auth || typeof auth !== "object") return { ok: false, reason: "missing" };
   const ts = Number(auth.ts);
@@ -56,18 +74,26 @@ export function verifyLabAuth({ address, auth, now = Date.now(), recoverEvm, ver
   if (now - ts > LAB_AUTH_MAX_AGE_MS) return { ok: false, reason: "expired" };
   if (ts - now > LAB_AUTH_SKEW_MS) return { ok: false, reason: "future" };
 
+  // The current text, then (where the route allows it) the frozen older text. A signature over the older text on a
+  // route it doesn't name (desks) is refused as "resign": the wallet signs the current text once.
+  const texts = [labSaveMessage, labSaveMessageV1];
   if (isEvmAddress(addr)) {
-    let rec = null;
-    try { rec = recoverEvm(labSaveMessage(addr, ts), sig); } catch { rec = null; }
-    if (rec && String(rec).toLowerCase() === addr) return { ok: true, signer: addr };
+    for (const [i, text] of texts.entries()) {
+      let rec = null;
+      try { rec = recoverEvm(text(addr, ts), sig); } catch { rec = null; }
+      if (rec && String(rec).toLowerCase() === addr) return i === 0 || legacyOk ? { ok: true, signer: addr } : { ok: false, reason: "resign" };
+    }
     return { ok: false, reason: "wrong_signer" };
   }
   // Solana: the signer must BE this record's owner (same key, case aside) and must have signed.
   const signer = auth.signer;
   if (!isSolAddress(signer) || signer.toLowerCase() !== addr) return { ok: false, reason: "wrong_signer" };
-  let good = false;
-  try { good = verifySol(labSaveMessage(signer, ts), sig, signer) === true; } catch { good = false; }
-  return good ? { ok: true, signer } : { ok: false, reason: "wrong_signer" };
+  for (const [i, text] of texts.entries()) {
+    let good = false;
+    try { good = verifySol(text(signer, ts), sig, signer) === true; } catch { good = false; }
+    if (good) return i === 0 || legacyOk ? { ok: true, signer } : { ok: false, reason: "resign" };
+  }
+  return { ok: false, reason: "wrong_signer" };
 }
 
 const toHex = (b) => "0x" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");

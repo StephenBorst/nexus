@@ -12,9 +12,13 @@
  */
 import { useEffect, useState } from "react";
 import { useWalletConnector } from "@orderly.network/hooks";
-import { signLabAuth, LAB_AUTH_REUSE_MS } from "@/lib/labAuth.mjs";
+import { signLabAuth, LAB_AUTH_REUSE_MS, LAB_AUTH_MESSAGE_VERSION } from "@/lib/labAuth.mjs";
 
 export type LabAuth = { ts: number; sig: string; signer?: string };
+// A cached signature carries the message version it was signed over (`m`); an older one is never reused, so every
+// wallet signs the current text (which names desks) once after a change. The worker still accepts the older text
+// where it named the use, so nothing breaks in between.
+type CachedLabAuth = LabAuth & { m?: number };
 export type LabWallet = { provider?: unknown; address?: string | null } | null;
 export type LabAuthMode = "cached" | "auto" | "explicit";
 export type LabAuthState = "ok" | "needed";
@@ -32,8 +36,10 @@ function announce(addr: string, state: LabAuthState) {
 export function cachedLabAuth(addr?: string | null): LabAuth | null {
   if (!addr) return null;
   try {
-    const a = JSON.parse(localStorage.getItem(cacheKey(addr)) || "null");
-    return a && typeof a.sig === "string" && Number.isFinite(a.ts) && Date.now() - a.ts < LAB_AUTH_REUSE_MS ? a : null;
+    const a = JSON.parse(localStorage.getItem(cacheKey(addr)) || "null") as CachedLabAuth | null;
+    if (!a || typeof a.sig !== "string" || !Number.isFinite(a.ts) || Date.now() - a.ts >= LAB_AUTH_REUSE_MS) return null;
+    if (a.m !== LAB_AUTH_MESSAGE_VERSION) return null;
+    return { ts: a.ts, sig: a.sig, ...(a.signer ? { signer: a.signer } : {}) };
   } catch { return null; }
 }
 
@@ -63,7 +69,7 @@ export async function getLabAuth(
   if (running) return running;
   const p = (signLabAuth(addr, wallet, { fallbackSigner: opts.fallbackSigner }) as Promise<LabAuth>)
     .then((auth) => {
-      try { localStorage.setItem(cacheKey(key), JSON.stringify(auth)); } catch { /* private mode: works for this page only */ }
+      try { localStorage.setItem(cacheKey(key), JSON.stringify({ ...auth, m: LAB_AUTH_MESSAGE_VERSION })); } catch { /* private mode: works for this page only */ }
       declined.delete(key);
       announce(key, "ok");
       return auth;

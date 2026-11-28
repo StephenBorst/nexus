@@ -36,6 +36,9 @@ export const LOCK_KEYS = {
   paperClaims: () => "pipeline:paperwallets",
   // Judgment signatures (routes-judgesign.mjs): one KV value, each read signed once.
   judgeSigs: () => "pipeline:judgsigs",
+  // Desks (routes-desks.mjs): create / join / leave read and rewrite a desk record and the member's pointer; two at
+  // once could drop a member or seat a wallet in two desks.
+  desks: () => "desks",
   // Live plan signatures (routes-planSign.mjs): one KV value, each page signed once.
   planSigs: () => "pipeline:plansigs",
   // The weekly scorecard (weeklyScorecard.mjs): one week is written once; two cron runs at once mustn't both write it.

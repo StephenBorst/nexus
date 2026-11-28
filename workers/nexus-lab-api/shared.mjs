@@ -102,8 +102,8 @@ export function verifySolSignature(message, sigHex, signerB58) {
  * `address`? EVM → secp256k1 recover; Solana → ed25519 verify. { ok, signer } | { ok:false, reason }.
  * ⚠️ Run it BEFORE any side effect of the route it guards.
  */
-export function checkLabAuth(address, auth, now = Date.now()) {
-  return verifyLabAuth({ address, auth, now, recoverEvm: recoverEthAddress, verifySol: verifySolSignature });
+export function checkLabAuth(address, auth, now = Date.now(), { legacyOk = true } = {}) {
+  return verifyLabAuth({ address, auth, now, recoverEvm: recoverEthAddress, verifySol: verifySolSignature, legacyOk });
 }
 
 // Canonical Holders-Room challenge: one copy, shared with the client (app/lib/holdersRoom.mjs).
