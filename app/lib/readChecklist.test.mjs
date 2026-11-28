@@ -74,7 +74,7 @@ test("served gates read as numbers, never the served label's comparative wording
 });
 
 test("words: numbers only, no comparative words, CLEARED the only passed word; marks are shapes", () => {
-  for (const f of ["./readChecklist.mjs", "../components/ReadChecklist.tsx"]) {
+  for (const f of ["./readChecklist.mjs", "../components/ReadBlock.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     // Two exact strings are allowed: "Edge" is a stage's name (Testing → Lead → Edge → Tradeable → Paper) and "BEAT" is
     // the stored random-check verdict it compares against; neither is shown as a claim.
@@ -85,11 +85,10 @@ test("words: numbers only, no comparative words, CLEARED the only passed word; m
   assert.deepEqual(ROW_MARK, { met: "✓", open: "○", later: "…", unread: "?" });
 });
 
-test("mounted on every read's Shelf card (compact) and on its paper page (full), from the same served rows", () => {
-  const shelf = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(shelf, /<ReadChecklist list=\{checklistFor\(r\.id\)\} compact \/>/);
-  assert.match(shelf, /readChecklist\(\{ reg, paper: runs\[axis\] \|\| null, judgment, locks: PROMOTION_LOCKS \}\)/);
-  const page = readFileSync(new URL("../pages/proof/PaperRun.tsx", import.meta.url), "utf8");
-  assert.match(page, /<ReadChecklist list=\{checklist\} \/>/);
-  assert.match(page, /sharedJson\(`\$\{AGENT_API\}\/intel\/axis-backtest`\)/, "the same scoreboard the watcher reads");
+test("the checklist reaches every surface through the read block, from the same served rows", () => {
+  const block = readFileSync(new URL("./readBlock.mjs", import.meta.url), "utf8");
+  assert.match(block, /readChecklist\(\{ reg, judgment, paper, locks \}\)/, "one checklist, built in one place");
+  const card = readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8");
+  assert.match(card, /sharedJson\(`\$\{API\}\/intel\/axis-backtest`\)/, "the same scoreboard the watcher reads");
+  assert.match(card, /locks: PROMOTION_LOCKS/);
 });

@@ -168,7 +168,7 @@ test("the shelf copy: on paper, stage beside it, no old gate words (2026-11-22)"
 test("the shelf as cards: the preset look, the rule, the numbers, no mean R alone (visual pass 2026-11-26)", () => {
   const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
   assert.match(ui, /from "@\/components\/ReadCard"/, "one card language with /proof's lead cards");
-  assert.match(ui, /<CardHead title=\{r\.name\} stage=\{r\.stageWord\}/);
+  assert.match(ui, /<CardHead title=\{r\.name\} stage=\{stageWord\}/, "the chip: the read block's stage for a read, the row's own word otherwise");
   assert.match(ui, /r\.rule/);
   assert.doesNotMatch(ui, /meanR/, "the shelf prints no mean R, so none stands without random beside it");
   assert.match(ui, /Needs \{r\.need\}/, "what it still needs stays");

@@ -161,6 +161,16 @@ export function isCleared(reg, judgment, locks = {}) {
   return judgment?.recorded === true && judgment?.verdict === "PASS" && beatsRandom(judgment);
 }
 
+/**
+ * Which of the board's first three groups a registered read sits in: "cleared" | "lead" | "testing" (null = not a
+ * registered stage). The ONE rule: boardGroups sorts by it and the read block (readBlock.mjs) shows it.
+ */
+export function boardGroupOf(reg, judgment, locks = {}) {
+  if (!reg || STAGE_LADDER.indexOf(reg.stage) < 0) return null;
+  if (isCleared(reg, judgment, locks)) return "cleared";
+  return reg.stage === "REGISTERED" ? "testing" : "lead";
+}
+
 const newDataPct = (reg) => (Number.isFinite(reg?.numbers?.beatsRandomPct) ? reg.numbers.beatsRandomPct : -1);
 const isFailing = (reg) => Array.isArray(reg?.failing) && reg.failing.length > 0;
 const bestFirst = (x, y) => {
@@ -191,9 +201,7 @@ export function boardGroups(axes, reads, archived = [], { judgments = {}, locks 
     const reg = regBy.get(a.name) || null;
     const step = reg ? STAGE_LADDER.indexOf(reg.stage) : -1;
     if (done.has(a.name)) g.archived.push({ a, reg });
-    else if (step >= 0 && isCleared(reg, judgments?.[a.name], locks)) g.cleared.push({ a, reg });
-    else if (step >= 0 && reg.stage !== "REGISTERED") g.lead.push({ a, reg });
-    else if (step >= 0) g.testing.push({ a, reg });
+    else if (step >= 0) g[boardGroupOf(reg, judgments?.[a.name], locks)].push({ a, reg });
     else if (a?.random?.pooled?.verdict === "BELOW_RANDOM") g.below.push({ a, reg: null });
     else g.history.push({ a, reg: null });
   }

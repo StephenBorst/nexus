@@ -94,17 +94,14 @@ test("numbers only: no comparative words, no mean R, and the no-stage line is sa
   assert.match(GAP_SIGN_LINE, /\+ bps = your fill paid more/);
 });
 
-test("the card: on the Agent tab, the read's Shelf card and its paper page; only for that read; ink only; numbers only", () => {
-  const card = readFileSync(new URL("../pages/lab/ExecutionGapCard.tsx", import.meta.url), "utf8");
-  assert.match(card, /gap\.read !== read\)\) return null/, "only the wallet's own read");
-  assert.match(card, /gap\.self/, "never on the read's own wallet");
-  assert.doesNotMatch(card.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /C\.pos|C\.neg|\bworse\b|\bbetter\b|\bbeat\b|meanR|later|earlier/, "code and copy, not comments");
-  assert.match(card, /NO_STAGE_LINE/);
+test("your run is shown inside the read block (app/components/ReadBlock.tsx): only for that read, ink only, numbers only", () => {
+  const block = readFileSync(new URL("./readBlock.mjs", import.meta.url), "utf8");
+  assert.match(block, /gap\.self \|\| gap\.read !== read\) return null/, "only the wallet's own read, never the read's own wallet");
+  assert.match(block, /if \(!wallet \|\| gap === undefined \|\| gap === null\) return null/, "hidden without a wallet");
+  assert.match(block, /NO_STAGE_LINE/);
+  const card = readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8");
+  // "later" is also a checklist row state (a bar checked at a later stage); that token is not a time word about your run.
+  assert.doesNotMatch(card.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/"later"/g, ""), /C\.pos|C\.neg|\bworse\b|\bbetter\b|\bbeat\b|meanR|later|earlier/, "code and copy, not comments");
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
-  assert.match(agent, /<ExecutionGapCard wallet=\{walletAddress\} read=/);
   assert.match(agent, /<StrategyShelf mine=\{\{ wallet: walletAddress/);
-  const shelf = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(shelf, /mine\.read === r\.id && \(\s*<ExecutionGapCard[^>]*compact/);
-  const page = readFileSync(new URL("../pages/proof/PaperRun.tsx", import.meta.url), "utf8");
-  assert.match(page, /<ExecutionGapCard wallet=\{wallet\} read=\{axis\} \/>/);
 });
