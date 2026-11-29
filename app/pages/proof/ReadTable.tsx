@@ -1,0 +1,172 @@
+// ── /proof's first view: every registered read as one row a trader already knows how to read (borst 2026-11-29) ───
+// Read · Win rate · Trades · Avg R · Status. One set of numbers (every trade since the read was registered, the set its
+// stage is computed on); win rate leads, the stage and the share of random entries beaten sit secondary. /proof's own
+// order (Cleared → Leads → Still testing, failing last); a header tap re-sorts. A row opens its detail: the read block
+// (stage, what it still needs, the one-liner), each side on its own, and the history it was picked on, labelled as not
+// counted. Rules: app/lib/readTable.mjs (tested). Display only.
+import { Fragment, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { C } from "@/config/theme";
+import { pressKey } from "@/utils/a11y";
+import { ReadBlock } from "@/components/ReadBlock";
+import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
+import {
+  readTableRows, sortRows, statusLine, statusNote, winCell, avgRCell, avgRTip, sideLines, pickedOnLine,
+  COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE,
+} from "@/lib/readTable.mjs";
+import type { Scorecard, AxisRow } from "./SignalBoard";
+import type { Judgment } from "@/hooks/usePaperJudgments";
+import type { PaperCount } from "@/hooks/usePaperCounts";
+import { paperCountLine } from "@/lib/paperRun.mjs";
+
+const MONO = "var(--nx-font-mono)";
+const UI = "var(--nx-font-ui, sans-serif)";
+const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
+const REPO = "https://github.com/StephenBorst/nexus/blob/main/";
+
+type Row = ReturnType<typeof readTableRows> extends (infer R)[] | null ? R : never;
+type SortKey = "status" | "read" | "winRate" | "trades" | "avgR";
+
+const rTone = (v: number | null) => (v == null ? FAINT : v > 0 ? C.pos : v < 0 ? C.neg : FOG);
+
+// The stage word as a pill: CLEARED wears the bone mark, every other stage is ink. Never green or red.
+function StatusPill({ row }: { row: Row }) {
+  const lit = row.cleared;
+  return (
+    <span title="Its stage on the pipeline. Only CLEARED is a claim." style={{
+      display: "inline-block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap",
+      color: lit ? C.canvas : row.failing ? FOG : BRIGHT, background: lit ? C.accent : "transparent",
+      border: `1px solid ${lit ? C.accent : row.failing ? C.border : C.borderStrong}`, borderRadius: 4, padding: "3px 7px",
+    }}>{row.statusWord}</span>
+  );
+}
+
+function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null; paper: PaperCount | undefined; isMobile: boolean }) {
+  const sides = sideLines(axis) as { side: string; trades: number; text: string }[];
+  const picked = pickedOnLine(axis);
+  const paperLine = paper ? paperCountLine(paper) : null;
+  return (
+    <div style={{ padding: isMobile ? "4px 0 16px" : "6px 12px 18px", display: "grid", gap: 12 }}>
+      <ReadBlock read={row.axis} size="compact" paper={paper && !paper.unread ? { count: paper.count, target: paper.target } : undefined} />
+      {sides.length > 0 && (
+        <div style={{ display: "grid", gap: 4 }}>
+          <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Each side on its own</div>
+          {sides.map((s) => <div key={s.side} style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{s.text}</div>)}
+        </div>
+      )}
+      {picked && <div style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{picked}</div>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontFamily: UI, fontSize: 13 }}>
+        <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>{paperLine ? `${paperLine} →` : "Its paper run →"}</Link>
+        <Link to={`/proof/timeline?read=${encodeURIComponent(row.axis)}`} style={{ color: FOG }}>Every dated change →</Link>
+      </div>
+    </div>
+  );
+}
+
+export default function ReadTable({ scorecard, judgments, paperCounts, counts, isMobile, onWords }: {
+  scorecard: Scorecard | null; judgments: Record<string, Judgment>; paperCounts: Record<string, PaperCount>;
+  counts: { cleared: number; lead: number; testing: number } | null; isMobile: boolean; onWords?: () => void;
+}) {
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "status", dir: "desc" });
+  const [open, setOpen] = useState<string | null>(null);
+  const base = useMemo(() => (scorecard && !scorecard.failed ? readTableRows(scorecard, { judgments, locks: PROMOTION_LOCKS }) as Row[] | null : null), [scorecard, judgments]);
+  const rows = useMemo(() => (base ? sortRows(base, sort.key, sort.dir) as Row[] : null), [base, sort]);
+  const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
+  const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
+  const grid = "minmax(0, 1fr) 84px 68px 80px 168px";
+
+  const head = (c: (typeof COLUMNS)[number], align: "left" | "right" = "right") => {
+    const on = sort.key === c.key;
+    return (
+      <button key={c.key} type="button" title={"tip" in c ? c.tip : undefined} onClick={() => tap(c.key as SortKey)} aria-pressed={on}
+        className="nx-btn" style={{ all: "unset", cursor: "pointer", textAlign: align, fontFamily: UI, fontSize: 12, color: on ? BRIGHT : MUTED, whiteSpace: "nowrap" }}>
+        {c.label}{on && sort.key !== "status" ? (sort.dir === "desc" ? " ↓" : " ↑") : ""}
+      </button>
+    );
+  };
+
+  return (
+    <section id="proof-reads-table" style={{ marginTop: 28, scrollMarginTop: 96 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "6px 16px" }}>
+        <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
+        <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>
+      </div>
+      <p style={{ margin: "8px 0 14px", fontFamily: UI, fontSize: 13.5, lineHeight: 1.55, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
+
+      {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: FAINT, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
+
+      {rows && (
+        <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>
+          {!isMobile && (
+            <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "10px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+              {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3])}{head(COLUMNS[4], "left")}
+            </div>
+          )}
+          {isMobile && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "10px 12px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt, alignItems: "center" }}>
+              <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>Sort</span>
+              {COLUMNS.filter((c) => c.key !== "read").map((c) => (
+                <button key={c.key} type="button" onClick={() => tap(c.key as SortKey)} aria-pressed={sort.key === c.key} className="nx-btn"
+                  style={{ fontFamily: UI, fontSize: 12, color: sort.key === c.key ? BRIGHT : FOG, background: "transparent", border: `1px solid ${sort.key === c.key ? C.borderStrong : C.border}`, borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}>
+                  {c.key === "status" ? "Stage" : c.label}{sort.key === c.key && c.key !== "status" ? (sort.dir === "desc" ? " ↓" : " ↑") : ""}
+                </button>
+              ))}
+            </div>
+          )}
+          {rows.map((r) => {
+            const isOpen = open === r.axis;
+            const toggle = () => setOpen(isOpen ? null : r.axis);
+            const note = statusNote(r);
+            return (
+              <Fragment key={r.axis}>
+                <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)}
+                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "11px 14px", background: isOpen ? C.surfaceAlt : "transparent" }}>
+                  {isMobile ? (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                        <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: r.failing ? FOG : BRIGHT, lineHeight: 1.3, minWidth: 0 }}>{r.name}</span>
+                        <StatusPill row={r} />
+                      </div>
+                      <div style={{ display: "flex", alignItems: "baseline", gap: 14, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
+                        <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win</span></span>
+                        <span style={{ fontSize: 13, color: FOG }}>{r.trades} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>trades</span></span>
+                        <span title={avgRTip(r)} style={{ fontSize: 13, color: rTone(r.avgR) }}>{avgRCell(r)}</span>
+                      </div>
+                      {note && <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>{note}</div>}
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, alignItems: "center" }}>
+                      <span style={{ minWidth: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: r.failing ? FOG : BRIGHT, lineHeight: 1.3 }}>
+                        {r.name}{r.aside && <span style={{ fontWeight: 400, color: MUTED }}> {r.aside}</span>}
+                      </span>
+                      <span title={COLUMNS[1].tip} style={{ textAlign: "right", fontFamily: MONO, fontSize: 18, color: BRIGHT, fontVariantNumeric: "tabular-nums" }}>{winCell(r)}</span>
+                      <span style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.trades}</span>
+                      <span title={avgRTip(r)} style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: rTone(r.avgR), fontVariantNumeric: "tabular-nums" }}>{avgRCell(r)}</span>
+                      <span style={{ display: "grid", gap: 3, justifyItems: "start" }}>
+                        <StatusPill row={r} />
+                        {note && <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, lineHeight: 1.35 }}>{note}</span>}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {isOpen && (
+                  <div role="row" style={{ borderBottom: `1px solid ${C.border}`, padding: isMobile ? "0 12px" : "0 14px", background: C.surfaceAlt }}>
+                    <Detail row={r} axis={axes.get(r.axis) || null} paper={paperCounts[r.axis]} isMobile={isMobile} />
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
+
+      <p style={{ margin: "12px 0 0", fontFamily: UI, fontSize: 13, color: MUTED, lineHeight: 1.55 }}>{TABLE_CLAIM_LINE} Tap a row for what it still needs and each side on its own.</p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", marginTop: 8, fontFamily: UI, fontSize: 13 }}>
+        {onWords && <button type="button" onClick={onWords} className="nx-btn" style={{ all: "unset", cursor: "pointer", color: FOG, textDecoration: "underline" }}>What the words mean</button>}
+        <Link to="/proof/timeline" style={{ color: FOG }}>The timeline: every dated change</Link>
+        <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard</Link>
+        <a href={`${REPO}public/verify/pipeline.mjs`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>Check it yourself (verify script)</a>
+      </div>
+    </section>
+  );
+}

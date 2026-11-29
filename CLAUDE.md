@@ -766,6 +766,17 @@ product is what sits on top:
   sides). The graded exit line puts all history and new data side by side at the same size. Summary rows stay new data
   only ("beat N% of random runs · new data"); no all-history hit rate in a row (test-pinned). The scoreboard serves no
   new-data forward-move hit rate; computing one would be a data change, not this. Display only.
+- **/proof's first view = the read table** (borst 2026-11-29, rules `app/lib/readTable.mjs`, UI `app/pages/proof/ReadTable.tsx`,
+  tested `readTable.test.mjs` + `congruency.test.mjs`): right under the headline, one row per registered read: Read ·
+  Win rate (primary) · Trades · Avg R · Status. ONE set of numbers, the read's record SINCE REGISTRATION (`oos.r`
+  hitRate / `numbers.events` / `numbers.meanR`), the set its stage is computed on; the history it was picked on is never
+  a column (inside the row's detail only, "not counted"). < 5 trades = "—". The note states the payoff once (win 1.5R,
+  loss 1R, ~40% break-even). Status = the shared stage word + secondary "locked after falling back · beat N% of random";
+  the random entry's R rides on Avg R's tooltip. Order = `boardReadOrder` (failing last), headers re-sort, never ranked by
+  win rate by default. The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
+  ProofStatus. Tap a row = the compact read block, each side on its own, the picked-on line, paper + timeline links. The
+  lead cards, vs-random chart, paper wallets and the full board sit in the "Behind the table" fold; words, the timeline,
+  the graveyard and the verify script are links under the table.
 - **The timeline** (borst 2026-11-29, `/proof/timeline`, rules `app/lib/pipelineTimeline.mjs`, page `Timeline.tsx`,
   tested): every dated change to every registered read, newest first, `?read=<axis>` for one (each paper page links its
   own). Stored = the GENERATED `app/lib/pipelineHistory.mjs` (`PIPELINE_HISTORY`, never edit by hand): backfilled once

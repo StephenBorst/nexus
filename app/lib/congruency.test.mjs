@@ -11,6 +11,7 @@ import { boardGroups, boardReadOrder } from "./signalCard.mjs";
 import { pipelineLine } from "./proofCopy.mjs";
 import { leadCards } from "./proofLayout.mjs";
 import { shelfRows } from "./strategyShelf.mjs";
+import { readTableRows } from "./readTable.mjs";
 import { readBlock, blockLine } from "./readBlock.mjs";
 import { STAGE_NAME, STAGES, hasFailingLabel, stageWordOf } from "./readPipeline.mjs";
 
@@ -40,12 +41,13 @@ function surfaces({ reads, judgments = {}, locks = {}, counts = {} }) {
   const boardOrder = groups.filter((g) => ["cleared", "lead", "testing"].includes(g.key)).flatMap((g) => g.rows.map(({ a }) => a.name));
   const leads = leadCards(groups, counts);
   const shelf = shelfRows(sc, NOW, { judgments: slims, locks }).filter((r) => r.kind === "read");
+  const table = readTableRows(sc, { judgments: slims, locks }); // /proof's first view (2026-11-29)
   const per = {};
   for (const r of reads) {
     const block = readBlock({ read: r.axis, reads, judgment: judgments[r.axis] ?? { ok: false, error: "no_judgment" }, paper: counts[r.axis] ?? null, locks });
-    per[r.axis] = { reg: r, group: groupOf[r.axis], line: pipelineLine(r, 30), block, oneLiner: blockLine(block), shelf: shelf.find((x) => x.id === r.axis), lead: leads.find((c) => c.axis === r.axis) || null };
+    per[r.axis] = { reg: r, group: groupOf[r.axis], line: pipelineLine(r, 30), block, oneLiner: blockLine(block), shelf: shelf.find((x) => x.id === r.axis), table: table.find((x) => x.axis === r.axis), lead: leads.find((c) => c.axis === r.axis) || null };
   }
-  return { groups, boardOrder, leads, shelf, per };
+  return { groups, boardOrder, leads, shelf, table, per };
 }
 
 function assertCongruent(board, label = "") {
@@ -59,6 +61,9 @@ function assertCongruent(board, label = "") {
     assert.equal(x.block.stage, x.reg.stage, `${at}: the served stage`);
     assert.ok(WORDS.has(x.block.stageWord), `${at}: "${x.block.stageWord}" is a shared stage word`);
     assert.equal(x.shelf.stageWord, x.block.stageWord, `${at}: Shelf word = block word`);
+    assert.equal(x.table.statusWord, x.block.stageWord, `${at}: /proof table status = block word`);
+    assert.equal(x.table.group, x.group, `${at}: /proof table group = /proof group`);
+    assert.equal(x.table.failing, labelled, `${at}: /proof table failing`);
     assert.equal(x.block.cleared, x.group === "cleared", `${at}: CLEARED = the board's Cleared group`);
     if (x.lead) assert.equal(x.lead.stageWord, x.block.stageWord, `${at}: lead card chip = block word`);
     assert.equal(!!x.lead, x.group === "lead", `${at}: a lead card iff the board's Leads group`);
@@ -89,6 +94,7 @@ function assertCongruent(board, label = "") {
   }
   // order: the Shelf lists the reads as /proof does; the lead cards are the Leads group in order
   assert.deepEqual(s.shelf.map((r) => r.id), s.boardOrder, `${label}Shelf order = /proof order`);
+  assert.deepEqual(s.table.map((r) => r.axis), s.boardOrder, `${label}/proof table order = /proof board order`);
   assert.deepEqual(boardReadOrder(board.reads, { judgments: Object.fromEntries(Object.entries(board.judgments || {}).map(([k, j]) => [k, slim(j)])), locks: board.locks || {} }).map((r) => r.axis), s.boardOrder, `${label}one ordering rule`);
   assert.deepEqual(s.leads.map((c) => c.axis), s.groups.find((g) => g.key === "lead")?.rows.map(({ a }) => a.name) ?? [], `${label}lead cards = Leads in order`);
   return s;
