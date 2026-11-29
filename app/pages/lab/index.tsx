@@ -23,6 +23,7 @@ import { CopiesView } from "./CopiesView";
 import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
+import { LabPipelineBar } from "./LabPipelineBar";
 import { MarketTable } from "./MarketTable";
 import { MarketDock } from "./MarketDock";
 import { MarketTape } from "./MarketTape";
@@ -59,12 +60,17 @@ const signedUsd = (v: number) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)
 const normTab = (t: string | null | undefined): TabId | null =>
   !t ? null : (t === "mispriced" || t === "gaps") ? "smart" : (t as TabId);
 
+const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
+
 export default function TheLabPage() {
   const [searchParams] = useSearchParams();
   // the deep board open under the market table (one at a time); `/lab?lens=<id>` opens one directly
   const [deepBoard, setDeepBoard] = useState<string | null>(() => initialBoard(searchParams.get("lens")));
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
   const [activeTab, setActiveTab] = useState<TabId>(() => normTab(searchParams.get("tab")) || "intel");
+  // The market tape (borst 2026-11-29): dismissible; this device remembers it (a convenience, never state that matters).
+  const [tapeHidden, setTapeHiddenRaw] = useState<boolean>(() => { try { return localStorage.getItem(TAPE_HIDDEN_KEY) === "1"; } catch { return false; } });
+  const setTapeHidden = (v: boolean) => { setTapeHiddenRaw(v); try { if (v) localStorage.setItem(TAPE_HIDDEN_KEY, "1"); else localStorage.removeItem(TAPE_HIDDEN_KEY); } catch { /* storage blocked */ } };
   // Honor ?tab= deep-links (e.g. the AI assistant's draft_thesis → /lab?tab=thesis).
   useEffect(() => {
     const t = normTab(searchParams.get("tab"));
@@ -260,8 +266,6 @@ export default function TheLabPage() {
 
   return (
     <div style={{ background: C.canvas, padding: 0 }}>
-      {/* ── LIVE MARKET TICKER ── one thin ambient line of market presence. */}
-      <NexusTicker />
       <header style={{ background: C.surfaceAlt, borderBottom: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         <LabTitleBar isMobile={isMobile} sync={{ connected, authOk: authState === "ok", syncing, synced, onSign: () => { void signToSync(); } }} />
@@ -280,6 +284,9 @@ export default function TheLabPage() {
           canCondense={navRooms.includes(activeTab)} condensed={condensedNav} onToggleMore={setShowAllTabs} />
         </div>
       </header>
+      {/* ── LIVE MARKET TAPE ── borst 2026-11-29: a thin, dismissible strip under the header, not the first thing you
+          see; this device remembers a ✕ and the footer offers it back. */}
+      {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
@@ -395,7 +402,8 @@ export default function TheLabPage() {
               <MarketDock />
             </div>
           ) : <><TheWire onOpenBoard={openBoard} /><MarketTable onOpenBoard={openBoard} />{deep}</>;
-          return <>{showSplash && <LabWelcome />}{terminal}<RiskDeskPanel /><WatchlistPanel />{briefing}{board}</>;
+          // borst 2026-11-29: the pipeline bar first, matching /proof exactly ("0 cleared · 2 leads · 15 still testing").
+          return <><LabPipelineBar />{showSplash && <LabWelcome />}{terminal}<RiskDeskPanel /><WatchlistPanel />{briefing}{board}</>;
         })()}
         {activeTab === "smart" && (
           // Smart Money is now the DEEP WALLET DRILL-DOWN the Intel funnel's Positioning lens
@@ -419,6 +427,12 @@ export default function TheLabPage() {
             140px black lake. Desktop spacing is unchanged. */}
         <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 24 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
+          {tapeHidden && (
+            <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}
+              style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+              Show the market tape
+            </button>
+          )}
           {connected && <CreatorEarnings address={rootWalletAddress} />}
           {/* #nexus-pro: a PRO-locked click's "See PRO" scrolls here (ProLockNote.tsx). */}
           {connected && <div id="nexus-pro" style={{ scrollMarginTop: 80 }}><NexusPro walletAddress={rootWalletAddress} /></div>}

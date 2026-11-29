@@ -3,23 +3,21 @@
 // through sharedJson, so /proof's header and its board share them. Unread = absent = not cleared, never a guess.
 import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { HOUSE_PAPER_IDS } from "@/lib/housePaper.mjs";
+import { slimJudgment, judgmentAxes } from "@/lib/wirePipeline.mjs";
 
 const API = "https://og.nexustradinglabs.com";
 export type Judgment = { recorded: boolean; verdict?: string; random?: string; randomPct?: number | null; randomUsable?: number | null; target?: number };
 type ReadRow = { axis: string; stage: string; paperWallet?: string | null };
 
 // What the badge needs from a served judgment: recorded, verdict and the v2 random check (app/lib/badgeBar.mjs).
-const slim = (j: Record<string, unknown>): Judgment => {
-  const rc = (j.randomCheck || null) as { verdict?: string; pctBeaten?: number | null; usable?: number | null } | null;
-  return { recorded: j.recorded === true, verdict: j.verdict as string | undefined, random: rc?.verdict, randomPct: rc?.pctBeaten ?? null, randomUsable: rc?.usable ?? null, target: j.target as number | undefined };
-};
+// ONE copy (app/lib/wirePipeline.mjs), so the Lab's pipeline bar reads a verdict exactly as /proof does.
+const slim = (j: Record<string, unknown>): Judgment => slimJudgment(j) as Judgment;
 
 // `anyStage`: every read with a paper run, whatever its served stage (the graveyard lists a recorded FAIL on a read
 // that has since fallen back). The badge callers keep the default.
 export function usePaperJudgments(reads: ReadRow[] | null | undefined, { anyStage = false }: { anyStage?: boolean } = {}): Record<string, Judgment> {
   const [judgments, setJudgments] = useState<Record<string, Judgment>>({});
-  const key = (reads || []).filter((r) => (anyStage || r.stage === "PAPER" || r.stage === "TRADEABLE") && (r.paperWallet || r.axis in HOUSE_PAPER_IDS)).map((r) => r.axis).sort().join(",");
+  const key = (judgmentAxes(reads, { anyStage }) as string[]).sort().join(",");
   useEffect(() => {
     if (!key) { setJudgments({}); return; }
     let live = true;

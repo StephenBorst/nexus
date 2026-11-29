@@ -12,7 +12,10 @@ const M = 60_000, H = 3600_000;
 
 test("every row kind has a tag word and a filter", () => {
   for (const k of Object.keys(WIRE_KINDS)) assert.ok(WIRE_FILTERS.some((f) => f.kinds && f.kinds.includes(k)), k);
-  assert.equal(WIRE_FILTERS[0].id, "all");
+  // borst 2026-11-29: the Wire opens on the reads' paper trades + calls; "All" stays one tap away.
+  assert.equal(WIRE_FILTERS[0].id, "pipeline");
+  assert.deepEqual(WIRE_FILTERS[0].kinds, ["READ", "CALL", "MINE"]);
+  assert.ok(WIRE_FILTERS.some((f) => f.id === "all" && f.kinds === null));
 });
 
 test("news: dated by the story, else first seen; tagged coin; the headline line; older than a day drops", () => {

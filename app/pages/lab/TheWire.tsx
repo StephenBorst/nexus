@@ -12,7 +12,8 @@ import { Link } from "react-router-dom";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY } from "@/lib/wire.mjs";
+import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY } from "@/lib/wire.mjs";
+import { peekLine, PEEKS_LINE } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
@@ -26,13 +27,25 @@ const FIRST = 8;
 
 type Row = { id: string; kind: string; t: number; coin: string | null; title: string; detail?: string | null; source?: string; graded?: string | null; path?: string | null; link?: string | null };
 type Soon = { id: string; kind: "MACRO" | "MARKET"; t: number; title: string; impact?: string | null; detail?: string | null; coins?: string[] };
-type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number };
+// A paper peek (borst 2026-11-29): a registered read whose paper run holds an open trade (app/lib/wirePipeline.mjs).
+type Peek = { axis: string; name: string; count: number | null; target: number; open: { coin: string; side: string; openedAt: string | null }; last: { coin: string; side: string; exit: string; r: number | null } | null };
+type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; runs?: Peek[] };
+const PEEKS_FIRST = 3;
+/** Filters the paper peeks show under: the reads' own views. */
+const PEEK_FILTERS = new Set(["pipeline", "all", "reads"]);
+const startFilter = () => {
+  try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && WIRE_FILTERS.some((f) => f.id === v && !("wallet" in f && f.wallet))) return v; } catch { /* storage blocked */ }
+  return WIRE_DEFAULT_FILTER;
+};
 
 export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void }) {
   const isMobile = useIsMobile();
   const [wire, setWire] = useState<Wire | null>(() => readLastCopy(LAST_KEY, { valid: wireOk }) as Wire | null);
   const [failed, setFailed] = useState(false);
-  const [filter, setFilter] = useState("all");
+  // Opens on the reads' paper trades + calls (borst 2026-11-29); this device remembers the last filter picked.
+  const [filter, setFilterRaw] = useState<string>(startFilter);
+  const setFilter = (f: string) => { setFilterRaw(f); try { localStorage.setItem(WIRE_FILTER_KEY, f); } catch { /* storage blocked */ } };
+  const [allPeeks, setAllPeeks] = useState(false);
   const [all, setAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const { state: acct } = useAccount();
@@ -56,7 +69,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
 
   useEffect(() => {
     let alive = true;
-    if (!wallet) { setMine(undefined); if (filter === "mine") setFilter("all"); return; }
+    if (!wallet) { setMine(undefined); if (filter === "mine") setFilter(WIRE_DEFAULT_FILTER); return; }
     const load = () => sharedJson(`${API}/theses/status/${encodeURIComponent(wallet)}`)
       .then((j) => { if (alive) setMine(Array.isArray(j?.calls) ? (myCallRows(j, Date.now()) as Row[]) : null); })
       .catch(() => { if (alive) setMine(null); });
@@ -118,6 +131,29 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setAll(false); }} style={chip(filter === f.id)}>{f.label}</button>
         ))}
       </div>
+
+      {/* Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first. A count of 30
+          and one trade's R each, never a sum; the row opens the read's paper run. */}
+      {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && PEEK_FILTERS.has(filter) && (
+        <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+            <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PAPER RUNS NOW · {wire.runs.length} OPEN</span>
+            <Link to="/proof" className="nx-text-action" style={{ ...link, fontSize: 12 }}>Every read →</Link>
+          </div>
+          {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
+            <Link key={p.axis} to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: 8 }}>
+              <span style={{ display: "block", fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, lineHeight: 1.35 }}>{p.name}</span>
+              <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{peekLine(p)}</span>
+            </Link>
+          ))}
+          {wire.runs.length > PEEKS_FIRST && (
+            <button type="button" onClick={() => setAllPeeks(!allPeeks)} className="nx-text-action" style={{ ...link, fontSize: 12, marginTop: 8 }}>
+              {allPeeks ? "Show fewer" : `Show all ${wire.runs.length}`}
+            </button>
+          )}
+          <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
+        </div>
+      )}
 
       {failed && !wire && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>The wire is unread right now.</div>}
       {failed && wire && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: this is the copy from {wireWhen(wire.builtAt, now)} ago.</div>}

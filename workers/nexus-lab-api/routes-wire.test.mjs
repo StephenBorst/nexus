@@ -65,3 +65,27 @@ test("wired into the worker", () => {
   assert.match(src, /import \{ handleWire \} from "\.\/routes-wire\.mjs"/);
   assert.match(src, /await handleWire\(parts, request, env, \{/);
 });
+
+// borst 2026-11-29 ("make the Lab Wire the home"): the board's own counts + a peek per open paper run, in the payload.
+test("the pipeline line and the paper peeks ride on the Wire, built with /proof's own rules", async () => {
+  const env = { LAB_STORE: kv() };
+  const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
+  assert.equal(w.v, 2);
+  assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
+  assert.deepEqual(w.runs.map((p) => [p.axis, p.count, p.open.coin, p.open.side]), [["spot_absorb", 1, "SOL", "SHORT"]]);
+  // A cleared read only on a RECORDED PASS that beat random, read through the paper-judge route like /proof reads it.
+  const paperSc = { axes: [{ name: "btc_lead_lag", label: "BTC impulse" }], pipeline: { reads: [{ axis: "btc_lead_lag", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } }] } };
+  const judged = { ...BOARDS, "/intel/axis-backtest": paperSc,
+    "/signals/paper-judge/btc_lead_lag": { recorded: true, verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 93 }, target: 30 } };
+  const cleared = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(judged), news, now: NOW });
+  assert.equal(cleared.pipeline.line, "1 cleared · 0 leads · 0 still testing");
+  const { "/signals/paper-judge/btc_lead_lag": _j, ...noVerdict } = judged;
+  assert.equal((await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noVerdict), news, now: NOW })).pipeline.line, "0 cleared · 1 lead · 0 still testing", "no verdict read = not cleared");
+  const { "/intel/axis-backtest": _s, ...noBoard } = BOARDS;
+  const unread = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noBoard), news, now: NOW });
+  assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");
+  assert.deepEqual(unread.runs, []);
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v2", "the payload changed: the cache key moved with it");
+  const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
+  assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
+});

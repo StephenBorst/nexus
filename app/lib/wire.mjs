@@ -24,6 +24,9 @@ export const WIRE_KINDS = Object.freeze({
 });
 /** The filter chips: a chip covers one or more kinds. */
 export const WIRE_FILTERS = Object.freeze([
+  // borst 2026-11-29 ("make the Lab Wire the home"): the default view = the registered reads' paper trades + graded calls
+  // (yours included); news, markets and wallet moves stay one tap away.
+  { id: "pipeline", label: "Reads, paper & calls", kinds: ["READ", "CALL", "MINE"] },
   { id: "all", label: "All", kinds: null },
   { id: "news", label: "News", kinds: ["NEWS"] },
   { id: "reads", label: "Reads", kinds: ["READ"] },
@@ -32,6 +35,11 @@ export const WIRE_FILTERS = Object.freeze([
   { id: "calls", label: "Calls", kinds: ["CALL", "MINE"] },
   { id: "mine", label: "Mine", kinds: ["MINE"], wallet: true }, // shown only with a wallet connected
 ]);
+
+/** The filter the Wire opens on. */
+export const WIRE_DEFAULT_FILTER = "pipeline";
+/** This device remembers the last filter picked (a convenience; first visit = the default). */
+export const WIRE_FILTER_KEY = "nx_wire_filter_v1";
 
 export const HEADLINE_LINE = "A headline, not a read.";
 export const CALL_LINE = "Graded from public price, first touch.";
