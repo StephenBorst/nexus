@@ -5,6 +5,7 @@
 // execution — Nexus has no spot venue, so the CTA routes to where an order can actually
 // fill: our own perp page when the token is a listed Orderly market, else a deep-link to
 // the token's pool. No fake order tabs, no dead "Buy" button.
+import { CoinPaperRuns } from "@/components/CoinPaperRuns";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { generatePageTitle } from "@/utils/utils";
@@ -1627,6 +1628,7 @@ export default function TokenTerminal() {
             <button type="button" onClick={() => postCall(perpOnly)} disabled={postingCall} style={{ ...NEXT_ACTION, marginTop: 12 }}>
               {postingCall ? "Reading the mark…" : `Post a call on ${perpOnly} →`}
             </button>
+            <CoinPaperRuns coin={perpOnly} style={{ marginTop: 14, marginBottom: 0 }} />
           </div>
         )}
 
@@ -1827,6 +1829,8 @@ export default function TokenTerminal() {
                   <Chevron open={labOpen} />
                 </button>
               )}
+              {/* Phone: the paper card stays outside the Lab fold, so a read's open trade is seen without a tap. */}
+              {isMobile && <div style={{ order: 4 }}><CoinPaperRuns coin={pair.baseSymbol} /></div>}
               {(!isMobile || labOpen) && (<>
               {/* ── NEXUS — the read, and the agent you can ask ──────────────────
                   The differentiator vs every other token terminal: a swap page anyone can
@@ -1871,6 +1875,8 @@ export default function TokenTerminal() {
               {isPerp && callers && callers.callers.length > 0 && (
                 <div id="callers-on-coin" style={{ order: 4 }}><CallersStrip coin={pair.baseSymbol} data={callers} onOpen={(w) => navigate(`/trader/${w}`)} expanded={callersOpen} setExpanded={setCallersOpen} /></div>
               )}
+              {/* Which registered reads hold a paper trade on this coin right now (the Wire's runs; borst 2026-11-29). */}
+              {!isMobile && <div style={{ order: 4 }}><CoinPaperRuns coin={pair.baseSymbol} /></div>}
               {/* Nobody on it yet → the next real action is a call, which is what gets graded. */}
               {isPerp && callers && callers.callers.length === 0 && (
                 <div style={{ background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 14, marginBottom: 12, order: 4 }}>

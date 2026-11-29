@@ -75,3 +75,28 @@ export function peekLine(p) {
 export const PEEKS_LINE = "Each read trades its own paper wallet. Judged once, at 30 closed trades; until then a count, not a grade.";
 /** Said once on the Lab bar. */
 export const BAR_LINE = "Where the registered reads stand. Only CLEARED is a claim.";
+
+// ── The token page's paper card (borst 2026-11-29: "if a read has an active paper run on that coin (or any coin), show a
+// small card with the live paper status; otherwise a quiet 'No active read'"). The same peeks, sliced by coin. ─────────
+const bareCoin = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "").replace(/^\$/, "");
+
+/**
+ * @param {any[]|undefined} runs the Wire's `runs` (undefined / not an array = unread)
+ * @param {string} coin the coin on screen
+ * @returns {{ state: "unread"|"none"|"elsewhere"|"here", coin: string, here: any[], elsewhere: any[] }}
+ */
+export function coinPeeks(runs, coin) {
+  const c = bareCoin(coin);
+  if (!Array.isArray(runs)) return { state: "unread", coin: c, here: [], elsewhere: [] };
+  const here = runs.filter((p) => p && p.open && bareCoin(p.open.coin) === c);
+  const elsewhere = runs.filter((p) => p && p.open && bareCoin(p.open.coin) !== c);
+  return { state: here.length ? "here" : elsewhere.length ? "elsewhere" : "none", coin: c, here, elsewhere };
+}
+
+/** The card's one plain line for each state. Counts only; never a side tally or a grade. */
+export function coinPeekHeadline(v) {
+  if (!v || v.state === "unread") return "Paper runs unread right now.";
+  if (v.state === "none") return "No active read.";
+  if (v.state === "elsewhere") return `No active read on ${v.coin}. ${v.elsewhere.length} ${v.elsewhere.length === 1 ? "read holds" : "reads hold"} a paper trade on other coins.`;
+  return `${v.here.length} ${v.here.length === 1 ? "read holds" : "reads hold"} a paper trade on ${v.coin} right now.`;
+}
