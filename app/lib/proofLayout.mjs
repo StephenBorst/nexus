@@ -11,7 +11,7 @@
 //     (`randomWord`, the backtest's own baselineVerdict cutoffs), each remaining bar is one plain sentence with its number
 //     now (`gateLine`), and "Every read vs random trades" is cards of word chips (`vsRandomCards`), not a ruler.
 import { CHART, chartPct, fmtR } from "./engineOverview.mjs";
-import { PIPELINE_RULES, PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { PIPELINE_RULES, PAPER_MIN_TRADES, stageWordOf } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -131,6 +131,8 @@ export function leadCards(groups, paperCounts = {}) {
     axis: a.name,
     label: a.label || a.name,
     stage: reg?.stage ?? null,
+    // The chip: the ONE stage word (readPipeline stageWordOf). A lead card is never CLEARED (that's its own group).
+    stageWord: stageWordOf(reg) ?? reg?.stage ?? null,
     events: reg?.numbers?.events ?? a?.oos?.r?.samples ?? 0,
     pooled: vsRandom(a),
     sides: { LONG: sideVsRandom(a, "LONG"), SHORT: sideVsRandom(a, "SHORT") },

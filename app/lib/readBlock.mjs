@@ -12,7 +12,7 @@
 
 import { readChecklist, STAGE_NAME } from "./readChecklist.mjs";
 import { boardGroupOf } from "./signalCard.mjs";
-import { PAPER_MIN_TRADES, STAGES } from "./readPipeline.mjs";
+import { PAPER_MIN_TRADES, STAGES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { NO_STAGE_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
 
 export const NOT_REGISTERED_LINE = "Not a registered read: no stage, no bars.";
@@ -25,10 +25,7 @@ export const PAIRS_SHOWN = 5;
 
 /** The stage word the block (and the Shelf chip) prints: CLEARED, else the board's stage name; a failing label says so. */
 export function blockStageWord(reg, cleared) {
-  if (!reg || !STAGES.includes(reg.stage)) return null;
-  if (cleared) return "CLEARED";
-  const failing = Array.isArray(reg.failing) && reg.failing.length > 0;
-  return failing ? `${STAGE_NAME[reg.stage]} · failing` : STAGE_NAME[reg.stage];
+  return stageWordOf(reg, cleared);
 }
 
 /** Whether the block needs the read's recorded judgment: the Shelf's rule (30+ paper trades, or at Tradeable / Paper). */
@@ -75,7 +72,7 @@ export function readBlock({ read, reads, judgment = undefined, paper = null, loc
   const cleared = group === "cleared";
   return {
     kind: "read", read, stage: reg.stage, stageWord: blockStageWord(reg, cleared), group, cleared,
-    failing: Array.isArray(reg.failing) && reg.failing.length > 0,
+    failing: hasFailingLabel(reg),
     head: list.head, rows: list.rows, mine: mineFor(read, wallet, gap),
   };
 }

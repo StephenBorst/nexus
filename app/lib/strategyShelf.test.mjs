@@ -24,7 +24,7 @@ test("pace + count parsing", () => {
   assert.equal(countNeeded("mean R > 0 with both halves agreeing"), null);
 });
 
-test("every stage loads, on paper; closest to Paper first", () => {
+test("every stage loads, on paper; in /proof's order (furthest stage first)", () => {
   const rows = shelfRows(sc([
     reg("rsi_reset_deep", "REGISTERED", "20 more out-of-sample events"),
     reg("session_fade", "LEAD", "21 more holdout events", { holdoutEvents: 9 }),
@@ -45,7 +45,8 @@ test("every stage loads, on paper; closest to Paper first", () => {
   }
   assert.deepEqual(rows.map((r) => r.id).slice(0, 5), ["level_reclaim", "btc_lead_lag", "spot_absorb", "session_fade", "rsi_reset_deep"]);
   assert.match(rows.find((r) => r.id === "rsi_reset_deep").eta, /^~Nov 13 at today's pace$/); // 10 in 9d → 20 more ≈ 18d
-  assert.equal(rows.find((r) => r.id === "session_momentum").stageWord, "Failing", "a failing read loads, labelled");
+  assert.equal(rows.find((r) => r.id === "session_momentum").stageWord, "Still testing · failing", "a labelled read loads, labelled");
+  assert.equal(rows.find((r) => r.id === "rsi_reset_deep").stageWord, "Still testing");
 });
 
 test("a read loads at its exact rule: the house run's config, which the brain runs on paper only", () => {
@@ -83,18 +84,20 @@ test("each read row carries its grade in plain words", () => {
   assert.equal(b.grade.line, "2 new-data trades. Too few to compare with random yet.");
 });
 
-test("a failing read says so, with the date it reaches the 100-event check; the labelled one sorts with the failing", () => {
+test("only the served label says failing; a read past its count says what it needs; the labelled one sorts last, as on /proof", () => {
   const lab = { ...reg("l", "REGISTERED", "mean R > 0 with both halves agreeing", { events: 118 }), failing: ["main card: 118 events, mean R 0"] };
   const rows = shelfRows(sc([reg("f", "REGISTERED", "mean R > 0 with both halves agreeing", { events: 40 }), lab, reg("a", "REGISTERED", "5 more out-of-sample events")], []), NOW);
   const f = rows.find((x) => x.id === "f");
-  assert.equal(f.stageWord, "Failing");
-  assert.match(f.need, /Labelled failing at 100 events unless it recovers/);
-  assert.match(f.eta, /^100 events ~/);
+  assert.equal(f.stageWord, "Still testing");
+  assert.equal(f.failing, false);
+  assert.equal(f.need, "mean R > 0 with both halves agreeing");
+  assert.doesNotMatch(`${f.stageWord} ${f.need} ${f.eta ?? ""}`, /fail/i, "no label, no \"failing\"");
   const l = rows.find((x) => x.id === "l");
-  assert.equal(l.stageWord, "Failing");
+  assert.equal(l.stageWord, "Still testing · failing");
+  assert.equal(l.failing, true);
   assert.doesNotMatch(l.need, /Retired/);
   const reads = rows.filter((x) => x.kind === "read");
-  assert.equal(reads[0].id, "a", "the counting read first, the failing ones after");
+  assert.deepEqual(reads.map((x) => x.id), ["f", "a", "l"], "the board's order: events, then the labelled read last");
   assert.equal(rows.at(-1).stage, "RETIRED", "the retired graded exit (its own bar, unchanged) sorts last");
 });
 
@@ -135,7 +138,7 @@ const rwRow = (sc, now) => shelfRows(sc, now).find((r) => r.kind === "test");
 
 test("regime window row: counts from its date, then trades + regime days; loads on paper like the graded exit", () => {
   const pre = rwRow(rwSc({ trades: 0 }), rwFrom() - 3600e3);
-  assert.equal(pre.stageWord, "Testing");
+  assert.equal(pre.stageWord, "Still testing");
   assert.equal(pre.note, "Counts from Oct 27.");
   assert.equal(pre.canLoad, true);
   const mid = rwRow(rwSc(), rwFrom() + 12 * 86_400_000);

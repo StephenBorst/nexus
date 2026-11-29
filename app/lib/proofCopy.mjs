@@ -1,5 +1,5 @@
 import { isCleared } from "./signalCard.mjs";
-import { ARCHIVED_READS, PIPELINE_RULES, PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { ARCHIVED_READS, PIPELINE_RULES, PAPER_MIN_TRADES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 // ── /proof copy: the plain lines the page prints about the record ────────────────────────────
 // Display only. Every number comes from an endpoint as served (/intel/axis-backtest,
@@ -8,19 +8,19 @@ import { BADGE_BAR } from "./badgeBar.mjs";
 
 const signR = (r) => `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R`;
 
-const STAGE_WORD = { LEAD: "a lead", EDGE: "an edge", TRADEABLE: "tradeable", PAPER: "on paper" };
-
-// One registered read's line on the "Being tested now" list.
+// One registered read's line on the board. The stage word is the ONE word every surface prints (readPipeline.mjs
+// stageWordOf: the shared stage names, " · failing" only on the served 100-event label; borst 2026-11-29):
 //   under the bar   → "9 events · needs 30"
-//   at/over the bar but still REGISTERED (it didn't advance) → "31 events · failing",
-//                     with the grader's own `next` as the reason line
-//   advanced        → "34 events · a lead", with `next` as what it needs after that
+//   at/over the bar but still REGISTERED → "31 events · Still testing", sub "Hasn't passed its first bar. Needs <next>."
+//                     (it is NOT called failing: only the served label is, pipeline-if-then.md "Reads no longer retire")
+//   advanced        → "34 events · Lead", with `next` as what it needs after that
+//   labelled        → "118 events · Still testing · failing" + the label's own line
 /** @param {any} reg @param {number} [minEvents] */
 export function pipelineLine(reg, minEvents = PIPELINE_RULES.minEvents) {
   const base = ladderLine(reg, minEvents);
   const extra = [failingLine(reg), oldRetirementLine(reg?.axis)].filter(Boolean);
-  if (!extra.length) return base;
-  return { ...base, sub: [base.sub, ...extra].filter(Boolean).join(" "), ...(failingLine(reg) ? { state: "failing" } : {}) };
+  const out = !extra.length ? base : { ...base, sub: [base.sub, ...extra].filter(Boolean).join(" ") };
+  return hasFailingLabel(reg) ? { ...out, state: "failing" } : out;
 }
 
 // Is a holdout bar still in the way? Read from the SERVED gates (readPipeline.mjs pipelineStage), the same bars the
@@ -32,8 +32,8 @@ function ladderLine(reg, minEvents) {
   const ev = `${events} ${events === 1 ? "event" : "events"}`;
   const next = typeof reg?.next === "string" && reg.next.trim() ? reg.next.trim() : "";
   const stage = reg?.stage;
-  if (stage && stage !== "REGISTERED" && STAGE_WORD[stage]) {
-    const text = `${ev} · ${STAGE_WORD[stage]}`;
+  if (stage && stage !== "REGISTERED" && stageWordOf(reg)) {
+    const text = `${ev} · ${stageWordOf(reg)}`;
     if (stage === "LEAD") {
       // pipeline-if-then.md, Lead: "A lead. Not an edge yet." with events and mean R; the holdout caveat
       // stays while a holdout bar is among the served gates.
@@ -52,8 +52,9 @@ function ladderLine(reg, minEvents) {
     }
     return { text, sub: next ? `Next: ${next}.` : "", state: "advanced" };
   }
-  if (events < minEvents) return { text: `${ev} · needs ${minEvents}`, sub: "", state: "counting" };
-  return { text: `${ev} · failing`, sub: next ? `Needs ${next}.` : "", state: "failing" };
+  if (events < minEvents && !hasFailingLabel(reg)) return { text: `${ev} · needs ${minEvents}`, sub: "", state: "counting" };
+  // Past the count, not through its first bar: say what it still needs, never "failing" (that word is the label's).
+  return { text: `${ev} · ${stageWordOf({ ...reg, stage: "REGISTERED" })}`, sub: `Hasn't passed its first bar.${next ? ` Needs ${next}.` : ""}`, state: "counting" };
 }
 
 // The earliest registration date across the registered reads ("Oct 17"), or "" when none.

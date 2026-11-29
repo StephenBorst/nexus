@@ -16,14 +16,13 @@ import { FAILING_READS } from "@/lib/failingReads.mjs";
 import { FAILING_SEEDS } from "@/lib/pipelineWatch.mjs";
 import { graveyard, graveDate, graveyardHeadline, GRAVEYARD_LINE } from "@/lib/graveyard.mjs";
 import { BADGE_BAR } from "@/lib/badgeBar.mjs";
-import { PAPER_MIN_TRADES } from "@/lib/readPipeline.mjs";
+import { PAPER_MIN_TRADES, STAGE_NAME } from "@/lib/readPipeline.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 const API = "https://og.nexustradinglabs.com";
-const STAGE_WORDS: Record<string, string> = { REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" };
-const stageWord = (s: string | null | undefined) => (s ? STAGE_WORDS[s] || s : "unread");
+const stageWord = (s: string | null | undefined) => (s ? (STAGE_NAME as Record<string, string>)[s] || s : "unread");
 const fmtR = (r: number | null) => (r == null ? "unread" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
 
 type Row = { key: string; title: string; when: string; lines: string[]; link?: { to: string; text: string } };

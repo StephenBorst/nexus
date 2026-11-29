@@ -22,7 +22,7 @@ const tone = (v: number | null | undefined) => (v == null ? FOG : v > 0 ? C.pos 
 type Vs = { n: number; meanR: number | null; randomR: number | null; pct: number | null } | null;
 type Line = { key: string; text: string; nowText: string | null; met: boolean };
 type Paper = { state: "none" | "unread" | "running"; text: string; count?: number; target?: number; open?: boolean };
-export type LeadCard = { axis: string; label: string; stage: string | null; events: number; pooled: Vs; sides: { LONG: Vs; SHORT: Vs }; gates: Line[]; next: string | null; paper: Paper };
+export type LeadCard = { axis: string; label: string; stage: string | null; stageWord: string | null; events: number; pooled: Vs; sides: { LONG: Vs; SHORT: Vs }; gates: Line[]; next: string | null; paper: Paper };
 
 // One bar still in the way: a filled dot when it passes, a ring when it doesn't, the sentence, and the number now.
 function Check({ g }: { g: Line }) {
@@ -65,7 +65,7 @@ function Card({ c }: { c: LeadCard }) {
   const word = randomWord(p?.pct ?? null, p?.n ?? 0);
   return (
     <CardShell>
-      <CardHead title={main} aside={aside} stage={c.stage} />
+      <CardHead title={main} aside={aside} stage={c.stageWord} />
 
       {/* One sentence, then the numbers. Its average never stands alone: a random trade's sits next to it. */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

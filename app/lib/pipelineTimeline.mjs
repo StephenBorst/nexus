@@ -13,6 +13,7 @@
 // the timeline can't tell a different story from the board. Pure; tested in pipelineTimeline.test.mjs.
 
 import { LOCK_RULE } from "./promotionLock.mjs";
+import { STAGE_NAME } from "./readPipeline.mjs";
 
 export const HISTORY_MODULE_PATH = "app/lib/pipelineHistory.mjs";
 /** The first watcher snapshot. Reads registered before it (2026-10-17) have no recorded moves before this date. */
@@ -21,10 +22,8 @@ export const HISTORY_FROM = "2026-10-26T00:14:49.570Z";
 export const TIMELINE_LINE =
   "Every dated change to every registered read: registrations, stage moves, promotion locks, failing labels and signed pages. Dates are when the daily watcher recorded each change. Nothing here is a grade.";
 
-const STAGE_WORD = Object.freeze({
-  REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper", RETIRED: "Retired (the old rule)",
-});
-export const stageWord = (s) => STAGE_WORD[s] || String(s || "unread");
+// The shared stage names (readPipeline STAGE_NAME); RETIRED only appears in history recorded before Nov 20.
+export const stageWord = (s) => STAGE_NAME[s] || (s === "RETIRED" ? "Retired (the old rule)" : String(s || "unread"));
 
 /** The signed rule pages every read is held to, dated by their own signing (pages in docs/research, test-checked). */
 export const RULE_EVENTS = Object.freeze([

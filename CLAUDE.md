@@ -261,6 +261,13 @@ product is what sits on top:
   sentence at its top, both sizes, a pure function of its rows: stage (+ "failing the 100-event check" / "locked after
   falling back a stage" from their own rows) → "Next: <first unmet row's title> (<its line>)" → "N requirements left
   before CLEARED"; CLEARED reads back its recorded numbers. No comparative words (test-pinned).
+  **Congruency** (borst 2026-11-29, `app/lib/congruency.test.mjs`): ONE set of stage names (`STAGE_NAME`, `stageWordOf`,
+  `hasFailingLabel` in readPipeline.mjs; no other copy, test-pinned) for /proof's board line + lead chips, the Shelf, the
+  block, the graveyard and the timeline. "Failing" = the served 100-event label ONLY: a Registered read past 30 events
+  without it says "N events · Still testing. Hasn't passed its first bar. Needs …" (pipeline-if-then.md "What we say",
+  Nov 29 note). The Shelf lists reads in /proof's order (`boardReadOrder`, signalCard.mjs, with the board's paper verdicts
+  + locks). The test runs one board + 300 seeded boards through every surface; any disagreement on stage, group,
+  failing or order fails it.
 - **Paper record card** (Agent tab, borst 2026-11-27, rules `app/lib/paperGraduation.mjs`, `PaperRecordCard` in
   AgentPanels.tsx, tested): replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 trades of fee-free paper
   P&L. Under 30 lifetime trades (`paper_agg`) = "n OF 30", nothing to switch; 30+ = judged on the after-costs re-read

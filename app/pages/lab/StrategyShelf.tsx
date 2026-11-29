@@ -4,7 +4,7 @@
 // what it still needs stays, smaller. Every row loads into the agent ON PAPER, whatever its stage
 // (borst 2026-11-22, "open the shelf"; only the CLEARED badge is gated). Rules + the config each row
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Load fills the form, Save sends it.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { shelfRows, shelfButtonLabel, shelfConfig } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { paperCountLine } from "@/lib/paperRun.mjs";
@@ -16,6 +16,8 @@ import { useIsMobile } from "./useIsMobile";
 import { CardHead, CardShell, Tiles, WHY, WordChip } from "@/components/ReadCard";
 import type { Gap } from "@/hooks/useExecutionGap";
 import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
+import { usePaperJudgments } from "@/hooks/usePaperJudgments";
+import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 
 const SCOREBOARD = "https://og.nexustradinglabs.com/intel/axis-backtest";
 const MONO = "var(--nx-font-mono)";
@@ -30,8 +32,16 @@ type Mine = { wallet: string | null; read: string | null; gap?: Gap | null | "fa
 type Runs = Record<string, { count?: number; target?: number; open?: boolean; unread?: boolean }>;
 
 export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: Mine }) {
-  const [rows, setRows] = useState<ShelfRow[] | null>(null);
+  // The scoreboard as served; the rows are built from it with the board's own paper verdicts + locks, so the Shelf lists
+  // the reads in /proof's order (borst 2026-11-29) and a CLEARED read sits first here as it does there.
+  const [sc, setSc] = useState<{ pipeline?: { reads?: { axis: string; stage: string; paperWallet?: string | null }[] } } | null>(null);
   const [failed, setFailed] = useState(false);
+  const judgments = usePaperJudgments(sc?.pipeline?.reads);
+  const rows = useMemo<ShelfRow[] | null>(() => {
+    if (!sc) return null;
+    const out = shelfRows(sc, Date.now(), { judgments, locks: PROMOTION_LOCKS });
+    return out.length ? out : null;
+  }, [sc, judgments]);
   // Every registered read also runs its own public paper agent (house runs): each row links to it, so you can see
   // the strategy's own paper record before you load it (2026-11-22).
   const [runs, setRuns] = useState<Runs>({});
@@ -46,10 +56,9 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
     let alive = true;
     // The same shared copy of the scoreboard each card's read block reads (one request), so rows and blocks agree.
     sharedJson(SCOREBOARD)
-      .then((sc) => {
+      .then((d) => {
         if (!alive) return;
-        const out = sc ? shelfRows(sc) : [];
-        if (out.length) setRows(out); else setFailed(true);
+        if (d && shelfRows(d).length) setSc(d); else setFailed(true);
       })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
@@ -60,7 +69,7 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
       <div style={agentLabelStyle}>STRATEGY SHELF <span style={{ color: C.text.muted }}>· every strategy loads on paper</span></div>
       <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.55, marginTop: 4 }}>
         Load any strategy into your agent on paper, at its exact rule: simulated fills, no orders, no key. Each one’s stage
-        and grade stay beside it (Testing → Lead → Edge → Tradeable → Paper). Only a strategy marked CLEARED on /proof has
+        and grade stay beside it (Still testing → Lead → Edge → Tradeable → Paper), in the same order as /proof. Only a strategy marked CLEARED on /proof has
         passed its bar; everything else is still being tested. Your paper run moves no stage.
       </div>
       {failed && (
