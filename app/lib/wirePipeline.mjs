@@ -129,16 +129,15 @@ const reads = (n) => `${n} ${n === 1 ? "read" : "reads"}`;
 
 /**
  * Everything the strip and the card say about one coin, from one Wire reply.
- * @returns {{ state: "unread"|"none"|"elsewhere"|"here", coin: string, entries: any[], open: number, closed: number, elsewhere: number }}
+ * @returns {{ state: "unread"|"none"|"here", coin: string, entries: any[], open: number, closed: number }}
  */
 export function coinView(wire, coin) {
   const c = bareCoin(coin);
-  if (!wire || typeof wire.coins !== "object" || wire.coins === null) return { state: "unread", coin: c, entries: [], open: 0, closed: 0, elsewhere: 0 };
+  if (!wire || typeof wire.coins !== "object" || wire.coins === null) return { state: "unread", coin: c, entries: [], open: 0, closed: 0 };
   const entries = Array.isArray(wire.coins[c]) ? wire.coins[c] : [];
   const open = entries.filter((e) => e.open).length;
   const closed = entries.filter((e) => !e.open && e.closedRecently).length;
-  const elsewhere = (Array.isArray(wire.runs) ? wire.runs : []).filter((p) => p?.open && bareCoin(p.open.coin) !== c).length;
-  return { state: entries.length ? "here" : elsewhere ? "elsewhere" : "none", coin: c, entries, open, closed, elsewhere };
+  return { state: entries.length ? "here" : "none", coin: c, entries, open, closed };
 }
 
 /** The one-line strip under the price header. null = nothing on this coin (no strip). */
@@ -150,11 +149,10 @@ export function coinStripLine(v) {
   return `PAPER · ${parts.join(" · ")}`;
 }
 
-/** The card's headline. "No active read." only when nothing is open or recently closed here. */
+/** The card's headline. The quiet line is "No active read on ARB." and nothing more (borst 2026-11-29). */
 export function coinHeadline(v) {
   if (!v || v.state === "unread") return "Paper runs unread right now.";
-  if (v.state === "none") return "No active read.";
-  if (v.state === "elsewhere") return `No active read on ${v.coin}. ${reads(v.elsewhere)} ${v.elsewhere === 1 ? "holds" : "hold"} a paper trade on other coins.`;
+  if (v.state !== "here") return `No active read on ${v.coin}.`;
   const parts = [];
   if (v.open) parts.push(`${reads(v.open)} ${v.open === 1 ? "holds" : "hold"} a paper trade on ${v.coin} right now.`);
   if (v.closed) parts.push(`${reads(v.closed)} closed one here in the last 24h.`);

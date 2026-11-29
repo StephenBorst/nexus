@@ -24,7 +24,10 @@ export const TABLE_COLUMNS = Object.freeze([
   { id: "reads", label: "Reads", help: "Registered reads holding a paper trade on it now." },
   { id: "oi", label: "OI", help: "Open interest on Orderly, USD." },
 ]);
-export const DEFAULT_SORT = Object.freeze({ col: "oi", dir: "desc" });
+// Engine-first (borst 2026-11-29): the default order puts the coins a registered read holds a paper trade on first (most
+// reads first), every other market after them by open interest (sortTable's tie-break). Nothing is hidden; watched coins
+// stay pinned above both (yourCoinsFirst). "Paper open (N)" is the strict view, a chip (paperOpenRows).
+export const DEFAULT_SORT = Object.freeze({ col: "reads", dir: "desc" });
 
 // Tabs over the table (visual pass, borst 2026-11-26: "promote the useful columns to tabs like the Wire's; the full table
 // stays"). A tab shows the coin, its one column and open interest, sorted by that column (biggest first; funding and the
@@ -171,6 +174,17 @@ export function sortTable(rows, col = DEFAULT_SORT.col, dir = DEFAULT_SORT.dir) 
 export function nextSort(cur, col) {
   if (cur.col === col) return { col, dir: cur.dir === "desc" ? "asc" : "desc" };
   return { col, dir: col === "coin" ? "asc" : "desc" };
+}
+
+/** The strict view behind the "Paper open (N)" chip: rows a registered read holds a paper trade on right now. */
+export function paperOpenRows(rows) {
+  return (rows || []).filter((r) => Array.isArray(r?.reads) && r.reads.length > 0);
+}
+/** The chip's label; null when the reads column is unread (no chip, never "(0)" from a failed read). */
+export function paperOpenChip(table) {
+  const rows = [...(table?.rows ?? []), ...(table?.others ?? [])];
+  if (!rows.length || rows.some((r) => r?.reads == null)) return null;
+  return `Paper open (${paperOpenRows(rows).length})`;
 }
 
 // ── Cell words ──────────────────────────────────────────────────────────────────────────────────────────────────────

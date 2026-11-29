@@ -84,7 +84,7 @@ test("sorting: by size either way for funding and the gap; nulls last both ways;
   assert.deepEqual(sortTable(rows, "gap", "asc").map((r) => r.coin), ["BTC", "RAY", "XAU"]);
   assert.deepEqual(sortTable(rows, "coin", "asc").map((r) => r.coin), ["BTC", "RAY", "XAU"]);
   assert.deepEqual(sortTable(rows).map((r) => r.coin), ["BTC", "RAY", "XAU"]);
-  assert.deepEqual(DEFAULT_SORT, { col: "oi", dir: "desc" });
+  assert.deepEqual(DEFAULT_SORT, { col: "reads", dir: "desc" }, "engine-first by default (borst 2026-11-29)");
   assert.equal(sortValue(rows[0], "nope"), null);
 });
 
@@ -186,4 +186,22 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
   assert.match(ui, /TABLE_COLUMNS\.filter\(\(c\) => shows\(c\.id\)\)/, "headers follow the tab");
   for (const id of ["funding", "oiVol", "gap", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
   assert.doesNotMatch(ui, /colSpan=\{TABLE_COLUMNS\.length\}/);
+});
+
+// borst 2026-11-29 ("engine-first markets table: keep every market"): reads holding a paper trade rise first, most reads
+// first, the rest by open interest; nothing hidden by default; "Paper open (N)" is the strict view.
+test("engine-first: paper-open coins on top, every other market after by OI, a chip for the strict view", async () => {
+  const { paperOpenRows, paperOpenChip } = await import("./marketTable.mjs");
+  const row = (coin, oiUsd, reads) => ({ coin, oiUsd, reads });
+  const rows = [row("BTC", 900, []), row("ETH", 800, [{ axis: "a" }]), row("ARB", 50, [{ axis: "b" }, { axis: "c" }]), row("SPX500", 700, []), row("XAU", 600, [])];
+  assert.deepEqual(sortTable(rows).map((r) => r.coin), ["ARB", "ETH", "BTC", "SPX500", "XAU"], "most reads first, then OI; nothing dropped");
+  assert.equal(sortTable(rows).length, rows.length);
+  assert.deepEqual(paperOpenRows(rows).map((r) => r.coin), ["ETH", "ARB"]);
+  assert.equal(paperOpenChip({ rows }), "Paper open (2)");
+  assert.equal(paperOpenChip({ rows: [row("BTC", 1, null)] }), null, "reads unread = no chip, never (0)");
+  const pinned = yourCoinsFirst({ rows }, ["BTC"]);
+  assert.deepEqual(pinned.pinned.map((r) => r.coin), ["BTC"], "a watched coin stays pinned above the engine coins");
+  assert.deepEqual(pinned.rest.map((r) => r.coin), ["ARB", "ETH", "SPX500", "XAU"]);
+  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.match(ui, /paperOpenChip\(table\)/, "the chip is on the table");
 });

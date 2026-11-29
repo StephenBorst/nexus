@@ -29,6 +29,7 @@ import { frozenLevelsFor } from "@/lib/frozenDraft";
 import { ThesisTimeline } from "./ThesisTimeline";
 import { ThesisAdvisor } from "./ThesisAdvisor";
 import { CallStarts, PrePostFacts } from "./CallStarts";
+import { postBandLine, postButtonLabel, SERVER_MARK_LINE } from "@/lib/entryAtMark.mjs";
 import { TelegramAlertsButton } from "./TelegramLink";
 import { PnlChart, EmptyState, Coachmark } from "./components";
 import { Collapsible } from "./Collapsible";
@@ -1160,6 +1161,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   // Symbol validation: warn only once the market list has loaded, so we never flash a
   // false "not listed" while it's still fetching.
   const symbolUpper = form.symbol.trim().toUpperCase();
+  // The live Orderly mark for the coin on the form (5 s poll, the source publishMark reads): the Post button's band.
+  const formLivePrices = useLivePrices(symbolUpper ? [symbolUpper] : []);
+  const formLiveMark = symbolUpper ? (formLivePrices[symbolUpper] ?? null) : null;
   const symbolListed = !marketTickers || !symbolUpper || marketTickers.includes(symbolUpper);
   // A call posts on its levels alone (quickCall.mjs: the grader's own validity rule). Account size only
   // sizes a LIVE order, so it gates that and nothing else (2026-11-14: it used to block every post).
@@ -1653,6 +1657,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             const built = parseFloat(form.entryPrice) > 0 && parseFloat(form.stopLoss) > 0 && parseFloat(form.takeProfit1) > 0;
             const long = form.direction === "LONG";
             const entryN = parseFloat(form.entryPrice), stopN = parseFloat(form.stopLoss), tpN = parseFloat(form.takeProfit1);
+            const postMark: number | null = formLiveMark ?? (buildMark && buildMark.sym === symbolUpper ? buildMark.mark : null);
             const stopPctShown = entryN > 0 ? Math.abs((entryN - stopN) / entryN) * 100 : 0;
             const px = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 4 : 2 })}`;
             const knob = (on: boolean, accent: string): React.CSSProperties => ({
@@ -1794,11 +1799,19 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         </div>
                       )}
                       <PrePostFacts direction={form.direction} entry={entryN} stop={stopN} atrPct={atrPct}
-                        mark={buildMark && buildMark.sym === symbolUpper ? buildMark.mark : null}
+                        mark={postMark}
                         leverage={calc?.leverage ?? null} symbol={form.symbol} myCalls={trades} />
                       {planWarnings.length > 0 && (
                         <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 3 }}>
                           {planWarnings.map((msg, i) => <div key={i} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#fbbf24", lineHeight: 1.4 }}>⚠ {msg}</div>)}
+                        </div>
+                      )}
+                      {/* The fill band, live (borst 2026-11-29): the grader's 0.3% around Orderly's mark, and the button says what
+                          will happen. Both kinds of call are graded; the server decides with its own mark at the post. */}
+                      {formValid && postBandLine(postMark) && (
+                        <div style={{ marginTop: 10, fontFamily: "var(--nx-font-mono)", fontSize: 11.5, color: "#d4d4d8", lineHeight: 1.5 }}>
+                          {postBandLine(postMark)}
+                          {postMark != null && <span style={{ color: "#71717a" }}> · mark ${postMark < 1 ? Number(postMark.toPrecision(4)) : postMark.toLocaleString("en-US", { maximumFractionDigits: 2 })}{formLiveMark != null ? " live" : ""}</span>}
                         </div>
                       )}
                       <button onClick={publishAsCall} disabled={!formValid || publishing}
@@ -1806,10 +1819,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           border: `1px solid ${formValid || published ? "#ededf0" : "#232327"}`,
                           background: published ? "#1a1a1e" : formValid ? "#ededf0" : C.canvas,
                           color: published ? "#ededf0" : formValid ? "#0a0a0b" : "#52525b" }}>
-                        {published ? "◆ Published · now graded" : publishing ? "Publishing…" : formValid ? `◆ Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}` : "◆ Post call"}
+                        {published ? "◆ Published · now graded" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
                       </button>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
                         {formValid || !ready.reason ? "One wallet signature, no funds moved. Graded from public price: first touch of target vs stop." : ready.reason}
+                        {formValid && postMark != null && <><br />{SERVER_MARK_LINE}</>}
                       </div>
                     </>
                   );

@@ -6,7 +6,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
-import { CoinPaperRuns } from "@/components/CoinPaperRuns";
+import { CoinPaperRuns, CoinPaperStrip } from "@/components/CoinPaperRuns";
+import { postCallLabel } from "@/lib/coinCrowd.mjs";
+import { sharedJson } from "@/lib/sharedJson.mjs";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
 import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
@@ -75,6 +77,8 @@ export default function MarketDrawer() {
  * Every lens on one coin, its news, alerts and actions. `modal` = the overlay drawer (closes on its own actions);
  * docked = beside the market table (no close button; the actions keep it on screen).
  */
+const PANEL_CARD_ID = "coin-paper-runs-panel";
+
 export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: string; onClose?: () => void; frame: React.CSSProperties; modal?: boolean }) {
   const navigate = useNavigate();
   const close = useCallback(() => { if (onClose) onClose(); }, [onClose]);
@@ -93,6 +97,14 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
     return () => window.removeEventListener(WATCH_EVENT, on);
   }, []);
   const [pickSide, setPickSide] = useState(false); // "Post a call" asks the side here; the drawer never picks one
+  // Open public calls on this coin (the callers section's own request, shared): "first" only when it reads 0.
+  const [callers, setCallers] = useState<unknown>(null);
+  useEffect(() => {
+    let alive = true;
+    setCallers(null);
+    sharedJson(`${AGENT_API}/theses/symbol/${encodeURIComponent(coin)}`).then((j: unknown) => { if (alive) setCallers(j); }).catch(() => { if (alive) setCallers(null); });
+    return () => { alive = false; };
+  }, [coin]);
 
 
   useEffect(() => {
@@ -133,19 +145,33 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
           <span style={{ fontFamily: UI, fontSize: 22, fontWeight: 700, color: C.text.bright }}>{coin}</span>
           {data?.price != null && <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>{fmtPrice(data.price)}</span>}
           {ch != null && <span style={{ fontFamily: MONO, fontSize: 13, color: ch >= 0 ? C.pos : C.neg }}>{ch >= 0 ? "+" : "−"}{Math.abs(ch).toFixed(2)}%</span>}
-          {(() => {
-            const on = watchList.includes(coin);
-            return (
-              <button type="button" aria-pressed={on} title={on ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
-                onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}
-                style={{ marginLeft: "auto", fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "5px 10px", borderRadius: RADIUS.md, cursor: "pointer", background: "transparent", color: on ? C.text.bright : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}`, whiteSpace: "nowrap" }}>
-                {on ? "★ Watching" : "☆ Watch"}
-              </button>
-            );
-          })()}
-          {modal && <button type="button" onClick={close} aria-label="Close" style={{ marginLeft: 8, background: "none", border: "none", color: C.text.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>}
+          {modal && <button type="button" onClick={close} aria-label="Close" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>}
+        </div>
+        {/* The decision surface (borst 2026-11-29): price → paper strip → one action row → the paper card → the lenses.
+            Strip + actions sit outside the scroll, so what the engines are doing on this coin is on screen on open. */}
+        <div style={{ padding: "10px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
+          <CoinPaperStrip coin={coin} quiet target={PANEL_CARD_ID} style={{ marginBottom: 10 }} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/PERP_${coin}_USDC`); }}>Trade</button>
+            <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>{postCallLabel(callers)}</button>
+            <button type="button" aria-pressed={watchList.includes(coin)} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
+              onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}
+              style={{ ...btn, color: watchList.includes(coin) ? C.text.bright : C.text.fog, borderColor: watchList.includes(coin) ? C.accent : C.borderStrong }}>
+              {watchList.includes(coin) ? "★ Watching" : "☆ Watch"}
+            </button>
+          </div>
+          {pickSide && (
+            <div className="nx-fade-in" style={{ marginTop: 10 }}>
+              <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginBottom: 8 }}>Your call on {coin}. Which way? Levels build from live price; you post it.</div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" style={btn} onClick={() => draftCall("LONG")}>↑ Long {coin}</button>
+                <button type="button" style={btn} onClick={() => draftCall("SHORT")}>↓ Short {coin}</button>
+              </div>
+            </div>
+          )}
         </div>
         <div style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
+          <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
           {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
           {data?.lenses.map((l) => (
@@ -156,8 +182,6 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
               {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
             </div>
           ))}
-          {/* Paper on this coin (2026-11-29): the token page's card, so a "Paper open" chip on the Lab lands on it. */}
-          {data && <CoinPaperRuns coin={coin} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />}
           {/* Who's on this coin (2026-11-20): callers with an open position or public call, each with their graded record,
               and recent takes (ungraded). The Spot page's strip, in every coin panel. A plain count, no crowd side. */}
           {data && (
@@ -190,20 +214,10 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
               {typeof data.builtAt === "number" && <> Read {wireWhen(data.builtAt, Date.now())}{wireWhen(data.builtAt, Date.now()) === "now" ? "" : " ago"}.</>}
             </div>
           )}
-        </div>
-        {pickSide && (
-          <div className="nx-fade-in" style={{ padding: "12px 18px 0", borderTop: `1px solid ${C.border}` }}>
-            <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginBottom: 8 }}>Your call on {coin}. Which way? Levels build from live price; you post it.</div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" style={{ ...btn, borderColor: C.pos, color: C.pos }} onClick={() => draftCall("LONG")}>↑ Long {coin}</button>
-              <button type="button" style={{ ...btn, borderColor: C.neg, color: C.neg }} onClick={() => draftCall("SHORT")}>↓ Short {coin}</button>
-            </div>
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 8, padding: "12px 18px calc(12px + env(safe-area-inset-bottom))", borderTop: pickSide ? "none" : `1px solid ${C.border}` }}>
-          <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/PERP_${coin}_USDC`); }}>Trade {coin}</button>
-          <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>Post a call</button>
-          <button type="button" style={btn} onClick={ask}>Ask Nexus</button>
+          <button type="button" className="nx-text-action" onClick={ask}
+            style={{ display: "block", margin: "4px 0 calc(8px + env(safe-area-inset-bottom))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+            Ask Nexus about {coin} →
+          </button>
         </div>
       </section>
   );
