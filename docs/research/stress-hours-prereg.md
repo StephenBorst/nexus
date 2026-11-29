@@ -149,3 +149,10 @@ pending events and status, judged live by `stressGrading.mjs` (`workers/nexus-la
 
 First live read (2026-11-04, dry run on the public history routes): 1 stress hour (2026-11-04 08:00 UTC), every read
 ACCRUING, the most STRESS events on one read = 1.
+
+### 2026-11-29 · session_momentum: NO_DIFFERENCE (final)
+
+session_momentum · **NO_DIFFERENCE** · d = −0.45R (STRESS +0.08R − CALM +0.53R) · p = 0.478 · Holm threshold 0.05 ·
+45 STRESS / 106 CALM · judged at 2026-11-28T15:00:00Z (30/30 cutoff 2026-11-21T15:00:00Z + 168h). Recorded by the
+daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-11-29T13:53:36Z). No automatic breaker for this read;
+nothing else changes. Holdout (display only): d +0.10R, p 0.798, 32 STRESS / 82 CALM.

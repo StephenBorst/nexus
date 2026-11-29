@@ -4,19 +4,19 @@ export const FAILING_READS = Object.freeze({
   "confluence_follow": {
     "since": "2026-11-20T13:53:51.022Z",
     "reasons": [
-      "main card: 141 events, mean R -0.09"
+      "main card: 142 events, mean R -0.09"
     ]
   },
   "level_reclaim": {
     "since": "2026-11-20T13:53:51.022Z",
     "reasons": [
-      "main card: 140 events, mean R -0.07"
+      "main card: 146 events, mean R -0.07"
     ]
   },
   "session_fade": {
     "since": "2026-11-28T13:53:35.238Z",
     "reasons": [
-      "main card: 125 events, mean R -0.1"
+      "main card: 125 events, mean R -0.14"
     ]
   },
   "session_momentum": {

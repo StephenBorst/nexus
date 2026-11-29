@@ -456,5 +456,18 @@ export const PIPELINE_HISTORY = Object.freeze([
     "read": "session_fade",
     "kind": "failing",
     "note": "main card: 125 events, mean R -0.1"
+  },
+  {
+    "at": "2026-11-29T13:53:36.001Z",
+    "read": "oi_coil_break",
+    "kind": "unlock",
+    "events": 83
+  },
+  {
+    "at": "2026-11-29T13:53:36.001Z",
+    "read": "session_momentum",
+    "kind": "study",
+    "study": "stress",
+    "to": "NO_DIFFERENCE"
   }
 ]);
