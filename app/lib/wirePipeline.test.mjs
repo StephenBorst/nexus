@@ -73,23 +73,64 @@ test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, t
   assert.match(wire, /peekLine\(p\)/);
 });
 
-test("the token page's card: this coin's open paper trades, else a count elsewhere, else a quiet No active read", async () => {
-  const { coinPeeks, coinPeekHeadline } = await import("./wirePipeline.mjs");
-  const runs = [
-    { axis: "a", name: "A", count: 17, target: 30, open: { coin: "ARB", side: "LONG" }, last: null },
-    { axis: "b", name: "B", count: 3, target: 30, open: { coin: "PERP_ETH_USDC", side: "SHORT" }, last: null },
-    { axis: "c", name: "C", count: 9, target: 30, open: { coin: "ARB", side: "SHORT" }, last: null },
-  ];
-  const arb = coinPeeks(runs, "arb");
-  assert.equal(arb.state, "here");
-  assert.deepEqual(arb.here.map((p) => p.axis), ["a", "c"], "the Wire's order kept");
-  assert.equal(coinPeekHeadline(arb), "2 reads hold a paper trade on ARB right now.");
-  assert.equal(coinPeeks(runs, "ETH").here[0].axis, "b", "PERP_ETH_USDC is ETH");
-  const sol = coinPeeks(runs, "$SOL");
-  assert.equal(sol.state, "elsewhere");
-  assert.equal(coinPeekHeadline(sol), "No active read on SOL. 3 reads hold a paper trade on other coins.");
-  assert.equal(coinPeekHeadline(coinPeeks([], "SOL")), "No active read.");
-  assert.equal(coinPeeks(undefined, "SOL").state, "unread", "a wire without runs is unread, never 'none'");
-  assert.match(coinPeekHeadline(coinPeeks(null, "SOL")), /unread/);
-  for (const v of [arb, sol]) assert.doesNotMatch(coinPeekHeadline(v), /long|short|edge|proven|win/i, "a count, never a side tally or a claim");
+test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {
+  const { coinRuns, coinView, coinStripLine, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
+  const now = Date.parse("2026-11-29T12:00:00Z");
+  const h = (n) => new Date(now - n * 3600_000).toISOString();
+  const t = (coin, side, reason, r, closedH) => ({ coin, side, reason, r, closedAt: h(closedH) });
+  const sc = { axes: [{ name: "a", label: "Read A" }, { name: "b", label: "Read B (range)" }, { name: "c", label: "Read C" }, { name: "d", label: "Read D" }] };
+  const runs = {
+    // open on ARB; its last trade anywhere is BTC, its last ARB trade was 3 days ago
+    a: { count: 17, target: 30, open: { coin: "ARB", side: "LONG", openedAt: h(1) }, trades: [t("ARB", "SHORT", "TP", 1.69, 72), t("BTC", "LONG", "SL", -1.02, 2)] },
+    // not open; closed an ARB trade 5h ago
+    b: { count: 9, target: 30, open: { coin: "ETH", side: "SHORT", openedAt: h(3) }, trades: [t("PERP_ARB_USDC", "LONG", "TP", 1.52, 5)] },
+    // closed on ARB 30h ago and nothing open here: not shown on ARB
+    c: { count: 4, target: 30, open: null, trades: [t("ARB", "LONG", "SL", -1, 30)] },
+    d: { ok: false },
+  };
+  const coins = coinRuns(sc, runs, now);
+  assert.deepEqual(coins.ARB.map((e) => e.axis), ["a", "b"], "open first, then the recent close; a 30h-old close drops off");
+  assert.equal(RECENT_CLOSE_MS, 24 * 3600_000);
+  const a = coins.ARB[0];
+  assert.deepEqual(a.lastHere, { side: "SHORT", exit: "target", r: 1.69, closedAt: h(72) }, "the last trade ON THIS COIN, not the BTC one");
+  assert.equal(coinEntryLine(a, now), "17 of 30 · open long · last here: short, target +1.69R, 3d ago");
+  assert.equal(coinEntryLine(coins.ARB[1], now), "9 of 30 · closed long, target +1.52R, 5h ago");
+  assert.equal(coins.ARB[1].name, "Read B");
+  assert.deepEqual(coins.ETH.map((e) => e.axis), ["b"]);
+  assert.deepEqual(coins.BTC.map((e) => [e.axis, e.open, e.lastHere.exit]), [["a", null, "stop"]], "a close on BTC 2h ago shows on BTC, though the read is open on ARB now");
+
+  const wire = { coins, runs: [{ open: { coin: "ARB" } }, { open: { coin: "ETH" } }, { open: { coin: "SOL" } }] };
+  const arb = coinView(wire, "$arb");
+  assert.deepEqual([arb.state, arb.open, arb.closed], ["here", 1, 1]);
+  assert.equal(coinStripLine(arb), "PAPER · 1 read trading ARB now · 1 more closed one here in the last 24h");
+  assert.equal(coinHeadline(arb), "1 read holds a paper trade on ARB right now. 1 read closed one here in the last 24h.");
+  const closedOnly = coinView({ coins: { XRP: [{ open: null, closedRecently: true }, { open: null, closedRecently: true }] }, runs: [] }, "XRP");
+  assert.equal(coinStripLine(closedOnly), "PAPER · 2 reads closed a trade on XRP in the last 24h");
+  const pepe = coinView(wire, "PEPE");
+  assert.equal(coinStripLine(pepe), null, "nothing here = no strip");
+  assert.equal(coinHeadline(pepe), "No active read on PEPE. 3 reads hold a paper trade on other coins.");
+  assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read.", "only when nothing is open or recently closed anywhere");
+  assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
+  assert.match(coinHeadline(coinView(null, "ARB")), /unread/);
+  for (const s of [coinStripLine(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
+
+  const chips = openCoinChips([{ open: { coin: "BTC", openedAt: h(1) } }, { open: { coin: "ARB", openedAt: h(5) } }, { open: { coin: "PERP_ARB_USDC", openedAt: h(2) } }, { open: { coin: "SOL", openedAt: h(9) } }, { open: null }]);
+  assert.deepEqual(chips, [{ coin: "ARB", n: 2 }, { coin: "BTC", n: 1 }, { coin: "SOL", n: 1 }], "most reads first, then the newest open");
+  assert.deepEqual(openCoinChips(undefined), []);
+});
+
+test("the Wire's quiet state: the newest 3 paper opens and closes across every read, whatever their age", async () => {
+  const { lastPaperEvents, paperEventLine, PAPER_RECENT_N } = await import("./wirePipeline.mjs");
+  const sc = { axes: [{ name: "a", label: "Read A" }, { name: "b", label: "Read B (range)" }] };
+  const runs = {
+    a: { open: { coin: "ARB", side: "LONG", openedAt: "2026-11-20T05:00:00Z" }, trades: [{ coin: "AVAX", side: "SHORT", reason: "TP", r: 1.69, closedAt: "2026-11-19T08:00:00Z" }] },
+    b: { open: null, trades: [{ coin: "PERP_BTC_USDC", side: "LONG", reason: "SL", r: -1.02, closedAt: "2026-11-18T08:00:00Z" }, { coin: "SOL", side: "SHORT", reason: "TIMEOUT", r: 0.2, closedAt: "2026-11-10T08:00:00Z" }] },
+    c: { ok: false },
+  };
+  const ev = lastPaperEvents(sc, runs);
+  assert.equal(PAPER_RECENT_N, 3);
+  assert.deepEqual(ev.map((e) => [e.axis, e.kind, e.coin]), [["a", "open", "ARB"], ["a", "close", "AVAX"], ["b", "close", "BTC"]], "newest first, 3 at most, days old is fine");
+  assert.equal(ev[2].name, "Read B");
+  assert.deepEqual(ev.map(paperEventLine), ["opened ARB long", "closed AVAX short, target +1.69R", "closed BTC long, stop −1.02R"]);
+  assert.deepEqual(lastPaperEvents(sc, {}), []);
 });

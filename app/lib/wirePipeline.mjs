@@ -76,27 +76,139 @@ export const PEEKS_LINE = "Each read trades its own paper wallet. Judged once, a
 /** Said once on the Lab bar. */
 export const BAR_LINE = "Where the registered reads stand. Only CLEARED is a claim.";
 
-// ── The token page's paper card (borst 2026-11-29: "if a read has an active paper run on that coin (or any coin), show a
-// small card with the live paper status; otherwise a quiet 'No active read'"). The same peeks, sliced by coin. ─────────
+// ── Paper on one coin (borst 2026-11-29, "move it up"): the token page's strip + card, and the drawer. ─────────────────
+// Served as `coins` on the Wire (built from the same paper-run reads as `runs`): per coin, every read that holds a paper
+// trade on it now OR closed one on it in the last 24h, with ITS LAST TRADE ON THIS COIN (never the read's last trade
+// elsewhere). One trade's R, never a sum. Display only.
+export const RECENT_CLOSE_MS = 24 * 3600_000;
 const bareCoin = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "").replace(/^\$/, "");
+const exitWord = (t) => EXIT_WORD[t?.reason] || String(t?.reason || t?.outcome || "").toLowerCase();
 
 /**
- * @param {any[]|undefined} runs the Wire's `runs` (undefined / not an array = unread)
- * @param {string} coin the coin on screen
- * @returns {{ state: "unread"|"none"|"elsewhere"|"here", coin: string, here: any[], elsewhere: any[] }}
+ * @param {any} sc the scorecard (names)
+ * @param {Record<string, any>} paperRuns GET /signals/paper-run/:axis replies by axis
+ * @param {number} now the build time
+ * @returns {Record<string, any[]>} COIN → entries, open ones first (newest open first), then recent closes (newest first)
  */
-export function coinPeeks(runs, coin) {
-  const c = bareCoin(coin);
-  if (!Array.isArray(runs)) return { state: "unread", coin: c, here: [], elsewhere: [] };
-  const here = runs.filter((p) => p && p.open && bareCoin(p.open.coin) === c);
-  const elsewhere = runs.filter((p) => p && p.open && bareCoin(p.open.coin) !== c);
-  return { state: here.length ? "here" : elsewhere.length ? "elsewhere" : "none", coin: c, here, elsewhere };
+export function coinRuns(sc, paperRuns, now) {
+  const labels = new Map((Array.isArray(sc?.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
+  const by = {};
+  for (const [axis, run] of Object.entries(paperRuns || {})) {
+    if (!run || run.ok === false || run.unread) continue;
+    const closed = (Array.isArray(run.trades) ? run.trades : []).filter((t) => t && t.closedAt && t.coin);
+    const coins = new Set(closed.map((t) => bareCoin(t.coin)));
+    if (run.open?.coin) coins.add(bareCoin(run.open.coin));
+    for (const c of coins) {
+      const here = closed.filter((t) => bareCoin(t.coin) === c);
+      const last = here.length ? here[here.length - 1] : null;
+      const open = run.open && bareCoin(run.open.coin) === c ? run.open : null;
+      const closedRecently = !!last && now - Date.parse(last.closedAt) <= RECENT_CLOSE_MS;
+      if (!open && !closedRecently) continue;
+      (by[c] ||= []).push({
+        axis, name: splitLabel(labels.get(axis) || axis).main || axis, house: !!run.house,
+        count: Number.isFinite(Number(run.count)) ? Number(run.count) : null, target: Number(run.target) || 30,
+        open: open ? { side: open.side, openedAt: open.openedAt || null } : null,
+        lastHere: last ? { side: last.side, exit: exitWord(last), r: typeof last.r === "number" ? last.r : null, closedAt: last.closedAt } : null,
+        closedRecently,
+      });
+    }
+  }
+  for (const list of Object.values(by)) {
+    list.sort((a, b) => (!!b.open - !!a.open)
+      || (a.open ? (Date.parse(b.open.openedAt) || 0) - (Date.parse(a.open.openedAt) || 0)
+        : (Date.parse(b.lastHere?.closedAt) || 0) - (Date.parse(a.lastHere?.closedAt) || 0)));
+  }
+  return by;
 }
 
-/** The card's one plain line for each state. Counts only; never a side tally or a grade. */
-export function coinPeekHeadline(v) {
+const ago = (iso, now) => {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  return m < 60 ? `${m}m ago` : m < 48 * 60 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+};
+const reads = (n) => `${n} ${n === 1 ? "read" : "reads"}`;
+
+/**
+ * Everything the strip and the card say about one coin, from one Wire reply.
+ * @returns {{ state: "unread"|"none"|"elsewhere"|"here", coin: string, entries: any[], open: number, closed: number, elsewhere: number }}
+ */
+export function coinView(wire, coin) {
+  const c = bareCoin(coin);
+  if (!wire || typeof wire.coins !== "object" || wire.coins === null) return { state: "unread", coin: c, entries: [], open: 0, closed: 0, elsewhere: 0 };
+  const entries = Array.isArray(wire.coins[c]) ? wire.coins[c] : [];
+  const open = entries.filter((e) => e.open).length;
+  const closed = entries.filter((e) => !e.open && e.closedRecently).length;
+  const elsewhere = (Array.isArray(wire.runs) ? wire.runs : []).filter((p) => p?.open && bareCoin(p.open.coin) !== c).length;
+  return { state: entries.length ? "here" : elsewhere ? "elsewhere" : "none", coin: c, entries, open, closed, elsewhere };
+}
+
+/** The one-line strip under the price header. null = nothing on this coin (no strip). */
+export function coinStripLine(v) {
+  if (!v || v.state !== "here") return null;
+  const parts = [];
+  if (v.open) parts.push(`${reads(v.open)} trading ${v.coin} now`);
+  if (v.closed) parts.push(v.open ? `${v.closed} more closed one here in the last 24h` : `${reads(v.closed)} closed a trade on ${v.coin} in the last 24h`);
+  return `PAPER · ${parts.join(" · ")}`;
+}
+
+/** The card's headline. "No active read." only when nothing is open or recently closed here. */
+export function coinHeadline(v) {
   if (!v || v.state === "unread") return "Paper runs unread right now.";
   if (v.state === "none") return "No active read.";
-  if (v.state === "elsewhere") return `No active read on ${v.coin}. ${v.elsewhere.length} ${v.elsewhere.length === 1 ? "read holds" : "reads hold"} a paper trade on other coins.`;
-  return `${v.here.length} ${v.here.length === 1 ? "read holds" : "reads hold"} a paper trade on ${v.coin} right now.`;
+  if (v.state === "elsewhere") return `No active read on ${v.coin}. ${reads(v.elsewhere)} ${v.elsewhere === 1 ? "holds" : "hold"} a paper trade on other coins.`;
+  const parts = [];
+  if (v.open) parts.push(`${reads(v.open)} ${v.open === 1 ? "holds" : "hold"} a paper trade on ${v.coin} right now.`);
+  if (v.closed) parts.push(`${reads(v.closed)} closed one here in the last 24h.`);
+  return parts.join(" ");
+}
+
+/** One entry: "17 of 30 · open long · last here: short, target +1.69R, 3d ago". This coin's trades only. */
+export function coinEntryLine(e, now = Date.now()) {
+  const parts = [];
+  if (e.count != null) parts.push(`${e.count} of ${e.target}`);
+  if (e.open) parts.push(`open ${sideWord(e.open.side)}`);
+  if (e.lastHere) {
+    const r = signedR(e.lastHere.r);
+    parts.push(`${e.open ? "last here: " : "closed "}${sideWord(e.lastHere.side)}, ${e.lastHere.exit}${r ? ` ${r}` : ""}, ${ago(e.lastHere.closedAt, now)}`);
+  }
+  return parts.join(" · ");
+}
+
+/** The Lab's "Paper open:" chips: coins with an open paper trade, most reads first. Counts only. */
+export function openCoinChips(runs) {
+  const m = new Map();
+  for (const p of Array.isArray(runs) ? runs : []) {
+    if (!p?.open?.coin) continue;
+    const c = bareCoin(p.open.coin);
+    const t = Date.parse(p.open.openedAt) || 0;
+    const cur = m.get(c) || { coin: c, n: 0, newest: 0 };
+    cur.n += 1; cur.newest = Math.max(cur.newest, t);
+    m.set(c, cur);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || b.newest - a.newest).map(({ coin, n }) => ({ coin, n }));
+}
+
+// ── The Wire's quiet state (borst 2026-11-29: "always show the last 3 paper events under 'Nothing new since your last
+// look' so it never looks empty"). Served as `paperRecent` on the Wire: the newest paper opens and closes across every
+// registered read's run, whatever their age. One trade's R each, never a sum. ─────────────────────────────────────────
+export const PAPER_RECENT_N = 3;
+
+export function lastPaperEvents(sc, paperRuns, n = PAPER_RECENT_N) {
+  const labels = new Map((Array.isArray(sc?.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
+  const out = [];
+  for (const [axis, run] of Object.entries(paperRuns || {})) {
+    if (!run || run.ok === false || run.unread) continue;
+    const name = splitLabel(labels.get(axis) || axis).main || axis;
+    if (run.open?.coin && run.open.openedAt) out.push({ axis, name, kind: "open", coin: bareCoin(run.open.coin), side: run.open.side, t: run.open.openedAt });
+    for (const tr of Array.isArray(run.trades) ? run.trades : []) {
+      if (tr?.closedAt && tr.coin) out.push({ axis, name, kind: "close", coin: bareCoin(tr.coin), side: tr.side, exit: exitWord(tr), r: typeof tr.r === "number" ? tr.r : null, t: tr.closedAt });
+    }
+  }
+  return out.sort((a, b) => (Date.parse(b.t) || 0) - (Date.parse(a.t) || 0)).slice(0, n);
+}
+
+/** "opened ARB long" / "closed AVAX short, target +1.69R". */
+export function paperEventLine(e) {
+  if (e.kind === "open") return `opened ${e.coin} ${sideWord(e.side)}`;
+  const r = signedR(e.r);
+  return `closed ${e.coin} ${sideWord(e.side)}, ${e.exit}${r ? ` ${r}` : ""}`;
 }

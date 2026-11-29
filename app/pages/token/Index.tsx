@@ -5,7 +5,7 @@
 // execution — Nexus has no spot venue, so the CTA routes to where an order can actually
 // fill: our own perp page when the token is a listed Orderly market, else a deep-link to
 // the token's pool. No fake order tabs, no dead "Buy" button.
-import { CoinPaperRuns } from "@/components/CoinPaperRuns";
+import { CoinPaperRuns, CoinPaperStrip } from "@/components/CoinPaperRuns";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { generatePageTitle } from "@/utils/utils";
@@ -1614,6 +1614,7 @@ export default function TokenTerminal() {
                 <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: FAINT, textTransform: "uppercase" }}>Nexus perp market</div>
               </div>
             </div>
+            <CoinPaperStrip coin={perpOnly} style={{ marginBottom: 12 }} />
             <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.6, color: MUT, marginBottom: 16 }}>
               There’s no trusted spot pool to price <b style={{ color: BRIGHT }}>{perpOnly}</b> here, so we don’t fake one. Swap the majors in-app via <b style={{ color: BRIGHT }}>WooFi</b>, or trade <b style={{ color: BRIGHT }}>{perpOnly}</b> on the Nexus perp book. A public call on it is graded from public price.
             </div>
@@ -1682,6 +1683,9 @@ export default function TokenTerminal() {
                 {pair.socials.filter((s) => /twitter|x/i.test(s.type)).slice(0, 1).map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="nx-press" style={{ display: "inline-flex", alignItems: "center", fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none", border: `1px solid ${BORD}`, borderRadius: 15, padding: "6px 12px", lineHeight: 1 }}>𝕏 ↗</a>)}
               </div>
             </div>
+
+            {/* Paper on this coin, one line under the price header (borst 2026-11-29: "move it up"); a tap goes to the card. */}
+            <CoinPaperStrip coin={pair.baseSymbol} style={{ marginBottom: 12 }} />
 
             {/* Under the card: another token the ticker search found, and a plain count of open public
                 calls on this coin (no long/short split until a verified caller is net-positive). */}

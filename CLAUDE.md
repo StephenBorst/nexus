@@ -1246,12 +1246,20 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   / `peekLine`): each read holding an open paper trade, n of 30, the open trade, the last close with ITS OWN R (never a
   sum), newest open first, 3 then "Show all". (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
-  **Paper runs on the token page** (borst 2026-11-29, `app/components/CoinPaperRuns.tsx`, rules `coinPeeks` /
-  `coinPeekHeadline` in wirePipeline.mjs, tested): the same `runs` (sharedJson on /intel/wire, no new source) sliced by
-  the coin on screen: each read holding a paper trade on it (name → /proof/paper/:axis + `peekLine`); none here but some
-  elsewhere = "No active read on X. N reads hold a paper trade on other coins." + "See them →" (/lab); none = "No active
-  read."; no `runs` = unread. Counts only, no side tally. Desktop: the side column; phone: OUTSIDE the Lab fold, under
-  its row; the perp-only major card shows it under "Post a call" (which stays).
+  **Paper on one coin** (borst 2026-11-29, "move it up"; rules `coinRuns` / `coinView` / `coinStripLine` / `coinHeadline` /
+  `coinEntryLine` in wirePipeline.mjs, tested; UI `app/components/CoinPaperRuns.tsx`): the Wire (v3, cache
+  `intel:wire:v3`) serves `coins` = per coin, every read holding a paper trade on it now OR that closed one on it in the
+  last 24h (`RECENT_CLOSE_MS`), each with ITS LAST TRADE ON THIS COIN (never the read's last trade elsewhere). Token page:
+  `CoinPaperStrip` = one line right under the price header ("PAPER · 3 reads trading ARB now · 1 more closed one here in
+  the last 24h →"; none = no strip), a tap scrolls to the card (`#coin-paper-runs`, it stays where it is: desktop side
+  column, phone outside the Lab fold, the perp-only major card under "Post a call"). The card: those reads, else "No
+  active read on X. N reads hold a paper trade on other coins." + "See them →", else "No active read."; no `coins` =
+  unread. The same card sits in the coin drawer / dock. **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
+  one row under the Lab's market tape (shown with or without it; the tape is untouched), coins with an open paper
+  trade, most reads first ("BTC ×5 · ARB ×3 · XRP"), logos = Orderly's public coin logos the tape already loads (hidden
+  on error); a chip opens the coin's panel. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
+  "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
+  closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

@@ -13,7 +13,7 @@ import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY } from "@/lib/wire.mjs";
-import { peekLine, PEEKS_LINE } from "@/lib/wirePipeline.mjs";
+import { peekLine, PEEKS_LINE, paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
@@ -29,7 +29,8 @@ type Row = { id: string; kind: string; t: number; coin: string | null; title: st
 type Soon = { id: string; kind: "MACRO" | "MARKET"; t: number; title: string; impact?: string | null; detail?: string | null; coins?: string[] };
 // A paper peek (borst 2026-11-29): a registered read whose paper run holds an open trade (app/lib/wirePipeline.mjs).
 type Peek = { axis: string; name: string; count: number | null; target: number; open: { coin: string; side: string; openedAt: string | null }; last: { coin: string; side: string; exit: string; r: number | null } | null };
-type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; runs?: Peek[] };
+type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
+type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
 const PEEKS_FIRST = 3;
 /** Filters the paper peeks show under: the reads' own views. */
 const PEEK_FILTERS = new Set(["pipeline", "all", "reads"]);
@@ -163,6 +164,21 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         <div style={{ marginTop: 10 }}>
           {newLine && (
             <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted, paddingBottom: 6 }}>{newLine.toUpperCase()}</div>
+          )}
+          {/* The quiet state (borst 2026-11-29): when nothing is new, or nothing is on this filter, the last 3 paper events
+              across every read still show, so the engine is visible between events. One trade's R each, never a sum. */}
+          {((split && split.newCount === 0) || rows.length === 0) && Array.isArray(wire.paperRecent) && wire.paperRecent.length > 0 && (
+            <div style={{ margin: "0 0 10px", padding: "8px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
+              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>LAST PAPER EVENTS</div>
+              {wire.paperRecent.map((e) => (
+                <Link key={`${e.axis}:${e.kind}:${e.t}`} to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "flex", gap: 10, alignItems: "baseline", textDecoration: "none", marginTop: 6 }}>
+                  <span style={{ flexShrink: 0, width: 32, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{wireWhen(Date.parse(e.t), now)}</span>
+                  <span style={{ minWidth: 0, fontFamily: UI, fontSize: 13, lineHeight: 1.4, color: C.text.bright }}>
+                    {e.name}<span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}> · {paperEventLine(e)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           )}
           {shown.map((r, i) => (
             <Fragment key={r.id}>
