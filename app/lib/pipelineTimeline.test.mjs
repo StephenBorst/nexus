@@ -60,10 +60,13 @@ test("events between two snapshots: stage moves, first sightings, locks, passes,
   assert.equal(ev.find((e) => e.kind === "failing").note, "main card: 100 events, mean R 0");
   const c = { ...b, asOf: "2026-11-10T00:00:00Z", locks: { y: { ...b.locks.y, cleanPasses: 1, lastPassAt: "2026-11-09T00:00:00Z" } }, failing: {} };
   const ev2 = timelineEvents(b, c);
-  assert.deepEqual(ev2.find((e) => e.kind === "lock_pass"), { at: "2026-11-09T00:00:00Z", read: "y", kind: "lock_pass", passes: 1 });
+  assert.deepEqual(ev2.find((e) => e.kind === "lock_pass"), { at: "2026-11-09T00:00:00Z", read: "y", kind: "lock_pass", passes: 1, events: 41 }, "a pass carries the served event count");
   assert.deepEqual(ev2.find((e) => e.kind === "failing_off"), { at: c.asOf, read: "x", kind: "failing_off" });
   const d = { ...c, asOf: "2026-11-20T00:00:00Z", locks: {} };
-  assert.deepEqual(timelineEvents(c, d).find((e) => e.kind === "unlock"), { at: d.asOf, read: "y", kind: "unlock" });
+  assert.deepEqual(timelineEvents(c, d).find((e) => e.kind === "unlock"), { at: d.asOf, read: "y", kind: "unlock", events: 41 }, "an unlock carries the served event count");
+  // A read below the lost stage wipes the clean reads: recorded, so a third party can follow the count (verify/pipeline.mjs).
+  const r = { ...c, asOf: "2026-11-12T00:00:00Z", locks: { y: { ...c.locks.y, cleanPasses: 0, lastPassAt: null } } };
+  assert.deepEqual(timelineEvents(c, r).find((e) => e.kind === "lock_reset"), { at: r.asOf, read: "y", kind: "lock_reset", passes: 0, events: 41 });
 });
 
 test("a snapshot that never recorded locks or failing labels implies nothing about them", () => {
@@ -99,7 +102,7 @@ test("the page's rows: registrations from code, own judgment pages only, signed 
 });
 
 test("words: numbers and stage names only, no comparative words, no grade", () => {
-  const kinds = ["registered", "first", "stage", "lock", "lock_pass", "unlock", "failing", "failing_off", "graded_exit", "study", "wallet", "judgment_signed"];
+  const kinds = ["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "graded_exit", "study", "wallet", "judgment_signed"];
   const fixture = (kind) => kind === "graded_exit" ? { kind, from: "NOT_YET", to: "FAILS" }
     : kind === "study" ? { kind, study: "stress", to: "NO_DIFFERENCE" }
     : { kind, from: "LEAD", to: "EDGE", events: 5, passes: 1, wallet: "0x1234567890abcdef" };

@@ -394,7 +394,8 @@ export const PIPELINE_HISTORY = Object.freeze([
     "at": "2026-11-21T13:53:35.685Z",
     "read": "oi_coil_break",
     "kind": "lock_pass",
-    "passes": 1
+    "passes": 1,
+    "events": 55
   },
   {
     "at": "2026-11-21T13:53:35.685Z",

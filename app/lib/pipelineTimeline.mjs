@@ -53,12 +53,16 @@ export function timelineEvents(prev, next) {
   }
   if (next.locks) {
     const pl = prev?.locks || {};
+    // The served event count at that daily read rides on a pass, a reset and an unlock, so a third party can check the
+    // lock rule's "15 new events" from the record (public/verify/pipeline.mjs); null where the snapshot had none.
+    const evNow = (read) => (typeof next.reads?.[read]?.events === "number" ? next.reads[read].events : null);
     for (const [read, l] of Object.entries(next.locks)) {
       const was = pl[read];
       if (!was || was.demotedAt !== l.demotedAt) out.push({ at: iso(l.demotedAt) || at, read, kind: "lock", from: l.lostStage, events: l.eventsAtDemotion ?? null });
-      else if ((l.cleanPasses || 0) > (was.cleanPasses || 0)) out.push({ at: iso(l.lastPassAt) || at, read, kind: "lock_pass", passes: l.cleanPasses });
+      else if ((l.cleanPasses || 0) > (was.cleanPasses || 0)) out.push({ at: iso(l.lastPassAt) || at, read, kind: "lock_pass", passes: l.cleanPasses, events: evNow(read) });
+      else if ((l.cleanPasses || 0) < (was.cleanPasses || 0)) out.push({ at, read, kind: "lock_reset", passes: l.cleanPasses || 0, events: evNow(read) });
     }
-    if (prev?.locks) for (const read of Object.keys(pl)) if (!(read in next.locks)) out.push({ at, read, kind: "unlock" });
+    if (prev?.locks) for (const read of Object.keys(pl)) if (!(read in next.locks)) out.push({ at, read, kind: "unlock", events: evNow(read) });
   }
   if (next.failing) {
     const pf = prev?.failing || {};
@@ -140,8 +144,9 @@ export function eventLine(e) {
       if (e.from === "RETIRED" && e.to === "REGISTERED") return "Back to Still testing: reads no longer retire.";
       return `${stageWord(e.from)} → ${stageWord(e.to)}${e.events != null ? ` (${e.events} events)` : ""}.`;
     case "lock": return `Promotion lock: fell back from ${stageWord(e.from)}${e.events != null ? ` at ${e.events} events` : ""}. Clears after ${LOCK_RULE.passes} clean daily reads at least ${LOCK_RULE.minDaysApart} days apart and ${LOCK_RULE.newEvents} new events.`;
-    case "lock_pass": return `Promotion lock: clean daily read ${e.passes} of ${LOCK_RULE.passes}.`;
-    case "unlock": return "Promotion lock cleared.";
+    case "lock_pass": return `Promotion lock: clean daily read ${e.passes} of ${LOCK_RULE.passes}${e.events != null ? ` (${e.events} events)` : ""}.`;
+    case "lock_reset": return `Promotion lock: the clean daily reads went back to ${e.passes ?? 0} (a read below the lost stage).`;
+    case "unlock": return `Promotion lock cleared${e.events != null ? ` (${e.events} events)` : ""}.`;
     case "failing": return `Failing the 100-event check${e.note ? `: ${e.note}` : ""}. A label, re-checked every build.`;
     case "failing_off": return "The failing label came off.";
     case "graded_exit": return `Graded-exit test: ${e.from} → ${e.to}.`;
@@ -159,12 +164,12 @@ export function eventLine(e) {
 export const TIMELINE_FILTERS = Object.freeze([
   Object.freeze({ key: "all", label: "Everything", kinds: null }),
   Object.freeze({ key: "stage", label: "Stage moves", kinds: Object.freeze(["registered", "first", "stage"]) }),
-  Object.freeze({ key: "locks", label: "Locks", kinds: Object.freeze(["lock", "lock_pass", "unlock"]) }),
+  Object.freeze({ key: "locks", label: "Locks", kinds: Object.freeze(["lock", "lock_pass", "lock_reset", "unlock"]) }),
   Object.freeze({ key: "failing", label: "Failing", kinds: Object.freeze(["failing", "failing_off"]) }),
   Object.freeze({ key: "signed", label: "Signed pages", kinds: Object.freeze(["rule", "judgment_signed"]) }),
 ]);
 /** Every kind the page can show (the filters' kinds + the ones only "Everything" lists). */
-export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "unlock", "failing", "failing_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
+export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
 
 /** The rows one filter keeps (an unknown key = everything). */
 export function filterRows(rows = [], key = "all") {
@@ -199,7 +204,7 @@ export const RECORD_FILE = Object.freeze({
   watcher: "docs/research/pipeline-stages.json", // stage moves, locks, failing labels, the graded-exit status, studies
   wallet: "app/lib/pipelineRecords.mjs", // own paper wallets the daily watcher copies into git
 });
-const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "unlock", "failing", "failing_off", "graded_exit", "study"]);
+const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "graded_exit", "study"]);
 /** How many UTC days a commit window covers, starting on the event's day (the watcher commits within hours). */
 export const RECEIPT_DAYS = 2;
 const shortDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
