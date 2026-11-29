@@ -1,0 +1,148 @@
+// ── The /proof read table: the first thing a trader sees (borst 2026-11-29) ──────────────────────────────────────────
+// One row per registered read, in the columns traders already read: win rate · trades · avg R · status. Display only,
+// pure, tested (readTable.test.mjs). Every number is served as is; nothing here grades.
+//
+// ONE set of numbers (borst: "do not separate old data and new data in the UI"): every column is the read's record
+// SINCE ITS REGISTRATION (the scoreboard's `oos` row, main coins) — the only set a stage is computed on, so the table
+// and the status can never tell two stories. The history a read was picked on is never in a column; it stays inside
+// the row's detail, labelled as not counted.
+//   win rate = share of trades that hit the 1.5R target before the 1.2× H4 ATR stop (the frozen contract, 168h clock)
+//   trades   = the read's events since registration (each one graded on that contract)
+//   avg R    = mean R per trade (a win pays 1.5R, a loss costs 1R, a time stop pays what it made)
+// Status = the ONE stage word every surface prints (readPipeline stageWordOf: CLEARED, the stage name, "· failing" only
+// on the served 100-event label), plus two secondary facts: a promotion lock, and the share of random entries beaten.
+// Order = /proof's own (signalCard boardReadOrder): Cleared → Leads → Still testing, best first, failing last. A header
+// tap re-sorts; the default never ranks by win rate (that would crown the luckiest small sample).
+
+import { boardReadOrder, boardGroupOf, splitLabel } from "./signalCard.mjs";
+import { stageWordOf, hasFailingLabel, STAGE_NAME } from "./readPipeline.mjs";
+import { RANDOM_CUTOFFS } from "./proofLayout.mjs";
+
+/** Below this many trades a win rate or an average is noise: the cell shows "—" (the vs-random ladder's own floor). */
+export const TABLE_MIN_TRADES = RANDOM_CUTOFFS.minTrades;
+/** The payoff that makes a win rate readable: ~40% is break-even on this contract (1 / (1 + 1.5)), before time stops. */
+export const BREAK_EVEN_PCT = 40;
+
+export const TABLE_TITLE = "Every read, one row";
+/** Said once, above the table: which data, and how to read a win rate on this contract. */
+export const TABLE_NOTE =
+  "Every trade since each read was registered, graded on one fixed contract: a win pays 1.5R, a loss costs 1R, so about 40% wins is break-even. Losses and reads still testing stay on the table.";
+/** Shown under the table: the table makes no claim beyond its rows. */
+export const TABLE_CLAIM_LINE = "A stage is a step, not a result. Only CLEARED is a claim.";
+
+export const COLUMNS = Object.freeze([
+  Object.freeze({ key: "read", label: "Read", tip: "The read's rule in one line. Tap a row for what it still needs." }),
+  Object.freeze({ key: "winRate", label: "Win rate", tip: "Share of trades that hit the 1.5R target before the stop, since the read was registered. About 40% is break-even on this contract." }),
+  Object.freeze({ key: "trades", label: "Trades", tip: "Trades since the read was registered. Only these count toward a stage." }),
+  Object.freeze({ key: "avgR", label: "Avg R", tip: "Average result per trade in R: a win pays 1.5R, a loss costs 1R." }),
+  Object.freeze({ key: "status", label: "Status", tip: "Its stage on the pipeline. Only CLEARED is a claim." }),
+]);
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * The table's rows, in /proof's order.
+ * @param {any} sc the served scorecard (/intel/axis-backtest)
+ * @param {{ judgments?: Record<string, object>, locks?: Record<string, object> }} [o] the board's slim paper verdicts + locks
+ * @returns {null | Array<{ axis: string, name: string, aside: string|null, stage: string, statusWord: string, group: string,
+ *   cleared: boolean, failing: boolean, locked: boolean, trades: number, winRate: number|null, avgR: number|null,
+ *   randomR: number|null, beatPct: number|null, enough: boolean, paperWallet: string|null }>}  null = the board is unread
+ */
+export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
+  const reads = sc?.pipeline?.reads;
+  if (!Array.isArray(reads)) return null;
+  const axes = new Map((Array.isArray(sc.axes) ? sc.axes : []).map((a) => [a?.name, a]));
+  return boardReadOrder(reads, { judgments, locks }).map((reg) => {
+    const a = axes.get(reg.axis) || null;
+    const r = a?.oos?.r || null;
+    const trades = Number(reg.numbers?.events) || 0;
+    const enough = trades >= TABLE_MIN_TRADES;
+    const group = boardGroupOf(reg, judgments?.[reg.axis], locks);
+    const { main, aside } = splitLabel(a?.label || reg.axis);
+    return {
+      axis: reg.axis, name: main || reg.axis, aside: aside || null,
+      stage: reg.stage, statusWord: stageWordOf(reg, group === "cleared"), group, cleared: group === "cleared",
+      failing: hasFailingLabel(reg), locked: Object.prototype.hasOwnProperty.call(locks || {}, reg.axis),
+      trades, enough,
+      winRate: enough ? num(r?.hitRate) : null,
+      avgR: enough ? num(reg.numbers?.meanR ?? r?.meanR) : null,
+      randomR: enough ? num(a?.oos?.random?.pooled?.randomMedianR) : null,
+      beatPct: enough ? num(reg.numbers?.beatsRandomPct) : null,
+      paperWallet: reg.paperWallet || null,
+    };
+  });
+}
+
+/** "0 cleared · 2 leads · 15 still testing": the one status line /proof and the Lab both print. */
+export function statusLine(counts) {
+  if (!counts) return "Where the reads stand is unread right now.";
+  const leads = counts.lead === 1 ? "lead" : "leads";
+  return `${counts.cleared} cleared · ${counts.lead} ${leads} · ${counts.testing} still testing`;
+}
+
+/** The secondary line under a row's status: a lock, then the share of random entries beaten. Never the headline. */
+export function statusNote(row) {
+  const parts = [];
+  if (row.locked) parts.push("locked after falling back");
+  if (row.beatPct != null) parts.push(`beat ${Math.round(row.beatPct)}% of random`);
+  else if (!row.enough) parts.push(`${row.trades} of ${TABLE_MIN_TRADES} trades to compare`);
+  return parts.join(" · ");
+}
+
+/** "62%" | "—". */
+export const winCell = (row) => (row.winRate == null ? "—" : `${Math.round(row.winRate)}%`);
+/** "+0.44R" | "−0.33R" | "—". */
+export const avgRCell = (row) => (row.avgR == null ? "—" : `${row.avgR < 0 ? "−" : "+"}${Math.abs(row.avgR).toFixed(2)}R`);
+/** The tooltip an average carries: the random entry it has to be read against. */
+export const avgRTip = (row) => (row.avgR == null ? `Fewer than ${TABLE_MIN_TRADES} trades: too few to average.`
+  : row.randomR == null ? "Average R per trade since registration."
+  : `Average R per trade since registration. A random entry on the same coins and hours: ${row.randomR < 0 ? "−" : "+"}${Math.abs(row.randomR).toFixed(2)}R.`);
+
+/**
+ * A header tap: sort by that column, descending first (status = /proof's own order, which is the default). Rows with no
+ * number sort last either way. Never mutates.
+ */
+export function sortRows(rows, key = "status", dir = "desc") {
+  const list = Array.isArray(rows) ? rows.map((r, i) => ({ r, i })) : [];
+  if (key === "status" || !["winRate", "trades", "avgR", "read"].includes(key)) {
+    const out = list.map((x) => x.r);
+    return dir === "asc" ? out.reverse() : out;
+  }
+  const s = dir === "asc" ? 1 : -1;
+  list.sort((x, y) => {
+    if (key === "read") return s * String(x.r.name).localeCompare(String(y.r.name)) || x.i - y.i;
+    const a = x.r[key], b = y.r[key];
+    if (a == null && b == null) return x.i - y.i;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return s * (a - b) || x.i - y.i;
+  });
+  return list.map((x) => x.r);
+}
+
+/** The read's sides, each on its own (since registration), for the row's detail. */
+export function sideLines(axisRow) {
+  const o = axisRow?.oos;
+  return ["LONG", "SHORT"].map((side) => {
+    const s = o?.sides?.[side];
+    const rb = o?.random?.bySide?.[side];
+    const n = Number(s?.events ?? s?.r?.samples) || 0;
+    if (!n) return null;
+    const hit = num(s?.r?.hitRate), mean = num(s?.r?.meanR), pct = num(rb?.pctBeaten);
+    const enough = n >= TABLE_MIN_TRADES;
+    return {
+      side, trades: n,
+      text: `${side === "LONG" ? "Longs" : "Shorts"}: ${n} trade${n === 1 ? "" : "s"}${enough && hit != null ? `, ${Math.round(hit)}% win` : ""}${enough && mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}${enough && pct != null ? ` · beat ${Math.round(pct)}% of random ${side === "LONG" ? "longs" : "shorts"}` : enough ? "" : " · too few to compare"}`,
+    };
+  }).filter(Boolean);
+}
+
+/** The history a read was picked on, inside its detail only, never in a column. */
+export function pickedOnLine(axisRow) {
+  const r = axisRow?.r;
+  if (!r || !r.samples) return null;
+  const hit = num(r.hitRate), mean = num(r.meanR);
+  return `On the history it was picked on (before registration, not counted): ${r.samples} trades${hit != null ? `, ${Math.round(hit)}% win` : ""}${mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}.`;
+}
+
+export { STAGE_NAME };

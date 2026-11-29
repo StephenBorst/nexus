@@ -24,7 +24,7 @@ import { engineBeat, ENGINE_QUIET_H } from "@/lib/engineBeat.mjs";
 import SignalBoard, { type Scorecard, useBoardGroups } from "./SignalBoard";
 import WeeklyScorecard from "./WeeklyScorecard";
 import { MarketStats, SideChart, PaperWallets } from "./EngineOverview";
-import ProofStatus from "./ProofStatus";
+import ReadTable from "./ReadTable";
 import LeadCards, { type LeadCard } from "./LeadCards";
 import { statusCounts, leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
@@ -174,6 +174,8 @@ export default function ProofPage() {
   useEffect(() => { if (jumpToHow) howRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToHow]);
   const openHow = () => { setHowOpen(true); setJumpToHow((n) => n + 1); };
   const [wordsOpen, setWordsOpen] = useState(false);
+  // "Behind the table" (borst 2026-11-29): the leads, sides vs random, paper wallets and the full board, one tap away.
+  const [behindOpen, setBehindOpen] = useState(false);
   const wordsRef = useRef<HTMLDivElement>(null);
   const [jumpToWords, setJumpToWords] = useState(0);
   useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
@@ -192,7 +194,7 @@ export default function ProofPage() {
   useEffect(() => { load(); }, [load]);
 
   // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
-  const { groups: boardRows, paperCounts } = useBoardGroups(scorecard);
+  const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
   const counts = groups ? statusCounts(groups) : null;
   const leads = useMemo(() => (groups ? (leadCards(groups, paperCounts) as LeadCard[]) : []), [groups, paperCounts]);
@@ -206,24 +208,26 @@ export default function ProofPage() {
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
 
-      {/* 2 · WHERE THE READS STAND — three counts from the board's groups, and the jumps. */}
-      <ProofStatus counts={counts} isMobile={isMobile} jumps={[
-        { id: "proof-leads", label: "Leads" },
-        { id: "proof-paper", label: "Paper wallets" },
-        { id: "proof-reads", label: "Every read" },
-        { id: "proof-words", label: "What the words mean", onClick: openWords },
-        { id: "proof-how", label: "How we grade", onClick: openHow },
-      ]} />
+      {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
+          avg R · status. One set of numbers (since each read was registered); the status line is the board's own counts.
+          The misses and the reads still testing stay on it. */}
+      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} counts={counts} isMobile={isMobile} onWords={openWords} />
 
-      {/* 3 · THE LEADS — closest to clearing, as cards. Mean R never alone: always beside a random entry. */}
-      {scorecard && !scorecard.failed && <LeadCards cards={leads} isMobile={isMobile} onWords={openWords} />}
+      {/* 3 · BEHIND THE TABLE, folded: the leads as cards, every read vs random per side, the paper wallets, and the full
+          board (with each read's old-data grade, labelled). Same groups and order as the table. */}
+      <section style={{ marginTop: 28, borderBottom: `1px solid ${BORDER}` }}>
+        <Fold title="Behind the table" note="The leads as cards, every read against random entries side by side, the paper wallets, and the full board with each read’s history." open={behindOpen} onToggle={() => setBehindOpen((v) => !v)}>
+          {/* The leads — closest to clearing, as cards. Mean R never alone: always beside a random entry. */}
+          {scorecard && !scorecard.failed && <LeadCards cards={leads} isMobile={isMobile} onWords={openWords} />}
 
-      {/* Every read vs random trades, per side (word-chip cards), then the paper wallets. */}
-      <SideChart scorecard={scorecard} />
-      <PaperWallets isMobile={isMobile} />
+          {/* Every read vs random trades, per side (word-chip cards), then the paper wallets. */}
+          <SideChart scorecard={scorecard} />
+          <PaperWallets isMobile={isMobile} />
 
-      {/* 4 · THE ONE BOARD — every read, best first; Still testing opens on a tap. The misses stay on it. */}
-      <SignalBoard scorecard={scorecard} />
+          {/* The one board — every read, best first; Still testing opens on a tap. The misses stay on it. */}
+          <SignalBoard scorecard={scorecard} />
+        </Fold>
+      </section>
 
       {/* 5 · REFERENCE, folded: the words, the market the reads ran in, the frozen week (sha256). */}
       <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>

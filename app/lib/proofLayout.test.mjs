@@ -128,8 +128,9 @@ test("the page: one source for the counts, mean R always beside random, no progr
   assert.doesNotMatch(cards, /Array\.from\(\{ length: target \}/, "no filling paper bar");
   assert.match(strip, /isMobile \? \{\} : \{ position: "sticky" as const/, "sticky on desktop only");
   // The order of the reads half, and the bar line kept whole (FeaturedLead prints PROOF_BAR_LINE).
-  const order = ["<FeaturedLead", "<ProofStatus", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", "<PlainWords", "<MarketStats", "<WeeklyScorecard"].map((t) => idx.indexOf(t));
-  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "verdict → status → leads → chart → paper → board → folds");
+  // borst 2026-11-29: the read table (with the status line) comes first; the cards, chart, paper and board sit behind it.
+  const order = ["<FeaturedLead", "<ReadTable", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", "<PlainWords", "<MarketStats", "<WeeklyScorecard"].map((t) => idx.indexOf(t));
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "verdict → table → leads → chart → paper → board → folds");
   assert.match(page("FeaturedLead.tsx"), /\{PROOF_BAR_LINE\}/);
   // Still testing stays on the board, behind a tap; the read-by-read table left the overview.
   assert.match(board, /Show the \$\{g\.rows\.length\} still testing/);
