@@ -3,6 +3,7 @@
 // Pure + tested (signalCard.test.mjs), so the /proof card and anything else that shows a
 // read's summary can't word the same evidence two ways.
 import { beatsRandom } from "./badgeBar.mjs";
+import { ARCHIVED_READS } from "./readPipeline.mjs";
 
 // What each read IS — a plain description of the rule, never how good it is (the grade says
 // that, and the grade moves; a sentence praising a read would go stale the day it slips).
@@ -184,6 +185,23 @@ const bestFirst = (x, y) => {
   if (e) return e;
   return String(x.a?.name).localeCompare(String(y.a?.name));
 };
+
+/**
+ * The registered reads in the board's own order (borst 2026-11-29: the Shelf lists them as /proof does): Cleared, then
+ * Leads, then Still testing, best first inside each by the same comparator boardGroups uses. Archived reads are left
+ * out (the board folds them away). One rule: boardGroups' first three groups, flattened, are this list.
+ * @param {any[] | null | undefined} reads served pipeline.reads
+ * @param {{ judgments?: Record<string, object>, locks?: Record<string, object>, archived?: string[] }} [o]
+ */
+export function boardReadOrder(reads, { judgments = {}, locks = {}, archived = Object.keys(ARCHIVED_READS || {}) } = {}) {
+  const done = new Set(Array.isArray(archived) ? archived : []);
+  const rank = { cleared: 0, lead: 1, testing: 2 };
+  return (Array.isArray(reads) ? reads : [])
+    .filter((r) => r && r.axis && !done.has(r.axis) && STAGE_LADDER.includes(r.stage))
+    .map((reg) => ({ a: { name: reg.axis }, reg, g: boardGroupOf(reg, judgments?.[reg.axis], locks) }))
+    .sort((x, y) => rank[x.g] - rank[y.g] || bestFirst(x, y))
+    .map((x) => x.reg);
+}
 
 /**
  * @param {any[] | null | undefined} axes scoreboard axes

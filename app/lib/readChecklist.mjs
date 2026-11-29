@@ -11,12 +11,12 @@
 // CLEARED (isCleared, signalCard.mjs) is the only passed state. Every other row says what is left, in numbers; a row that
 // can't be measured yet says why ("needs N more closed trades"). Numbers only: no comparative words. Pure; tested.
 
-import { PIPELINE_RULES, PAPER_MIN_TRADES, STAGES } from "./readPipeline.mjs";
+import { PIPELINE_RULES, PAPER_MIN_TRADES, STAGES, STAGE_NAME } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 import { isCleared } from "./signalCard.mjs";
 
-/** The board's own stage words (signalCard.mjs groups: Leads = LEAD…PAPER, Still testing = REGISTERED). */
-export const STAGE_NAME = Object.freeze({ REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" });
+/** The board's own stage words: the one copy in readPipeline.mjs, re-exported for older importers. */
+export { STAGE_NAME };
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const signed = (v, unit) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}${unit}`;
 

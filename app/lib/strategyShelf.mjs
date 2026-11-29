@@ -21,9 +21,10 @@ import { retiredGradedExit, retiredLine } from "./proofCopy.mjs";
 import { REGIME_WINDOW, REGIME_RESULT, judgeRegimeWindow, regimeFromMs } from "./regimeWindow.mjs";
 import { readPaperConfig } from "./housePaper.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
-import { REGISTERED_READS } from "./readPipeline.mjs";
+import { REGISTERED_READS, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { randomWord, beatSentence } from "./proofLayout.mjs";
-import { AXIS_BLURB } from "./signalCard.mjs";
+import { AXIS_BLURB, boardReadOrder, boardGroupOf } from "./signalCard.mjs";
+import { PROMOTION_LOCKS } from "./promotionLocks.mjs";
 
 const REGISTERED = new Set(REGISTERED_READS.map((r) => r.axis));
 /**
@@ -46,7 +47,6 @@ const LOAD_REASON = "Loads into your agent on paper: simulated fills, no orders,
 
 const LADDER = ["REGISTERED", "LEAD", "EDGE", "TRADEABLE", "PAPER"];
 const DAY = 86400000;
-const WORD = { REGISTERED: "Testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper", RETIRED: "Retired" };
 
 const fmtDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -68,28 +68,26 @@ export function countNeeded(next) {
   return { more: Number(m[1]), counter };
 }
 
-function readRow(reg, labels, now, killEvents) {
+// A read's row. Its stage word is the ONE word every surface prints (readPipeline stageWordOf: CLEARED by the board's
+// rule, else the stage name, " · failing" only on the served 100-event label; borst 2026-11-29). A read past its count
+// that hasn't passed its first bar is not called failing: its row says what it still needs (the grader's `next`).
+function readRow(reg, labels, now, { judgments, locks }) {
   const n = reg.numbers || {};
   const since = Date.parse(reg.registeredAt);
   const stage = reg.stage;
-  const labelled = Array.isArray(reg.failing) && reg.failing.length > 0; // the 100-event check (2026-11-20)
-  const failing = labelled || (stage === "REGISTERED" && (n.events || 0) >= 30 && !countNeeded(reg.next));
-  let need = reg.next || "";
+  const cleared = boardGroupOf(reg, judgments?.[reg.axis], locks) === "cleared";
+  const need = reg.next || "";
   let eta = null;
   const c = countNeeded(reg.next);
   if (c) {
     const at = etaAtPace(n[c.counter] || 0, c.more, since, now);
     if (at) eta = `~${fmtDay(at)} at today's pace`;
-  } else if (failing && !labelled && (n.events || 0) < killEvents) {
-    const at = etaAtPace(n.events || 0, killEvents - n.events, since, now);
-    need = `${need}. Labelled failing at ${killEvents} events unless it recovers`;
-    if (at) eta = `${killEvents} events ~${fmtDay(at)}`;
   }
   const canLoad = REGISTERED.has(reg.axis);
   const reason = canLoad ? LOAD_REASON : "Not a registered read in this build. Reload the page.";
   return {
-    id: reg.axis, kind: "read", name: labels[reg.axis] || reg.axis, stage,
-    stageWord: failing ? "Failing" : (WORD[stage] || stage), need, note: "", eta, canLoad, presetId: null, reason,
+    id: reg.axis, kind: "read", name: labels[reg.axis] || reg.axis, stage, failing: hasFailingLabel(reg),
+    stageWord: stageWordOf(reg, cleared) || stage, need, note: "", eta, canLoad, presetId: null, reason,
     grade: readGrade(n), rule: AXIS_BLURB[reg.axis] || "",
   };
 }
@@ -137,7 +135,7 @@ function exitRow(axis, now) {
 // The Basis × CVD regime window (docs/research/graded-exit-regime-prereg.md, signed 2026-10-26): judged
 // by the same rule the watcher uses (judgeRegimeWindow). A recorded result (REGIME_RESULT) is final and
 // wins over the live numbers. It loads the same paper config as the graded-exit row (2026-11-22).
-const REGIME_WORD = { COUNTING: "Testing", CLEARS: "Cleared", FAILS: "Failed its bar", NOT_CLEARED: "Not cleared", INCONCLUSIVE: "Inconclusive" };
+const REGIME_WORD = { COUNTING: "Still testing", CLEARS: "Cleared", FAILS: "Failed its bar", NOT_CLEARED: "Not cleared", INCONCLUSIVE: "Inconclusive" };
 function regimeRow(sc, now) {
   const base = { id: `${REGIME_WINDOW.axis}:regime-window`, kind: "test", name: "Basis × CVD, graded exit · regime window", rule: AXIS_BLURB.basis_x_cvd || "", canLoad: true, presetId: null, eta: null, reason: `The same strategy as the graded exit, judged inside a regime window. ${LOAD_REASON}` };
   const days = (c) => (c ? `BTC regime so far: UP ${c.UP || 0} · DOWN ${c.DOWN || 0} · FLAT ${c.FLAT || 0} days (needs 14+ in two, one DOWN).` : "");
@@ -150,7 +148,7 @@ function regimeRow(sc, now) {
   const hold = (sc?.holdout?.axes || []).find((a) => a?.name === REGIME_WINDOW.axis)?.regimeWindow;
   const j = judgeRegimeWindow({ main, holdout: hold, regime: sc?.regimeWindow?.regime }, now);
   const start = new Date(regimeFromMs()).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  if (!j) return { ...base, stage: "REGISTERED", stageWord: "Testing", need: "", note: "Its numbers couldn't be read right now." };
+  if (!j) return { ...base, stage: "REGISTERED", stageWord: "Still testing", need: "", note: "Its numbers couldn't be read right now." };
   if (j.status !== "COUNTING") {
     // The live numbers reach a judgment; it becomes final when the watcher records it.
     return { ...base, stage: j.status === "CLEARS" ? "TRADEABLE" : "RETIRED", stageWord: REGIME_WORD[j.status], need: "",
@@ -163,22 +161,33 @@ function regimeRow(sc, now) {
     const at = now + ((REGIME_WINDOW.minTrades - trades) / (trades / elapsed)) * 86_400_000;
     eta = `30 trades ~${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} at today's pace`;
   }
-  return { ...base, stage: "REGISTERED", stageWord: "Testing",
+  return { ...base, stage: "REGISTERED", stageWord: "Still testing",
     need: now < regimeFromMs() ? "" : `${Math.max(0, REGIME_WINDOW.minTrades - trades)} more counted trades and the regime condition, or the limit (Apr 27, 2027)`,
     note: now < regimeFromMs() ? `Counts from ${start}.` : days(counts), eta };
 }
 
-export function shelfRows(sc, now = Date.now()) {
+/**
+ * Every shelf row: the registered reads in /proof's own order (signalCard boardReadOrder: Cleared → Leads → Still
+ * testing, best first inside each; borst 2026-11-29), then the Basis × CVD tests, a retired one last. [] when unreadable.
+ * `judgments` = the recorded paper verdicts as usePaperJudgments reads them (the board's CLEARED); `locks` = the
+ * promotion locks (default: the generated file the board and the read block read).
+ */
+export function shelfRows(sc, now = Date.now(), { judgments = {}, locks = PROMOTION_LOCKS } = {}) {
   const reads = sc?.pipeline?.reads;
   if (!Array.isArray(reads)) return [];
   const labels = Object.fromEntries((Array.isArray(sc.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
-  const kill = Number(sc?.pipeline?.rules?.failEvents ?? sc?.pipeline?.rules?.killEvents) || 100;
-  const rows = reads.filter((r) => r && r.axis && r.stage).map((r) => readRow(r, labels, now, kill));
+  const valid = reads.filter((r) => r && r.axis && r.stage);
+  const ordered = boardReadOrder(valid, { judgments, locks });
+  const rest = valid.filter((r) => !ordered.includes(r)); // archived by hand, or off the ladder: after, as served
+  const rows = [...ordered, ...rest].map((r) => readRow(r, labels, now, { judgments, locks }));
+  const tests = [];
   const ex = exitRow(Array.isArray(sc.axes) ? sc.axes.find((a) => a?.name === GRADED_EXIT_AXIS) : null, now);
-  if (ex) rows.push(ex);
-  rows.push(regimeRow(sc, now));
-  const rank = (r) => (r.stage === "RETIRED" ? -1 : r.stageWord === "Failing" ? -0.5 : LADDER.indexOf(r.stage));
-  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(b.r) - rank(a.r) || a.i - b.i).map(({ r }) => r);
+  if (ex) tests.push(ex);
+  tests.push(regimeRow(sc, now));
+  const rank = (r) => (r.stage === "RETIRED" ? -1 : LADDER.indexOf(r.stage));
+  const sortedTests = tests.map((r, i) => ({ r, i })).sort((a, b) => rank(b.r) - rank(a.r) || a.i - b.i).map(({ r }) => r);
+  for (const t of sortedTests) rows.push(t); // reads first, in /proof's order; then the tests
+  return rows;
 }
 
 /** The button's label. Every row loads on paper (2026-11-22, the shelf opened); the stage sits beside it as a chip. */

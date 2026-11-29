@@ -43,6 +43,19 @@ export const PIPELINE_RULES = Object.freeze({
 
 // RETIRED left the ladder on 2026-11-20 (pipeline-if-then.md "Reads no longer retire"): a read is never final.
 export const STAGES = Object.freeze(["REGISTERED", "LEAD", "EDGE", "TRADEABLE", "PAPER"]);
+/**
+ * The ONE set of stage names every surface prints (borst 2026-11-29, the congruency pass): /proof's board and lead cards,
+ * the Shelf, the read block and its one-liner, the graveyard and the timeline. Never a second copy (congruency.test.mjs).
+ */
+export const STAGE_NAME = Object.freeze({ REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" });
+/** Whether a served row carries the 100-event `failing` label. The only thing any surface calls "failing" (2026-11-29). */
+export const hasFailingLabel = (reg) => Array.isArray(reg?.failing) && reg.failing.some((x) => typeof x === "string" && x);
+/** A read's stage word: CLEARED, else its stage name; a labelled read adds " · failing". Null for a stage off the ladder. */
+export function stageWordOf(reg, cleared = false) {
+  if (!reg || !STAGES.includes(reg.stage)) return null;
+  if (cleared) return "CLEARED";
+  return hasFailingLabel(reg) ? `${STAGE_NAME[reg.stage]} · failing` : STAGE_NAME[reg.stage];
+}
 
 // The Paper gate (pipeline-if-then.md, signed 2026-10-23): 30+ paper trades, parity CLEAN, net positive after fees,
 // before a written live plan. /proof and the landing count toward it (signalProgress.mjs).

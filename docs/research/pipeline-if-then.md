@@ -220,6 +220,10 @@ registration date, its own 30 events. It inherits no stage from either part.
 - Tradeable or a clear: the read, the number of trades, the date.
 - Retired: "Retired" with the numbers and the date.
 - Until a read clears, the headline stays "Nothing has proven itself yet. Here's the public record."
+- Nov 29, 2026 (borst, wording only, no bar moves): "failing" follows the Nov 20 meaning above and nothing else: only a
+  read carrying the 100-event label says it. A Registered read past 30 events without that label says its stage and what
+  it still needs ("114 events · Still testing. Hasn't passed its first bar. Needs …"), never "failing". Every surface
+  prints the same stage names (Still testing, Lead, Edge, Tradeable, Paper; CLEARED for the badge).
 
 ## What this page doesn't do
 

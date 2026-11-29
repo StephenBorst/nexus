@@ -20,7 +20,7 @@ import { usePaperCounts, type PaperCount } from "@/hooks/usePaperCounts";
 import { paperCountLine } from "@/lib/paperRun.mjs";
 import { badgeLine } from "@/lib/badgeBar.mjs";
 import { pipelineLine, countingSince, retiredGradedExit, retiredLine, archivedLine, NO_RETIRE_LINE, BADGE_RECHECK_LINE, CLEARED_LINE } from "@/lib/proofCopy.mjs";
-import { ARCHIVED_READS, PIPELINE_RULES } from "@/lib/readPipeline.mjs";
+import { ARCHIVED_READS, PIPELINE_RULES, stageWordOf } from "@/lib/readPipeline.mjs";
 import { RANDOM_CUTOFFS } from "@/lib/proofLayout.mjs";
 import { overviewReads, fmtR } from "@/lib/engineOverview.mjs";
 import Fold from "./Fold";
@@ -388,7 +388,7 @@ function StageRow({ a, reg, minEvents }: { a: AxisRow; reg: Reg; minEvents: numb
     </div>
   ) : reg ? (
     <div style={{ marginTop: 4, fontFamily: MONO, fontSize: 9.5, color: MUTED, lineHeight: 1.5 }}>
-      <span style={{ color: FOG }}>{reg.stage === "REGISTERED" ? "Registered" : reg.stage}</span>
+      <span style={{ color: FOG }}>{stageWordOf(reg) ?? reg.stage}</span>
       {reg.registeredAt && <> · counts from {day(reg.registeredAt)}</>}
       {" · "}{n?.events ?? 0}/{minEvents} out-of-sample
       {n?.events ? <> · <span style={{ color: moneyTone(n.meanR) }}>{sign(n.meanR, 2)}R</span></> : null}
