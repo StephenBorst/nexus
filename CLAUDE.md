@@ -776,6 +776,12 @@ product is what sits on top:
   registrations, own paper wallets (`PAPER_WALLET_RECORDS`), own judgment pages signed, the signed rule pages
   (`RULE_EVENTS`). The history replays to the snapshot's stages and holds today's locks + failing labels (test-pinned);
   no request, no grade, no comparative words.
+  **Finding your way** (borst 2026-11-29): filters (stage moves / locks / failing / signed pages, `TIMELINE_FILTERS`), a
+  jump-by-month bar (shown when the view spans 2+ months), and a receipt on EVERY row (`receiptsFor`): a date-filtered
+  GitHub commits link first (watcher rows: `pipeline-stages.json` over `RECEIPT_DAYS` 2 days; signed judgment / rule
+  pages: that page, the day before → the day after, `PAGE_RECEIPT_DAYS` 3; registrations: "Committed by <day>", the
+  page's commits up to the end of the day counting began), then the page + its history. Measured on the full history:
+  every one of the 82 links lands on a commit (pipelineTimeline.test.mjs checks it on a full clone; CI clones shallow).
   **Finding your way** (borst 2026-11-29, same module): `?kind=` filters (`TIMELINE_FILTERS`: Everything · Stage moves ·
   Locks · Failing · Signed pages; each kind in one at most), a month jump (`groupRows`, anchors `m-YYYY-MM`), and a
   receipt on every row (`receiptsFor`): watcher-recorded rows + own paper wallets link GitHub's date-filtered commits on

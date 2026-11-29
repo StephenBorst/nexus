@@ -161,11 +161,19 @@ test("receipts: every row links to the public repo, on a file that exists; pages
       const path = decodeURIComponent(x.href.slice(REPO_URL.length).replace(/^\/(commits|blob)\/main\//, "").split("?")[0]);
       assert.ok(existsSync(root(path)), `${path} exists`);
     }
-    if (["registered", "judgment_signed", "rule"].includes(r.kind)) assert.deepEqual(rec.map((x) => x.label), ["The page", "Its history"]);
+    // Every row carries a date-filtered commits link first (borst 2026-11-29: "each row also links to that date's git commits").
+    assert.match(rec[0].href, /[?&](since|until)=/, `${r.kind} ${r.read}: a dated link first`);
+    if (["registered", "judgment_signed", "rule"].includes(r.kind)) assert.deepEqual(rec.slice(1).map((x) => x.label), ["The page", "Its history"]);
   }
   const w = receiptsFor({ at: "2026-11-30T13:53:00Z", kind: "stage" });
   assert.deepEqual(w, [{ label: "Commits Nov 30–Dec 1", href: `${REPO_URL}/commits/main/${RECORD_FILE.watcher}?since=2026-11-30T00:00:00Z&until=2026-12-01T23:59:59Z` }]);
   assert.equal(receiptsFor({ at: "2026-11-28T01:00:00Z", kind: "lock" })[0].label, "Commits Nov 28–29");
+  // A signed page: the day before its date to the day after.
+  assert.deepEqual(receiptsFor({ at: "2026-11-20T00:00:00Z", kind: "judgment_signed", doc: "docs/x.md" })[0],
+    { label: "Commits Nov 19–21", href: `${REPO_URL}/commits/main/docs/x.md?since=2026-11-19T00:00:00Z&until=2026-11-21T23:59:59Z` });
+  // A registration: the page's commits up to the end of the day counting began.
+  assert.deepEqual(receiptsFor({ at: "2026-11-17T00:00:00Z", kind: "registered", doc: "docs/y.md" })[0],
+    { label: "Committed by Nov 17", href: `${REPO_URL}/commits/main/docs/y.md?until=2026-11-17T23:59:59Z` });
 });
 
 // The commit windows must land on the commit that recorded each row. Needs the full git history (CI clones shallow).
@@ -173,10 +181,11 @@ const fullClone = (() => { try { return execFileSync("git", ["rev-parse", "--is-
 test("receipts land: each commit window holds a commit on its record file (full clone only)", { skip: !fullClone && "shallow clone: no history to check" }, () => {
   for (const r of ALL_ROWS) {
     for (const x of receiptsFor(r)) {
-      const m = x.href.match(/commits\/main\/(.+)\?since=([^&]+)&until=(.+)$/);
+      const m = x.href.match(/commits\/main\/(.+)\?(?:since=([^&]+)&)?until=(.+)$/);
       if (!m) continue;
-      const out = execFileSync("git", ["log", "--format=%H", `--since=${m[2]}`, `--until=${m[3]}`, "HEAD", "--", m[1]], { cwd: root("").pathname }).toString().trim();
-      assert.ok(out.length > 0, `${r.kind} ${r.read} ${r.at}: a commit on ${m[1]} within ${RECEIPT_DAYS} days`);
+      const range = [...(m[2] ? [`--since=${m[2]}`] : []), `--until=${m[3]}`];
+      const out = execFileSync("git", ["log", "--format=%H", ...range, "HEAD", "--", m[1]], { cwd: root("").pathname }).toString().trim();
+      assert.ok(out.length > 0, `${r.kind} ${r.read} ${r.at}: a commit on ${m[1]} in its window (${x.label})`);
     }
   }
 });
