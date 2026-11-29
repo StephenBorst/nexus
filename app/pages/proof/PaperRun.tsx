@@ -161,6 +161,7 @@ export default function PaperRunPage() {
               so the block prints the page's numbers, not a second copy. */}
           <div style={{ marginTop: 16, maxWidth: 720 }}>
             <ReadBlock read={axis} wallet={wallet} paper={{ count: run.count, target: run.target }} judgment={judgeRaw} size="full" />
+            <Link to={`/proof/timeline?read=${encodeURIComponent(axis)}`} style={{ display: "inline-block", marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>Its timeline: every dated change →</Link>
           </div>
           {/* Flat and waiting: why, from the brain's last check (app/lib/quietLine.mjs). Not a grade, not a forecast. */}
           {!run.open && !run.complete && run.quiet && (

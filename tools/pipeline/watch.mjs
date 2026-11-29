@@ -7,7 +7,8 @@
 //   --from   read a saved GET /intel/axis-backtest instead of fetching it (cloud sessions: Node's fetch
 //            ignores HTTPS_PROXY, so curl it to a file first, or run with NODE_USE_ENV_PROXY=1)
 //   --write  record the served stages + promotion locks + failing labels in the snapshot, the locks in
-//            app/lib/promotionLocks.mjs and the failing labels in app/lib/failingReads.mjs
+//            app/lib/promotionLocks.mjs, the failing labels in app/lib/failingReads.mjs, and appends the dated
+//            changes to the public timeline's history (app/lib/pipelineHistory.mjs, rules pipelineTimeline.mjs)
 //            (the watcher PR does this; nothing else does)
 //
 // Prints { ok, asOf, changed, changes, issues, pr:{title,body} }. Exit 0 whether or not anything
@@ -16,6 +17,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { stateFromScorecard, diffPipeline, changeReport, SNAPSHOT_PATH, LOCKS_MODULE_PATH, promotionLocksModule, FAILING_MODULE_PATH, failingReadsModule } from "../../app/lib/pipelineWatch.mjs";
+import { timelineEvents, appendHistory, historyModule, HISTORY_MODULE_PATH } from "../../app/lib/pipelineTimeline.mjs";
+import { PIPELINE_HISTORY } from "../../app/lib/pipelineHistory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const URL_ = "https://og.nexustradinglabs.com/intel/axis-backtest";
@@ -40,7 +43,9 @@ const { changes, issues, next } = diffPipeline(snap, cur);
 const pr = changes.length ? changeReport(changes, issues, cur.asOf) : null;
 
 if (flag("--write") && changes.length) {
-  writeFileSync(snapFile, JSON.stringify({ note: snap.note, recordedAt: new Date().toISOString(), ...next }, null, 2) + "\n");
+  const written = { note: snap.note, recordedAt: new Date().toISOString(), ...next };
+  writeFileSync(snapFile, JSON.stringify(written, null, 2) + "\n");
+  writeFileSync(resolve(ROOT, HISTORY_MODULE_PATH), historyModule(appendHistory([...PIPELINE_HISTORY], timelineEvents(snap, written))));
   writeFileSync(resolve(ROOT, LOCKS_MODULE_PATH), promotionLocksModule(next.locks));
   writeFileSync(resolve(ROOT, FAILING_MODULE_PATH), failingReadsModule(next.failing));
 }

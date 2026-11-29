@@ -29,7 +29,7 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
       change (same read, same from → to), stop: finish with one line naming that PR.
    b. Branch `pipeline-watch/<YYYY-MM-DD>` from main. Run `node tools/pipeline/watch.mjs --from /tmp/sc.json --write`
       (updates `docs/research/pipeline-stages.json` and the generated `app/lib/promotionLocks.mjs` +
-      `app/lib/failingReads.mjs`).
+      `app/lib/failingReads.mjs` + `app/lib/pipelineHistory.mjs`, the dated changes /proof/timeline shows; commit all four).
    c. Read `docs/research/pipeline-if-then.md`; for a graded-exit change also `docs/research/graded-exit-prereg.md`; for
       a regime-window change or note also `docs/research/graded-exit-regime-prereg.md`; for a stress-study verdict
       (`stress_hours <read>`) also `docs/research/stress-hours-prereg.md`; for a trend-gate verdict (`trend_gate <read>`)

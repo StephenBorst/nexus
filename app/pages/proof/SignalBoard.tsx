@@ -569,7 +569,7 @@ export default function SignalBoard({ scorecard }: { scorecard: Scorecard | null
       <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: MUTED }}>
         Cleared first, then leads, then reads still testing. Inside each group: the furthest along, then the share of random entries beaten on new data{since ? ` (counting since ${since})` : ""}. Tap a read for its grade on old data.
       </p>
-      <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>{NO_RETIRE_LINE} <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard: every read that failed, fell back or was dropped →</Link></p>
+      <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>{NO_RETIRE_LINE} <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard: every read that failed, fell back or was dropped →</Link> <Link to="/proof/timeline" style={{ color: FOG }}>The timeline: every dated change →</Link></p>
 
       {scorecard === null ? status("Loading…") : scorecard.failed ? (
         // A failed read is never shown as an empty board.
