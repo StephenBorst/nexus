@@ -23,7 +23,7 @@ type Paper = { count?: number; target?: number; unread?: boolean } | null;
 type ReadRow = { axis: string; stage: string } & Record<string, unknown>;
 export type Block = ReturnType<typeof readBlock>;
 type View = {
-  kind: "read" | "none" | "unread"; line?: string; stageWord?: string | null; cleared?: boolean; head?: string; read?: string;
+  kind: "read" | "none" | "unread"; line?: string; head?: string; stageWord?: string | null; cleared?: boolean; read?: string;
   rows?: Row[]; groups?: { name: string; rows: Row[] }[]; hidden?: number; total?: number;
   mine?: { unread?: boolean; line?: string | null; runs?: { mine: Run; ref: Run } | null; noStage?: string; house?: boolean; pairs?: Pair[]; note?: string | null; sign?: string } | null;
 };
@@ -158,7 +158,8 @@ export function ReadBlockView({ block, size = "full", showNone = false, title }:
         </span>
         {!compact && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.bright }}>{v.stageWord}</span>}
       </div>
-      {!v.cleared && v.head && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.fog }}>{v.head}</span>}
+      {/* The one-liner (readBlock.mjs blockLine): the block in one plain sentence, from its own rows. */}
+      {v.line && <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}>{v.line}</span>}
       {v.groups && v.groups.length > 0
         ? v.groups.map((g) => (
           <div key={g.name} style={{ marginTop: 4 }}>

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
-  readBlock, blockView, blockStageWord, judgmentNeeded, judgmentFromReply,
+  readBlock, blockView, blockStageWord, judgmentNeeded, judgmentFromReply, blockLine,
   NOT_REGISTERED_LINE, BLOCK_UNREAD_LINE, MINE_UNREAD_LINE, COMPACT_ROWS, PAIRS_SHOWN,
 } from "./readBlock.mjs";
 import { boardGroups } from "./signalCard.mjs";
@@ -146,4 +146,35 @@ test("one component on all three surfaces; the old separate cards are gone", () 
   assert.match(agent, /<ReadBlock read=\{axisForConfig\(config as unknown as Record<string, unknown>\)\} wallet=\{walletAddress\}/);
   assert.match(agent, /size="full" showNone/, "the Agent tab says when a strategy isn't a registered read");
   for (const src of [shelf, page, agent]) assert.doesNotMatch(src, /ExecutionGapCard|<ReadChecklist|readChecklist\(/, "no second copy of either half");
+});
+
+test("the one-liner: where it stands, the next unmet row with its own numbers, how many are left; from the rows only", () => {
+  const a = readBlock({ read: "a_testing", reads: READS, paper: { count: 4, target: 30 } });
+  const left = a.rows.filter((r) => r.state !== "met").length;
+  const next = a.rows.find((r) => r.state !== "met");
+  assert.equal(blockLine(a), `Still testing. Next: ${next.title} (${next.line}). ${left} requirements left before CLEARED.`);
+  assert.equal(blockLine(a), "Still testing. Next: out-of-sample events (11 of 30 · needs 19 more). " + left + " requirements left before CLEARED.");
+  assert.equal(blockView(a, "compact").line, blockLine(a), "both sizes print the same line");
+  assert.equal(blockView(a, "full").line, blockLine(a));
+
+  const p = readBlock({ read: "c_paper", reads: READS, paper: { count: 0, target: 30 } });
+  assert.equal(blockLine(p), "Paper. Next: 30 closed paper trades (0 of 30 · needs 30 more closed trades). 3 requirements left before CLEARED.");
+
+  assert.match(blockLine(readBlock({ read: "f_failing", reads: READS })), /^Still testing, failing the 100-event check\. Next: /, "the failing label first, from its row");
+  assert.match(blockLine(readBlock({ read: "e_locked", reads: READS, judgment: PASS, locks: LOCKS })), /^Paper, locked after falling back a stage\. /, "a lock first, from its row");
+  assert.equal(blockLine(readBlock({ read: "d_cleared", reads: READS, judgment: PASS, locks: LOCKS })),
+    "CLEARED. 30 of 30 paper trades judged; +4.2 bps a trade after fees and funding; 93% of 300 random entries under it.");
+  assert.equal(blockLine(readBlock({ read: "basis_x_cvd", reads: READS })), NOT_REGISTERED_LINE);
+  assert.equal(blockLine(readBlock({ read: "c_paper", reads: null })), BLOCK_UNREAD_LINE);
+  // Pure: the same block gives the same line; a row's numbers change the line only through that row.
+  assert.equal(blockLine(a), blockLine(JSON.parse(JSON.stringify(a))));
+  const fewer = readBlock({ read: "a_testing", reads: [{ ...READS[0], gates: [{ key: "events", now: 29, bar: 30, met: false }] }] });
+  assert.match(blockLine(fewer), /29 of 30 · needs 1 more/);
+});
+
+test("the one-liner's words: numbers and stage names only, no comparative words", () => {
+  const src = readFileSync(new URL("./readBlock.mjs", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export function blockLine"));
+  const strings = [...body.matchAll(/["`]([^"`]*)["`]/g)].map((m) => m[1]).join("\n");
+  assert.doesNotMatch(strings, /\b(better|worse|beat|beats|outperform|edge|proven|strong|weak|promising|likely|soon)\b/i);
 });

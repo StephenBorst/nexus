@@ -114,6 +114,34 @@ export function blockView(block, size = "full", { allRows = false } = {}) {
   };
   return {
     kind: "read", read: block.read, stage: block.stage, stageWord: block.stageWord, group: block.group, cleared: block.cleared,
-    head: block.head, rows, groups, hidden: block.rows.length - rows.length, total: block.rows.length, mine,
+    head: block.head, line: blockLine(block), rows, groups, hidden: block.rows.length - rows.length, total: block.rows.length, mine,
   };
+}
+
+// ── The one-liner (borst 2026-11-28): the block in one plain sentence, a pure function of the block's own rows ──────────
+// Where the read stands, the next thing it needs (the first row not yet met, in the block's order, with that row's own
+// numbers) and how many requirements are left before CLEARED. A failing label or a promotion lock is said first, from
+// their own rows. CLEARED reads back its recorded numbers. Nothing here is computed twice: every number comes from a row.
+const firstClause = (s) => String(s || "").split(" · ")[0];
+
+/**
+ * @param {ReturnType<typeof readBlock>} block
+ * @returns {string}
+ */
+export function blockLine(block) {
+  if (!block || block.kind === "unread") return BLOCK_UNREAD_LINE;
+  if (block.kind === "none") return NOT_REGISTERED_LINE;
+  const rows = Array.isArray(block.rows) ? block.rows : [];
+  const row = (k) => rows.find((r) => r.key === k);
+  if (block.cleared) {
+    const n = row("paper:count"), fees = row("paper:afterfees"), rnd = row("paper:random");
+    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && `${firstClause(rnd.line).replace(/ under it$/, "")} random entries under it`].filter(Boolean);
+    return `CLEARED. ${parts.join("; ")}.`;
+  }
+  const holds = [row("hold:failing") && "failing the 100-event check", row("hold:lock") && "locked after falling back a stage"].filter(Boolean);
+  const stage = holds.length ? `${STAGE_NAME[block.stage]}, ${holds.join(" and ")}.` : `${STAGE_NAME[block.stage]}.`;
+  const next = rows.find((r) => r.state !== "met" && !r.key.startsWith("hold:")) || rows.find((r) => r.state !== "met");
+  const left = rows.filter((r) => r.state !== "met").length;
+  if (!next) return `${stage} Nothing left to measure right now.`;
+  return `${stage} Next: ${next.title} (${next.line}). ${left} requirement${left === 1 ? "" : "s"} left before CLEARED.`;
 }
