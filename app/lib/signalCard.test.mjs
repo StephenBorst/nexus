@@ -31,10 +31,10 @@ test("rankAxes: verdict first, then vs-random, then share beaten; stable otherwi
 });
 
 test("takeaway says one-sidedness, the random verdict and the drift, from served numbers only", () => {
-  assert.deepEqual(takeaway(axis()), { text: "Long-only in practice · leans above random entries (86.7%), not yet separated, ~81 more events.", tone: "neutral" });
+  assert.deepEqual(takeaway(axis()), { text: "Long-only in practice · leans above random entries (86.7% of random runs), not yet separated, ~81 more events.", tone: "neutral" });
   const beats = takeaway(axis({ sides: { LONG: { events: 5 }, SHORT: { events: 5 } }, random: { pooled: { verdict: "BEATS_RANDOM", pctBeaten: 97 } } }));
   assert.equal(beats.tone, "pos");
-  assert.match(beats.text, /^Beats random entries in its window \(97%\)\.$/);
+  assert.match(beats.text, /^Beats random entries in its window \(97% of random runs\)\.$/);
   const worse = takeaway(axis({ random: { pooled: { verdict: "BELOW_RANDOM", pctBeaten: 1.3 } } }));
   assert.equal(worse.tone, "neg");
   const drift = takeaway(axis({ best: { ...axis().best, drift: { excessBps: -2.8 } }, random: { pooled: { verdict: "NOT_DISTINGUISHABLE", pctBeaten: 50 } } }));

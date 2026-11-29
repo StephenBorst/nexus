@@ -84,10 +84,10 @@ export function takeaway(a) {
   const clearsDrift = drift ? drift.excessBps > 0 : null;
   const rb = a.random?.pooled;
   let tone = "neutral";
-  if (rb?.verdict === "BEATS_RANDOM") { parts.push(`beats random entries in its window (${rb.pctBeaten}%)`); tone = "pos"; }
-  else if (rb?.verdict === "BELOW_RANDOM") { parts.push(`reliably worse than random entries (${rb.pctBeaten}%)`); tone = "neg"; }
+  if (rb?.verdict === "BEATS_RANDOM") { parts.push(`beats random entries in its window (${rb.pctBeaten}% of random runs)`); tone = "pos"; }
+  else if (rb?.verdict === "BELOW_RANDOM") { parts.push(`reliably worse than random entries (${rb.pctBeaten}% of random runs)`); tone = "neg"; }
   else if (rb?.verdict === "LEANS_ABOVE") {
-    parts.push(`leans above random entries (${rb.pctBeaten}%), not yet separated` + (rb.moreTradesNeeded ? `, ~${rb.moreTradesNeeded} more events` : ""));
+    parts.push(`leans above random entries (${rb.pctBeaten}% of random runs), not yet separated` + (rb.moreTradesNeeded ? `, ~${rb.moreTradesNeeded} more events` : ""));
   } else if (rb?.verdict === "NOT_DISTINGUISHABLE") parts.push("can't yet be told apart from random entries");
   else if (rb?.verdict === "TOO_FEW") parts.push("too few events to test against random");
   if (clearsDrift === false) { parts.push("its move doesn’t clear the market’s drift"); if (tone === "neutral") tone = "neg"; }
