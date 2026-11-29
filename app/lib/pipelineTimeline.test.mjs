@@ -3,9 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import {
   timelineEvents, appendHistory, historyModule, replayStages, timelineRows, eventLine, RULE_EVENTS, HISTORY_MODULE_PATH,
+  TIMELINE_FILTERS, TIMELINE_KINDS, filterRows, groupRows, monthLabel, receiptsFor, REPO_URL, RECORD_FILE, RECEIPT_DAYS,
 } from "./pipelineTimeline.mjs";
+import { PAPER_WALLET_RECORDS } from "./pipelineRecords.mjs";
 import { PIPELINE_HISTORY } from "./pipelineHistory.mjs";
 import { PROMOTION_LOCKS } from "./promotionLocks.mjs";
 import { FAILING_READS } from "./failingReads.mjs";
@@ -113,4 +116,64 @@ test("the route is wired: the page, its redirect lines, the board and each paper
   assert.match(readFileSync(root("public/_redirects"), "utf8"), /\/proof\/timeline\s+\/ 200\n\/proof\/timeline\/\s+\/ 200/);
   assert.match(readFileSync(root("app/pages/proof/SignalBoard.tsx"), "utf8"), /to="\/proof\/timeline"/);
   assert.match(readFileSync(root("app/pages/proof/PaperRun.tsx"), "utf8"), /\/proof\/timeline\?read=\$\{encodeURIComponent\(axis\)\}/);
+});
+
+// ── Filters, months, receipts (borst 2026-11-29) ──────────────────────────────────────────────────────────────────────
+const ALL_ROWS = timelineRows({ history: PIPELINE_HISTORY, reads: REGISTERED_READS, walletRecords: PAPER_WALLET_RECORDS, judgments: PAPER_JUDGMENTS });
+
+test("filters: every row's kind is known, each kind sits in at most one filter, and a filter keeps exactly its kinds", () => {
+  for (const r of ALL_ROWS) assert.ok(TIMELINE_KINDS.includes(r.kind), `${r.kind}: a known kind`);
+  const seen = new Map();
+  for (const f of TIMELINE_FILTERS.filter((x) => x.kinds)) for (const k of f.kinds) {
+    assert.ok(TIMELINE_KINDS.includes(k), k);
+    assert.ok(!seen.has(k), `${k}: in one filter only (${seen.get(k)}, ${f.key})`);
+    seen.set(k, f.key);
+  }
+  assert.deepEqual(TIMELINE_FILTERS.map((f) => f.label), ["Everything", "Stage moves", "Locks", "Failing", "Signed pages"]);
+  assert.equal(filterRows(ALL_ROWS, "all").length, ALL_ROWS.length);
+  assert.equal(filterRows(ALL_ROWS, "nonsense").length, ALL_ROWS.length, "an unknown filter shows everything");
+  for (const f of TIMELINE_FILTERS.filter((x) => x.kinds)) {
+    assert.deepEqual(filterRows(ALL_ROWS, f.key), ALL_ROWS.filter((r) => f.kinds.includes(r.kind)), f.key);
+  }
+  assert.ok(filterRows(ALL_ROWS, "failing").every((r) => r.kind === "failing" || r.kind === "failing_off"));
+});
+
+test("months: newest first, every row once, in its UTC month and day", () => {
+  const g = groupRows(ALL_ROWS);
+  assert.deepEqual(g.flatMap((m) => m.days.flatMap((d) => d.rows)), ALL_ROWS, "same rows, same order");
+  for (let i = 1; i < g.length; i++) assert.ok(g[i - 1].month > g[i].month, "months newest first, once each");
+  for (const m of g) for (const d of m.days) for (const r of d.rows) {
+    assert.equal(new Date(r.at).toISOString().slice(0, 7), m.month);
+    assert.equal(new Date(r.at).toISOString().slice(0, 10), d.day);
+  }
+  assert.equal(monthLabel("2026-11"), "Nov 2026");
+});
+
+test("receipts: every row links to the public repo, on a file that exists; pages open the page and its history", () => {
+  for (const r of ALL_ROWS) {
+    const rec = receiptsFor(r);
+    assert.ok(rec.length >= 1, `${r.kind} ${r.read}: has a receipt`);
+    for (const x of rec) {
+      assert.ok(x.href.startsWith(`${REPO_URL}/`), x.href);
+      const path = decodeURIComponent(x.href.slice(REPO_URL.length).replace(/^\/(commits|blob)\/main\//, "").split("?")[0]);
+      assert.ok(existsSync(root(path)), `${path} exists`);
+    }
+    if (["registered", "judgment_signed", "rule"].includes(r.kind)) assert.deepEqual(rec.map((x) => x.label), ["The page", "Its history"]);
+  }
+  const w = receiptsFor({ at: "2026-11-30T13:53:00Z", kind: "stage" });
+  assert.deepEqual(w, [{ label: "Commits Nov 30–Dec 1", href: `${REPO_URL}/commits/main/${RECORD_FILE.watcher}?since=2026-11-30T00:00:00Z&until=2026-12-01T23:59:59Z` }]);
+  assert.equal(receiptsFor({ at: "2026-11-28T01:00:00Z", kind: "lock" })[0].label, "Commits Nov 28–29");
+});
+
+// The commit windows must land on the commit that recorded each row. Needs the full git history (CI clones shallow).
+const fullClone = (() => { try { return execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: root("").pathname }).toString().trim() === "false"; } catch { return false; } })();
+test("receipts land: each commit window holds a commit on its record file (full clone only)", { skip: !fullClone && "shallow clone: no history to check" }, () => {
+  for (const r of ALL_ROWS) {
+    for (const x of receiptsFor(r)) {
+      const m = x.href.match(/commits\/main\/(.+)\?since=([^&]+)&until=(.+)$/);
+      if (!m) continue;
+      const out = execFileSync("git", ["log", "--format=%H", `--since=${m[2]}`, `--until=${m[3]}`, "HEAD", "--", m[1]], { cwd: root("").pathname }).toString().trim();
+      assert.ok(out.length > 0, `${r.kind} ${r.read} ${r.at}: a commit on ${m[1]} within ${RECEIPT_DAYS} days`);
+    }
+  }
 });

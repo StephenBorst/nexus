@@ -116,13 +116,13 @@ export function timelineRows({ history = [], reads = [], walletRecords = {}, jud
     rows.push({ ...e, seq, line: eventLine(e) });
   });
   for (const r of reads) {
-    if (iso(r.registeredAt)) rows.push({ at: r.registeredAt, read: r.axis, kind: "registered", line: eventLine({ kind: "registered" }) });
+    if (iso(r.registeredAt)) rows.push({ at: r.registeredAt, read: r.axis, kind: "registered", doc: r.doc || null, line: eventLine({ kind: "registered" }) });
   }
   for (const [read, w] of Object.entries(walletRecords || {})) {
     if (iso(w?.at)) rows.push({ at: w.at, read, kind: "wallet", wallet: w.wallet || null, line: eventLine({ kind: "wallet", wallet: w.wallet }) });
   }
   for (const [read, j] of Object.entries(judgments || {})) {
-    if (j?.signature === "signed" && !j.house && iso(j.signedAt)) rows.push({ at: j.signedAt, read, kind: "judgment_signed", line: eventLine({ kind: "judgment_signed" }) });
+    if (j?.signature === "signed" && !j.house && iso(j.signedAt)) rows.push({ at: j.signedAt, read, kind: "judgment_signed", doc: j.doc || null, line: eventLine({ kind: "judgment_signed" }) });
   }
   for (const r of rules) rows.push({ at: r.at, read: null, kind: "rule", doc: r.doc, line: r.line });
   // Newest first; two events with one stamp keep the order the watcher recorded them in, reversed.
@@ -150,4 +150,80 @@ export function eventLine(e) {
     case "judgment_signed": return "Its own 30-trade judgment page signed.";
     default: return String(e.line || e.kind);
   }
+}
+
+// ── Finding your way (borst 2026-11-29: filters, jump by month, receipts) ──────────────────────────────────────────────
+// Read-only views of the same rows: no new source. A filter keeps whole kinds; "Everything" keeps every row.
+
+/** The filters, in the page's order. A kind sits in at most one; kinds in none show under "Everything" only. */
+export const TIMELINE_FILTERS = Object.freeze([
+  Object.freeze({ key: "all", label: "Everything", kinds: null }),
+  Object.freeze({ key: "stage", label: "Stage moves", kinds: Object.freeze(["registered", "first", "stage"]) }),
+  Object.freeze({ key: "locks", label: "Locks", kinds: Object.freeze(["lock", "lock_pass", "unlock"]) }),
+  Object.freeze({ key: "failing", label: "Failing", kinds: Object.freeze(["failing", "failing_off"]) }),
+  Object.freeze({ key: "signed", label: "Signed pages", kinds: Object.freeze(["rule", "judgment_signed"]) }),
+]);
+/** Every kind the page can show (the filters' kinds + the ones only "Everything" lists). */
+export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "unlock", "failing", "failing_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
+
+/** The rows one filter keeps (an unknown key = everything). */
+export function filterRows(rows = [], key = "all") {
+  const f = TIMELINE_FILTERS.find((x) => x.key === key);
+  if (!f || !f.kinds) return rows;
+  return rows.filter((r) => f.kinds.includes(r.kind));
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-11" (UTC), the anchor a month's section carries. */
+export const monthKey = (at) => new Date(at).toISOString().slice(0, 7);
+/** "Nov 2026". */
+export const monthLabel = (key) => { const [y, m] = String(key).split("-"); return `${MONTHS[Number(m) - 1] || m} ${y}`; };
+
+/** Rows (already newest first) grouped by month, then by UTC day: [{ month, label, days: [{ day, rows }] }]. */
+export function groupRows(rows = []) {
+  const out = [];
+  for (const r of rows) {
+    const mk = monthKey(r.at), dk = new Date(r.at).toISOString().slice(0, 10);
+    let m = out.at(-1);
+    if (!m || m.month !== mk) { m = { month: mk, label: monthLabel(mk), days: [] }; out.push(m); }
+    let d = m.days.at(-1);
+    if (!d || d.day !== dk) { d = { day: dk, rows: [] }; m.days.push(d); }
+    d.rows.push(r);
+  }
+  return out;
+}
+
+export const REPO_URL = "https://github.com/StephenBorst/nexus";
+/** The record each kind lives in, in git (the file a receipt opens on). */
+export const RECORD_FILE = Object.freeze({
+  watcher: "docs/research/pipeline-stages.json", // stage moves, locks, failing labels, the graded-exit status, studies
+  wallet: "app/lib/pipelineRecords.mjs", // own paper wallets the daily watcher copies into git
+});
+const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "unlock", "failing", "failing_off", "graded_exit", "study"]);
+/** How many UTC days a commit window covers, starting on the event's day (the watcher commits within hours). */
+export const RECEIPT_DAYS = 2;
+const shortDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/**
+ * A row's receipts: where to check it in the public git history. No new source: the same repo the page is built from.
+ *  - recorded by the daily watcher (stage moves, locks, failing labels, studies) or an own paper wallet: the commits on
+ *    the record's file over RECEIPT_DAYS UTC days from the event's day (GitHub's own date-filtered history);
+ *  - a registration, a signed judgment page or a signed rule page: the page itself and its full history.
+ * @returns {{ label: string, href: string }[]}
+ */
+export function receiptsFor(row) {
+  if (!row || !iso(row.at)) return [];
+  const file = WATCHER_KINDS.has(row.kind) ? RECORD_FILE.watcher : row.kind === "wallet" ? RECORD_FILE.wallet : null;
+  if (file) {
+    const start = Date.parse(`${row.at.slice(0, 10)}T00:00:00Z`);
+    const end = start + RECEIPT_DAYS * 86_400_000 - 1000;
+    const iso0 = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+    const a = shortDay(start), b = shortDay(end);
+    const range = a.split(" ")[0] === b.split(" ")[0] ? `${a}–${b.split(" ")[1]}` : `${a}–${b}`;
+    return [{ label: `Commits ${range}`, href: `${REPO_URL}/commits/main/${file}?since=${iso0(start)}&until=${iso0(end)}` }];
+  }
+  if (row.doc && ["registered", "judgment_signed", "rule"].includes(row.kind)) {
+    return [{ label: "The page", href: `${REPO_URL}/blob/main/${row.doc}` }, { label: "Its history", href: `${REPO_URL}/commits/main/${row.doc}` }];
+  }
+  return [];
 }

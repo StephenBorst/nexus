@@ -767,6 +767,12 @@ product is what sits on top:
   registrations, own paper wallets (`PAPER_WALLET_RECORDS`), own judgment pages signed, the signed rule pages
   (`RULE_EVENTS`). The history replays to the snapshot's stages and holds today's locks + failing labels (test-pinned);
   no request, no grade, no comparative words.
+  **Finding your way** (borst 2026-11-29, same module): `?kind=` filters (`TIMELINE_FILTERS`: Everything · Stage moves ·
+  Locks · Failing · Signed pages; each kind in one at most), a month jump (`groupRows`, anchors `m-YYYY-MM`), and a
+  receipt on every row (`receiptsFor`): watcher-recorded rows + own paper wallets link GitHub's date-filtered commits on
+  their record file over `RECEIPT_DAYS` 2 UTC days from the event's day (exact ISO since/until); registrations, signed
+  judgment pages and rule pages link the page + its history. A test checks each commit window holds a real commit
+  (full clone only; CI clones shallow and skips it). Read-only, no new source.
 - **Weekly engine review** (borst 2026-11-16, `tools/review/engineReview.mjs`, tested): reads the public API only and writes
   one page (the tide, each registered read's sides vs a random entry on that side, paper wallets, engine callers); every
   sentence follows a stated rule (`sideWords`), plus an optional plain-text "This week" note. The scheduled task "Weekly
