@@ -72,3 +72,24 @@ test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, t
   assert.match(wire, /PAPER RUNS NOW/);
   assert.match(wire, /peekLine\(p\)/);
 });
+
+test("the token page's card: this coin's open paper trades, else a count elsewhere, else a quiet No active read", async () => {
+  const { coinPeeks, coinPeekHeadline } = await import("./wirePipeline.mjs");
+  const runs = [
+    { axis: "a", name: "A", count: 17, target: 30, open: { coin: "ARB", side: "LONG" }, last: null },
+    { axis: "b", name: "B", count: 3, target: 30, open: { coin: "PERP_ETH_USDC", side: "SHORT" }, last: null },
+    { axis: "c", name: "C", count: 9, target: 30, open: { coin: "ARB", side: "SHORT" }, last: null },
+  ];
+  const arb = coinPeeks(runs, "arb");
+  assert.equal(arb.state, "here");
+  assert.deepEqual(arb.here.map((p) => p.axis), ["a", "c"], "the Wire's order kept");
+  assert.equal(coinPeekHeadline(arb), "2 reads hold a paper trade on ARB right now.");
+  assert.equal(coinPeeks(runs, "ETH").here[0].axis, "b", "PERP_ETH_USDC is ETH");
+  const sol = coinPeeks(runs, "$SOL");
+  assert.equal(sol.state, "elsewhere");
+  assert.equal(coinPeekHeadline(sol), "No active read on SOL. 3 reads hold a paper trade on other coins.");
+  assert.equal(coinPeekHeadline(coinPeeks([], "SOL")), "No active read.");
+  assert.equal(coinPeeks(undefined, "SOL").state, "unread", "a wire without runs is unread, never 'none'");
+  assert.match(coinPeekHeadline(coinPeeks(null, "SOL")), /unread/);
+  for (const v of [arb, sol]) assert.doesNotMatch(coinPeekHeadline(v), /long|short|edge|proven|win/i, "a count, never a side tally or a claim");
+});

@@ -1246,6 +1246,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   / `peekLine`): each read holding an open paper trade, n of 30, the open trade, the last close with ITS OWN R (never a
   sum), newest open first, 3 then "Show all". (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
+  **Paper runs on the token page** (borst 2026-11-29, `app/components/CoinPaperRuns.tsx`, rules `coinPeeks` /
+  `coinPeekHeadline` in wirePipeline.mjs, tested): the same `runs` (sharedJson on /intel/wire, no new source) sliced by
+  the coin on screen: each read holding a paper trade on it (name → /proof/paper/:axis + `peekLine`); none here but some
+  elsewhere = "No active read on X. N reads hold a paper trade on other coins." + "See them →" (/lab); none = "No active
+  read."; no `runs` = unread. Counts only, no side tally. Desktop: the side column; phone: OUTSIDE the Lab fold, under
+  its row; the perp-only major card shows it under "Post a call" (which stays).
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.
