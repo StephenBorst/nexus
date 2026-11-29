@@ -256,8 +256,11 @@ product is what sits on top:
   hands in its own count + judgment) and on the Agent tab (`showNone`: a strategy that isn't a registered read says "Not a
   registered read: no stage, no bars."). Stage = the SERVED pipeline row, never the watcher's snapshot; group =
   `boardGroupOf` (signalCard.mjs, the rule `boardGroups` sorts by), so CLEARED / lock / failing match the board. Your-run
-  half hidden with no wallet. Output is plain data (`readBlock` → `blockView`), so the coming one-liner is a pure function
-  of it. The old `ExecutionGapCard.tsx` and `ReadChecklist.tsx` are deleted (test-pinned).
+  half hidden with no wallet. Output is plain data (`readBlock` → `blockView`). The old `ExecutionGapCard.tsx` and
+  `ReadChecklist.tsx` are deleted (test-pinned). **The one-liner** (`blockLine`, 2026-11-29): the block in one plain
+  sentence at its top, both sizes, a pure function of its rows: stage (+ "failing the 100-event check" / "locked after
+  falling back a stage" from their own rows) → "Next: <first unmet row's title> (<its line>)" → "N requirements left
+  before CLEARED"; CLEARED reads back its recorded numbers. No comparative words (test-pinned).
 - **Paper record card** (Agent tab, borst 2026-11-27, rules `app/lib/paperGraduation.mjs`, `PaperRecordCard` in
   AgentPanels.tsx, tested): replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 trades of fee-free paper
   P&L. Under 30 lifetime trades (`paper_agg`) = "n OF 30", nothing to switch; 30+ = judged on the after-costs re-read
