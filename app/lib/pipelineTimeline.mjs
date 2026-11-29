@@ -209,26 +209,42 @@ const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_rese
 export const RECEIPT_DAYS = 2;
 const shortDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
+/** How many UTC days a signed page's window covers: the day before its date through the day after (measured
+ *  2026-11-29 on the full history: judgment pages land 7–20h after their date, rule pages 1h before to 18h after). */
+export const PAGE_RECEIPT_DAYS = 3;
+
+const DAY = 86_400_000;
+const iso0 = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+const dayStart = (at) => Date.parse(`${String(at).slice(0, 10)}T00:00:00Z`);
+function windowLink(file, start, days) {
+  const end = start + days * DAY - 1000;
+  const a = shortDay(start), b = shortDay(end);
+  const range = a.split(" ")[0] === b.split(" ")[0] ? `${a}–${b.split(" ")[1]}` : `${a}–${b}`;
+  return { label: `Commits ${range}`, href: `${REPO_URL}/commits/main/${file}?since=${iso0(start)}&until=${iso0(end)}` };
+}
+
 /**
  * A row's receipts: where to check it in the public git history. No new source: the same repo the page is built from.
+ * Every row gets a date-filtered link (GitHub's own commit history for one file between two dates):
  *  - recorded by the daily watcher (stage moves, locks, failing labels, studies) or an own paper wallet: the commits on
- *    the record's file over RECEIPT_DAYS UTC days from the event's day (GitHub's own date-filtered history);
- *  - a registration, a signed judgment page or a signed rule page: the page itself and its full history.
+ *    the record's file over RECEIPT_DAYS UTC days from the event's day;
+ *  - a signed judgment or rule page: the commits on that page from the day before its date to the day after
+ *    (PAGE_RECEIPT_DAYS), then the page and its full history;
+ *  - a registration: every commit on its page up to the end of the day counting began ("Committed by …"), so the page
+ *    is seen to exist before the count; then the page and its full history.
  * @returns {{ label: string, href: string }[]}
  */
 export function receiptsFor(row) {
   if (!row || !iso(row.at)) return [];
   const file = WATCHER_KINDS.has(row.kind) ? RECORD_FILE.watcher : row.kind === "wallet" ? RECORD_FILE.wallet : null;
-  if (file) {
-    const start = Date.parse(`${row.at.slice(0, 10)}T00:00:00Z`);
-    const end = start + RECEIPT_DAYS * 86_400_000 - 1000;
-    const iso0 = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
-    const a = shortDay(start), b = shortDay(end);
-    const range = a.split(" ")[0] === b.split(" ")[0] ? `${a}–${b.split(" ")[1]}` : `${a}–${b}`;
-    return [{ label: `Commits ${range}`, href: `${REPO_URL}/commits/main/${file}?since=${iso0(start)}&until=${iso0(end)}` }];
-  }
+  if (file) return [windowLink(file, dayStart(row.at), RECEIPT_DAYS)];
   if (row.doc && ["registered", "judgment_signed", "rule"].includes(row.kind)) {
-    return [{ label: "The page", href: `${REPO_URL}/blob/main/${row.doc}` }, { label: "Its history", href: `${REPO_URL}/commits/main/${row.doc}` }];
+    const page = [{ label: "The page", href: `${REPO_URL}/blob/main/${row.doc}` }, { label: "Its history", href: `${REPO_URL}/commits/main/${row.doc}` }];
+    if (row.kind === "registered") {
+      const end = dayStart(row.at) + DAY - 1000;
+      return [{ label: `Committed by ${shortDay(end)}`, href: `${REPO_URL}/commits/main/${row.doc}?until=${iso0(end)}` }, ...page];
+    }
+    return [windowLink(row.doc, dayStart(row.at) - DAY, PAGE_RECEIPT_DAYS), ...page];
   }
   return [];
 }

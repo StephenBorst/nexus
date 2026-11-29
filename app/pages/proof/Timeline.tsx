@@ -3,8 +3,8 @@
 // the daily watcher's recorded history (app/lib/pipelineHistory.mjs, generated), each registration, each own paper wallet
 // recorded on the pipeline, each own 30-trade judgment page signed, and the signed rule pages. No request: the page is
 // the record as committed. `?read=<axis>` shows one read, `?kind=<filter>` one kind of change (stage moves, locks,
-// failing, signed pages). Months can be jumped to. Every row carries its receipt: the git commits that recorded it, or
-// the page and its history. Facts in ink: no grade, no ranking, no green or red.
+// failing, signed pages). Months can be jumped to. Every row carries its receipt: that date’s git commits on the file
+// that recorded it (+ the page and its history for a signed page). Facts in ink: no grade, no ranking, no green or red.
 
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -66,8 +66,8 @@ export default function TimelinePage() {
       <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.5, color: MUTED, maxWidth: 680 }}>
         The watcher’s record starts {dayLabel(HISTORY_FROM.slice(0, 10))}. Reads registered before that have their registration here, but no
         recorded moves before it. A stage move is dated by the scoreboard build the watcher read, so it happened between that
-        build and the one before. Every row links its receipt in the public git history: the commits that recorded it, or
-        the signed page and its history.
+        build and the one before. Every row links its receipt in the public git history: that date’s commits on the file
+        that recorded it (GitHub’s own date-filtered list), and for a signed page, the page and its history.
       </p>
 
       {/* Don't trust: verify. One standalone script checks the rules were applied to the published numbers
