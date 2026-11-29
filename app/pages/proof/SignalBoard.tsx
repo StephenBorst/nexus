@@ -23,6 +23,7 @@ import { pipelineLine, countingSince, retiredGradedExit, retiredLine, archivedLi
 import { ARCHIVED_READS, PIPELINE_RULES, stageWordOf } from "@/lib/readPipeline.mjs";
 import { RANDOM_CUTOFFS } from "@/lib/proofLayout.mjs";
 import { overviewReads, fmtR } from "@/lib/engineOverview.mjs";
+import { hitRateLabel, winRateLabel, netLabel, newDataFigures, oldDataNote, rowShareLabel, sinceDay } from "@/lib/numberLabels.mjs";
 import Fold from "./Fold";
 
 const API = "https://og.nexustradinglabs.com";
@@ -74,14 +75,17 @@ function Pill({ verdict }: { verdict: string }) {
   );
 }
 
-function Stat({ v, l, color, tip }: { v: string; l: string; color?: string; tip: string }) {
+// One number with its full label under it: what it measures and on which data (numberLabels.mjs). The same size
+// wherever it sits, so a new-data figure never reads as the fine print of an all-history one.
+function Figure({ v, l, color, tip }: { v: string; l: string; color?: string; tip?: string }) {
   return (
-    <div title={tip} style={{ minWidth: 0, cursor: "help" }}>
+    <div title={tip} style={{ minWidth: 0, cursor: tip ? "help" : undefined }}>
       <div style={{ fontFamily: UI, fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", color: color || BRIGHT, lineHeight: 1.1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{v}</div>
-      <div style={{ ...label, fontSize: 8.5, marginTop: 5, whiteSpace: "nowrap" }}>{l}</div>
+      <div style={{ fontFamily: MONO, fontSize: 10, color: FOG, marginTop: 6, lineHeight: 1.45, overflowWrap: "anywhere" }}>{l}</div>
     </div>
   );
 }
+const figGrid = (isMobile: boolean): React.CSSProperties => ({ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(180px, 1fr))", gap: "16px 22px" });
 
 // The preset's own signal replayed on every recorded market (each on its own), pooled, vs random.
 function EvidenceLine({ axis }: { axis: string }) {
@@ -176,25 +180,10 @@ function SideRow({ a, side }: { a: AxisRow; side: "LONG" | "SHORT" }) {
   );
 }
 
-// A registered read (docs/research/read-pipeline.md): the grade above is the recorded history,
-// in-sample; only events after the registration count toward its stage.
-function RegisteredLine({ o }: { o: OosGrade }) {
-  const n = o.r?.samples ?? 0;
-  return (
-    <div title="Registered with its rule frozen. The grade above is the whole recorded history, which was there when it was registered. Only events after the registration date count toward a verdict."
-      style={{ marginTop: 12, fontFamily: MONO, fontSize: 10.5, color: FOG, lineHeight: 1.6, cursor: "help" }}>
-      <span style={{ ...label, color: BRIGHT }}>Registered</span>
-      <span style={{ fontSize: 9.5, color: FAINT }}> · counts from {o.since.slice(5, 10)} · the grade above is in-sample</span>
-      <div style={{ marginTop: 4 }}>
-        {n ? <>Since then: n{n} · <span style={{ color: moneyTone(o.r?.meanR ?? 0) }}>{(o.r?.meanR ?? 0) > 0 ? "+" : ""}{o.r?.meanR}R</span> mean</> : <span style={{ color: FAINT }}>No events since registration yet</span>}
-      </div>
-    </div>
-  );
-}
-
 // The scoreboard's own exit (the R contract) graded the way the agent trades it: fees in, a trade
 // still open at 168h closed at the market. A paper wallet trades it; the line is its yardstick.
 function GradedExitLine({ g, retired }: { g: ExitGrade; retired?: string }) {
+  const isMobile = useIsMobile();
   const graded = g.verdict !== "INSUFFICIENT";
   return (
     <div title="Stop = 1.2× the coin’s 4-hour ATR at entry, target = 1.5× the stop, held up to 168h. One position per market, net of a taker fee each side, a trade still open at 168h closed at the market. Paper only. Informational: it doesn’t change the read’s grade."
@@ -203,9 +192,19 @@ function GradedExitLine({ g, retired }: { g: ExitGrade; retired?: string }) {
       <span style={{ fontSize: 9.5, color: FAINT }}> · stop {g.atrMult ?? 1.2}× 4h ATR{g.avgSlPercent ? ` (avg ${g.avgSlPercent}%)` : ""} · target {g.rMultiple ?? 1.5}× · {g.maxHoldHours}h · paper only</span>
       <div style={{ marginTop: 4 }}>
         {graded
-          ? <><span style={{ color: g.verdict === "PREDICTIVE" ? MARK : g.verdict === "PROMISING" ? BONE : MUTED, fontWeight: 700, letterSpacing: "0.06em" }}>{HZ_WORD[g.verdict] || g.verdict}</span> · <span style={{ color: moneyTone(g.netBps) }}>{sign(g.netBps)} bps</span> net · {g.hitRate}% win · n{g.samples} · {g.exits.TIMEOUT || 0} timed out</>
-          : <span style={{ color: FAINT }}>Accruing · n{g.samples}</span>}
-        {g.oos && <span style={{ color: FAINT }}> · since {g.oos.since.slice(5, 10)}: {g.oos.samples ? <>n{g.oos.samples} <span style={{ color: moneyTone(g.oos.netBps) }}>{sign(g.oos.netBps)}</span></> : "none graded yet"}</span>}
+          ? <><span style={{ color: g.verdict === "PREDICTIVE" ? MARK : g.verdict === "PROMISING" ? BONE : MUTED, fontWeight: 700, letterSpacing: "0.06em" }}>{HZ_WORD[g.verdict] || g.verdict}</span> on all history · {g.exits.TIMEOUT || 0} timed out</>
+          : <span style={{ color: FAINT }}>Accruing on all history</span>}
+      </div>
+      {/* Every number names its measure and its data. New data sits beside all history at the same size. */}
+      <div style={{ ...figGrid(isMobile), marginTop: 12 }}>
+        <Figure v={`${g.hitRate}%`} l={winRateLabel("graded", "all", g.samples)} />
+        <Figure v={sign(g.netBps)} color={moneyTone(g.netBps)} l={netLabel("graded", "all")} />
+        {g.oos && (g.oos.samples
+          ? <>
+              <Figure v={`${g.oos.hitRate}%`} l={winRateLabel("graded", "new", g.oos.samples, g.oos.since)} />
+              <Figure v={sign(g.oos.netBps)} color={moneyTone(g.oos.netBps)} l={netLabel("graded", "new", g.oos.since)} />
+            </>
+          : <Figure v="—" l={`${winRateLabel("graded", "new", 0, g.oos.since)} · none graded yet`} />)}
       </div>
       {retired && <div style={{ marginTop: 3, color: FOG }}>{retired}</div>}
       {g.funding && <FundingNet f={g.funding} since={g.oos?.since} />}
@@ -230,7 +229,7 @@ function FundingNet({ f, since }: { f: FundingLine; since?: string }) {
         ? <> · trades {paidWord(f.costBps)} each on average · on those {f.samples} trades {f.feesNetBps != null ? <>{sign(f.feesNetBps)} → </> : null}<span style={{ color: moneyTone(f.netBps) }}>{sign(f.netBps)} bps</span></>
         : <span style={{ color: FAINT }}> · no trade with a full funding record yet</span>}
       {f.missing > 0 && <span style={{ color: FAINT }}> · {f.missing} left out (gaps)</span>}
-      {since && <span style={{ color: FAINT }}> · since {since.slice(5, 10)}: {f.oos.samples ? <>n{f.oos.samples} <span style={{ color: moneyTone(f.oos.netBps) }}>{sign(f.oos.netBps)}</span></> : "none yet"}</span>}
+      {since && <span style={{ color: FOG }}> · new data since {sinceDay(since)}: {f.oos.samples ? <>n{f.oos.samples} <span style={{ color: moneyTone(f.oos.netBps) }}>{sign(f.oos.netBps)}</span></> : "none yet"}</span>}
     </div>
   );
 }
@@ -240,7 +239,7 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
   const exits = [a.exit, a.exit24h].filter((g): g is ExitGrade => !!g && g.verdict !== "INSUFFICIENT");
   const load = () => preset && deployToAgent({ ...preset.config, mode: "PAPER" }, `the ${preset.name} preset (PAPER)`, undefined, navigate, { replaceFilters: true });
   const research = !preset && !paused && (a.verdict === "PREDICTIVE" || a.verdict === "PROMISING");
-  if (!exits.length && !preset && !paused && !research && !a.oos && !a.exitGraded) return null;
+  if (!exits.length && !preset && !paused && !research && !a.exitGraded) return null;
   const head = exits[0];
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, background: C.surfaceAlt, padding: isMobile ? "16px 18px 18px" : "16px 24px 18px", display: "grid", gridTemplateColumns: isMobile || !preset ? "1fr" : "minmax(0, 1fr) auto", gap: 16, alignItems: "end" }}>
@@ -258,8 +257,8 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
                   <span style={{ color: BRIGHT }}>{x.maxHoldHours}h</span>
                   <span style={{ color: x.verdict === "PREDICTIVE" ? MARK : x.verdict === "PROMISING" ? BONE : MUTED, fontWeight: 700, letterSpacing: "0.06em" }}>{HZ_WORD[x.verdict] || x.verdict}</span>
                   <span style={{ lineHeight: 1.5 }}>
-                    <span style={{ color: moneyTone(x.netBps) }}>{sign(x.netBps)} bps</span> net · {x.hitRate}% win · n{x.samples} · {x.exits.TIMEOUT || 0} timed out
-                    {x.oos && <span style={{ color: FAINT }} title="Only trades entered after the 12h-vs-24h question was raised: the out-of-sample test."> · since {x.oos.since.slice(5, 10)}: {x.oos.samples ? <>n{x.oos.samples} <span style={{ color: moneyTone(x.oos.netBps) }}>{sign(x.oos.netBps)}</span></> : "no trades yet"}</span>}
+                    <span style={{ color: BRIGHT }}>{x.hitRate}%</span> {winRateLabel(x.maxHoldHours, "all", x.samples)} · <span style={{ color: moneyTone(x.netBps) }}>{sign(x.netBps)} bps</span> net · {x.exits.TIMEOUT || 0} timed out
+                    {x.oos && <span title="Only trades entered after the 12h-vs-24h question was raised: the out-of-sample test."><br />{x.oos.samples ? <><span style={{ color: BRIGHT }}>{x.oos.hitRate}%</span> {winRateLabel(x.maxHoldHours, "new", x.oos.samples, x.oos.since)} · <span style={{ color: moneyTone(x.oos.netBps) }}>{sign(x.oos.netBps)} bps</span> net</> : <>{winRateLabel(x.maxHoldHours, "new", 0, x.oos.since)} · no trades yet</>}</span>}
                   </span>
                 </div>
               ))}
@@ -267,8 +266,6 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
             {!paused && !head.shadowOf && <EvidenceLine axis={a.name} />}
           </>
         )}
-        {/* Outside the exit block: a registered read with no preset exit still says its grade is in-sample. */}
-        {a.oos && <RegisteredLine o={a.oos} />}
         {a.exitGraded && <GradedExitLine g={a.exitGraded} retired={retiredLine(retiredGradedExit(a.name)) || undefined} />}
         {!preset && (paused || research) && (
           <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 12 }}>{paused || "Research read · not an agent mode yet"}</div>
@@ -289,7 +286,7 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
 
 // The full evidence card for one read. On the board it opens under its row (`expanded`), so
 // every detail line (horizons, sides vs random, exits, registration, graded exit) is one tap away.
-function SignalCard({ a }: { a: AxisRow }) {
+function SignalCard({ a, nd }: { a: AxisRow; nd?: NewData }) {
   const isMobile = useIsMobile();
   const hz = (a.horizons || []).filter((h) => h.verdict !== "INSUFFICIENT");
   const [sel, setSel] = useState<number>(a.best?.h ?? hz[0]?.h ?? 0);
@@ -300,59 +297,81 @@ function SignalCard({ a }: { a: AxisRow }) {
   const preset = AXIS_PRESET[a.name] && !paused ? presetById(AXIS_PRESET[a.name]) : undefined;
   const pad = isMobile ? 18 : 24;
   const rated = !!cur && a.verdict !== "INSUFFICIENT";
-
-  const stats = rated && cur ? (
-    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, auto)", columnGap: isMobile ? 16 : 28, rowGap: 16, justifyContent: isMobile ? "stretch" : "end", textAlign: isMobile ? "left" : "right" }}>
-      <Stat v={`${cur.h}h`} l="horizon" tip="How far ahead the move is measured." />
-      <Stat v={`${cur.hitRate}%`} l="hit rate" tip="Share of times price moved the predicted way." />
-      <Stat v={sign(cur.meanBps)} l="avg move · bps" color={moneyTone(cur.meanBps)} tip="Average forward move caught, in basis points (100 bps = 1%). Gross, close to close." />
-      <Stat v={cur.samples.toLocaleString()} l="samples" tip="Times this read fired at this horizon. More samples, more weight." />
-    </div>
-  ) : null;
+  const fresh = newDataFigures(a);
+  const head = (t: string) => <div style={{ ...label, color: BRIGHT }}>{t}</div>;
+  const block: React.CSSProperties = { marginTop: 20, borderTop: `1px solid ${C.border}`, paddingTop: 16 };
 
   return (
     <article style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden", opacity: a.verdict === "NOISE" || a.verdict === "INSUFFICIENT" ? 0.92 : 1 }}>
       <div style={{ padding: `${pad}px ${pad}px 20px` }}>
-        {/* what it is · what the evidence says · the numbers */}
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) auto", gap: isMobile ? 16 : 24, alignItems: "start" }}>
-          <div style={{ minWidth: 0 }}>
-            {blurb && <p style={{ margin: 0, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{blurb}</p>}
-            <p style={{ margin: "8px 0 0", fontFamily: MONO, fontSize: 10.5, lineHeight: 1.6, color: tk.tone === "pos" ? BRIGHT : FOG }}>
-              <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: 3, marginRight: 8, verticalAlign: 1, background: tk.tone === "pos" ? BONE : tk.tone === "neg" ? MUTED : FAINT }} />{tk.text}
-            </p>
-          </div>
-          {isMobile && stats && <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 16 }}>{stats}</div>}
-          {!isMobile && (stats || <span style={{ fontFamily: MONO, fontSize: 10, color: FAINT }}>accruing · not yet rated</span>)}
-        </div>
+        {/* what it is */}
+        {blurb && <p style={{ margin: 0, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{blurb}</p>}
 
-        {/* the proof underneath */}
-        {rated && hz.length > 0 && (
-          <div style={{ marginTop: 20 }}>
-            <div style={{ ...label, fontSize: 8.5, marginBottom: 8 }}>Forward move by horizon · tap to inspect</div>
-            <HorizonStrip hz={hz} sel={sel} onSelect={setSel} isMobile={isMobile} />
-            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(0, 1.4fr)", gap: isMobile ? 18 : 32, marginTop: 20 }}>
-              {cur && "drift" in cur && cur.drift ? (
-                <div title="The read's move minus what the same side made on an average hour for the same coins. A read that only buys in a rising window scores well raw and near zero here.">
-                  <div style={{ ...label, fontSize: 8.5 }}>Above drift · {cur.h}h</div>
-                  <div style={{ marginTop: 8, fontFamily: MONO, fontSize: 10.5, color: FOG }}>
-                    <span style={{ fontSize: 17, fontWeight: 600, color: moneyTone(cur.drift.excessBps), marginRight: 8 }}>{sign(cur.drift.excessBps)} bps</span>
-                    {cur.drift.excessBps >= 0 ? "after the market’s own drift" : "below the market’s own drift"}
-                  </div>
-                </div>
-              ) : <div />}
-              {a.sides && (a.sides.LONG.events + a.sides.SHORT.events) > 0 && (
-                <div title={`Each side graded on its own, in R. 'beat X%' = share of 300 random-hour replays (same market, same side, same window, same contract) the read out-earned. ${RANDOM_CUTOFFS.beats}%+ beats random; ${RANDOM_CUTOFFS.worse}% or under is reliably worse.`}>
-                  <div style={{ ...label, fontSize: 8.5, marginBottom: 10 }}>Each side vs random entries · all horizons</div>
-                  <div style={{ display: "grid", rowGap: 10 }}>
-                    <SideRow a={a} side="LONG" />
-                    <SideRow a={a} side="SHORT" />
-                  </div>
+        {/* New data first: events after registration, the only ones that count toward its stage. */}
+        {fresh && (
+          <section style={blurb ? block : undefined}>
+            {head(`New data · since ${sinceDay(fresh.since)}`)}
+            <div style={{ marginTop: 4, fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>Events after it was registered. The only ones that count toward its stage.</div>
+            {fresh.empty
+              ? <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10.5, color: FOG }}>No events since registration yet.</div>
+              : (
+                <div style={{ ...figGrid(isMobile), marginTop: 14 }}>
+                  {fresh.figures.map((f) => (
+                    <Figure key={f.key} l={f.label}
+                      v={f.kind === "R" ? `${sign(Number(f.value), 2)}R` : f.kind === "bps" ? sign(Number(f.value)) : String(f.value)}
+                      color={f.kind ? moneyTone(Number(f.value)) : undefined} />
+                  ))}
                 </div>
               )}
-            </div>
-          </div>
+            {nd && <NewDataSides nd={nd} />}
+          </section>
         )}
 
+        {/* Old data: every recorded event, labelled as such on every number. */}
+        <section style={fresh || blurb ? block : undefined}>
+          {head("Old data · all history")}
+          <div style={{ marginTop: 4, fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{oldDataNote(a)}</div>
+          <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 10.5, lineHeight: 1.6, color: tk.tone === "pos" ? BRIGHT : FOG }}>
+            <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: 3, marginRight: 8, verticalAlign: 1, background: tk.tone === "pos" ? BONE : tk.tone === "neg" ? MUTED : FAINT }} />{tk.text}
+          </p>
+          {rated && cur
+            ? (
+              <div style={{ ...figGrid(isMobile), marginTop: 14 }}>
+                <Figure v={`${cur.hitRate}%`} l={hitRateLabel(cur.h, cur.samples)}
+                  tip="How often price moved the read’s way at this horizon. Gross, close to close: no stop, no target, no fees. Not a win rate." />
+                <Figure v={sign(cur.meanBps)} color={moneyTone(cur.meanBps)} l={`avg move, bps · forward move, ${cur.h}h, gross · all history, n${cur.samples.toLocaleString()}`}
+                  tip="Average forward move caught, in basis points (100 bps = 1%). Gross, close to close." />
+              </div>
+            )
+            : <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10, color: FAINT }}>accruing · not yet rated</div>}
+
+          {rated && hz.length > 0 && (
+            <div style={{ marginTop: 20 }}>
+              <div style={{ ...label, fontSize: 8.5, marginBottom: 8 }}>Forward move by horizon · all history · tap to inspect</div>
+              <HorizonStrip hz={hz} sel={sel} onSelect={setSel} isMobile={isMobile} />
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(0, 1.4fr)", gap: isMobile ? 18 : 32, marginTop: 20 }}>
+                {cur && "drift" in cur && cur.drift ? (
+                  <div title="The read's move minus what the same side made on an average hour for the same coins. A read that only buys in a rising window scores well raw and near zero here.">
+                    <div style={{ ...label, fontSize: 8.5 }}>Above drift · {cur.h}h · all history</div>
+                    <div style={{ marginTop: 8, fontFamily: MONO, fontSize: 10.5, color: FOG }}>
+                      <span style={{ fontSize: 17, fontWeight: 600, color: moneyTone(cur.drift.excessBps), marginRight: 8 }}>{sign(cur.drift.excessBps)} bps</span>
+                      {cur.drift.excessBps >= 0 ? "after the market’s own drift" : "below the market’s own drift"}
+                    </div>
+                  </div>
+                ) : <div />}
+                {a.sides && (a.sides.LONG.events + a.sides.SHORT.events) > 0 && (
+                  <div title={`Each side graded on its own, in R. 'beat X%' = share of 300 random-hour replays (same market, same side, same window, same contract) the read out-earned. ${RANDOM_CUTOFFS.beats}%+ beats random; ${RANDOM_CUTOFFS.worse}% or under is reliably worse.`}>
+                    <div style={{ ...label, fontSize: 8.5, marginBottom: 10 }}>Each side vs random entries · all history</div>
+                    <div style={{ display: "grid", rowGap: 10 }}>
+                      <SideRow a={a} side="LONG" />
+                      <SideRow a={a} side="SHORT" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       </div>
       <ExitBand a={a} preset={preset} paused={paused} isMobile={isMobile} />
     </article>
@@ -461,8 +480,8 @@ function NewDataSides({ nd }: { nd: NewData }) {
     </span>
   );
   return (
-    <div style={{ margin: "0 4px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
-      <span style={{ ...label, fontSize: 8.5 }}>New data · each side vs a random entry on that side</span>
+    <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 4 }}>
+      <span style={{ ...label, fontSize: 8.5 }}>Each side vs a random entry on that side · new data</span>
       {cell("Longs", nd.sides.LONG)}
       {cell("Shorts", nd.sides.SHORT)}
       {nd.words.length > 0 && <span style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{nd.words.join(" ")}</span>}
@@ -470,14 +489,14 @@ function NewDataSides({ nd }: { nd: NewData }) {
   );
 }
 
-function TestRow({ a, reg, minEvents, since, cleared = false, paper, judgment, nd }: { a: AxisRow; reg: Reg; minEvents: number; since: string; cleared?: boolean; paper?: PaperCount; judgment?: Judgment; nd?: NewData }) {
+function TestRow({ a, reg, minEvents, cleared = false, paper, judgment, nd }: { a: AxisRow; reg: Reg; minEvents: number; cleared?: boolean; paper?: PaperCount; judgment?: Judgment; nd?: NewData }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const { main, aside } = splitLabel(a.label);
   const line = pipelineLine(reg, minEvents);
   // The number the row is ordered by: the share of random entries this read beat on new data (main coins). Not a grade.
   const pct = reg?.numbers?.beatsRandomPct;
-  const share = typeof pct === "number" && Number.isFinite(pct) ? `beat ${Math.round(pct)}% of random` : null;
+  const share = rowShareLabel(pct);
   // After a recorded PASS the badge line says whether it beat random entries too (badge bar v2); else the count.
   const passLine = judgment?.recorded ? badgeLine(judgment) : null;
   const paperLine = passLine ?? paperCountLine(paper ?? null);
@@ -494,9 +513,9 @@ function TestRow({ a, reg, minEvents, since, cleared = false, paper, judgment, n
           {aside && <span style={{ fontFamily: UI, fontSize: 13.5, color: MUTED }}> {aside}</span>}
           {line.sub && <span style={{ display: "block", marginTop: 3, fontFamily: UI, fontSize: 12.5, color: MUTED }}>{line.sub}</span>}
         </span>
-        <span style={{ display: "flex", alignItems: "baseline", gap: 12, flexShrink: 0, flexWrap: "wrap", marginLeft: isMobile ? 0 : "auto" }}>
+        <span style={{ display: "flex", alignItems: "baseline", gap: isMobile ? "4px 12px" : 12, flexShrink: isMobile ? 1 : 0, minWidth: 0, flexWrap: "wrap", marginLeft: isMobile ? 0 : "auto" }}>
           <span style={{ fontFamily: MONO, fontSize: 12, color: line.state === "counting" ? FOG : BRIGHT, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{line.text}</span>
-          {share && <span title={`On new data since registration: the share of random entries on the same coins and hours this read beat. ${reg?.numbers?.events ?? 0} events. Not a grade.`} style={{ fontFamily: MONO, fontSize: 11.5, color: MUTED, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", cursor: "help" }}>{share}</span>}
+          {share && <span title={`On new data since registration: the share of random entries on the same coins and hours this read beat. ${reg?.numbers?.events ?? 0} events. Not a grade.`} style={{ fontFamily: MONO, fontSize: 11.5, color: MUTED, whiteSpace: isMobile ? "normal" : "nowrap", fontVariantNumeric: "tabular-nums", cursor: "help" }}>{share}</span>}
           <span aria-hidden style={{ fontFamily: MONO, fontSize: 12, color: MUTED }}>{open ? "−" : "+"}</span>
         </span>
       </button>
@@ -509,11 +528,7 @@ function TestRow({ a, reg, minEvents, since, cleared = false, paper, judgment, n
       )}
       {open && (
         <div style={{ padding: isMobile ? "4px 0 14px" : "4px 0 16px" }}>
-          {nd && <NewDataSides nd={nd} />}
-          <div style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5, margin: "0 4px 10px" }}>
-            Its grade on all recorded history, mostly data that existed before the test began. Only events since {since || "registration"} count toward passing.
-          </div>
-          <SignalCard a={a} />
+          <SignalCard a={a} nd={nd} />
         </div>
       )}
     </div>
@@ -527,7 +542,7 @@ function DetailRows({ rows, minEvents }: { rows: { a: AxisRow; reg: Reg }[]; min
     <>
       {!isMobile && (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 104px 64px 64px 170px 14px", columnGap: 14, padding: "4px 10px 6px", ...label, fontSize: 8.5 }}>
-          <span>Read</span><span>Grade · old data</span><span style={{ textAlign: "right" }}>Mean R</span><span style={{ textAlign: "right" }}>Events</span><span>Beats random · {RANDOM_CUTOFFS.worse}% / {RANDOM_CUTOFFS.beats}%</span><span />
+          <span>Read · every number all history</span><span>Grade · all history</span><span style={{ textAlign: "right" }}>Mean R</span><span style={{ textAlign: "right" }}>Events</span><span>Beats random · all history · {RANDOM_CUTOFFS.worse}% / {RANDOM_CUTOFFS.beats}%</span><span />
         </div>
       )}
       <div style={{ borderBottom: `1px solid ${C.border}` }}>
@@ -590,7 +605,7 @@ export default function SignalBoard({ scorecard }: { scorecard: Scorecard | null
                 </button>
               )}
               {g.key === "testing" && !showTesting ? null : g.rows.length
-                ? <div style={{ borderBottom: `1px solid ${C.border}` }}>{g.rows.map(({ a, reg }) => <TestRow key={a.name} a={a} reg={reg} minEvents={minEvents} since={since} cleared={g.key === "cleared"} paper={paperCounts[a.name]} judgment={judgments[a.name]} nd={newData.get(a.name)} />)}</div>
+                ? <div style={{ borderBottom: `1px solid ${C.border}` }}>{g.rows.map(({ a, reg }) => <TestRow key={a.name} a={a} reg={reg} minEvents={minEvents} cleared={g.key === "cleared"} paper={paperCounts[a.name]} judgment={judgments[a.name]} nd={newData.get(a.name)} />)}</div>
                 : <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, padding: "4px 4px 6px", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, paddingTop: 12, paddingBottom: 12 }}>{NOTHING_CLEARED}</div>}
             </div>
           ))}

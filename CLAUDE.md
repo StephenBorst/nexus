@@ -757,6 +757,15 @@ product is what sits on top:
   in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21; `tideLine` stays in signalCard.mjs, and each
   side in a tapped card shows its random entry's R (`sideBar.randomR`).
   Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
+- **Numbers name their measure and their data** (borst 2026-11-29, rules `app/lib/numberLabels.mjs`, tested): a read's
+  card used to headline "77% hit rate" and print "61% win" on its exit line, both on ALL history (mostly before
+  registration), with the new-data numbers in grey fine print; both got quoted as live. Now every percentage's visible
+  label says what it measures + which data ("hit rate · forward move, 12h · all history, n150", "win rate · graded exit,
+  fees in · new data since Nov 17, n14"). The detail card leads with "New data · since <reg day>" (the served `oos.r`
+  win rate / mean R / vs random + `exitGraded.oos`), then "Old data · all history" (the takeaway, hit rate, horizons,
+  sides). The graded exit line puts all history and new data side by side at the same size. Summary rows stay new data
+  only ("beat N% of random runs · new data"); no all-history hit rate in a row (test-pinned). The scoreboard serves no
+  new-data forward-move hit rate; computing one would be a data change, not this. Display only.
 - **The timeline** (borst 2026-11-29, `/proof/timeline`, rules `app/lib/pipelineTimeline.mjs`, page `Timeline.tsx`,
   tested): every dated change to every registered read, newest first, `?read=<axis>` for one (each paper page links its
   own). Stored = the GENERATED `app/lib/pipelineHistory.mjs` (`PIPELINE_HISTORY`, never edit by hand): backfilled once
