@@ -70,6 +70,25 @@ export default function TimelinePage() {
         the signed page and its history.
       </p>
 
+      {/* Don't trust: verify. One standalone script checks the rules were applied to the published numbers
+          (public/verify/pipeline.mjs). It says plainly what it can't check: the events behind the numbers. */}
+      <div style={{ marginTop: 18, border: `1px solid ${C.border}`, borderRadius: 8, padding: "14px 16px", background: C.surface, maxWidth: 720 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: BRIGHT }}>Check it yourself</div>
+        <p style={{ margin: "6px 0 10px", color: FOG, fontSize: 13, lineHeight: 1.6 }}>
+          One script, no dependencies, public reads only. It checks the frozen bars against their signed page, re-runs the
+          stage rule on every read’s published numbers, and replays every lock on this page against the lock rule. It
+          doesn’t recount the events behind the numbers: those come from our own hourly recordings, which aren’t published
+          as history. Read it before you run it.
+        </p>
+        <pre style={{ margin: 0, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: MONO, fontSize: 12, lineHeight: 1.6, color: BRIGHT, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {`curl -sO https://trade.nexustradinglabs.com/verify/pipeline.mjs\nnode pipeline.mjs${only && known ? ` ${only}` : ""}`}
+        </pre>
+        <p style={{ margin: "8px 0 0", color: MUTED, fontSize: 12, lineHeight: 1.5 }}>
+          Node 18 or newer. It reads the board and this repo, and exits 1 on any disagreement.{" "}
+          <a href="https://github.com/StephenBorst/nexus/blob/main/public/verify/pipeline.mjs" target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The source</a>
+        </p>
+      </div>
+
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "20px 0 0" }}>
         <label htmlFor="tl-read" style={{ fontFamily: MONO, fontSize: 11, color: FOG }}>Read</label>
         <select id="tl-read" value={only || ""} onChange={(e) => set({ read: e.target.value || null })}

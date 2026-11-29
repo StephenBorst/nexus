@@ -773,6 +773,17 @@ product is what sits on top:
   their record file over `RECEIPT_DAYS` 2 UTC days from the event's day (exact ISO since/until); registrations, signed
   judgment pages and rule pages link the page + its history. A test checks each commit window holds a real commit
   (full clone only; CI clones shallow and skips it). Read-only, no new source.
+  **Verify the rules were applied to the published numbers** (borst 2026-11-29, `public/verify/pipeline.mjs`, served at
+  `/verify/pipeline.mjs`, offered on the timeline page; tests `app/lib/verifyPipeline.test.mjs`): no deps, public reads
+  only (`/intel/axis-backtest` + raw GitHub: the freeze page, `pipelineHistory.mjs`, `promotionLocks.mjs`, the two .mjs
+  parsed as JSON, never run). (1) the freeze page's sha256 above Results = the pinned hash, the page states each bar, the
+  board serves the same bars; (2) re-runs its COPY of `pipelineStage` on each read's published oos rows (main + holdout)
+  and compares stage / next / gates / numbers / failing; (3) replays the timeline's locks against the lock rule (a fall
+  since 2026-11-15 opens one, passes at the lost stage ≥ 7 days apart, an unlock after 2 passes + 15 events, open locks =
+  the locks file). It says it does NOT recount the events (our own hourly recordings aren't published). Its copies
+  (bars, lock rule, ranks, names, hash, `stageOf` ≡ `pipelineStage` on 600 seeded rows) are test-pinned: change a rule
+  there = change the script too. The timeline records `lock_reset` and the served `events` on a pass / reset / unlock
+  for this check.
 - **Weekly engine review** (borst 2026-11-16, `tools/review/engineReview.mjs`, tested): reads the public API only and writes
   one page (the tide, each registered read's sides vs a random entry on that side, paper wallets, engine callers); every
   sentence follows a stated rule (`sideWords`), plus an optional plain-text "This week" note. The scheduled task "Weekly
