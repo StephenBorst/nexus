@@ -7,11 +7,13 @@
 import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
+import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks } from "../../app/lib/wirePipeline.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
 import { readNews } from "./routes-news.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v1";
+export const WIRE_CACHE_KEY = "intel:wire:v2"; // v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -49,6 +51,16 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   // every registered read's paper run (own wallet, claim or house run), so a house run opening a trade is on the wire
   const paperRuns = await readPaperRuns(dispatch, timeoutMs);
   const reads = sc ? readRows(sc, paperRuns, now) : [];
+  // The Lab's pipeline bar (borst 2026-11-29): the board's own counts, with each clearable read's recorded verdict read
+  // the way /proof reads it, so the Lab and /proof can never print different numbers. And one peek per open paper run.
+  let pipeline = null;
+  if (sc) {
+    const axes = judgmentAxes(sc.pipeline?.reads);
+    const replies = await Promise.all(axes.map((a) => readBoard(dispatch, `/signals/paper-judge/${encodeURIComponent(a)}`, timeoutMs)));
+    const judgments = Object.fromEntries(axes.map((a, i) => [a, slimJudgment(replies[i])]).filter(([, j]) => j));
+    pipeline = pipelineStatus(sc, { judgments, locks: PROMOTION_LOCKS });
+  }
+  const runs = sc ? paperPeeks(sc, paperRuns) : [];
 
   let seen = {};
   try { seen = JSON.parse((await env.LAB_STORE.get(WIRE_SEEN_KEY)) || "{}") || {}; } catch { seen = {}; }
@@ -68,7 +80,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal]]
     .filter(([, v]) => !v).map(([k]) => k);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 1, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), unread };
+  return { v: 2, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), unread, pipeline, runs };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

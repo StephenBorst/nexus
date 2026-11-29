@@ -1236,6 +1236,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   to now after the Wire loads; "N new since your last look" + a SEEN BEFORE rule; first visit = no split.
   **Ask Nexus reads the Wire** (`get_wire`, `wireForCopilot` in copilotLab.mjs): the same rows via `withMine`, filters
   + a coin, each row's source and grade line, the next 12h, `unread`; it READS the Wire's baseline, never sets it (test-pinned).
+  **The Wire is the Lab's home** (borst 2026-11-29, "simplify /proof and make the Lab Wire the home"; display only, rules
+  `app/lib/wirePipeline.mjs`, tested): (1) `LabPipelineBar.tsx` tops Lab home with the line /proof prints ("0 cleared ·
+  2 leads · 15 still testing"), served as `pipeline` on `/intel/wire` (v2, cache `intel:wire:v2`) through /proof's own
+  `boardGroups` + `statusCounts` + `statusLine`, the recorded paper verdicts (`slimJudgment` / `judgmentAxes`, ONE copy,
+  usePaperJudgments imports them) and `PROMOTION_LOCKS`; unread says so; on a phone the whole bar is the link. (2) The
+  Wire opens on "Reads, paper & calls" (`WIRE_DEFAULT_FILTER`, READ + CALL + MINE); All / News / Wallets stay one tap
+  away; the choice is kept on the device (`nx_wire_filter_v1`). (3) "PAPER RUNS NOW" (`runs` on the wire, `paperPeeks`
+  / `peekLine`): each read holding an open paper trade, n of 30, the open trade, the last close with ITS OWN R (never a
+  sum), newest open first, 3 then "Show all". (4) The market tape sits under the Lab header, 24 px, dismissible (×,
+  `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

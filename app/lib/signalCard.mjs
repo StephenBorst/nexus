@@ -186,6 +186,9 @@ const bestFirst = (x, y) => {
   return String(x.a?.name).localeCompare(String(y.a?.name));
 };
 
+/** The reads archived by hand (readPipeline ARCHIVED_READS keys): the board folds them away. */
+export const archivedAxes = () => Object.keys(ARCHIVED_READS || {});
+
 /**
  * The registered reads in the board's own order (borst 2026-11-29: the Shelf lists them as /proof does): Cleared, then
  * Leads, then Still testing, best first inside each by the same comparator boardGroups uses. Archived reads are left

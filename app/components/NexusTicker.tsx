@@ -14,7 +14,7 @@
 // $NEXUS is bone/accent, pinned first. Pauses on hover; honors reduced-motion.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { C, MONO } from "@/config/theme";
+import { C, MONO, UI } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 
 const PROXY = "https://orderly-proxy.stephenpatrick24.workers.dev";
@@ -59,7 +59,9 @@ function fmtChg(p: number): string {
   return `${p >= 0 ? "+" : ""}${p.toFixed(2)}%`;
 }
 
-export function NexusTicker() {
+// `onDismiss` (the Lab, borst 2026-11-29: "a thin, dismissible strip, not the first thing you see"): a ✕ at its right
+// end; the Lab remembers the choice on this device and offers it back in its footer. `thin` = 24 px.
+export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => void; thin?: boolean } = {}) {
   const [items, setItems] = useState<Item[] | null>(null);
   const nexus = useRef<Item | null>(null);
   const navigate = useNavigate();
@@ -154,7 +156,7 @@ export function NexusTicker() {
       className="nx-ticker"
       aria-label="Live market tape"
       style={{
-        position: "relative", overflow: "hidden", height: 30, display: "flex", alignItems: "center",
+        position: "relative", overflow: "hidden", height: thin ? 24 : 30, display: "flex", alignItems: "center",
         background: C.inset, borderBottom: `1px solid ${C.border}`,
       }}
     >
@@ -171,7 +173,11 @@ export function NexusTicker() {
       </div>
       {/* Edge fades so items enter/leave softly instead of hard-clipping. */}
       <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 40, background: `linear-gradient(90deg, ${C.inset}, transparent)`, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 40, background: `linear-gradient(270deg, ${C.inset}, transparent)`, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: onDismiss ? 72 : 40, background: `linear-gradient(270deg, ${C.inset} ${onDismiss ? "45%" : "0%"}, transparent)`, pointerEvents: "none" }} />
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} aria-label="Hide the market tape" title="Hide the market tape"
+          style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: C.text.muted, cursor: "pointer", fontFamily: UI, fontSize: 14, lineHeight: 1 }}>×</button>
+      )}
     </div>
   );
 }
