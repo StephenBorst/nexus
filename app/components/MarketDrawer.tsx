@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
+import { CoinPaperRuns } from "@/components/CoinPaperRuns";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
 import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
@@ -155,6 +156,8 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
               {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
             </div>
           ))}
+          {/* Paper on this coin (2026-11-29): the token page's card, so a "Paper open" chip on the Lab lands on it. */}
+          {data && <CoinPaperRuns coin={coin} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />}
           {/* Who's on this coin (2026-11-20): callers with an open position or public call, each with their graded record,
               and recent takes (ungraded). The Spot page's strip, in every coin panel. A plain count, no crowd side. */}
           {data && (

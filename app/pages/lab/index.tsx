@@ -24,6 +24,7 @@ import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
 import { LabPipelineBar } from "./LabPipelineBar";
+import { PaperCoinChips } from "./PaperCoinChips";
 import { MarketTable } from "./MarketTable";
 import { MarketDock } from "./MarketDock";
 import { MarketTape } from "./MarketTape";
@@ -287,6 +288,8 @@ export default function TheLabPage() {
       {/* ── LIVE MARKET TAPE ── borst 2026-11-29: a thin, dismissible strip under the header, not the first thing you
           see; this device remembers a ✕ and the footer offers it back. */}
       {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
+      {/* Coins a registered read holds a paper trade on right now (2026-11-29); shown with or without the tape. */}
+      <PaperCoinChips />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
