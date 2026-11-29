@@ -29,3 +29,29 @@ export function publishMarkLine(t) {
     : `Entry ${Math.abs(offPct)}% ${offPct < 0 ? "below" : "above"} it: counts once price trades there.`;
   return { markText: `$${fmtPx(mark)}`, line, atMarket: at, offPct };
 }
+
+// ── Before Post (borst 2026-11-29: "graded-call contract made visible") ─────────────────────────────────────────────
+// The Thesis Engine shows the same band live, from Orderly's mark (the source publishMark reads), and the Post button
+// says what will happen: inside the band the entry should fill at the post, outside it the call rests at its entry.
+// Both are graded; the words never say otherwise. The server decides with its own mark at the moment of the post.
+export const SERVER_MARK_LINE = "Server decides the fill using its own mark at the moment you post.";
+
+/** The band around a mark: entries in [lo, hi] count as filled at the post. null without a usable mark. */
+export function postBand(mark) {
+  const m = Number(mark);
+  if (!(m > 0) || !Number.isFinite(m)) return null;
+  return { lo: m * (1 - ENTRY_AT_MARK_PCT / 100), hi: m * (1 + ENTRY_AT_MARK_PCT / 100) };
+}
+
+/** "Fills at the post if entry is $0.3091–$0.3109". null without a usable mark. */
+export function postBandLine(mark) {
+  const b = postBand(mark);
+  return b ? `Fills at the post if entry is $${fmtPx(b.lo)}–$${fmtPx(b.hi)}` : null;
+}
+
+/** The Post button: "Post call · fills now" / "Post call · rests at $X"; null = no mark or entry (keep the plain label). */
+export function postButtonLabel(entry, mark) {
+  const e = Number(entry), m = Number(mark);
+  if (!(e > 0) || !(m > 0) || !Number.isFinite(e) || !Number.isFinite(m)) return null;
+  return atMark(e, m) ? "Post call · fills now" : `Post call · rests at $${fmtPx(e)}`;
+}

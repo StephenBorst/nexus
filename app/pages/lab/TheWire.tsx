@@ -33,7 +33,6 @@ type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: st
 type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
 const PEEKS_FIRST = 3;
 /** Filters the paper peeks show under: the reads' own views. */
-const PEEK_FILTERS = new Set(["pipeline", "all", "reads"]);
 const startFilter = () => {
   try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && WIRE_FILTERS.some((f) => f.id === v && !("wallet" in f && f.wallet))) return v; } catch { /* storage blocked */ }
   return WIRE_DEFAULT_FILTER;
@@ -135,7 +134,19 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
 
       {/* Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first. A count of 30
           and one trade's R each, never a sum; the row opens the read's paper run. */}
-      {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && PEEK_FILTERS.has(filter) && (
+      {/* Pinned on every filter (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
+      {wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
+        <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
+          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PAPER RUNS NOW · 0 OPEN</span>
+          <div style={{ marginTop: 6, fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.45 }}>No read holds a paper trade right now.</div>
+          {Array.isArray(wire.paperRecent) && wire.paperRecent[0] && (() => { const e = wire.paperRecent[0]; return (
+            <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: 4, fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.4 }}>
+              Last: {e.name}<span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}> · {paperEventLine(e)} · {wireWhen(Date.parse(e.t), now)}{wireWhen(Date.parse(e.t), now) === "now" ? "" : " ago"}</span>
+            </Link>
+          ); })()}
+        </div>
+      )}
+      {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
         <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
             <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PAPER RUNS NOW · {wire.runs.length} OPEN</span>

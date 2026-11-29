@@ -19,7 +19,7 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
   TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
-  newsCell, readsCell, yourCoinsFirst, TABLE_TABS, tabColumns, tabSort, yourMarks, openCallCoins, sinceLook, sinceLookCell,
+  newsCell, readsCell, yourCoinsFirst, paperOpenRows, paperOpenChip, TABLE_TABS, tabColumns, tabSort, yourMarks, openCallCoins, sinceLook, sinceLookCell,
 } from "@/lib/marketTable.mjs";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
@@ -51,6 +51,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const [sort, setSort] = useState<{ col: string; dir: string }>({ ...DEFAULT_SORT });
   const [all, setAll] = useState(false);
   const [tab, setTab] = useState("all");
+  const [paperOnly, setPaperOnly] = useState(false); // "Paper open (N)": the strict view; the default keeps every market
   const cols = tabColumns(tab) as string[];
   const shows = (id: string) => cols.includes(id);
   const tabNow = TABLE_TABS.find((t) => t.id === tab) ?? TABLE_TABS[0];
@@ -99,7 +100,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     return () => { alive = false; clearInterval(iv); };
   }, []);
 
-  const view = useMemo(() => (table ? yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] } : { pinned: [], rest: [], missing: [] }), [table, watched, sort]);
+  const view = useMemo(() => {
+    if (!table) return { pinned: [], rest: [], missing: [] };
+    const v = yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] };
+    return paperOnly ? { pinned: paperOpenRows(v.pinned) as Row[], rest: paperOpenRows(v.rest) as Row[], missing: [] } : v;
+  }, [table, watched, sort, paperOnly]);
+  const paperChip = table ? (paperOpenChip(table) as string | null) : null;
   const sorted = view.rest;
   const shown = all ? sorted : sorted.slice(0, FIRST);
   const group = (label: string) => (
@@ -204,7 +210,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         </button>
       </div>
       <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.45 }}>
-        One row per coin, each input in its own column. Tap a header to sort, a row to open the coin, ☆ to keep a coin on top. A marked cell is past its stated line. Nothing here adds up into a call.
+        One row per coin, each input in its own column. Coins a registered read holds a paper trade on come first, then by open interest. Tap a header to sort, a row to open the coin, ☆ to keep a coin on top. A marked cell is past its stated line. Nothing here adds up into a call.
       </div>
       {help && (
         <dl style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
@@ -225,6 +231,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
 
       {/* The tabs: chips like the Wire's, a scrolling row on a phone. */}
       <div role="group" aria-label="Columns" style={{ display: "flex", gap: 8, marginTop: 12, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
+        {/* The strict view (borst 2026-11-29): only coins a registered read holds a paper trade on. Off = every market. */}
+        {paperChip && (
+          <button type="button" aria-pressed={paperOnly} onClick={() => { setPaperOnly(!paperOnly); setAll(false); }}
+            title="Only the coins a registered read holds a paper trade on right now. A count, not a grade."
+            style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: paperOnly ? 600 : 500, cursor: "pointer", padding: "6px 12px", borderRadius: 999, background: paperOnly ? C.accent : "transparent", color: paperOnly ? C.canvas : C.text.fog, border: `1px solid ${paperOnly ? C.accent : C.borderStrong}` }}>{paperChip}</button>
+        )}
         {TABLE_TABS.map((t) => {
           const on = tab === t.id;
           return (

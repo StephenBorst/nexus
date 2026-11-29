@@ -6,7 +6,7 @@
 //     discussion, firewalled from grading, and labelled so.
 // A plain count, no lean or side split (the Spot strip's rule since 2026-10-12: no crowd side until the verified board
 // has a net-positive caller). Pure, tested (coinCrowd.test.mjs).
-import { callerRecordLine } from "./spotDiscovery.mjs";
+import { callerRecordLine, openCallCount } from "./spotDiscovery.mjs";
 
 export const CROWD_TAKES_WINDOW_MS = 7 * 24 * 3600_000;
 export const CROWD_ROWS = 5;
@@ -46,4 +46,12 @@ export function callerRow(c) {
     wallet: String(c?.wallet || "").toLowerCase(), who, glyph: c?.meritRank?.glyph || null, title: c?.meritRank?.title || null,
     record: callerRecordLine(c?.record ?? null), side: c?.direction === "SHORT" ? "SHORT" : "LONG",
   };
+}
+
+/**
+ * The coin panel's call button (borst 2026-11-29: "only say 'first' when there are 0 open calls"). "first" only when the
+ * callers route was READ and holds no open public call; unread or any open call = "Post a call".
+ */
+export function postCallLabel(callers) {
+  return callers && Array.isArray(callers.callers) && openCallCount(callers) === 0 ? "Post the first call" : "Post a call";
 }

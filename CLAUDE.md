@@ -1244,7 +1244,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Wire opens on "Reads, paper & calls" (`WIRE_DEFAULT_FILTER`, READ + CALL + MINE); All / News / Wallets stay one tap
   away; the choice is kept on the device (`nx_wire_filter_v1`). (3) "PAPER RUNS NOW" (`runs` on the wire, `paperPeeks`
   / `peekLine`): each read holding an open paper trade, n of 30, the open trade, the last close with ITS OWN R (never a
-  sum), newest open first, 3 then "Show all". (4) The market tape sits under the Lab header, 24 px, dismissible (×,
+  sum), newest open first, 3 then "Show all"; pinned on EVERY filter (2026-11-29, test-pinned), and 0 open = "No read
+  holds a paper trade right now." + the last paper event. (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
   **Paper on one coin** (borst 2026-11-29, "move it up"; rules `coinRuns` / `coinView` / `coinStripLine` / `coinHeadline` /
   `coinEntryLine` in wirePipeline.mjs, tested; UI `app/components/CoinPaperRuns.tsx`): the Wire (v3, cache
@@ -1253,8 +1254,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `CoinPaperStrip` = one line right under the price header ("PAPER · 3 reads trading ARB now · 1 more closed one here in
   the last 24h →"; none = no strip), a tap scrolls to the card (`#coin-paper-runs`, it stays where it is: desktop side
   column, phone outside the Lab fold, the perp-only major card under "Post a call"). The card: those reads, else "No
-  active read on X. N reads hold a paper trade on other coins." + "See them →", else "No active read."; no `coins` =
-  unread. The same card sits in the coin drawer / dock. **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
+  active read on X." and nothing more; no `coins` = unread. **The coin panel is the decision surface** (drawer + dock,
+  borst 2026-11-29, order test-pinned): price → `CoinPaperStrip quiet` (the quiet line shows here) → ONE action row
+  Trade · Post a call · ☆ Watch (`postCallLabel`, coinCrowd.mjs: "Post the first call" only when `/theses/symbol/:coin`
+  READ 0 open calls) → the side picker (ink) → the paper card (`hideQuiet`, own id) → the lenses → callers → news →
+  alerts → "Ask Nexus about X →". Strip + actions sit outside the scroll; no bottom bar. **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
   one row under the Lab's market tape (shown with or without it; the tape is untouched), coins with an open paper
   trade, most reads first ("BTC ×5 · ARB ×3 · XRP"), logos = Orderly's public coin logos the tape already loads (hidden
   on error); a chip opens the coin's panel. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
@@ -1268,7 +1272,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   table → YOUR OPEN RISK. One row per Orderly perp with ≥ $30k OI (`TABLE_MIN_OI_USD`, ≤ 40, thinner ones counted), from
   ONE all-markets read (`fetchAllFutures`) + in-process venues / smart consensus / forecasts / news / every read's paper
   run (`readPaperRuns`, shared with the Wire). Columns: funding 8h, OI ÷ 24h vol, venue gap, smart (the 2× rule),
-  forecasts leaning against funding, news 24h, reads holding a paper trade, OI. Default order = OI; any header sorts
+  forecasts leaning against funding, news 24h, reads holding a paper trade, OI. Default order = ENGINE-FIRST (borst
+  2026-11-29, `DEFAULT_SORT` reads desc): coins a read holds a paper trade on first (most reads first), every other
+  market after by OI, nothing hidden; "Paper open (N)" (`paperOpenRows` / `paperOpenChip`, no chip when reads are unread)
+  is the strict view. Any header sorts
   (funding and gap by size, nulls last). A cell past the Intel tape's stated line is marked (`SIGNAL.watch`); no
   combined score (test-pinned). A failed source = its column "unread", never 0. A row opens the coin's drawer.
   **Your coins first** (borst 2026-11-20, `yourCoinsFirst`): coins on the device watchlist (`nx_watchlist_v1`, the drawer's
@@ -1330,6 +1337,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   "Before you post · facts, not advice": stop vs the live H4 ATR (< 1× = inside one ordinary 4h bar, > 4× = wide),
   filled at the post or resting (the grader's `ENTRY_AT_MARK_PCT` vs the mark the build read), the stop as % of margin
   at the sized leverage (≥ 80% flagged), and the trader's own graded record on the coin.
+  **The fill band, live** (borst 2026-11-29, rules `postBand` / `postBandLine` / `postButtonLabel` / `SERVER_MARK_LINE` in
+  entryAtMark.mjs, tested): above Post, "Fills at the post if entry is $0.3091–$0.3109 · mark $0.31 live" from Orderly's
+  mark (`useLivePrices`, 5 s, the source publishMark reads; else the build's mark); the button says "Post call · fills
+  now" inside the band, "Post call · rests at $X" outside; one line under it: "Server decides the fill using its own
+  mark at the moment you post." Entry still defaults to the mark. Never "graded" vs "regular": both are graded.
   **No side until the trader picks one** (borst 2026-11-21, `app/lib/thesisSide.test.mjs`): `dirArmed` starts false; a
   side is committed only by a tap (Quick Call or Fine-tune, both via `pickSide`) or a `sideChosen` draft. A draft that
   only suggests a side (board fade, copilot, pasted thesis) shows it outlined (`suggestedDir`); the WATCH gate only

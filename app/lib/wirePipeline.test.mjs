@@ -100,6 +100,10 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.deepEqual(coins.BTC.map((e) => [e.axis, e.open, e.lastHere.exit]), [["a", null, "stop"]], "a close on BTC 2h ago shows on BTC, though the read is open on ARB now");
 
   const wire = { coins, runs: [{ open: { coin: "ARB" } }, { open: { coin: "ETH" } }, { open: { coin: "SOL" } }] };
+  const { postCallLabel } = await import("./coinCrowd.mjs");
+  assert.equal(postCallLabel({ callers: [], callCount: 0 }), "Post the first call", "'first' only with 0 open calls, read");
+  assert.equal(postCallLabel({ callers: [{}], callCount: 2 }), "Post a call");
+  assert.equal(postCallLabel(null), "Post a call", "unread callers never claim 'first'");
   const arb = coinView(wire, "$arb");
   assert.deepEqual([arb.state, arb.open, arb.closed], ["here", 1, 1]);
   assert.equal(coinStripLine(arb), "PAPER · 1 read trading ARB now · 1 more closed one here in the last 24h");
@@ -108,8 +112,8 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(coinStripLine(closedOnly), "PAPER · 2 reads closed a trade on XRP in the last 24h");
   const pepe = coinView(wire, "PEPE");
   assert.equal(coinStripLine(pepe), null, "nothing here = no strip");
-  assert.equal(coinHeadline(pepe), "No active read on PEPE. 3 reads hold a paper trade on other coins.");
-  assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read.", "only when nothing is open or recently closed anywhere");
+  assert.equal(coinHeadline(pepe), "No active read on PEPE.", "the quiet line and nothing more");
+  assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read on PEPE.");
   assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
   assert.match(coinHeadline(coinView(null, "ARB")), /unread/);
   for (const s of [coinStripLine(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
@@ -133,4 +137,19 @@ test("the Wire's quiet state: the newest 3 paper opens and closes across every r
   assert.equal(ev[2].name, "Read B");
   assert.deepEqual(ev.map(paperEventLine), ["opened ARB long", "closed AVAX short, target +1.69R", "closed BTC long, stop −1.02R"]);
   assert.deepEqual(lastPaperEvents(sc, {}), []);
+});
+
+// borst 2026-11-29: the paper block is pinned on every Wire filter; the coin panel reads price → paper strip → action row
+// (Trade · Post a call · Watch) → the paper card → the lenses.
+test("the Wire pins its paper block on every filter, and the coin panel leads with the paper strip and one action row", () => {
+  const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
+  assert.doesNotMatch(wire, /PEEK_FILTERS/, "no filter hides the paper block");
+  assert.match(wire, /No read holds a paper trade right now\./, "nothing open says so, with the last event");
+  const panel = readFileSync(root("app/components/MarketDrawer.tsx"), "utf8");
+  const at = (t) => panel.indexOf(t);
+  const order = ["<CoinPaperStrip", ">Trade</button>", "{postCallLabel(callers)}", "★ Watching", "<CoinPaperRuns", "data?.lenses.map"].map(at);
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), `panel order: ${order.join(",")}`);
+  assert.match(panel, /<CoinPaperStrip coin=\{coin\} quiet/, "the quiet line shows in the panel");
+  assert.match(panel, /<CoinPaperRuns coin=\{coin\} hideQuiet/, "the card only when something is on the coin");
+  assert.doesNotMatch(panel, /Trade \{coin\}<\/button>/, "one action row, not a second bar at the bottom");
 });

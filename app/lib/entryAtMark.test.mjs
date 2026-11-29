@@ -38,3 +38,20 @@ test("publishMarkLine: no locked price, nothing to show", () => {
     assert.equal(publishMarkLine(t), null, JSON.stringify(t));
   }
 });
+
+test("before Post: the live band, the button's two words, one line on who decides; never 'graded' vs 'regular'", async () => {
+  const { postBand, postBandLine, postButtonLabel, SERVER_MARK_LINE } = await import("./entryAtMark.mjs");
+  assert.equal(ENTRY_AT_MARK_PCT, 0.3);
+  const b = postBand(0.31);
+  assert.ok(Math.abs(b.lo - 0.30907) < 1e-9 && Math.abs(b.hi - 0.31093) < 1e-9);
+  assert.equal(postBandLine(0.31), "Fills at the post if entry is $0.3091–$0.3109");
+  assert.equal(postBandLine(91000), "Fills at the post if entry is $90,727.00–$91,273.00");
+  assert.equal(postButtonLabel(0.3105, 0.31), "Post call · fills now");
+  assert.equal(postButtonLabel(0.3, 0.31), "Post call · rests at $0.3");
+  assert.equal(postButtonLabel(0.31, null), null, "no mark = the plain label");
+  assert.equal(postBandLine(null), null);
+  for (const s of [postBandLine(0.31), postButtonLabel(0.3, 0.31), postButtonLabel(0.31, 0.31), SERVER_MARK_LINE]) {
+    assert.doesNotMatch(s, /graded|regular|ungraded/i, "both kinds are graded: the words never split them");
+  }
+  assert.equal(SERVER_MARK_LINE, "Server decides the fill using its own mark at the moment you post.");
+});
