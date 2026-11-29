@@ -750,6 +750,16 @@ product is what sits on top:
   in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21; `tideLine` stays in signalCard.mjs, and each
   side in a tapped card shows its random entry's R (`sideBar.randomR`).
   Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
+- **The timeline** (borst 2026-11-29, `/proof/timeline`, rules `app/lib/pipelineTimeline.mjs`, page `Timeline.tsx`,
+  tested): every dated change to every registered read, newest first, `?read=<axis>` for one (each paper page links its
+  own). Stored = the GENERATED `app/lib/pipelineHistory.mjs` (`PIPELINE_HISTORY`, never edit by hand): backfilled once
+  from the git history of `pipeline-stages.json` (`tools/pipeline/timeline.mjs --backfill`, needs a full clone) and
+  appended by `watch.mjs --write` with every snapshot it writes (`timelineEvents(old, new)`: stage moves, first
+  sightings, locks / clean passes / unlocks, failing on / off, the graded-exit status, final study verdicts; dated by the
+  board build the watcher read, or the lock / label's own date). Merged on the page with what code already dates:
+  registrations, own paper wallets (`PAPER_WALLET_RECORDS`), own judgment pages signed, the signed rule pages
+  (`RULE_EVENTS`). The history replays to the snapshot's stages and holds today's locks + failing labels (test-pinned);
+  no request, no grade, no comparative words.
 - **Weekly engine review** (borst 2026-11-16, `tools/review/engineReview.mjs`, tested): reads the public API only and writes
   one page (the tide, each registered read's sides vs a random entry on that side, paper wallets, engine callers); every
   sentence follows a stated rule (`sideWords`), plus an optional plain-text "This week" note. The scheduled task "Weekly

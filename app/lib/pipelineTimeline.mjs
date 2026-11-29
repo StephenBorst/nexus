@@ -1,0 +1,154 @@
+// ── The public timeline: every dated change to every registered read (borst 2026-11-29) ──────────────────────────────
+// One page (/proof/timeline), built only from records that already exist:
+//   - what the daily watcher recorded: stage moves, promotion locks (fell back, clean passes, cleared), the failing label
+//     (on / off), the Basis × CVD graded-exit status and the conditioner studies' final verdicts. They are stored in the
+//     GENERATED app/lib/pipelineHistory.mjs: backfilled once from the git history of docs/research/pipeline-stages.json
+//     (tools/pipeline/timeline.mjs --backfill) and appended by `tools/pipeline/watch.mjs --write` with every snapshot it
+//     writes (timelineEvents(old snapshot, new snapshot)). Each event is dated by the scoreboard build the watcher read
+//     (`asOf`), or by the lock / label's own recorded date;
+//   - what is already dated in code: each registration (`registeredAt`), each own paper wallet recorded on the pipeline
+//     (PAPER_WALLET_RECORDS), each read's own 30-trade judgment page signed (PAPER_JUDGMENTS), and the signed rule pages
+//     every read is held to (RULE_EVENTS).
+// No new source, no grade, no comparative words. The stages the history replays to are the snapshot's (test-pinned), so
+// the timeline can't tell a different story from the board. Pure; tested in pipelineTimeline.test.mjs.
+
+import { LOCK_RULE } from "./promotionLock.mjs";
+
+export const HISTORY_MODULE_PATH = "app/lib/pipelineHistory.mjs";
+/** The first watcher snapshot. Reads registered before it (2026-10-17) have no recorded moves before this date. */
+export const HISTORY_FROM = "2026-10-26T00:14:49.570Z";
+
+export const TIMELINE_LINE =
+  "Every dated change to every registered read: registrations, stage moves, promotion locks, failing labels and signed pages. Dates are when the daily watcher recorded each change. Nothing here is a grade.";
+
+const STAGE_WORD = Object.freeze({
+  REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper", RETIRED: "Retired (the old rule)",
+});
+export const stageWord = (s) => STAGE_WORD[s] || String(s || "unread");
+
+/** The signed rule pages every read is held to, dated by their own signing (pages in docs/research, test-checked). */
+export const RULE_EVENTS = Object.freeze([
+  Object.freeze({ at: "2026-11-20T00:00:00Z", key: "rule:no-retire", doc: "docs/research/pipeline-if-then.md", line: "Reads no longer retire: the 100-event check became a label, re-checked every build." }),
+  Object.freeze({ at: "2026-11-20T00:00:00Z", key: "rule:badge-bar-v2", doc: "docs/research/badge-bar-v2.md", line: "Badge bar v2 signed: CLEARED also needs the 30 paper trades at or above 90% of 300 matched random entries." }),
+  Object.freeze({ at: "2026-11-20T00:00:00Z", key: "rule:house-judgment", doc: "docs/research/paper-judgment-house-runs.md", line: "The judgment page for every house paper run signed." }),
+  Object.freeze({ at: "2026-11-28T00:00:00Z", key: "rule:bars-frozen", doc: "docs/research/pipeline-bars-freeze.md", line: "Stage bars frozen: a changed bar is a new dated page, signed on its own." }),
+]);
+
+const ms = (s) => Date.parse(s);
+const iso = (s) => (typeof s === "string" && Number.isFinite(Date.parse(s)) ? s : null);
+
+/**
+ * The dated events between two recorded snapshots (old → new). Only what the snapshots themselves hold.
+ * A snapshot without a `locks` / `failing` key never recorded them, so nothing is inferred from its absence.
+ */
+export function timelineEvents(prev, next) {
+  const at = iso(next?.asOf) || iso(next?.recordedAt);
+  if (!at || !next?.reads) return [];
+  const out = [];
+  const before = prev?.reads || {};
+  for (const [read, now] of Object.entries(next.reads)) {
+    const was = before[read]?.stage ?? null;
+    const events = typeof now?.events === "number" ? now.events : null;
+    if (!was) out.push({ at, read, kind: "first", to: now.stage, events });
+    else if (was !== now.stage) out.push({ at, read, kind: "stage", from: was, to: now.stage, events });
+  }
+  if (next.locks) {
+    const pl = prev?.locks || {};
+    for (const [read, l] of Object.entries(next.locks)) {
+      const was = pl[read];
+      if (!was || was.demotedAt !== l.demotedAt) out.push({ at: iso(l.demotedAt) || at, read, kind: "lock", from: l.lostStage, events: l.eventsAtDemotion ?? null });
+      else if ((l.cleanPasses || 0) > (was.cleanPasses || 0)) out.push({ at: iso(l.lastPassAt) || at, read, kind: "lock_pass", passes: l.cleanPasses });
+    }
+    if (prev?.locks) for (const read of Object.keys(pl)) if (!(read in next.locks)) out.push({ at, read, kind: "unlock" });
+  }
+  if (next.failing) {
+    const pf = prev?.failing || {};
+    for (const [read, f] of Object.entries(next.failing)) {
+      if (!pf[read]) out.push({ at: iso(f.since) || at, read, kind: "failing", note: (f.reasons || []).join("; ") });
+    }
+    if (prev?.failing) for (const read of Object.keys(pf)) if (!(read in next.failing)) out.push({ at, read, kind: "failing_off" });
+  }
+  for (const [read, g] of Object.entries(next.gradedExit || {})) {
+    const was = prev?.gradedExit?.[read]?.status ?? null;
+    if (was && was !== g.status) out.push({ at, read, kind: "graded_exit", from: was, to: g.status });
+  }
+  for (const [study, key] of [["stress", "stress"], ["trend", "trend"]]) {
+    for (const [read, s] of Object.entries(next[key] || {})) {
+      const was = prev?.[key]?.[read];
+      if (s?.final && s.verdict && !(was?.final && was.verdict)) out.push({ at, read, kind: "study", study, to: s.verdict });
+    }
+  }
+  return out;
+}
+
+const eventKey = (e) => [e.at, e.read, e.kind, e.from ?? "", e.to ?? "", e.passes ?? ""].join("|");
+const byTime = (a, b) => (Date.parse(a.at) - Date.parse(b.at)) || String(a.read).localeCompare(String(b.read)) || String(a.kind).localeCompare(String(b.kind));
+
+/** Appends new events to the history: once each, oldest first. Never rewrites a recorded event. */
+export function appendHistory(history = [], events = []) {
+  const seen = new Set(history.map(eventKey));
+  const add = events.filter((e) => { const k = eventKey(e); if (seen.has(k)) return false; seen.add(k); return true; });
+  return [...history, ...add].sort(byTime);
+}
+
+/** The generated module's text (one copy for the backfill tool, the watcher and the test that diffs them). */
+export function historyModule(events = []) {
+  return "// GENERATED by tools/pipeline/timeline.mjs --backfill and tools/pipeline/watch.mjs --write, from the recorded\n"
+    + "// snapshots of docs/research/pipeline-stages.json. Never edit by hand. Rules: app/lib/pipelineTimeline.mjs.\n"
+    + `export const PIPELINE_HISTORY = Object.freeze(${JSON.stringify(events, null, 2)});\n`;
+}
+
+/** Each read's last recorded stage, replayed from the history (must equal the snapshot's; test-pinned). */
+export function replayStages(history = []) {
+  const out = {};
+  for (const e of [...history].sort(byTime)) if (e.kind === "first" || e.kind === "stage") out[e.read] = e.to;
+  return out;
+}
+
+/**
+ * Every row of the page, newest first: the recorded history + what is already dated in code.
+ * @param {{ history?: object[], reads?: {axis:string, registeredAt?:string}[], walletRecords?: Record<string, {at?:string, wallet?:string}>,
+ *           judgments?: Record<string, {signedAt?:string, signature?:string, house?:boolean}>, rules?: object[] }} o
+ */
+export function timelineRows({ history = [], reads = [], walletRecords = {}, judgments = {}, rules = RULE_EVENTS } = {}) {
+  const rows = [];
+  history.forEach((e, seq) => {
+    if (e.kind === "first" && e.to === "REGISTERED") return; // the registration row says it, with its own date
+    rows.push({ ...e, seq, line: eventLine(e) });
+  });
+  for (const r of reads) {
+    if (iso(r.registeredAt)) rows.push({ at: r.registeredAt, read: r.axis, kind: "registered", line: eventLine({ kind: "registered" }) });
+  }
+  for (const [read, w] of Object.entries(walletRecords || {})) {
+    if (iso(w?.at)) rows.push({ at: w.at, read, kind: "wallet", wallet: w.wallet || null, line: eventLine({ kind: "wallet", wallet: w.wallet }) });
+  }
+  for (const [read, j] of Object.entries(judgments || {})) {
+    if (j?.signature === "signed" && !j.house && iso(j.signedAt)) rows.push({ at: j.signedAt, read, kind: "judgment_signed", line: eventLine({ kind: "judgment_signed" }) });
+  }
+  for (const r of rules) rows.push({ at: r.at, read: null, kind: "rule", doc: r.doc, line: r.line });
+  // Newest first; two events with one stamp keep the order the watcher recorded them in, reversed.
+  return rows.sort((a, b) => (ms(b.at) - ms(a.at)) || ((b.seq ?? -1) - (a.seq ?? -1)) || String(a.read).localeCompare(String(b.read)));
+}
+
+const shortAddr = (w) => (typeof w === "string" && w.length > 12 ? `${w.slice(0, 6)}…${w.slice(-4)}` : w || "");
+
+/** One plain line per event: numbers and stage names, no comparative words. */
+export function eventLine(e) {
+  switch (e.kind) {
+    case "registered": return "Registered. Its new events count from here.";
+    case "first": return `First recorded at ${stageWord(e.to)}${e.events != null ? ` (${e.events} events)` : ""}.`;
+    case "stage":
+      if (e.from === "RETIRED" && e.to === "REGISTERED") return "Back to Still testing: reads no longer retire.";
+      return `${stageWord(e.from)} → ${stageWord(e.to)}${e.events != null ? ` (${e.events} events)` : ""}.`;
+    case "lock": return `Promotion lock: fell back from ${stageWord(e.from)}${e.events != null ? ` at ${e.events} events` : ""}. Clears after ${LOCK_RULE.passes} clean daily reads at least ${LOCK_RULE.minDaysApart} days apart and ${LOCK_RULE.newEvents} new events.`;
+    case "lock_pass": return `Promotion lock: clean daily read ${e.passes} of ${LOCK_RULE.passes}.`;
+    case "unlock": return "Promotion lock cleared.";
+    case "failing": return `Failing the 100-event check${e.note ? `: ${e.note}` : ""}. A label, re-checked every build.`;
+    case "failing_off": return "The failing label came off.";
+    case "graded_exit": return `Graded-exit test: ${e.from} → ${e.to}.`;
+    case "study": return `${e.study === "stress" ? "Stress-hour study" : "Trend gate"} verdict: ${e.to}.`;
+    case "wallet": return `Its own paper wallet recorded${e.wallet ? ` (${shortAddr(e.wallet)})` : ""}.`;
+    case "judgment_signed": return "Its own 30-trade judgment page signed.";
+    default: return String(e.line || e.kind);
+  }
+}
