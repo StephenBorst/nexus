@@ -147,9 +147,45 @@ test("the Wire pins its paper block on every filter, and the coin panel leads wi
   assert.match(wire, /No read holds a paper trade right now\./, "nothing open says so, with the last event");
   const panel = readFileSync(root("app/components/MarketDrawer.tsx"), "utf8");
   const at = (t) => panel.indexOf(t);
-  const order = ["<CoinPaperStrip", ">Trade</button>", "{postCallLabel(callers)}", "★ Watching", "<CoinPaperRuns", "data?.lenses.map"].map(at);
+  const order = ["<CoinPaperStrip", ">Trade</button>", "{postCallLabel(callers)}", "★ Watching", "<CoinPaperRuns", "<CoinPaperHistory", "data?.lenses.map"].map(at);
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), `panel order: ${order.join(",")}`);
   assert.match(panel, /<CoinPaperStrip coin=\{coin\} quiet/, "the quiet line shows in the panel");
   assert.match(panel, /<CoinPaperRuns coin=\{coin\} hideQuiet/, "the card only when something is on the coin");
   assert.doesNotMatch(panel, /Trade \{coin\}<\/button>/, "one action row, not a second bar at the bottom");
+  // borst 2026-11-30: the Trade page's paper line sits right under the market read line, and opens the coin panel.
+  const perp = readFileSync(root("app/pages/perp/Layout.tsx"), "utf8");
+  assert.ok(perp.indexOf("<MarketStripBar />") > 0 && perp.indexOf("<TradePaperStrip />") > perp.indexOf("<MarketStripBar />"), "the paper line sits under the market read line");
+  const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
+  assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
+});
+
+// borst 2026-11-30: the coin panel's "paper history on this coin" expander.
+test("coinHistory: every read's closed trades on a coin, newest first, capped, each with its own R, never a sum", async () => {
+  const { coinHistory, coinHistoryTitle, historyRowLine, COIN_HISTORY_MAX, HISTORY_LINE } = await import("./wirePipeline.mjs");
+  const sc = { axes: [{ name: "a1", label: "Read one (detail)" }, { name: "a2", label: "Read two" }] };
+  const tr = (coin, side, reason, r, closedAt) => ({ coin, side, reason, r, closedAt });
+  const runs = {
+    a1: { ok: true, trades: [tr("PERP_ARB_USDC", "LONG", "SL", -1.1, "2026-11-20T10:00:00Z"), tr("PERP_ETH_USDC", "SHORT", "TP", 1.5, "2026-11-21T10:00:00Z"), { coin: "ARB", side: "LONG" }] },
+    a2: { ok: true, trades: [tr("ARB", "SHORT", "TP", 1.52, "2026-11-28T10:00:00Z")], open: { coin: "ARB", side: "LONG" } },
+    a3: { ok: false, trades: [tr("ARB", "LONG", "SL", -1, "2026-11-29T10:00:00Z")] },
+    a4: { unread: true, trades: [tr("ARB", "LONG", "SL", -1, "2026-11-29T10:00:00Z")] },
+  };
+  const h = coinHistory(sc, runs);
+  assert.deepEqual(Object.keys(h).sort(), ["ARB", "ETH"]);
+  assert.equal(h.ARB.total, 2, "open trades and rows without a close are not history; unread runs are left out");
+  assert.equal(h.ARB.reads, 2);
+  assert.deepEqual(h.ARB.trades.map((t) => [t.axis, t.name, t.side, t.r]), [["a2", "Read two", "SHORT", 1.52], ["a1", "Read one", "LONG", -1.1]]);
+  assert.equal(coinHistoryTitle({ coinHistory: h }, "PERP_ARB_USDC"), "Paper history on ARB · 2 closed trades across 2 reads");
+  assert.equal(coinHistoryTitle({ coinHistory: h }, "SOL"), null, "nothing closed on the coin = no expander");
+  assert.equal(coinHistoryTitle({}, "ARB"), null);
+  assert.match(historyRowLine(h.ARB.trades[1]), /^long · .*−1\.10R · Nov 20$/);
+  const many = { a1: { ok: true, trades: Array.from({ length: 30 }, (_, i) => tr("BTC", "LONG", "TP", 1.5, new Date(Date.UTC(2026, 10, 1 + i)).toISOString())) } };
+  const big = coinHistory(sc, many).BTC;
+  assert.equal(big.total, 30);
+  assert.equal(big.trades.length, COIN_HISTORY_MAX);
+  assert.equal(big.trades[0].closedAt.slice(0, 10), "2026-11-30");
+  // Counts and one trade's R only: no sum, average or win rate anywhere in the words.
+  for (const w of [HISTORY_LINE, coinHistoryTitle({ coinHistory: h }, "ARB"), ...h.ARB.trades.map(historyRowLine)]) {
+    assert.doesNotMatch(w, /total R|net R|average|avg|win rate|% win|edge|proven/i, w);
+  }
 });

@@ -8,12 +8,12 @@ import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
-import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks, coinRuns, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
+import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
 import { readNews } from "./routes-news.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v3"; // v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v4"; // v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -64,6 +64,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
   const runs = sc ? paperPeeks(sc, paperRuns) : [];
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
+  const coinHist = sc ? coinHistory(sc, paperRuns) : null;
   const paperRecent = sc ? lastPaperEvents(sc, paperRuns) : [];
 
   let seen = {};
@@ -84,7 +85,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal]]
     .filter(([, v]) => !v).map(([k]) => k);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 3, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), unread, pipeline, runs, coins, paperRecent };
+  return { v: 4, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

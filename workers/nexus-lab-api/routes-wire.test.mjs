@@ -70,7 +70,7 @@ test("wired into the worker", () => {
 test("the pipeline line and the paper peeks ride on the Wire, built with /proof's own rules", async () => {
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
-  assert.equal(w.v, 3);
+  assert.equal(w.v, 4);
   assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
   assert.deepEqual(w.runs.map((p) => [p.axis, p.count, p.open.coin, p.open.side]), [["spot_absorb", 1, "SOL", "SHORT"]]);
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
@@ -88,7 +88,9 @@ test("the pipeline line and the paper peeks ride on the Wire, built with /proof'
   assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");
   assert.deepEqual(unread.runs, []);
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v3", "the payload changed: the cache key moved with it");
+  assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
+  assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v4", "the payload changed: the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
   assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
 });

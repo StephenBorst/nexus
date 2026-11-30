@@ -1274,7 +1274,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   borst 2026-11-29, order test-pinned): price → `CoinPaperStrip quiet` (the quiet line shows here) → ONE action row
   Trade · Post a call · ☆ Watch (`postCallLabel`, coinCrowd.mjs: "Post the first call" only when `/theses/symbol/:coin`
   READ 0 open calls) → the side picker (ink) → the paper card (`hideQuiet`, own id) → the lenses → callers → news →
-  alerts → "Ask Nexus about X →". Strip + actions sit outside the scroll; no bottom bar. **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
+  alerts → "Ask Nexus about X →". Strip + actions sit outside the scroll; no bottom bar. **Trade page + paper history** (borst 2026-11-30, one display PR): `TradePaperStrip` (CoinPaperRuns.tsx) = the strip's
+  line on the Trade page right under the market read line (`MarketStripBar`, pages/perp/Layout.tsx), only when a read
+  holds or just closed a paper trade on the coin; a tap opens the coin panel. In the panel, under the card,
+  `CoinPaperHistory` = "Paper history on SOL · 20 closed trades across 9 reads", folded: every read's closed paper trades
+  on the coin, newest `COIN_HISTORY_MAX` 12, each with its own R, never summed (`coinHistory` / `coinHistoryTitle` /
+  `historyRowLine` in wirePipeline.mjs, served as `coinHistory` on the Wire v4, cache `intel:wire:v4`; unread = null).
+  **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
   one row under the Lab's market tape (shown with or without it; the tape is untouched), coins with an open paper
   trade, most reads first ("BTC ×5 · ARB ×3 · XRP"), logos = Orderly's public coin logos the tape already loads (hidden
   on error); a chip opens the coin's panel. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
