@@ -595,6 +595,11 @@ product is what sits on top:
   overlap pairs with their parents). The registry runs each parent once per input series and shares it (`sharedRun`,
   explorerReads.mjs; session_momentum + session_fade too); each shared body names its rule in `.source`.
   `GET /agent/basis-history/:coin` = read-only basis:hist. A new registration also adds its read to `pipeline-stages.json`.
+- **Batch 6 drafts** (borst 2026-11-30, `docs/research/explorer-drafts-6.md`, UNSIGNED, one `batch6-*-prereg.md` page a
+  read): six candidates in `workers/nexus-lab-api/explorerDrafts6.mjs` (off the scoreboard, test-pinned), counted with
+  `powerCheck.mjs --batch=6` (batch 6 also gets `ctx.ethCandles`). CPU headroom measured that day: cold build ~3.4 s
+  locally on the public series, flat over time (capped series); limit 30 s CPU (no `limits`, raising it = billing);
+  live ≈ 3–3.6× local ≈ 10–12 s. A signed draft moves unchanged into explorerReads.mjs in its own registration PR.
 - **Trend gate (SIGNED by borst 2026-11-16, counts from 2026-11-17T00:00Z, limit 2027-05-17, `docs/research/trend-gate-prereg.md`
   pinned above Results; label + `TREND_GATE_STUDY` in `workers/nexus-lab-api/trendGate.mjs`; count
   `tools/explorers/trendGateCount.mjs`):** borst's "BTC under its 4h EMA-20 blocks longs", graded first like the stress
