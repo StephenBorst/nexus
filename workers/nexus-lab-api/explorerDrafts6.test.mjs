@@ -87,10 +87,10 @@ function oiTape(n, f) {
 
 test("B oi_trend_confirm: a strong 24h move on rising OI and calm funding is followed; falling OI never fires", () => {
   const at = 700;
-  const up = (i, r) => (i > at - 24 && i <= at ? { price: 100 * (1 + 0.08 * (i - (at - 24)) / 24), oi: 1000 * (1 + 0.06 * (i - (at - 24)) / 24), funding: 0.00005 } : null);
+  const up = (i) => (i > at - 24 && i <= at ? { price: 100 * (1 + 0.08 * (i - (at - 24)) / 24), oi: 1000 * (1 + 0.06 * (i - (at - 24)) / 24), funding: 0.00005 } : null);
   const ev = oiTrendConfirmEvents({ coin: "ETH", oiHist: oiTape(800, up) });
   assert.ok(ev.some((e) => e.side === "LONG" && e.t <= T0 + at * H + 5000 && e.t > T0 + (at - 24) * H), JSON.stringify(ev));
-  const fall = (i, r) => (i > at - 24 && i <= at ? { price: 100 * (1 + 0.08 * (i - (at - 24)) / 24), oi: 1000 * (1 - 0.06 * (i - (at - 24)) / 24) } : null);
+  const fall = (i) => (i > at - 24 && i <= at ? { price: 100 * (1 + 0.08 * (i - (at - 24)) / 24), oi: 1000 * (1 - 0.06 * (i - (at - 24)) / 24) } : null);
   assert.ok(!oiTrendConfirmEvents({ coin: "ETH", oiHist: oiTape(800, fall) }).some((e) => e.t > T0 + (at - 24) * H && e.t <= T0 + at * H + 5000));
   noLookahead(oiTrendConfirmEvents, (p) => ({ coin: "ETH", oiHist: p ? poison(oiTape(800, up)) : oiTape(800, up) }));
 });
@@ -135,7 +135,7 @@ test("E eth_lead_lag: an ETH impulse on a quiet BTC hour drags a lagging alt; ne
 test("F or_squeeze_break: a tight opening range broken later that day is followed once; a wide one is not", () => {
   const days = 34, n = days * 24;
   // wide opening ranges every day but the last, which is tight and breaks up at 09:00
-  const f = (i, b) => {
+  const f = (i) => {
     const d = Math.floor(i / 24), hh = i % 24, last = d === days - 1;
     if (hh < 4) return last ? { o: 100, c: 100.02, h: 100.05, l: 99.98 } : { o: 100, c: 100, h: 101 + (d % 5) * 0.1, l: 99 };
     if (last && hh === 9) return { o: 100, c: 100.4, h: 100.45, l: 99.99 };
