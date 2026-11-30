@@ -8,6 +8,7 @@
 //   --batch=b counts the UNREGISTERED batch-2 drafts (explorerDraftsB.mjs) instead of the registered reads.
 //   --batch=4 counts the UNREGISTERED batch-4 drafts (explorerDrafts4.mjs).
 //   --batch=5 counts the UNREGISTERED batch-5 drafts (explorerDrafts5.mjs, the Bankr scanners).
+//   --batch=6 counts the UNREGISTERED batch-6 drafts (explorerDrafts6.mjs); they also get ctx.ethCandles (eth_lead_lag).
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
@@ -18,6 +19,7 @@ import { EXPLORER_GENS } from "../../workers/nexus-lab-api/explorerReads.mjs";
 import { DRAFT_GENS_B } from "../../workers/nexus-lab-api/explorerDraftsB.mjs";
 import { DRAFT_GENS_4 } from "../../workers/nexus-lab-api/explorerDrafts4.mjs";
 import { DRAFT_GENS_5 } from "../../workers/nexus-lab-api/explorerDrafts5.mjs";
+import { DRAFT_GENS_6 } from "../../workers/nexus-lab-api/explorerDrafts6.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 
@@ -27,12 +29,16 @@ const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", 
 const READS = { ...EXPLORER_GENS };
 
 // BTC's hour → candle map, keyed like axisbt's candlesByHour (the ctx every generator gets there).
-export function btcCtx(sets) {
-  const btc = (sets || []).find((s) => s.coin === "BTC");
+const candlesOf = (sets, coin) => {
   const m = new Map();
-  for (const c of btc?.candleHist || []) if (c && Number.isFinite(c.c) && c.c > 0) m.set(hourBucket(c.t), c);
-  return { btcCandles: m };
+  for (const c of (sets || []).find((s) => s.coin === coin)?.candleHist || []) if (c && Number.isFinite(c.c) && c.c > 0) m.set(hourBucket(c.t), c);
+  return m;
+};
+export function btcCtx(sets) {
+  return { btcCandles: candlesOf(sets, "BTC") };
 }
+// Batch 6's eth_lead_lag reads ETH's tape too (count only; the scoreboard passes BTC's alone today).
+export const ethCtx = (sets) => ({ ...btcCtx(sets), ethCandles: candlesOf(sets, "ETH") });
 
 export function powerCheck(sets, { days = 60, now = Date.now(), reads = READS, ctx = btcCtx(sets) } = {}) {
   const from = now - days * 86400000;
@@ -61,13 +67,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batchB = process.argv.includes("--batch=b");
   const batch4 = process.argv.includes("--batch=4");
   const batch5 = process.argv.includes("--batch=5");
+  const batch6 = process.argv.includes("--batch=6");
   const dir = args[0];
   const days = Number(args[1] || 60);
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
   const coins = [...new Set([...MAIN, ...RECORDED_COINS, ...HOLDOUT_COINS])];
   const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const res = powerCheck(sets, { days, now, reads: batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS });
+  const res = powerCheck(sets, { days, now, reads: batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS, ...(batch6 ? { ctx: ethCtx(sets) } : {}) });
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);
