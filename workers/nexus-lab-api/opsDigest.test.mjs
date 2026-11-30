@@ -144,7 +144,20 @@ test("a PASS alert points at the next step; the digest lists every step under Ne
   const prev = digestState(facts());
   const judged = facts();
   judged.paper[0] = { ...judged.paper[0], verdict: "PASS", randomCheck: BEAT, plan: { doc: "docs/research/live-plan-level-reclaim.md", signed: false }, liftWallet: null };
-  assert.match(alertsFor(prev, judged)[0].text, /PASS\. It licenses nothing by itself\. Next: refresh and sign the live plan on \/ops\/revenue \(it arms nothing\)/);
+  assert.match(alertsFor(prev, judged)[0].text, /PASS\. It licenses nothing by itself\. CLEARED\. Next: Refresh the live plan's numbers with Claude/);
+  // Clear-day rehearsal (2026-11-29): the alert's "Next" is the digest's own first step, never "sign the plan" when
+  // signing would be refused or there is no plan.
+  const noPlan = facts();
+  noPlan.paper[0] = { ...noPlan.paper[0], verdict: "PASS", randomCheck: BEAT, plan: null, liftWallet: null };
+  assert.match(alertsFor(prev, noPlan)[0].text, /CLEARED\. Next: Have Claude draft level_reclaim's live plan: none exists yet/);
+  const notBeat = facts();
+  notBeat.paper[0] = { ...notBeat.paper[0], verdict: "PASS", randomCheck: { verdict: "DIDNT_BEAT", pctBeaten: 71.2, usable: 300 } };
+  const nb = alertsFor(prev, notBeat)[0].text;
+  assert.match(nb, /Not CLEARED: it didn't beat random entries on the same coins and side \(71% of 300, the bar is 90%\)\. Nothing goes live\./);
+  assert.doesNotMatch(nb, /sign/);
+  const locked = facts();
+  locked.paper[0] = { ...locked.paper[0], verdict: "PASS", randomCheck: BEAT, plan: null, lock: { lostStage: "PAPER", demotedAt: "2026-11-15T00:00:00Z", eventsAtDemotion: 90, cleanPasses: 0, lastPassAt: null } };
+  assert.match(alertsFor(prev, locked)[0].text, /PASS\. It licenses nothing by itself\. Not CLEARED yet\. Next: Wait: promotion locked/);
   const t = digestText(judged);
   assert.doesNotMatch(t, /Nothing waiting on you/);
   assert.match(t, /· level_reclaim PASSED its 30-trade judgment/);

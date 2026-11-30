@@ -141,8 +141,9 @@ export function alertsFor(prev, facts) {
       out.push({ key: `parity:${r.axis}:CLEAN`, text: `${r.axis} paper parity is CLEAN again.` });
     }
     if (r.verdict && r.verdict !== (p?.verdicts?.[r.axis] ?? null) && p) {
-      const next = r.verdict === "PASS" ? " Next: refresh and sign the live plan on /ops/revenue (it arms nothing). The digest lists every step."
-        : r.verdict === "FAIL" ? " Nothing goes live." : "";
+      // The alert's "Next" is the digest's own first step (verdictSteps), so it never says "sign the plan" for a PASS
+      // that didn't beat random, is locked, or has no plan yet (clear-day rehearsal, 2026-11-29).
+      const next = r.verdict === "PASS" ? passNext(r) : r.verdict === "FAIL" ? " Nothing goes live." : "";
       out.push({ key: `verdict:${r.axis}:${r.verdict}`, text: `${r.axis}: the 30-trade judgment is recorded: ${r.verdict}. It licenses nothing by itself.${next}` });
     }
   }
@@ -152,6 +153,22 @@ export function alertsFor(prev, facts) {
     out.push(...engineAlerts(p.quietEngines, facts.engines));
   }
   return out;
+}
+
+/** The one line after a recorded PASS, from the same rules as the digest's steps. */
+function passNext(r) {
+  if (!beatsRandom(r)) {
+    const c = r.randomCheck;
+    const why = c?.verdict === "UNREAD" ? `its random-entry check is unread (${c.usable ?? 0} of 300 replays usable), so the badge waits`
+      : c?.verdict === "DIDNT_BEAT" ? `it didn't beat random entries on the same coins and side (${Math.round(c.pctBeaten)}% of 300, the bar is 90%)`
+      : "no random-entry check was recorded with it";
+    return ` Not CLEARED: ${why}. Nothing goes live.`;
+  }
+  const vs = verdictSteps(r, { plan: r.plan || null, liftWallet: r.liftWallet || null, ...("stage" in r ? { stage: r.stage } : {}), lock: r.lock || null });
+  const step = vs?.steps?.find((x) => x.state === "next");
+  // CLEARED only on the badge's own terms: a lock or a demoted stage holds it (signalCard.mjs isCleared).
+  const held = !!r.lock || (Array.isArray(r.failing) && r.failing.length > 0) || ("stage" in r && r.stage !== "TRADEABLE" && r.stage !== "PAPER");
+  return ` ${held ? "Not CLEARED yet." : "CLEARED."}${step ? ` Next: ${step.text}` : ""} The digest lists every step.`;
 }
 
 /** The first run's message: proves the bot reaches the owner's chat the day it ships, not at the next digest. */

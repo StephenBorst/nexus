@@ -1,4 +1,4 @@
-import { isCleared } from "./signalCard.mjs";
+import { isCleared, splitLabel } from "./signalCard.mjs";
 import { ARCHIVED_READS, PIPELINE_RULES, PAPER_MIN_TRADES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 // ── /proof copy: the plain lines the page prints about the record ────────────────────────────
@@ -180,16 +180,21 @@ export function proofHeadline(scorecard, now = Date.now(), { judgments = {}, loc
     r && typeof r.axis === "string" && CLEARED_STAGES.has(r.stage) && Number(r.numbers?.exitTrades) > 0 && Number(r.numbers?.exitNetBps) > 0
     && isCleared(r, judgments?.[r.axis], locks));
   if (!cleared.length) return HEADLINE_DEFAULT;
-  const trades = (r) => `${r.numbers.exitTrades} ${r.numbers.exitTrades === 1 ? "trade" : "trades"}`;
+  // Named by its measure (numberLabels rule): the table's Trades column counts EVENTS (158 for btc_lead_lag on the
+  // rehearsal board), this counts graded-exit trades (77), so "77 trades" beside "158" read as a contradiction.
+  const trades = (r) => `${r.numbers.exitTrades} graded-exit ${r.numbers.exitTrades === 1 ? "trade" : "trades"}`;
   const day = asOfDay(asOf);
+  // The read's public name, not its id (clear-day rehearsal, 2026-11-29: "btc_lead_lag cleared the bar." was the words).
+  const labels = new Map((Array.isArray(scorecard.axes) ? scorecard.axes : []).map((a) => [a?.name, a?.label]));
+  const name = (r) => (labels.get(r.axis) && splitLabel(labels.get(r.axis)).main) || r.axis;
   if (cleared.length === 1) {
     const r = cleared[0];
-    return { cleared: true, axes: [r.axis], title: `${r.axis} cleared the bar.`, sub: `${trades(r)} on new data, net positive after fees, then 30 paper trades passed after fees. As of ${day}.` };
+    return { cleared: true, axes: [r.axis], title: `A read cleared the bar: ${name(r)}.`, sub: `${trades(r)} on new data, net positive after fees, then 30 paper trades passed after fees and beat ${BADGE_BAR.beatPct}% of random entries. As of ${day}.` };
   }
   return {
     cleared: true, axes: cleared.map((r) => r.axis),
-    title: `${cleared.length} signals cleared the bar.`,
-    sub: `${cleared.map((r) => `${r.axis} (${trades(r)})`).join(", ")}, each net positive after fees on new data, then 30 paper trades passed after fees. As of ${day}.`,
+    title: `${cleared.length} reads cleared the bar.`,
+    sub: `${cleared.map((r) => `${name(r)} (${trades(r)})`).join(", ")}, each net positive after fees on new data, then 30 paper trades passed after fees and beat ${BADGE_BAR.beatPct}% of random entries. As of ${day}.`,
   };
 }
 

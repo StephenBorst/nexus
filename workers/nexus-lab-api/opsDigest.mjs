@@ -93,6 +93,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       // The served stage + the recorded promotion lock (pipeline-if-then.md § "Backwards moves"): a PASS on a demoted
       // or locked read can't be signed, and the digest says so.
       stage: r.stage, lock: locks?.[r.axis] || null,
+      // The 100-event label: a failing read never wears CLEARED (signalCard.mjs isCleared), so the alert never says it.
+      failing: board?.pipeline?.reads?.find((x) => x?.axis === r.axis)?.failing || null,
       lockLine: locks?.[r.axis] ? lockProgress(locks[r.axis], eventsOf(r.axis)) : null,
       ...(recorded?.verdict ? afterVerdict(r.axis) : {}),
     });

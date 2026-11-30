@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { proofHeadline, PROOF_BAR_LINE, paperGateLine } from "@/lib/proofCopy.mjs";
-import { signalProgress, paperLine, paperWalletsFor } from "@/lib/signalProgress.mjs";
+import { signalProgress, paperLine, paperWalletsFor, clearedSignals } from "@/lib/signalProgress.mjs";
 import type { Scorecard } from "./SignalBoard";
 
 const MONO = "var(--nx-font-mono)";
@@ -52,7 +52,8 @@ export default function FeaturedLead({ isMobile, onHowWeGrade, scorecard, shareH
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
   const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
   const counts = usePaperCounts(head.cleared ? (paperWalletsFor(scorecard ?? null) as string[]) : []);
-  const progress = head.cleared ? signalProgress(scorecard ?? null, counts) : [];
+  // Only the read(s) the headline cleared (clearedSignals, signalProgress.mjs), never every Tradeable / Paper read.
+  const progress = clearedSignals({ headline: head, signals: head.cleared ? signalProgress(scorecard ?? null, counts) : [] }) as ReturnType<typeof signalProgress>;
   return (
     <header>
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>The proof</div>

@@ -15,6 +15,8 @@
 // (lab-api routes-bell.mjs, GET /intel/bell) and the bell renders what it gets.
 import { lensGradeLine } from "./fadeGrade.mjs";
 import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { isCleared } from "./signalCard.mjs";
+import { BADGE_BAR } from "./badgeBar.mjs";
 
 const sideWord = (d) => (d === "LONG" ? "long" : "short");
 const shortAddr = (w) => `${String(w).slice(0, 6)}…${String(w).slice(-4)}`;
@@ -26,6 +28,8 @@ const CROWDED_FUNDING = 0.0004;
 export const READ_RECENT_MS = 24 * 3600 * 1000;
 
 export const NOT_GRADED = "Not graded: no read on this rule is registered.";
+// The day a read clears is news for a week (clear-day rehearsal, 2026-11-29): one row dated by its recorded judgment.
+export const CLEARED_NEWS_MS = 7 * 24 * 3600 * 1000;
 
 const ago = (ms) => {
   const m = Math.max(0, Math.round(ms / 60000));
@@ -36,11 +40,15 @@ const ago = (ms) => {
 const fmt = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(4));
 const signedR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
 
-/** The served stage line for a pipeline read: "Stage PAPER · 3 of 30 paper trades · out-of-sample 85 events, mean +0.31R, beats random 99%." */
-export function readStageLine(read, run) {
+/**
+ * The served stage line for a pipeline read: "Stage PAPER · 3 of 30 paper trades · out-of-sample 85 events, mean +0.31R,
+ * beats random 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with
+ * "CLEARED ·": the badge is the claim, the stage the step it sits on.
+ */
+export function readStageLine(read, run, cleared = false) {
   if (!read) return null;
   const n = read.numbers || {};
-  const parts = [`Stage ${read.stage}`];
+  const parts = [`${cleared ? "CLEARED · " : ""}Stage ${read.stage}`];
   if (run && Number.isFinite(run.count)) parts.push(`${run.count} of ${run.target ?? PAPER_MIN_TRADES} paper trades`);
   const oos = [];
   if (Number.isFinite(n.events)) oos.push(`${n.events} events`);
@@ -50,17 +58,34 @@ export function readStageLine(read, run) {
   return oos.length ? `${head} · out-of-sample ${oos.join(", ")}.` : `${head}.`;
 }
 
-/** Rows for registered reads whose paper wallet opened a trade, or closed one in the last day. */
-export function readRows(scorecard, paperRuns, now = Date.now()) {
+/**
+ * Rows for registered reads whose paper wallet opened a trade, or closed one in the last day, and (with the recorded
+ * judgments + promotion locks) a "cleared the bar" row for a read that CLEARED in the last week, dated by its judgment.
+ * @param {{ judgments?: Record<string, object>, locks?: Record<string, object> }} [opts] the recorded paper verdicts
+ *   (the shape isCleared reads, + judgedAt) and promotionLocks.mjs. None given = nothing is called cleared.
+ */
+export function readRows(scorecard, paperRuns, now = Date.now(), { judgments = {}, locks = {} } = {}) {
   const out = [];
   const reads = Array.isArray(scorecard?.pipeline?.reads) ? scorecard.pipeline.reads : [];
   for (const read of reads) {
     // A read failing the 100-event check (a label since 2026-11-20; RETIRED on older boards) makes no bell row or push.
     if (read.stage === "RETIRED" || (Array.isArray(read.failing) && read.failing.length)) continue;
-    const run = paperRuns?.[read.axis];
-    if (!run || run.ok === false) continue;
+    const j = judgments?.[read.axis];
+    const cleared = isCleared(read, j, locks);
     const label = (scorecard.axes || []).find((a) => a && a.name === read.axis)?.label || read.axis;
-    const graded = readStageLine(read, run);
+    const run = paperRuns?.[read.axis];
+    const usableRun = run && run.ok !== false ? run : null;
+    const tj = Date.parse(j?.judgedAt);
+    if (cleared && Number.isFinite(tj) && now - tj >= 0 && now - tj <= CLEARED_NEWS_MS) {
+      const pct = j?.randomCheck?.pctBeaten ?? j?.randomPct;
+      out.push({ id: `read-cleared-${read.axis}`, kind: "READ", cleared: true, priority: 100, ts: tj, tab: "intel", path: `/proof/paper/${read.axis}`,
+        // Starts with "A read", so the Wire tags no coin from it (wire.mjs coinOfTitle reads a leading ticker).
+        title: `A read cleared the bar: ${label.replace(/\s*\(.*\)\s*$/, "")}`,
+        detail: `Its ${j?.target ?? PAPER_MIN_TRADES} paper trades were net positive after fees${Number.isFinite(pct) ? ` and beat ${Math.round(pct)}% of ${BADGE_BAR.runs} random entries on the same coins and side` : " and beat random entries on the same coins and side"}. A grade, not a promise. Nothing is armed.`,
+        graded: readStageLine(read, usableRun, true) });
+    }
+    if (!usableRun) continue;
+    const graded = readStageLine(read, usableRun, cleared);
     const o = run.open;
     if (o && o.coin && o.side) {
       const t = Date.parse(o.openedAt) || now;
@@ -81,12 +106,12 @@ export function readRows(scorecard, paperRuns, now = Date.now()) {
   return out;
 }
 
-export function buildSignals({ signals, consensus, xrayEvents, scorecard, paperRuns, now = Date.now() } = {}) {
+export function buildSignals({ signals, consensus, xrayEvents, scorecard, paperRuns, judgments = {}, locks = {}, now = Date.now() } = {}) {
   const out = [];
   const fadeGraded = lensGradeLine("funding", scorecard) ?? "Not graded: this exact rule isn't graded; the fade's grade is unread right now.";
 
   // 0 — Registered reads that just acted on their paper wallets: the only rows whose rule is graded.
-  out.push(...readRows(scorecard, paperRuns, now));
+  out.push(...readRows(scorecard, paperRuns, now, { judgments, locks }));
 
   // 1 — Stretched funding, with the graded callers' lean beside it. Inputs, never "they agree, so…".
   const funded = [...(signals || [])]

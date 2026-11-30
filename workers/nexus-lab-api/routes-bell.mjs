@@ -7,6 +7,8 @@
 import { swrServe } from "./swrCache.mjs";
 import { buildSignals } from "../../app/lib/signals.mjs";
 import { json } from "./shared.mjs";
+import { slimJudgment, judgmentAxes } from "../../app/lib/wirePipeline.mjs";
+import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 
 export const BELL_CACHE_KEY = "intel:bell:v1";
 export const BELL_TTL_MS = 60_000;
@@ -36,12 +38,19 @@ export async function composeBell(dispatch, { now = Date.now(), timeoutMs = SOUR
   const withWallet = (sc?.pipeline?.reads ?? []).filter((r) => r && r.paperWallet && r.stage !== "RETIRED" && !(Array.isArray(r.failing) && r.failing.length)).slice(0, 6);
   const runs = await Promise.all(withWallet.map((r) => readBoard(dispatch, `/signals/paper-run/${encodeURIComponent(r.axis)}`, timeoutMs)));
   const paperRuns = Object.fromEntries(withWallet.map((r, i) => [r.axis, runs[i]]).filter(([, v]) => v));
+  // The recorded paper verdicts of the clearable reads (the CLEARED badge's own input): a read that cleared leads with
+  // "CLEARED ·" and gets its "cleared the bar" row for a week (signals.mjs readRows, clear-day rehearsal 2026-11-29).
+  const jAxes = judgmentAxes(sc?.pipeline?.reads);
+  const jRaw = await Promise.all(jAxes.map((a) => readBoard(dispatch, `/signals/paper-judge/${encodeURIComponent(a)}`, timeoutMs)));
+  const judgments = Object.fromEntries(jAxes.map((a, i) => [a, jRaw[i] ? slimJudgment(jRaw[i]) : null]).filter(([, v]) => v && v.recorded));
   const list = buildSignals({
     signals: Array.isArray(sg?.signals) ? sg.signals : [],
     consensus: cs?.consensus ?? null,
     xrayEvents: Array.isArray(ev?.events) ? ev.events : [],
     scorecard: sc,
     paperRuns,
+    judgments,
+    locks: PROMOTION_LOCKS,
     now,
   });
   const unread = [["signals", sg], ["callers", cs], ["wallets", ev], ["scoreboard", sc]].filter(([, v]) => !v).map(([k]) => k);

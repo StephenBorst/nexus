@@ -147,12 +147,19 @@ export async function computeSignalRows(env) {
 // acting on its paper wallet (signals.mjs kind READ), with its served stage line. It used to push the top funding
 // fade / momentum row as "Nexus signal": rules nothing grades (the plain fade grades NOISE, worse than random).
 // Same rule as the house caller: back on only for a read that clears. Pure.
+/** The newest READ row (by its own time; ties keep list order). A row sent once is "unchanged" after (deliverSignals),
+ *  so a week-long "cleared the bar" row goes out once and the next paper event takes over (clear-day rehearsal). */
 export function pushPick(list) {
-  return (list || []).find((s) => s && s.kind === "READ") || null;
+  let best = null;
+  for (const s of list || []) {
+    if (!s || s.kind !== "READ") continue;
+    if (!best || (Number(s.ts) || 0) > (Number(best.ts) || 0)) best = s;
+  }
+  return best;
 }
 export function pushText(top) {
   const link = top.path ? `https://trade.nexustradinglabs.com${top.path}` : `https://trade.nexustradinglabs.com/lab?tab=${top.tab}`;
-  return `◆ <b>Nexus · a registered read acted</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
+  return `◆ <b>Nexus · ${top.cleared ? "a read cleared the bar" : "a registered read acted"}</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
 }
 
 export async function deliverSignals(env, opts = {}) {

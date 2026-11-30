@@ -50,16 +50,18 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   ]);
   // every registered read's paper run (own wallet, claim or house run), so a house run opening a trade is on the wire
   const paperRuns = await readPaperRuns(dispatch, timeoutMs);
-  const reads = sc ? readRows(sc, paperRuns, now) : [];
   // The Lab's pipeline bar (borst 2026-11-29): the board's own counts, with each clearable read's recorded verdict read
   // the way /proof reads it, so the Lab and /proof can never print different numbers. And one peek per open paper run.
+  // The same verdicts mark a CLEARED read's rows and give it its "cleared the bar" row (signals.mjs readRows).
   let pipeline = null;
+  let judgments = {};
   if (sc) {
     const axes = judgmentAxes(sc.pipeline?.reads);
     const replies = await Promise.all(axes.map((a) => readBoard(dispatch, `/signals/paper-judge/${encodeURIComponent(a)}`, timeoutMs)));
-    const judgments = Object.fromEntries(axes.map((a, i) => [a, slimJudgment(replies[i])]).filter(([, j]) => j));
+    judgments = Object.fromEntries(axes.map((a, i) => [a, slimJudgment(replies[i])]).filter(([, j]) => j));
     pipeline = pipelineStatus(sc, { judgments, locks: PROMOTION_LOCKS });
   }
+  const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
   const runs = sc ? paperPeeks(sc, paperRuns) : [];
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
   const paperRecent = sc ? lastPaperEvents(sc, paperRuns) : [];
