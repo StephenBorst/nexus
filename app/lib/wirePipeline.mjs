@@ -171,6 +171,48 @@ export function coinEntryLine(e, now = Date.now()) {
   return parts.join(" · ");
 }
 
+// ── Paper history on one coin (borst 2026-11-30, the coin panel's expander) ─────────────────────────────────────────
+// Served as `coinHistory` on the Wire (v4), from the same paper-run reads: per coin, every CLOSED paper trade any read
+// made on it (each run's retained rows), newest first, capped at COIN_HISTORY_MAX, with the total and how many reads.
+// Each row is one trade with ITS OWN R: never a sum, an average or a win rate (a run is judged once, at 30 trades).
+export const COIN_HISTORY_MAX = 12;
+export const HISTORY_LINE = "One row per closed paper trade, each with its own R. Never summed: each read is judged once, at 30 trades.";
+
+/** @returns {Record<string, { total: number, reads: number, trades: any[] }>} */
+export function coinHistory(sc, paperRuns) {
+  const labels = new Map((Array.isArray(sc?.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
+  const all = {};
+  for (const [axis, run] of Object.entries(paperRuns || {})) {
+    if (!run || run.ok === false || run.unread) continue;
+    const name = splitLabel(labels.get(axis) || axis).main || axis;
+    for (const t of Array.isArray(run.trades) ? run.trades : []) {
+      if (!t || !t.closedAt || !t.coin || !Number.isFinite(Date.parse(t.closedAt))) continue;
+      (all[bareCoin(t.coin)] ||= []).push({ axis, name, side: t.side, exit: exitWord(t), r: typeof t.r === "number" ? t.r : null, closedAt: t.closedAt });
+    }
+  }
+  const out = {};
+  for (const [c, list] of Object.entries(all)) {
+    list.sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt));
+    out[c] = { total: list.length, reads: new Set(list.map((x) => x.axis)).size, trades: list.slice(0, COIN_HISTORY_MAX) };
+  }
+  return out;
+}
+
+/** The expander's head: "Paper history on ARB · 14 closed trades across 5 reads". null = nothing (no expander). */
+export function coinHistoryTitle(wire, coin) {
+  const c = bareCoin(coin);
+  const h = wire && typeof wire.coinHistory === "object" && wire.coinHistory ? wire.coinHistory[c] : null;
+  if (!h || !h.total) return null;
+  return `Paper history on ${c} · ${h.total} closed ${h.total === 1 ? "trade" : "trades"} across ${h.reads} ${h.reads === 1 ? "read" : "reads"}`;
+}
+
+/** One history row: "short · stop −1.10R · Nov 28". */
+export function historyRowLine(t) {
+  const r = signedR(t.r);
+  const day = new Date(t.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return [sideWord(t.side), `${t.exit}${r ? ` ${r}` : ""}`, day].filter(Boolean).join(" · ");
+}
+
 /** The Lab's "Paper open:" chips: coins with an open paper trade, most reads first. Counts only. */
 export function openCoinChips(runs) {
   const m = new Map();

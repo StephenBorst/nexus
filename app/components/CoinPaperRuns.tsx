@@ -8,11 +8,17 @@
 // The coin panel (drawer / dock) puts the strip right under its price, quiet line included (`quiet`), and the card
 // under its action row only when there is something on the coin (`hideQuiet`). Each surface passes its own card id.
 // Rules: coinView / coinStripLine / coinHeadline / coinEntryLine in app/lib/wirePipeline.mjs (tested). Display only.
+// borst 2026-11-30 (one small display PR): TradePaperStrip = the same line on the Trade page, right under the market read
+// line (MarketStripBar), opening the coin panel; CoinPaperHistory = "Paper history on ARB" in the coin panel, folded,
+// every read's closed paper trades on the coin (the Wire's `coinHistory`), each with its own R, never a sum.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { coinView, coinStripLine, coinHeadline, coinEntryLine, PEEKS_LINE } from "@/lib/wirePipeline.mjs";
+import { coinView, coinStripLine, coinHeadline, coinEntryLine, PEEKS_LINE, coinHistoryTitle, historyRowLine, HISTORY_LINE } from "@/lib/wirePipeline.mjs";
+import { marketCoin } from "@/lib/marketRead.mjs";
+import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 
 const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 export const COIN_PAPER_ID = "coin-paper-runs";
@@ -92,6 +98,62 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
           ))}
           <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>{PEEKS_LINE}</div>
         </>
+      )}
+    </section>
+  );
+}
+
+/** The Trade page's paper line, under the market read line. Nothing on this coin (or unread) = no line at all. A tap
+ *  opens the coin panel, where the card and the history are. */
+export function TradePaperStrip() {
+  const { symbol } = useParams();
+  const coin = marketCoin(symbol ?? "");
+  const isMobile = useIsMobile();
+  const wire = useWire();
+  if (!coin || !wire) return null;
+  const line = coinStripLine(coinView(wire, coin) as View);
+  if (!line) return null;
+  return (
+    <button type="button" onClick={() => openMarket(coin)} title={`Open ${coin}: paper runs, history and every lens`}
+      style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", height: 28, padding: isMobile ? "0 12px" : "0 16px", background: C.canvas, border: "none", borderBottom: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
+      <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>→</span>
+    </button>
+  );
+}
+
+type HistRow = { axis: string; name: string; side: string; exit: string; r: number | null; closedAt: string };
+
+/** "Paper history on ARB · 14 closed trades across 5 reads", folded. Nothing closed on the coin = nothing rendered. */
+export function CoinPaperHistory({ coin, style }: { coin: string; style?: React.CSSProperties }) {
+  const wire = useWire();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [coin]);
+  if (!wire) return null;
+  const title = coinHistoryTitle(wire, coin);
+  if (!title) return null;
+  const c = coinView(wire, coin).coin;
+  const rows: HistRow[] = ((wire as { coinHistory?: Record<string, { trades?: HistRow[]; total?: number }> }).coinHistory?.[c]?.trades) || [];
+  const total = (wire as { coinHistory?: Record<string, { total?: number }> }).coinHistory?.[c]?.total || rows.length;
+  return (
+    <section aria-label={title} style={{ padding: "10px 0", borderBottom: `1px solid ${C.border}`, ...style }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
+        <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, flex: 1, minWidth: 0, lineHeight: 1.45 }}>{title}</span>
+        <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div style={{ marginTop: 8 }}>
+          {rows.map((t, i) => (
+            // Name over its line (never cut: the panel is 380 px wide in the dock and narrower on a phone).
+            <div key={`${t.axis}-${t.closedAt}-${i}`} style={{ padding: "6px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
+              <Link to={`/proof/paper/${t.axis}`} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, textDecoration: "none", lineHeight: 1.4 }}>{t.name}</Link>
+              <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, marginTop: 2 }}>{historyRowLine(t)}</div>
+            </div>
+          ))}
+          {total > rows.length && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 6 }}>Newest {rows.length} of {total}. Every trade is on each read’s paper page.</div>}
+          <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>{HISTORY_LINE}</div>
+        </div>
       )}
     </section>
   );

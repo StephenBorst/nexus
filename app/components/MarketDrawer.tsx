@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
-import { CoinPaperRuns, CoinPaperStrip } from "@/components/CoinPaperRuns";
+import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/CoinPaperRuns";
 import { postCallLabel } from "@/lib/coinCrowd.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
@@ -172,6 +172,7 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
         </div>
         <div style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
+          <CoinPaperHistory coin={coin} />
           {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
           {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
           {data?.lenses.map((l) => (
