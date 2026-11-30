@@ -3,6 +3,7 @@
 // (never a paper P&L), and the method line. Counts only: no money number, no "proven", no hype. An unreadable
 // pulse = null (no post), never zeros.
 import { gradedText } from "./callPulse.mjs";
+import { clearedSignals } from "./signalProgress.mjs";
 
 const validBlock = (b) => !!b && Number.isFinite(b.open) && Number.isFinite(b.gradedWeek);
 const day = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -13,12 +14,11 @@ export function recordShareText(pulse, now = Date.now()) {
   const lines = [`The record · ${day(now)}.`, ""];
   lines.push(`People: ${pulse.open} open · ${gradedText(pulse, now)}.`);
   if (validBlock(pulse.engines)) lines.push(`Our engines: ${pulse.engines.open} open · ${gradedText(pulse.engines, now)}.`);
-  const h = pulse.headline;
-  const sg = h?.cleared && Array.isArray(pulse.signals) ? pulse.signals.find((x) => x && typeof x.axis === "string") : null;
+  const sg = clearedSignals(pulse)[0] || null;
   if (sg) {
     lines.push("");
     const paper = sg.paper && Number.isFinite(sg.paper.trades) ? ` On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "";
-    lines.push(`${sg.axis} cleared the bar (${sg.trades} graded trades).${paper}`);
+    lines.push(`${sg.name || sg.axis} cleared the bar (${sg.trades} graded-exit trades).${paper}`);
   }
   lines.push("", "Every call graded from public price. Losses stay up.");
   return lines.join("\n");
@@ -40,9 +40,9 @@ export function recordCard(pulse, now = Date.now()) {
   const col = (label, b) => ({ label, value: `${b.open} open`, sub: gradedText(b, now) });
   const cols = [col("PEOPLE", pulse)];
   if (validBlock(pulse.engines)) cols.push(col("OUR ENGINES", pulse.engines));
-  const sg = pulse.headline?.cleared && Array.isArray(pulse.signals) ? pulse.signals.find((x) => x && typeof x.axis === "string") : null;
+  const sg = clearedSignals(pulse)[0] || null;
   const signal = sg ? {
-    title: `${sg.axis} cleared the bar · ${sg.trades} graded trades`,
+    title: `${sg.name || sg.axis} cleared the bar · ${sg.trades} graded-exit trades`,
     sub: sg.paper && Number.isFinite(sg.paper.trades) ? `On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "Paper record next. Nothing armed.",
   } : null;
   // "Nothing cleared" only when the board was READ and nothing cleared; an unread board makes no claim either way.

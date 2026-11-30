@@ -757,6 +757,17 @@ product is what sits on top:
   in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21; `tideLine` stays in signalCard.mjs, and each
   side in a tapped card shows its random entry's R (`sideBar.randomR`).
   Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
+- **Clear-day fire drill** (borst 2026-11-30, `workers/nexus-lab-api/clearDay.test.mjs`): a made-up CLEARED board (btc_lead_lag
+  given a recorded PASS that beat random, beside another PAPER read) runs through every surface's real code: /proof
+  headline + status + table, Lab bar, pulse, share text + card, /proof boot snapshot, paid feed gate, house caller dry run,
+  bell / Wire / Telegram push rows, owner alert. Clear = every one flips and names ONLY the cleared read by its public
+  name; FAIL, PASS that didn't beat random, PASS with an unread check, a locked PASS, a PASS on a failing read and no
+  verdict flip none. Rules it found: the pulse's `signals` lists every TRADEABLE/PAPER read, so every reader takes
+  `clearedSignals(pulse)` (signalProgress.mjs: only `headline.axes`; landing index.html does the same); the headline
+  says "A read cleared the bar: <name>." and counts "graded-exit trades" (the table's Trades column counts events); the
+  bell / Wire add a `read-cleared-<axis>` row for 7 days (`CLEARED_NEWS_MS`) and prefix the read's rows "CLEARED · ";
+  `pushPick` sends the NEWEST read row (the 7-day row used to block every later push); the owner's PASS alert says
+  CLEARED only when `isCleared` would (`passNext`: no lock, not failing, stage TRADEABLE/PAPER, beat random).
 - **Numbers name their measure and their data** (borst 2026-11-29, rules `app/lib/numberLabels.mjs`, tested): a read's
   card used to headline "77% hit rate" and print "61% win" on its exit line, both on ALL history (mostly before
   registration), with the new-data numbers in grey fine print; both got quoted as live. Now every percentage's visible

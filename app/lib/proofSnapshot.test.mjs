@@ -55,7 +55,7 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
 });
 
 test("served text is escaped", () => {
-  const s = proofSnapshotHtml({ ...PULSE, headline: { ...PULSE.headline, title: "<img src=x onerror=alert(1)>" }, signals: [{ ...PULSE.signals[0], axis: "a\"><script>" }] });
+  const s = proofSnapshotHtml({ ...PULSE, headline: { ...PULSE.headline, axes: ["a\"><script>"], title: "<img src=x onerror=alert(1)>" }, signals: [{ ...PULSE.signals[0], axis: "a\"><script>" }] });
   assert.doesNotMatch(s, /<img|<script/);
   assert.match(s, /href="\/proof\/paper\/a%22%3E%3Cscript%3E"/);
 });

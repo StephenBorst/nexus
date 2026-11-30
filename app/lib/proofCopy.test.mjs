@@ -129,8 +129,8 @@ test("proofHeadline: no claim until a read is CLEARED (served Tradeable/Paper, n
   assert.deepEqual(proofHeadline(tradeable, now, { judgments: { level_reclaim: PASS }, locks: { level_reclaim: { lostStage: "PAPER" } } }), HEADLINE_DEFAULT, "a promotion lock holds the claim back");
   const h = proofHeadline(tradeable, now, { judgments: { level_reclaim: PASS } });
   assert.equal(h.cleared, true);
-  assert.equal(h.title, "level_reclaim cleared the bar.");
-  assert.equal(h.sub, "37 trades on new data, net positive after fees, then 30 paper trades passed after fees. As of Nov 5.");
+  assert.equal(h.title, "A read cleared the bar: level_reclaim.", "the board's label when it has one, else the id");
+  assert.equal(h.sub, "37 graded-exit trades on new data, net positive after fees, then 30 paper trades passed after fees and beat 90% of random entries. As of Nov 5.");
   assert.ok(!/proven/i.test(h.title + h.sub), "a cleared read is never called proven");
   // It falls back the moment the grade does, and a stale or future-dated board makes no claim, even with a PASS.
   const j = { judgments: { level_reclaim: PASS, x_read: PASS } };
@@ -142,8 +142,8 @@ test("proofHeadline: no claim until a read is CLEARED (served Tradeable/Paper, n
   assert.deepEqual(proofHeadline(board(read("TRADEABLE", 37, -1)), now, j), HEADLINE_DEFAULT);
   // Two cleared reads are both named.
   const two = proofHeadline(board(read("PAPER", 40, 12), read("TRADEABLE", 31, 5, "x_read")), now, j);
-  assert.equal(two.title, "2 signals cleared the bar.");
-  assert.equal(two.sub, "level_reclaim (40 trades), x_read (31 trades), each net positive after fees on new data, then 30 paper trades passed after fees. As of Nov 5.");
+  assert.equal(two.title, "2 reads cleared the bar.");
+  assert.equal(two.sub, "level_reclaim (40 graded-exit trades), x_read (31 graded-exit trades), each net positive after fees on new data, then 30 paper trades passed after fees and beat 90% of random entries. As of Nov 5.");
 });
 
 test("the /proof headline is computed, not typed: FeaturedLead renders proofHeadline", async () => {

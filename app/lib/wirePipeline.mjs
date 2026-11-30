@@ -17,7 +17,7 @@ import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 export function slimJudgment(j) {
   if (!j || typeof j !== "object") return null;
   const rc = j.randomCheck || null;
-  return { recorded: j.recorded === true, verdict: j.verdict, random: rc?.verdict, randomPct: rc?.pctBeaten ?? null, randomUsable: rc?.usable ?? null, target: j.target };
+  return { recorded: j.recorded === true, verdict: j.verdict, random: rc?.verdict, randomPct: rc?.pctBeaten ?? null, randomUsable: rc?.usable ?? null, target: j.target, judgedAt: j.judgedAt ?? null };
 }
 
 /** The reads whose recorded verdict the badge needs: served Tradeable / Paper with a paper wallet or a house run. */

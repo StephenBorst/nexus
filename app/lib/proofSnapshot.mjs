@@ -9,6 +9,7 @@
 // P&L. People and our engine callers counted apart, never blended. No green or red: nothing here is money.
 // Pure: no fetch, no DOM.
 
+import { clearedSignals } from "./signalProgress.mjs";
 import { BRAND } from "./brand.mjs";
 import { HEADLINE_DEFAULT, PROOF_BAR_LINE, paperGateLine } from "./proofCopy.mjs";
 import { paperLine } from "./signalProgress.mjs";
@@ -32,7 +33,7 @@ export function proofSnapshotHtml(pulse) {
   const B = BRAND;
   const h = pulse.headline && typeof pulse.headline.title === "string" ? pulse.headline : HEADLINE_DEFAULT;
   // Paper progress only beside a claim the headline makes (FeaturedLead shows it only for a cleared headline).
-  const signals = h.cleared && Array.isArray(pulse.signals) ? pulse.signals.filter((p) => p && typeof p.axis === "string") : [];
+  const signals = clearedSignals(pulse);
   const link = `color:${B.bright};text-decoration:underline;text-underline-offset:3px;text-decoration-color:${B.muted}`;
   const progress = signals.map((p) => `<p style="margin:12px 0 0;font-size:14px;line-height:1.5;max-width:640px">${escH(paperLine(p))} `
     + `<span style="color:${B.fog}">${escH(paperGateLine(count(p.paper?.target) || 30))}</span>`

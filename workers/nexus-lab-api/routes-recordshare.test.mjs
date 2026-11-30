@@ -7,7 +7,7 @@ import { handleRecordShare, buildRecordCardSvg } from "./routes-recordshare.mjs"
 
 const NOW = Date.parse("2026-11-06T05:00:00Z");
 const PULSE = { ok: true, open: 2, gradedWeek: 1, last: null, engines: { open: 1, gradedWeek: 10, last: null },
-  headline: { cleared: true }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1, target: 30 } }] };
+  headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1, target: 30 } }] };
 const ALLOWED = new Set(Object.values(BRAND).map((c) => c.toLowerCase()));
 const colours = (svg) => [...svg.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toLowerCase());
 
