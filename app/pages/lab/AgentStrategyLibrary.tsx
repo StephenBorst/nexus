@@ -1,14 +1,21 @@
 // ── Agent STRATEGY LIBRARY + COMMUNITY board ──
-// Extracted from AgentView.tsx (god-file split). Save/load/share composed configs,
+// Extracted from AgentView.tsx (god-file split). Save/clone/share composed configs,
 // and browse what others have published ranked by the author's GRADED record (not by
 // backtest — discovery stays on the trustless moat).
 //
 // Not the money path: these mutate saved-strategy records, never orders or agent
 // state. Mutations are still owner-authed server-side; the handlers stay in AgentView
 // because they own the wallet signature.
+//
+// "Clone to Paper" is the one primary action on every strategy (same words as the Shelf).
+// A clone always lands in PAPER, whatever mode the source was saved in: the mode is set
+// here, in the config handed to the editor, so a clone can never arrive live.
 import { deriveStyle } from "@/config/agentStyles";
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
+
+const CLONE_LABEL = "CLONE TO PAPER";
+const CLONE_TIP = "Copies this strategy into your editor in PAPER mode (simulated, no real money). Review it, then activate.";
 
 export function AgentStrategyLibrary({
   stratName, setStratName, saving, strategies, saveStrategy, loadStrategy,
@@ -27,13 +34,13 @@ export function AgentStrategyLibrary({
   loadCommunity: (style: string) => void;
   copyStrategy: (s: CommunityStrategy) => void;
 }) {
-  // ── STRATEGY LIBRARY — save / load composed configs (free) ──
+  // ── STRATEGY LIBRARY — save / clone composed configs (free) ──
   return (
     <>
       <div style={agentCardStyle}>
         <div style={agentLabelStyle}>STRATEGY LIBRARY</div>
         <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, marginBottom: 10, lineHeight: 1.5 }}>
-          Save the config above as a named strategy, then load it back anytime. Build → test → save your best.
+          Save the config above as a named strategy, then clone it back to paper anytime. Build → test → save your best.
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
@@ -61,7 +68,7 @@ export function AgentStrategyLibrary({
                 </div>
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                   <button onClick={() => togglePublish(s)} title={s.public ? "Public — click to make private" : "Share to the community board"} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: s.public ? "#ededf0" : "#a1a1aa", borderColor: s.public ? "#ededf050" : "#232327" }}>{s.public ? "PUBLIC" : "SHARE"}</button>
-                  <button onClick={() => loadStrategy(s)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 12px" }}>LOAD</button>
+                  <button onClick={() => loadStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 12px" }}>{CLONE_LABEL}</button>
                   <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#f7525f", borderColor: "#f7525f50" }}>✕</button>
                 </div>
               </div>
@@ -81,7 +88,7 @@ export function AgentStrategyLibrary({
           </div>
         </div>
         <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
-          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>graded live/paper record</strong> — not backtest (shown only as a hypothesis). Copy one to your editor and make it yours.
+          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>graded live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
         </div>
         {community === null ? (
           <button onClick={() => loadCommunity("")} style={{ ...btnPrimary, fontSize: 10, padding: "6px 16px", marginTop: 10 }}>▤ BROWSE STRATEGIES</button>
@@ -114,7 +121,7 @@ export function AgentStrategyLibrary({
                     {s.backtest ? <span style={{ color: "#71717a" }}>{`  ·  bt ${s.backtest.netUsd >= 0 ? "+" : ""}$${s.backtest.netUsd}*`}</span> : ""}
                   </div>
                 </div>
-                <button onClick={() => copyStrategy(s)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>COPY</button>
+                <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
               </div>
             ))}
             <div style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real graded record. Badge = our walk-forward verdict (net-positive across markets + time). ✅ is rare by design.</div>
