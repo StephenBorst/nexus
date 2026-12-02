@@ -100,10 +100,24 @@ test("a header tap re-sorts; the default never ranks by win rate; no number sort
 test("the detail: each side on its own (too few says so), and the picked-on history labelled not counted", () => {
   const a = SC.axes[0];
   const sides = sideLines(a);
-  assert.equal(sides[0].text, "Longs: 20 trades, 50% win, +0.20R · beat 60% of random longs");
+  assert.equal(sides[0].text, "Longs: 20 trades, 50% win rate, +0.20R · beat 60% of random longs");
   assert.equal(sides[1].text, "Shorts: 3 trades · too few to compare");
-  assert.equal(pickedOnLine(a), "On the history it was picked on (before registration, not counted): 999 trades, 99% win, +9.90R.");
+  assert.equal(pickedOnLine(a), "On the history it was picked on (before registration, not counted): 999 trades, 99% win rate, +9.90R.");
   assert.equal(pickedOnLine({}), null);
+});
+
+test("win rate and hit rate are never confused: the table says win rate in full and never says hit rate as its own number (2026-12-02)", () => {
+  // The table's tip names the difference once, so it is the only place the words meet.
+  assert.match(COLUMNS[1].tip, /^Win rate:/);
+  assert.match(COLUMNS[1].tip, /Not a hit rate/);
+  const a = SC.axes[0];
+  for (const s of [...sideLines(a).map((x) => x.text), pickedOnLine(a)]) {
+    assert.doesNotMatch(s, /hit rate/i, s);
+    assert.doesNotMatch(s, /\d%\s+win(?!\s+rate)/i, `a bare "% win" is back: ${s}`);
+  }
+  const ui = readFileSync(root("app/pages/proof/ReadTable.tsx"), "utf8");
+  assert.doesNotMatch(ui, />win<\/span>/, "the mobile cell says win rate in full");
+  assert.match(ui, />win rate<\/span>/);
 });
 
 test("words: no claim beyond the rows, and the page puts the table first with the rest behind a tap", () => {
