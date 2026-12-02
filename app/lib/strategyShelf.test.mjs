@@ -1,4 +1,5 @@
 // strategyShelf: every row loads on paper at its exact rule, whatever its stage (borst 2026-11-22); grades stay shown.
+// The main action reads "Clone to Paper" (borst 2026-12-02): copy only, the config each row loads is unchanged.
 // Run: node --test app/lib/strategyShelf.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +25,7 @@ test("pace + count parsing", () => {
   assert.equal(countNeeded("mean R > 0 with both halves agreeing"), null);
 });
 
-test("every stage loads, on paper; in /proof's order (furthest stage first)", () => {
+test("every stage clones to paper; in /proof's order (furthest stage first)", () => {
   const rows = shelfRows(sc([
     reg("rsi_reset_deep", "REGISTERED", "20 more out-of-sample events"),
     reg("session_fade", "LEAD", "21 more holdout events", { holdoutEvents: 9 }),
@@ -35,7 +36,7 @@ test("every stage loads, on paper; in /proof's order (furthest stage first)", ()
   ]), NOW);
   for (const r of rows) {
     assert.equal(r.canLoad, true, r.id);
-    assert.equal(shelfButtonLabel(r), "Load on paper");
+    assert.equal(shelfButtonLabel(r), "Clone to Paper");
     const c = shelfConfig(r);
     assert.equal(c.mode, "PAPER", r.id);
     assert.equal(c.invertSignal, false, r.id);
@@ -156,8 +157,8 @@ test("regime window row: a judgment on today's numbers is shown, final only once
   assert.equal(unread.canLoad, true, "an unread board doesn't block the paper load: the rule is the same");
 });
 
-test("the shelf copy: on paper, stage beside it, no old gate words (2026-11-22)", () => {
-  assert.equal(shelfButtonLabel(null), "Can’t load");
+test("the shelf copy: Clone to Paper, on paper, stage beside it, no old gate words (2026-11-22, 2026-12-02)", () => {
+  assert.equal(shelfButtonLabel(null), "Can’t clone");
   const src = readFileSync(new URL("./strategyShelf.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(src, /Loads only at Paper|loads once the strategy itself reaches Paper|never loads/);
   const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
