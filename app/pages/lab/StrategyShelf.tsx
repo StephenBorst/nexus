@@ -1,9 +1,10 @@
 // The strategy shelf (Agent → Config): every strategy, its stage as the scoreboard serves it, its grade,
 // what it still needs and a rough date. As cards (visual pass, borst 2026-11-26): the Quick-start preset look, one card
-// language with /proof's lead cards (app/components/ReadCard.tsx): stage chip, the rule in one line, the numbers, Load;
+// language with /proof's lead cards (app/components/ReadCard.tsx): stage chip, the rule in one line, the numbers, Clone to Paper;
 // what it still needs stays, smaller. Every row loads into the agent ON PAPER, whatever its stage
-// (borst 2026-11-22, "open the shelf"; only the CLEARED badge is gated). Rules + the config each row
-// loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Load fills the form, Save sends it.
+// (borst 2026-11-22, "open the shelf"; only the CLEARED badge is gated). Clone to Paper is the main action on every
+// strategy (borst 2026-12-02): copy only. Rules + the config each row
+// loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone fills the form, Save sends it.
 import { useEffect, useMemo, useState } from "react";
 import { shelfRows, shelfButtonLabel, shelfConfig } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -43,7 +44,7 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
     return out.length ? out : null;
   }, [sc, judgments]);
   // Every registered read also runs its own public paper agent (house runs): each row links to it, so you can see
-  // the strategy's own paper record before you load it (2026-11-22).
+  // the strategy's own paper record before you clone it (2026-11-22).
   const [runs, setRuns] = useState<Runs>({});
   const isMobile = useIsMobile();
   useEffect(() => {
@@ -68,7 +69,7 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
     <div style={agentCardStyle}>
       <div style={agentLabelStyle}>STRATEGY SHELF <span style={{ color: C.text.muted }}>· every strategy loads on paper</span></div>
       <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.55, marginTop: 4 }}>
-        Load any strategy into your agent on paper, at its exact rule: simulated fills, no orders, no key. Each one’s stage
+        Clone any strategy to Paper, at its exact rule: simulated fills, no orders, no key. Each one’s stage
         and grade stay beside it (Still testing → Lead → Edge → Tradeable → Paper), in the same order as /proof. Only a strategy marked CLEARED on /proof has
         passed its bar; everything else is still being tested. Your paper run moves no stage.
       </div>

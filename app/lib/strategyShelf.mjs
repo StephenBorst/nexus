@@ -6,6 +6,9 @@
 // stay shown." Same call as open paper (Nov 17) and the strip-back (Nov 20): everything runs on paper,
 // only the CLEARED badge is gated.
 //
+// borst, 2026-12-02: "Clone to Paper is the main action on every strategy." Copy only: the button reads
+// "Clone to Paper"; what it loads, and that it always loads on paper, is unchanged.
+//
 // Stages come from GET /intel/axis-backtest as served (`pipeline.reads[].stage`, rules in
 // readPipeline.mjs) and the Basis × CVD graded-exit line is judged by the same bar the pipeline
 // watcher uses (pipelineWatch.mjs `gradedExitStatus`, from graded-exit-prereg.md). Nothing here
@@ -43,7 +46,7 @@ export function shelfConfig(row) {
   if (row.kind === "exit" || row.kind === "test") return { ...BASIS_CVD_GRADED_PAPER, symbols: [...BASIS_CVD_GRADED_PAPER.symbols], ...SHELF_FORCED };
   return null;
 }
-const LOAD_REASON = "Loads into your agent on paper: simulated fills, no orders, no key. Review, then Save.";
+const LOAD_REASON = "Clones into your agent on paper: simulated fills, no orders, no key. Review, then Save.";
 
 const LADDER = ["REGISTERED", "LEAD", "EDGE", "TRADEABLE", "PAPER"];
 const DAY = 86400000;
@@ -190,7 +193,7 @@ export function shelfRows(sc, now = Date.now(), { judgments = {}, locks = PROMOT
   return rows;
 }
 
-/** The button's label. Every row loads on paper (2026-11-22, the shelf opened); the stage sits beside it as a chip. */
+/** The button's label: "Clone to Paper" (2026-12-02), the main action on every row. Every row clones on paper (2026-11-22, the shelf opened); the stage sits beside it as a chip. */
 export function shelfButtonLabel(row) {
-  return row && row.canLoad ? "Load on paper" : "Can’t load";
+  return row && row.canLoad ? "Clone to Paper" : "Can’t clone";
 }
