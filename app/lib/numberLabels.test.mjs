@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dataWords, hitRateLabel, winRateLabel, meanRLabel, beatRandomLabel, netLabel, newDataFigures, oldDataNote, rowShareLabel, sinceDay } from "./numberLabels.mjs";
+import { dataWords, hitRateLabel, winRateLabel, meanRLabel, beatRandomLabel, netLabel, newDataFigures, oldDataNote, rowShareLabel, sinceDay, HIT_RATE_DEF, WIN_RATE_DEF } from "./numberLabels.mjs";
 
 // session_fade_short as served on 2026-11-29 (/intel/axis-backtest), the case that got quoted.
 const SFS = {
@@ -36,6 +36,17 @@ test("every label names its data: all history, or new data since the registratio
   // A hit rate is never called a win rate, and the other way round.
   assert.doesNotMatch(hitRateLabel(4, 10), /win/);
   assert.doesNotMatch(winRateLabel("graded", "all", 10), /hit/);
+});
+
+test("the two definitions: each says what it is, names the other only to say it isn't (2026-12-02)", () => {
+  assert.match(WIN_RATE_DEF, /1\.5R target before its stop/);
+  assert.match(HIT_RATE_DEF, /forward|moved the read’s way/);
+  assert.match(HIT_RATE_DEF, /no stop, no target, no fees/);
+  assert.match(WIN_RATE_DEF, /Never called a hit rate/);
+  assert.match(HIT_RATE_DEF, /Never called a win rate/);
+  // Outside that one closing sentence, neither definition uses the other's word.
+  assert.doesNotMatch(WIN_RATE_DEF.replace(/Never called a hit rate\./, ""), /\bhit rate\b/i);
+  assert.doesNotMatch(HIT_RATE_DEF.replace(/Never called a win rate\./, ""), /\bwin rate\b/i);
 });
 
 test("the new-data block: served numbers only, in order, nothing invented", () => {
@@ -72,6 +83,13 @@ test("the board prints no bare win or hit rate", () => {
   assert.doesNotMatch(BOARD, /%\s*win\b/, "a bare '% win' is back");
   assert.doesNotMatch(BOARD, /l="hit rate"/, "a bare 'hit rate' stat is back");
   for (const fn of ["hitRateLabel(", "winRateLabel(", "newDataFigures(", "oldDataNote(", "rowShareLabel("]) assert.ok(BOARD.includes(fn), fn);
+});
+
+test("How we grade defines both, side by side, from the one source (2026-12-02)", () => {
+  const how = readFileSync(new URL("../pages/proof/HowWeGrade.tsx", import.meta.url), "utf8");
+  assert.match(how, /import \{ HIT_RATE_DEF, WIN_RATE_DEF \} from "@\/lib\/numberLabels\.mjs"/);
+  assert.ok(how.includes("{WIN_RATE_DEF}") && how.includes("{HIT_RATE_DEF}"), "both definitions are printed");
+  assert.ok(how.indexOf("{WIN_RATE_DEF}") < how.indexOf("{HIT_RATE_DEF}"), "win rate first: it is the one the table shows");
 });
 
 test("the detail card leads with new data, then old data", () => {
