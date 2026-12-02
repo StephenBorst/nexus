@@ -3,11 +3,13 @@
 // the Oct 15 result (dated receipts), and how calls and agents are graded. Every live number comes
 // from /intel/axis-backtest as served; the stage thresholds read its `pipeline.rules`, so this
 // can't drift from what the grader enforces.
+// borst 2026-12-02: one block names hit rate and win rate side by side, in the words numberLabels.mjs owns. Copy only.
 import { C } from "@/config/theme";
 import { Oct15Result } from "./FeaturedLead";
 import { PIPELINE_RULES, PAPER_MIN_TRADES } from "@/lib/readPipeline.mjs";
 import { BADGE_BAR } from "@/lib/badgeBar.mjs";
 import { RANDOM_CUTOFFS } from "@/lib/proofLayout.mjs";
+import { HIT_RATE_DEF, WIN_RATE_DEF } from "@/lib/numberLabels.mjs";
 import type { Scorecard } from "./SignalBoard";
 
 const MONO = "var(--nx-font-mono)";
@@ -64,6 +66,15 @@ export default function HowWeGrade({ scorecard, isMobile }: { scorecard: Scoreca
         <div style={{ marginTop: 8 }}>
           Against random: every event is re-entered at 300 random hours on the same market, same side, same window. Beating {RANDOM_CUTOFFS.beats}% of
           them beats random. Beating {RANDOM_CUTOFFS.worse}% or fewer is worse than random.
+        </div>
+      </Block>
+
+      <Block title="Win rate and hit rate are two different numbers">
+        <div><b style={{ color: BRIGHT, fontWeight: 600 }}>Win rate</b>: {WIN_RATE_DEF}</div>
+        <div style={{ marginTop: 8 }}><b style={{ color: BRIGHT, fontWeight: 600 }}>Hit rate</b>: {HIT_RATE_DEF}</div>
+        <div style={{ marginTop: 8 }}>
+          Every percentage on /proof says which one it is, and which data it is on (all history, or new data since the read was registered).
+          The read table shows win rate only.
         </div>
       </Block>
 
