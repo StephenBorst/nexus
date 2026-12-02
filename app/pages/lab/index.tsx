@@ -210,11 +210,12 @@ export default function TheLabPage() {
   // Copy) → prove (Log, Analytics). The order carries the loop; no phase labels on screen.
   // Holders Room is community access, not a trading step, so it sits before the prove tabs
   // and the row still ends on Analytics.
+  // Plain-language names (borst 2026-12-02): the ids stay (deep links, ?tab=, the tab event), only the words changed.
   const tabs: LabTab[] = [
-    { id: "intel",      label: "Market Intel",  short: "Intel" },
-    { id: "smart",      label: "Smart Money",   short: "Smart" },
-    { id: "thesis",     label: "Thesis Engine", short: "Thesis" },
-    { id: "agent",      label: "Trading Agent", short: "Agent" },
+    { id: "intel",      label: "Market",        short: "Market" },
+    { id: "smart",      label: "Big wallets",   short: "Wallets" },
+    { id: "thesis",     label: "My calls",      short: "Calls" },
+    { id: "agent",      label: "Auto trader",   short: "Auto" },
     { id: "quicktrade", label: "Quick Trade",   short: "Trade" },
     { id: "copies",     label: "Copy Trades",   short: "Copy" },
     { id: "holders",    label: "Holders Room",  short: "Holders" },
@@ -273,12 +274,12 @@ export default function TheLabPage() {
         {/* Account numbers, connected only: a guest would see six dashes over the board. */}
         {connected && (
           <LabStats isMobile={isMobile} stats={[
-            { label: "OPEN", num: openCount, fmt: (v) => String(Math.round(v)) },
-            { label: "CLOSED", num: processedTrades.length, fmt: (v) => String(Math.round(v)) },
+            { label: "OPEN TRADES", num: openCount, fmt: (v) => String(Math.round(v)) },
+            { label: "FINISHED TRADES", num: processedTrades.length, fmt: (v) => String(Math.round(v)) },
             { label: "WIN RATE", num: processedTrades.length > 0 ? winRate : null, fmt: (v) => `${v.toFixed(1)}%` },
-            { label: "REALIZED", num: processedTrades.length > 0 ? totalPnl : null, fmt: signedUsd, money: true },
-            { label: "UNREALIZED", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
-            { label: "BALANCE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
+            { label: "LOCKED IN", num: processedTrades.length > 0 ? totalPnl : null, fmt: signedUsd, money: true },
+            { label: "STILL RUNNING", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
+            { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
           ]} />
         )}
         <LabTabs isMobile={isMobile} tabs={visibleTabs} activeTab={activeTab} onSelect={setActiveTab}
@@ -367,7 +368,7 @@ export default function TheLabPage() {
           // to everyone; it's market-level, no wallet needed.
           // Folded by default (borst, 2026-11-05): the dense board is one tap away and remembers being opened.
           const board = (
-            <Collapsible title="The board · every market, one read" subtitle="funding, crowd and smart money, one line per market" shortTitle="The board" shortSub="every market, one read" storageKey="nx_board_open">
+            <Collapsible title="Every coin at a glance" subtitle="what the crowd and big wallets are doing, one line per coin" shortTitle="Every coin" shortSub="at a glance" storageKey="nx_board_open">
               <DecisionBoard hideHeader onSelectTab={setActiveTab} trades={connected ? processedTrades : undefined} wallet={rootWalletAddress} theses={connected ? theses : undefined} positions={connected ? briefingPositions : undefined} />
             </Collapsible>
           );
