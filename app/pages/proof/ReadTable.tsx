@@ -3,7 +3,8 @@
 // stage is computed on); win rate leads, the stage and the share of random entries beaten sit secondary. /proof's own
 // order (Cleared → Leads → Still testing, failing last); a header tap re-sorts. A row opens its detail: the read block
 // (stage, what it still needs, the one-liner), each side on its own, and the history it was picked on, labelled as not
-// counted. Rules: app/lib/readTable.mjs (tested). Display only.
+// counted. Rules: app/lib/readTable.mjs (tested). Display only. Every percentage here is a WIN RATE and says so in full
+// (borst 2026-12-02); a hit rate never appears in this table.
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -128,7 +129,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         <StatusPill row={r} />
                       </div>
                       <div style={{ display: "flex", alignItems: "baseline", gap: 14, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-                        <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win</span></span>
+                        <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win rate</span></span>
                         <span style={{ fontSize: 13, color: FOG }}>{r.trades} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>trades</span></span>
                         <span title={avgRTip(r)} style={{ fontSize: 13, color: rTone(r.avgR) }}>{avgRCell(r)}</span>
                       </div>
