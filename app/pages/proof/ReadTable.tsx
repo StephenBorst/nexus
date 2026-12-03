@@ -1,10 +1,11 @@
 // ── /proof's first view: every registered read as one row a trader already knows how to read (borst 2026-11-29) ───
-// Read · Win rate · Trades · Avg R · Status. One set of numbers (every trade since the read was registered, the set its
-// stage is computed on); win rate leads, the stage and the share of random entries beaten sit secondary. /proof's own
-// order (Cleared → Leads → Still testing, failing last); a header tap re-sorts. A row opens its detail: the read block
-// (stage, what it still needs, the one-liner), each side on its own, and the history it was picked on, labelled as not
-// counted. Rules: app/lib/readTable.mjs (tested). Display only. Every percentage here is a WIN RATE and says so in full
-// (borst 2026-12-02); a hit rate never appears in this table.
+// Read · Win rate · Net Record · Status. One set of numbers (every trade since the read was registered, the set its
+// stage is computed on); win rate leads, the stage and the share of random entries beaten sit secondary. Net Record is
+// avg R times trades (borst 2026-12-03: it replaces the Trades and Avg R columns; Status is the stage column, there is
+// no second one). /proof's own order (Cleared → Leads → Still testing, failing last); a header tap re-sorts. A row
+// opens its detail: the read block (stage, what it still needs, the one-liner), each side on its own, and the history
+// it was picked on, labelled as not counted. Rules: app/lib/readTable.mjs (tested). Display only. Every percentage here
+// is a WIN RATE and says so in full (borst 2026-12-02); a hit rate never appears in this table.
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -12,7 +13,7 @@ import { pressKey } from "@/utils/a11y";
 import { ReadBlock } from "@/components/ReadBlock";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
-  readTableRows, sortRows, statusLine, statusNote, winCell, avgRCell, avgRTip, sideLines, pickedOnLine,
+  readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine,
   COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE,
 } from "@/lib/readTable.mjs";
 import type { Scorecard, AxisRow } from "./SignalBoard";
@@ -26,7 +27,7 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
 const REPO = "https://github.com/StephenBorst/nexus/blob/main/";
 
 type Row = ReturnType<typeof readTableRows> extends (infer R)[] | null ? R : never;
-type SortKey = "status" | "read" | "winRate" | "trades" | "avgR";
+type SortKey = "status" | "read" | "winRate" | "netRecord";
 
 const rTone = (v: number | null) => (v == null ? FAINT : v > 0 ? C.pos : v < 0 ? C.neg : FOG);
 
@@ -74,7 +75,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
   const rows = useMemo(() => (base ? sortRows(base, sort.key, sort.dir) as Row[] : null), [base, sort]);
   const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
   const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
-  const grid = "minmax(0, 1fr) 84px 68px 80px 168px";
+  const grid = "minmax(0, 1fr) 84px 96px 168px";
 
   const head = (c: (typeof COLUMNS)[number], align: "left" | "right" = "right") => {
     const on = sort.key === c.key;
@@ -100,7 +101,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
         <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>
           {!isMobile && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "10px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-              {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3])}{head(COLUMNS[4], "left")}
+              {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}
             </div>
           )}
           {isMobile && (
@@ -130,8 +131,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                       </div>
                       <div style={{ display: "flex", alignItems: "baseline", gap: 14, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
                         <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win rate</span></span>
-                        <span style={{ fontSize: 13, color: FOG }}>{r.trades} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>trades</span></span>
-                        <span title={avgRTip(r)} style={{ fontSize: 13, color: rTone(r.avgR) }}>{avgRCell(r)}</span>
+                        <span title={netRecordTip(r)} style={{ fontSize: 13, color: rTone(netRecordOf(r)) }}>{netRecordCell(r)} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>net record</span></span>
                       </div>
                       {note && <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>{note}</div>}
                     </div>
@@ -141,8 +141,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         {r.name}{r.aside && <span style={{ fontWeight: 400, color: MUTED }}> {r.aside}</span>}
                       </span>
                       <span title={COLUMNS[1].tip} style={{ textAlign: "right", fontFamily: MONO, fontSize: 18, color: BRIGHT, fontVariantNumeric: "tabular-nums" }}>{winCell(r)}</span>
-                      <span style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: FOG, fontVariantNumeric: "tabular-nums" }}>{r.trades}</span>
-                      <span title={avgRTip(r)} style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: rTone(r.avgR), fontVariantNumeric: "tabular-nums" }}>{avgRCell(r)}</span>
+                      <span title={netRecordTip(r)} style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: rTone(netRecordOf(r)), fontVariantNumeric: "tabular-nums" }}>{netRecordCell(r)}</span>
                       <span style={{ display: "grid", gap: 3, justifyItems: "start" }}>
                         <StatusPill row={r} />
                         {note && <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, lineHeight: 1.35 }}>{note}</span>}
