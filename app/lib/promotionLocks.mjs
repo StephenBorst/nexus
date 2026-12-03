@@ -26,7 +26,7 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "LEAD",
     "demotedAt": "2026-11-24T13:53:44.056Z",
     "eventsAtDemotion": 87,
-    "cleanPasses": 0,
-    "lastPassAt": null
+    "cleanPasses": 1,
+    "lastPassAt": "2026-12-03T18:53:42.121Z"
   }
 });
