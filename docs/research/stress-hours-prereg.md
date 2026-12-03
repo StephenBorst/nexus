@@ -156,3 +156,10 @@ session_momentum · **NO_DIFFERENCE** · d = −0.45R (STRESS +0.08R − CALM +0
 45 STRESS / 106 CALM · judged at 2026-11-28T15:00:00Z (30/30 cutoff 2026-11-21T15:00:00Z + 168h). Recorded by the
 daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-11-29T13:53:36Z). No automatic breaker for this read;
 nothing else changes. Holdout (display only): d +0.10R, p 0.798, 32 STRESS / 82 CALM.
+
+### 2026-12-03 · level_reclaim: NO_DIFFERENCE (final)
+
+level_reclaim · **NO_DIFFERENCE** · d = +0.15R (STRESS −0.17R − CALM −0.32R) · p = 0.866 · Holm threshold 0.05 ·
+36 STRESS / 72 CALM · judged at 2026-12-03T01:00:00Z (30/30 cutoff 2026-11-26T01:00:00Z + 168h). Recorded by the
+daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-03T18:53:42Z). No automatic breaker for this read;
+nothing else changes. Holdout (display only): d −0.09R, p 0.897, 12 STRESS / 46 CALM.

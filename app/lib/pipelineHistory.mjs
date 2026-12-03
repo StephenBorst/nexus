@@ -469,5 +469,47 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "study",
     "study": "stress",
     "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "bb_rsi_momentum",
+    "kind": "failing",
+    "note": "holdout: 104 events, mean R -0.11, worse than random"
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "funding_basis_split",
+    "kind": "failing",
+    "note": "holdout: 116 events, mean R -0.01"
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "level_reclaim",
+    "kind": "study",
+    "study": "stress",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 51
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "smart_consensus_2x",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 183
+  },
+  {
+    "at": "2026-12-03T18:53:42.121Z",
+    "read": "smart_consensus_2x",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 183
   }
 ]);
