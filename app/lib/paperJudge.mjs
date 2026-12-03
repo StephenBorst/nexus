@@ -59,7 +59,13 @@ const CODED_JUDGMENTS = Object.freeze({
 // The house paper runs (docs/research/paper-judgment-house-runs.md, signed by borst 2026-11-20): one page, the same rules
 // as oi_div_reversal_4h's (rules 2-7 word for word), each run judged on its own. Wallet = the run's keyless house id.
 export const HOUSE_JUDGMENT_DOC = "docs/research/paper-judgment-house-runs.md";
-const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(Object.entries(HOUSE_PAPER_IDS).map(([axis, wallet]) => [axis, Object.freeze({
+// The runs that page names (rule 1 + its table, pinned above Results). A house run added later (batch 6, 2026-11-30:
+// oi_trend_confirm, or_squeeze_break) trades as data with NO judgment until borst signs a page that names it: the
+// signed page can't grow, so it never judges a run it doesn't list.
+export const HOUSE_JUDGED_RUNS = Object.freeze(["rsi_reset_deep", "oi_div_reversal", "confluence_follow", "oi_coil_break",
+  "session_fade", "level_reclaim_tight", "spot_absorb", "btc_lead_lag", "funding_basis_split", "smart_consensus_2x",
+  "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long"]);
+const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(Object.entries(HOUSE_PAPER_IDS).filter(([axis]) => HOUSE_JUDGED_RUNS.includes(axis)).map(([axis, wallet]) => [axis, Object.freeze({
   doc: HOUSE_JUDGMENT_DOC,
   signedAt: "2026-11-20T00:00:00Z", // the reset cut-off (rule 3)
   wallet,

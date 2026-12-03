@@ -24,5 +24,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   shelf_breakdown_short: Object.freeze({ at: "2026-11-20", events: 4, sha256: "1da911d46b0e47eccaa9e4a2533456d2edaa09e86669caf2d7062fcb017eb754" }),
   bb_rsi_momentum: Object.freeze({ at: "2026-11-20", events: 294, sha256: "d99ea16cf1d749dbe1a6f97794f637074323c794c83fd8b7104b66ea2069ec26" }),
   session_fade_short: Object.freeze({ at: "2026-11-20", events: 77, sha256: "857acd382b4ef38f723d4e5e0c62da3574ee2e20572de06086ce56e836d183ef" }),
-  oi_div_reversal_4h_long: Object.freeze({ at: "2026-11-20", events: 18, sha256: "d11b0de2adecb9d65b2eeddbefe25aece0e5f8a3d2401e341fb2792e5e165219" }),
+  oi_div_reversal_4h_long: Object.freeze({ at: "2026-11-20", events: 18, sha256: "d11b0de2adecb9d65b2eeddbefe25aece0e5f8a3d2401e341fb2792e5e165219" }),  // batch 6, registered 2026-11-30 (signed by borst in session)
+  oi_trend_confirm: Object.freeze({ at: "2026-11-30", events: 62, sha256: "2c2a384724a50b2f25d5ae91066b89d4ed1641f2913bddfcd0f90f74fef54ca2" }),
+  or_squeeze_break: Object.freeze({ at: "2026-11-30", events: 86, sha256: "ed7c4a2860ed2dfa75e42c1ba3b9472176785253545eaa19bc380eaaa60a86f6" }),
 });
