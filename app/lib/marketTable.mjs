@@ -5,6 +5,7 @@
 // A cell past a STATED line (the Intel tape's lines, app/lib/intelTape.mjs) is marked; nothing adds cells up.
 // A source that fails leaves its column unread (null + named), never 0. Rules pure and tested (marketTable.test.mjs);
 // route workers/nexus-lab-api/routes-table.mjs, UI app/pages/lab/MarketTable.tsx.
+// Labels are plain words (borst 2026-12-03, plain-language pass): the ids, the help lines and every number are unchanged.
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, MIN_SIGNAL_VOL } from "./intelTape.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
 
@@ -15,14 +16,14 @@ export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 /** The columns, in order. `sort` reads the value a column sorts by (null = unread or none, always last). */
 export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
-  { id: "funding", label: "Funding 8h", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%.` },
-  { id: "oiVol", label: "OI ÷ vol", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
-  { id: "gap", label: "Venue gap", help: "Orderly funding minus the average on Hyperliquid and OKX, annualized points." },
-  { id: "smart", label: "Smart", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
-  { id: "forecast", label: "Forecasts", help: "Price-target markets that lean against funding, of those listed." },
-  { id: "news", label: "News 24h", help: "Headlines naming the coin in the last day." },
-  { id: "reads", label: "Reads", help: "Registered reads holding a paper trade on it now." },
-  { id: "oi", label: "OI", help: "Open interest on Orderly, USD." },
+  { id: "funding", label: "Crowd fee (8h)", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%.` },
+  { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
+  { id: "gap", label: "Exchange gap", help: "Orderly funding minus the average on Hyperliquid and OKX, annualized points." },
+  { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
+  { id: "forecast", label: "Prediction bets", help: "Price-target markets that lean against funding, of those listed." },
+  { id: "news", label: "News, last day", help: "Headlines naming the coin in the last day." },
+  { id: "reads", label: "Paper trades", help: "Registered reads holding a paper trade on it now." },
+  { id: "oi", label: "Open bets", help: "Open interest on Orderly, USD." },
 ]);
 // Engine-first (borst 2026-11-29): the default order puts the coins a registered read holds a paper trade on first (most
 // reads first), every other market after them by open interest (sortTable's tie-break). Nothing is hidden; watched coins
@@ -35,10 +36,10 @@ export const DEFAULT_SORT = Object.freeze({ col: "reads", dir: "desc" });
 // tab names the full board behind it (app/lib/intelLenses.mjs).
 export const TABLE_TABS = Object.freeze([
   Object.freeze({ id: "all", label: "All columns", col: null, board: null }),
-  Object.freeze({ id: "funding", label: "Funding", col: "funding", board: "funding" }),
-  Object.freeze({ id: "venues", label: "Venues", col: "gap", board: "venues" }),
-  Object.freeze({ id: "positioning", label: "Positioning", col: "oiVol", board: "tape" }),
-  Object.freeze({ id: "smart", label: "Smart", col: "smart", board: "positioning" }),
+  Object.freeze({ id: "funding", label: "Crowd fee", col: "funding", board: "funding" }),
+  Object.freeze({ id: "venues", label: "Exchanges", col: "gap", board: "venues" }),
+  Object.freeze({ id: "positioning", label: "How crowded", col: "oiVol", board: "tape" }),
+  Object.freeze({ id: "smart", label: "Top wallets", col: "smart", board: "positioning" }),
 ]);
 
 /** The column ids a tab shows, in table order. Unknown tab = every column. */
