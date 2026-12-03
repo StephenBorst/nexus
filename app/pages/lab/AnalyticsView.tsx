@@ -328,7 +328,7 @@ function YourEdgeCard({ orders }: { orders: ProcessedTrade[] }) {
   );
 }
 
-export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral, theses = [], wallet = null }: { orders: ProcessedTrade[]; totalPnl: number; winRate: number; collateral: number; theses?: ThesisTrade[]; wallet?: string | null; }) {
+export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral, theses = [], wallet = null }: { orders: ProcessedTrade[]; totalPnl: number | null; winRate: number | null; collateral: number; theses?: ThesisTrade[]; wallet?: string | null; }) {
   // Oldest → newest by close time, once: the curve and the bars used to plot Orderly's own order under an
   // "oldest → newest" label.
   const orders = useMemo(() => chronological(rawOrders) as ProcessedTrade[], [rawOrders]);
@@ -370,12 +370,12 @@ export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8, marginBottom: 8 }}>
         <div style={cardStyle}>
           <div style={labelStyle}>TOTAL PNL</div>
-          <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: !orders.length ? "#71717a" : totalPnl >= 0 ? "#3ecf8e" : "#f7525f", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{orders.length ? <CountUp value={totalPnl} format={formatPnlCompact} /> : "—"}</div>
+          <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: totalPnl == null || !orders.length ? "#71717a" : totalPnl >= 0 ? "#3ecf8e" : "#f7525f", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{orders.length && totalPnl != null ? <CountUp value={totalPnl} format={formatPnlCompact} /> : "—"}</div>
           <div style={{ fontSize: 10, color: "#52525b", marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>realized</div>
         </div>
         <div style={cardStyle}>
           <div style={labelStyle}>WIN RATE</div>
-          <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#d4d4d8", fontVariantNumeric: "tabular-nums" }}>{orders.length ? <CountUp value={winRate} format={(v) => `${v.toFixed(1)}%`} /> : "—"}</div>
+          <div style={{ fontSize: 22, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: "#d4d4d8", fontVariantNumeric: "tabular-nums" }}>{orders.length && winRate != null ? <CountUp value={winRate} format={(v) => `${v.toFixed(1)}%`} /> : "—"}</div>
           <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>{orders.length ? `${winCount} of ${orders.length} won` : "no trades"}</div>
         </div>
         <div style={cardStyle}>
