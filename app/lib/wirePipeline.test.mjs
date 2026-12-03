@@ -69,7 +69,8 @@ test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, t
   assert.match(bar, /unread right now/);
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
   assert.match(wire, /WIRE_DEFAULT_FILTER/);
-  assert.match(wire, /PAPER RUNS NOW/);
+  // borst 2026-12-03: plain-language pass, "Paper runs now · N open" is now "Paper trades open now · N".
+  assert.match(wire, /PAPER TRADES OPEN NOW/);
   assert.match(wire, /peekLine\(p\)/);
 });
 
@@ -144,7 +145,8 @@ test("the Wire's quiet state: the newest 3 paper opens and closes across every r
 test("the Wire pins its paper block on every filter, and the coin panel leads with the paper strip and one action row", () => {
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
   assert.doesNotMatch(wire, /PEEK_FILTERS/, "no filter hides the paper block");
-  assert.match(wire, /No read holds a paper trade right now\./, "nothing open says so, with the last event");
+  // borst 2026-12-03: plain-language pass, the empty state is now "No strategy has a paper trade open right now."
+  assert.match(wire, /No strategy has a paper trade open right now\./, "nothing open says so, with the latest event");
   const panel = readFileSync(root("app/components/MarketDrawer.tsx"), "utf8");
   const at = (t) => panel.indexOf(t);
   const order = ["<CoinPaperStrip", ">Trade</button>", "{postCallLabel(callers)}", "★ Watching", "<CoinPaperRuns", "<CoinPaperHistory", "data?.lenses.map"].map(at);
