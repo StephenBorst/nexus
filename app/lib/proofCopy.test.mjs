@@ -176,3 +176,15 @@ test("engine notes: one per engine wallet in wrangler's ENGINE_CALLER_ADDRESSES,
   assert.equal(engineNote("0xd9f7b3273b504e1473c3faba6341299d0ec9b449"), null, "Apex Tape is a person now, no engine line");
   assert.equal(engineNote("0xperson"), null);
 });
+
+// borst 2026-12-03: Ember is v3.1.0 (short-only shelf flush), Ember M is B-INV v1.2.0 (short-only trap hunter). Rule only.
+test("engine notes: Ember and Ember M describe the live v3.1.0 and B-INV v1.2.0 rules; the third wallet is unchanged", async () => {
+  const { ENGINE_NOTES, engineNote } = await import("./proofCopy.mjs");
+  assert.equal(engineNote("0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4"), "Shorts only. A 1h close below the prior 24h shelf, with volume, enters just under the shelf, or straight in on a hard flush. One target at 1.5R.");
+  assert.equal(engineNote("0x493dc0ce72b8b761844cb25bc17b6aff9a28c086"), "Shorts only. Fades a failed long breakout: a 1h pierce above the prior 24h resistance that closes back below it. One target at 0.75R.");
+  assert.equal(engineNote("0x493Dc0CE72b8b761844Cb25bC17B6AFF9A28C086"), ENGINE_NOTES["0x493dc0ce72b8b761844cb25bc17b6aff9a28c086"], "checksummed lookups still resolve");
+  assert.equal(ENGINE_NOTES["0xbce4b16be2088696d11d271ad29149f2dd97f432"], "Two scanners: shorts under a broken 24h shelf in a 4h downtrend, and band + RSI momentum with the 4h trend. Half off at 1.5R, the rest trails 1R behind.", "not touched");
+  for (const k of ["0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4", "0x493dc0ce72b8b761844cb25bc17b6aff9a28c086"]) {
+    assert.doesNotMatch(ENGINE_NOTES[k], /breaks of the prior|half off|rest at 3R|breakout track/i, "the scrapped rules are gone");
+  }
+});

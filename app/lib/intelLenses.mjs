@@ -5,18 +5,19 @@
 //     no column carries (Q Signals, the raw market tape) on the table's footer line.
 // Per coin, every one of them is already a lens in the coin's drawer (app/lib/marketRead.mjs). One board opens at a time,
 // under the table; `/lab?lens=<id>` still opens one directly (old links, ⌘K "news"). Rules here, tested.
+// Labels are plain words (borst 2026-12-03, plain-language pass): the ids and the sub lines are unchanged, so old links hold.
 
 /** The boards (ids kept from the lens strip so old `?lens=` links still land). `home` = where its opener lives. */
 export const INTEL_LENSES = [
   { id: "news", label: "News", sub: "headlines read by our server, tagged by the coins they name", home: "wire" },
-  { id: "funding", label: "Funding", sub: "every stretched perp, and where funding reverted vs kept stretching", home: "table", column: "funding" },
-  { id: "venues", label: "Venues", sub: "the same coin’s funding on Orderly, Hyperliquid and OKX, side by side", home: "table", column: "gap" },
-  { id: "positioning", label: "Positioning", sub: "where the leveraged crowd and the sharp wallets disagree", home: "table", column: "smart" },
-  { id: "catalysts", label: "Catalysts", sub: "liquid prediction-market events mapped to the markets they move here", home: "wire" },
+  { id: "funding", label: "Crowd fee", sub: "every stretched perp, and where funding reverted vs kept stretching", home: "table", column: "funding" },
+  { id: "venues", label: "Exchanges", sub: "the same coin’s funding on Orderly, Hyperliquid and OKX, side by side", home: "table", column: "gap" },
+  { id: "positioning", label: "Crowd vs top wallets", sub: "where the leveraged crowd and the sharp wallets disagree", home: "table", column: "smart" },
+  { id: "catalysts", label: "What could move prices", sub: "liquid prediction-market events mapped to the markets they move here", home: "wire" },
   { id: "calendar", label: "Calendar", sub: "US macro releases and dated world events, by day, in your time zone", home: "wire" },
-  { id: "forecast", label: "Forecasts", sub: "where prediction markets disagree with price, our markets only", home: "table", column: "forecast" },
+  { id: "forecast", label: "Prediction bets", sub: "where prediction markets disagree with price, our markets only", home: "table", column: "forecast" },
   { id: "qsignals", label: "Q Signals", sub: "Quotient’s fair value vs the market · PRO, each pull paid by your wallet", home: "table" },
-  { id: "tape", label: "Market tape", sub: "movers, open interest and long/short, per market", home: "table" },
+  { id: "tape", label: "Market snapshot", sub: "movers, open interest and long/short, per market", home: "table" },
 ];
 
 const IDS = new Set(INTEL_LENSES.map((l) => l.id));

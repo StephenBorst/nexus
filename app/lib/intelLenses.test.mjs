@@ -35,7 +35,7 @@ test("opening the open board closes it; another replaces it; an unknown id chang
   assert.equal(toggleBoard("funding", "funding"), null);
   assert.equal(toggleBoard("funding", "tape"), "tape");
   assert.equal(toggleBoard("funding", "x"), "funding");
-  assert.equal(boardById("venues").label, "Venues");
+  assert.equal(boardById("venues").label, "Exchanges");
 });
 
 test("no chip strip is left on Lab home; every board renders, and each opener lives at its home", () => {

@@ -7,6 +7,8 @@
 //
 //   GET    /lab/:address              → the PUBLIC view: public calls only, no notes
 //   POST   /lab/:address/read         → the full record (private calls + notes), owner only
+//   POST   /lab/:address/stats        → closed-trade count, win rate and total P&L for the Lab header, owner only
+//                                       (its OWN signature, body.statsAuth: labStats.mjs; not labAuth)
 //   PUT    /lab/:address              → replace the record, owner only
 //   DELETE /lab/:address/thesis/:id   → remove one call, owner only
 //   PUT    /profile/:address          → display name + pfp, owner only (GET stays public)
@@ -22,6 +24,7 @@ import { readPublishMark } from "./publishMark.mjs";
 import { notifyFollowersOfCalls } from "./followAlerts.mjs";
 import { REGISTRY_KEY, readRegistry, bootstrapRegistry, isPublished } from "./callLock.mjs";
 import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 1000-key page (2026-11-27)
+import { handleLabStats } from "./labStats.mjs";
 
 // 401 and nothing else happens. `error` tells the client which action to re-sign for.
 const unsigned = (request, error, v) =>
@@ -64,7 +67,7 @@ export async function handleProfile(parts, request, env, { now = Date.now } = {}
   return json({ error: "method not allowed" }, request, 405);
 }
 
-export async function handleLab(parts, request, env, { now = Date.now, readMark = readPublishMark } = {}) {
+export async function handleLab(parts, request, env, { now = Date.now, readMark = readPublishMark, fetchImpl = fetch } = {}) {
   // ── /lab/:address ──────────────────────────────────────
   if (parts[0] !== "lab" || !parts[1]) {
     return json({ error: "not found" }, request, 404);
@@ -89,6 +92,14 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
     if (!auth.ok) return unsigned(request, "sign_to_read", auth);
     const raw = await env.LAB_STORE.get(kvKey);
     return json(raw ? JSON.parse(raw) : { theses: [], notes: {} }, request);
+  }
+
+  // ── POST /lab/:address/stats — the header's closed-trade numbers, owner only (labStats.mjs) ─
+  // Its own narrow signature (body.statsAuth), checked before the key lookup. Not the Lab signature: that message
+  // says what it lets the worker do, and this read isn't in it.
+  if (request.method === "POST" && parts[2] === "stats") {
+    const out = await handleLabStats(env, address, await bodyOrNull(request), { now: now(), fetchImpl });
+    return json(out.body, request, out.status);
   }
 
   // ── PUT /lab/:address ──────────────────────────────────
@@ -249,5 +260,5 @@ export async function handleLab(parts, request, env, { now = Date.now, readMark 
 
   // Say which method arrived and what this path takes (2026-11-20: an engine's PUT arrived as another method and the
   // bare 405 didn't say so).
-  return json({ error: "method not allowed", received: request.method, allowed: ["GET", "PUT", "POST /lab/:address/read", "DELETE /lab/:address/thesis/:id"] }, request, 405);
+  return json({ error: "method not allowed", received: request.method, allowed: ["GET", "PUT", "POST /lab/:address/read", "POST /lab/:address/stats", "DELETE /lab/:address/thesis/:id"] }, request, 405);
 }

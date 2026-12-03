@@ -69,8 +69,8 @@ export function NexusBriefing({
   trades, winRate, totalPnl, openPositions, wallet, onSelectTab,
 }: {
   trades: ProcessedTrade[];
-  winRate: number;
-  totalPnl: number;
+  winRate: number | null;
+  totalPnl: number | null;
   openPositions: { symbol: string; direction: "LONG" | "SHORT" }[];
   wallet: string | null;
   onSelectTab: (t: TabId) => void;

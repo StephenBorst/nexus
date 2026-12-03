@@ -13,6 +13,9 @@
 // on the served 100-event label), plus two secondary facts: a promotion lock, and the share of random entries beaten.
 // Order = /proof's own (signalCard boardReadOrder): Cleared → Leads → Still testing, best first, failing last. A header
 // tap re-sorts; the default never ranks by win rate (that would crown the luckiest small sample).
+//
+// borst 2026-12-02: hit rate and win rate must never be confusable. This table only ever shows a WIN RATE, and says
+// "win rate" in full wherever it prints one (the column, its tip, each side, the picked-on line). Copy only.
 
 import { boardReadOrder, boardGroupOf, splitLabel } from "./signalCard.mjs";
 import { stageWordOf, hasFailingLabel, STAGE_NAME } from "./readPipeline.mjs";
@@ -32,7 +35,7 @@ export const TABLE_CLAIM_LINE = "A stage is a step, not a result. Only CLEARED i
 
 export const COLUMNS = Object.freeze([
   Object.freeze({ key: "read", label: "Read", tip: "The read's rule in one line. Tap a row for what it still needs." }),
-  Object.freeze({ key: "winRate", label: "Win rate", tip: "Share of trades that hit the 1.5R target before the stop, since the read was registered. About 40% is break-even on this contract." }),
+  Object.freeze({ key: "winRate", label: "Win rate", tip: "Win rate: share of trades that reached the 1.5R target before the stop, since the read was registered. About 40% is break-even on this contract. Not a hit rate (a hit rate is a forward price move, with no stop or target)." }),
   Object.freeze({ key: "trades", label: "Trades", tip: "Trades since the read was registered. Only these count toward a stage." }),
   Object.freeze({ key: "avgR", label: "Avg R", tip: "Average result per trade in R: a win pays 1.5R, a loss costs 1R." }),
   Object.freeze({ key: "status", label: "Status", tip: "Its stage on the pipeline. Only CLEARED is a claim." }),
@@ -132,7 +135,7 @@ export function sideLines(axisRow) {
     const enough = n >= TABLE_MIN_TRADES;
     return {
       side, trades: n,
-      text: `${side === "LONG" ? "Longs" : "Shorts"}: ${n} trade${n === 1 ? "" : "s"}${enough && hit != null ? `, ${Math.round(hit)}% win` : ""}${enough && mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}${enough && pct != null ? ` · beat ${Math.round(pct)}% of random ${side === "LONG" ? "longs" : "shorts"}` : enough ? "" : " · too few to compare"}`,
+      text: `${side === "LONG" ? "Longs" : "Shorts"}: ${n} trade${n === 1 ? "" : "s"}${enough && hit != null ? `, ${Math.round(hit)}% win rate` : ""}${enough && mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}${enough && pct != null ? ` · beat ${Math.round(pct)}% of random ${side === "LONG" ? "longs" : "shorts"}` : enough ? "" : " · too few to compare"}`,
     };
   }).filter(Boolean);
 }
@@ -142,7 +145,7 @@ export function pickedOnLine(axisRow) {
   const r = axisRow?.r;
   if (!r || !r.samples) return null;
   const hit = num(r.hitRate), mean = num(r.meanR);
-  return `On the history it was picked on (before registration, not counted): ${r.samples} trades${hit != null ? `, ${Math.round(hit)}% win` : ""}${mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}.`;
+  return `On the history it was picked on (before registration, not counted): ${r.samples} trades${hit != null ? `, ${Math.round(hit)}% win rate` : ""}${mean != null ? `, ${mean < 0 ? "−" : "+"}${Math.abs(mean).toFixed(2)}R` : ""}.`;
 }
 
 export { STAGE_NAME };

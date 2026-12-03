@@ -173,7 +173,8 @@ test("moved since you last looked: the Watching panel's baseline to the table's 
 test("tabs over the table: one column + OI, sorted by it, full table under All (visual pass 2026-11-26)", async () => {
   const { TABLE_TABS, tabColumns, tabSort, TABLE_COLUMNS, DEFAULT_SORT } = await import("./marketTable.mjs");
   const { INTEL_LENSES } = await import("./intelLenses.mjs");
-  assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Funding", "Venues", "Positioning", "Smart"]);
+  assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Crowd fee", "Exchanges", "How crowded", "Top wallets"], "plain words (2026-12-03)");
+  assert.deepEqual(TABLE_TABS.map((t) => t.id), ["all", "funding", "venues", "positioning", "smart"], "ids unchanged");
   assert.deepEqual(tabColumns("all"), TABLE_COLUMNS.map((c) => c.id), "All = the full table, unchanged");
   assert.deepEqual(tabColumns("funding"), ["coin", "funding", "oi"]);
   assert.deepEqual(tabColumns("venues"), ["coin", "gap", "oi"]);

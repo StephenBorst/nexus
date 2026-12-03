@@ -11,6 +11,14 @@
 // The data:
 //   all history = every recorded event, mostly before registration; never counts toward a stage
 //   new data    = events after the read's registration date; the only ones that count
+//
+// borst 2026-12-02: the two words must never be confusable, anywhere. One plain definition of each lives here
+// (HIT_RATE_DEF, WIN_RATE_DEF) and is the only wording /proof's "How we grade" prints. Copy only.
+
+/** Plain definition of a hit rate, finishing the sentence "Hit rate: …". */
+export const HIT_RATE_DEF = "how often the price moved the read’s way a set number of hours after it fired. Gross, close to close: no stop, no target, no fees. Never called a win rate.";
+/** Plain definition of a win rate, finishing the sentence "Win rate: …". */
+export const WIN_RATE_DEF = "how often a trade reached its 1.5R target before its stop. This is the percentage in the read table and on each read’s trades. Never called a hit rate.";
 
 const fmtDay = (iso) => {
   const t = Date.parse(iso);
