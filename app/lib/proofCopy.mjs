@@ -221,9 +221,11 @@ export const PLAIN_WORDS = Object.freeze([
 // What each engine wallet trades, from its own posted notes, under its record in /proof's engine fold. Keyed by
 // lowercased wallet; every key is an ENGINE_CALLER_ADDRESSES wallet (pinned by proofCopy.test.mjs). Describes the
 // rule only: never a promise about results (the record next to it is the result, losses included).
+// 2026-12-03: Ember is v3.1.0 (short-only shelf flush), Ember M is B-INV v1.2.0 (short-only trap hunter); the v2.3.0
+// breaks and the half-off ladder are scrapped. The third wallet's note is unchanged.
 export const ENGINE_NOTES = Object.freeze({
-  "0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4": "Breaks of the prior 24h high or low on the 1h close. One target at 1.5R.",
-  "0x493dc0ce72b8b761844cb25bc17b6aff9a28c086": "Ember’s breakout track, filtered by volume and open interest. Half off at 1.5R, the rest at 3R.",
+  "0x3b2cd0961aec641fb9c821661d173eedf1bcfbe4": "Shorts only. A 1h close below the prior 24h shelf, with volume, enters just under the shelf, or straight in on a hard flush. One target at 1.5R.",
+  "0x493dc0ce72b8b761844cb25bc17b6aff9a28c086": "Shorts only. Fades a failed long breakout: a 1h pierce above the prior 24h resistance that closes back below it. One target at 0.75R.",
   "0xbce4b16be2088696d11d271ad29149f2dd97f432": "Two scanners: shorts under a broken 24h shelf in a 4h downtrend, and band + RSI momentum with the 4h trend. Half off at 1.5R, the rest trails 1R behind.",
 });
 export const engineNote = (wallet) => ENGINE_NOTES[String(wallet || "").toLowerCase()] || null;
