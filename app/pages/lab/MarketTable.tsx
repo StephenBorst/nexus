@@ -7,6 +7,9 @@
 // TABS (visual pass, borst 2026-11-26): Funding · Venues · Positioning · Smart over the table, chips like the Wire's
 // (a scrolling row on a phone). A tab = the coin, that one column and OI, sorted by it, with its full board one tap away.
 // "All columns" is the full table, unchanged. Rules: TABLE_TABS / tabColumns / tabSort in app/lib/marketTable.mjs.
+// Plain-language words (borst 2026-12-03): copy only. The component, its props and every computed number are unchanged.
+// Column names, tab names, the paper chip and the cell words come from app/lib/marketTable.mjs (shared with other
+// surfaces), and the board names from app/lib/intelLenses.mjs, so they are not reworded here.
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
@@ -31,7 +34,7 @@ const LAST_KEY = "nx_table_last_v1"; // the last table this device read: drawn a
 const tableOk = (b: { rows?: unknown[] }) => Array.isArray(b?.rows) && b.rows.length > 0;
 const REFRESH_MS = 60_000;
 const FIRST = 15;
-const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper runs" };
+const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper trades" };
 
 type Row = {
   coin: string; price: number; change24hPct: number | null; oiUsd: number; volUsd: number | null;
@@ -142,13 +145,13 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>
                 {price(r.price)}{" "}
                 {r.change24hPct != null && <span style={{ color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>{r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%</span>}
-                {r.thin && <span> · thin</span>}
+                {r.thin && <span> · small</span>}
               </div>
               {on && (() => {
                 const sl = sinceLookCell(sinceLook(r, seen[r.coin]), now) as { move: string; ago: string; dir: number } | null;
                 return sl ? (
                   <div title="The price move since you last opened this coin in the Watching panel (this device)" style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted }}>
-                    <span style={{ color: sl.dir > 0 ? C.pos : sl.dir < 0 ? C.neg : C.text.muted }}>{sl.move}</span> since your look {sl.ago}
+                    <span style={{ color: sl.dir > 0 ? C.pos : sl.dir < 0 ? C.neg : C.text.muted }}>{sl.move}</span> since you last looked {sl.ago}
                   </div>
                 ) : null;
               })()}
@@ -206,11 +209,11 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         <div style={{ fontFamily: UI, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: C.text.bright }}>Every market</div>
         <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className="nx-text-action"
           style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-          {help ? "Hide" : "About the columns"}
+          {help ? "Hide" : "What the columns mean"}
         </button>
       </div>
       <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.45 }}>
-        One row per coin, each input in its own column. Coins a registered read holds a paper trade on come first, then by open interest. Tap a header to sort, a row to open the coin, ☆ to keep a coin on top. A marked cell is past its stated line. Nothing here adds up into a call.
+        One row per coin, one column per input. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin, ☆ to keep a coin at the top. A highlighted cell is past its stated limit. Nothing here adds up to a call.
       </div>
       {help && (
         <dl style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
@@ -221,7 +224,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 {c.help}
                 {onOpenBoard && boardForColumn(c.id) && (
                   <> <button type="button" className="nx-text-action" onClick={() => onOpenBoard(boardForColumn(c.id)!.id)}
-                    style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>Full board →</button></>
+                    style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail →</button></>
                 )}
               </dd>
             </div>
@@ -234,7 +237,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         {/* The strict view (borst 2026-11-29): only coins a registered read holds a paper trade on. Off = every market. */}
         {paperChip && (
           <button type="button" aria-pressed={paperOnly} onClick={() => { setPaperOnly(!paperOnly); setAll(false); }}
-            title="Only the coins a registered read holds a paper trade on right now. A count, not a grade."
+            title="Only the coins with a paper trade open right now. A count, not a grade."
             style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: paperOnly ? 600 : 500, cursor: "pointer", padding: "6px 12px", borderRadius: 999, background: paperOnly ? C.accent : "transparent", color: paperOnly ? C.canvas : C.text.fog, border: `1px solid ${paperOnly ? C.accent : C.borderStrong}` }}>{paperChip}</button>
         )}
         {TABLE_TABS.map((t) => {
@@ -250,14 +253,14 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           {TABLE_COLUMNS.find((c) => c.id === tabNow.col)?.help}
           {onOpenBoard && tabNow.board && (
             <> <button type="button" className="nx-text-action" onClick={() => onOpenBoard(tabNow.board!)}
-              style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>Full board →</button></>
+              style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail →</button></>
           )}
         </div>
       )}
 
-      {failed && !table && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>The market table is unread right now.</div>}
-      {failed && table && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: this is the copy from {wireWhen(table.builtAt, now)} ago.</div>}
-      {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>Reading every market…</div>}
+      {failed && !table && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Couldn’t load the market table right now.</div>}
+      {failed && table && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: showing the version from {wireWhen(table.builtAt, now)} ago.</div>}
+      {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
         <div style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
@@ -283,17 +286,17 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               {all ? "Show fewer" : `Show all ${sorted.length}`}
             </button>
           )}
-          {table.leftOut > 0 && <span>{table.leftOut} thinner markets (under $30k open interest) left out unless you watch one.</span>}
+          {table.leftOut > 0 && <span>{table.leftOut} small markets (under $30k open interest) are hidden unless you watch one.</span>}
           {view.missing.length > 0 && <span>Watching {view.missing.join(", ")}: not listed on Orderly right now.</span>}
           {full && <span>Your watchlist holds {WATCH_MAX} coins. Unpin one first.</span>}
           {Object.keys(marks).length > 0 && <span>● your open call · ○ your open position</span>}
-          <span>Orderly markets, venues, smart money, forecasts, news and paper runs · updated {wireWhen(table.builtAt, now)}{wireWhen(table.builtAt, now) === "now" ? "" : " ago"}.</span>
-          {table.unread.length > 0 && <span>Unread right now: {table.unread.map((u) => UNREAD_WORDS[u] ?? u).join(", ")}.</span>}
+          <span>Sources: Orderly markets, other venues, smart money, forecasts, news and paper trades · updated {wireWhen(table.builtAt, now)}{wireWhen(table.builtAt, now) === "now" ? "" : " ago"}.</span>
+          {table.unread.length > 0 && <span>Couldn’t load right now: {table.unread.map((u) => UNREAD_WORDS[u] ?? u).join(", ")}.</span>}
         </div>
       )}
       {onOpenBoard && (
         <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: "6px 14px", alignItems: "baseline" }}>
-          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>FULL BOARDS</span>
+          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>MORE DETAIL</span>
           {boardsAt("table").map((b) => (
             <button key={b.id} type="button" className="nx-text-action" onClick={() => onOpenBoard(b.id)}
               style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>{b.label} →</button>
