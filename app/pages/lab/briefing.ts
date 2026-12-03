@@ -38,8 +38,8 @@ export interface BriefingTrade {
 
 export interface BriefingInput {
   trades: BriefingTrade[];          // closed trades, any order
-  winRate: number;                  // 0-100, overall
-  totalPnl: number;
+  winRate: number | null;           // 0-100, overall; null = no worker answer (a dash, never 0)
+  totalPnl: number | null;          // null = no worker answer (a dash, never 0)
   openPositions: { symbol: string; direction: "LONG" | "SHORT" }[];
   tape?: Breadth | null;            // breadth facts only (no score); unused by the personal reads
   agent: { active: boolean } | null;
@@ -483,7 +483,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
     if (afterLoss.length >= 5) {
       const alWr = wrOf(afterLoss);
       const alNet = afterLoss.reduce((s, t) => s + t.pnl, 0);
-      if (winRate - alWr >= 12) {
+      if (winRate != null && winRate - alWr >= 12) {
         out.push({
           id: "tilt-after-loss",
           priority: 72,
@@ -514,7 +514,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
   }
 
   // 6 — A positive record, no agent running → try a rules version of it on paper.
-  if (agent && !agent.active && n >= 10 && winRate >= 50 && totalPnl > 0) {
+  if (agent && !agent.active && n >= 10 && winRate != null && totalPnl != null && winRate >= 50 && totalPnl > 0) {
     out.push({
       id: "agent-idle",
       priority: 50,
@@ -531,7 +531,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
       id: "record-anchor",
       priority: 20,
       tone: "info",
-      title: `Your record: ${n} trades · ${winRate.toFixed(0)}% won · ${money(totalPnl)}`,
+      title: `Your record: ${n} trades · ${winRate == null ? "—" : `${winRate.toFixed(0)}%`} won · ${totalPnl == null ? "—" : money(totalPnl)}`,
       detail: "Realized P&L on your closed Orderly positions, as Orderly reports it. Your graded calls are on your profile.",
       action: { label: "Analytics", tab: "analytics" },
     });

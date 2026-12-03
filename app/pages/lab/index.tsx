@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
+import { useLabStats } from "@/hooks/useLabStats";
 import { HoldersRoom } from "@/components/HoldersRoom";
 import { QuickTrade } from "./QuickTrade";
 import { NexusTicker } from "@/components/NexusTicker";
@@ -35,6 +36,7 @@ import { ForecastDivergence } from "./ForecastDivergence";
 import { QSignals } from "./QSignals";
 import { DeepBoard } from "./DeepBoard";
 import { initialBoard, toggleBoard } from "@/lib/intelLenses.mjs";
+import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { PositioningBoard } from "./PositioningBoard";
 import { Collapsible } from "./Collapsible";
 import { LabWelcome, OnboardingChecklist } from "./Onboarding";
@@ -48,6 +50,7 @@ import { RiskDeskPanel } from "./RiskDeskPanel";
 import { FundingVenues } from "./FundingVenues";
 import { EventsCalendar } from "./EventsCalendar";
 import { LabTitleBar, LabStats, LabTabs, type LabTab } from "./LabHeader";
+import { LabStatsNote } from "./LabStatsNote";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
 import { C } from "@/config/theme";
 
@@ -181,8 +184,15 @@ export default function TheLabPage() {
     return groups;
   }, [processedTrades]);
 
-  const totalPnl = useMemo(() => processedTrades.reduce((s, t) => s + t.pnl, 0), [processedTrades]);
-  const winRate = useMemo(() => { const w = processedTrades.filter((t) => t.pnl > 0).length; return processedTrades.length ? (w / processedTrades.length) * 100 : 0; }, [processedTrades]);
+  // The header's closed-trade numbers are computed by the worker (POST /lab/:address/stats, app/lib/labStats.mjs) and
+  // only shown here. The browser works out none of them: no worker answer (no signature yet, no trading key, an error)
+  // is a dash, never a number made from `processedTrades`. `processedTrades.length` only tells the hook the trade list
+  // changed, so it asks again.
+  const { state: statsState, stats: labStatsValues, sign: signStats } = useLabStats(rootWalletAddress, processedTrades.length);
+  const headerNums = labHeaderNumbers(labStatsValues);
+  const statsNote = labStatsNote(statsState);
+  // AnalyticsView and NexusBriefing take headerNums.winRate and headerNums.lockedIn (as totalPnl) as props, so they carry the
+  // header's null rule: null (a dash) with no worker answer, null when finished is 0. Never 0 as a stand-in for "no answer".
 
   const handleDayClick = (key: string, day: number) => { setSelectedDayKey(key); setSelectedDay(day); setActiveTab("tradelog"); };
   const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); };
@@ -243,7 +253,7 @@ export default function TheLabPage() {
   const condensedNav = !showAllTabs && navRooms.includes(activeTab);
   const visibleTabs = condensedNav ? tabs.filter((t) => navRooms.includes(t.id)) : tabs;
 
-  const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday, totalPnl };
+  const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday };
 
   const connected = !!rootWalletAddress;
   // ── Guest Lab ───────────────────────────────────────────────────────────────
@@ -275,13 +285,14 @@ export default function TheLabPage() {
         {connected && (
           <LabStats isMobile={isMobile} stats={[
             { label: "OPEN TRADES", num: openCount, fmt: (v) => String(Math.round(v)) },
-            { label: "FINISHED TRADES", num: processedTrades.length, fmt: (v) => String(Math.round(v)) },
-            { label: "WIN RATE", num: processedTrades.length > 0 ? winRate : null, fmt: (v) => `${v.toFixed(1)}%` },
-            { label: "LOCKED IN", num: processedTrades.length > 0 ? totalPnl : null, fmt: signedUsd, money: true },
+            { label: "FINISHED TRADES", num: headerNums.finished, fmt: (v) => String(Math.round(v)) },
+            { label: "WIN RATE", num: headerNums.winRate, fmt: (v) => `${v.toFixed(1)}%` },
+            { label: "LOCKED IN", num: headerNums.lockedIn, fmt: signedUsd, money: true },
             { label: "STILL RUNNING", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
             { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
           ]} />
         )}
+        {connected && <LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} />}
         <LabTabs isMobile={isMobile} tabs={visibleTabs} activeTab={activeTab} onSelect={setActiveTab}
           canCondense={navRooms.includes(activeTab)} condensed={condensedNav} onToggleMore={setShowAllTabs} />
         </div>
@@ -318,7 +329,7 @@ export default function TheLabPage() {
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">
         {activeTab === "analytics" && (
-          <AnalyticsView orders={processedTrades} totalPnl={totalPnl} winRate={winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
+          <AnalyticsView orders={processedTrades} totalPnl={headerNums.lockedIn} winRate={headerNums.winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
         )}
         {activeTab === "tradelog" && (
           selectedDayKey && selectedDay !== null && dayGroups[selectedDayKey]
@@ -352,8 +363,8 @@ export default function TheLabPage() {
           const briefing = (
             <NexusBriefing
               trades={connected ? processedTrades : []}
-              winRate={winRate}
-              totalPnl={totalPnl}
+              winRate={headerNums.winRate}
+              totalPnl={headerNums.lockedIn}
               openPositions={connected ? briefingPositions : []}
               wallet={rootWalletAddress}
               onSelectTab={setActiveTab}
