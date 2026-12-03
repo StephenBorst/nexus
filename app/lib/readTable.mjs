@@ -1,16 +1,19 @@
 // ── The /proof read table: the first thing a trader sees (borst 2026-11-29) ──────────────────────────────────────────
-// One row per registered read, in the columns traders already read: win rate · trades · avg R · status. Display only,
+// One row per registered read, in the columns traders already read: win rate · net record · status. Display only,
 // pure, tested (readTable.test.mjs). Every number is served as is; nothing here grades.
 //
 // ONE set of numbers (borst: "do not separate old data and new data in the UI"): every column is the read's record
 // SINCE ITS REGISTRATION (the scoreboard's `oos` row, main coins) — the only set a stage is computed on, so the table
 // and the status can never tell two stories. The history a read was picked on is never in a column; it stays inside
 // the row's detail, labelled as not counted.
-//   win rate = share of trades that hit the 1.5R target before the 1.2× H4 ATR stop (the frozen contract, 168h clock)
-//   trades   = the read's events since registration (each one graded on that contract)
-//   avg R    = mean R per trade (a win pays 1.5R, a loss costs 1R, a time stop pays what it made)
+//   win rate   = share of trades that hit the 1.5R target before the 1.2× H4 ATR stop (the frozen contract, 168h clock)
+//   net record = avg R times trades: the read's total R since registration. Both factors are on the row (`avgR`,
+//                `trades`); they are no longer columns of their own (borst 2026-12-03). Nothing new is computed.
+//   (row fields behind it) trades = the read's events since registration; avg R = mean R per trade (a win pays 1.5R,
+//   a loss costs 1R, a time stop pays what it made)
 // Status = the ONE stage word every surface prints (readPipeline stageWordOf: CLEARED, the stage name, "· failing" only
 // on the served 100-event label), plus two secondary facts: a promotion lock, and the share of random entries beaten.
+// The Status column is the stage column: it already shows the stage, so there is no second one.
 // Order = /proof's own (signalCard boardReadOrder): Cleared → Leads → Still testing, best first, failing last. A header
 // tap re-sorts; the default never ranks by win rate (that would crown the luckiest small sample).
 //
@@ -36,8 +39,7 @@ export const TABLE_CLAIM_LINE = "A stage is a step, not a result. Only CLEARED i
 export const COLUMNS = Object.freeze([
   Object.freeze({ key: "read", label: "Read", tip: "The read's rule in one line. Tap a row for what it still needs." }),
   Object.freeze({ key: "winRate", label: "Win rate", tip: "Win rate: share of trades that reached the 1.5R target before the stop, since the read was registered. About 40% is break-even on this contract. Not a hit rate (a hit rate is a forward price move, with no stop or target)." }),
-  Object.freeze({ key: "trades", label: "Trades", tip: "Trades since the read was registered. Only these count toward a stage." }),
-  Object.freeze({ key: "avgR", label: "Avg R", tip: "Average result per trade in R: a win pays 1.5R, a loss costs 1R." }),
+  Object.freeze({ key: "netRecord", label: "Net Record", tip: "Net record: average R per trade times the number of trades, since the read was registered. A win pays 1.5R, a loss costs 1R." }),
   Object.freeze({ key: "status", label: "Status", tip: "Its stage on the pipeline. Only CLEARED is a claim." }),
 ]);
 
@@ -94,12 +96,23 @@ export function statusNote(row) {
 
 /** "62%" | "—". */
 export const winCell = (row) => (row.winRate == null ? "—" : `${Math.round(row.winRate)}%`);
-/** "+0.44R" | "−0.33R" | "—". */
+/** "+0.44R" | "−0.33R" | "—". Not a table column any more; still the row's average. */
 export const avgRCell = (row) => (row.avgR == null ? "—" : `${row.avgR < 0 ? "−" : "+"}${Math.abs(row.avgR).toFixed(2)}R`);
 /** The tooltip an average carries: the random entry it has to be read against. */
 export const avgRTip = (row) => (row.avgR == null ? `Fewer than ${TABLE_MIN_TRADES} trades: too few to average.`
   : row.randomR == null ? "Average R per trade since registration."
   : `Average R per trade since registration. A random entry on the same coins and hours: ${row.randomR < 0 ? "−" : "+"}${Math.abs(row.randomR).toFixed(2)}R.`);
+
+/** Net record in R = avg R times trades, both already on the row. null when the average is (too few trades). */
+export const netRecordOf = (row) => (row.avgR == null || !Number.isFinite(row.trades) ? null : row.avgR * row.trades);
+/** "+66.88R" | "−9.80R" | "—". */
+export const netRecordCell = (row) => {
+  const v = netRecordOf(row);
+  return v == null ? "—" : `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}R`;
+};
+/** The tooltip the net record carries. */
+export const netRecordTip = (row) => (netRecordOf(row) == null ? `Fewer than ${TABLE_MIN_TRADES} trades: too few to total.`
+  : "Net record since registration: average R per trade times the number of trades.");
 
 /**
  * A header tap: sort by that column, descending first (status = /proof's own order, which is the default). Rows with no
@@ -107,14 +120,15 @@ export const avgRTip = (row) => (row.avgR == null ? `Fewer than ${TABLE_MIN_TRAD
  */
 export function sortRows(rows, key = "status", dir = "desc") {
   const list = Array.isArray(rows) ? rows.map((r, i) => ({ r, i })) : [];
-  if (key === "status" || !["winRate", "trades", "avgR", "read"].includes(key)) {
+  if (key === "status" || !["winRate", "netRecord", "read"].includes(key)) {
     const out = list.map((x) => x.r);
     return dir === "asc" ? out.reverse() : out;
   }
   const s = dir === "asc" ? 1 : -1;
+  const val = (r) => (key === "netRecord" ? netRecordOf(r) : r[key]);
   list.sort((x, y) => {
     if (key === "read") return s * String(x.r.name).localeCompare(String(y.r.name)) || x.i - y.i;
-    const a = x.r[key], b = y.r[key];
+    const a = val(x.r), b = val(y.r);
     if (a == null && b == null) return x.i - y.i;
     if (a == null) return 1;
     if (b == null) return -1;

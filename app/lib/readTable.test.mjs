@@ -1,10 +1,10 @@
 // /proof's read table (app/lib/readTable.mjs, ReadTable.tsx): one set of numbers (since registration), win rate first,
-// the board's own order and stage words, the board's own counts.
+// the board's own order and stage words, the board's own counts. Columns: Read · Win rate · Net Record · Status.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  readTableRows, sortRows, statusLine, statusNote, winCell, avgRCell, avgRTip, sideLines, pickedOnLine,
+  readTableRows, sortRows, statusLine, statusNote, winCell, avgRCell, avgRTip, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine,
   TABLE_MIN_TRADES, TABLE_NOTE, TABLE_CLAIM_LINE, TABLE_TITLE, COLUMNS, BREAK_EVEN_PCT,
 } from "./readTable.mjs";
 import { boardGroups, boardReadOrder } from "./signalCard.mjs";
@@ -47,11 +47,14 @@ test("one set of numbers: every column is the read's record since registration, 
   assert.equal(readTableRows({}), null, "unread board = no table, never an empty one");
 });
 
-test("too few trades: the win rate and the average read —, never 100% on 3 trades", () => {
+test("too few trades: the win rate and the net record read —, never 100% on 3 trades", () => {
   const t = readTableRows(SC).find((r) => r.axis === "testing_read");
   assert.equal(t.trades, 3);
   assert.equal(winCell(t), "—");
-  assert.equal(avgRCell(t), "—");
+  assert.equal(netRecordOf(t), null);
+  assert.equal(netRecordCell(t), "—");
+  assert.match(netRecordTip(t), /Fewer than 5 trades/);
+  assert.equal(avgRCell(t), "—", "the row's average still reads — below the floor");
   assert.match(avgRTip(t), /Fewer than 5 trades/);
   assert.equal(statusNote(t), `3 of ${TABLE_MIN_TRADES} trades to compare`);
   const p = readTableRows(SC).find((r) => r.axis === "paper_read");
@@ -59,6 +62,18 @@ test("too few trades: the win rate and the average read —, never 100% on 3 tra
   assert.equal(avgRCell(p), "+0.44R");
   assert.match(avgRTip(p), /random entry on the same coins and hours: \+0\.05R/, "the random entry rides on the average");
   assert.equal(avgRCell({ avgR: -0.07 }), "−0.07R");
+});
+
+test("net record is avg R times trades, both already on the row: no new number, a sign, two decimals, — below the floor", () => {
+  const rows = readTableRows(SC);
+  const by = (a) => rows.find((r) => r.axis === a);
+  for (const r of rows) assert.equal(netRecordOf(r), r.avgR == null ? null : r.avgR * r.trades, r.axis);
+  assert.equal(netRecordCell(by("paper_read")), "+66.88R", "0.44 x 152");
+  assert.equal(netRecordCell(by("lead_read")), "+12.00R", "0.15 x 80");
+  assert.equal(netRecordCell(by("failing_read")), "−9.80R", "-0.07 x 140, a real minus sign");
+  assert.equal(netRecordCell(by("testing_read")), "—", "3 trades: too few to total, never +4.50R");
+  assert.equal(netRecordCell({ avgR: null, trades: 50 }), "—", "no average, no total");
+  assert.match(netRecordTip(by("paper_read")), /average R per trade times the number of trades/);
 });
 
 test("the board's order, stage words and counts: the table can't tell a different story from /proof", () => {
@@ -91,10 +106,15 @@ test("a header tap re-sorts; the default never ranks by win rate; no number sort
   assert.deepEqual(sortRows(rows).map((r) => r.axis), copy, "status = /proof's order");
   assert.deepEqual(sortRows(rows, "winRate").map((r) => r.axis), ["paper_read", "lead_read", "failing_read", "testing_read"], "— last");
   assert.deepEqual(sortRows(rows, "winRate", "asc").map((r) => r.axis), ["failing_read", "lead_read", "paper_read", "testing_read"], "— last either way");
-  assert.deepEqual(sortRows(rows, "trades").map((r) => r.trades), [152, 140, 80, 3]);
+  assert.deepEqual(sortRows(rows, "netRecord").map((r) => r.axis), ["paper_read", "lead_read", "failing_read", "testing_read"], "net record, best first, — last");
+  assert.deepEqual(sortRows(rows, "netRecord", "asc").map((r) => r.axis), ["failing_read", "lead_read", "paper_read", "testing_read"], "— last either way");
+  // The old keys are gone: they fall back to /proof's own order, never to a hidden sort.
+  assert.deepEqual(sortRows(rows, "trades").map((r) => r.axis), copy, "trades is no longer a sort key");
+  assert.deepEqual(sortRows(rows, "avgR").map((r) => r.axis), copy, "avgR is no longer a sort key");
   assert.deepEqual(sortRows(rows, "read", "asc").map((r) => r.name)[0], "BTC impulse, lagging alt follows");
   assert.deepEqual(rows.map((r) => r.axis), copy, "the input is untouched");
-  assert.deepEqual(COLUMNS.map((c) => c.label), ["Read", "Win rate", "Trades", "Avg R", "Status"]);
+  assert.deepEqual(COLUMNS.map((c) => c.label), ["Read", "Win rate", "Net Record", "Status"]);
+  assert.deepEqual(COLUMNS.map((c) => c.key), ["read", "winRate", "netRecord", "status"], "Status is the stage column; there is no second one");
 });
 
 test("the detail: each side on its own (too few says so), and the picked-on history labelled not counted", () => {
@@ -118,6 +138,15 @@ test("win rate and hit rate are never confused: the table says win rate in full 
   const ui = readFileSync(root("app/pages/proof/ReadTable.tsx"), "utf8");
   assert.doesNotMatch(ui, />win<\/span>/, "the mobile cell says win rate in full");
   assert.match(ui, />win rate<\/span>/);
+});
+
+test("the component shows Net Record and no Trades or Avg R column", () => {
+  const ui = readFileSync(root("app/pages/proof/ReadTable.tsx"), "utf8");
+  assert.match(ui, /netRecordCell\(r\)/, "the net record cell is rendered");
+  assert.doesNotMatch(ui, /avgRCell|avgRTip/, "no Avg R cell in the table");
+  assert.doesNotMatch(ui, /\{r\.trades\}/, "no Trades cell in the table");
+  assert.match(ui, /type SortKey = "status" \| "read" \| "winRate" \| "netRecord"/, "the sort keys follow the columns");
+  assert.match(ui, /minmax\(0, 1fr\) 84px 96px 168px/, "four columns: read, win rate, net record, status");
 });
 
 test("words: no claim beyond the rows, and the page puts the table first with the rest behind a tap", () => {
