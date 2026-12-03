@@ -595,6 +595,106 @@ const oiDiv4hLongShared = (cs, pmap, ctx) => oi4hRun(cs, pmap, ctx).filter((e) =
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
 for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents]]) Object.defineProperty(g, "source", { value: src });
 
+// ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
+// The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
+// Mid-rank of x among vals[lo..hi) (ties count half). null on an empty window.
+function rankIn(vals, lo, hi, x) {
+  const n = hi - lo;
+  if (n <= 0) return null;
+  let below = 0, equal = 0;
+  for (let k = lo; k < hi; k++) { const v = vals[k]; if (v < x) below++; else if (v === x) equal++; }
+  return (below + equal / 2) / n;
+}
+
+// hour → value, for the hours where `f(hour)` is finite; plus the sorted hour list (for sliding windows).
+function series(hours, f) {
+  const hs = [], vs = [];
+  for (const h of hours) { const v = f(h); if (Number.isFinite(v)) { hs.push(h); vs.push(v); } }
+  return { hs, vs };
+}
+
+// For each index i: the start of the prior window [h − lookbackH, h) in `hs` (a sliding pointer).
+function windowStarts(hs, lookbackH) {
+  const lo = new Array(hs.length);
+  let p = 0;
+  for (let i = 0; i < hs.length; i++) { while (p < i && hs[p] < hs[i] - lookbackH) p++; lo[i] = p; }
+  return lo;
+}
+
+// ── 18 · oi_trend_confirm — registered 2026-11-30, counts from 2026-12-01T00:00Z ─────────────────────────────────────────────────────────────────────────
+// At an oi:hist row (hour h) with a row exactly 24h earlier: the 24h price move ranks at or above the 80th percentile of
+// the coin's |24h move| over the prior 30 days (≥ 360 hourly samples), open interest ROSE ≥ 3% over the same 24h, and
+// funding is not crowded on that side: for a move up, funding ranks ≤ 70th percentile of its prior 30 days; for a move
+// down, ≥ 30th. Follow the move. Cooldown 24h per coin. The claim: fresh positions opening into a strong move, without
+// the crowd already paying for it, keep pushing.
+// Not a mirror of oi_div_reversal (that one fades a ≥ p90 move on FALLING OI and never fires on rising OI) nor of
+// oi_coil_break (that one needs a FLAT tape). It would sit in the overlap block beside oi_div_reversal for the count.
+export const OI_TREND = Object.freeze({ movePct: 0.8, oiRise: 0.03, fundMaxLong: 0.7, fundMinShort: 0.3, lookbackH: MONTH_H, minHistory: 360, cooldownH: 24 });
+export function oiTrendConfirmEvents(cs, _pmap, _ctx, p = OI_TREND) {
+  const om = oiMap(cs.oiHist);
+  const hours = [...om.keys()].sort((a, b) => a - b);
+  const mv = series(hours, (h) => { const a = om.get(h), b = om.get(h - 24); return b && b.price > 0 ? a.price / b.price - 1 : NaN; });
+  const absMv = mv.vs.map(Math.abs), mvLo = windowStarts(mv.hs, p.lookbackH);
+  const fd = series(hours, (h) => { const f = Number(om.get(h).funding); return Number.isFinite(f) ? f : NaN; });
+  const fdIdx = new Map(fd.hs.map((h, i) => [h, i])), fdLo = windowStarts(fd.hs, p.lookbackH);
+  const ev = [];
+  let last = -Infinity;
+  for (let i = 0; i < mv.hs.length; i++) {
+    const h = mv.hs[i], r = mv.vs[i];
+    if (r === 0 || h - last < p.cooldownH || i - mvLo[i] < p.minHistory) continue;
+    const a = om.get(h), b = om.get(h - 24);
+    if (!(Number(a.oi) > 0 && Number(b.oi) > 0) || !(a.oi / b.oi - 1 >= p.oiRise)) continue;
+    if (!(rankIn(absMv, mvLo[i], i, absMv[i]) >= p.movePct)) continue;
+    const j = fdIdx.get(h);
+    if (j == null || j - fdLo[j] < p.minHistory) continue;
+    const fr = rankIn(fd.vs, fdLo[j], j, fd.vs[j]);
+    if (r > 0 ? !(fr <= p.fundMaxLong) : !(fr >= p.fundMinShort)) continue;
+    ev.push({ t: Number(a.t), side: r > 0 ? "LONG" : "SHORT" });
+    last = h;
+  }
+  return ev;
+}
+
+// ── 19 · or_squeeze_break — registered 2026-11-30, counts from 2026-12-01T00:00Z ─────────────────────────────────────────────────────────────────────────
+// The UTC day's opening range (the 00:00–03:59 bars' high and low) is tight: its width as a fraction of the 03:00 bar's
+// close ranks at or below the 30th percentile of the coin's own opening-range widths over the prior 30 days (≥ 20 days
+// counted). The first hourly close of that day from 04:00 to 19:59 outside the range → follow the break at that close
+// (above → LONG, below → SHORT). One event per coin per day. Candles only.
+// Cousin of oi_coil_break (a flat tape that breaks), but timed by the UTC day and needing no OI: it would sit in the
+// overlap block beside it. Not session_momentum (a fixed NY-open window, no range).
+export const OR_SQ = Object.freeze({ orH: 4, lastH: 20, maxRank: 0.3, lookbackD: 30, minDays: 20 });
+export function orSqueezeBreakEvents(cs, _pmap, _ctx, p = OR_SQ) {
+  const cbh = candleMap(cs.candleHist);
+  if (!cbh.size) return [];
+  const hours = [...cbh.keys()].sort((a, b) => a - b);
+  const days = [...new Set(hours.map((h) => Math.floor(h / 24)))].sort((a, b) => a - b);
+  const widths = new Map(); // day → opening-range width (fraction), only for days with all orH bars
+  const ranges = new Map();
+  for (const d of days) {
+    let hi = -Infinity, lo = Infinity, ok = true;
+    for (let k = 0; k < p.orH; k++) { const c = cbh.get(d * 24 + k); if (!c) { ok = false; break; } if (c.h > hi) hi = c.h; if (c.l < lo) lo = c.l; }
+    const last = cbh.get(d * 24 + p.orH - 1);
+    if (!ok || !(last.c > 0) || !(hi > lo)) continue;
+    widths.set(d, (hi - lo) / last.c);
+    ranges.set(d, { hi, lo });
+  }
+  const ev = [];
+  for (const d of days) {
+    const w = widths.get(d);
+    if (w == null) continue;
+    const prior = [];
+    for (let k = d - p.lookbackD; k < d; k++) if (widths.has(k)) prior.push(widths.get(k));
+    if (prior.length < p.minDays || !(rankIn(prior, 0, prior.length, w) <= p.maxRank)) continue;
+    const { hi, lo } = ranges.get(d);
+    for (let k = p.orH; k < p.lastH; k++) {
+      const c = cbh.get(d * 24 + k);
+      if (!c) continue;
+      if (c.c > hi || c.c < lo) { ev.push({ t: Number(c.t) + H, side: c.c > hi ? "LONG" : "SHORT" }); break; }
+    }
+  }
+  return ev;
+}
+
 export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "level_reclaim", label: "Prior-day high/low swept and reclaimed", gen: levelReclaimEvents }),
   Object.freeze({ name: "oi_div_reversal", label: "Extreme 24h move on falling OI, faded", gen: oiDivReversalEvents }),
@@ -620,5 +720,8 @@ export const EXPLORER_READS = Object.freeze([
   // one-sided reads, registered 2026-11-16 (one-sided-reads-prereg.md): a parent's exact event on one side
   Object.freeze({ name: "session_fade_short", label: "NY open rally (13–15 UTC), faded: short only", gen: sessionFadeShortShared }),
   Object.freeze({ name: "oi_div_reversal_4h_long", label: "Sharp 4h drop on falling OI, bought: long only", gen: oiDiv4hLongShared }),
+  // batch 6, registered 2026-11-30 (batch6-oi-trend-confirm-prereg.md, batch6-or-squeeze-break-prereg.md)
+  Object.freeze({ name: "oi_trend_confirm", label: "Strong 24h move on rising OI, funding not crowded: follow", gen: oiTrendConfirmEvents }),
+  Object.freeze({ name: "or_squeeze_break", label: "Tight UTC opening range, broken later that day: follow", gen: orSqueezeBreakEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

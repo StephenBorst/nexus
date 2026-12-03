@@ -595,11 +595,19 @@ product is what sits on top:
   overlap pairs with their parents). The registry runs each parent once per input series and shares it (`sharedRun`,
   explorerReads.mjs; session_momentum + session_fade too); each shared body names its rule in `.source`.
   `GET /agent/basis-history/:coin` = read-only basis:hist. A new registration also adds its read to `pipeline-stages.json`.
-- **Batch 6 drafts** (borst 2026-11-30, `docs/research/explorer-drafts-6.md`, UNSIGNED, one `batch6-*-prereg.md` page a
-  read): six candidates in `workers/nexus-lab-api/explorerDrafts6.mjs` (off the scoreboard, test-pinned), counted with
-  `powerCheck.mjs --batch=6` (batch 6 also gets `ctx.ethCandles`). CPU headroom measured that day: cold build ~3.4 s
-  locally on the public series, flat over time (capped series); limit 30 s CPU (no `limits`, raising it = billing);
-  live ≈ 3–3.6× local ≈ 10–12 s. A signed draft moves unchanged into explorerReads.mjs in its own registration PR.
+- **Batch 6** (borst 2026-11-30, `docs/research/explorer-drafts-6.md`, one `batch6-*-prereg.md` page a read): SETTLED.
+  **Registered from 2026-12-01T00:00Z** (signed in session, "Register the two signed reads"; the rule bodies were public on
+  main from 2026-11-30 at the counted settings): `oi_trend_confirm` (24h move ≥ its own 30-day p80, OI +3% over the same
+  24h, funding ≤ p70 for a move up / ≥ p30 down → follow; 24h cooldown) and `or_squeeze_break` (UTC 00–04 opening range
+  width ≤ its own 30-day p30, the first close outside it 04:00–19:59 → follow; one a day). Both in `OVERLAP_PAIRS`
+  beside oi_coil_break, house paper runs, fingerprints, pages pinned (`batch6Reads.test.mjs`). Their house runs are NOT
+  judged: the signed house-runs judgment page names 14 runs (`HOUSE_JUDGED_RUNS`, paperJudge.mjs) and can't grow; a run
+  it doesn't list is unjudged until borst signs a page that names it. Killed: eth_lead_lag, alt_solo_spike_fade,
+  volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. CPU measured that day: cold
+  build ~3.4 s locally on the public series, flat over time (capped series); limit 30 s CPU (no `limits`, raising it =
+  billing); live ≈ 3–3.6× local ≈ 10–12 s; the two reads add ~0.1 s locally (within noise). A registration adds its read
+  to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
+  `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
 - **Trend gate (SIGNED by borst 2026-11-16, counts from 2026-11-17T00:00Z, limit 2027-05-17, `docs/research/trend-gate-prereg.md`
   pinned above Results; label + `TREND_GATE_STUDY` in `workers/nexus-lab-api/trendGate.mjs`; count
   `tools/explorers/trendGateCount.mjs`):** borst's "BTC under its 4h EMA-20 blocks longs", graded first like the stress
@@ -678,7 +686,8 @@ product is what sits on top:
   Lab: the "FIXED RISK / TRADE" field shows under the graded-exit toggle; whole-strategy loads clear it.
 - **Overlap pairs** (`OVERLAP_PAIRS`, axisbt.mjs → the scoreboard's `overlap` block): basis_x_cvd×rsi_reset_deep,
   level_reclaim×{level_reclaim_tight, session_fade, spot_absorb}, session_fade×oi_div_reversal_4h,
-  confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows). A filtered read and its
+  confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
+  oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.

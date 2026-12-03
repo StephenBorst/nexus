@@ -469,5 +469,19 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "study",
     "study": "stress",
     "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-03T19:10:26.711Z",
+    "read": "oi_trend_confirm",
+    "kind": "first",
+    "to": "REGISTERED",
+    "events": 0
+  },
+  {
+    "at": "2026-12-03T19:10:26.711Z",
+    "read": "or_squeeze_break",
+    "kind": "first",
+    "to": "REGISTERED",
+    "events": 0
   }
 ]);

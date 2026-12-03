@@ -1,4 +1,11 @@
-# Explorer reads, batch 6 · DRAFTS, not registered
+# Explorer reads, batch 6 · settled
+
+**Status (2026-11-30, borst: "Register the two signed reads"):**
+- **`oi_trend_confirm`: registered**, counting from 2026-12-01T00:00Z (`batch6-oi-trend-confirm-prereg.md`).
+- **`or_squeeze_break`: registered**, counting from 2026-12-01T00:00Z (`batch6-or-squeeze-break-prereg.md`).
+- **`eth_lead_lag`, `alt_solo_spike_fade`, `volume_climax_fade`, `funding_flip`: killed.** Their pages stay as the record.
+
+The text below is the batch as it was brought for the decision.
 
 borst 2026-11-30: "Measure the Worker CPU headroom first. Then draft 4–6 new reads, each with its own pre-registration
 page, for me to sign or kill. Holdout coins stay held out. New coverage only through new registrations. Bring the

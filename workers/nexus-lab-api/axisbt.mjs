@@ -1071,6 +1071,10 @@ export const OVERLAP_PAIRS = Object.freeze([
   // parent's, so stacked they are one bet.
   ["session_fade", "session_fade_short"],
   ["oi_div_reversal_4h", "oi_div_reversal_4h_long"],
+  // Batch 6 (2026-11-30): a coil that breaks often becomes a strong move on rising OI, and a tight opening range that
+  // breaks is a flat tape breaking; counted at registration, 45 of 106 and 40 of 170 events within a day of oi_coil_break.
+  ["oi_coil_break", "oi_trend_confirm"],
+  ["oi_coil_break", "or_squeeze_break"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────

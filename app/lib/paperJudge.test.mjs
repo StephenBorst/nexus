@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { PAPER_JUDGMENTS, FINAL_VERDICTS, judgePaperRun, judgeWindow, judgedPrice, judgeTrade, judgmentLine, runRows } from "./paperJudge.mjs";
+import { PAPER_JUDGMENTS, HOUSE_JUDGED_RUNS, FINAL_VERDICTS, judgePaperRun, judgeWindow, judgedPrice, judgeTrade, judgmentLine, runRows } from "./paperJudge.mjs";
 import { entryKey, exitKeyOf, TAPE_TOL_BPS } from "./paperTape.mjs";
 import { PARITY_SETTLE_MS, PARITY_EARLY_MS } from "./paperParity.mjs";
 import { PAPER_MIN_TRADES, registrationFor } from "./readPipeline.mjs";
@@ -275,6 +275,12 @@ test("house runs: rules 2-7 are oi_div_reversal_4h's word for word (the read as 
 test("house runs: one code entry per run, the page's numbers, signed under Results", () => {
   assert.match(DOC_HOUSE.slice(DOC_HOUSE.indexOf("\n## Results")), /Signed by borst on 2026-11-20 \("signed"\)/);
   for (const [axis, wallet] of Object.entries(HOUSE_PAPER_IDS)) {
+    if (!HOUSE_JUDGED_RUNS.includes(axis)) {
+      // a run the signed page doesn't name (batch 6, 2026-11-30) is unjudged until a page that names it is signed
+      assert.equal(PAPER_JUDGMENTS[axis], undefined, `${axis} is judged by a page that doesn't list it`);
+      assert.doesNotMatch(DOC_HOUSE, new RegExp(`\\| ${axis} \\|`));
+      continue;
+    }
     const rule = PAPER_JUDGMENTS[axis];
     assert.ok(rule, `${axis} has no judgment entry`);
     // the page's table lists every house run with its id and its record start, judged or not
@@ -294,7 +300,8 @@ test("house runs: one code entry per run, the page's numbers, signed under Resul
     for (const k of ["trades", "feeBps", "tapeTolBps", "parityEarlyMs", "paritySettleMs", "passAboveBps"]) assert.equal(rule[k], RULE_4H[k], `${axis} ${k}`);
   }
   const rows = DOC_HOUSE.match(/^\| [a-z0-9_]+ \| `0x[0-9a-f]{40}` \|/gm) || [];
-  assert.equal(rows.length, Object.keys(HOUSE_PAPER_IDS).length, "the table lists exactly the house runs");
+  assert.deepEqual(rows.map((r) => r.split("|")[1].trim()), [...HOUSE_JUDGED_RUNS], "the table lists exactly the judged house runs");
+  for (const axis of HOUSE_JUDGED_RUNS) assert.ok(HOUSE_PAPER_IDS[axis], axis);
   // the hand-made pages keep their own entries
   assert.equal(PAPER_JUDGMENTS.level_reclaim.doc, "docs/research/paper-judgment-level-reclaim.md");
   assert.equal(PAPER_JUDGMENTS.oi_div_reversal_4h.doc, "docs/research/paper-judgment-oi-div-reversal-4h.md");

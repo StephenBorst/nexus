@@ -1,6 +1,6 @@
 # `eth_lead_lag` · pre-registration
 
-**DRAFT · not registered · unsigned.** Batch 6 (borst 2026-11-30: "draft 4–6 new reads, each with its own
+**KILLED by borst 2026-11-30 · never registered.** Kept as the record of what was drafted and counted. Batch 6 (borst 2026-11-30: "draft 4–6 new reads, each with its own
 pre-registration page, for me to sign or kill"). Index: `docs/research/explorer-drafts-6.md`.
 
 **My recommendation:** **your call; I lean kill.** It clears the count (96), but half its events sit within a day of a `btc_lead_lag` event on the same coin and side, and it was written after `btc_lead_lag` reached the Paper stage.
@@ -84,8 +84,10 @@ context only. That is a change to `axisbt.mjs` `buildEvents` and to the brain's 
 
 ## Sign-off
 
-(Unsigned. borst signs here, or kills it.)
+Killed by borst 2026-11-30 in session ("Register the two signed reads"; this one was on the kill list).
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+2026-11-30: killed by borst. Never registered: no event of it counts anywhere, and its draft body was deleted.

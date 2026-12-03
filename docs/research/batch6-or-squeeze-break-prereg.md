@@ -1,12 +1,10 @@
 # `or_squeeze_break` · pre-registration
 
-**DRAFT · not registered · unsigned.** Batch 6 (borst 2026-11-30: "draft 4–6 new reads, each with its own
+**SIGNED · registered.** Signed by borst 2026-11-30 in session ("Register the two signed reads"). Batch 6 (borst 2026-11-30: "draft 4–6 new reads, each with its own
 pre-registration page, for me to sign or kill"). Index: `docs/research/explorer-drafts-6.md`.
 
-**My recommendation:** **sign.** 170 events in 60 days, every coin fires, candles only, 13 ms. If you want it tighter, p20 still clears the bar (121).
-
-If signed: out-of-sample events start at the next 00:00 UTC after the signature is recorded under Results. Everything
-above "Results" is fixed once signed. A changed rule is a new registration under a new name.
+**Out-of-sample events start at 2026-12-01T00:00:00Z.** Stages and bars are as in `docs/research/read-pipeline.md`
+and the frozen bars page. Everything above "Results" is fixed. A changed rule is a new registration under a new name.
 
 ## Why this read exists
 
@@ -19,13 +17,12 @@ range is ranked against the coin's own last 30 opening ranges.
 
 ## Shared terms
 
-- **Code.** The rule is `orSqueezeBreakEvents` in `workers/nexus-lab-api/explorerDrafts6.mjs`. It is a draft: the scoreboard does not
-  import it, nothing trades it, and `explorerDrafts6.test.mjs` fails if either changes. The only thing that runs it is the
-  count-only power check (`node tools/explorers/powerCheck.mjs <dir> 60 --batch=6`). On signing, the body moves
-  **unchanged** into `explorerReads.mjs` and onto the scoreboard; a changed rule after that is a new name.
+- **Code.** The rule is `orSqueezeBreakEvents` in `workers/nexus-lab-api/explorerReads.mjs` (`EXPLORER_READS`), graded on the
+  scoreboard (`axisbt.mjs` `AXES`). The body moved unchanged from `explorerDrafts6.mjs`, where it was counted before
+  signing. It is frozen by fingerprint (`app/lib/readFingerprints.mjs`): its events on the seeded tapes are pinned.
 - **Grading.** Entries graded on the frozen R contract: stop 1.2× H4 ATR-14, target 1.5× the stop, 168h. Plus the
   as-traded graded-exit line (fees in), counted from registration.
-- **Out of sample only.** Events count from the next 00:00 UTC after signing. The scoreboard will grade the recorded
+- **Out of sample only.** Events count from 2026-12-01T00:00:00Z. The scoreboard will grade the recorded
   history the moment it goes live; that is in-sample and decides nothing. No return, hit rate or R of this rule was
   computed for this page: the counts below are counts.
 - **Holdout.** Graded separately on ZEC NEAR SUI PUMP ENA ONDO INJ ZRO from registration, never pooled into the main card. SUI's main-card events are left out of the out-of-sample grade, as for every read.
@@ -34,8 +31,8 @@ range is ranked against the coin's own last 30 opening ranges.
   ≥ 50% of its own random replays), holdout 30 events at 80%; Tradeable = graded exit nets > 0 over 30 trades; Paper =
   a paper run; CLEARED = 30 paper trades net positive after fees that also beat 90% of 300 random entries. The
   100-event check is a label, never a retirement. Nothing here loosens any of them.
-- **Brain + house run.** A signed read joins `REGISTERED_READ` (paper only) and gets a keyless house paper run in the same
-  PR, as every registered read does. No preset, live mode or wallet.
+- **Brain + house run.** It joins `REGISTERED_READ` (paper only) and gets a keyless house paper run in the same
+  PR (`HOUSE_PAPER_IDS`), as every registered read does. No preset, live mode or wallet.
 
 ## The rule
 
@@ -69,7 +66,7 @@ in 60 days** on the main card. Counts only.
 
 Same coin and side within 24h (60 days, main card): `oi_coil_break` 40 of 170 (5 the same hour), `session_momentum`
 62 of 170 (1 the same hour; that read fires every day on every coin, so most of it is base rate), `bb_rsi_momentum` 91 of
-170 (14 the same hour; ~4 a day). **Add `or_squeeze_break × oi_coil_break` to `OVERLAP_PAIRS`**: both follow a quiet
+170 (14 the same hour; ~4 a day). **`oi_coil_break × or_squeeze_break` is in `OVERLAP_PAIRS`**: both follow a quiet
 tape that breaks.
 
 ## Cost
@@ -78,7 +75,8 @@ About **13 ms** a pass on 19 coins. Brain: one more read in `REGISTERED_READ`.
 
 ## Sign-off
 
-(Unsigned. borst signs here, or kills it.)
+Signed by borst 2026-11-30 in session: "Register the two signed reads" (sign: `oi_trend_confirm`, `or_squeeze_break`;
+kill: `eth_lead_lag`, `alt_solo_spike_fade`, `volume_climax_fade`, `funding_flip`).
 
 ## Results
 

@@ -222,6 +222,26 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Batch 6, signed by borst 2026-11-30 in session ("Register the two signed reads"): fresh money into a strong move without
+  // a crowd paying for it (follow), and a tight UTC opening range that breaks later that day (follow). Both sit in
+  // OVERLAP_PAIRS beside oi_coil_break.
+  Object.freeze({
+    axis: "oi_trend_confirm",
+    side: "BOTH",
+    registeredAt: "2026-12-01T00:00:00Z",
+    doc: "docs/research/batch6-oi-trend-confirm-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
+  Object.freeze({
+    axis: "or_squeeze_break",
+    side: "BOTH",
+    registeredAt: "2026-12-01T00:00:00Z",
+    doc: "docs/research/batch6-or-squeeze-break-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 

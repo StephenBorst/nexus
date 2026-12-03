@@ -87,6 +87,16 @@
       "stage": "REGISTERED",
       "next": "4 more out-of-sample events",
       "events": 26
+    },
+    "oi_trend_confirm": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
+    },
+    "or_squeeze_break": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
     }
   },
   "gradedExit": {
