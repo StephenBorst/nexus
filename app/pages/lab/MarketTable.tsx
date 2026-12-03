@@ -10,10 +10,12 @@
 // Plain-language words (borst 2026-12-03): copy only. The component, its props and every computed number are unchanged.
 // Column names, tab names, the paper chip and the cell words come from app/lib/marketTable.mjs (shared with other
 // surfaces), and the board names from app/lib/intelLenses.mjs, so they are not reworded here.
-// Phone fit (borst 2026-12-03): on a phone every column now fits the screen width, so the last header is no longer cut
-// mid-word and OI no longer hides until you scroll sideways. Tighter cell padding and type, headers and cells may wrap
-// onto a second line, and the coin cell stacks (name, price, move, then ☆ and Call underneath) so it stays narrow.
-// Layout only: no wording, no number, no column or sort changed. The sideways scroll box stays as the safety net.
+// Fit (borst 2026-12-03): the compact fit (tighter cell padding and type, headers and cells may wrap onto a second line,
+// the coin cell stacks: name, price, move, then ☆ and Call underneath, and no 760px minimum width) applies on a phone AND
+// whenever the table's own box is narrower than the full desktop table (TIGHT_BELOW px), measured, not guessed from the
+// screen width. So at any desktop width the last column headers ("Reads", "OI") are never cut mid-word and OI is not hidden
+// behind a sideways scroll. A box wide enough for the full table keeps the roomy desktop layout; the phone view is
+// unchanged. Layout only: no wording, no number, no column or sort changed. The sideways scroll box stays as the safety net.
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
@@ -38,6 +40,8 @@ const LAST_KEY = "nx_table_last_v1"; // the last table this device read: drawn a
 const tableOk = (b: { rows?: unknown[] }) => Array.isArray(b?.rows) && b.rows.length > 0;
 const REFRESH_MS = 60_000;
 const FIRST = 15;
+// Below this box width the full desktop table (760px minimum, roomy cells) would scroll sideways and cut its last headers.
+const TIGHT_BELOW = 900;
 const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper trades" };
 
 type Row = {
@@ -53,6 +57,19 @@ const price = (p: number) => (p >= 1000 ? p.toLocaleString("en-US", { maximumFra
 
 export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => void }) {
   const isMobile = useIsMobile();
+  // The table box's own width (ResizeObserver): the compact fit follows the box, not the screen.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [boxW, setBoxW] = useState(0);
+  useEffect(() => {
+    if (!box) return;
+    const read = () => setBoxW(box.clientWidth);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
+  const tight = isMobile || (boxW > 0 && boxW < TIGHT_BELOW);
   const [table, setTable] = useState<Table | null>(() => readLastCopy(LAST_KEY, { valid: tableOk }) as Table | null);
   const [failed, setFailed] = useState(false);
   const [sort, setSort] = useState<{ col: string; dir: string }>({ ...DEFAULT_SORT });
@@ -115,9 +132,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const paperChip = table ? (paperOpenChip(table) as string | null) : null;
   const sorted = view.rest;
   const shown = all ? sorted : sorted.slice(0, FIRST);
-  // Phone fit: tighter cells and type, wrapping allowed, so all the columns share the screen width (desktop unchanged).
-  const cellPad = isMobile ? "10px 4px" : "10px";
-  const cellSize = isMobile ? 10.5 : 12;
+  // Compact fit: tighter cells and type, wrapping allowed, so all the columns share the box width (roomy layout when it is wide).
+  const cellPad = tight ? "10px 4px" : "10px";
+  const cellSize = tight ? 10.5 : 12;
   const group = (label: string) => (
     <tr aria-hidden="true">
       <td colSpan={cols.length} style={{ padding: 0, borderTop: `1px solid ${C.borderStrong}` }}>
@@ -138,12 +155,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       <Fragment key={r.coin}>
       <tr role="button" tabIndex={0} aria-label={`Open ${r.coin}`} onClick={() => openMarket(r.coin)} onKeyDown={pressKey(() => openMarket(r.coin))}
         style={{ cursor: "pointer", borderTop: `1px solid ${C.border}` }}>
-        <td style={{ position: "sticky", left: 0, zIndex: 1, background: C.canvas, padding: isMobile ? "8px 4px" : "8px 10px 8px 4px", borderTop: `1px solid ${C.border}`, whiteSpace: isMobile ? "normal" : "nowrap", width: isMobile ? 76 : undefined, overflowWrap: isMobile ? "anywhere" : undefined }}>
-          <div style={{ display: "flex", flexWrap: isMobile ? "wrap" : "nowrap", alignItems: "center", gap: isMobile ? "3px 4px" : 4 }}>
+        <td style={{ position: "sticky", left: 0, zIndex: 1, background: C.canvas, padding: tight ? "8px 4px" : "8px 10px 8px 4px", borderTop: `1px solid ${C.border}`, whiteSpace: tight ? "normal" : "nowrap", width: tight ? 76 : undefined, overflowWrap: tight ? "anywhere" : undefined }}>
+          <div style={{ display: "flex", flexWrap: tight ? "wrap" : "nowrap", alignItems: "center", gap: tight ? "3px 4px" : 4 }}>
             <button type="button" aria-pressed={on} aria-label={on ? `Unpin ${r.coin}` : `Pin ${r.coin} to the top`} title={on ? "Watching: pinned to the top" : "Watch: pin to the top"}
               onClick={(e) => { e.stopPropagation(); star(r.coin); }} onKeyDown={(e) => e.stopPropagation()}
-              style={{ order: isMobile ? 1 : undefined, fontFamily: UI, fontSize: 15, lineHeight: 1, padding: "4px", background: "none", border: "none", cursor: "pointer", color: on ? C.text.bright : C.text.faint }}>{on ? "★" : "☆"}</button>
-            <div style={{ order: isMobile ? 0 : undefined, flexBasis: isMobile ? "100%" : undefined, minWidth: isMobile ? 0 : 88 }}>
+              style={{ order: tight ? 1 : undefined, fontFamily: UI, fontSize: 15, lineHeight: 1, padding: "4px", background: "none", border: "none", cursor: "pointer", color: on ? C.text.bright : C.text.faint }}>{on ? "★" : "☆"}</button>
+            <div style={{ order: tight ? 0 : undefined, flexBasis: tight ? "100%" : undefined, minWidth: tight ? 0 : 88 }}>
               <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright }}>
                 {r.coin}
                 {marks[r.coin]?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ marginLeft: 5, fontSize: 9, color: C.text.bright, verticalAlign: "2px" }}>●</span>}
@@ -151,8 +168,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               </div>
               <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>
                 {price(r.price)}{" "}
-                {r.change24hPct != null && <span style={{ display: isMobile ? "block" : undefined, color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>{r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%</span>}
-                {r.thin && <span style={{ display: isMobile ? "block" : undefined }}>{isMobile ? "small" : " · small"}</span>}
+                {r.change24hPct != null && <span style={{ display: tight ? "block" : undefined, color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>{r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%</span>}
+                {r.thin && <span style={{ display: tight ? "block" : undefined }}>{tight ? "small" : " · small"}</span>}
               </div>
               {on && (() => {
                 const sl = sinceLookCell(sinceLook(r, seen[r.coin]), now) as { move: string; ago: string; dir: number } | null;
@@ -165,7 +182,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
             <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`} title={`Post a call on ${r.coin}: you pick the side, levels build from live price`}
               onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
-              style={{ order: isMobile ? 2 : undefined, marginLeft: isMobile ? 0 : 6, fontFamily: UI, fontSize: isMobile ? 11 : 12, fontWeight: 600, padding: isMobile ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
+              style={{ order: tight ? 2 : undefined, marginLeft: tight ? 0 : 6, fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
           </div>
         </td>
         {shows("funding") && td(fundingCell(r), { past: !!r.fundingPast })}
@@ -198,16 +215,16 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const on = sort.col === col;
     return (
       <th key={col} scope="col" aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-        style={{ position: col === "coin" ? "sticky" : undefined, left: col === "coin" ? 0 : undefined, zIndex: col === "coin" ? 2 : 1, background: C.canvas, padding: 0, textAlign: align, borderBottom: `1px solid ${C.borderStrong}`, whiteSpace: isMobile && col !== "coin" ? "normal" : "nowrap", verticalAlign: "bottom" }}>
+        style={{ position: col === "coin" ? "sticky" : undefined, left: col === "coin" ? 0 : undefined, zIndex: col === "coin" ? 2 : 1, background: C.canvas, padding: 0, textAlign: align, borderBottom: `1px solid ${C.borderStrong}`, whiteSpace: tight && col !== "coin" ? "normal" : "nowrap", verticalAlign: "bottom" }}>
         <button type="button" onClick={() => setSort(nextSort(sort, col))}
-          style={{ fontFamily: UI, fontSize: isMobile ? 10.5 : 12, lineHeight: isMobile ? 1.2 : undefined, fontWeight: on ? 700 : 500, color: on ? C.text.bright : C.text.muted, background: "none", border: "none", cursor: "pointer", padding: isMobile ? "8px 4px" : "8px 10px", width: "100%", textAlign: align }}>
+          style={{ fontFamily: UI, fontSize: tight ? 10.5 : 12, lineHeight: tight ? 1.2 : undefined, fontWeight: on ? 700 : 500, color: on ? C.text.bright : C.text.muted, background: "none", border: "none", cursor: "pointer", padding: tight ? "8px 4px" : "8px 10px", width: "100%", textAlign: align }}>
           {label}{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}
         </button>
       </th>
     );
   };
   const td = (content: React.ReactNode, { past = false, dim = false } = {}): React.ReactNode => (
-    <td style={{ padding: cellPad, textAlign: "right", whiteSpace: isMobile ? "normal" : "nowrap", fontFamily: MONO, fontSize: cellSize, color: past ? SIGNAL.watch : dim ? C.text.muted : C.text.fog, fontWeight: past ? 600 : 400 }}>{content}</td>
+    <td style={{ padding: cellPad, textAlign: "right", whiteSpace: tight ? "normal" : "nowrap", fontFamily: MONO, fontSize: cellSize, color: past ? SIGNAL.watch : dim ? C.text.muted : C.text.fog, fontWeight: past ? 600 : 400 }}>{content}</td>
   );
 
   return (
@@ -270,8 +287,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
-        <div style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: !isMobile && tab === "all" ? 760 : undefined }}>
+        <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
+          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: !tight && tab === "all" ? 760 : undefined }}>
             <thead>
               <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>
             </thead>
