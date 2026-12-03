@@ -2,7 +2,7 @@
  * useLabStats — the Lab header's FINISHED TRADES, WIN RATE and LOCKED IN, as the worker computed them
  * (POST /lab/:address/stats, app/lib/labStats.mjs). The browser does no trade math for these.
  *
- * One narrow signature per wallet, kept in sessionStorage (never localStorage: it is gone when the tab is):
+ * One narrow signature per wallet, kept in sessionStorage (gone when the tab is closed):
  *   • opening the Lab never pops a wallet. With a cached signature the read runs by itself; without one the
  *     header shows dashes and a "Sign once" button (state "needs_sign").
  *   • the worker's 409 (no key / expired key) is the state "key_required" / "key_expired": dashes, no fallback.
