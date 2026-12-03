@@ -18,14 +18,16 @@ how each part is counted for these two runs, so the answer at trade 30 is comput
 now judged side by side: with no edge at all, some will pass on luck. That is why a PASS licenses nothing by itself
 (rule 8).
 
-What was visible when this was written: RECORD_STATE_LINE
+What was visible when this was written (2026-12-03, 20:17:52 UTC): both runs started at 2026-12-03T20:17:21Z, at the
+house setup job's first run after the registration deployed (#508), on PAPER with signal mode REGISTERED_READ and
+their own read. Neither had a trade, open or closed. The rules are level_reclaim's, written before either read existed.
 
 ## The runs
 
 | Read | House id | Record start |
 |---|---|---|
-| oi_trend_confirm | `0xbec361b3d88aee432434a3e2022d9ab3b6863b9f` | START_OI_TREND |
-| or_squeeze_break | `0xfea78c613045d634aba00b4ea814457306b07643` | START_OR_SQUEEZE |
+| oi_trend_confirm | `0xbec361b3d88aee432434a3e2022d9ab3b6863b9f` | 2026-12-03T20:17:21Z |
+| or_squeeze_break | `0xfea78c613045d634aba00b4ea814457306b07643` | 2026-12-03T20:17:21Z |
 
 Not covered: the 14 runs on `paper-judgment-house-runs.md`, level_reclaim and oi_div_reversal_4h (their own wallets and
 signed pages), session_momentum (no run).
