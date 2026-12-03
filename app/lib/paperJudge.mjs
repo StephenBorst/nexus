@@ -59,24 +59,31 @@ const CODED_JUDGMENTS = Object.freeze({
 // The house paper runs (docs/research/paper-judgment-house-runs.md, signed by borst 2026-11-20): one page, the same rules
 // as oi_div_reversal_4h's (rules 2-7 word for word), each run judged on its own. Wallet = the run's keyless house id.
 export const HOUSE_JUDGMENT_DOC = "docs/research/paper-judgment-house-runs.md";
-// The runs that page names (rule 1 + its table, pinned above Results). A house run added later (batch 6, 2026-11-30:
-// oi_trend_confirm, or_squeeze_break) trades as data with NO judgment until borst signs a page that names it: the
-// signed page can't grow, so it never judges a run it doesn't list.
+// The runs that page names (rule 1 + its table, pinned above Results). The signed page can't grow, so a house run added
+// later is judged only by a later page that names it.
 export const HOUSE_JUDGED_RUNS = Object.freeze(["rsi_reset_deep", "oi_div_reversal", "confluence_follow", "oi_coil_break",
   "session_fade", "level_reclaim_tight", "spot_absorb", "btc_lead_lag", "funding_basis_split", "smart_consensus_2x",
   "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long"]);
-const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(Object.entries(HOUSE_PAPER_IDS).filter(([axis]) => HOUSE_JUDGED_RUNS.includes(axis)).map(([axis, wallet]) => [axis, Object.freeze({
-  doc: HOUSE_JUDGMENT_DOC,
-  signedAt: "2026-11-20T00:00:00Z", // the reset cut-off (rule 3)
-  wallet,
+// The two batch-6 house runs (registered 2026-11-30): their own page, the house-runs rules word for word with rule 3's
+// cut-off moved to the page's own date. Signed by borst 2026-12-03 ("signed"), recorded under the page's Results.
+export const HOUSE_JUDGMENT_DOC_B6 = "docs/research/paper-judgment-house-runs-batch6.md";
+export const HOUSE_JUDGED_RUNS_B6 = Object.freeze(["oi_trend_confirm", "or_squeeze_break"]);
+const HOUSE_PAGES = Object.freeze([
+  { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
+]);
+const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
+  doc: pg.doc,
+  signedAt: pg.signedAt,            // the reset cut-off (rule 3)
+  wallet: HOUSE_PAPER_IDS[axis],
   trades: PAPER_MIN_TRADES,
   feeBps: 2.5,
   tapeTolBps: TAPE_TOL_BPS,
   parityEarlyMs: PARITY_EARLY_MS,
   paritySettleMs: PARITY_SETTLE_MS,
   passAboveBps: 0,
-  signature: "signed",              // borst, 2026-11-20 ("signed"), recorded under the page's Results
-})])));
+  signature: "signed",              // recorded under each page's Results
+})]))));
 
 // Pages the pipeline drafted and the owner signed with the owner wallet (paperJudgePage.mjs), written into git by the
 // watcher (pipelineRecords.mjs): the same rules with the same constants. An entry written above always wins.

@@ -600,9 +600,11 @@ product is what sits on top:
   main from 2026-11-30 at the counted settings): `oi_trend_confirm` (24h move ≥ its own 30-day p80, OI +3% over the same
   24h, funding ≤ p70 for a move up / ≥ p30 down → follow; 24h cooldown) and `or_squeeze_break` (UTC 00–04 opening range
   width ≤ its own 30-day p30, the first close outside it 04:00–19:59 → follow; one a day). Both in `OVERLAP_PAIRS`
-  beside oi_coil_break, house paper runs, fingerprints, pages pinned (`batch6Reads.test.mjs`). Their house runs are NOT
-  judged: the signed house-runs judgment page names 14 runs (`HOUSE_JUDGED_RUNS`, paperJudge.mjs) and can't grow; a run
-  it doesn't list is unjudged until borst signs a page that names it. Killed: eth_lead_lag, alt_solo_spike_fade,
+  beside oi_coil_break, house paper runs, fingerprints, pages pinned (`batch6Reads.test.mjs`). The signed house-runs
+  judgment page names 14 runs (`HOUSE_JUDGED_RUNS`, paperJudge.mjs) and can't grow, so their two house runs (started
+  2026-12-03T20:17:21Z) have their own page, `paper-judgment-house-runs-batch6.md` (SIGNED by borst 2026-12-03, pinned
+  above Results by `paperJudgeBatch6.test.mjs`): the same rules word for word, rule 3's cut-off 2026-12-03
+  (`HOUSE_JUDGED_RUNS_B6`). A later house run needs its own signed page the same way. Killed: eth_lead_lag, alt_solo_spike_fade,
   volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. CPU measured that day: cold
   build ~3.4 s locally on the public series, flat over time (capped series); limit 30 s CPU (no `limits`, raising it =
   billing); live ≈ 3–3.6× local ≈ 10–12 s; the two reads add ~0.1 s locally (within noise). A registration adds its read
