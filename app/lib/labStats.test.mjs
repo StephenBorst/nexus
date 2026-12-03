@@ -157,13 +157,51 @@ test("index.tsx: the header row renders the worker's numbers and no memo compute
   assert.doesNotMatch(src, /processedTrades\.reduce\(/);
   assert.doesNotMatch(src, /processedTrades\.filter\(\(t\) => t\.pnl > 0\)/);
   assert.doesNotMatch(src, /num: processedTrades\.length/);
-  // AnalyticsView / NexusBriefing / the calendar still take winRate + totalPnl as props, now the worker's values
-  assert.match(src, /const totalPnl: number = labStatsValues\?\.totalPnl \?\? 0;/);
-  assert.match(src, /const winRate: number = labStatsValues\?\.winRate \?\? 0;/);
-  assert.match(src, /<AnalyticsView orders=\{processedTrades\} totalPnl=\{totalPnl\} winRate=\{winRate\}/);
-  assert.match(src, /<NexusBriefing[\s\S]*winRate=\{winRate\}[\s\S]*totalPnl=\{totalPnl\}/);
+  // AnalyticsView / NexusBriefing still take winRate + totalPnl as props, now the header's null-ruled values
+  assert.match(src, /<AnalyticsView orders=\{processedTrades\} totalPnl=\{headerNums\.lockedIn\} winRate=\{headerNums\.winRate\}/);
+  assert.match(src, /<NexusBriefing[\s\S]*winRate=\{headerNums\.winRate\}[\s\S]*totalPnl=\{headerNums\.lockedIn\}/);
+  assert.doesNotMatch(src, /labStatsValues\?\.(totalPnl|winRate) \?\? 0/, "no 0 as a stand-in for no answer");
   // the other header stats are as they were
   assert.match(src, /label: "OPEN TRADES", num: openCount/);
   assert.match(src, /label: "STILL RUNNING", num: openCount > 0 \? unrealizedPnl : null/);
   assert.match(src, /label: "CASH AVAILABLE", num: availableBalance != null/);
+});
+
+// ── no answer is a dash everywhere, never 0 ─────────────────────────────────────────────────────
+test("no worker values: the props AnalyticsView and the Briefing get are null, for every state without stats", () => {
+  for (const [status, body] of [[409, { error: "key_required" }], [409, { error: "key_expired" }], [401, {}], [502, { ok: false }], [500, null]]) {
+    const m = mapLabStatsResponse(status, body);
+    assert.equal(m.stats, undefined, `${status} carries no stats`);
+    // the hook holds stats = null in each of these states, whatever the browser's own trade list holds
+    const nums = labHeaderNumbers(null);
+    assert.equal(nums.winRate, null);
+    assert.equal(nums.lockedIn, null);
+  }
+  // the worker answered, but nothing finished: the same rule
+  const none = labHeaderNumbers({ finished: 0, winRate: 0, totalPnl: 0 });
+  assert.equal(none.winRate, null);
+  assert.equal(none.lockedIn, null);
+  // real values pass through untouched, including a real 0% and a real 0 P&L
+  assert.deepEqual(labHeaderNumbers({ finished: 2, winRate: 0, totalPnl: 0 }), { finished: 2, winRate: 0, lockedIn: 0 });
+  const src = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\?\? 0;/, "index.tsx: no ?? 0 default left on the stats props");
+});
+
+test("AnalyticsView: TOTAL PNL and WIN RATE show a dash when the value is null, so a no-key wallet WITH trades shows a dash, not 0", () => {
+  const src = readFileSync(new URL("../pages/lab/AnalyticsView.tsx", import.meta.url), "utf8");
+  assert.match(src, /totalPnl: number \| null; winRate: number \| null;/);
+  assert.match(src, /\{orders\.length && totalPnl != null \? <CountUp value=\{totalPnl\} format=\{formatPnlCompact\} \/> : "—"\}/);
+  assert.match(src, /\{orders\.length && winRate != null \? <CountUp value=\{winRate\}/);
+  assert.match(src, /totalPnl == null \|\| !orders\.length \? "#71717a"/);
+});
+
+test("Briefing: the record line shows a dash for a null value, the after-loss read and the agent nudge need a real value", () => {
+  const src = readFileSync(new URL("../pages/lab/briefing.ts", import.meta.url), "utf8");
+  assert.match(src, /winRate: number \| null;/);
+  assert.match(src, /totalPnl: number \| null;/);
+  assert.match(src, /title: `Your record: \$\{n\} trades · \$\{winRate == null \? "—" : `\$\{winRate\.toFixed\(0\)\}%`\} won · \$\{totalPnl == null \? "—" : money\(totalPnl\)\}`/);
+  assert.match(src, /if \(winRate != null && winRate - alWr >= 12\) \{/);
+  assert.match(src, /agent && !agent\.active && n >= 10 && winRate != null && totalPnl != null && winRate >= 50 && totalPnl > 0/);
+  const nb = readFileSync(new URL("../pages/lab/NexusBriefing.tsx", import.meta.url), "utf8");
+  assert.match(nb, /winRate: number \| null;\n  totalPnl: number \| null;/);
 });
