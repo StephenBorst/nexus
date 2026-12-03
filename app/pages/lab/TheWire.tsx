@@ -10,7 +10,9 @@
 // computed number are unchanged. Filter chips, row kinds and the summary line come from app/lib/wire.mjs and the
 // paper lines from app/lib/wirePipeline.mjs (shared with other surfaces), so they are not reworded here.
 // Layout (borst 2026-12-03): the "PAPER TRADES OPEN NOW · N" label never splits, so the count can't wrap onto a line by
-// itself on a narrow screen; the "See the full record" link drops under it instead. Layout only: no wording or number changed.
+// itself at any width; the "See the full record" link drops under it instead. The label is one inline-block, nowrap and
+// never shrunk by its flex row, so it is a single unbreakable unit (ordinary spaces kept, so the text is unchanged).
+// Layout only: no wording or number changed.
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { Link } from "react-router-dom";
@@ -96,6 +98,8 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
     border: `1px solid ${on ? C.accent : C.borderStrong}`,
   });
   const link: React.CSSProperties = { fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" };
+  // The paper-trades label: one atomic, unbreakable unit (inline-block + nowrap, never shrunk by its flex row).
+  const paperLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted };
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
   const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", calendar: "The week ahead", catalysts: "World events" };
   const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: isMobile ? 15 : 14, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 3 };
@@ -142,7 +146,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       {/* Pinned on every filter (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
       {wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
         <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
-          <span style={{ whiteSpace: "nowrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PAPER TRADES OPEN NOW · 0</span>
+          <span style={paperLabel}>PAPER TRADES OPEN NOW · 0</span>
           <div style={{ marginTop: 6, fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
           {Array.isArray(wire.paperRecent) && wire.paperRecent[0] && (() => { const e = wire.paperRecent[0]; return (
             <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: 4, fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.4 }}>
@@ -154,7 +158,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
         <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 8px", alignItems: "baseline" }}>
-            <span style={{ whiteSpace: "nowrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>PAPER TRADES OPEN NOW · {wire.runs.length}</span>
+            <span style={paperLabel}>PAPER TRADES OPEN NOW · {wire.runs.length}</span>
             <Link to="/proof" className="nx-text-action" style={{ ...link, fontSize: 12 }}>See the full record →</Link>
           </div>
           {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
