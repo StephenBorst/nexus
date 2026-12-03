@@ -83,3 +83,11 @@ signed pages), session_momentum (no run).
 ## Results
 
 (Append below. Never edit above this line.)
+
+### 2026-12-03 · signed
+
+Signed by borst on 2026-12-03 ("signed"), in session, after reviewing the draft in PR #510. Neither run had closed a
+trade when the page was locked (the state above). The text above Results is unchanged from the draft borst reviewed
+(sha256 bbfc48e5d4fb59841a9ff29349256ed0bbaaa79e604c2af9ea715bac505df25b, pinned by `paperJudgeBatch6.test.mjs`). The two
+code entries in `app/lib/paperJudge.mjs` (`HOUSE_JUDGED_RUNS_B6`) are added in the same PR with `signature: "signed"`,
+so a PASS or FAIL at each run's trade 30 is final and recorded once.

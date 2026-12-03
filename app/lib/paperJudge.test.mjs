@@ -276,9 +276,9 @@ test("house runs: one code entry per run, the page's numbers, signed under Resul
   assert.match(DOC_HOUSE.slice(DOC_HOUSE.indexOf("\n## Results")), /Signed by borst on 2026-11-20 \("signed"\)/);
   for (const [axis, wallet] of Object.entries(HOUSE_PAPER_IDS)) {
     if (!HOUSE_JUDGED_RUNS.includes(axis)) {
-      // a run the signed page doesn't name (batch 6, 2026-11-30) is unjudged until a page that names it is signed
-      assert.equal(PAPER_JUDGMENTS[axis], undefined, `${axis} is judged by a page that doesn't list it`);
+      // a run this page doesn't name is judged by its own later page (batch 6: paper-judgment-house-runs-batch6.md)
       assert.doesNotMatch(DOC_HOUSE, new RegExp(`\\| ${axis} \\|`));
+      assert.notEqual(PAPER_JUDGMENTS[axis]?.doc, "docs/research/paper-judgment-house-runs.md", axis);
       continue;
     }
     const rule = PAPER_JUDGMENTS[axis];
