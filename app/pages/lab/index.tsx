@@ -191,9 +191,8 @@ export default function TheLabPage() {
   const { state: statsState, stats: labStatsValues, sign: signStats } = useLabStats(rootWalletAddress, processedTrades.length);
   const headerNums = labHeaderNumbers(labStatsValues);
   const statsNote = labStatsNote(statsState);
-  // AnalyticsView, the calendar and NexusBriefing take these as props: they get the worker's values too (0 until it answers).
-  const totalPnl: number = labStatsValues?.totalPnl ?? 0;
-  const winRate: number = labStatsValues?.winRate ?? 0;
+  // AnalyticsView and NexusBriefing take headerNums.winRate and headerNums.lockedIn (as totalPnl) as props, so they carry the
+  // header's null rule: null (a dash) with no worker answer, null when finished is 0. Never 0 as a stand-in for "no answer".
 
   const handleDayClick = (key: string, day: number) => { setSelectedDayKey(key); setSelectedDay(day); setActiveTab("tradelog"); };
   const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); };
@@ -254,7 +253,7 @@ export default function TheLabPage() {
   const condensedNav = !showAllTabs && navRooms.includes(activeTab);
   const visibleTabs = condensedNav ? tabs.filter((t) => navRooms.includes(t.id)) : tabs;
 
-  const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday, totalPnl };
+  const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday };
 
   const connected = !!rootWalletAddress;
   // ── Guest Lab ───────────────────────────────────────────────────────────────
@@ -330,7 +329,7 @@ export default function TheLabPage() {
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">
         {activeTab === "analytics" && (
-          <AnalyticsView orders={processedTrades} totalPnl={totalPnl} winRate={winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
+          <AnalyticsView orders={processedTrades} totalPnl={headerNums.lockedIn} winRate={headerNums.winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
         )}
         {activeTab === "tradelog" && (
           selectedDayKey && selectedDay !== null && dayGroups[selectedDayKey]
@@ -364,8 +363,8 @@ export default function TheLabPage() {
           const briefing = (
             <NexusBriefing
               trades={connected ? processedTrades : []}
-              winRate={winRate}
-              totalPnl={totalPnl}
+              winRate={headerNums.winRate}
+              totalPnl={headerNums.lockedIn}
               openPositions={connected ? briefingPositions : []}
               wallet={rootWalletAddress}
               onSelectTab={setActiveTab}
