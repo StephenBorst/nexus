@@ -16,6 +16,11 @@
 // screen width. So at any desktop width the last column headers ("Reads", "OI") are never cut mid-word and OI is not hidden
 // behind a sideways scroll. A box wide enough for the full table keeps the roomy desktop layout; the phone view is
 // unchanged. Layout only: no wording, no number, no column or sort changed. The sideways scroll box stays as the safety net.
+// Phone fix (borst 2026-12-04): #502's coin cell carried overflowWrap "anywhere", which made its narrowest possible width
+// one character, so the column fell to ~32px ("HYP" / "E", vertical "Call"). The cell now breaks only between words, holds
+// a 76px floor (minWidth, not just width), Call never wraps, and on a phone the "All columns" table keeps a 560px floor
+// (above the ~480px the nine columns need): the sticky coin column + sideways scroll is the phone design. The floor is
+// phone-only: a narrow desktop box (the 1280px terminal's ~510px centre) fits its own natural width, as #503 intended.
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
@@ -155,7 +160,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       <Fragment key={r.coin}>
       <tr role="button" tabIndex={0} aria-label={`Open ${r.coin}`} onClick={() => openMarket(r.coin)} onKeyDown={pressKey(() => openMarket(r.coin))}
         style={{ cursor: "pointer", borderTop: `1px solid ${C.border}` }}>
-        <td style={{ position: "sticky", left: 0, zIndex: 1, background: C.canvas, padding: tight ? "8px 4px" : "8px 10px 8px 4px", borderTop: `1px solid ${C.border}`, whiteSpace: tight ? "normal" : "nowrap", width: tight ? 76 : undefined, overflowWrap: tight ? "anywhere" : undefined }}>
+        <td style={{ position: "sticky", left: 0, zIndex: 1, background: C.canvas, padding: tight ? "8px 4px" : "8px 10px 8px 4px", borderTop: `1px solid ${C.border}`, whiteSpace: tight ? "normal" : "nowrap", width: tight ? 76 : undefined, minWidth: tight ? 76 : undefined }}>
           <div style={{ display: "flex", flexWrap: tight ? "wrap" : "nowrap", alignItems: "center", gap: tight ? "3px 4px" : 4 }}>
             <button type="button" aria-pressed={on} aria-label={on ? `Unpin ${r.coin}` : `Pin ${r.coin} to the top`} title={on ? "Watching: pinned to the top" : "Watch: pin to the top"}
               onClick={(e) => { e.stopPropagation(); star(r.coin); }} onKeyDown={(e) => e.stopPropagation()}
@@ -182,7 +187,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
             <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`} title={`Post a call on ${r.coin}: you pick the side, levels build from live price`}
               onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
-              style={{ order: tight ? 2 : undefined, marginLeft: tight ? 0 : 6, fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
+              style={{ order: tight ? 2 : undefined, marginLeft: tight ? 0 : 6, fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
           </div>
         </td>
         {shows("funding") && td(fundingCell(r), { past: !!r.fundingPast })}
@@ -288,7 +293,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
 
       {table && table.rows.length > 0 && (
         <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: !tight && tab === "all" ? 760 : undefined }}>
+          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (isMobile ? 560 : tight ? undefined : 760) : undefined }}>
             <thead>
               <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>
             </thead>

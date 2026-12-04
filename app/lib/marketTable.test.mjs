@@ -206,3 +206,15 @@ test("engine-first: paper-open coins on top, every other market after by OI, a c
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   assert.match(ui, /paperOpenChip\(table\)/, "the chip is on the table");
 });
+
+// The phone layout (borst 2026-12-04): #502's overflowWrap "anywhere" on the coin cell let the column collapse to ~32px and
+// broke every word in it ("HYP" / "E", a vertical "Call"). No layout harness exists, so the three rules are pinned in source.
+test("market table phone fit: coin cell breaks between words only, holds 76px, Call one line, phone floor 560", () => {
+  const src = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /overflowWrap:\s*tight\s*\?\s*"anywhere"/, "the coin cell must not break mid-word");
+  assert.match(src, /width: tight \? 76 : undefined, minWidth: tight \? 76 : undefined/, "the coin column needs a real floor");
+  assert.match(src, />Call<\/button>/);
+  const call = src.slice(src.lastIndexOf("<button", src.indexOf(">Call</button>")), src.indexOf(">Call</button>"));
+  assert.match(call, /whiteSpace: "nowrap"/, "Call must never wrap");
+  assert.match(src, /minWidth: tab === "all" \? \(isMobile \? 560 : tight \? undefined : 760\) : undefined/, "phone floor 560, desktop 760");
+});
