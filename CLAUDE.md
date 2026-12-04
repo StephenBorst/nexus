@@ -1411,7 +1411,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **Official sources first** (borst 2026-12-04, rules `app/lib/officialCalendar.mjs`, tested): FRED `releases/dates` =
   the DATES of our releases (`OFFICIAL_RELEASES`: id + the release_name it must carry, else skipped; time = the
   publisher's standing ET time, DST by rule); BLS v2 (key in the body, shares `macro:bls:day:*`) / BEA (T10101 GDP,
-  T20804 core PCE) / FRED DFEDTARU = the official "previous". Each its own `intel:events:{fred|bls|bea}:v1` (1h, 7-day
+  T20804 core PCE) / FRED DFEDTARU (on FF's "Federal Funds Rate" row) = the official "previous". FOMC DATES never come
+  from FRED (its "FOMC Press Release" is dated EVERY day: live 2026-12-04 put an FOMC on every day); a release dated
+  more often than `maxDates` in the window is dropped whole. The resolver withdraws a recorded release the calendar
+  stops listing inside its 6h window (`withdrawn`). Each its own `intel:events:{fred|bls|bea}:v1` (1h, 7-day
   last-good, 1h backoff `…:fail:v1`), named in `unread` when it fails. ForexFactory = fallback + forecasts: an FF row
   with a keyed twin (same title rule, ≤ 12h) is merged into it (FF title / impact / forecast, official time + previous),
   never doubled; the rest pass through. Keys from env only (`FRED_API_KEY`, `BLS_API_KEY`, `BEA_API_KEY`; unset = that

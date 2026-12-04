@@ -6,7 +6,10 @@
 //   BLS v2 = the official "previous" for the BLS series macroPrints maps (by period: the month before the one the
 //     release is about, so it is the same before and after the print).
 //   BEA = the official "previous" for GDP q/q (annualized, NIPA T10101) and core PCE m/m (from the T20804 index).
-//   FRED DFEDTARU = the upper bound of the fed funds target in force before an FOMC day.
+//   FRED DFEDTARU = the upper bound of the fed funds target in force before an FOMC day, set on ForexFactory's
+//     "Federal Funds Rate" row. The FOMC's DATES are not read from FRED: its "FOMC Press Release" release carries a
+//     date every day (the daily target series), which put an FOMC decision on every day live (2026-12-04). FF lists them.
+//   A release FRED dates more often than it can happen (`maxDates` in the 16-day window) is dropped whole: FF fills.
 // A keyed row carries ForexFactory's own title (macroPrints maps by it) and FF's forecast + impact when FF lists the
 // same release (same title rule, within 12 hours); an FF row that matches a keyed one is dropped, never doubled. FF rows
 // with no keyed twin stay (ISM, sentiment, the rest). Rows come out in the ForexFactory shape macroEvents reads.
@@ -51,15 +54,13 @@ export const OFFICIAL_RELEASES = Object.freeze([
     row("Personal Spending m/m", "Medium"),
   ] },
   { id: 9, name: /retail and food services/i, et: [8, 30], rows: [row("Retail Sales m/m", "High"), row("Core Retail Sales m/m", "High")] },
-  { id: 180, name: /unemployment insurance weekly claims/i, et: [8, 30], rows: [row("Unemployment Claims", "Medium")] },
+  { id: 180, name: /unemployment insurance weekly claims/i, et: [8, 30], maxDates: 3, rows: [row("Unemployment Claims", "Medium")] },
   { id: 192, name: /job openings and labor turnover/i, et: [10, 0], rows: [row("JOLTS Job Openings", "Medium")] },
-  { id: 101, name: /^fomc press release$/i, et: [14, 0], rows: [
-    row("Federal Funds Rate", "High", { from: "fed" }),
-    row("FOMC Statement", "High"),
-  ] },
 ]);
 const BY_ID = new Map(OFFICIAL_RELEASES.map((r) => [r.id, r]));
 export const OFFICIAL_RELEASE_IDS = Object.freeze(OFFICIAL_RELEASES.map((r) => r.id));
+/** Monthly / quarterly releases land at most once in the 16-day window (2 allows a reschedule); claims weekly. */
+export const DEFAULT_MAX_DATES = 2;
 
 // ── Time ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const nthSunday = (y, m, n) => { const d = new Date(Date.UTC(y, m, 1)); const first = (7 - d.getUTCDay()) % 7; return 1 + first + 7 * (n - 1); };
@@ -162,7 +163,6 @@ function previousFor(spec, at, date, src) {
   if (spec.from === "bls") { const s = seriesFor(spec.title); return s && src.bls?.[s.id] ? previousPrint(s, src.bls[s.id], at) : null; }
   if (spec.from === "bea" && spec.what === "gdp") return gdpPrevious(src.bea?.gdp, at, src.beaAt);
   if (spec.from === "bea" && spec.what === "corePce") return src.bea?.corePce ? previousPrint(CORE_PCE_SPEC, src.bea.corePce, at) : null;
-  if (spec.from === "fed") return fedPrevious(src.fed, date);
   return null;
 }
 
@@ -170,11 +170,14 @@ function previousFor(spec, at, date, src) {
  * FRED dates (+ BLS / BEA / fed values, any may be null) → ForexFactory-shaped rows:
  * { title, country: "USD", date (ISO), impact, forecast: null, previous, keyed: true }. Null dates = null (unread).
  */
-export function officialRows(dates, { bls = null, bea = null, beaAt = null, fed = null } = {}) {
+export function officialRows(dates, { bls = null, bea = null, beaAt = null } = {}) {
   if (!Array.isArray(dates)) return null;
+  const days = new Map();
+  for (const d of dates) { if (!days.has(d?.id)) days.set(d?.id, new Set()); days.get(d?.id).add(d?.date); }
   const out = [], seen = new Set();
   for (const d of dates) {
     const rel = BY_ID.get(d?.id);
+    if (rel && days.get(d.id).size > (rel.maxDates ?? DEFAULT_MAX_DATES)) continue; // not a real release schedule
     const at = rel ? etToUtc(d.date, rel.et) : null;
     if (at == null) continue;
     for (const r of rel.rows) {
@@ -183,7 +186,7 @@ export function officialRows(dates, { bls = null, bea = null, beaAt = null, fed 
       seen.add(k);
       const spec = r.prev ? { ...r.prev, title: r.title } : null;
       out.push({ title: r.title, country: "USD", date: new Date(at).toISOString(), impact: r.impact, forecast: null,
-        previous: previousFor(spec, at, d.date, { bls, bea, beaAt, fed }), keyed: true });
+        previous: previousFor(spec, at, d.date, { bls, bea, beaAt }), keyed: true });
     }
   }
   return out;
@@ -198,7 +201,7 @@ const atOf = (r) => { const t = Date.parse(String(r?.date ?? "")); return Number
  * title, impact, forecast (and FF's previous only if the official one is unread); the FF row is dropped. Each row is
  * used once. Unmatched FF rows pass through untouched. Either side may be null (unread); both null = null.
  */
-export function mergeOfficial(keyed, ff) {
+export function mergeOfficial(keyed, ff, { fed = null } = {}) {
   if (!Array.isArray(keyed) && !Array.isArray(ff)) return null;
   const ffRows = Array.isArray(ff) ? ff : [];
   const used = new Set();
@@ -220,7 +223,13 @@ export function mergeOfficial(keyed, ff) {
     out.push({ ...k, title: String(f.title).trim(), impact: String(f.impact ?? "").trim() || k.impact,
       forecast: f.forecast ?? null, previous: k.previous ?? f.previous ?? null });
   }
-  ffRows.forEach((f, i) => { if (!used.has(i)) out.push(f); });
+  ffRows.forEach((f, i) => {
+    if (used.has(i)) return;
+    // FF's fed funds row gets the target in force before the meeting day (its date's own US-Eastern day) from FRED.
+    const day = String(f?.date ?? "").slice(0, 10);
+    const prev = fed && String(f?.title ?? "").trim() === "Federal Funds Rate" && /^\d{4}-\d{2}-\d{2}$/.test(day) ? fedPrevious(fed, day) : null;
+    out.push(prev ? { ...f, previous: prev } : f);
+  });
   return out;
 }
 

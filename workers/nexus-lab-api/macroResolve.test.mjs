@@ -91,3 +91,20 @@ test("one run at a time: a held lease = skipped, nothing read", async () => {
   assert.deepEqual(r, { skipped: "busy" });
   assert.equal(calls.length, 0);
 });
+
+test("a recorded release the calendar stops listing inside its 6h window is withdrawn from the Wire (2026-12-04 daily FOMC rows)", async () => {
+  const env = { LAB_STORE: kv() };
+  const phantom = { events: [ev("CPI m/m"), ev("FOMC Statement", AT + 30 * M)] };
+  await runMacroResolve(env, { dispatch: dispatch(phantom), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 31 * M });
+  assert.deepEqual(JSON.parse(env.LAB_STORE.m.get(MACRO_INDEX_KEY)), [AT, AT + 30 * M]);
+  const r = await runMacroResolve(env, { dispatch: dispatch({ events: [ev("CPI m/m")], unread: [] }), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 40 * M });
+  assert.equal(r.withdrawn, 1);
+  assert.deepEqual(JSON.parse(env.LAB_STORE.m.get(MACRO_INDEX_KEY)), [AT]);
+  assert.deepEqual((await readReleases(env, AT + 41 * M)).map((x) => x.at), [AT]);
+  // An unread macro calendar withdraws nothing.
+  const env2 = { LAB_STORE: kv() };
+  await runMacroResolve(env2, { dispatch: dispatch(phantom), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 31 * M });
+  const r2 = await runMacroResolve(env2, { dispatch: dispatch({ events: [], unread: ["macro"] }), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 40 * M });
+  assert.equal(r2.withdrawn, undefined);
+  assert.equal(JSON.parse(env2.LAB_STORE.m.get(MACRO_INDEX_KEY)).length, 2);
+});

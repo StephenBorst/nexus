@@ -101,13 +101,10 @@ export async function readFred(fetchImpl, key, now) {
     offset += p.got;
     if (!p.got || offset >= p.count || p.last > until) break;
   }
-  // The fed funds target before an FOMC day (only when one is listed; a failed read leaves FF's previous).
-  let fed = null;
-  if (dates.some((d) => d.id === 101)) {
-    const q = new URLSearchParams({ series_id: "DFEDTARU", api_key: key, file_type: "json", sort_order: "desc", limit: "40" });
-    const { data } = await readJson(fetchImpl, `${FRED_OBS}?${q}`);
-    fed = data ? fredObservations(data) : null;
-  }
+  // The fed funds target in force (set on FF's FOMC rows; a failed read leaves FF's previous).
+  const q = new URLSearchParams({ series_id: "DFEDTARU", api_key: key, file_type: "json", sort_order: "desc", limit: "40" });
+  const { data: obs } = await readJson(fetchImpl, `${FRED_OBS}?${q}`);
+  const fed = obs ? fredObservations(obs) : null;
   return { data: { dates, fed }, err: null };
 }
 
@@ -150,8 +147,8 @@ export async function composeEvents(env, { dispatch, fetchImpl = globalThis.fetc
     keyed("bea", () => readBea(fetchImpl, keys.bea, now)),
   ]);
 
-  const official = fred?.rows ? officialRows(fred.rows.dates, { bls: bls?.rows ?? null, bea: bea?.rows ?? null, beaAt: bea?.at ?? null, fed: fred.rows.fed }) : null;
-  const macro = macroEvents(mergeOfficial(official, ff.rows), { now });
+  const official = fred?.rows ? officialRows(fred.rows.dates, { bls: bls?.rows ?? null, bea: bea?.rows ?? null, beaAt: bea?.at ?? null }) : null;
+  const macro = macroEvents(mergeOfficial(official, ff.rows, { fed: fred?.rows?.fed ?? null }), { now });
 
   const unread = [];
   if (macro == null) unread.push("macro");

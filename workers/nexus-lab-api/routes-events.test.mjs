@@ -73,9 +73,8 @@ test("index.js routes it through the worker's own handler", () => {
 import { readFred, readBlsCalendar, readBea, KEYED_CACHE_KEY, KEYED_FAIL_KEY } from "./routes-events.mjs";
 
 const KEYS = { FRED_API_KEY: "fredKEY-0123456789abcdef", BLS_API_KEY: "blsKEY-0123456789abcdef", BEA_API_KEY: "beaKEY-0123456789-ABCDEF" };
-const FRED_REPLY = { count: 3, release_dates: [
+const FRED_REPLY = { count: 2, release_dates: [
   { release_id: 10, release_name: "Consumer Price Index", date: "2026-11-18" },
-  { release_id: 101, release_name: "FOMC Press Release", date: "2026-11-25" },
   { release_id: 53, release_name: "Gross Domestic Product", date: "2026-11-26" },
 ] };
 const FED_OBS = { observations: [{ date: "2026-11-14", value: "4.00" }, { date: "2026-11-13", value: "4.00" }] };
@@ -115,10 +114,11 @@ test("FRED fetcher: bad key, 429, bad JSON, empty list", async () => {
   assert.deepEqual(await readFred(net({ fred: notJson }).fetchImpl, k, NOW), { data: null, err: "not json" });
   assert.equal((await readFred(net({ fred: () => ok({ error_code: 400, error_message: "x" }) }).fetchImpl, k, NOW)).err, "fred error 400");
   const empty = await readFred(net({ fred: () => ok({ count: 0, release_dates: [] }) }).fetchImpl, k, NOW);
-  assert.deepEqual(empty, { data: { dates: [], fed: null }, err: null }, "an empty list is a read: no releases in the window");
+  assert.deepEqual(empty.data.dates, [], "an empty list is a read: no releases in the window");
+  assert.equal(empty.err, null);
   const n = net();
   const good = await readFred(n.fetchImpl, k, NOW);
-  assert.deepEqual(good.data.dates.map((d) => d.id), [10, 101, 53]);
+  assert.deepEqual(good.data.dates.map((d) => d.id), [10, 53]);
   assert.deepEqual(good.data.fed, [{ date: "2026-11-14", value: 4 }, { date: "2026-11-13", value: 4 }]);
   assert.match(n.seen[0].url, /realtime_start=2026-11-14&include_release_dates_with_no_data=true/);
 });
@@ -169,11 +169,12 @@ test("BEA fetcher: bad key, 429, bad JSON, empty list", async () => {
 
 test("keyed first, ForexFactory fills: one CPI row at FRED's time with FF's forecast and the official previous", async () => {
   const env = { LAB_STORE: kv(), ...KEYS };
-  const b = await composeEvents(env, { dispatch, fetchImpl: net().fetchImpl, now: NOW });
+  const rate = { title: "Federal Funds Rate", country: "USD", date: "2026-11-25T14:00:00-05:00", impact: "High", forecast: "3.75%", previous: "4.25%" };
+  const b = await composeEvents(env, { dispatch, fetchImpl: net({ ff1: () => ok([...NEXT, rate]) }).fetchImpl, now: NOW });
   const cpi = b.events.filter((e) => e.title === "CPI m/m");
   assert.equal(cpi.length, 1);
   assert.deepEqual(cpi[0], { kind: "MACRO", at: Date.parse("2026-11-18T13:30:00Z"), title: "CPI m/m", impact: "High", forecast: "0.3%", previous: "0.3%" });
-  assert.equal(b.events.filter((e) => e.title === "FOMC Statement").length, 1, "FF's FOMC Statement is the same release");
+  assert.equal(b.events.filter((e) => e.title === "FOMC Statement").length, 1, "the FOMC comes from FF alone");
   assert.equal(b.events.find((e) => e.title === "Federal Funds Rate").previous, "4.00%");
   assert.equal(b.events.find((e) => e.title === "GDP q/q").previous, "4.3%");
   assert.deepEqual(b.unread, []);
