@@ -73,7 +73,7 @@ export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
       avgR: enough ? num(reg.numbers?.meanR ?? r?.meanR) : null,
       randomR: enough ? num(a?.oos?.random?.pooled?.randomMedianR) : null,
       beatPct: enough ? num(reg.numbers?.beatsRandomPct) : null,
-      paperWallet: reg.paperWallet || null,
+      paperWallet: reg.paperWallet || null, registeredAt: reg.registeredAt || null,
     };
   });
 }
@@ -110,6 +110,16 @@ export const netRecordCell = (row) => {
   const v = netRecordOf(row);
   return v == null ? "—" : `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}R`;
 };
+/**
+ * The record's sample, said on the row beside its numbers (borst 2026-12-04): "198 signals since Nov 8". The win rate and
+ * net record are this sample; the paper run (its own line) is a different one.
+ */
+export function recordSample(row) {
+  const n = Number(row?.trades) || 0;
+  const t = Date.parse(row?.registeredAt);
+  const day = Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
+  return `${n} signal${n === 1 ? "" : "s"} ${day ? `since ${day}` : "since registration"}`;
+}
 /** The tooltip the net record carries. */
 export const netRecordTip = (row) => (netRecordOf(row) == null ? `Fewer than ${TABLE_MIN_TRADES} trades: too few to total.`
   : "Net record since registration: average R per trade times the number of trades.");

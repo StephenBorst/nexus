@@ -31,7 +31,7 @@ export type ShelfLoad = { name: string; stageWord: string; config: Record<string
 
 // `mine`: the connected wallet's own paper run, if it runs one of these reads: that card shows it (counts + pairs).
 type Mine = { wallet: string | null; read: string | null; gap?: Gap | null | "failed" };
-type Runs = Record<string, { count?: number; wins?: number | null; target?: number; open?: boolean; unread?: boolean }>;
+type Runs = Record<string, { count?: number; wins?: number | null; exits?: { target?: number; stop?: number; time?: number; other?: number } | null; target?: number; open?: boolean; unread?: boolean }>;
 
 export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: Mine }) {
   // The scoreboard as served; the rows are built from it with the board's own paper verdicts + locks, so the Shelf lists

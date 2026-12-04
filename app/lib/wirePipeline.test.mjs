@@ -52,8 +52,10 @@ test("a peek = a read holding an open paper trade: count of 30, the open trade, 
   const peeks = paperPeeks(sc, runs);
   assert.deepEqual(peeks.map((p) => p.axis), ["lead", "own"], "only open runs, newest open first");
   assert.equal(peeks[1].name, "own label");
-  assert.equal(peekLine(peeks[1]), "17 of 30 · open BTC long · last BTC short, stop −1.10R");
-  assert.equal(peekLine(peeks[0]), "5 of 30 · open ARB short");
+  assert.equal(peekLine(peeks[1]), "Paper run (separate, judged at 30): 17 of 30 · open BTC long · last BTC short, stop −1.10R");
+  assert.equal(peekLine(peeks[0]), "Paper run (separate, judged at 30): 5 of 30 · open ARB short");
+  assert.equal(peekLine({ ...peeks[1], exits: { target: 6, stop: 11, time: 0, other: 0 } }),
+    "Paper run (separate, judged at 30): 17 of 30 · 6 target · 11 stop · open BTC long · last BTC short, stop −1.10R", "counts, never an R total");
   for (const p of peeks) assert.doesNotMatch(peekLine(p), /\$|total|sum|avg|average/i, "one trade's R, never a sum or a dollar");
   assert.match(PEEKS_LINE, /Judged once, at 30 closed trades/);
   assert.match(BAR_LINE, /Only CLEARED is a claim/);

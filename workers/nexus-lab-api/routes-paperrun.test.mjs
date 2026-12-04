@@ -23,8 +23,8 @@ test("every read with a run gets a count; house runs are marked; an unread state
     "agent:state:0x95e26e980e300c34360933b849457f42c6bd7622": state(12),
   });
   const runs = await buildPaperCounts({ NEXUS_AGENT: agent, LAB_STORE: kv() });
-  assert.deepEqual(runs.session_fade, { wallet: HOUSE_PAPER_IDS.session_fade, house: true, count: 3, wins: 0, target: 30, open: true });
-  assert.deepEqual(runs.spot_absorb, { wallet: HOUSE_PAPER_IDS.spot_absorb, house: true, count: 0, wins: 0, target: 30, open: false });
+  assert.deepEqual(runs.session_fade, { wallet: HOUSE_PAPER_IDS.session_fade, house: true, count: 3, wins: 0, exits: { target: 3, stop: 0, time: 0, other: 0 }, target: 30, open: true });
+  assert.deepEqual(runs.spot_absorb, { wallet: HOUSE_PAPER_IDS.spot_absorb, house: true, count: 0, wins: 0, exits: { target: 0, stop: 0, time: 0, other: 0 }, target: 30, open: false });
   assert.equal(runs.level_reclaim.house, false);
   assert.equal(runs.level_reclaim.count, 12);
   assert.equal(runs.btc_lead_lag.unread, true, "no state stored = unread");
@@ -33,7 +33,7 @@ test("every read with a run gets a count; house runs are marked; an unread state
   // every registered read but the retired one
   assert.equal(Object.keys(runs).length, REGISTERED_READS.length - 1);
   // counts only: no R, no P&L, no size reaches the reply (`wins` is a count of those closed trades, 2026-12-04)
-  for (const r of Object.values(runs)) for (const k of Object.keys(r)) assert.ok(["wallet", "house", "count", "wins", "target", "open", "unread"].includes(k), k);
+  for (const r of Object.values(runs)) for (const k of Object.keys(r)) assert.ok(["wallet", "house", "count", "wins", "exits", "target", "open", "unread"].includes(k), k);
 });
 
 test("the route serves the cached body for 60 s, then rebuilds; writes are refused", async () => {
@@ -66,5 +66,6 @@ test("wins ride beside the count, over the same closed trades (the shelf card's 
   const runs = await buildPaperCounts({ NEXUS_AGENT: agent, LAB_STORE: kv() });
   assert.deepEqual([runs.session_fade.count, runs.session_fade.wins], [10, 4]);
   assert.deepEqual([runs.spot_absorb.count, runs.spot_absorb.wins], [4, 2]);
-  assert.equal(PAPER_COUNTS_KEY, "paper:counts:v2", "a cached v1 copy (no wins) is never served as v2");
+  assert.equal(PAPER_COUNTS_KEY, "paper:counts:v3", "an older cached copy (no wins / exits) is never served as v3");
+  assert.deepEqual(runs.spot_absorb.exits, { target: 2, stop: 2, time: 0, other: 0 }, "how each trade ended, in counts");
 });

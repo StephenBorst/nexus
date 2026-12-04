@@ -213,13 +213,27 @@ test("a read without its own paper wallet shows its house run; its own wallet al
 });
 
 test("the board line is a count only: never an R, a sum, a percent or a dollar figure", () => {
-  assert.equal(paperCountLine({ count: 3, target: 30, open: true }), "Paper run: 3 of 30 trades · 1 open");
-  assert.equal(paperCountLine({ count: 0, target: 30, open: false }), "Paper run: 0 of 30 trades");
-  assert.equal(paperCountLine({ unread: true }), "Paper run: record unread right now");
+  assert.equal(paperCountLine({ count: 3, target: 30, open: true }), "Paper run (separate, judged at 30): 3 of 30 · 1 open");
+  assert.equal(paperCountLine({ count: 0, target: 30, open: false }), "Paper run (separate, judged at 30): 0 of 30");
+  assert.equal(paperCountLine({ unread: true }), "Paper run (separate, judged at 30): record unread right now");
+  // borst 2026-12-04: how the run's trades ended, in counts, never an R total before 30
+  assert.equal(paperCountLine({ count: 11, target: 30, open: true, exits: { target: 4, stop: 7, time: 0, other: 0 } }),
+    "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop · 1 open");
+  assert.equal(paperCountLine({ count: 3, target: 30, exits: { target: 1, stop: 1, time: 1, other: 0 } }),
+    "Paper run (separate, judged at 30): 3 of 30 · 1 target · 1 stop · 1 time stop");
+  assert.equal(paperCountLine({ count: 55, target: 30, exits: null }), "Paper run (separate, judged at 30): 55 of 30", "a windowed run names no partial breakdown");
   assert.equal(paperCountLine(null), null);
   assert.equal(paperCountLine({ count: "x" }), null);
-  for (const line of [paperCountLine({ count: 12, target: 30, open: true }), paperCountLine({ count: 30, target: 30 })]) {
+  for (const line of [paperCountLine({ count: 12, target: 30, open: true }), paperCountLine({ count: 30, target: 30 }), paperCountLine({ count: 11, target: 30, exits: { target: 4, stop: 7 } })]) {
     assert.doesNotMatch(line, /\$|\dR\b|%/);
     assert.doesNotMatch(line, /pnl|profit|\bwin|loss|net/i);
   }
+});
+
+test("a run's exits cover the whole record, or nothing (a windowed ledger would read partial)", () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => ({ symbol: "PERP_ETH_USDC", direction: "LONG", entry_price: 100, exit_price: i % 3 ? 99 : 101.5, sl_percent: 1, reason: i % 3 ? "SL" : "TP", pnl: i % 3 ? -1 : 1.5, opened_at: new Date(Date.UTC(2026, 10, 20, i)).toISOString(), closed_at: new Date(Date.UTC(2026, 10, 20, i, 30)).toISOString() }));
+  const whole = paperRun("level_reclaim", { started_at: "2026-11-01T00:00:00Z", paper_trades: rows(9), paper_agg: { trades: 9, wins: 3 } });
+  assert.deepEqual(whole.exits, { target: 3, stop: 6, time: 0, other: 0 });
+  const cut = paperRun("level_reclaim", { started_at: "2026-11-01T00:00:00Z", paper_trades: rows(9), paper_agg: { trades: 60, wins: 20 } });
+  assert.equal(cut.exits, null);
 });

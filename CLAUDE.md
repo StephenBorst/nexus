@@ -217,8 +217,8 @@ product is what sits on top:
   The status card, standing card, guardrail bars and current-position card wear theme tokens only
   (`agentStatusTokens.test.mjs`): the day's P&L green / red only when it moved ($0.00 ink, sign printed), AUTONOMOUS in
   SIGNAL.watch, a missed criterion muted, the position card's border neutral (never by side). The DAILY P&L caption is
-  ALWAYS said (`dayWindowCaption`): "since 09:14 · rolling 24h"; inactive = "paused · its last day began …" (exec resets
-  the day only while the agent runs).
+  ALWAYS said (`dayWindowCaption`): "since 09:14 · rolling 24h"; every inactive agent = "paused · the day counts while it
+  runs", + " · last day began Dec 2, 09:14" only when known (exec resets the day only while the agent runs).
   Display only. Regime filters are labelled "not graded"; no inverted-read pitch.
 - **Before a wallet connects** (borst 2026-11-21, rules `app/lib/agentShowcase.mjs`, UI `AgentShowcase.tsx`): live proof
   leads, the six feature cards fold under "What it does". Every registered read's own paper agent from
@@ -344,7 +344,8 @@ product is what sits on top:
   reads' series, so house parity would have read DRIFT); the tape checker covers the house ids; `usePaperJudgments`
   reads their verdicts for the CLEARED badge. **On /proof** (2026-11-20): `paperRun` falls back to the read's house
   id (own wallet, then claim, then house; `house: true`), so `/proof/paper/:axis` + its link card work for every run;
-  `GET /signals/paper-counts` (routes-paperrun.mjs, 60 s KV cache `paper:counts:v2`, + `wins` 2026-12-04) = every read's run as a COUNT
+  `GET /signals/paper-counts` (routes-paperrun.mjs, 60 s KV cache `paper:counts:v3`, + `wins` and `exits` {target, stop, time, other} 2026-12-04; exits null when the
+  50-row window cut older rows) = every read's run as a COUNT
   (wallet, house, count, target, open; unread, never 0); each board row prints `paperCountLine` ("Paper run: 3 of 30
   trades · 1 open →", `usePaperCounts`), never an R, sum or dollar figure. **Paper-wallet registration (borst 2026-11-14, `app/lib/paperClaim.mjs`,
   `routes-paperclaim.mjs`):** no more hand-made PR per wallet. On `/ops/revenue` (Paper wallets box) the owner pastes a
@@ -827,7 +828,12 @@ product is what sits on top:
   loss 1R, ~40% break-even). Status = the shared stage word + secondary "locked after falling back · beat N% of random";
   the random entry's R rides on Avg R's tooltip. Order = `boardReadOrder` (failing last), headers re-sort, never ranked by
   win rate by default. The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
-  ProofStatus. Tap a row = the compact read block, each side on its own, the picked-on line, paper + timeline links. The
+  ProofStatus. **Two samples, named apart** (borst 2026-12-04: +63.36R / 198 signals beside "11 of 30" read as one
+  number): the record carries its sample on the row (`recordSample`: "198 signals since Nov 8") and the paper run its own
+  line (`paperCountLine`: "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop", counts only, no R total
+  before 30). The same label on the Shelf link, the Wire's paper card (`peekLine`) and the Wire / bell READ rows
+  (`readStageLine`: "… · paper run (separate, judged at 30): 10 of 30 · record since Nov 8: 198 signals, …").
+  Tap a row = the compact read block, each side on its own, the picked-on line, paper + timeline links. The
   lead cards, vs-random chart, paper wallets and the full board sit in the "Behind the table" fold; words, the timeline,
   the graveyard and the verify script are links under the table.
 - **The timeline** (borst 2026-11-29, `/proof/timeline`, rules `app/lib/pipelineTimeline.mjs`, page `Timeline.tsx`,

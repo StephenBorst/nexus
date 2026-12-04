@@ -40,24 +40,27 @@ const ago = (ms) => {
 const fmt = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(4));
 const signedR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
 
+const sinceDay = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : null; };
+
 /**
- * The served stage line for a pipeline read: "Stage PAPER · 3 of 30 paper trades · out-of-sample 85 events, mean +0.31R,
- * beats random 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with
- * "CLEARED ·": the badge is the claim, the stage the step it sits on.
+ * The served stage line for a pipeline read, its two samples named apart (borst 2026-12-04: they read as one number):
+ * "Stage PAPER · paper run (separate, judged at 30): 3 of 30 · record since Nov 8: 85 signals, mean +0.31R, beats random
+ * 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with "CLEARED ·": the badge
+ * is the claim, the stage the step it sits on.
  */
 export function readStageLine(read, run, cleared = false) {
   if (!read) return null;
   const n = read.numbers || {};
   const parts = [`${cleared ? "CLEARED · " : ""}Stage ${read.stage}`];
-  if (run && Number.isFinite(run.count)) parts.push(`${run.count} of ${run.target ?? PAPER_MIN_TRADES} paper trades`);
+  if (run && Number.isFinite(run.count)) parts.push(`paper run (separate, judged at ${run.target ?? PAPER_MIN_TRADES}): ${run.count} of ${run.target ?? PAPER_MIN_TRADES}`);
   const oos = [];
-  if (Number.isFinite(n.events)) oos.push(`${n.events} events`);
+  if (Number.isFinite(n.events)) oos.push(`${n.events} signal${n.events === 1 ? "" : "s"}`);
   if (Number.isFinite(n.meanR) && n.events > 0) oos.push(`mean ${signedR(n.meanR)}`);
   if (Number.isFinite(n.beatsRandomPct)) oos.push(`beats random ${Math.round(n.beatsRandomPct)}%`);
   const head = parts.join(" · ");
-  return oos.length ? `${head} · out-of-sample ${oos.join(", ")}.` : `${head}.`;
+  const since = sinceDay(read.registeredAt);
+  return oos.length ? `${head} · record ${since ? `since ${since}` : "since registration"}: ${oos.join(", ")}.` : `${head}.`;
 }
-
 /**
  * Rows for registered reads whose paper wallet opened a trade, or closed one in the last day, and (with the recorded
  * judgments + promotion locks) a "cleared the bar" row for a read that CLEARED in the last week, dated by its judgment.
