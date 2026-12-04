@@ -75,6 +75,28 @@ export function surgeLines(bars, { now = Date.now(), days = BASELINE_DAYS } = {}
 }
 
 /**
+ * Why a market has (or lacks) a line, in counts: closed bars read in the 20 days, the share with zero volume, slots with
+ * a usable median (≥ 10 days with volume and a median above zero), and RVOLs measured. Served on the shadow route so a
+ * missing line is explained by its numbers, never guessed at.
+ */
+export function surgeLinesDiag(bars, { now = Date.now(), days = BASELINE_DAYS } = {}) {
+  const from = now - days * DAY;
+  const rows = cleanBars(bars).filter((b) => b.t >= from && b.t + BAR_MS <= now);
+  const bySlot = Array.from({ length: SLOTS }, () => []);
+  for (const b of rows) bySlot[slotOf(b.t)].push(b.v);
+  const meds = bySlot.map((vs) => (vs.length >= SLOT_MIN_SAMPLES ? median(vs) : null));
+  let rvols = 0;
+  for (const b of rows) if (meds[slotOf(b.t)] > 0) rvols++;
+  const zero = rows.filter((b) => b.v === 0).length;
+  return {
+    bars: rows.length, expected: days * SLOTS, zeroVolPct: rows.length ? Math.round((zero / rows.length) * 100) : null,
+    slotsUsable: meds.filter((m) => m > 0).length, slotsZeroMedian: meds.filter((m) => m === 0).length,
+    slotsShort: meds.filter((m) => m == null).length, rvols, rvolsNeeded: LINE_MIN_RVOLS,
+    firstBar: rows.length ? rows[0].t : null,
+  };
+}
+
+/**
  * The last CLOSED bar against the market's lines. `fired` only when every number is read: a missing baseline, previous
  * bar or ATR window = not fired, with the reason.
  * @returns {{ t, fired: boolean, why: string|null, rvol?: number, movePct?: number, impulse?: number, line?: number }}

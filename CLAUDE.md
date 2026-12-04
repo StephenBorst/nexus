@@ -1462,8 +1462,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Crypto majors (BTC, ETH, SOL), each checked against Orderly's live market list (one it doesn't list = named in
   `missing`, never read). On the */5 cron: the last CLOSED 15-minute bar's RVOL = volume ÷ the median of the same UTC
   slot over 20 days (≥ 10 days with volume); a market FIRES when RVOL ≥ its own 99th-percentile RVOL over the same 20 days
-  (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v1:{COIN}`,
-  ≤ 2 rebuilt a run (5 reads each). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
+  ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
+  short slots, RVOLs): a missing line is explained by its counts on the route. First live runs (2026-12-04): NVDA's own
+  p99 RVOL = 54.7×; XAU / XAG / NAS100 drew no line (thin 15m volume, to be confirmed by `diag`). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
   bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
   08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
   +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict

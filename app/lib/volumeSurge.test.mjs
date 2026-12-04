@@ -148,3 +148,19 @@ test("the shadow week: rows per UTC day from the start, days over 3 named, done 
   assert.equal(r.weekDone, false);
   assert.equal(shadowReport([], { start, now: start + 7 * DAY }).weekDone, true);
 });
+
+import { surgeLinesDiag } from "./volumeSurge.mjs";
+test("a missing line is explained in counts: zero-volume bars, usable slots, RVOLs measured", () => {
+  const full = surgeLinesDiag(tape(), { now: NOW });
+  assert.equal(full.slotsUsable, 96);
+  assert.equal(full.zeroVolPct, 0);
+  assert.ok(full.rvols >= 1000);
+  // A thin market: most bars trade nothing, so most slots' median is 0 and no line can be drawn.
+  const thin = tape().map((b, i) => ({ ...b, v: i % 7 === 0 ? b.v : 0 })); // ~1 day in 7 trades in any slot
+  const d = surgeLinesDiag(thin, { now: NOW });
+  assert.equal(surgeLines(thin, { now: NOW }), null);
+  assert.ok(d.zeroVolPct >= 80);
+  assert.equal(d.slotsUsable, 0);
+  assert.equal(d.slotsZeroMedian, 96);
+  assert.equal(d.rvols, 0);
+});
