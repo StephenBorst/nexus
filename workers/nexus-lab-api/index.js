@@ -124,6 +124,7 @@ import { stampJob } from "./jobBeats.mjs";
 import { handleBell, composeBell } from "./routes-bell.mjs";
 import { handleVenues } from "./routes-venues.mjs";
 import { handleEvents } from "./routes-events.mjs";
+import { runSurgeWatch, handleSurgeShadow } from "./surgeWatch.mjs";
 import { handleNews } from "./routes-news.mjs";
 import { handleWire } from "./routes-wire.mjs";
 import { handleTable } from "./routes-table.mjs";
@@ -887,6 +888,18 @@ const worker = {
             if (r.created || r.actuals || r.btc || (r.bls && r.bls !== "read" && r.bls !== "read (no key)")) console.log(`[macro] ${JSON.stringify(r)}`);
           } catch (e) { console.error("[macro] resolve failed:", String(e)); }
         })());
+        // Volume surges, SHADOW (surgeWatch.mjs, rules app/lib/volumeSurge.mjs): logged to KV only for 7 days. No Wire
+        // row, no bell, no push until the rate is checked and the rule is pre-registered.
+        ctx.waitUntil((async () => {
+          try {
+            const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
+            const r = await runSurgeWatch(env, {
+              listed: async () => new Set((await fetchAllFutures()).map((row) => String(row?.symbol ?? ""))),
+              macro: async () => { const res = await dispatch("/intel/calendar"); return res.ok ? ((await res.json()).events ?? []).filter((e) => e.kind === "MACRO") : null; },
+            });
+            if (r.created || r.updated || r.missing.length || r.unread.length) console.log(`[surge] ${JSON.stringify(r)}`);
+          } catch (e) { console.error("[surge] shadow run failed:", String(e)); }
+        })());
         // Price alerts you set (priceWatch.mjs, rules app/lib/priceAlerts.mjs): 1-minute highs/lows since the last look,
         // fired once; the in-app list always, the phone and Telegram each behind the alert's own switch.
         ctx.waitUntil((async () => {
@@ -1363,6 +1376,9 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: request.headers }), env, ctx),
       });
       if (eventsRes) return eventsRes;
+      // ── GET /intel/surge/shadow — volume surges, SHADOW log (surgeWatch.mjs; read-only, nothing shown on the Wire) ──
+      const surgeRes = await handleSurgeShadow(parts, request, env);
+      if (surgeRes) return surgeRes;
       // ── GET /intel/news[?coin=] — the news wire, read by us, coin-tagged (routes-news.mjs) ──
       const newsRes = await handleNews(parts, request, env);
       if (newsRes) return newsRes;
