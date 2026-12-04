@@ -45,6 +45,10 @@ import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
 
+// The status card's money line (2026-12-04): green / red only when money moved, ink at zero; the sign always printed.
+const pnlTone = (v: number) => (v > 0 ? C.pos : v < 0 ? C.neg : C.text.bright);
+const signedUsd = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toFixed(2)}`;
+
 export function AgentView() {
   const isMobile = useIsMobile();
   const [config, setConfig] = useState<AgentConfig>(DEFAULT_CONFIG);
@@ -1902,26 +1906,27 @@ export function AgentView() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12, marginTop: 8 }}>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>STATE</div>
-                <div style={{ color: isActive ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
+                <div style={{ color: isActive ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
                   {isActive ? (hasPosition ? "TRADING" : "WATCHING") : "INACTIVE"}
                 </div>
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>MODE</div>
-                <div style={{ color: config.mode === "AUTONOMOUS" ? "#fbbf24" : config.mode === "PAPER" ? "#d4d4d8" : "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
+                <div style={{ color: config.mode === "AUTONOMOUS" ? SIGNAL.watch : C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
                   {config.mode}
                 </div>
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>TRADES TODAY</div>
-                <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
+                <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
                   {agentState?.trades_today ?? 0} / {config.maxTradesPerDay}
                 </div>
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>DAILY P&L</div>
-                <div style={{ color: (agentState?.daily_pnl ?? 0) >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
-                  ${(agentState?.daily_pnl ?? 0).toFixed(2)}
+                {/* Money: green / red only when it moved; $0.00 stays ink (it used to print green). */}
+                <div style={{ color: pnlTone(agentState?.daily_pnl ?? 0), fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
+                  {signedUsd(agentState?.daily_pnl ?? 0)}
                 </div>
                 {/* Its "day" is a rolling 24h from its own reset, not midnight (exec shouldResetDaily): say when it started. */}
                 {(() => { const w = dayWindow(agentState); return w ? (
@@ -1932,7 +1937,7 @@ export function AgentView() {
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>STRATEGY</div>
-                <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
+                <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>
                   {deriveStyle(config)} · {config.signalMode}{config.dcaEnabled ? " · DCA" : ""}
                 </div>
               </div>
@@ -1941,24 +1946,24 @@ export function AgentView() {
 
           {/* ── LEADERBOARD STANDING — why this agent is / isn't on TOP AGENTS ── */}
           {standing && standing.stats && standing.stats.trades > 0 && (
-            <div style={{ ...agentCardStyle, borderColor: standing.eligible ? "#232327" : "#33333a" }}>
+            <div style={{ ...agentCardStyle, borderColor: standing.eligible ? C.border : C.borderStrong }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-                <div style={{ ...agentLabelStyle, color: standing.eligible ? "#ededf0" : "#fbbf24" }}>
+                <div style={{ ...agentLabelStyle, color: standing.eligible ? C.text.bright : SIGNAL.watch }}>
                   ◆ LEADERBOARD STANDING
                 </div>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: standing.eligible ? "#ededf0" : "#fbbf24" }}>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: standing.eligible ? C.text.bright : SIGNAL.watch }}>
                   {standing.eligible ? "✓ RANKED ON TOP AGENTS" : `${standing.metCount} of ${standing.total} criteria met`}
                 </span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 12 }}>
                 {standing.criteria.map((c) => (
                   <div key={c.key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ color: c.met ? "#ededf0" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>
+                    <span style={{ color: c.met ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>
                       {c.met ? "✓" : "✗"}
                     </span>
                     <div>
-                      <div style={{ color: c.met ? "#d4d4d8" : "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>{c.label}</div>
-                      <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
+                      <div style={{ color: c.met ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>{c.label}</div>
+                      <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                         {c.key === "profitable"
                           ? `now: ${c.value >= 0 ? "+" : ""}$${c.value.toFixed(2)}`
                           : `${c.value} / ${c.target}`}
@@ -1967,7 +1972,7 @@ export function AgentView() {
                   </div>
                 ))}
               </div>
-              <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
+              <div style={{ color: C.text.faint, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
                 {standing.eligible
                   ? `Ranked — score ${standing.stats.score}/100 · ${standing.stats.winRate}% win · PF ${standing.stats.profitFactor} over ${standing.stats.trades} graded trades.`
                   : standing.criteria.find((c) => c.key === "profitable" && !c.met)
@@ -1983,9 +1988,9 @@ export function AgentView() {
             const lossPct = Math.min(100, (dailyLoss / (config.maxDailyLossUsdc || 1)) * 100);
             const tradesPct = Math.min(100, ((agentState?.trades_today ?? 0) / (config.maxTradesPerDay || 1)) * 100);
             // A cap filling up is caution, not money: ink, then amber, then danger (green/red is money only).
-            const barColor = (pct: number) => pct >= 90 ? C.warn : pct >= 60 ? SIGNAL.watch : "#a1a1aa";
+            const barColor = (pct: number) => pct >= 90 ? C.warn : pct >= 60 ? SIGNAL.watch : C.text.fog;
             return (
-              <div style={{ ...agentCardStyle, borderColor: lossPct >= 90 ? "#f7525f60" : "#232327" }}>
+              <div style={{ ...agentCardStyle, borderColor: lossPct >= 90 ? `${C.warn}60` : C.border }}>
                 <div style={agentLabelStyle}>ACTIVE GUARDRAILS</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16, marginTop: 10 }}>
                   {/* Daily loss limit */}
@@ -1994,10 +1999,10 @@ export function AgentView() {
                       <span style={{ ...agentLabelStyle, fontSize: 9 }}>DAILY LOSS LIMIT</span>
                       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: barColor(lossPct) }}>${dailyLoss.toFixed(2)} / ${config.maxDailyLossUsdc}</span>
                     </div>
-                    <div style={{ height: 6, background: "#0a0a0b", borderRadius: 3, overflow: "hidden" }}>
+                    <div style={{ height: 6, background: C.inset, borderRadius: 3, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${lossPct}%`, background: barColor(lossPct), transition: "width 0.3s" }} />
                     </div>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 4 }}>auto-halts trading at limit</div>
+                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, marginTop: 4 }}>auto-halts trading at limit</div>
                   </div>
                   {/* Trades today */}
                   <div>
@@ -2005,13 +2010,13 @@ export function AgentView() {
                       <span style={{ ...agentLabelStyle, fontSize: 9 }}>TRADES TODAY</span>
                       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: barColor(tradesPct) }}>{agentState?.trades_today ?? 0} / {config.maxTradesPerDay}</span>
                     </div>
-                    <div style={{ height: 6, background: "#0a0a0b", borderRadius: 3, overflow: "hidden" }}>
+                    <div style={{ height: 6, background: C.inset, borderRadius: 3, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${tradesPct}%`, background: barColor(tradesPct), transition: "width 0.3s" }} />
                     </div>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 4 }}>stops opening new trades at cap</div>
+                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, marginTop: 4 }}>stops opening new trades at cap</div>
                   </div>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 12, marginTop: 14, paddingTop: 12, borderTop: "1px solid #232327" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 12, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
                   {[
                     { label: "MAX LEVERAGE", value: `${config.leverage}x` },
                     { label: "STOP / TRADE", value: `${config.slPercent}%` },
@@ -2020,12 +2025,12 @@ export function AgentView() {
                   ].map(({ label, value }) => (
                     <div key={label}>
                       <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
-                      <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>{value}</div>
+                      <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>{value}</div>
                     </div>
                   ))}
                 </div>
-                <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", lineHeight: 1.5 }}>
-                  Order-only key. The agent <strong style={{ color: "#a1a1aa" }}>cannot withdraw or transfer funds</strong>. ⚡ KILL on the config tab flattens and stops it.
+                <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 10, color: C.text.muted, lineHeight: 1.5 }}>
+                  Order-only key. The agent <strong style={{ color: C.text.fog }}>cannot withdraw or transfer funds</strong>. ⚡ KILL on the config tab flattens and stops it.
                 </div>
               </div>
             );

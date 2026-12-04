@@ -6,6 +6,14 @@ on:
   # Manual "Run workflow" button (Actions tab): redeploys main when a push didn't start a run.
   workflow_dispatch:
 
+# One deploy at a time, in commit order (2026-12-04). Two merges 2 s apart ran side by side and the OLDER run
+# finished last, putting the older build live on Pages and every worker (#524 rolled back #525 until a re-run).
+# A run now waits for the one in flight; never cancelled mid-deploy. If several queue up, GitHub keeps only the
+# newest pending run, which carries every older commit on main.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
