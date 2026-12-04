@@ -20,9 +20,10 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {
   },
 });
 
-export const PAPER_COUNTS_KEY = "paper:counts:v1";
+export const PAPER_COUNTS_KEY = "paper:counts:v2"; // v2 (2026-12-04): + wins
 
-/** Every registered read's paper run as a count: {axis: {wallet, house, count, target, open} | {wallet, house, unread}}. */
+/** Every registered read's paper run as a count: {axis: {wallet, house, count, wins, target, open} | {wallet, house, unread}}.
+ *  `wins` = those closed trades that closed in profit (null when it can't be counted), for the shelf card's win rate. */
 export async function buildPaperCounts(env) {
   let claims = {};
   try { claims = await readPaperClaims(env); } catch { claims = {}; }
@@ -36,7 +37,7 @@ export async function buildPaperCounts(env) {
     const run = paperRun(r.axis, state, null, { wallet: claims[r.axis]?.wallet || null });
     out[r.axis] = run.unread
       ? { wallet: run.wallet, house: run.house, unread: true }
-      : { wallet: run.wallet, house: run.house, count: run.count, target: run.target, open: !!state?.current_position };
+      : { wallet: run.wallet, house: run.house, count: run.count, wins: run.wins, target: run.target, open: !!state?.current_position };
   }
   return out;
 }

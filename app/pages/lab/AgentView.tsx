@@ -37,7 +37,7 @@ import { TelegramLinkPanel } from "./TelegramLink";
 import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, formatAgentTime } from "./agentKeys";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
-import { agentStory } from "@/lib/agentStory.mjs";
+import { agentStory, dayWindow } from "@/lib/agentStory.mjs";
 import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
@@ -1923,6 +1923,12 @@ export function AgentView() {
                 <div style={{ color: (agentState?.daily_pnl ?? 0) >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>
                   ${(agentState?.daily_pnl ?? 0).toFixed(2)}
                 </div>
+                {/* Its "day" is a rolling 24h from its own reset, not midnight (exec shouldResetDaily): say when it started. */}
+                {(() => { const w = dayWindow(agentState); return w ? (
+                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.muted, marginTop: 2 }} title="The agent's day is a rolling 24 hours from its own reset, not midnight. Its caps and this P&L count inside it.">
+                    since {new Date(w.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · rolling 24h
+                  </div>
+                ) : null; })()}
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>STRATEGY</div>

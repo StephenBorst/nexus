@@ -208,7 +208,9 @@ product is what sits on top:
   closes nothing. No auto thresholds: a breaker rule is a read, graded first.
 - **"What your agent is doing"** (top of the Agent tab, 2026-11-14, rules `app/lib/agentStory.mjs`): status + mode,
   markets watched (empty = evaluates nothing), the position or why it sits out (`quietLine`, stale > 20 min says so),
-  the last close in words (`EXIT_WORDS`), today vs `maxTradesPerDay` / `maxDailyLossUsdc` ("Capped" when either hits).
+  the last close in words (`EXIT_WORDS`), today vs `maxTradesPerDay` / `maxDailyLossUsdc` ("Capped" when either hits). The "day" is a ROLLING 24h from
+  `state.last_reset` (exec `shouldResetDaily`), not midnight: `dayWindowText` says when it started / resets, the DAILY P&L
+  tile prints "since HH:MM · rolling 24h", and a last close from before the window says it isn't counted (2026-12-04).
   Display only. Regime filters are labelled "not graded"; no inverted-read pitch.
 - **Before a wallet connects** (borst 2026-11-21, rules `app/lib/agentShowcase.mjs`, UI `AgentShowcase.tsx`): live proof
   leads, the six feature cards fold under "What it does". Every registered read's own paper agent from
@@ -224,8 +226,10 @@ product is what sits on top:
   "not PRO"). Every read row on the shelf links its public paper run (`paperCountLine`). Tests `proLock.test.mjs`.
 - **Strategy Shelf is OPEN** (borst 2026-11-22, "everything runs on paper, only the CLEARED badge is gated"; rules
   `app/lib/strategyShelf.mjs`, tested): every row loads into the agent ON PAPER whatever its stage (Testing, Lead,
-  Failing, Retired), button "Load on paper", stage chip + grade line (`readGrade`: new-data trades + proofLayout's
-  `randomWord` / `beatSentence`) beside it. A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
+  Failing, Retired), button "Load on paper", stage chip beside it. **The card leads with the paper run's WIN RATE** (borst
+  2026-12-04, `shelfWinRate`: wins ÷ closed over the trades the "N of 30" line counts, `wins` on /signals/paper-counts =
+  paper P&L > 0 from `paper_agg`; < 5 closed = "Too few to grade yet"; "About 40% breaks even" beside it), then the
+  new-data trade tile (`readGrade`). No random word, tile or chip on the face (test-pinned): random lives in the read block. A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
   run's config exactly: REGISTERED_READ + `read`, graded exit, 11 main coins); both Basis × CVD rows load
   `BASIS_CVD_GRADED_PAPER` (BASIS_FADE + CVD on the graded exit). Load forces `mode: "PAPER"`, `invertSignal: false` +
   `EXPERIMENTAL_FILTERS_OFF`, and refuses over a live position. Safe by construction: the brain refuses REGISTERED_READ
@@ -328,7 +332,7 @@ product is what sits on top:
   reads' series, so house parity would have read DRIFT); the tape checker covers the house ids; `usePaperJudgments`
   reads their verdicts for the CLEARED badge. **On /proof** (2026-11-20): `paperRun` falls back to the read's house
   id (own wallet, then claim, then house; `house: true`), so `/proof/paper/:axis` + its link card work for every run;
-  `GET /signals/paper-counts` (routes-paperrun.mjs, 60 s KV cache `paper:counts:v1`) = every read's run as a COUNT
+  `GET /signals/paper-counts` (routes-paperrun.mjs, 60 s KV cache `paper:counts:v2`, + `wins` 2026-12-04) = every read's run as a COUNT
   (wallet, house, count, target, open; unread, never 0); each board row prints `paperCountLine` ("Paper run: 3 of 30
   trades · 1 open →", `usePaperCounts`), never an R, sum or dollar figure. **Paper-wallet registration (borst 2026-11-14, `app/lib/paperClaim.mjs`,
   `routes-paperclaim.mjs`):** no more hand-made PR per wallet. On `/ops/revenue` (Paper wallets box) the owner pastes a

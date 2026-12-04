@@ -58,3 +58,22 @@ test("the Agent tab leads with it", () => {
   assert.match(src, /agentStory\(/);
   assert.match(src, /WHAT YOUR AGENT IS DOING/);
 });
+
+// borst 2026-12-04: "day's P&L $0.00" two hours after a +$6.31 paper win. The agent's day is a rolling 24h from its own
+// reset (exec shouldResetDaily), not midnight: the story says when it started and when it resets, and a last close from
+// before the window says it isn't counted.
+import { dayWindow, dayWindowText, DAY_MS } from "./agentStory.mjs";
+test("the day is a rolling 24h from the agent's own reset, said in words", () => {
+  const start = NOW - 60 * 60e3; // reset 1h ago
+  assert.deepEqual(dayWindow({ last_reset: start }, NOW), { start, resetsAt: start + DAY_MS });
+  assert.equal(dayWindow({}, NOW), null);
+  assert.equal(dayWindowText({ last_reset: start }, NOW), "Its day started 1h ago and resets in 23h (a rolling 24 hours, not midnight).");
+  assert.equal(dayWindowText({ last_reset: NOW - DAY_MS - 30e3 }, NOW), "Its day started 24h ago and resets at its next check (a rolling 24 hours, not midnight).");
+  const s = agentStory({ config: cfg, now: NOW, state: { active: true, trades_today: 0, daily_pnl: 0, last_reset: start, current_position: null, last_signal: null,
+    paper_trades: [{ symbol: "PERP_BNB_USDC", direction: "SHORT", pnl: 6.31, reason: "TP", closed_at: new Date(NOW - 2 * 3600e3).toISOString() }] } });
+  assert.match(text(s, "today"), /day's P&L \$0\.00 .*Its day started 1h ago and resets in 23h/);
+  assert.equal(text(s, "last"), "Last: closed a paper short on BNB 2h ago at its target, +$6.31. It closed before this day started, so today's P&L doesn't count it.");
+  const inside = agentStory({ config: cfg, now: NOW, state: { active: true, trades_today: 1, daily_pnl: 6.31, last_reset: NOW - 3 * 3600e3, current_position: null, last_signal: null,
+    paper_trades: [{ symbol: "PERP_BNB_USDC", direction: "SHORT", pnl: 6.31, reason: "TP", closed_at: new Date(NOW - 2 * 3600e3).toISOString() }] } });
+  assert.doesNotMatch(text(inside, "last"), /before this day/);
+});
