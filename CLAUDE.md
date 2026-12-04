@@ -339,7 +339,12 @@ product is what sits on top:
   (`freshnessRefusal`: started_at, 0 trades, no open position, never reset). NexusLock `paperClaims`; first wins, never
   overwritten. Stored in LAB_STORE `pipeline:paperwallets:v1`; the scoreboard build fills `paperWallet` on its rows
   (`readsWithClaims`, code wins) → PAPER at the next build; paper run page, pulse and tape checker read it too.
-  `GET /pipeline/paper-wallets` (public). **Its judgment page (`app/lib/paperJudgePage.mjs`, `routes-judgesign.mjs`):** for a claimed
+  `GET /pipeline/paper-wallets` (public). **One-tap paper (borst 2026-12-04):** `PAPER_SETUPS` covers EVERY read with a
+  house run (generic entries = `readPaperConfig(read)`, the house config exactly, link `deploy=read-paper-<read>`,
+  `setupForDeploy`; session_momentum has none) + the three hand-made ones; a test pins each to `BRAIN_READS` and
+  `registeredReadRefusal`. Every setup link and the Shelf's Clone to Paper load AND start the agent on paper in one tap
+  (AgentView `startPaper`, `AgentPrefill.start`): one signature (`requireOwner`), PAPER only, never inverted, never
+  over an open position (then it only loads). A visitor's run is their own: it moves no stage and is never judged. **Its judgment page (`app/lib/paperJudgePage.mjs`, `routes-judgesign.mjs`):** for a claimed
   read with no `PAPER_JUDGMENTS` entry, `GET /pipeline/judgment/:axis` renders the page from the claim (`RULES_TEMPLATE` =
   oi_div_reversal_4h's signed rules, test-pinned byte for byte) + its sha256; the owner signs `judgmentSignMessage` over
   that hash in the same /ops box (`POST …/sign`: page as served, Safe owner / OPS, < 30 trades, once, NexusLock

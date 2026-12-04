@@ -63,7 +63,7 @@ test("a drafted page: the read, its wallet, start and cut-off filled in, then an
   assert.ok(page.endsWith("\n## Results\n"));
   assert.equal(pageAboveResults(page), page.slice(0, page.indexOf("\n## Results")));
   assert.equal(renderJudgmentPage(CLAIM, TEST_SETUPS), page, "the same text every time: its hash is what gets signed");
-  assert.equal(renderJudgmentPage({ ...CLAIM, axis: "rsi_reset_deep" }), null, "no paper setup, no page");
+  assert.equal(renderJudgmentPage({ ...CLAIM, axis: "session_momentum" }), null, "no paper setup, no page");
 });
 
 test("the message names the read and the page hash; the entry and the Results line the watcher writes", async () => {

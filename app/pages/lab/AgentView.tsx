@@ -208,6 +208,11 @@ export function AgentView() {
               setTimeout(() => setSuccess(null), 5000);
               // Persistent expectation (e.g. thesis → signal-bot direction mismatch).
               if (p.notice) setPrefillNotice(p.notice);
+              // A setup link's one-tap paper start (2026-12-04): the exact config is activated as it lands.
+              if (p.start) {
+                const merged = { ...(data.config || DEFAULT_CONFIG), ...(p.replaceFilters ? EXPERIMENTAL_FILTERS_OFF : {}), ...p.config } as AgentConfig;
+                void startPaper(merged, p.source || "this read", !!data.state?.current_position);
+              }
             }
           }
         } catch { /* ignore */ }
@@ -237,10 +242,11 @@ export function AgentView() {
     } catch { /* fail-soft */ }
   }
 
-  async function activateAgent() {
-    if (!walletAddress) { setError("Connect wallet first"); return; }
+  async function activateAgent(override?: AgentConfig): Promise<boolean> {
+    const cfg = override ?? config;
+    if (!walletAddress) { setError("Connect wallet first"); return false; }
     // PAPER mode never places real orders, so it doesn't need a trading key.
-    if (config.mode !== "PAPER" && !tradingKey) { setError("No Orderly trading key found — place at least one trade first to generate it"); return; }
+    if (cfg.mode !== "PAPER" && !tradingKey) { setError("No Orderly trading key found — place at least one trade first to generate it"); return false; }
     setSaving(true);
     setError(null);
     try {
@@ -249,7 +255,7 @@ export function AgentView() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          config,
+          config: cfg,
           tradingKey,
           accountId: getOrderlyKeyStore()?.accountId || "",
           walletSig,
@@ -259,10 +265,28 @@ export function AgentView() {
       setSuccess("Agent activated");
       setAgentState((prev) => prev ? { ...prev, active: true } : { active: true, daily_pnl: 0, trades_today: 0, current_position: null, last_signal: null });
       setTimeout(() => setSuccess(null), 3000);
+      return true;
     } catch (e) {
       setError(errText(e));
+      return false;
     } finally {
       setSaving(false);
+    }
+  }
+
+  // One tap from a read to a running paper agent (borst 2026-12-04): the config is loaded AND activated, one signature.
+  // Paper only, never inverted (the brain refuses REGISTERED_READ off paper; lab-api refuses the graded exit live). An
+  // open position (paper or live) is never switched under: the config is loaded and Save stays the owner's step.
+  async function startPaper(cfg: AgentConfig, name: string, openPosition: boolean) {
+    if (cfg.mode !== "PAPER" || cfg.invertSignal) return;
+    if (openPosition) {
+      setSuccess(`Loaded "${name}" on paper. Your agent holds an open trade, so it wasn’t switched: Save below once it closes.`);
+      setTimeout(() => setSuccess(null), 8000);
+      return;
+    }
+    if (await activateAgent(cfg)) {
+      setSuccess(`"${name}" is running on paper. This is your own paper run: the read’s judged record is its own run.`);
+      setTimeout(() => setSuccess(null), 8000);
     }
   }
 
@@ -961,9 +985,11 @@ export function AgentView() {
               return;
             }
             setError(null);
-            setConfig((prev) => ({ ...prev, ...EXPERIMENTAL_FILTERS_OFF, ...(cfg as Partial<AgentConfig>), mode: "PAPER", invertSignal: false }));
-            setSuccess(`Loaded "${name}" on paper, at its exact rule. Stage: ${stageWord}. Review and Save below.`);
-            setTimeout(() => setSuccess(null), 6000);
+            const merged = { ...config, ...EXPERIMENTAL_FILTERS_OFF, ...(cfg as Partial<AgentConfig>), mode: "PAPER", invertSignal: false } as AgentConfig;
+            setConfig(merged);
+            setSuccess(`Loaded "${name}" on paper, at its exact rule. Stage: ${stageWord}. Starting it…`);
+            // One tap (borst 2026-12-04): Clone to Paper loads AND starts the agent on paper, one signature.
+            void startPaper(merged, name, hasPosition);
           }} />
           {/* Quick-start (style + presets) is the ONBOARDING on-ramp — collapsed once the
               user has configured (has symbols), so the config opens on the essentials, not
@@ -1757,7 +1783,7 @@ export function AgentView() {
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             {!isActive ? (
               <>
-                <button onClick={activateAgent} disabled={saving || (config.symbols?.length ?? 0) === 0} style={{
+                <button onClick={() => activateAgent()} disabled={saving || (config.symbols?.length ?? 0) === 0} style={{
                   ...agentBtnStyle(true),
                   opacity: saving || config.symbols.length === 0 ? 0.5 : 1,
                   flex: 1,

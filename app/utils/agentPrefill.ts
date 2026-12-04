@@ -42,6 +42,9 @@ export type AgentPrefill = {
   // banner. Used to set correct expectations when the source's semantics differ
   // from the agent's (e.g. a directional thesis handed to a signal-driven bot).
   notice?: string;
+  /** Start the agent on paper as soon as the config lands (one-tap paper start, borst 2026-12-04). Honoured only for a
+   *  PAPER config with no inversion; the owner still signs once (requireOwner). */
+  start?: boolean;
   ts: number;
 };
 
@@ -51,9 +54,9 @@ export type AgentPrefill = {
 // Pass `navigate` (react-router's useNavigate) so the jump is CLIENT-SIDE — a full
 // reload re-mounts OrderlyProvider and forces the wallet-reconnect/deposit intro,
 // which is jarring mid-flow. Falls back to a hard nav only if navigate is absent.
-export function deployToAgent(config: Partial<AgentConfig>, source?: string, notice?: string, navigate?: (to: string) => void, opts: { replaceFilters?: boolean } = {}) {
+export function deployToAgent(config: Partial<AgentConfig>, source?: string, notice?: string, navigate?: (to: string) => void, opts: { replaceFilters?: boolean; start?: boolean } = {}) {
   try {
-    const payload: AgentPrefill = { config, source, notice, ts: Date.now(), ...(opts.replaceFilters ? { replaceFilters: true } : {}) };
+    const payload: AgentPrefill = { config, source, notice, ts: Date.now(), ...(opts.replaceFilters ? { replaceFilters: true } : {}), ...(opts.start ? { start: true } : {}) };
     window.localStorage.setItem(AGENT_PREFILL_KEY, JSON.stringify(payload));
   } catch { /* ignore quota/availability */ }
   goAgentTab(navigate);

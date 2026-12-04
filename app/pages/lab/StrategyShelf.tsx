@@ -4,7 +4,8 @@
 // what it still needs stays, smaller. Every row loads into the agent ON PAPER, whatever its stage
 // (borst 2026-11-22, "open the shelf"; only the CLEARED badge is gated). Clone to Paper is the main action on every
 // strategy (borst 2026-12-02): copy only. Rules + the config each row
-// loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone fills the form, Save sends it.
+// loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
+// (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
 import { useEffect, useMemo, useState } from "react";
 import { shelfRows, shelfButtonLabel, shelfConfig } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";

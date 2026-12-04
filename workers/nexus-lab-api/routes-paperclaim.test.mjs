@@ -108,7 +108,7 @@ test("fresh = activation stamped, no trade, no open position, never reset", () =
 test("refusal order: setup, already bound, stage, wallet in use, config, freshness", () => {
   const base = { axis: "session_fade", wallet: PW, stage: "TRADEABLE", claims: {}, config: TEST_CFG, state: FRESH, setups: TEST_SETUPS };
   assert.equal(claimRefusal(base), null);
-  assert.equal(claimRefusal({ ...base, axis: "rsi_reset_deep" }).error, "no_paper_setup", "the brain must trade it first");
+  assert.equal(claimRefusal({ ...base, axis: "session_momentum" }).error, "no_paper_setup", "no house run, no brain setup: none (2026-12-04: every read with a house run has one)");
   assert.equal(claimRefusal({ ...base, axis: "level_reclaim" }).error, "already_registered", "code registration wins");
   assert.equal(claimRefusal({ ...base, claims: { session_fade: { axis: "session_fade", wallet: PW2 } } }).error, "already_registered");
   assert.equal(claimRefusal({ ...base, stage: "LEAD" }).error, "not_tradeable");
@@ -194,4 +194,25 @@ test("the paper run page and the pulse read a claimed wallet; the code still win
   const sc = { pipeline: { reads: [{ axis: "session_fade", stage: "PAPER", paperWallet: PW, numbers: { exitTrades: 40, exitNetBps: 12 } }] } };
   assert.equal(signalProgress(sc, { [PW]: 0 })[0].paper.wallet, PW);
   assert.equal(signalProgress(sc, { [PW]: 0 })[0].paper.trades, 0);
+});
+
+test("every read with a house run has a paper setup the brain trades (2026-12-04, one-tap paper)", async () => {
+  const { PAPER_SETUPS, setupForDeploy, READ_PAPER_DEPLOY_PREFIX } = await import("../../app/lib/paperClaim.mjs");
+  const { HOUSE_PAPER_IDS, housePaperConfig } = await import("../../app/lib/housePaper.mjs");
+  const { BRAIN_READS, registeredReadRefusal } = await import("./registeredReadLive.mjs");
+  for (const read of Object.keys(HOUSE_PAPER_IDS)) {
+    const s = PAPER_SETUPS[read];
+    assert.ok(s, `${read} has a setup`);
+    assert.deepEqual({ ...s.config }, { ...housePaperConfig(read) }, `${read}: its own wallet runs the house config exactly`);
+    assert.ok(BRAIN_READS.includes(read), `${read}: the brain trades it`);
+    assert.equal(registeredReadRefusal(s.config), null, `${read}: the brain accepts the setup's config`);
+    assert.equal(s.config.mode, "PAPER");
+    assert.equal(s.config.invertSignal, false);
+    assert.equal(setupForDeploy(s.deploy)?.axis, read, `${read}: its deploy link finds it`);
+    if (read !== "btc_lead_lag") assert.equal(s.deploy, `${READ_PAPER_DEPLOY_PREFIX}${read}`);
+  }
+  assert.equal(PAPER_SETUPS.session_momentum, undefined, "no house run, no setup: borst's call (2026-11-20)");
+  assert.equal(setupForDeploy("read-paper-nope"), null);
+  const slugs = Object.values(PAPER_SETUPS).map((s) => s.deploy);
+  assert.equal(new Set(slugs).size, slugs.length, "one link per read");
 });
