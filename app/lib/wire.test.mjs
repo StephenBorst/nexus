@@ -283,3 +283,84 @@ test("four chips (2026-12-04): Reads & calls · Markets · News · All; every ki
   const ui = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
   assert.match(ui, /WIRE_CHIPS\.map/, "the Wire draws the four chips");
 });
+
+// ── Released macro prints on the Wire: one cluster, in place, a cached factual brief (borst 2026-12-04, PR 2) ──
+import {
+  clusterReleases, newRecord, fillActuals, releasedView, releasedRows, nextBrief, briefText, NOT_READ, MACRO_LINE,
+} from "./macroPrints.mjs";
+
+const NFP = Date.parse("2026-12-04T13:30:00Z");
+const nfpEvents = [
+  { kind: "MACRO", at: NFP, title: "Non-Farm Employment Change", impact: "High", forecast: "50K", previous: "-32K" },
+  { kind: "MACRO", at: NFP, title: "Unemployment Rate", impact: "High", forecast: "4.4%", previous: "4.3%" },
+  { kind: "MACRO", at: NFP, title: "Average Hourly Earnings m/m", impact: "High", forecast: "0.3%", previous: "0.2%" },
+];
+const BLS_NFP = {
+  CES0000000001: { "2026-11": 160119, "2026-10": 160000, "2026-09": 160032 },
+  LNS14000000: { "2026-11": 4.4, "2026-10": 4.3 },
+  CES0500000003: { "2026-11": 37.29, "2026-10": 37.18, "2026-09": 37.1 },
+};
+
+test("released: simultaneous prints are ONE Wire row with one stable id, filling in place: released → actuals → brief", () => {
+  assert.equal(clusterReleases(nfpEvents).length, 1, "08:30 ET NFP + unemployment + earnings = one cluster");
+  const at5 = NFP + 5 * M, at20 = NFP + 20 * M;
+  // T+0: the calendar's release, nothing read.
+  const s0 = releasedRows(releasedView({ calendar: nfpEvents, now: NFP + M }));
+  // T+5: actuals read from BLS.
+  const rec1 = fillActuals(newRecord(clusterReleases(nfpEvents)[0], NFP), BLS_NFP, at5);
+  const s1 = releasedRows(releasedView({ records: [rec1], calendar: nfpEvents, now: at5 }));
+  // T+20: BTC's move read, the resolver stored the brief.
+  const rec2 = { ...rec1, btc: { from: 98_120, to: 98_532, pct: 0.42 } };
+  const rec3 = { ...rec2, brief: nextBrief(rec2, at20) };
+  const v3 = releasedView({ records: [rec3], calendar: nfpEvents, now: at20 });
+  const s3 = releasedRows(v3);
+  for (const s of [s0, s1, s3]) { assert.equal(s.length, 1); assert.equal(s[0].id, `macro-${NFP}`); assert.equal(s[0].kind, "MACRO"); assert.equal(s[0].graded, MACRO_LINE); }
+  assert.equal(s0[0].title, "Non-Farm Employment Change · Unemployment Rate · Average Hourly Earnings m/m");
+  assert.match(s0[0].detail, new RegExp(`^${NOT_READ} · `));
+  assert.match(s1[0].detail, /^Non-Farm Employment Change 119K \(above forecast 50K\) · Unemployment Rate 4\.4% \(in line with forecast 4\.4%\) · Average Hourly Earnings m\/m 0\.3% \(in line with forecast 0\.3%\)/);
+  assert.equal(s3[0].detail, v3[0].summary);
+  assert.equal(v3[0].summary,
+    "Non-Farm Employment Change printed 119K, above forecast 50K (previous -32K); Unemployment Rate printed 4.4%, in line with forecast 4.4% (previous 4.3%); "
+    + "Average Hourly Earnings m/m printed 0.3%, in line with forecast 0.3% (previous 0.2%). BTC +0.42% in the 15 min after (98,120 → 98,532).");
+  // The stream keeps one row for that id (the first group wins), and the Markets + All chips carry it.
+  const stream = wireStream([s3, s1, s0], at20);
+  assert.equal(stream.filter((r) => r.id === `macro-${NFP}`).length, 1);
+  assert.equal(filterWire(stream, "markets").length, 1);
+  assert.equal(filterWire(stream, "all").length, 1);
+  assert.equal(filterWire(stream, "pipeline").length, 0);
+  // Off the Wire after 18h.
+  assert.equal(releasedView({ records: [rec3], now: NFP + 18 * H + M }).length, 0);
+});
+
+test("released: above / below / in line are words in ink; the Lab card never colours them", () => {
+  const view = (actual) => releasedView({ records: [{ ...newRecord(clusterReleases([nfpEvents[1]])[0], NFP), items: [{ title: "Unemployment Rate", actual, forecast: "4.4%", previous: "4.3%" }] }], now: NFP + M })[0].items[0];
+  assert.deepEqual(["4.5%", "4.3%", "4.4%"].map((a) => view(a).vs), ["above", "below", "in_line"]);
+  assert.equal(view("4.5%").line, "4.5% · above forecast 4.4% · previous 4.3%");
+  assert.equal(view("4.3%").line, "4.3% · below forecast 4.4% · previous 4.3%");
+  assert.equal(view("4.4%").line, "4.4% · in line with forecast 4.4% · previous 4.3%");
+  const tsx = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
+  const card = tsx.slice(tsx.indexOf("RELEASED · LAST 18 HOURS"), tsx.indexOf("COMING UP · NEXT 12 HOURS"));
+  assert.ok(card.includes("c.summary"), "the card draws the stored brief");
+  assert.doesNotMatch(card, /C\.(up|down|green|red|profit|loss)\b|PNL|#(16a34a|dc2626|22c55e|ef4444)/i, "no money colours on a print");
+});
+
+test("released: the template fallback says what wasn't read and links the publisher; never a guessed actual", () => {
+  const claims = [{ kind: "MACRO", at: NFP, title: "Initial Jobless Claims", impact: "High", forecast: "220K", previous: "218K" }];
+  const rec = { ...newRecord(clusterReleases(claims)[0], NFP), btc: null };
+  const b = nextBrief(rec, NFP + 7 * H);
+  assert.equal(b.by, "template");
+  assert.equal(b.text, "Actual not read yet from the publisher: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
+  const v = releasedView({ records: [{ ...rec, brief: b }], now: NFP + 7 * H })[0];
+  assert.equal(v.items[0].actual, null);
+  assert.equal(v.items[0].line, `${NOT_READ} · forecast 220K · previous 218K`);
+  assert.equal(v.sources[0].url, "https://www.dol.gov/ui/data.pdf", "the official source link stays");
+});
+
+test("released: no key or secret can reach a brief: the rules read no env and fetch nothing; the text is built from record fields only", () => {
+  const src = readFileSync(new URL("./macroPrints.mjs", import.meta.url), "utf8").replace(/^\s*(\/\/|\*).*$/gm, "");
+  for (const w of [/\benv\b/, /process\.env/, /\bfetch\(/, /API_KEY/, /registrationkey/i, /api_key/i]) assert.doesNotMatch(src, w, String(w));
+  const KEY = "sk-secret-0123456789";
+  const rec = { at: NFP, btc: null, items: [{ title: "CPI m/m", actual: "0.3%", forecast: "0.2%", previous: "0.4%", prior: "0.4%", readAt: 1, junk: KEY }], note: KEY };
+  assert.ok(!briefText(rec).includes(KEY), "fields the template doesn't name never reach the text");
+  assert.ok(!JSON.stringify(nextBrief({ ...rec, btc: { from: 1, to: 1, pct: 0 } }, NFP + 3 * H)).includes(KEY));
+});

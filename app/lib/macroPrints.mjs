@@ -265,7 +265,100 @@ export function paperAround(paperRuns, at) {
 
 export function paperLine(p) {
   if (!p) return "Paper runs: unread";
-  return `Paper entries in the 30 min around the release: ${p.entries} · paper trades open at the release: ${p.openAt}`;
+  return `Paper entries in the 30 min around release: ${p.entries} · open paper trades: ${p.openAt}`;
+}
+
+// ── The brief (borst 2026-12-04, PR 2) ────────────────────────────────────────────────────────────────────────────
+// One release cluster (every print at that minute) in two or three plain sentences: what printed against the forecast
+// and the previous, a prior-month revision when the publisher now shows a different number, and BTC's own 15-minute
+// move. A deterministic template, no model call: every sentence is a fact read from the stored record, so the words
+// can be pinned by test. The resolver writes it ONCE per set of inputs onto `macro:release:{at}` (`brief`), so a page
+// load never builds one; it is rewritten only when a blank it reads from fills (an actual or the BTC move landing late).
+
+export const BRIEF_V = 1;
+export const BRIEF_ITEMS_MAX = 4;               // a longer cluster names the rest as "and N more"
+export const BRIEF_ACTUAL_WAIT_MS = 2 * HOUR;   // a mapped actual not read by then: the brief is written without it
+
+/** "Non-Farm Employment Change printed 119K, above forecast 50K (previous 22K)". */
+function printClause(i) {
+  const vs = versusForecast(i.actual, i.forecast);
+  let c = `${i.title} printed ${i.actual}`;
+  if (i.forecast) c += vs ? `, ${VS_WORDS[vs]} ${i.forecast}` : ` (forecast ${i.forecast})`;
+  if (i.previous) c += ` (previous ${i.previous})`;
+  return c;
+}
+
+/** "Initial Jobless Claims (forecast 220K, previous 218K)". */
+function unreadClause(i) {
+  const ctx = [i.forecast && `forecast ${i.forecast}`, i.previous && `previous ${i.previous}`].filter(Boolean);
+  return ctx.length ? `${i.title} (${ctx.join(", ")})` : i.title;
+}
+
+const listOf = (clauses) => clauses.length > BRIEF_ITEMS_MAX
+  ? `${clauses.slice(0, BRIEF_ITEMS_MAX).join("; ")}; and ${clauses.length - BRIEF_ITEMS_MAX} more`
+  : clauses.join("; ");
+
+/** The publisher's prior month differs from the calendar's previous (same unit, at the finer printed precision). */
+export function revisionOf(i) {
+  if (i?.actual == null || !i.prior || !i.previous) return null;
+  const a = parseFigure(i.prior), b = parseFigure(i.previous);
+  if (!a || !b || a.unit !== b.unit) return null;
+  const dp = Math.max(a.dp, b.dp);
+  return Math.abs(round(a.n, dp) - round(b.n, dp)) < 1e-9 ? null : { now: i.prior, was: i.previous };
+}
+
+/**
+ * The brief's text for a stored record: 2–3 sentences, facts only. Null when there is nothing to say yet (no item).
+ *   1. What printed (each read item against its forecast in neutral words, previous in brackets); items not read yet
+ *      are named as such with their forecast, never a guessed number.
+ *   2. Revisions, only when the publisher's prior month now differs from the calendar's previous.
+ *   3. BTC's 15-minute move after the release, as measured; or that it wasn't read.
+ */
+export function briefText(record) {
+  const items = Array.isArray(record?.items) ? record.items.filter((i) => i && i.title) : [];
+  if (items.length === 0) return null;
+  const read = items.filter((i) => i.actual != null), unread = items.filter((i) => i.actual == null);
+  const out = [];
+  if (read.length) out.push(`${listOf(read.map(printClause))}.`);
+  if (unread.length) out.push(`${read.length ? "Not read yet from the publisher" : "Actual not read yet from the publisher"}: ${listOf(unread.map(unreadClause))}.`);
+  const revs = read.map((i) => [i, revisionOf(i)]).filter(([, r]) => r);
+  if (revs.length) out.push(`Prior month revised: ${listOf(revs.map(([i, r]) => `${i.title} now ${r.now} (was ${r.was})`))}.`);
+  const b = record.btc;
+  if (b && Number.isFinite(b.pct)) {
+    out.push(`BTC ${b.pct > 0 ? "+" : ""}${b.pct.toFixed(2)}% in the 15 min after (${price(b.from)} → ${price(b.to)}).`);
+  } else out.push("BTC’s 15-min move after it was not read.");
+  return out.join(" ");
+}
+
+/** The inputs a brief is built from, as one string: a changed key = a new brief, an unchanged one = keep the stored. */
+export function briefKey(record) {
+  const items = (record?.items || []).map((i) => [i.title, i.actual, i.forecast, i.previous, i.prior]);
+  const b = record?.btc && Number.isFinite(record.btc.pct) ? [record.btc.pct, record.btc.from, record.btc.to] : null;
+  return JSON.stringify([BRIEF_V, items, b]);
+}
+
+/**
+ * Is the record ready for its brief? The BTC move is read or past its give-up time, and every mapped actual is read or
+ * has waited BRIEF_ACTUAL_WAIT_MS. Unmapped prints never get an actual here, so they don't hold the brief back.
+ */
+export function briefReady(record, now) {
+  if (!record || !Number.isFinite(record.at) || now < record.at) return false;
+  const btcSettled = (record.btc && Number.isFinite(record.btc.pct)) || now - record.at > BTC_GIVEUP_MS;
+  if (!btcSettled) return false;
+  const waiting = (record.items || []).some((i) => i.series && i.actual == null);
+  return !waiting || now - record.at > BRIEF_ACTUAL_WAIT_MS;
+}
+
+/**
+ * The brief to store on a record, or null when nothing changes (not ready, or the stored one was built from the same
+ * inputs). `by` names the writer; it is always "template" (no model writes these).
+ */
+export function nextBrief(record, now) {
+  if (!briefReady(record, now)) return null;
+  const key = briefKey(record);
+  if (record.brief && record.brief.key === key) return null;
+  const text = briefText(record);
+  return text ? { text, v: BRIEF_V, by: "template", key, at: now } : null;
 }
 
 /** One item's line: "0.3% · above forecast 0.2% · previous 0.4%" or "actual not read yet · forecast 0.2% · …". */
@@ -302,6 +395,8 @@ export function releasedView({ records = [], calendar = [], paperRuns = null, no
     return {
       id: `macro-${r.at}`, at: r.at, impact: items.some((i) => i.impact === "High") ? "High" : items[0]?.impact ?? null,
       items, sources, btc: r.btc ?? null, btcLine: btcLine(r.btc, r.at, now), paper: pa, paperLine: paperLine(pa),
+      // The stored brief only (written by the resolver once per set of inputs); null until it exists. Never built here.
+      summary: typeof r.brief?.text === "string" && r.brief.text ? r.brief.text : null,
     };
   });
 }
@@ -314,7 +409,8 @@ export function releasedRows(view) {
     return {
       id: c.id, kind: "MACRO", t: c.at, coin: null,
       title: titles.length > 3 ? `${titles.slice(0, 3).join(" · ")} +${titles.length - 3}` : titles.join(" · "),
-      detail: [
+      // Released → the actuals as they land → the stored brief once it exists (same id: the row updates in place).
+      detail: c.summary ?? [
         read.length ? read.map((i) => `${i.title} ${i.actual}${i.vs ? ` (${VS_WORDS[i.vs]} ${i.forecast})` : ""}`).join(" · ") : NOT_READ,
         c.btcLine,
       ].join(" · "),

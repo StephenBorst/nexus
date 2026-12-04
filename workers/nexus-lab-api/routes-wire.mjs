@@ -15,7 +15,7 @@ import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
 import { readReleases } from "./macroResolve.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v5"; // v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v6"; // v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -93,7 +93,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords]]
     .filter(([, v]) => !v).map(([k]) => k);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 5, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
+  return { v: 6, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

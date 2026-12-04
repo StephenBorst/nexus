@@ -6,6 +6,7 @@ import {
   MACRO_SERIES, seriesFor, sourceFor, expectedPeriod, blsReply, readPrint, formatPrint, parseFigure, versusForecast,
   clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, btcMove, btcDue, btcLine, paperAround, paperLine,
   itemLine, releasedView, releasedRows, NOT_READ, MACRO_LINE, RELEASED_WINDOW_MS, RESOLVE_MAX_MS, VS_WORDS,
+  briefText, briefReady, nextBrief, briefKey, revisionOf, BRIEF_ACTUAL_WAIT_MS, BTC_GIVEUP_MS,
 } from "./macroPrints.mjs";
 
 const M = 60_000, H = 60 * M;
@@ -136,7 +137,7 @@ test("the paper engine around a release, counts only", () => {
   };
   assert.deepEqual(paperAround(runs, CPI_AT), { entries: 2, openAt: 2 });
   assert.equal(paperAround({}, CPI_AT), null);
-  assert.equal(paperLine({ entries: 2, openAt: 2 }), "Paper entries in the 30 min around the release: 2 · paper trades open at the release: 2");
+  assert.equal(paperLine({ entries: 2, openAt: 2 }), "Paper entries in the 30 min around release: 2 · open paper trades: 2");
   assert.equal(paperLine(null), "Paper runs: unread");
 });
 
@@ -175,4 +176,91 @@ test("the released view: last 18h, newest first, stored + not-yet-recorded, one 
 test("words: facts only, no direction, no cause, no money colours in the rules", () => {
   const src = readFileSync(new URL("./macroPrints.mjs", import.meta.url), "utf8");
   for (const w of [/\bbullish\b/i, /\bbearish\b/i, /\bbecause\b/i, /\bcaused\b/i, /\bbeat\b/i, /\bmiss(ed)?\b/i, /\bedge\b/i, /\bproven\b/i]) assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ""), w, String(w));
+});
+
+// ── The brief (PR 2) ──
+const nfpCluster = () => clusterReleases([
+  { kind: "MACRO", at: NFP_AT, title: "Non-Farm Employment Change", impact: "High", forecast: "50K", previous: "-32K" },
+  { kind: "MACRO", at: NFP_AT, title: "Unemployment Rate", impact: "High", forecast: "4.4%", previous: "4.3%" },
+  { kind: "MACRO", at: NFP_AT, title: "Average Hourly Earnings m/m", impact: "High", forecast: "0.3%", previous: "0.2%" },
+])[0];
+
+test("brief: NFP + unemployment + earnings at 08:30 ET = ONE cluster, one brief; neutral words, revision, BTC as measured", () => {
+  const c = nfpCluster();
+  assert.equal(c.items.length, 3);
+  const rec = { ...fillActuals(newRecord(c, NFP_AT), blsReply(BLS), NFP_AT + 5 * M), btc: { from: 98_120, to: 98_532, pct: 0.42 } };
+  const text = briefText(rec);
+  assert.equal(text,
+    "Non-Farm Employment Change printed 119K, above forecast 50K (previous -32K); Unemployment Rate printed 4.4%, in line with forecast 4.4% (previous 4.3%). "
+    + "Not read yet from the publisher: Average Hourly Earnings m/m (forecast 0.3%, previous 0.2%). "
+    + "BTC +0.42% in the 15 min after (98,120 → 98,532).");
+  assert.doesNotMatch(text, /revised/, "BLS's prior month (-32K) = the calendar's previous: no revision line");
+  const sentences = text.split(/(?<=\.) (?=[A-Z])/);
+  assert.ok(sentences.length >= 2 && sentences.length <= 4, `2–3 sentences (+ the not-read line): ${sentences.length}`);
+});
+
+test("brief: a prior month the publisher now shows differently is named; the same figure is not a revision", () => {
+  assert.deepEqual(revisionOf({ actual: "119K", prior: "-40K", previous: "-32K" }), { now: "-40K", was: "-32K" });
+  assert.equal(revisionOf({ actual: "119K", prior: "-32K", previous: "-32K" }), null);
+  assert.equal(revisionOf({ actual: "0.3%", prior: "0.20%", previous: "0.2%" }), null, "same number, finer print");
+  assert.equal(revisionOf({ actual: null, prior: "-40K", previous: "-32K" }), null, "no actual, no revision line");
+  assert.equal(revisionOf({ actual: "1", prior: "4%", previous: "4K" }), null, "units differ: no claim");
+  const rec = { at: NFP_AT, btc: null, items: [{ title: "Non-Farm Employment Change", actual: "119K", forecast: "119K", previous: "-32K", prior: "-40K" }] };
+  assert.equal(briefText(rec), "Non-Farm Employment Change printed 119K, in line with forecast 119K (previous -32K). Prior month revised: Non-Farm Employment Change now -40K (was -32K). BTC’s 15-min move after it was not read.");
+});
+
+test("brief: the template fallback when nothing is read; no forecast = no comparison word; a long cluster says 'and N more'", () => {
+  const unread = { at: NFP_AT, btc: null, items: [{ title: "Initial Jobless Claims", actual: null, forecast: "220K", previous: "218K" }] };
+  assert.equal(briefText(unread), "Actual not read yet from the publisher: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
+  assert.equal(briefText({ at: 1, btc: { from: 100, to: 99.5, pct: -0.5 }, items: [{ title: "X", actual: "1.2%", forecast: null, previous: null }] }),
+    "X printed 1.2%. BTC -0.50% in the 15 min after (100 → 99.5).");
+  assert.equal(briefText({ at: 1, btc: null, items: [{ title: "X", actual: "1.2%", forecast: "1.2K", previous: null }] }).startsWith("X printed 1.2% (forecast 1.2K)."), true, "units differ: no above/below");
+  const many = { at: 1, btc: null, items: ["A", "B", "C", "D", "E", "F"].map((t) => ({ title: t, actual: "1%", forecast: null, previous: null })) };
+  assert.match(briefText(many), /A printed 1%; B printed 1%; C printed 1%; D printed 1%; and 2 more\./);
+  assert.equal(briefText({ at: 1, items: [] }), null);
+  assert.equal(briefText(null), null);
+});
+
+test("brief: written once the actuals and BTC's move are in (or their wait ran out), again only when an input fills", () => {
+  const c = nfpCluster();
+  let rec = newRecord(c, NFP_AT);
+  assert.equal(briefReady(rec, NFP_AT + 5 * M), false, "BTC's move isn't read yet");
+  rec = { ...rec, btc: { from: 1, to: 1, pct: 0 } };
+  assert.equal(briefReady(rec, NFP_AT + 20 * M), false, "mapped actuals still unread inside their wait");
+  assert.equal(briefReady(rec, NFP_AT + BRIEF_ACTUAL_WAIT_MS + M), true, "the wait ran out: written without them");
+  rec = fillActuals(rec, blsReply(BLS), NFP_AT + 5 * M);
+  const b1 = nextBrief(rec, NFP_AT + BRIEF_ACTUAL_WAIT_MS + M);
+  assert.equal(b1.by, "template");
+  assert.equal(b1.key, briefKey(rec));
+  rec = { ...rec, brief: b1 };
+  assert.equal(nextBrief(rec, NFP_AT + 3 * H), null, "same inputs: the stored brief stays, nothing is rebuilt");
+  const filled = { ...rec, items: rec.items.map((i) => i.actual ? i : { ...i, actual: "0.4%", prior: "0.2%" }) };
+  const b2 = nextBrief(filled, NFP_AT + 4 * H);
+  assert.notEqual(b2.text, b1.text, "a late actual rewrites it");
+  assert.match(b2.text, /Average Hourly Earnings m\/m printed 0\.4%, above forecast 0\.3%/);
+  const noBtc = { ...newRecord(clusterReleases([{ kind: "MACRO", at: NFP_AT, title: "ISM Services PMI" }])[0], NFP_AT) };
+  assert.equal(briefReady(noBtc, NFP_AT + BTC_GIVEUP_MS - M), false);
+  assert.equal(briefReady(noBtc, NFP_AT + BTC_GIVEUP_MS + M), true, "unmapped print: ready once BTC's give-up passes");
+});
+
+test("brief in the view: served only as stored (never built per request); the stream row shows it in place", () => {
+  const rec = { ...newRecord(nfpCluster(), NFP_AT), btc: { from: 1, to: 1, pct: 0 } };
+  const v0 = releasedView({ records: [rec], now: NFP_AT + 20 * M });
+  assert.equal(v0[0].summary, null, "no stored brief = none served");
+  const stored = { ...rec, brief: { text: "Stored text.", v: 1, by: "template", key: "k", at: 0 } };
+  const v1 = releasedView({ records: [stored], now: NFP_AT + 20 * M });
+  assert.equal(v1[0].summary, "Stored text.");
+  assert.equal(v1[0].id, v0[0].id);
+  assert.equal(releasedRows(v1)[0].detail, "Stored text.");
+});
+
+test("brief words: every sentence the template can write is neutral (no cause, no direction, no rule, no money word)", () => {
+  const BANNED = [/\bcaus/i, /\bbecause\b/i, /\bdue to\b/i, /\bdriv/i, /\bsparked\b/i, /\btriggered\b/i, /\breact/i, /\bsent\b/i,
+    /\bpushed\b/i, /\bbullish\b/i, /\bbearish\b/i, /\bhawkish\b/i, /\bdovish\b/i, /\bbeat\b/i, /\bmiss/i, /\bstand[- ]?down\b/i,
+    /\bedge\b/i, /\bsignal\b/i, /\brally\b/i, /\bdump/i, /\bsurprise/i, /\bstrong\b/i, /\bweak\b/i, /\bhot\b/i, /\bcool/i, /\bso\b/i, /\bafter the print\b/i];
+  const recs = [];
+  for (const btc of [null, { from: 1, to: 1.01, pct: 1 }, { from: 1, to: 0.99, pct: -1 }])
+    for (const actual of [null, "0.1%", "0.3%", "0.5%"])
+      recs.push({ at: 1, btc, items: [{ title: "CPI m/m", actual, forecast: "0.3%", previous: "0.2%", prior: "0.1%" }, { title: "Other", actual: null, forecast: null, previous: null }] });
+  for (const r of recs) for (const w of BANNED) assert.doesNotMatch(briefText(r), w, `${w} in: ${briefText(r)}`);
 });

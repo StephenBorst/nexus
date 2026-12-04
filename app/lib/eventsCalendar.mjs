@@ -59,9 +59,9 @@ export function marketEvents(board, { now = Date.now() } = {}) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Merge, time-ordered; macro first on a tie. */
+/** Merge, time-ordered; macro first on a tie; rows of one kind at one minute keep the source's order (the jobs report reads NFP first). */
 export function calendar({ macro = [], markets = [] } = {}) {
-  return [...(macro ?? []), ...(markets ?? [])].sort((a, b) => a.at - b.at || (a.kind === "MACRO" ? -1 : 1));
+  return [...(macro ?? []), ...(markets ?? [])].sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === "MACRO" ? -1 : 1));
 }
 
 /** "in 2h 10m" / "in 3d" / "out 40m ago". */

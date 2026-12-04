@@ -228,7 +228,7 @@ export function wireForCopilot(wire, mine, { coin = null, filter = null, lastLoo
     .map((e) => ({ utc: iso(e.t), what: e.title, ...(e.impact ? { impact: e.impact } : {}), ...(e.detail ? { detail: e.detail } : {}) }));
   // Macro prints out in the last 18h (borst 2026-12-04, macroPrints.mjs): lab-api's own lines, as is.
   const released = (Array.isArray(wire.released) ? wire.released : []).map((r) => ({
-    utc: iso(r.at), prints: (r.items || []).map((i) => `${i.title}: ${i.line}`), btc: r.btcLine, paper: r.paperLine,
+    utc: iso(r.at), ...(r.summary ? { brief: r.summary } : {}), prints: (r.items || []).map((i) => `${i.title}: ${i.line}`), btc: r.btcLine, paper: r.paperLine,
     sources: (r.sources || []).map((s) => s.name),
   }));
   const unread = [...unreadOf(wire), ...(walletUnread ? ["your calls"] : [])];
