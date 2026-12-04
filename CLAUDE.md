@@ -1337,6 +1337,19 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   only). The Wire's news = `wireNewsKeep` (wire.mjs): crypto feeds + the Fed always, CNBC / MarketWatch only CRYPTO / DEFI
   / MACRO or a named market; the full headlines board stays unfiltered. Lab home's briefing + board sit under one "More"
   fold (`nx_lab_more_open`).
+- **Lab polish PR 2 (borst 2026-12-04):** the table: the intro line lives in "What the columns mean" (`TABLE_INTRO`);
+  Prediction bets + News leave the column row (`INLINE_COLUMNS`, `tableColumns`) and ride a row as small tags only where
+  non-zero (`rowBadges`); Top wallets carry an INK lean dot on a short track (`leanPoint`, `LeanMark`: short left, long
+  right, never green/red); the coin cell a 24h range dot from the live feed's `24h_low` / `24h_high` (`rangePoint`,
+  `RangeMark`); funding / OI-vs-volume past their stated line sit in a soft amber pill (`SIGNAL.watchBg` + `LINE.watch`),
+  funding adds the Intel tape's "stretched long / short" (`fundingWord`). The venue gap has no stated line, so no tint.
+  No "Crowded" / "Spot-Led" cues (ungraded; test-pinned). The Wire: four chips (`WIRE_CHIPS`: Reads & calls · Markets ·
+  News · All; Markets carries wallet moves; the finer filters stay for get_wire), nothing new = one small "● Live" line
+  (`quietNow`, `nx-pulse`, still under reduced motion) instead of the lead + marker; the paper card and Latest paper trades
+  stay; state-change rows carry a quiet hairline rule, news rows none; a macro release within the hour has a brighter
+  time. **Run this on paper** (`runReadOnPaper` / `canRunOnPaper`, agentPrefill.ts): on `/proof/paper/:axis` and each
+  row of the Wire's paper card, the Shelf's exact config loaded + started in one tap (one signature); a visitor's own
+  run, never judged.
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

@@ -25,7 +25,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { handOffCall } from "@/lib/callHandoff";
-import { C, MONO, UI, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
+import { C, MONO, UI, SIGNAL, LINE, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { pressKey } from "@/utils/a11y";
@@ -33,7 +33,8 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
   TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
-  newsCell, readsCell, yourCoinsFirst, paperOpenRows, paperOpenChip, TABLE_TABS, tabColumns, tabSort, yourMarks, openCallCoins, sinceLook, sinceLookCell,
+  newsCell, readsCell, yourCoinsFirst, paperOpenRows, paperOpenChip, TABLE_TABS, tabSort, yourMarks, openCallCoins, sinceLook, sinceLookCell,
+  TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, INLINE_COLUMNS,
 } from "@/lib/marketTable.mjs";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
@@ -62,6 +63,48 @@ type Table = { rows: Row[]; others?: Row[]; leftOut: number; unread: string[]; b
 
 const price = (p: number) => (p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p >= 1 ? p.toFixed(2) : p.toPrecision(3));
 
+/**
+ * A cell past its stated line (borst 2026-12-04, "outliers jump off the table"): the value in a soft amber pill, the
+ * caution colour's own background and hairline (theme SIGNAL.watchBg / LINE.watch); funding adds the Intel tape's word.
+ * Under the line it is the plain value.
+ */
+function PastPill({ on, word, children }: { on: boolean; word?: string | null; children: React.ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end" }}>
+      <span style={{ color: SIGNAL.watch, fontWeight: 600, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 4, padding: "1px 5px" }}>{children}</span>
+      {word && <span style={{ fontFamily: MONO, fontSize: 9.5, color: SIGNAL.watch, marginTop: 2 }}>{word}</span>}
+    </span>
+  );
+}
+
+/** Top wallets' lean as a dot on a short track: short end left, long end right, a tick at even. Ink, never green/red. */
+function LeanMark({ p }: { p: { pos: number; side: string } | null }) {
+  if (!p) return null;
+  const leaning = p.side === "LONG" || p.side === "SHORT";
+  return (
+    <span aria-hidden="true" title="Tracked wallets: short end left, long end right" style={{ display: "block", position: "relative", width: 40, height: 8, margin: "4px 0 0 auto" }}>
+      <span style={{ position: "absolute", left: 0, right: 0, top: 3.5, height: 1, background: C.borderStrong }} />
+      <span style={{ position: "absolute", left: "50%", top: 1, width: 1, height: 6, background: C.borderStrong }} />
+      <span style={{ position: "absolute", left: `calc(${p.pos * 100}% - 3px)`, top: 1, width: 6, height: 6, borderRadius: "50%", background: leaning ? C.text.bright : C.text.muted }} />
+    </span>
+  );
+}
+
+/** Where the live mark sits in the last 24h: a dot between the day's low (left) and high (right). Ink; a fact, no cue. */
+function RangeMark({ p }: { p: { pos: number; low: number; high: number } | null }) {
+  if (!p) return null;
+  return (
+    <span title={`24h range ${p.low} – ${p.high}`} aria-label={`24 hour range: ${Math.round(p.pos * 100)}% of the way from the low to the high`}
+      style={{ display: "block", position: "relative", width: 52, height: 6, marginTop: 4 }}>
+      <span style={{ position: "absolute", left: 0, right: 0, top: 2.5, height: 1, background: C.borderStrong }} />
+      <span style={{ position: "absolute", left: 0, top: 0, width: 1, height: 6, background: C.borderStrong }} />
+      <span style={{ position: "absolute", right: 0, top: 0, width: 1, height: 6, background: C.borderStrong }} />
+      <span style={{ position: "absolute", left: `calc(${p.pos * 100}% - 2.5px)`, top: 0.5, width: 5, height: 5, borderRadius: "50%", background: C.text.fog }} />
+    </span>
+  );
+}
+
 export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => void }) {
   const isMobile = useIsMobile();
   // The table box's own width (ResizeObserver): the compact fit follows the box, not the screen.
@@ -83,7 +126,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const [all, setAll] = useState(false);
   const [tab, setTab] = useState("all");
   const [paperOnly, setPaperOnly] = useState(false); // "Paper open (N)": the strict view; the default keeps every market
-  const cols = tabColumns(tab) as string[];
+  const cols = tableColumns(tab) as string[]; // Prediction bets + News show as row tags (rowBadges), not columns
   const shows = (id: string) => cols.includes(id);
   const tabNow = TABLE_TABS.find((t) => t.id === tab) ?? TABLE_TABS[0];
   const pickTab = (id: string) => { setTab(id); setSort(tabSort(id) as { col: string; dir: string }); setAll(false); };
@@ -184,6 +227,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 {r.change24hPct != null && <span style={{ display: tight ? "block" : undefined, color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>{r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%</span>}
                 {r.thin && <span style={{ display: tight ? "block" : undefined }}>{tight ? "small" : " · small"}</span>}
               </div>
+              <RangeMark p={rangePoint(live[`PERP_${r.coin}_USDC`])} />
+              {rowBadges(r).length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                  {rowBadges(r).map((b) => <span key={b.id} title={b.title} style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "0 4px", whiteSpace: "nowrap" }}>{b.text}</span>)}
+                </div>
+              )}
               {on && (() => {
                 const sl = sinceLookCell(sinceLook(r, seen[r.coin]), now) as { move: string; ago: string; dir: number } | null;
                 return sl ? (
@@ -198,10 +247,10 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               style={{ order: tight ? 2 : undefined, marginLeft: tight ? 0 : 6, fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
           </div>
         </td>
-        {shows("funding") && td(fundingCell(r), { past: !!r.fundingPast })}
-        {shows("oiVol") && td(oiVolCell(r), { past: r.oiVolPast })}
+        {shows("funding") && td(<PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>)}
+        {shows("oiVol") && td(<PastPill on={r.oiVolPast}>{oiVolCell(r)}</PastPill>)}
         {shows("gap") && td(gapCell(r), { dim: r.gap == null })}
-        {shows("smart") && td(smartCell(r), { dim: !r.smart || r.smart.side === "NONE" })}
+        {shows("smart") && td(<>{smartCell(r)}<LeanMark p={leanPoint(r.smart)} /></>, { dim: !r.smart || r.smart.side === "NONE" })}
         {shows("forecast") && td(forecastCell(r), { dim: !r.forecast || r.forecast.divergent === 0 })}
         {shows("news") && td(newsCell(r), { dim: !r.news })}
         {shows("reads") && <td title={r.reads && r.reads.length ? r.reads.map((x) => `${x.axis} (${x.side.toLowerCase()})`).join(", ") : undefined}
@@ -249,16 +298,15 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           {help ? "Hide" : "What the columns mean"}
         </button>
       </div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.45 }}>
-        One row per coin, one column per input. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin, ☆ to keep a coin at the top. A highlighted cell is past its stated limit. Nothing here adds up to a call.
-      </div>
+      {/* The intro line lives in the drawer (borst 2026-12-04), so the chips and the table sit higher. */}
+      {help && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.45 }}>{TABLE_INTRO}</p>}
       {help && (
         <dl style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
           {TABLE_COLUMNS.map((c) => (
             <div key={c.id} style={{ display: "flex", gap: 8, marginTop: 4 }}>
               <dt style={{ flexShrink: 0, width: 84, color: C.text.bright }}>{c.label}</dt>
               <dd style={{ margin: 0 }}>
-                {c.help}
+                {c.help}{INLINE_COLUMNS.includes(c.id) ? " Shown as a small tag on a row, only where there is one." : ""}
                 {onOpenBoard && boardForColumn(c.id) && (
                   <> <button type="button" className="nx-text-action" onClick={() => onOpenBoard(boardForColumn(c.id)!.id)}
                     style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail →</button></>

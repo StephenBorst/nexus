@@ -96,8 +96,9 @@ test("stream: one row per id, newest first, inside the day, capped", () => {
 test("filters and times", () => {
   const rows = [{ kind: "NEWS" }, { kind: "READ" }, { kind: "FUNDING" }, { kind: "MOMENTUM" }, { kind: "TIER" }, { kind: "CALL" }];
   assert.equal(filterWire(rows, "all").length, 6);
-  assert.deepEqual(filterWire(rows, "markets").map((r) => r.kind), ["FUNDING", "MOMENTUM"]);
+  assert.deepEqual(filterWire(rows, "markets").map((r) => r.kind), ["FUNDING", "MOMENTUM", "TIER"]);
   assert.deepEqual(filterWire(rows, "wallets").map((r) => r.kind), ["TIER"]);
+  assert.ok(filterWire(rows, "markets").some((r) => r.kind === "TIER"), "Markets carries the wallet moves (2026-12-04)");
   assert.equal(wireWhen(NOW - 30_000, NOW), "now");
   assert.equal(wireWhen(NOW - 4 * M, NOW), "4m");
   assert.equal(wireWhen(NOW - 2 * H, NOW), "2h");
@@ -271,4 +272,14 @@ test("the Wire's news: crypto feeds and the Fed always; a markets feed only for 
     { id: "y", title: "BTC ETF flows", source: "CoinDesk", sourceId: "coindesk", category: "CRYPTO", coins: ["BTC"], publishedAt: NOW - 2 * M, firstSeenAt: NOW },
   ], NOW);
   assert.deepEqual(rows.map((r) => r.id), ["news-y"], "filtered before the cap, so the Wire still fills to its cap");
+});
+
+test("four chips (2026-12-04): Reads & calls · Markets · News · All; every kind under one of them", async () => {
+  const { WIRE_CHIPS } = await import("./wire.mjs");
+  assert.deepEqual([...WIRE_CHIPS], ["pipeline", "markets", "news", "all"]);
+  assert.equal(WIRE_FILTERS.find((f) => f.id === "pipeline").label, "Reads & calls");
+  for (const k of Object.keys(WIRE_KINDS)) assert.ok(WIRE_CHIPS.some((id) => { const f = WIRE_FILTERS.find((x) => x.id === id); return f.kinds === null || f.kinds.includes(k); }), k);
+  for (const k of Object.keys(WIRE_KINDS)) if (k !== "MINE" && k !== "READ" && k !== "CALL" && k !== "NEWS") assert.ok(WIRE_FILTERS.find((f) => f.id === "markets").kinds.includes(k), `${k} is in Markets`);
+  const ui = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
+  assert.match(ui, /WIRE_CHIPS\.map/, "the Wire draws the four chips");
 });

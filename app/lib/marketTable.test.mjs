@@ -186,6 +186,8 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
   assert.match(ui, /overflowX: isMobile \? "auto" : "visible"/, "the tabs scroll on a phone");
   assert.match(ui, /TABLE_COLUMNS\.filter\(\(c\) => shows\(c\.id\)\)/, "headers follow the tab");
   for (const id of ["funding", "oiVol", "gap", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
+  assert.match(ui, /rowBadges\(r\)/, "Prediction bets + News ride the row as tags (2026-12-04)");
+  assert.match(ui, /const cols = tableColumns\(tab\)/);
   assert.doesNotMatch(ui, /colSpan=\{TABLE_COLUMNS\.length\}/);
 });
 
@@ -217,4 +219,34 @@ test("market table phone fit: coin cell breaks between words only, holds 76px, C
   const call = src.slice(src.lastIndexOf("<button", src.indexOf(">Call</button>")), src.indexOf(">Call</button>"));
   assert.match(call, /whiteSpace: "nowrap"/, "Call must never wrap");
   assert.match(src, /minWidth: tab === "all" \? \(isMobile \? 560 : tight \? undefined : 760\) : undefined/, "phone floor 560, desktop 760");
+});
+
+test("the table, level two (2026-12-04): inline tags, the lean point, the range point, the funding word", async () => {
+  const m = await import("./marketTable.mjs");
+  assert.deepEqual(m.tableColumns("all"), ["coin", "funding", "oiVol", "gap", "smart", "reads", "oi"], "Prediction bets and News leave the column row");
+  assert.deepEqual(m.tableColumns("funding"), ["coin", "funding", "oi"]);
+  assert.deepEqual(m.rowBadges({ coin: "BTC", forecast: { divergent: 3, total: 20 }, news: 26 }).map((b) => b.text), ["bets 3 of 20", "26 news"]);
+  assert.deepEqual(m.rowBadges({ coin: "X", forecast: { divergent: 0, total: 7 }, news: 0 }), [], "zero = no tag");
+  assert.deepEqual(m.rowBadges({ coin: "X", forecast: null, news: null }), [], "unread = no tag (the footer names it)");
+  assert.deepEqual(m.leanPoint({ long: 3, short: 11, side: "SHORT" }), { pos: 0.214, side: "SHORT" });
+  assert.deepEqual(m.leanPoint({ long: 2, short: 2, side: "NONE" }), { pos: 0.5, side: "NONE" });
+  assert.equal(m.leanPoint({ long: 0, short: 0 }), null);
+  assert.equal(m.leanPoint(null), null);
+  assert.deepEqual(m.rangePoint({ mark_price: 75, "24h_low": 50, "24h_high": 100 }), { pos: 0.5, low: 50, high: 100 });
+  assert.equal(m.rangePoint({ mark_price: 120, "24h_low": 50, "24h_high": 100 }).pos, 1, "clamped");
+  assert.equal(m.rangePoint({ mark_price: 1, "24h_low": 1, "24h_high": 1 }), null, "no range, no point");
+  assert.equal(m.rangePoint(undefined), null);
+  assert.equal(m.fundingWord({ fundingPast: "LONGS" }), "stretched long");
+  assert.equal(m.fundingWord({ fundingPast: "SHORTS" }), "stretched short");
+  assert.equal(m.fundingWord({ fundingPast: null }), null, "only past the stated line");
+  assert.ok(m.TABLE_INTRO.startsWith("One row per coin"));
+});
+
+test("the table's marks stay ink and claim nothing (2026-12-04)", () => {
+  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /Crowded Short|Spot-Led|Crowded Long/, "no ungraded verdict words");
+  assert.match(ui, /<LeanMark /);
+  assert.match(ui, /<RangeMark /);
+  assert.doesNotMatch(ui.slice(ui.indexOf("function LeanMark"), ui.indexOf("function LeanMark") + 1200), /C\.pos|C\.neg/, "the lean is ink, never green/red");
+  assert.match(ui, /\{TABLE_INTRO\}/, "the intro lives in the columns drawer");
 });
