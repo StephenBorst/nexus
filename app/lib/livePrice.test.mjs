@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { liveMark, liveChange24h } from "./livePrice.mjs";
+
+test("one price: a coin's live mark and 24h move from the shared futures rows (2026-12-04)", () => {
+  const rows = { PERP_BTC_USDC: { symbol: "PERP_BTC_USDC", mark_price: 52080.1, "24h_open": 50000, "24h_close": 51000 } };
+  assert.equal(liveMark(rows, "btc"), 52080.1);
+  assert.equal(liveMark(rows, "ETH"), null, "not read yet = null, never 0");
+  assert.equal(liveMark({ PERP_X_USDC: { mark_price: 0 } }, "X"), null);
+  assert.equal(liveChange24h(rows, "BTC"), 2);
+  assert.equal(liveChange24h({ PERP_X_USDC: { "24h_open": 1, "24h_close": 2 } }, "X"), null, "a bad tick (>60%) is dropped, as the tape drops it");
+  assert.equal(liveChange24h(null, "BTC"), null);
+});
+
+test("the tape, the market table and the coin panel all read the one live feed", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const tape = read("../components/NexusTicker.tsx");
+  assert.match(tape, /useLiveRows\(\)/);
+  assert.doesNotMatch(tape, /fetch\(PROXY\)/, "the tape no longer polls its own copy");
+  const table = read("../pages/lab/MarketTable.tsx");
+  assert.match(table, /liveMark\(live, row\.coin\)/);
+  assert.match(table, /liveChange24h\(live, row\.coin\)/);
+  const panel = read("../components/MarketDrawer.tsx");
+  assert.match(panel, /liveMark\(live, coin\) \?\? data\?\.price/);
+  assert.match(panel, /liveChange24h\(live, coin\) \?\? data\?\.change24hPct/);
+  const hook = read("../hooks/useLivePrices.ts");
+  assert.match(hook, /export function useLiveRows/);
+  assert.match(hook, /\.catch\(\(\) => read\(PROXY_FUTURES_URL\)\)/, "Orderly first, our proxy only when it fails");
+});
+
+test("tab names and the More fold (2026-12-04)", () => {
+  const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
+  assert.match(lab, /id: "intel",\s+label: "Intel"/);
+  assert.match(lab, /id: "smart",\s+label: "Smart Money"/);
+  assert.match(lab, /id: "thesis",\s+label: "Thesis Engine"/);
+  assert.match(lab, /<Collapsible title="More"[^>]*>\{briefing\}\{board\}<\/Collapsible>/, "kept under one fold, never deleted");
+  const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
+  assert.match(thesis, /\n\s+Nexus Thesis Engine\n/);
+  const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
+  assert.match(css, /scrollbar-width: thin; scrollbar-color: rgba\(255, 255, 255, 0\.16\) transparent;/);
+});

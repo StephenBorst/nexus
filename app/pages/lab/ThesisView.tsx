@@ -1619,7 +1619,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             Plan
           </div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-            The Nexus Thesis Engine
+            Nexus Thesis Engine
           </div>
         </div>
         {thesisAccuracy !== null && (

@@ -12,12 +12,12 @@
 // Colors: 24h change uses pos/neg (green/red) — the ONE documented chroma exception
 // for "today's price move" (same treatment as the sibling Mispriced/GAPS board).
 // $NEXUS is bone/accent, pinned first. Pauses on hover; honors reduced-motion.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
+import { useLiveRows } from "@/hooks/useLivePrices";
 
-const PROXY = "https://orderly-proxy.stephenpatrick24.workers.dev";
 const NEXUS_TOKEN = "0x3D958634ab725B627919EF8F2Ed59227309fDba3";
 const GT_API = `https://api.geckoterminal.com/api/v2/networks/base/tokens/${NEXUS_TOKEN}`;
 const GT_PAGE = `https://www.geckoterminal.com/base/tokens/${NEXUS_TOKEN}`;
@@ -62,8 +62,13 @@ function fmtChg(p: number): string {
 // `onDismiss` (the Lab, borst 2026-11-29: "a thin, dismissible strip, not the first thing you see"): a ✕ at its right
 // end; the Lab remembers the choice on this device and offers it back in its footer. `thin` = 24 px.
 export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => void; thin?: boolean } = {}) {
-  const [items, setItems] = useState<Item[] | null>(null);
-  const nexus = useRef<Item | null>(null);
+  // One price for every Lab surface (borst 2026-12-04): the tape reads the shared live feed (useLivePrices.ts, 5 s), the
+  // same one the market table and the coin panel read. Which markets it shows (the 18 most traded) is re-picked once a
+  // minute, so the tape's order holds still while its prices move.
+  const live = useLiveRows() as Record<string, Row>;
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const pickedAt = useRef(0);
+  const [nexusItem, setNexusItem] = useState<Item | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -76,35 +81,34 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
       .then((j) => {
         const p = Number(j?.data?.attributes?.price_usd);
         if (alive && isFinite(p) && p > 0) {
-          nexus.current = { key: "NEXUS", sym: "$NEXUS", price: fmtPrice(p), chg: null, house: true };
+          setNexusItem({ key: "NEXUS", sym: "$NEXUS", price: fmtPrice(p), chg: null, house: true });
         }
       })
       .catch(() => { /* fail soft */ });
 
-    const load = async () => {
-      try {
-        const r = await fetch(PROXY);
-        const j = await r.json();
-        const rows: Row[] = j?.data?.rows ?? [];
-        if (!alive || !rows.length) return;
-        const market: Item[] = rows
-          .filter((m) => typeof m.symbol === "string" && m.symbol.startsWith("PERP_"))
-          .sort((a, b) => (parseFloat(String(b["24h_amount"] ?? 0)) || 0) - (parseFloat(String(a["24h_amount"] ?? 0)) || 0))
-          .slice(0, 18)
-          .map((m) => ({
-            key: m.symbol,
-            sym: bareTicker(m.symbol),
-            price: fmtPrice(parseFloat(String(m.mark_price ?? 0))),
-            chg: chgPct(m["24h_open"], m["24h_close"]),
-          }));
-        // $NEXUS pinned first when available.
-        setItems(nexus.current ? [nexus.current, ...market] : market);
-      } catch { /* fail soft */ }
-    };
-    load();
-    const id = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(id); };
+    return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    const rows = Object.values(live);
+    if (!rows.length || (picked && Date.now() - pickedAt.current < 60_000)) return;
+    pickedAt.current = Date.now();
+    setPicked(rows
+      .filter((m) => typeof m.symbol === "string" && m.symbol.startsWith("PERP_"))
+      .sort((a, b) => (parseFloat(String(b["24h_amount"] ?? 0)) || 0) - (parseFloat(String(a["24h_amount"] ?? 0)) || 0))
+      .slice(0, 18)
+      .map((m) => m.symbol));
+  }, [live, picked]);
+
+  const items = useMemo<Item[] | null>(() => {
+    if (!picked) return null;
+    const market: Item[] = picked.filter((sym) => live[sym]).map((sym) => {
+      const m = live[sym];
+      return { key: sym, sym: bareTicker(sym), price: fmtPrice(parseFloat(String(m.mark_price ?? 0))), chg: chgPct(m["24h_open"], m["24h_close"]) };
+    });
+    // $NEXUS pinned first when available.
+    return nexusItem ? [nexusItem, ...market] : market;
+  }, [picked, live, nexusItem]);
 
   if (!items || !items.length) return null;
 

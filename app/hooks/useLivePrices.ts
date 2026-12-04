@@ -13,13 +13,20 @@
 import { useState, useEffect, useRef } from "react";
 
 const ORDERLY_FUTURES_URL = "https://api-evm.orderly.org/v1/public/futures";
+// The same reply through our own Cloudflare proxy (the tape's old source): tried only when Orderly's own answer fails.
+const PROXY_FUTURES_URL = "https://orderly-proxy.stephenpatrick24.workers.dev";
 const POLL_INTERVAL = 5000; // 5 seconds
 
 export type PriceMap = Record<string, number | null>;
 
-type FuturesRow = {
+// One price for every Lab surface (borst 2026-12-04): the tape, the market table and the coin panel all read this
+// module's rows, so a coin never shows two prices at once. Mark price, as the Thesis Engine already used.
+export type FuturesRow = {
   symbol: string;
   mark_price: number;
+  "24h_open"?: number | string;
+  "24h_close"?: number | string;
+  "24h_amount"?: number | string;
 };
 
 type FuturesResponse = {
@@ -50,6 +57,8 @@ export function lookupPrice(rawSymbol: string, map: PriceMap): number | null {
 
 // Module-level cache so multiple components share one fetch
 let cachedPrices: PriceMap = {};
+let cachedRows: Record<string, FuturesRow> = {};
+const rowListeners = new Set<(rows: Record<string, FuturesRow>) => void>();
 let lastFetch = 0;
 let fetchPromise: Promise<PriceMap> | null = null;
 const listeners = new Set<(prices: PriceMap) => void>();
@@ -63,17 +72,26 @@ async function fetchAllPrices(): Promise<PriceMap> {
   // Deduplicate concurrent fetches
   if (fetchPromise) return fetchPromise;
 
-  fetchPromise = fetch(ORDERLY_FUTURES_URL)
-    .then((r) => r.json())
-    .then((data: FuturesResponse) => {
+  const read = (url: string) => fetch(url).then((r) => r.json()).then((data: FuturesResponse) => {
+    const rows = data?.data?.rows ?? [];
+    if (!rows.length) throw new Error("no rows");
+    return rows;
+  });
+  fetchPromise = read(ORDERLY_FUTURES_URL)
+    .catch(() => read(PROXY_FUTURES_URL))
+    .then((rows) => {
       const map: PriceMap = {};
-      (data?.data?.rows ?? []).forEach((row) => {
+      const byRow: Record<string, FuturesRow> = {};
+      rows.forEach((row) => {
         map[row.symbol] = row.mark_price ?? null;
+        byRow[row.symbol] = row;
       });
       cachedPrices = map;
+      cachedRows = byRow;
       lastFetch = Date.now();
       // Notify all listeners
       listeners.forEach((fn) => fn(map));
+      rowListeners.forEach((fn) => fn(byRow));
       return map;
     })
     .catch(() => cachedPrices)
@@ -133,6 +151,20 @@ export function useLivePrices(symbols: string[]): PriceMap {
 
   return prices;
 }
+
+/** Every market's latest row (mark price, 24h open/close/amount), shared with useLivePrices: one request every 5 s. */
+export function useLiveRows(): Record<string, FuturesRow> {
+  const [rows, setRows] = useState<Record<string, FuturesRow>>(() => cachedRows);
+  useEffect(() => {
+    startPollLoop();
+    rowListeners.add(setRows);
+    fetchAllPrices().then(() => setRows(cachedRows));
+    return () => { rowListeners.delete(setRows); };
+  }, []);
+  return rows;
+}
+
+export { liveMark, liveChange24h } from "../lib/livePrice.mjs";
 
 // Utility: calculate unrealized P&L given mark price
 export function calcUnrealizedPnl(

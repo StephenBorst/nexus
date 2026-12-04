@@ -20,8 +20,8 @@ test("every row kind has a tag word and a filter", () => {
 
 test("news: dated by the story, else first seen; tagged coin; the headline line; older than a day drops", () => {
   const rows = newsRows([
-    { id: "a", title: "Bitcoin falls below $60K", source: "Cointelegraph", coins: ["BTC"], publishedAt: NOW - 35 * M, firstSeenAt: NOW, link: "https://x.test/a" },
-    { id: "b", title: "Undated", source: "Yahoo Finance", coins: [], publishedAt: null, firstSeenAt: NOW - 2 * H, link: "" },
+    { id: "a", title: "Bitcoin falls below $60K", source: "Cointelegraph", sourceId: "cointelegraph", coins: ["BTC"], publishedAt: NOW - 35 * M, firstSeenAt: NOW, link: "https://x.test/a" },
+    { id: "b", title: "Undated", source: "Yahoo Finance", category: "MACRO", coins: [], publishedAt: null, firstSeenAt: NOW - 2 * H, link: "" },
     { id: "c", title: "Old", source: "Decrypt", coins: [], publishedAt: NOW - WIRE_WINDOW_MS - 1, firstSeenAt: NOW },
   ], NOW);
   assert.deepEqual(rows.map((r) => [r.id, r.t, r.coin, r.graded]), [["news-a", NOW - 35 * M, "BTC", HEADLINE_LINE], ["news-b", NOW - 2 * H, null, HEADLINE_LINE]]);
@@ -252,6 +252,23 @@ test("news row detail: the outlet's own summary, cut at a word; none when it onl
   const long = "Nvidia CEO Jensen Huang testified before the Senate Thursday, defending the company’s sales of chips to China and pledging the company remains committed to U.S. national security interests.";
   const d = newsDetail(long, "Jensen Huang testimony");
   assert.ok(d.length <= WIRE_NEWS_DETAIL_CHARS && d.endsWith("…") && long.startsWith(d.slice(0, -1)), d);
-  const rows = newsRows([{ id: "a", title: "T", summary: "What happened, in the outlet's words.", source: "CNBC", coins: [], publishedAt: NOW - M, firstSeenAt: NOW }], NOW);
+  const rows = newsRows([{ id: "a", title: "T", summary: "What happened, in the outlet's words.", source: "CNBC", sourceId: "cnbc", category: "CRYPTO", coins: [], publishedAt: NOW - M, firstSeenAt: NOW }], NOW);
   assert.equal(rows[0].detail, "What happened, in the outlet's words.");
+});
+
+test("the Wire's news: crypto feeds and the Fed always; a markets feed only for crypto / DeFi / macro or a named market (2026-12-04)", async () => {
+  const { wireNewsKeep } = await import("./wire.mjs");
+  assert.equal(wireNewsKeep({ sourceId: "coindesk", category: "MARKETS", coins: [] }), true, "a crypto feed's story");
+  assert.equal(wireNewsKeep({ sourceId: "fed", category: "MACRO", coins: [] }), true, "the Fed's own release");
+  assert.equal(wireNewsKeep({ sourceId: "cnbc", category: "MACRO", coins: [] }), true, "a rate decision on CNBC");
+  assert.equal(wireNewsKeep({ sourceId: "cnbc", category: "CRYPTO", coins: [] }), true);
+  assert.equal(wireNewsKeep({ sourceId: "marketwatch", category: "MARKETS", coins: ["NAS100"] }), true, "names a market we list");
+  assert.equal(wireNewsKeep({ sourceId: "marketwatch", category: "MARKETS", coins: [] }), false, "personal finance / company news");
+  assert.equal(wireNewsKeep({ sourceId: "cnbc", category: "GEOPOLITICS", coins: [] }), false, "world news that names no market");
+  assert.equal(wireNewsKeep(null), false);
+  const rows = newsRows([
+    { id: "x", title: "My sister emptied my parents' estate", source: "MarketWatch", sourceId: "marketwatch", category: "MARKETS", coins: [], publishedAt: NOW - M, firstSeenAt: NOW },
+    { id: "y", title: "BTC ETF flows", source: "CoinDesk", sourceId: "coindesk", category: "CRYPTO", coins: ["BTC"], publishedAt: NOW - 2 * M, firstSeenAt: NOW },
+  ], NOW);
+  assert.deepEqual(rows.map((r) => r.id), ["news-y"], "filtered before the cap, so the Wire still fills to its cap");
 });

@@ -304,7 +304,18 @@ html, body {
   background-color: #ededf0 !important;
 }
 
+/* Dark, thin scrollbars on every scrollable pane (borst 2026-12-04): the bright native bars on the Wire's sticky column,
+   the market table and the coin panel broke the black terminal. Grayscale only (no new colour): a white thumb at 16% on a
+   clear track, 28% on hover. Firefox + Chrome 121+ read scrollbar-width / scrollbar-color; older WebKit the pseudo rules. */
+:root { color-scheme: dark; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+
 /* Sideways-scrolling rows (Lab tabs on a phone): scroll by touch, no bar. */
+.nx-noscrollbar { scrollbar-width: none; }
 .nx-noscrollbar::-webkit-scrollbar { display: none; }
 /* Collapsible rows stacked one after another read as one list: no gap between them. */
 .nx-collapsible + .nx-collapsible { margin-top: 0 !important; }

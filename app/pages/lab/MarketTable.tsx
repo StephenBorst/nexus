@@ -39,6 +39,8 @@ import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
 import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
+import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
+import { CoinLogo } from "@/components/CoinLogo";
 
 const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
 const LAST_KEY = "nx_table_last_v1"; // the last table this device read: drawn at once on the next visit, with its own age
@@ -129,6 +131,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     return () => { alive = false; clearInterval(iv); };
   }, []);
 
+  // One price for every Lab surface (borst 2026-12-04): each row's price is the shared live mark (useLivePrices.ts, the
+  // tape's and the coin panel's feed), else the table build's own copy.
+  const live = useLiveRows();
   const view = useMemo(() => {
     if (!table) return { pinned: [], rest: [], missing: [] };
     const v = yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] };
@@ -147,7 +152,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       </td>
     </tr>
   );
-  const renderRow = (r: Row) => {
+  const renderRow = (row: Row) => {
+    const livePx = liveMark(live, row.coin), liveCh = liveChange24h(live, row.coin);
+    const r: Row = livePx != null ? { ...row, price: livePx, change24hPct: liveCh ?? row.change24hPct } : row;
     const on = watched.includes(r.coin);
     const asking = callFor === r.coin;
     const callOn = (side: "LONG" | "SHORT") => handOffCall(r.coin, side, navigate, "market-table");
@@ -166,7 +173,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               onClick={(e) => { e.stopPropagation(); star(r.coin); }} onKeyDown={(e) => e.stopPropagation()}
               style={{ order: tight ? 1 : undefined, fontFamily: UI, fontSize: 15, lineHeight: 1, padding: "4px", background: "none", border: "none", cursor: "pointer", color: on ? C.text.bright : C.text.faint }}>{on ? "★" : "☆"}</button>
             <div style={{ order: tight ? 0 : undefined, flexBasis: tight ? "100%" : undefined, minWidth: tight ? 0 : 88 }}>
-              <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright }}>
+              <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright, display: "flex", alignItems: "center", gap: 5 }}>
+                <CoinLogo coin={r.coin} size={14} />
                 {r.coin}
                 {marks[r.coin]?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ marginLeft: 5, fontSize: 9, color: C.text.bright, verticalAlign: "2px" }}>●</span>}
                 {marks[r.coin]?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ marginLeft: 3, fontSize: 9, color: C.text.fog, verticalAlign: "2px" }}>○</span>}
