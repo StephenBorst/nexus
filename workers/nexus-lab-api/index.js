@@ -893,11 +893,17 @@ const worker = {
         ctx.waitUntil((async () => {
           try {
             const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
-            const r = await runSurgeWatch(env, {
-              listed: async () => new Set((await fetchAllFutures()).map((row) => String(row?.symbol ?? ""))),
-              macro: async () => { const res = await dispatch("/intel/calendar"); return res.ok ? ((await res.json()).events ?? []).filter((e) => e.kind === "MACRO") : null; },
-            });
-            if (r.created || r.updated || r.missing.length || r.unread.length) console.log(`[surge] ${JSON.stringify(r)}`);
+            // Two tracks (borst 2026-12-04, option B): 15m = BTC / ETH / SOL / NVDA as shipped; 1h = XAU / XAG / NAS100 /
+            // SPX500 (too thin on 15m). Orderly's market list is read once and shared; one track after the other (paced).
+            let symbols = null;
+            const listed = async () => (symbols ??= new Set((await fetchAllFutures()).map((row) => String(row?.symbol ?? ""))));
+            const macro = async () => { const res = await dispatch("/intel/calendar"); return res.ok ? ((await res.json()).events ?? []).filter((e) => e.kind === "MACRO") : null; };
+            for (const track of ["15m", "1h"]) {
+              try {
+                const r = await runSurgeWatch(env, { track, listed, macro });
+                if (r.created || r.updated || r.missing.length || r.unread.length) console.log(`[surge] ${JSON.stringify(r)}`);
+              } catch (e) { console.error(`[surge] shadow run failed (${track}):`, String(e)); }
+            }
           } catch (e) { console.error("[surge] shadow run failed:", String(e)); }
         })());
         // Price alerts you set (priceWatch.mjs, rules app/lib/priceAlerts.mjs): 1-minute highs/lows since the last look,

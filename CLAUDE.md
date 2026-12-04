@@ -1465,7 +1465,14 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
   ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
   short slots, RVOLs): a missing line is explained by its counts on the route. First live runs (2026-12-04): NVDA's own
-  p99 RVOL = 54.7×; XAU / XAG / NAS100 drew no line (thin 15m volume, to be confirmed by `diag`). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  p99 RVOL = 54.7×; XAU / XAG / NAS100 / SPX500 drew no line (52–62% of their 15m bars at zero volume, per `diag`).
+  **Two tracks** (borst 2026-12-04, option B; `TRACK_15M` / `TRACK_1H`, `SURGE_TRACK_IO` in surgeWatch.mjs): 15m = BTC / ETH
+  / SOL / NVDA, rule, ids and keys exactly as shipped; 1h = XAU / XAG / NAS100 / SPX500, the same rule on Orderly's 1-hour
+  bars (24 slots, line needs 250 of 480 RVOLs = the same share as 1,000 of 1,920, join within 60 min, ids
+  `surge1h-<group>-…`, words "normal 1h volume", a macro release inside the hourly bar or the 30 min before), own keys
+  `surge:1h:state:v1` / `surge:1h:lines:v1:{COIN}` / `surge:1h:start:v1` (its first run), the SAME week clock
+  `surge:shadow:start:v1`. The route keeps the 15m block at the top and adds `oneHour` (v2). At the week's end borst
+  decides per track: Wire rows, or leave the thin ones dark. One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
   bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
   08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
   +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict
