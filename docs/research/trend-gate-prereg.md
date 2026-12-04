@@ -128,3 +128,10 @@ ruled on 2026-11-17, the study's first day, when no read had a single out-of-sam
   NOT_ENOUGH.
 
 Everything above Results is unchanged.
+
+### 2026-12-04 · smart_consensus_2x: NO_DIFFERENCE (final)
+
+smart_consensus_2x · **NO_DIFFERENCE** · d = +0.83R (WITH +0.33R − AGAINST −0.50R) · p = 0.221 · Holm threshold 0.05 ·
+110 WITH / 54 AGAINST · judged at 2026-12-04T04:17:23.758Z (30/30 cutoff 2026-11-27T04:17:23.758Z + 168h). Recorded by
+the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-04T13:53:37.514Z). No gate for this read; nothing
+else changes. Holdout (display only): d +0.12R, p 0.833, 84 WITH / 42 AGAINST.

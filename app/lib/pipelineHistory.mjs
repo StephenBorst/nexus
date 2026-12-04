@@ -525,5 +525,25 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-04T13:53:37.514Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "failing",
+    "note": "main card: 168 events, mean R -0.01"
+  },
+  {
+    "at": "2026-12-04T13:53:37.514Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "study",
+    "study": "stress",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-04T13:53:37.514Z",
+    "read": "smart_consensus_2x",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
   }
 ]);
