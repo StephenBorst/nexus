@@ -1457,6 +1457,20 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `BRIEF_ACTUAL_WAIT_MS` 2h) and rewrites it only when its inputs' `briefKey` changes; the Wire serves it as `summary`
   (v6, cache `intel:wire:v6`) and never builds one per request; the stream row's detail becomes the brief in place.
   Paper line: "Paper entries in the 30 min around release: X · open paper trades: Y".
+- **Volume surges, SHADOW (borst 2026-12-04, Wire evolution step 1; rules `app/lib/volumeSurge.mjs`, runner + route
+  `workers/nexus-lab-api/surgeWatch.mjs`, tested):** fixed groups Metals (XAU, XAG) · US equity (NVDA, NAS100, SPX500) ·
+  Crypto majors (BTC, ETH, SOL), each checked against Orderly's live market list (one it doesn't list = named in
+  `missing`, never read). On the */5 cron: the last CLOSED 15-minute bar's RVOL = volume ÷ the median of the same UTC
+  slot over 20 days (≥ 10 days with volume); a market FIRES when RVOL ≥ its own 99th-percentile RVOL over the same 20 days
+  (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v1:{COIN}`,
+  ≤ 2 rebuilt a run (5 reads each). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
+  08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
+  +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict
+  words (test-pinned). **KV ONLY for 7 days** (`surge:state:v1`, 8 days kept; start `surge:shadow:start:v1`): no Wire row,
+  chip, bell, push or Telegram (test-pinned: nothing else imports it). Read-only `GET /intel/surge/shadow` = the log in
+  words + `report` (rows per UTC day vs the ≤ 3 target, `daysOver`, `weekDone`). Wire rows (Markets + All, the true paper
+  read count, a market link) only after the week's rate is checked; out of alerts until the rule is pre-registered.
 - **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
