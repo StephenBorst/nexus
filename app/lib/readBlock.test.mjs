@@ -128,7 +128,8 @@ test("the judgment: read only where it can matter, the 404 'no judgment page' ke
 test("numbers only: no comparative words in the block's copy, no money colours", () => {
   for (const f of ["./readBlock.mjs", "../components/ReadBlock.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*\*[\s\S]*?\*\//g, "");
-    const strings = [...src.matchAll(/["`]([^"`]*)["`]/g)].map((m) => m[1]).join("\n");
+    // The one allowed comparative (borst 2026-12-04): the random check's "did better than N% of", bound to its number.
+    const strings = [...src.matchAll(/["`]([^"`]*)["`]/g)].map((m) => m[1]).join("\n").replace(/did better than (\$\{[^}]+\}|[\d.]+)% of/g, "");
     assert.doesNotMatch(strings, /\b(better|worse|beat|beats|beaten|outperform|edge|proven|ahead|behind)\b/i, f);
     assert.doesNotMatch(src, /C\.pos|C\.neg/, `${f}: no money colours`);
   }
@@ -163,7 +164,7 @@ test("the one-liner: where it stands, the next unmet row with its own numbers, h
   assert.match(blockLine(readBlock({ read: "f_failing", reads: READS })), /^Still testing, failing the 100-event check\. Next: /, "the failing label first, from its row");
   assert.match(blockLine(readBlock({ read: "e_locked", reads: READS, judgment: PASS, locks: LOCKS })), /^Paper, locked after falling back a stage\. /, "a lock first, from its row");
   assert.equal(blockLine(readBlock({ read: "d_cleared", reads: READS, judgment: PASS, locks: LOCKS })),
-    "CLEARED. 30 of 30 paper trades judged; +4.2 bps a trade after fees and funding; 93% of 300 random entries under it.");
+    "CLEARED. 30 of 30 paper trades judged; +4.2 bps a trade after fees and funding; did better than 93% of 300 random trades.");
   assert.equal(blockLine(readBlock({ read: "basis_x_cvd", reads: READS })), NOT_REGISTERED_LINE);
   assert.equal(blockLine(readBlock({ read: "c_paper", reads: null })), BLOCK_UNREAD_LINE);
   // Pure: the same block gives the same line; a row's numbers change the line only through that row.
