@@ -9,10 +9,24 @@
 // Plain-language words (borst 2026-12-03): the section reads "What changed today"; the component, its props and every
 // computed number are unchanged. Filter chips, row kinds and the summary line come from app/lib/wire.mjs and the
 // paper lines from app/lib/wirePipeline.mjs (shared with other surfaces), so they are not reworded here.
-// Layout (borst 2026-12-03): the "PAPER TRADES OPEN NOW · N" label never splits, so the count can't wrap onto a line by
-// itself at any width; the "See the full record" link drops under it instead. The label is one inline-block, nowrap and
-// never shrunk by its flex row, so it is a single unbreakable unit (ordinary spaces kept, so the text is unchanged).
-// Layout only: no wording or number changed.
+//
+// One system (borst 2026-12-04, the Wire design pass). Layout and type only: no word, number, filter, link or behaviour
+// changed. The section reads as one story, top to bottom: what happened (the summary, counted from the rows below, is
+// the lead and carries the answer's weight), what is coming (Coming up), what is open (Paper trades open now), then the
+// stream, split by what is new since this device last looked.
+//  - One inset (WIRE_INSET): every line of text in the section, and in the pipeline bar above it, starts at the same x.
+//  - One time gutter (WIRE_GUTTER, mono 12): every time in the section, past or ahead, sits in the same column, so a
+//    "5m" → "6m" tick never re-lays out a row.
+//  - One card (wireCard + CardHead): Coming up, Paper trades open now and Latest paper trades share border, radius,
+//    background, padding, header (label left, action right) and inner spacing. LabPipelineBar uses the same card.
+//  - One type scale, from the existing sizes only: 17 the lead · 15 a row title (every screen) · 13 body · 12 times,
+//    actions, footnotes and the provenance line · 10 labels. No one-offs.
+//  - Same rows on every screen: kind · coin, the title, the detail (now on a phone too), then where it came from · how it
+//    was graded, in that order on every row.
+//  - The section's memory is one system (Marker): "N new since your last look", the ALREADY SEEN divider and the quiet
+//    state share one label style; empty and could-not-load states are rows, in the rows' own type and spacing.
+//  - Fast: the cached copy paints first; with no cache, a skeleton in the final layout's shapes holds the space. Chips
+//    and Show all are 44px touch targets.
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { Link } from "react-router-dom";
@@ -31,6 +45,62 @@ const REFRESH_MS = 60_000;
 const LAST_KEY = "nx_wire_last_v1"; // the last Wire this device read: drawn at once on the next visit, with its own age
 const wireOk = (b: { rows?: unknown }) => Array.isArray(b?.rows);
 const FIRST = 8;
+
+// ── The system (shared with LabPipelineBar) ──
+/** Where every line of text starts, inside a card and out. */
+export const WIRE_INSET = 12;
+/** The time column: fits the longest time wireWhen writes ("in 59m") in mono 12. */
+export const WIRE_GUTTER = 44;
+/** The only type sizes in the section. */
+export const WIRE_TYPE = Object.freeze({ lead: 17, title: 15, body: 13, small: 12, label: 10 });
+/** The one card: Coming up, Paper trades open now, Latest paper trades, the pipeline bar. */
+export const wireCard: React.CSSProperties = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, padding: `12px ${WIRE_INSET - 1}px` }; // + its 1px border = the inset
+/** A card's label (and every mono label in the section): one unbreakable unit, never shrunk by its row. */
+export const wireLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted };
+/** A card's action and every text action: 12px, with a 44px touch target that doesn't add to the row's height. */
+export const wireAction: React.CSSProperties = {
+  display: "inline-flex", alignItems: "center", minHeight: 44, margin: "-14px 0", whiteSpace: "nowrap",
+  fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "none",
+};
+const timeStyle: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, lineHeight: 1.4, color: C.text.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+/** A row with a time: the gutter, then the content. The same grid in every card and in the stream. */
+const timedRow: React.CSSProperties = { display: "grid", gridTemplateColumns: `${WIRE_GUTTER}px minmax(0, 1fr)`, columnGap: 10, alignItems: "baseline" };
+const GAP = 12; // between the section's blocks
+const INNER = 8; // between a card's header and rows, and row to row
+
+/** A card's header: its label (with its count) on the left. */
+export function CardHead({ label }: { label: React.ReactNode }) {
+  return <div><span style={wireLabel}>{label}</span></div>;
+}
+
+/** A card's foot: its actions, on one line under its rows (Show all on the left, where it goes on the right). Measured:
+ *  "PAPER TRADES OPEN NOW · 10" and "See the full record →" don't fit one line at 360px or in the 300px desktop column,
+ *  so every card keeps its actions here, the same on every screen. */
+export function CardFoot({ left, right }: { left?: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0 12px", marginTop: INNER }}>
+      <span>{left}</span>
+      <span style={{ marginLeft: "auto" }}>{right}</span>
+    </div>
+  );
+}
+
+/** The section's memory, one style: a label then a hairline ("3 new since your last look 2h ago", "Already seen"). */
+function Marker({ text, separator }: { text: string; separator?: boolean }) {
+  return (
+    <div role={separator ? "separator" : undefined} aria-label={separator ? text : undefined}
+      style={{ display: "flex", alignItems: "center", gap: 8, padding: `${GAP}px ${WIRE_INSET}px 6px` }}>
+      <span style={{ ...wireLabel, flexShrink: 1, whiteSpace: "normal" }}>{text}</span>
+      <span aria-hidden style={{ flex: 1, minWidth: 16, height: 1, background: C.borderStrong }} />
+    </div>
+  );
+}
+
+/** A stream row's frame: the gutter grid, the hairline above, the inset. Empty and error states use it too. */
+const rowFrame: React.CSSProperties = { ...timedRow, padding: `12px ${WIRE_INSET}px`, borderTop: `1px solid ${C.border}` };
+
+/** A grey bar in a skeleton, the height of the line it stands in for. */
+const bar = (w: string, h: number, mt = 0): React.ReactElement => <span aria-hidden style={{ display: "block", width: w, height: h, marginTop: mt, borderRadius: 4, background: C.border }} />;
 
 type Row = { id: string; kind: string; t: number; coin: string | null; title: string; detail?: string | null; source?: string; graded?: string | null; path?: string | null; link?: string | null };
 type Soon = { id: string; kind: "MACRO" | "MARKET"; t: number; title: string; impact?: string | null; detail?: string | null; coins?: string[] };
@@ -92,109 +162,131 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
   const split = wireSeenSplit(rows, lastLook) as { newCount: number; at: number } | null;
   const shown = all ? rows : rows.slice(0, Math.max(FIRST, split && split.newCount < 20 ? split.newCount + 1 : 0));
   const newLine = split ? `${split.newCount === 0 ? "Nothing new" : `${split.newCount} new`} since your last look ${wireWhen(split.at, now)}${wireWhen(split.at, now) === "now" ? "" : " ago"}` : null;
-  const chip = (on: boolean): React.CSSProperties => ({
-    flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: "6px 12px",
-    borderRadius: 999, background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog,
-    border: `1px solid ${on ? C.accent : C.borderStrong}`,
+  // A chip: a 44px touch target around the pill you see.
+  const chip: React.CSSProperties = {
+    flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 44, padding: 0, background: "none", border: "none", cursor: "pointer",
+  };
+  const pill = (on: boolean): React.CSSProperties => ({
+    fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: on ? 600 : 500, padding: "6px 12px", borderRadius: 999, whiteSpace: "nowrap",
+    background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}`,
   });
-  const link: React.CSSProperties = { fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" };
-  // The paper-trades label: one atomic, unbreakable unit (inline-block + nowrap, never shrunk by its flex row).
-  const paperLabel: React.CSSProperties = { display: "inline-block", flexShrink: 0, whiteSpace: "nowrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted };
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
   const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", calendar: "The week ahead", catalysts: "World events" };
-  const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: isMobile ? 15 : 14, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 3 };
+  const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 4 };
+  const ago = (t: number) => `${wireWhen(t, now)}${wireWhen(t, now) === "now" ? "" : " ago"}`;
+  const blockGap = { marginTop: GAP };
+
+  // ── The quiet state: the last paper events, when nothing is new or nothing is on this filter. ──
+  const quiet = wire && ((split && split.newCount === 0) || rows.length === 0) && Array.isArray(wire.paperRecent) && wire.paperRecent.length > 0;
 
   return (
-    <section aria-label="What changed today" style={{ marginTop: isMobile ? 8 : 16, marginBottom: isMobile ? 24 : 32 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-        <div style={{ fontFamily: UI, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: C.text.bright }}>What changed today</div>
-        {wire && <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.muted }}>updated {wireWhen(wire.builtAt, now)}{wireWhen(wire.builtAt, now) === "now" ? "" : " ago"}</span>}
-      </div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.45 }}>
-        Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
+    <section aria-label="What changed today" aria-busy={!wire && !failed} style={{ marginTop: 0, marginBottom: isMobile ? 24 : 32 }}>
+      {/* What happened: the label, then the summary as the answer, then what the section is. */}
+      <div style={{ padding: `0 ${WIRE_INSET}px` }}>
+        <h2 style={{ ...wireLabel, margin: 0, fontWeight: 400 }}>What changed today</h2>
+        {/* The summary (visual pass 2026-11-26): counted from the rows below, every filter, since this device's last look. */}
+        {summary && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright }}>{summary}</p>}
+        {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
+        <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
+          Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
+        </p>
       </div>
 
-      {/* The summary (visual pass 2026-11-26): counted from the rows below, every filter, since this device's last look. */}
-      {summary && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 14.5, lineHeight: 1.5, color: C.text.bright }}>{summary}</p>}
-
+      {/* What is coming. */}
       {wire && wire.upcoming.length > 0 && (
-        <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-            <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>COMING UP · NEXT 12 HOURS</span>
-            {onOpenBoard && <button type="button" className="nx-text-action" style={{ ...link, fontSize: 12 }} onClick={() => onOpenBoard("calendar")}>The week →</button>}
-          </div>
+        <div style={{ ...wireCard, ...blockGap }}>
+          <CardHead label="COMING UP · NEXT 12 HOURS" />
           {wire.upcoming.map((s) => (
-            <div key={s.id} style={{ display: "flex", gap: 10, marginTop: 6, alignItems: "baseline" }}>
-              <span style={{ flexShrink: 0, width: 56, fontFamily: MONO, fontSize: 11, color: C.text.fog }}>{wireWhen(s.t, now)}</span>
-              <span style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.4, color: C.text.bright }}>
+            <div key={s.id} style={{ ...timedRow, marginTop: INNER }}>
+              <span style={timeStyle}>{wireWhen(s.t, now)}</span>
+              <span style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright }}>
                 {s.title}{s.impact ? <span style={{ color: C.text.muted }}> · {s.impact}</span> : null}
                 {s.detail ? <span style={{ color: C.text.muted }}> · {s.detail}</span> : null}
               </span>
             </div>
           ))}
+          {onOpenBoard && <CardFoot right={<button type="button" className="nx-text-action" style={wireAction} onClick={() => onOpenBoard("calendar")}>The week →</button>} />}
         </div>
       )}
 
-      <div role="group" aria-label="Filter" style={{ display: "flex", gap: 8, marginTop: 12, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
-        {WIRE_FILTERS.filter((f) => !("wallet" in f && f.wallet) || wallet).map((f) => (
-          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setAll(false); }} style={chip(filter === f.id)}>{f.label}</button>
-        ))}
-      </div>
-
-      {/* Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first. A count of 30
-          and one trade's R each, never a sum; the row opens the read's paper run. */}
-      {/* Pinned on every filter (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
+      {/* What is open. Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first.
+          A count of 30 and one trade's R each, never a sum; the row opens the read's paper run. Pinned on every filter
+          (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
       {wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
-        <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
-          <span style={paperLabel}>PAPER TRADES OPEN NOW · 0</span>
-          <div style={{ marginTop: 6, fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
+        <div style={{ ...wireCard, ...blockGap }}>
+          <CardHead label="PAPER TRADES OPEN NOW · 0" />
+          <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
           {Array.isArray(wire.paperRecent) && wire.paperRecent[0] && (() => { const e = wire.paperRecent[0]; return (
-            <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: 4, fontFamily: UI, fontSize: 13, color: C.text.bright, lineHeight: 1.4 }}>
-              Latest: {e.name}<span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}> · {paperEventLine(e)} · {wireWhen(Date.parse(e.t), now)}{wireWhen(Date.parse(e.t), now) === "now" ? "" : " ago"}</span>
+            <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, lineHeight: 1.4 }}>
+              Latest: {e.name}<span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{paperEventLine(e)} · {ago(Date.parse(e.t))}</span>
             </Link>
           ); })()}
         </div>
       )}
       {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
-        <div style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 8px", alignItems: "baseline" }}>
-            <span style={paperLabel}>PAPER TRADES OPEN NOW · {wire.runs.length}</span>
-            <Link to="/proof" className="nx-text-action" style={{ ...link, fontSize: 12 }}>See the full record →</Link>
-          </div>
+        <div style={{ ...wireCard, ...blockGap }}>
+          <CardHead label={`PAPER TRADES OPEN NOW · ${wire.runs.length}`} />
           {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
-            <Link key={p.axis} to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: 8 }}>
-              <span style={{ display: "block", fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, lineHeight: 1.35 }}>{p.name}</span>
-              <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{peekLine(p)}</span>
+            <Link key={p.axis} to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER }}>
+              <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35 }}>{p.name}</span>
+              <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{peekLine(p)}</span>
             </Link>
           ))}
-          {wire.runs.length > PEEKS_FIRST && (
-            <button type="button" onClick={() => setAllPeeks(!allPeeks)} className="nx-text-action" style={{ ...link, fontSize: 12, marginTop: 8 }}>
-              {allPeeks ? "Show fewer" : `Show all ${wire.runs.length}`}
-            </button>
-          )}
-          <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
+          <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
+          <CardFoot
+            left={wire.runs.length > PEEKS_FIRST && (
+              <button type="button" onClick={() => setAllPeeks(!allPeeks)} className="nx-text-action" style={wireAction}>
+                {allPeeks ? "Show fewer" : `Show all ${wire.runs.length}`}
+              </button>
+            )}
+            right={<Link to="/proof" className="nx-text-action" style={wireAction}>See the full record →</Link>} />
+        </div>
+      )}
+      {!wire && !failed && (
+        <div aria-hidden style={{ ...wireCard, ...blockGap }}>
+          {bar("46%", 10)}{bar("64%", 13, INNER + 2)}{bar("88%", 12, 4)}{bar("58%", 13, INNER + 2)}{bar("80%", 12, 4)}
         </div>
       )}
 
-      {failed && !wire && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Couldn’t load updates right now.</div>}
-      {failed && wire && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: showing the version from {wireWhen(wire.builtAt, now)} ago.</div>}
-      {!wire && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>Loading…</div>}
+      {/* The filter: right above the stream it filters. Each chip is a 44px target. */}
+      <div role="group" aria-label="Filter" style={{ display: "flex", gap: "0 8px", marginTop: 4, paddingLeft: WIRE_INSET, paddingRight: WIRE_INSET, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
+        {WIRE_FILTERS.filter((f) => !("wallet" in f && f.wallet) || wallet).map((f) => (
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setAll(false); }} style={chip}>
+            <span style={pill(filter === f.id)}>{f.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {failed && wire && <div style={{ padding: `0 ${WIRE_INSET}px`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>Couldn’t refresh: showing the version from {wireWhen(wire.builtAt, now)} ago.</div>}
+
+      {/* What is new since you looked, then the rest. Could not load = a row in the rows' own type, never a blank. */}
+      {failed && !wire && (
+        <div style={{ ...rowFrame, marginTop: 6 }}><span /><span style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>Couldn’t load updates right now.</span></div>
+      )}
+      {!wire && !failed && (
+        <div aria-hidden style={{ marginTop: 6 }}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} style={{ ...rowFrame, alignItems: "start" }}>
+              {bar("70%", 12, 1)}
+              <span>{bar("34%", 10)}{bar("90%", 15, 6)}{bar("62%", 12, 6)}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {wire && (
-        <div style={{ marginTop: 10 }}>
-          {newLine && (
-            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted, paddingBottom: 6 }}>{newLine.toUpperCase()}</div>
-          )}
+        <div>
+          {newLine && <Marker text={newLine} />}
           {/* The quiet state (borst 2026-11-29): when nothing is new, or nothing is on this filter, the last 3 paper events
               across every read still show, so the engine is visible between events. One trade's R each, never a sum. */}
-          {((split && split.newCount === 0) || rows.length === 0) && Array.isArray(wire.paperRecent) && wire.paperRecent.length > 0 && (
-            <div style={{ margin: "0 0 10px", padding: "8px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>LATEST PAPER TRADES</div>
-              {wire.paperRecent.map((e) => (
-                <Link key={`${e.axis}:${e.kind}:${e.t}`} to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "flex", gap: 10, alignItems: "baseline", textDecoration: "none", marginTop: 6 }}>
-                  <span style={{ flexShrink: 0, width: 32, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{wireWhen(Date.parse(e.t), now)}</span>
-                  <span style={{ minWidth: 0, fontFamily: UI, fontSize: 13, lineHeight: 1.4, color: C.text.bright }}>
-                    {e.name}<span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}> · {paperEventLine(e)}</span>
+          {quiet && (
+            <div style={{ ...wireCard, margin: `${newLine ? 6 : GAP}px 0 ${GAP}px` }}>
+              <CardHead label="LATEST PAPER TRADES" />
+              {wire.paperRecent!.map((e) => (
+                <Link key={`${e.axis}:${e.kind}:${e.t}`} to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ ...timedRow, textDecoration: "none", marginTop: INNER }}>
+                  <span style={timeStyle}>{wireWhen(Date.parse(e.t), now)}</span>
+                  <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright }}>
+                    {e.name}<span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{paperEventLine(e)}</span>
                   </span>
                 </Link>
               ))}
@@ -202,18 +294,14 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           )}
           {shown.map((r, i) => (
             <Fragment key={r.id}>
-            {split && split.newCount > 0 && i === split.newCount && (
-              <div role="separator" aria-label="Already seen" style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0 2px", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>
-                <span style={{ flex: 1, height: 1, background: C.borderStrong }} />ALREADY SEEN<span style={{ flex: 1, height: 1, background: C.borderStrong }} />
-              </div>
-            )}
-            <article style={{ display: "flex", gap: 10, padding: "11px 0", borderTop: `1px solid ${C.border}` }}>
-              <span style={{ flexShrink: 0, width: 32, fontFamily: MONO, fontSize: 11, color: C.text.muted, paddingTop: 1 }}>{wireWhen(r.t, now)}</span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted }}>
-                  <span style={{ color: C.text.fog, textTransform: "uppercase" }}>{(WIRE_KINDS as Record<string, string>)[r.kind] ?? r.kind}</span>
+            {split && split.newCount > 0 && i === split.newCount && <Marker text="Already seen" separator />}
+            <article style={rowFrame}>
+              <span style={{ ...timeStyle, paddingTop: 1 }}>{wireWhen(r.t, now)}</span>
+              <div style={{ minWidth: 0 }}>
+                {/* What it is: the kind, then the coin. */}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.06em", color: C.text.fog, textTransform: "uppercase" }}>
+                  <span>{(WIRE_KINDS as Record<string, string>)[r.kind] ?? r.kind}</span>
                   {r.coin && <span style={{ color: C.text.bright }}><CoinLink coin={r.coin} /></span>}
-                  {r.source && <span>{r.source}</span>}
                 </div>
                 {r.link ? (
                   <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}>{r.title}</a>
@@ -222,30 +310,42 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                 ) : (
                   <div style={titleStyle}>{r.title}</div>
                 )}
-                {r.detail && !isMobile && <div style={{ marginTop: 3, fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: C.text.fog }}>{r.detail}</div>}
-                {r.graded && <div style={{ marginTop: 3, fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.muted }}>{r.graded}</div>}
+                {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog }}>{r.detail}</div>}
+                {/* Where it came from, then how it was graded: one line, the same order on every row. */}
+                {(r.source || r.graded) && (
+                  <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.muted, overflowWrap: "break-word" }}>
+                    {r.source && <span style={{ color: C.text.fog }}>{r.source}</span>}
+                    {r.source && r.graded ? " · " : ""}
+                    {r.graded}
+                  </div>
+                )}
               </div>
             </article>
             </Fragment>
           ))}
           {rows.length === 0 && (
-            <div style={{ padding: "11px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: C.text.muted }}>
-              {filter === "mine" ? (mine !== null ? "None of your calls opened, hit their first target or were graded in the last day." : "Couldn’t load your calls right now.") : "Nothing here in the last day."}
+            <div style={rowFrame}>
+              <span />
+              <span style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
+                {filter === "mine" ? (mine !== null ? "None of your calls opened, hit their first target or were graded in the last day." : "Couldn’t load your calls right now.") : "Nothing here in the last day."}
+              </span>
             </div>
           )}
           {rows.length > FIRST && (
-            <button type="button" onClick={() => setAll(!all)} className="nx-text-action" style={{ marginTop: 8, fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-              {all ? "Show fewer" : `Show all ${rows.length}`}
-            </button>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, borderTop: `1px solid ${C.border}` }}>
+              <button type="button" onClick={() => setAll(!all)} className="nx-text-action" style={{ ...wireAction, margin: 0 }}>
+                {all ? "Show fewer" : `Show all ${rows.length}`}
+              </button>
+            </div>
           )}
           {(wire.unread.length > 0 || (wallet && mine === null)) && (
-            <div style={{ marginTop: 8, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t load right now: {[...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])].join(", ")}.</div>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>Couldn’t load right now: {[...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])].join(", ")}.</div>
           )}
           {onOpenBoard && (
-            <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: "6px 14px", alignItems: "baseline" }}>
-              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>MORE DETAIL</span>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, display: "flex", flexWrap: "wrap", gap: "0 14px", alignItems: "center" }}>
+              <span style={wireLabel}>MORE DETAIL</span>
               {boardsAt("wire").map((b) => (
-                <button key={b.id} type="button" className="nx-text-action" style={link} onClick={() => onOpenBoard(b.id)}>{WIRE_BOARD_WORDS[b.id] ?? b.label} →</button>
+                <button key={b.id} type="button" className="nx-text-action" style={{ ...wireAction, margin: 0 }} onClick={() => onOpenBoard(b.id)}>{WIRE_BOARD_WORDS[b.id] ?? b.label} →</button>
               ))}
             </div>
           )}

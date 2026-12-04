@@ -1286,6 +1286,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   sum), newest open first, 3 then "Show all"; pinned on EVERY filter (2026-11-29, test-pinned), and 0 open = "No read
   holds a paper trade right now." + the last paper event. (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
+  **One system** (borst 2026-12-04, the Wire design pass; layout + type only, tokens exported from TheWire.tsx and worn by
+  LabPipelineBar): one 12px inset (`WIRE_INSET`) down the bar and the section, one 44px time gutter (`WIRE_GUTTER`, mono
+  12), one card (`wireCard`, `CardHead` = label + count, `CardFoot` = its actions: the paper label and "See the full
+  record →" don't fit one line at 360 px or in the 300 px column), sizes 17 lead (the summary) / 15 row title / 13 / 12 /
+  10 only, the same rows on every screen (detail on a phone too; source · grade last), one `Marker` for "N new since…"
+  and ALREADY SEEN, a skeleton in the final shapes, 44px chips + actions. No word, number, link or filter moved.
   **Paper on one coin** (borst 2026-11-29, "move it up"; rules `coinRuns` / `coinView` / `coinStripLine` / `coinHeadline` /
   `coinEntryLine` in wirePipeline.mjs, tested; UI `app/components/CoinPaperRuns.tsx`): the Wire (v3, cache
   `intel:wire:v3`) serves `coins` = per coin, every read holding a paper trade on it now OR that closed one on it in the
