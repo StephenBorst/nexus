@@ -28,6 +28,7 @@
 // `gradedR`), so /proof can show the engines as what they are: a public experiment, graded like everyone.
 
 import { callLifecycle } from "./callLifecycle.mjs";
+import { atMark } from "./entryAtMark.mjs";
 
 export const PULSE_WINDOW_MS = 7 * 86400000;
 export const PULSE_LIST_MAX = 3;
@@ -49,6 +50,20 @@ export function parsePersonFrom(list) {
     if (addr && addr.trim() && Number.isFinite(ms)) out.set(addr.trim().toLowerCase(), ms);
   }
   return out;
+}
+
+/**
+ * When a GRADED call filled, only where that is known from what is stored (borst 2026-12-04: "the post time only where
+ * the fill really was at the post"). The grader clears `filledAt` once a call is graded, so: a call filled AT THE POST
+ * by the grader's own rule (logic.mjs entryFill: the entry within ENTRY_AT_MARK_PCT of the server's publishMark) filled
+ * at its post time (entryFill's fillSec = createdAt, to the second). A call whose entry rested and filled later, or one
+ * posted before publishMark existed (its fill needs the candles), = null: no hold time, never a guess.
+ */
+export function postFillAt(t) {
+  if (Number(t?.filledAt) > 0) return Number(t.filledAt);
+  const mark = Number(t?.publishMark?.px), entry = Number(t?.entryPrice), created = Number(t?.createdAt);
+  if (!(mark > 0) || !(entry > 0) || !(created > 0) || !atMark(entry, mark)) return null;
+  return Math.floor(created / 1000) * 1000;
 }
 
 const emptyBlock = () => ({ open: 0, gradedWeek: 0, graded: [], opened: [] });
@@ -113,7 +128,7 @@ export function callPulse(records, now, opts = {}) {
         const lvl = (x) => (Number(x) > 0 ? Number(x) : null);
         const exitReason = ["TIME", "TRAIL", "BE"].includes(t.exitReason) ? t.exitReason : null;
         b.graded.push({ ...head, outcome: t.gradedOutcome, r: Number.isFinite(r) ? Math.round(r * 100) / 100 : null, at,
-          entry: lvl(t.entryPrice), stop: lvl(t.stopLoss), tp1: lvl(t.takeProfit1), exitReason, filledAt: Number(t.filledAt) > 0 ? Number(t.filledAt) : null });
+          entry: lvl(t.entryPrice), stop: lvl(t.stopLoss), tp1: lvl(t.takeProfit1), exitReason, filledAt: postFillAt(t) });
         if (engine) {
           const rec = erow();
           rec.graded += 1;

@@ -1297,7 +1297,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   through `Fit` (`fitUnits`, wire.mjs: a number stays with its label and short unit, "·" with what it follows, pieces
   ≤ 26 chars) + `text-wrap: pretty`: no value alone on a line. NEWS detail = the outlet's summary (`newsDetail`, ≤ 140
   chars at a word); CALL detail = its levels, how it closed, held time (`callDetail`, from fields callPulse.mjs now
-  copies onto graded rows: entry / stop / tp1 / exitReason / filledAt); none known = no detail. The provenance lines
+  copies onto graded rows: entry / stop / tp1 / exitReason / filledAt = `postFillAt`: the post time ONLY when the
+  entry was at the publishMark, the grader's own at-the-post rule; a later fill or no mark = no held line); none known = no detail. The provenance lines
   (CALL_LINE, HEADLINE_LINE) stay. "Show all N" only when rows are hidden (`collapsedCount`).
   **Paper on one coin** (borst 2026-11-29, "move it up"; rules `coinRuns` / `coinView` / `coinStripLine` / `coinHeadline` /
   `coinEntryLine` in wirePipeline.mjs, tested; UI `app/components/CoinPaperRuns.tsx`): the Wire (v3, cache
