@@ -15,6 +15,7 @@ import { deployToAgent } from "@/utils/agentPrefill";
 import { LEVEL_RECLAIM_DEPLOY, LEVEL_RECLAIM_PAPER_CONFIG } from "@/lib/levelReclaim.mjs";
 import { OI_DIV_4H_DEPLOY, OI_DIV_4H_PAPER_CONFIG } from "@/lib/oiDivReversal.mjs";
 import { BTC_LEAD_LAG_DEPLOY, BTC_LEAD_LAG_PAPER_CONFIG } from "@/lib/btcLeadLagPaper.mjs";
+import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
 import { AnalyticsView } from "./AnalyticsView";
 import { TradeLogAllView, TradeLogView } from "./TradeLog";
@@ -90,7 +91,7 @@ export default function TheLabPage() {
     deployToAgent({ ...LEVEL_RECLAIM_PAPER_CONFIG, symbols: [...LEVEL_RECLAIM_PAPER_CONFIG.symbols], takeProfits: [] },
       "the level_reclaim paper setup (as registered)",
       "level_reclaim, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Its 30-trade test is judged after fees (paper-costs), with parity CLEAN.",
-      navigate, { replaceFilters: true });
+      navigate, { start: true, replaceFilters: true });
   }, [searchParams, navigate]);
   // The oi_div_reversal_4h paper wallet's setup (served TRADEABLE 2026-11-13): the same kind of hidden link, the same
   // rules (app/lib/oiDivReversal.mjs). PAPER only: the brain refuses this mode on any other config.
@@ -99,7 +100,7 @@ export default function TheLabPage() {
     deployToAgent({ ...OI_DIV_4H_PAPER_CONFIG, symbols: [...OI_DIV_4H_PAPER_CONFIG.symbols], takeProfits: [] },
       "the oi_div_reversal_4h paper setup (as registered)",
       "oi_div_reversal_4h, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Parity must read CLEAN.",
-      navigate, { replaceFilters: true });
+      navigate, { start: true, replaceFilters: true });
   }, [searchParams, navigate]);
   // btc_lead_lag's paper wallet setup (served TRADEABLE 2026-11-26, borst 2026-11-27): the same kind of hidden link, the
   // house run's config exactly (app/lib/btcLeadLagPaper.mjs). PAPER only: the brain refuses REGISTERED_READ off paper.
@@ -108,7 +109,21 @@ export default function TheLabPage() {
     deployToAgent({ ...BTC_LEAD_LAG_PAPER_CONFIG, symbols: [...BTC_LEAD_LAG_PAPER_CONFIG.symbols], takeProfits: [] },
       "the btc_lead_lag paper setup (as registered)",
       "btc_lead_lag, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Parity must read CLEAN.",
-      navigate, { replaceFilters: true });
+      navigate, { start: true, replaceFilters: true });
+  }, [searchParams, navigate]);
+  // Every other read's own paper wallet (borst 2026-12-04, one tap from a read to a running paper agent): the same kind
+  // of hidden link, `deploy=read-paper-<read>`, for each read in PAPER_SETUPS (paperClaim.mjs: the house config
+  // exactly). Like the three above it loads the exact config AND starts it on paper (one signature); then the owner
+  // registers the wallet on /ops.
+  useEffect(() => {
+    const slug = searchParams.get("deploy");
+    if (!slug || !slug.startsWith(READ_PAPER_DEPLOY_PREFIX)) return;
+    const s = setupForDeploy(slug);
+    if (!s) return;
+    deployToAgent({ ...s.config, symbols: [...s.config.symbols], takeProfits: [] },
+      `the ${s.axis} paper setup (as registered)`,
+      `${s.axis}, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Register it on /ops once it runs. Parity must read CLEAN.`,
+      navigate, { start: true, replaceFilters: true });
   }, [searchParams, navigate]);
   // Programmatic tab switches (deployToAgent / deployDirectiveFromThesis) fire this
   // event so they work even when the URL's ?tab= is stale (tab clicks use local

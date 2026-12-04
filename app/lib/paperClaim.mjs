@@ -20,19 +20,34 @@ import { REGISTERED_READS, registrationFor } from "./readPipeline.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG, LEVEL_RECLAIM_DEPLOY } from "./levelReclaim.mjs";
 import { OI_DIV_4H_PAPER_CONFIG, OI_DIV_4H_DEPLOY } from "./oiDivReversal.mjs";
 import { BTC_LEAD_LAG_PAPER_CONFIG, BTC_LEAD_LAG_DEPLOY } from "./btcLeadLagPaper.mjs";
+import { HOUSE_PAPER_IDS, readPaperConfig } from "./housePaper.mjs";
 
 export const PAPER_CLAIMS_KEY = "pipeline:paperwallets:v1"; // LAB_STORE: { [axis]: claim record }
 export const CLAIM_SIG_MAX_AGE_MS = 5 * 60 * 1000;
 export const CLAIM_SIG_SKEW_MS = 60 * 1000;
 
 // A read can be put on paper only once the brain trades its exact rule (a shared rule + parity test, its own
-// reviewed PR). Each entry: the preset its paper wallet must run, and the hidden setup link that loads it.
+// reviewed PR). Each entry: the preset its paper wallet must run, and the hidden setup link that loads and starts it.
+// Every other read with a house run (borst 2026-12-04, "one tap from a read to a running paper agent"): the brain already
+// trades each one as REGISTERED_READ (registeredReadLive.mjs, PAPER only, parity read by read in
+// registeredReadLive.test.mjs; its house run is that proof running), so its own wallet runs the house config exactly,
+// `readPaperConfig(read)`, as btc_lead_lag's does. Its setup link = `/lab?tab=agent&deploy=read-paper-<read>`.
+export const READ_PAPER_DEPLOY_PREFIX = "read-paper-";
+const genericSetups = Object.fromEntries(Object.keys(HOUSE_PAPER_IDS).map((read) => [read, Object.freeze({
+  config: Object.freeze(readPaperConfig(read)), configName: `readPaperConfig("${read}")`, deploy: `${READ_PAPER_DEPLOY_PREFIX}${read}`,
+})]));
 export const PAPER_SETUPS = Object.freeze({
+  ...genericSetups,
   level_reclaim: Object.freeze({ config: LEVEL_RECLAIM_PAPER_CONFIG, configName: "LEVEL_RECLAIM_PAPER_CONFIG", deploy: LEVEL_RECLAIM_DEPLOY }),
   oi_div_reversal_4h: Object.freeze({ config: OI_DIV_4H_PAPER_CONFIG, configName: "OI_DIV_4H_PAPER_CONFIG", deploy: OI_DIV_4H_DEPLOY }),
   // borst 2026-11-27: the house config exactly (btcLeadLagPaper.mjs); the brain trades it as REGISTERED_READ.
   btc_lead_lag: Object.freeze({ config: BTC_LEAD_LAG_PAPER_CONFIG, configName: "BTC_LEAD_LAG_PAPER_CONFIG", deploy: BTC_LEAD_LAG_DEPLOY }),
 });
+/** The setup a hidden `deploy=` link names, or null. */
+export function setupForDeploy(slug) {
+  const hit = Object.entries(PAPER_SETUPS).find(([, s]) => s.deploy === slug);
+  return hit ? { axis: hit[0], ...hit[1] } : null;
+}
 
 // Filters and sizing the presets leave unset: on a paper wallet they must stay off, or the record isn't the read's.
 // (tpPercent / slPercent are left as the editor had them: the graded exit sets its own stop and target, gradedExit.mjs.)

@@ -166,7 +166,12 @@ test("the shelf copy: Clone to Paper, on paper, stage beside it, no old gate wor
   assert.match(ui, /CLEARED/, "the one thing still gated is named");
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
   assert.match(agent, /hasPosition && config\.mode !== "PAPER"/, "never loaded over a live position");
-  assert.match(agent, /mode: "PAPER", invertSignal: false \}\)\)/, "Load forces paper, as registered");
+  assert.match(agent, /mode: "PAPER", invertSignal: false \} as AgentConfig;/, "Load forces paper, as registered");
+  // One tap (2026-12-04): Clone loads AND starts on paper, one signature; never over an open position, never live/inverted.
+  assert.match(agent, /void startPaper\(merged, name, hasPosition\)/);
+  assert.match(agent, /if \(cfg\.mode !== "PAPER" \|\| cfg\.invertSignal\) return;/, "startPaper starts paper only, never inverted");
+  assert.match(agent, /if \(openPosition\) \{[^]*?wasn’t switched/, "an open trade is never switched under");
+  assert.match(agent, /onClick=\{\(\) => activateAgent\(\)\}/, "the Activate button never passes its click event as a config");
 });
 
 test("the shelf as cards: the preset look, the rule, the numbers, no mean R alone (visual pass 2026-11-26)", () => {
