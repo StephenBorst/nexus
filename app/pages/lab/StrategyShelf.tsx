@@ -7,7 +7,7 @@
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
 // (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
 import { useEffect, useMemo, useState } from "react";
-import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY } from "@/lib/strategyShelf.mjs";
+import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { paperCountLine } from "@/lib/paperRun.mjs";
 import { Link } from "react-router-dom";
@@ -15,7 +15,7 @@ import { agentCardStyle, agentLabelStyle } from "./styles";
 import { C } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { useIsMobile } from "./useIsMobile";
-import { CardHead, CardShell, Tiles, WHY } from "@/components/ReadCard";
+import { CardHead, CardShell, Tiles } from "@/components/ReadCard";
 import type { Gap } from "@/hooks/useExecutionGap";
 import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
@@ -103,7 +103,7 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
       {r.rule && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: -4 }}>{r.rule}</div>}
 
       {/* The headline: the paper run's win rate over the same closed trades its "N of 30" line counts (borst 2026-12-04),
-          then the scoreboard's new-data trade count. The random comparison is the CLEARED gate's: it lives in the read
+          then how many times its rule fired since it was registered (SIGNALS FIRED, not paper trades). The random comparison is the CLEARED gate's: it lives in the read
           block below ("what it still needs"), never on the card face. No mean R here, so nothing stands alone. */}
       {r.grade && (() => {
         const win = shelfWinRate(runs[r.id]);
@@ -111,7 +111,7 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
           <>
             <Tiles tiles={[
               { key: "win", big: win.big, cap: win.cap, why: WIN_RATE_WHY },
-              { key: "n", big: r.grade.events, cap: "NEW TRADES", why: WHY.trades },
+              { key: "n", big: r.grade.events, cap: SIGNALS_FIRED_CAP, why: SIGNALS_FIRED_WHY },
             ]} />
             <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{win.line}</div>
           </>

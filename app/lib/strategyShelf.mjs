@@ -108,6 +108,11 @@ function readGrade(n) {
 // yet". Display only: the random comparison is the CLEARED gate's job (badgeBar.mjs) and lives in the read block's
 // "what it still needs", never on the card face. No grade, stage or rule moves here.
 export const WIN_RATE_MIN_TRADES = 5;
+// The tile beside it (borst 2026-12-04, "rename NEW TRADES to SIGNALS FIRED"): the scoreboard's new-data event count, every
+// time the rule fired on the main coins since registration, each graded on the fixed contract. It used to read NEW TRADES
+// next to "3 of 10 paper trades" and looked like a second, bigger trade count. Same number, its own name.
+export const SIGNALS_FIRED_CAP = "SIGNALS FIRED";
+export const SIGNALS_FIRED_WHY = "Times this read’s rule fired since it was registered, on the main coins, each graded on the fixed contract. Not paper trades: its paper agent takes one trade at a time, so it trades fewer.";
 export const WIN_RATE_WHY = `Share of this read’s closed paper trades that closed in profit, paper fills before fees. A win pays about 1.5R and a loss costs 1R, so about ${BREAK_EVEN_PCT}% is break-even. Its grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
 /**
  * @param {{count?:number, wins?:number|null, unread?:boolean}|null|undefined} run one row of /signals/paper-counts

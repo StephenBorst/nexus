@@ -110,6 +110,9 @@ product is what sits on top:
 - `wrangler pages deploy` compiles `./functions` from the repo root (the call-permalink Function).
 - "pages build and deployment" runs = GitHub's own Pages workflow, not Cloudflare (Settings → Pages → Source: None stops them).
 - A deploy run failing in ~21s is almost always a `yarn install` flake.
+- **Deploys queue in commit order** (2026-12-04, `concurrency: deploy-production`, cancel-in-progress false;
+  `tools/deployConcurrency.test.mjs`): two merges 2 s apart used to deploy side by side and the OLDER run finished last,
+  rolling Pages + every worker back (#524 over #525). A queued run waits; GitHub keeps only the newest pending one.
 - **If Actions runs stop:** trigger a `workflow_dispatch` first. "Actions has been disabled for this user." = an
   account-level flag (GitHub support, not repo settings; Oct 17–22 2026). Any other message → repo Settings → Actions.
   While runs are blocked, hold merges. After a merge, check a run started (cloud sessions can't read Actions settings).
@@ -211,6 +214,8 @@ product is what sits on top:
   the last close in words (`EXIT_WORDS`), today vs `maxTradesPerDay` / `maxDailyLossUsdc` ("Capped" when either hits). The "day" is a ROLLING 24h from
   `state.last_reset` (exec `shouldResetDaily`), not midnight: `dayWindowText` says when it started / resets, the DAILY P&L
   tile prints "since HH:MM · rolling 24h", and a last close from before the window says it isn't counted (2026-12-04).
+  The status card, standing card and guardrail bars wear theme tokens only (`agentStatusTokens.test.mjs`): the day's P&L
+  green / red only when it moved ($0.00 ink, sign printed), AUTONOMOUS in SIGNAL.watch, a missed criterion muted.
   Display only. Regime filters are labelled "not graded"; no inverted-read pitch.
 - **Before a wallet connects** (borst 2026-11-21, rules `app/lib/agentShowcase.mjs`, UI `AgentShowcase.tsx`): live proof
   leads, the six feature cards fold under "What it does". Every registered read's own paper agent from
@@ -229,7 +234,8 @@ product is what sits on top:
   Failing, Retired), button "Load on paper", stage chip beside it. **The card leads with the paper run's WIN RATE** (borst
   2026-12-04, `shelfWinRate`: wins ÷ closed over the trades the "N of 30" line counts, `wins` on /signals/paper-counts =
   paper P&L > 0 from `paper_agg`; < 5 closed = "Too few to grade yet"; "About 40% breaks even" beside it), then the
-  new-data trade tile (`readGrade`). No random word, tile or chip on the face (test-pinned): random lives in the read block. A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
+  SIGNALS FIRED tile (`readGrade`, the scoreboard's new-data events; renamed from NEW TRADES 2026-12-04, its why says
+  "not paper trades"). No random word, tile or chip on the face (test-pinned): random lives in the read block. A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
   run's config exactly: REGISTERED_READ + `read`, graded exit, 11 main coins); both Basis × CVD rows load
   `BASIS_CVD_GRADED_PAPER` (BASIS_FADE + CVD on the graded exit). Load forces `mode: "PAPER"`, `invertSignal: false` +
   `EXPERIMENTAL_FILTERS_OFF`, and refuses over a live position. Safe by construction: the brain refuses REGISTERED_READ
@@ -251,7 +257,9 @@ product is what sits on top:
   stage") → the CLEARED stretch (30 closed paper trades from the judgment's count or /signals/paper-counts; after-fees
   average > 0 from `/signals/paper-judge/:axis`; ≥ `BADGE_BAR.beatPct`% of 300 random entries under it) + the failing
   label / a promotion lock. CLEARED (`isCleared`) is the only passed state; rows are ✓ ○ … ? in ink; a row that can't be
-  measured says "needs N more closed trades". No comparative words (test-pinned). The Shelf fetches a judgment only at
+  measured says "needs N more closed trades". No comparative words (test-pinned) but ONE: the random check reads
+  "did better than N% of random trades · needs M%" (titles "random-trade check"; borst 2026-12-04, "same gate, just
+  readable"), the phrase always bound to its number; the tests strip exactly that phrase before the ban. The Shelf fetches a judgment only at
   30+ trades or Tradeable / Paper.
 - **The read block** (borst 2026-11-28, "the congruency block"; rules `app/lib/readBlock.mjs`, UI + hook
   `app/components/ReadBlock.tsx`, tested `readBlock.test.mjs`): ONE component, ONE hook (`useReadBlock`) for a registered

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shelfRows, etaAtPace, countNeeded, shelfConfig, shelfButtonLabel, BASIS_CVD_GRADED_PAPER, shelfWinRate, WIN_RATE_MIN_TRADES, WIN_RATE_WHY } from "./strategyShelf.mjs";
+import { shelfRows, etaAtPace, countNeeded, shelfConfig, shelfButtonLabel, BASIS_CVD_GRADED_PAPER, shelfWinRate, WIN_RATE_MIN_TRADES, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "./strategyShelf.mjs";
 import { readPaperConfig, housePaperConfig, HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -118,7 +118,8 @@ test("no card face mentions random: the comparison is the CLEARED gate's, in the
   assert.doesNotMatch(code, /random/i, "no random word, tile or chip on the card");
   assert.doesNotMatch(code, /WordChip|BEAT RANDOM|beatsRandom|WHY\.beat/);
   assert.match(code, /shelfWinRate\(runs\[r\.id\]\)/, "the headline reads the same paper-counts row as the N of 30 line");
-  assert.match(code, /key: "win"[^\n]*\n\s*\{ key: "n", big: r\.grade\.events, cap: "NEW TRADES"/, "win rate first, the trade count tile as it was");
+  assert.match(code, /key: "win"[^\n]*\n\s*\{ key: "n", big: r\.grade\.events, cap: SIGNALS_FIRED_CAP/, "win rate first, then the signal count");
+  assert.doesNotMatch(code, /NEW TRADES/, "renamed SIGNALS FIRED (2026-12-04): not a second trade count");
 });
 
 test("only the served label says failing; a read past its count says what it needs; the labelled one sorts last, as on /proof", () => {
@@ -222,4 +223,10 @@ test("the shelf as cards: the preset look, the rule, the numbers, no mean R alon
   const [row] = shelfRows(sc, Date.parse("2026-11-26T00:00:00Z")).filter((r) => r.id === "level_reclaim");
   assert.equal(row.grade.events, 40);
   assert.match(row.rule, /sweeps the prior day/);
+});
+
+test("the count tile is SIGNALS FIRED, said apart from paper trades (borst 2026-12-04)", () => {
+  assert.equal(SIGNALS_FIRED_CAP, "SIGNALS FIRED");
+  assert.match(SIGNALS_FIRED_WHY, /Not paper trades/);
+  assert.doesNotMatch(SIGNALS_FIRED_WHY, /random/i);
 });

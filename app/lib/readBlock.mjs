@@ -132,7 +132,7 @@ export function blockLine(block) {
   const row = (k) => rows.find((r) => r.key === k);
   if (block.cleared) {
     const n = row("paper:count"), fees = row("paper:afterfees"), rnd = row("paper:random");
-    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && `${firstClause(rnd.line).replace(/ under it$/, "")} random entries under it`].filter(Boolean);
+    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && firstClause(rnd.line)].filter(Boolean);
     return `CLEARED. ${parts.join("; ")}.`;
   }
   const holds = [row("hold:failing") && "failing the 100-event check", row("hold:lock") && "locked after falling back a stage"].filter(Boolean);
