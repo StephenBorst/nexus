@@ -34,15 +34,18 @@ export async function readReleases(env, now = Date.now()) {
 }
 
 /** One BLS request for these series; { values: {id: {...}} } or { err }. */
-export async function readBls(ids, { key, fetchImpl = globalThis.fetch, year }) {
-  const body = { seriesid: ids, startyear: String(year - 1), endyear: String(year) };
+export async function readBls(ids, { key, fetchImpl = globalThis.fetch, year, back = 1 }) {
+  const body = { seriesid: ids, startyear: String(year - back), endyear: String(year) };
   if (key) body.registrationkey = key;
   try {
     const r = await fetchImpl(key ? BLS_V2 : BLS_V1, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) return { err: `http ${r.status}` };
     const values = blsReply(await r.json());
     return values ? { values } : { err: "not processed" };
-  } catch (e) { return { err: `fetch: ${String(e?.message ?? e).slice(0, 80)}` }; }
+  } catch (e) {
+    const msg = String(e?.message ?? e);
+    return { err: `fetch: ${(key ? msg.split(key).join("[key]") : msg).slice(0, 80)}` }; // redact before the cut
+  }
 }
 
 /**
