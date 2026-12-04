@@ -210,5 +210,48 @@ test("wireSummary: what changed since the last look, counted from the rows on th
   assert.match(wireSummary(many, LOOK, NOW), /funding stretched on A, B, C \+2 more/);
   for (const s of [wireSummary(rows, LOOK, NOW), wireSummary(many, null, NOW)]) assert.doesNotMatch(s, /\b(buy|sell|long|short|bullish|bearish|should|edge|proven)\b/i, "facts, no direction");
   const ui = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
-  assert.match(ui, /wireSummary\(merged, lastLook, now\)/, "every row, whatever the filter, from the device's last look");
+  assert.match(ui, /wireSummary\(rows, lastLook, now\)/, "the current filter's rows (2026-12-04): the lead agrees with the stream under it");
+  assert.doesNotMatch(ui, /wireSummary\(merged/, "never the unfiltered rows");
+});
+
+test("Wire fit pass (borst 2026-12-04): no value alone on a line, no stat split", async () => {
+  const { fitUnits, FIT_MAX_CHARS } = await import("./wire.mjs");
+  assert.deepEqual(fitUnits("forecast 4.1% · previous 4.1%"), ["forecast 4.1% ·", "previous 4.1%"]);
+  assert.deepEqual(fitUnits("forecast 92K · previous 165K"), ["forecast 92K ·", "previous 165K"]);
+  assert.ok(fitUnits("Stage REGISTERED · 17 of 30 paper trades · out-of-sample 185 events, mean +0.20R, beats random 33%.")
+    .some((u) => u === "out-of-sample 185 events,"));
+  assert.ok(fitUnits("12 new · last look 1d ago").includes("look 1d ago"));
+  assert.deepEqual(fitUnits("Couldn’t load right now: news: Federal Reserve."), ["Couldn’t", "load", "right", "now:", "news:", "Federal", "Reserve."], "the space after the colon is a break, never lost");
+  assert.deepEqual(fitUnits(""), []);
+  assert.deepEqual(fitUnits(null), []);
+  // A piece never grows past the cap, so it can't overflow the column.
+  const long = "a 1 b 2 c 3 d 4 e 5 f 6 g 7 h 8 i 9 j 10 k 11 l 12";
+  assert.ok(fitUnits(long).every((u) => u.length <= FIT_MAX_CHARS));
+  assert.equal(fitUnits(long).join(" "), long, "only the break points move, never the words");
+  const ui = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
+  assert.match(ui, /rows\.length > collapsedCount/, "Show all only when rows are hidden");
+  assert.match(ui, /new`\} · last look/, "the new-since marker is short");
+});
+
+test("call row detail: its own levels, how it closed, how long held; nothing known = nothing shown", async () => {
+  const { callDetail } = await import("./wire.mjs");
+  assert.equal(callDetail({ entry: 0.85, stop: 0.83, tp1: 0.88, outcome: "LOSS", at: 10 * H, filledAt: 4 * H }), "Entry 0.85 · stop 0.83 · TP1 0.88 · closed on the stop · held 6h");
+  assert.equal(callDetail({ entry: 100, stop: 95, tp1: 110, outcome: "WIN", exitReason: "TRAIL", at: 3 * 86400_000, filledAt: 0.5 * H }), "Entry 100 · stop 95 · TP1 110 · closed on the trail · held 3d");
+  assert.equal(callDetail({ entry: 100, stop: 95, tp1: 110, outcome: "WIN", at: H, filledAt: H - 60_000 }), "Entry 100 · stop 95 · TP1 110 · held under 1h", "a WIN names no target (a split can win on TP1 then the stop)");
+  assert.equal(callDetail({ outcome: "WIN", at: H }), null);
+  assert.equal(callDetail({ outcome: "LOSS", exitReason: "TIME" }), "Closed on the time stop");
+  const pulse = { recentGraded: [{ symbol: "BTC", direction: "SHORT", path: "/feed/thesis/a/1", caller: "Banksy", outcome: "WIN", r: 1.13, at: NOW - H }] };
+  assert.equal(callRows(pulse, NOW)[0].detail, null, "an older pulse without levels shows no detail, never a filler line");
+});
+
+test("news row detail: the outlet's own summary, cut at a word; none when it only repeats the headline", async () => {
+  const { newsDetail, WIRE_NEWS_DETAIL_CHARS } = await import("./wire.mjs");
+  assert.equal(newsDetail("", "x"), null);
+  assert.equal(newsDetail("Bitcoin falls below $60K", "Bitcoin falls below $60K"), null);
+  assert.equal(newsDetail("Short one.", "Title"), "Short one.");
+  const long = "Nvidia CEO Jensen Huang testified before the Senate Thursday, defending the company’s sales of chips to China and pledging the company remains committed to U.S. national security interests.";
+  const d = newsDetail(long, "Jensen Huang testimony");
+  assert.ok(d.length <= WIRE_NEWS_DETAIL_CHARS && d.endsWith("…") && long.startsWith(d.slice(0, -1)), d);
+  const rows = newsRows([{ id: "a", title: "T", summary: "What happened, in the outlet's words.", source: "CNBC", coins: [], publishedAt: NOW - M, firstSeenAt: NOW }], NOW);
+  assert.equal(rows[0].detail, "What happened, in the outlet's words.");
 });

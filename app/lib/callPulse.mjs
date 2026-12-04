@@ -109,7 +109,11 @@ export function callPulse(records, now, opts = {}) {
         if (!(at > 0) || at > now + 10 * 60000) continue;
         if (now - at <= PULSE_WINDOW_MS) b.gradedWeek += 1;
         const r = Number(t.gradedR);
-        b.graded.push({ ...head, outcome: t.gradedOutcome, r: Number.isFinite(r) ? Math.round(r * 100) / 100 : null, at });
+        // The call's own levels + how it closed (the Wire's call row detail, borst 2026-12-04): stored fields, copied as is.
+        const lvl = (x) => (Number(x) > 0 ? Number(x) : null);
+        const exitReason = ["TIME", "TRAIL", "BE"].includes(t.exitReason) ? t.exitReason : null;
+        b.graded.push({ ...head, outcome: t.gradedOutcome, r: Number.isFinite(r) ? Math.round(r * 100) / 100 : null, at,
+          entry: lvl(t.entryPrice), stop: lvl(t.stopLoss), tp1: lvl(t.takeProfit1), exitReason, filledAt: Number(t.filledAt) > 0 ? Number(t.filledAt) : null });
         if (engine) {
           const rec = erow();
           rec.graded += 1;

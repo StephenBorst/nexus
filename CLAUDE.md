@@ -1292,6 +1292,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   record →" don't fit one line at 360 px or in the 300 px column), sizes 17 lead (the summary) / 15 row title / 13 / 12 /
   10 only, the same rows on every screen (detail on a phone too; source · grade last), one `Marker` for "N new since…"
   and ALREADY SEEN, a skeleton in the final shapes, 44px chips + actions. No word, number, link or filter moved.
+  **Fit + agreement** (borst 2026-12-04): the summary counts the CURRENT FILTER's rows (`wireSummary(rows, …)`, same
+  since-last-look basis as the "N new · last look 6h ago" marker), so the lead always matches the stream. Text renders
+  through `Fit` (`fitUnits`, wire.mjs: a number stays with its label and short unit, "·" with what it follows, pieces
+  ≤ 26 chars) + `text-wrap: pretty`: no value alone on a line. NEWS detail = the outlet's summary (`newsDetail`, ≤ 140
+  chars at a word); CALL detail = its levels, how it closed, held time (`callDetail`, from fields callPulse.mjs now
+  copies onto graded rows: entry / stop / tp1 / exitReason / filledAt); none known = no detail. The provenance lines
+  (CALL_LINE, HEADLINE_LINE) stay. "Show all N" only when rows are hidden (`collapsedCount`).
   **Paper on one coin** (borst 2026-11-29, "move it up"; rules `coinRuns` / `coinView` / `coinStripLine` / `coinHeadline` /
   `coinEntryLine` in wirePipeline.mjs, tested; UI `app/components/CoinPaperRuns.tsx`): the Wire (v3, cache
   `intel:wire:v3`) serves `coins` = per coin, every read holding a paper trade on it now OR that closed one on it in the

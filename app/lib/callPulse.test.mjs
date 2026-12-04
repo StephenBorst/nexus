@@ -138,3 +138,16 @@ test("parsePersonFrom: comma list of addr@ISO, lowercased; bad entries dropped",
   const m = parsePersonFrom(["0xA@2026-11-08T00:00:00Z, 0xb@x", undefined, "nope"]);
   assert.deepEqual([...m.entries()], [["0xa", Date.parse("2026-11-08T00:00:00Z")]]);
 });
+
+test("graded rows carry the call's own levels + how it closed, for the Wire's detail (2026-12-04)", () => {
+  const theses = [
+    { ...base, id: "a", entryPrice: 0.85, stopLoss: 0.83, takeProfit1: 0.88, filledAt: NOW - 7 * H, gradedOutcome: "LOSS", gradedR: -1, exitedAt: NOW - H },
+    { ...base, id: "b", gradedOutcome: "WIN", gradedR: 0.4, exitReason: "TIME", exitedAt: NOW - 2 * H },
+    { ...base, id: "c", gradedOutcome: "WIN", gradedR: 1, exitReason: "SOMETHING", exitedAt: NOW - 3 * H },
+  ];
+  const [a, b, c] = callPulse([{ wallet: "0xA", theses }], NOW).recentGraded;
+  assert.deepEqual([a.entry, a.stop, a.tp1, a.exitReason, a.filledAt], [0.85, 0.83, 0.88, null, NOW - 7 * H]);
+  assert.equal(b.exitReason, "TIME");
+  assert.equal(b.filledAt, null);
+  assert.equal(c.exitReason, null, "only the named exits pass through");
+});

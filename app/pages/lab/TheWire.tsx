@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY } from "@/lib/wire.mjs";
+import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { peekLine, PEEKS_LINE, paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
@@ -90,7 +90,7 @@ function Marker({ text, separator }: { text: string; separator?: boolean }) {
   return (
     <div role={separator ? "separator" : undefined} aria-label={separator ? text : undefined}
       style={{ display: "flex", alignItems: "center", gap: 8, padding: `${GAP}px ${WIRE_INSET}px 6px` }}>
-      <span style={{ ...wireLabel, flexShrink: 1, whiteSpace: "normal" }}>{text}</span>
+      <span style={{ ...wireLabel, flexShrink: 1, whiteSpace: "normal" }}><Fit text={text} /></span>
       <span aria-hidden style={{ flex: 1, minWidth: 16, height: 1, background: C.borderStrong }} />
     </div>
   );
@@ -98,6 +98,15 @@ function Marker({ text, separator }: { text: string; separator?: boolean }) {
 
 /** A stream row's frame: the gutter grid, the hairline above, the inset. Empty and error states use it too. */
 const rowFrame: React.CSSProperties = { ...timedRow, padding: `12px ${WIRE_INSET}px`, borderTop: `1px solid ${C.border}` };
+
+/** Text for a narrow column (borst 2026-12-04): fitUnits' pieces, each unbreakable, so no value lands alone on a line
+ *  and no stat splits across two; the spaces between pieces are the only breaks. */
+export function Fit({ text }: { text: string | null | undefined }) {
+  const parts = fitUnits(text) as string[];
+  return <>{parts.map((u, i) => <Fragment key={i}>{i > 0 ? " " : null}<span style={{ whiteSpace: "nowrap" }}>{u}</span></Fragment>)}</>;
+}
+/** Paragraph-level balance: the last line never holds one short word where the browser supports it. */
+const pretty = { textWrap: "pretty" } as React.CSSProperties;
 
 /** A grey bar in a skeleton, the height of the line it stands in for. */
 const bar = (w: string, h: number, mt = 0): React.ReactElement => <span aria-hidden style={{ display: "block", width: w, height: h, marginTop: mt, borderRadius: 4, background: C.border }} />;
@@ -158,10 +167,13 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
 
   const merged: Row[] = wire ? (withMine(wire.rows, mine ?? [], now) as Row[]) : [];
   const rows: Row[] = wire ? filterWire(merged, filter) : [];
-  const summary = wire ? (wireSummary(merged, lastLook, now) as string | null) : null;
+  const summary = wire ? (wireSummary(rows, lastLook, now) as string | null) : null; // the current filter's rows (borst 2026-12-04)
   const split = wireSeenSplit(rows, lastLook) as { newCount: number; at: number } | null;
-  const shown = all ? rows : rows.slice(0, Math.max(FIRST, split && split.newCount < 20 ? split.newCount + 1 : 0));
-  const newLine = split ? `${split.newCount === 0 ? "Nothing new" : `${split.newCount} new`} since your last look ${wireWhen(split.at, now)}${wireWhen(split.at, now) === "now" ? "" : " ago"}` : null;
+  // Short, so its last word never wraps alone in the column; the summary above says it in full.
+  const newLine = split ? `${split.newCount === 0 ? "Nothing new" : `${split.newCount} new`} · last look ${wireWhen(split.at, now)}${wireWhen(split.at, now) === "now" ? "" : " ago"}` : null;
+  // Show all only when rows are hidden (the collapsed view already holds the new rows + 1).
+  const collapsedCount = Math.max(FIRST, split && split.newCount < 20 ? split.newCount + 1 : 0);
+  const shown = all ? rows : rows.slice(0, collapsedCount);
   // A chip: a 44px touch target around the pill you see.
   const chip: React.CSSProperties = {
     flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 44, padding: 0, background: "none", border: "none", cursor: "pointer",
@@ -172,7 +184,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
   });
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
   const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", calendar: "The week ahead", catalysts: "World events" };
-  const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 4 };
+  const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 4, ...pretty };
   const ago = (t: number) => `${wireWhen(t, now)}${wireWhen(t, now) === "now" ? "" : " ago"}`;
   const blockGap = { marginTop: GAP };
 
@@ -184,8 +196,8 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       {/* What happened: the label, then the summary as the answer, then what the section is. */}
       <div style={{ padding: `0 ${WIRE_INSET}px` }}>
         <h2 style={{ ...wireLabel, margin: 0, fontWeight: 400 }}>What changed today</h2>
-        {/* The summary (visual pass 2026-11-26): counted from the rows below, every filter, since this device's last look. */}
-        {summary && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright }}>{summary}</p>}
+        {/* The summary (visual pass 2026-11-26): counted from the rows below, on THIS filter (2026-12-04), since this device's last look. */}
+        {summary && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
         {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
         <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
           Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
@@ -199,9 +211,10 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           {wire.upcoming.map((s) => (
             <div key={s.id} style={{ ...timedRow, marginTop: INNER }}>
               <span style={timeStyle}>{wireWhen(s.t, now)}</span>
-              <span style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright }}>
-                {s.title}{s.impact ? <span style={{ color: C.text.muted }}> · {s.impact}</span> : null}
-                {s.detail ? <span style={{ color: C.text.muted }}> · {s.detail}</span> : null}
+              <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
+                <Fit text={s.title} />
+                {/* Its stats on their own line, each one whole ("forecast 4.1%", "previous 165K"). */}
+                {(s.impact || s.detail) && <span style={{ display: "block", marginTop: 2, color: C.text.muted, ...pretty }}><Fit text={[s.impact, s.detail].filter(Boolean).join(" · ")} /></span>}
               </span>
             </div>
           ))}
@@ -218,7 +231,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
           {Array.isArray(wire.paperRecent) && wire.paperRecent[0] && (() => { const e = wire.paperRecent[0]; return (
             <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, lineHeight: 1.4 }}>
-              Latest: {e.name}<span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{paperEventLine(e)} · {ago(Date.parse(e.t))}</span>
+              <Fit text={`Latest: ${e.name}`} /><span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><Fit text={`${paperEventLine(e)} · ${ago(Date.parse(e.t))}`} /></span>
             </Link>
           ); })()}
         </div>
@@ -228,8 +241,8 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           <CardHead label={`PAPER TRADES OPEN NOW · ${wire.runs.length}`} />
           {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
             <Link key={p.axis} to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER }}>
-              <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35 }}>{p.name}</span>
-              <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{peekLine(p)}</span>
+              <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35, ...pretty }}><Fit text={p.name} /></span>
+              <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45, ...pretty }}><Fit text={peekLine(p)} /></span>
             </Link>
           ))}
           <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
@@ -286,7 +299,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                 <Link key={`${e.axis}:${e.kind}:${e.t}`} to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ ...timedRow, textDecoration: "none", marginTop: INNER }}>
                   <span style={timeStyle}>{wireWhen(Date.parse(e.t), now)}</span>
                   <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright }}>
-                    {e.name}<span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{paperEventLine(e)}</span>
+                    <Fit text={e.name} /><span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><Fit text={paperEventLine(e)} /></span>
                   </span>
                 </Link>
               ))}
@@ -304,19 +317,19 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                   {r.coin && <span style={{ color: C.text.bright }}><CoinLink coin={r.coin} /></span>}
                 </div>
                 {r.link ? (
-                  <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}>{r.title}</a>
+                  <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}><Fit text={r.title} /></a>
                 ) : r.path ? (
-                  <Link to={r.path} style={titleStyle}>{r.title}</Link>
+                  <Link to={r.path} style={titleStyle}><Fit text={r.title} /></Link>
                 ) : (
-                  <div style={titleStyle}>{r.title}</div>
+                  <div style={titleStyle}><Fit text={r.title} /></div>
                 )}
-                {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog }}>{r.detail}</div>}
+                {r.detail && <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.fog, ...pretty }}><Fit text={r.detail} /></div>}
                 {/* Where it came from, then how it was graded: one line, the same order on every row. */}
                 {(r.source || r.graded) && (
                   <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.muted, overflowWrap: "break-word" }}>
-                    {r.source && <span style={{ color: C.text.fog }}>{r.source}</span>}
-                    {r.source && r.graded ? " · " : ""}
-                    {r.graded}
+                    {r.source && <span style={{ color: C.text.fog }}><Fit text={`${r.source}${r.graded ? " ·" : ""}`} /></span>}
+                    {r.source && r.graded ? " " : ""}
+                    <Fit text={r.graded} />
                   </div>
                 )}
               </div>
@@ -331,7 +344,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
               </span>
             </div>
           )}
-          {rows.length > FIRST && (
+          {rows.length > collapsedCount && (
             <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, borderTop: `1px solid ${C.border}` }}>
               <button type="button" onClick={() => setAll(!all)} className="nx-text-action" style={{ ...wireAction, margin: 0 }}>
                 {all ? "Show fewer" : `Show all ${rows.length}`}
@@ -339,7 +352,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
             </div>
           )}
           {(wire.unread.length > 0 || (wallet && mine === null)) && (
-            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>Couldn’t load right now: {[...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])].join(", ")}.</div>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45, ...pretty }}><Fit text={`Couldn’t load right now: ${[...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])].join(", ")}.`} /></div>
           )}
           {onOpenBoard && (
             <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, display: "flex", flexWrap: "wrap", gap: "0 14px", alignItems: "center" }}>
