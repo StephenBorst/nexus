@@ -164,3 +164,70 @@ test("FF's fed funds row gets the target in force before its meeting day from FR
   assert.equal(out[1].previous, undefined, "only the rate row");
   assert.equal(mergeOfficial([], ff, {})[0].previous, "4.00%", "FRED unread = FF's own");
 });
+
+// ── FOMC dates from the Fed's own calendar page ───────────────────────────────────────────────────────────────────
+import { fomcMeetingDay, fomcMeetingDates, fomcRows, FOMC_TITLE } from "./officialCalendar.mjs";
+
+const mtg = (m, d) => `<div class="row fomc-meeting"><div class="fomc-meeting--shaded fomc-meeting__month col-xs-5 col-sm-3 col-md-2"><strong>${m}</strong></div><div class="fomc-meeting__date col-xs-4 col-sm-9 col-md-10 col-lg-1">${d}</div><div class="fomc-meeting__minutes col-xs-12">Minutes: <a href="/x.htm">Released</a></div></div>`;
+const panel = (y, rows) => `<div class="panel panel-default"><div class="panel-heading"><h4><a id="${y}">${y} FOMC Meetings</a></h4></div>${rows.map(([m, d]) => mtg(m, d)).join("\n")}</div>`;
+const Y2026 = [["January", "27-28"], ["March", "17-18*"], ["April", "28-29"], ["June", "16-17*"], ["July", "28-29"], ["September", "15-16*"], ["October", "27-28"], ["December", "8-9*"]];
+const page = (...panels) => `<!doctype html><html><head><title>The Fed - Meeting calendars and information</title></head><body>${panels.join("")}<footer>Board of Governors</footer></body></html>`;
+const DEC = Date.parse("2026-12-04T12:00:00Z");
+
+test("a meeting's last day: ranges, the SEP star, a range across two months, and what isn't a scheduled meeting", () => {
+  assert.equal(fomcMeetingDay(2026, "January", "27-28"), "2026-01-28");
+  assert.equal(fomcMeetingDay(2026, "December", "8-9*"), "2026-12-09", "the * (projections) is ignored");
+  assert.equal(fomcMeetingDay(2026, "Apr/May", "30-1"), "2026-05-01");
+  assert.equal(fomcMeetingDay(2026, "October/November", "31-1"), "2026-11-01");
+  assert.equal(fomcMeetingDay(2026, "October", "31-1"), "2026-11-01", "one month name, a range that runs into the next");
+  assert.equal(fomcMeetingDay(2026, "December", "31-1"), "2027-01-01");
+  assert.equal(fomcMeetingDay(2026, "Sept", "15–16"), "2026-09-16", "an en dash and a short month name");
+  assert.equal(fomcMeetingDay(2026, "March", "15 (unscheduled)"), null);
+  assert.equal(fomcMeetingDay(2026, "June", "(notation vote)"), null);
+  assert.equal(fomcMeetingDay(2026, "Smarch", "1-2"), null);
+  assert.equal(fomcMeetingDay(2026, "February", "30-31"), null, "a day that doesn't exist");
+  assert.equal(fomcMeetingDay(2026, "May", "TBD"), null);
+});
+
+test("the page → scheduled meeting days for this year and next, sorted; anything else on the page ignored", () => {
+  const days = fomcMeetingDates(page(panel(2027, [["January", "26-27"], ["March", "16-17*"]]), panel(2026, Y2026), panel(2025, [["January", "28-29"]])), { now: DEC });
+  assert.deepEqual(days, ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09", "2027-01-27", "2027-03-17"]);
+  // An unscheduled call or a notation vote on the page is skipped, not counted as a meeting.
+  const withCall = fomcMeetingDates(page(panel(2026, [...Y2026.slice(0, 2), ["March", "29 (unscheduled)"], ...Y2026.slice(2)])), { now: DEC });
+  assert.equal(withCall.length, 8);
+  assert.ok(withCall.includes("2026-12-09"));
+});
+
+test("a page that doesn't read as a schedule is unread (ForexFactory keeps its row), never a guess", () => {
+  assert.equal(fomcMeetingDates(null, { now: DEC }), null);
+  assert.equal(fomcMeetingDates("<html>maintenance</html>", { now: DEC }), null);
+  assert.equal(fomcMeetingDates(page(panel(2027, [["January", "26-27"]])), { now: DEC }), null, "no panel for the current year");
+  assert.equal(fomcMeetingDates(page(panel(2026, [["January", "nothing"]])), { now: DEC }), null, "a year with 0 meetings");
+  const twelve = Array.from({ length: 12 }, (_, i) => [["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][i], "2-3"]);
+  assert.equal(fomcMeetingDates(page(panel(2026, [...twelve, ["December", "20-21"]].slice(0, 11))), { now: DEC }), null, "> 10 a year");
+  assert.equal(fomcMeetingDates(page(panel(2026, [["December", "1-2"], ["December", "8-9"]])), { now: DEC }), null, "two meetings a week apart");
+  const lopsided = page(panel(2026, Y2026).replace('<div class="fomc-meeting__date col-xs-4 col-sm-9 col-md-10 col-lg-1">27-28</div>', ""));
+  assert.equal(fomcMeetingDates(lopsided, { now: DEC }), null, "month and date cells that don't pair up");
+});
+
+test("FOMC rows: 14:00 ET on the last day (DST by rule), only inside the window, previous from FRED's target series", () => {
+  const fed = [{ date: "2026-10-28", value: 4.0 }, { date: "2026-12-08", value: 3.75 }, { date: "2026-12-09", value: 3.5 }];
+  const rows = fomcRows(["2026-10-28", "2026-12-09", "2027-01-27"], { fed, from: "2026-12-03", until: "2026-12-19" });
+  assert.deepEqual(rows, [{ title: FOMC_TITLE, country: "USD", date: "2026-12-09T19:00:00.000Z", impact: "High", forecast: null, previous: "3.75%", keyed: true }]);
+  assert.equal(fomcRows(["2026-07-29"])[0].date, "2026-07-29T18:00:00.000Z", "daylight time: 14:00 ET = 18:00 UTC");
+  assert.equal(fomcRows(["2026-12-09"])[0].previous, null, "no FRED read = FF's previous fills");
+  assert.equal(fomcRows(null), null);
+});
+
+test("the keyed FOMC row merges with ForexFactory's twin: the Fed's date, FF's title / forecast, one row", () => {
+  const keyed = fomcRows(["2026-12-09"], { fed: [{ date: "2026-12-08", value: 3.75 }] });
+  const ffRow = { title: "Federal Funds Rate", country: "USD", date: "2026-12-09T14:00:00-05:00", impact: "High", forecast: "3.50%", previous: "3.75%" };
+  const statement = { title: "FOMC Statement", country: "USD", date: "2026-12-09T14:00:00-05:00", impact: "High" };
+  const out = mergeOfficial(keyed, [ffRow, statement]);
+  assert.equal(out.filter((r) => r.title === "Federal Funds Rate").length, 1);
+  assert.deepEqual(out.find((r) => r.title === "Federal Funds Rate"), { ...keyed[0], forecast: "3.50%", previous: "3.75%" });
+  assert.ok(out.some((r) => r.title === "FOMC Statement"), "FF's other FOMC rows pass through");
+  // FF's row on a different day than the Fed's page: no twin within 12 hours, both show (the Fed's date is the official one).
+  const off = mergeOfficial(keyed, [{ ...ffRow, date: "2026-12-16T14:00:00-05:00" }]);
+  assert.equal(off.filter((r) => r.title === "Federal Funds Rate").length, 2);
+});

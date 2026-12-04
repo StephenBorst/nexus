@@ -12,7 +12,7 @@ type Ev = { kind: "MACRO" | "MARKET"; at: number; title: string; impact?: string
 type Board = { events: Ev[]; unread: string[]; macroStale?: boolean; macroAt?: number | null };
 const UNREAD_WORDS: Record<string, string> = {
   macro: "US macro releases", markets: "world-event markets", fred: "FRED release dates", bls: "BLS previous values",
-  bea: "BEA previous values", forexfactory: "ForexFactory forecasts",
+  bea: "BEA previous values", fed: "the Fed’s FOMC calendar", forexfactory: "ForexFactory forecasts",
 };
 
 export function EventsCalendar() {

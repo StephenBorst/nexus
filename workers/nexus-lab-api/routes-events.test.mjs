@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { handleEvents, composeEvents, EVENTS_CACHE_KEY, MACRO_CACHE_KEY, FF_URLS } from "./routes-events.mjs";
+import { handleEvents, composeEvents, EVENTS_CACHE_KEY, MACRO_CACHE_KEY, FF_URLS, FED_FOMC_URL } from "./routes-events.mjs";
 
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const req = (p) => new Request(`https://og.nexustradinglabs.com${p}`);
@@ -12,7 +12,12 @@ const THIS = [{ title: "CPI m/m", country: "USD", date: "2026-11-18T08:30:00-05:
 const NEXT = [{ title: "FOMC Statement", country: "USD", date: "2026-11-25T14:00:00-05:00", impact: "High" }];
 const BOARD = { catalysts: [{ question: "Fed hike in December?", yesProbPct: 86.5, endDate: "2026-12-09T23:59:00Z", impacts: [{ coin: "BTC" }] }] };
 const dispatch = async (p) => (p === "/intel/catalysts-board" ? ok(BOARD) : new Response("x", { status: 404 }));
-const ff = (thisWeek, nextWeek) => async (u) => (u === FF_URLS[0] ? thisWeek() : u === FF_URLS[1] ? nextWeek() : new Response("x", { status: 404 }));
+// The Fed's FOMC calendar page, as its year panels are built (2026's real schedule; no meeting falls 14–30 Nov).
+const meeting = (m, d) => `<div class="row fomc-meeting"><div class="fomc-meeting__month col-xs-5 col-sm-3 col-md-2"><strong>${m}</strong></div><div class="fomc-meeting__date col-xs-4 col-sm-9 col-md-10 col-lg-1">${d}</div><div class="col-xs-12 col-md-4 col-lg-4 fomc-meeting__minutes">Minutes</div></div>`;
+const yearPanel = (y, rows) => `<div class="panel panel-default"><div class="panel-heading"><h4><a id="${y}">${y} FOMC Meetings</a></h4></div>${rows.map(([m, d]) => meeting(m, d)).join("")}</div>`;
+const SCHEDULE_2026 = [["January", "27-28"], ["March", "17-18*"], ["April", "28-29"], ["June", "16-17*"], ["July", "28-29"], ["September", "15-16*"], ["October", "27-28"], ["December", "8-9*"]];
+const FED_HTML = `<html><body><h3>Meeting calendars, statements, and minutes</h3>${yearPanel(2027, [["January", "26-27"], ["March", "16-17*"]])}${yearPanel(2026, SCHEDULE_2026)}</body></html>`;
+const ff = (thisWeek, nextWeek) => async (u) => (u === FF_URLS[0] ? thisWeek() : u === FF_URLS[1] ? nextWeek() : u === FED_FOMC_URL ? ok(FED_HTML) : new Response("x", { status: 404 }));
 
 test("both weeks of macro + the Catalysts markets, in time order", async () => {
   const env = { LAB_STORE: kv() };
@@ -46,7 +51,7 @@ test("the feed is read at most once an hour; a refusal backs off an hour and ser
   assert.deepEqual(gone.unread, ["macro"], "never an empty week passed off as quiet");
   assert.equal(gone.macroError, "not json", "the reply names why the feed failed");
   const denied = await composeEvents({ LAB_STORE: kv() }, { dispatch, fetchImpl: async () => new Response("x", { status: 403 }), now: NOW });
-  assert.equal(denied.macroError, "http 403");
+  assert.equal(denied.macroError, "http 403; fed: http 403", "each failing source named");
   const noNext = await composeEvents({ LAB_STORE: kv() }, { dispatch, fetchImpl: ff(() => ok(THIS), () => new Response("x", { status: 404 })), now: NOW });
   assert.deepEqual(noNext.unread, [], "next week's file missing (it posts late in the week) is not a failure");
 });
@@ -58,7 +63,7 @@ test("route: cached 5 min; nothing cached when both sources fail; other paths pa
   assert.ok(env.LAB_STORE.m.has(EVENTS_CACHE_KEY));
   const dead = { LAB_STORE: kv() };
   const d = await handleEvents(["intel", "calendar"], req("/intel/calendar"), dead, { dispatch: async () => new Response("x", { status: 500 }), fetchImpl: async () => new Response("x", { status: 500 }), now: NOW });
-  assert.deepEqual((await d.json()).unread, ["macro", "markets"]);
+  assert.deepEqual((await d.json()).unread, ["macro", "fed", "markets"]);
   assert.ok(!dead.LAB_STORE.m.has(EVENTS_CACHE_KEY));
   assert.equal(await handleEvents(["intel", "market"], req("/intel/market"), env, {}), null);
   assert.equal(await handleEvents(["intel", "events"], req("/intel/events"), env, {}), null, "the older Polymarket events corner keeps its path");
@@ -89,7 +94,7 @@ function net(over = {}) {
   const seen = [];
   const answer = {
     fred: () => ok(FRED_REPLY), fedobs: () => ok(FED_OBS), bls: () => ok(BLS_REPLY),
-    beaQ: () => ok(BEA_GDP), beaM: () => ok(BEA_PCE), ff0: () => ok(THIS), ff1: () => ok(NEXT), ...over,
+    beaQ: () => ok(BEA_GDP), beaM: () => ok(BEA_PCE), ff0: () => ok(THIS), ff1: () => ok(NEXT), fed: () => ok(FED_HTML), ...over,
   };
   const fetchImpl = async (url, init) => {
     seen.push({ url, body: init?.body ?? null });
@@ -99,6 +104,7 @@ function net(over = {}) {
     if (url.startsWith("https://apps.bea.gov/api/data/")) return /TableName=T10101/.test(url) ? answer.beaQ(url) : answer.beaM(url);
     if (url === FF_URLS[0]) return answer.ff0();
     if (url === FF_URLS[1]) return answer.ff1();
+    if (url === FED_FOMC_URL) return answer.fed(url);
     return new Response("x", { status: 404 });
   };
   return { fetchImpl, seen };
@@ -178,7 +184,7 @@ test("keyed first, ForexFactory fills: one CPI row at FRED's time with FF's fore
   assert.equal(b.events.find((e) => e.title === "Federal Funds Rate").previous, "4.00%");
   assert.equal(b.events.find((e) => e.title === "GDP q/q").previous, "4.3%");
   assert.deepEqual(b.unread, []);
-  assert.deepEqual(Object.keys(b.sources), ["fred", "bls", "bea", "macro", "markets"], "the keyed feeds are named");
+  assert.deepEqual(Object.keys(b.sources), ["fred", "bls", "bea", "fed", "macro", "markets"], "the keyed feeds are named");
   for (const s of Object.values(b.sources)) assert.deepEqual(Object.keys(s).sort(), ["name", "url"]);
   for (const src of ["fred", "bls", "bea"]) assert.ok(env.LAB_STORE.m.has(KEYED_CACHE_KEY(src)));
   assert.equal(b.macroError, null);
@@ -190,7 +196,7 @@ test("the response shape is unchanged: the same top-level keys and row keys with
   const TOP = ["builtAt", "events", "macroAt", "macroError", "macroStale", "sources", "unread", "v"];
   assert.deepEqual(Object.keys(withKeys).sort(), TOP);
   assert.deepEqual(Object.keys(without).sort(), TOP);
-  assert.deepEqual(Object.keys(without.sources), ["macro", "markets"], "no key = ForexFactory alone, as before");
+  assert.deepEqual(Object.keys(without.sources), ["fed", "macro", "markets"], "no key = ForexFactory + the Fed's own (keyless) FOMC page");
   for (const e of [...withKeys.events, ...without.events]) {
     assert.deepEqual(Object.keys(e).sort(), e.kind === "MACRO" ? ["at", "forecast", "impact", "kind", "previous", "title"] : ["at", "category", "coins", "kind", "title", "yesPct"]);
   }
@@ -208,7 +214,7 @@ test("each keyed source is cached an hour, backs off an hour after a refusal, se
   const stale = await composeEvents(env, { dispatch, fetchImpl: down.fetchImpl, now: NOW + 2 * 3.6e6 });
   assert.equal(stale.macroStale, true, "FRED's last good dates still serve");
   assert.equal(stale.macroAt, NOW);
-  assert.match(stale.macroError, /^fred: http 429; bls: http 429; bea: http 429$/);
+  assert.match(stale.macroError, /^fred: http 429; bls: http 429; bea: http 429$/, "the Fed's page still read: not named");
   assert.equal(stale.events.filter((e) => e.title === "CPI m/m").length, 1);
   await composeEvents(env, { dispatch, fetchImpl: down.fetchImpl, now: NOW + 2.5 * 3.6e6 });
   assert.equal(refused, 1, "no retry inside the hour");
@@ -226,7 +232,7 @@ test("each keyed source is cached an hour, backs off an hour after a refusal, se
   // Everything down, markets too: every source named, nothing cached at the route.
   const dead = { LAB_STORE: kv(), ...KEYS };
   const all = await handleEvents(["intel", "calendar"], req("/intel/calendar"), dead, { dispatch: async () => new Response("x", { status: 500 }), fetchImpl: async () => new Response("x", { status: 500 }), now: NOW });
-  assert.deepEqual((await all.json()).unread, ["macro", "fred", "bls", "bea", "markets"]);
+  assert.deepEqual((await all.json()).unread, ["macro", "fred", "bls", "bea", "fed", "markets"]);
   assert.ok(!dead.LAB_STORE.m.has(EVENTS_CACHE_KEY));
 });
 
@@ -261,4 +267,28 @@ test("no key value ever reaches a reply, a stored value or a log line, even when
     }
     assert.match(snapshots[0], /fred: fetch: connect failed for https:\/\/api\.stlouisfed\.org\/fred\/releases\/dates\?api_key=\[key\]/, "the echoed key was redacted in the reply");
   } finally { Object.assign(console, orig); }
+});
+
+test("FOMC: the Fed's page dates the decision (14:00 ET), FF's twin adds its forecast, FRED the previous; a broken page = FF's row + 'fed' named", async () => {
+  const dec = Date.parse("2026-12-04T12:00:00Z");
+  const rate = { title: "Federal Funds Rate", country: "USD", date: "2026-12-09T14:00:00-05:00", impact: "High", forecast: "3.50%", previous: "3.50%" };
+  const obs = { observations: [{ date: "2026-12-03", value: "3.75" }] };
+  const run = (over, env = { LAB_STORE: kv(), ...KEYS }) => composeEvents(env, { dispatch, now: dec,
+    fetchImpl: net({ fred: () => ok({ count: 0, release_dates: [] }), fedobs: () => ok(obs), ff0: () => ok([rate]), ff1: () => ok([]), ...over }).fetchImpl });
+  const b = await run({});
+  const rows = b.events.filter((e) => e.title === "Federal Funds Rate");
+  assert.deepEqual(rows, [{ kind: "MACRO", at: Date.parse("2026-12-09T19:00:00Z"), title: "Federal Funds Rate", impact: "High", forecast: "3.50%", previous: "3.75%" }]);
+  assert.deepEqual(b.unread, []);
+  // Without FF, the Fed's own row stands alone (no forecast).
+  const noFF = await run({ ff0: status(403), ff1: status(403) });
+  assert.equal(noFF.events.find((e) => e.title === "Federal Funds Rate").at, Date.parse("2026-12-09T19:00:00Z"));
+  // A page that doesn't parse: FF's row stays as it was, and the Fed's page is named.
+  const broken = await run({ fed: () => ok("<html><body>We are updating this page.</body></html>") });
+  assert.deepEqual(broken.unread, ["fed"]);
+  assert.equal(broken.events.filter((e) => e.title === "Federal Funds Rate").length, 1);
+  assert.match(broken.macroError, /fed: page didn't read as a schedule/);
+  // Keyless: the Fed's page needs no key and is read the same way.
+  const keyless = await composeEvents({ LAB_STORE: kv() }, { dispatch, now: dec, fetchImpl: net({ ff0: () => ok([rate]), ff1: () => ok([]) }).fetchImpl });
+  assert.equal(keyless.events.filter((e) => e.title === "Federal Funds Rate").length, 1);
+  assert.equal(keyless.events.find((e) => e.title === "Federal Funds Rate").forecast, "3.50%");
 });

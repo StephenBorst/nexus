@@ -8,7 +8,10 @@
 //   BEA = the official "previous" for GDP q/q (annualized, NIPA T10101) and core PCE m/m (from the T20804 index).
 //   FRED DFEDTARU = the upper bound of the fed funds target in force before an FOMC day, set on ForexFactory's
 //     "Federal Funds Rate" row. The FOMC's DATES are not read from FRED: its "FOMC Press Release" release carries a
-//     date every day (the daily target series), which put an FOMC decision on every day live (2026-12-04). FF lists them.
+//     date every day (the daily target series), which put an FOMC decision on every day live (2026-12-04).
+//   The Fed's own FOMC calendar page (federalreserve.gov, no key) = the meeting DATES (`fomcMeetingDates`): the
+//     decision at 14:00 ET on each scheduled meeting's last day. A page that doesn't read as a schedule (a year with 0
+//     or > 10 meetings, two meetings < 14 days apart, a bad date) = unread, and ForexFactory's row stays (`fomcRows`).
 //   A release FRED dates more often than it can happen (`maxDates` in the 16-day window) is dropped whole: FF fills.
 // A keyed row carries ForexFactory's own title (macroPrints maps by it) and FF's forecast + impact when FF lists the
 // same release (same title rule, within 12 hours); an FF row that matches a keyed one is dropped, never doubled. FF rows
@@ -24,6 +27,7 @@ export const OFFICIAL_SOURCES = Object.freeze({
   fred: { name: "FRED release calendar (St. Louis Fed)", url: "https://fred.stlouisfed.org/releases/calendar" },
   bls: { name: "BLS public data API", url: "https://www.bls.gov/developers/" },
   bea: { name: "BEA data API", url: "https://apps.bea.gov/api/" },
+  fed: { name: "Federal Reserve FOMC calendar", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" },
 });
 
 const exact = (t) => new RegExp(`^${t.replace(/[/.*+?^${}()|[\]\\]/g, "\\$&")}$`);
@@ -192,7 +196,91 @@ export function officialRows(dates, { bls = null, bea = null, beaAt = null } = {
   return out;
 }
 
-const FF_RULE = new Map(OFFICIAL_RELEASES.flatMap((rel) => rel.rows.map((r) => [r.title, r.ff])));
+// ── FOMC (the Fed's own calendar page) ──────────────────────────────────────────────────────────────────────────────
+export const FOMC_TITLE = "Federal Funds Rate";
+export const FOMC_ET = Object.freeze([14, 0]);
+export const FOMC_MAX_PER_YEAR = 10;   // 8 scheduled a year; more = the page didn't read as a schedule
+export const FOMC_MIN_GAP_DAYS = 14;   // scheduled meetings sit ~6 weeks apart
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const monthIdx = (w) => { const t = String(w ?? "").trim().toLowerCase(); if (t.length < 3) return -1; return MONTHS.findIndex((m) => m.startsWith(t.slice(0, 3)) && m.startsWith(t)); };
+const textOf = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const pad = (n) => String(n).padStart(2, "0");
+
+/**
+ * One meeting's month + date cells → its last day "YYYY-MM-DD", or null when it isn't a scheduled meeting we can date:
+ * "January" + "27-28" → Jan 28; "17-18*" (SEP) → the 18th; "Apr/May" + "30-1" → May 1; "October" + "31-1" → Nov 1;
+ * "(notation vote)", "(unscheduled)", "cancelled" or anything unreadable → null (skipped, not counted).
+ */
+export function fomcMeetingDay(year, monthText, dateText) {
+  const dt = String(dateText ?? "").replace(/\*/g, "").trim();
+  if (/notation|unscheduled|cancel|conference call/i.test(dt) || /notation|unscheduled/i.test(String(monthText ?? ""))) return null;
+  const parts = String(monthText ?? "").split("/").map(monthIdx);
+  if (!parts.length || parts.some((m) => m < 0)) return null;
+  const dm = /^(\d{1,2})(?:\s*[-\u2013]\s*(\d{1,2}))?$/.exec(dt);
+  if (!dm) return null;
+  const d1 = +dm[1], d2 = dm[2] != null ? +dm[2] : d1;
+  let m = parts[parts.length - 1];
+  if (parts.length === 1 && d2 < d1) m += 1;          // "31-1" under one month name runs into the next
+  if (parts.length > 1 && d2 >= d1) m = parts[0];     // "Apr/May" + "28-29" (shouldn't happen): stay in the first
+  let y = +year;
+  if (m > 11) { m = 0; y += 1; }
+  const t = Date.UTC(y, m, d2);
+  if (!Number.isFinite(t) || new Date(t).getUTCDate() !== d2) return null; // Feb 31 etc.
+  return `${y}-${pad(m + 1)}-${pad(d2)}`;
+}
+
+/**
+ * The Fed's FOMC calendar page (HTML) → the scheduled meetings' last days, ["2026-12-09", …] sorted, or null when the
+ * page doesn't read as a schedule. Year panels are found by their "<year> FOMC Meetings" heading; inside each, the
+ * `fomc-meeting__month` / `fomc-meeting__date` cells are paired in order. Only `years` (default: the year of `now` and
+ * the next) are checked and returned; a checked year that is present must hold 1..10 meetings, ≥ 14 days apart.
+ */
+export function fomcMeetingDates(html, { now = Date.now(), years } = {}) {
+  if (typeof html !== "string" || html.length < 200) return null;
+  const y0 = new Date(now).getUTCFullYear();
+  const want = new Set((years ?? [y0, y0 + 1]).map(Number));
+  const heads = [...html.matchAll(/(\d{4})\s+FOMC\s+Meetings/gi)];
+  const out = [];
+  let sawThisYear = false;
+  for (let i = 0; i < heads.length; i++) {
+    const year = +heads[i][1];
+    if (!want.has(year)) continue;
+    const body = html.slice(heads[i].index, i + 1 < heads.length ? heads[i + 1].index : html.length);
+    const months = [...body.matchAll(/class="[^"]*fomc-meeting__month[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].map((m) => textOf(m[1]));
+    const dates = [...body.matchAll(/class="[^"]*fomc-meeting__date[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)].map((m) => textOf(m[1]));
+    if (!months.length || months.length !== dates.length) return null;
+    const days = months.map((m, j) => fomcMeetingDay(year, m, dates[j])).filter(Boolean);
+    if (days.length < 1 || days.length > FOMC_MAX_PER_YEAR) return null;
+    const sorted = [...new Set(days)].sort();
+    for (let j = 1; j < sorted.length; j++) {
+      if ((Date.parse(sorted[j]) - Date.parse(sorted[j - 1])) / 86_400_000 < FOMC_MIN_GAP_DAYS) return null;
+    }
+    if (year === y0) sawThisYear = true;
+    out.push(...sorted);
+  }
+  if (!sawThisYear) return null; // the page always carries the current year: without it, it isn't the page we know
+  return [...new Set(out)].sort();
+}
+
+/**
+ * Meeting days → ForexFactory-shaped "Federal Funds Rate" rows at 14:00 ET, from `from` to `until` (YYYY-MM-DD,
+ * inclusive), previous = the fed funds upper bound in force before the day (FRED DFEDTARU, `fed`; null = FF's).
+ * Null days = null (unread: FF's own row stays).
+ */
+export function fomcRows(days, { fed = null, from = null, until = null } = {}) {
+  if (!Array.isArray(days)) return null;
+  const out = [];
+  for (const d of days) {
+    if ((from && d < from) || (until && d > until)) continue;
+    const at = etToUtc(d, FOMC_ET);
+    if (at == null) continue;
+    out.push({ title: FOMC_TITLE, country: "USD", date: new Date(at).toISOString(), impact: "High", forecast: null,
+      previous: fed ? fedPrevious(fed, d) : null, keyed: true });
+  }
+  return out;
+}
+
+const FF_RULE = new Map([...OFFICIAL_RELEASES.flatMap((rel) => rel.rows.map((r) => [r.title, r.ff])), [FOMC_TITLE, exact(FOMC_TITLE)]]);
 const atOf = (r) => { const t = Date.parse(String(r?.date ?? "")); return Number.isFinite(t) ? t : null; };
 
 /**
