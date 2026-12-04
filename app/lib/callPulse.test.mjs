@@ -151,3 +151,14 @@ test("graded rows carry the call's own levels + how it closed, for the Wire's de
   assert.equal(b.filledAt, null);
   assert.equal(c.exitReason, null, "only the named exits pass through");
 });
+
+test("a graded call's fill time: the post only where it filled at the post (2026-12-04)", async () => {
+  const { postFillAt } = await import("./callPulse.mjs");
+  const created = NOW - 5 * H + 1234;
+  assert.equal(postFillAt({ entryPrice: 100, createdAt: created, publishMark: { px: 100.2 } }), NOW - 5 * H + 1000, "within 0.3% of the mark = filled at the post, to the second");
+  assert.equal(postFillAt({ entryPrice: 100, createdAt: created, publishMark: { px: 101 } }), null, "a resting entry filled later: unknown, never the post time");
+  assert.equal(postFillAt({ entryPrice: 100, createdAt: created }), null, "no publishMark: the fill needs candles, so none");
+  assert.equal(postFillAt({ entryPrice: 100, createdAt: created, filledAt: NOW - H }), NOW - H, "an open call's own stamp wins");
+  const theses = [{ ...base, id: "p", createdAt: created, publishMark: { px: 100 }, gradedOutcome: "LOSS", gradedR: -1, exitedAt: NOW - H }];
+  assert.equal(callPulse([{ wallet: "0xA", theses }], NOW).recentGraded[0].filledAt, NOW - 5 * H + 1000);
+});
