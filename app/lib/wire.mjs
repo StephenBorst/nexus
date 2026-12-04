@@ -10,6 +10,7 @@ export const WIRE_UPCOMING_MS = 12 * 3600_000; // scheduled releases and market 
 export const WIRE_NEWS_MAX = 15;
 export const WIRE_WALLET_MIN_USD = 10_000;     // a tracked wallet's move counts from this size
 export const WIRE_WALLET_MAX = 6;
+export const WIRE_NEWS_DETAIL_CHARS = 140;      // a story's own summary, cut at a word: two or three lines in the column
 
 /** The kinds, in the words a row's tag prints. */
 export const WIRE_KINDS = Object.freeze({
@@ -51,11 +52,26 @@ const usd = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math
 const round6 = (x) => Number(Number(x).toPrecision(6));
 const signedR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
 
+/**
+ * A story's detail (borst 2026-12-04): the outlet's own summary, already on the news item (newsWire.mjs, ≤ 240 chars),
+ * cut at a word to WIRE_NEWS_DETAIL_CHARS. None when the feed sent none or it only repeats the headline.
+ */
+export function newsDetail(summary, title) {
+  const s = String(summary || "").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (norm(s) === norm(title) || norm(s).startsWith(norm(title)) && norm(s).length - norm(title).length < 20) return null;
+  if (s.length <= WIRE_NEWS_DETAIL_CHARS) return s;
+  const cut = s.slice(0, WIRE_NEWS_DETAIL_CHARS - 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > 60 ? cut.slice(0, at) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
+}
+
 /** News wire items → rows. Undated stories use the time we first saw them. */
 export function newsRows(items, now = Date.now()) {
   return (items || []).slice(0, WIRE_NEWS_MAX).map((s) => ({
     id: `news-${s.id}`, kind: "NEWS", t: s.publishedAt ?? s.firstSeenAt, coin: (s.coins || [])[0] || null, coins: s.coins || [],
-    title: s.title, source: s.source, graded: HEADLINE_LINE, link: s.link || null,
+    title: s.title, detail: newsDetail(s.summary, s.title), source: s.source, graded: HEADLINE_LINE, link: s.link || null,
   })).filter((r) => Number.isFinite(r.t) && now - r.t <= WIRE_WINDOW_MS);
 }
 
@@ -100,6 +116,29 @@ export function walletRows(events, now = Date.now()) {
     });
 }
 
+const HOW_CLOSED = Object.freeze({ TIME: "time stop", TRAIL: "trail", BE: "stop at entry" });
+/** How long a call was held, in words: "under 1h", "6h", "3d". */
+const heldFor = (ms) => (ms < 3600_000 ? "under 1h" : ms < 48 * 3600_000 ? `${Math.round(ms / 3600_000)}h` : `${Math.round(ms / 86400_000)}d`);
+/**
+ * A graded call's detail (borst 2026-12-04): its own levels as posted, how it closed and how long it was held, from the
+ * pulse row (callPulse.mjs copies the stored fields). "Closed on the stop" only for a LOSS with no other exit named
+ * (first touch: a loss without a TIME / TRAIL / BE exit is the stop); a WIN names no target, since a split can win
+ * on TP1 then the stop. Nothing known = null, never a filler line.
+ */
+export function callDetail(c) {
+  const parts = [];
+  if (c?.entry > 0) parts.push(`entry ${c.entry}`);
+  if (c?.stop > 0) parts.push(`stop ${c.stop}`);
+  if (c?.tp1 > 0) parts.push(`TP1 ${c.tp1}`);
+  const how = HOW_CLOSED[c?.exitReason] || (String(c?.outcome).toUpperCase() === "LOSS" ? "stop" : null);
+  if (how) parts.push(`closed on the ${how}`);
+  const held = Number(c?.at) - Number(c?.filledAt);
+  if (Number(c?.filledAt) > 0 && held >= 0) parts.push(`held ${heldFor(held)}`);
+  if (!parts.length) return null;
+  const line = parts.join(" · ");
+  return `${line[0].toUpperCase()}${line.slice(1)}`;
+}
+
 /** Graded calls from the pulse (people and engines named apart) → rows. */
 export function callRows(pulse, now = Date.now()) {
   const rows = [];
@@ -109,7 +148,7 @@ export function callRows(pulse, now = Date.now()) {
     rows.push({
       id: `call-${c.path || `${c.wallet}-${c.at}`}`, kind: "CALL", t: Number(c.at), coin: bare(c.symbol),
       title: `${bare(c.symbol)} ${side(c.direction)} by ${c.caller || "a caller"} graded ${String(c.outcome || "").toUpperCase()}${Number.isFinite(r) ? ` ${signedR(r)}` : ""}`,
-      source: engine ? "Engine caller" : "Caller", graded: CALL_LINE, path: c.path || null,
+      detail: callDetail(c), source: engine ? "Engine caller" : "Caller", graded: CALL_LINE, path: c.path || null,
     });
   };
   for (const c of pulse?.recentGraded || []) add(c, false);
@@ -182,7 +221,9 @@ export const WIRE_SEEN_KEY = "nx_wire_seen_v1";
 
 /**
  * The Wire's summary line (visual pass, borst 2026-11-26: "what changed since my last look"): one or two sentences
- * counted from the rows already on the Wire (all of them, whatever the filter), nothing else read. New = a row stamped
+ * counted from the rows already on the Wire, nothing else read. Since 2026-12-04 (borst: "the lead must agree with the stream
+ * under it") TheWire passes the CURRENT FILTER's rows, so every count is of rows that filter shows, on the same
+ * since-your-last-look basis as the "N new" marker. New = a row stamped
  * after the device's last look; first visit = the last day. Counts by kind, coins named for funding and trends (≤ 3, then
  * "+N more"); a funding line that was already standing before the last look is "still stretched". Facts only: no direction, no
  * advice, no tally of a side. Returns null with no rows.
@@ -244,6 +285,33 @@ export function upcomingRows(events, now = Date.now()) {
       detail: e.kind === "MACRO" ? [e.forecast ? `forecast ${e.forecast}` : null, e.previous ? `previous ${e.previous}` : null].filter(Boolean).join(" · ") || null
         : Number.isFinite(e.yesPct) ? `market closes then · yes ${Math.round(e.yesPct)}%` : "market closes then",
     }));
+}
+
+/**
+ * Line-break units for a narrow column (borst 2026-12-04, "no value alone on a line"): splits text at spaces into
+ * pieces that must stay on one line. A number stays with the word before it ("previous 165K", "mean +0.20R", "of 30")
+ * and with a short word after it ("185 events", "3h ago", "1D AGO"); a "·" stays with what it follows; a hyphenated
+ * word is one piece already. A piece stops growing at FIT_MAX_CHARS so it can't overflow the column. Pure; the caller
+ * renders each piece unbreakable and the spaces between them as the only break points.
+ */
+export const FIT_MAX_CHARS = 26;
+export function fitUnits(text) {
+  const toks = String(text ?? "").split(" ").filter((x) => x !== "");
+  if (toks.length === 0) return [];
+  const num = (x) => /\d/.test(x);
+  const word = (x) => /^[A-Za-z][A-Za-z'’-]*$/.test(x);
+  const shortAfter = (x) => /^[a-zA-Z]{1,8}[,.;:)]?$/.test(x) && !num(x);
+  const ends = (x) => /[,.;:)]$/.test(x);
+  const out = [toks[0]];
+  for (let i = 1; i < toks.length; i++) {
+    const prev = toks[i - 1], cur = toks[i], last = out[out.length - 1];
+    const bind = cur === "·" || cur === "—"
+      || (num(cur) && word(prev))
+      || (num(prev) && !ends(prev) && shortAfter(cur));
+    if (bind && last.length + 1 + cur.length <= FIT_MAX_CHARS) out[out.length - 1] = `${last} ${cur}`;
+    else out.push(cur);
+  }
+  return out;
 }
 
 /** One stream: newest first, one row per id, last 24h, ≤ WIRE_MAX. */
