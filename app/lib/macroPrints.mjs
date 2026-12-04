@@ -135,6 +135,14 @@ export function readPrint(spec, vals, at) {
   return { actual: formatPrint(v, spec), value: round(v, spec.dp), period: key(p), prior: pv == null ? null : formatPrint(pv, spec) };
 }
 
+/** The print for the period BEFORE the one a release at `at` is about ("previous" on a calendar), formatted; null when a
+ *  needed month is missing. Period-based, so it is the same before and after the release lands. */
+export function previousPrint(spec, vals, at) {
+  if (!spec || !vals) return null;
+  const v = valueAt(spec, vals, shift(expectedPeriod(at), -1));
+  return v == null ? null : formatPrint(v, spec);
+}
+
 /** "0.3%" → 0.3, "119K" → 119 (units dropped; both sides of a compare are in the calendar's own unit). Null if none. */
 export function parseFigure(s) {
   const m = /^\s*([+-]?\d+(?:\.\d+)?)\s*([KMB%]?)\s*$/i.exec(String(s ?? "").replace(/,/g, ""));

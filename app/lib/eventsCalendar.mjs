@@ -104,4 +104,4 @@ export function nextHighImpact(rows, now = Date.now()) {
   return (rows ?? []).find((e) => e.kind === "MACRO" && e.impact === "High" && e.at >= now) ?? null;
 }
 
-export const CALENDAR_NOTE = "Times in your time zone. Macro from ForexFactory’s public calendar; world events are Polymarket markets, and the date is when the market closes. Scheduled, not predicted.";
+export const CALENDAR_NOTE = "Times in your time zone. Macro dates from the St. Louis Fed’s FRED release calendar, previous values from BLS, BEA and FRED, forecasts and the other releases from ForexFactory’s public calendar; world events are Polymarket markets, and the date is when the market closes. Scheduled, not predicted.";

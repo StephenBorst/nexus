@@ -474,7 +474,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_calendar",
     description:
-      "What is SCHEDULED to move the tape: US macro releases (CPI, jobs, FOMC, GDP; ForexFactory, high/medium impact, with forecast + previous) and dated world-event markets (Polymarket via the Catalysts board, with the crowd's yes % and the coins they touch; the date is when the market closes). Times in UTC plus 'in 2h'. Use for 'what's coming up', 'anything this week', 'should I worry about CPI', or before the user holds a position through a date. With a coin: macro rows plus the events that touch it. Scheduled facts, never a predicted direction. A source in `unread` was not read: say the calendar is incomplete, never 'nothing scheduled'.",
+      "What is SCHEDULED to move the tape: US macro releases (CPI, jobs, FOMC, GDP, PCE; dates from FRED's release calendar, previous values from BLS / BEA / FRED, forecasts from ForexFactory, high/medium impact) and dated world-event markets (Polymarket via the Catalysts board, with the crowd's yes % and the coins they touch; the date is when the market closes). Times in UTC plus 'in 2h'. Use for 'what's coming up', 'anything this week', 'should I worry about CPI', or before the user holds a position through a date. With a coin: macro rows plus the events that touch it. Scheduled facts, never a predicted direction. A source in `unread` was not read: say the calendar is incomplete, never 'nothing scheduled'.",
     input_schema: {
       type: "object",
       properties: {

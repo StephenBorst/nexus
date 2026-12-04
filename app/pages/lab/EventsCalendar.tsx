@@ -1,5 +1,5 @@
 // CALENDAR (Lab home lens, 2026-11-15): what is scheduled to move the tape, by day, in the viewer's time zone. US macro
-// releases (ForexFactory's public calendar) and dated world-event markets (Polymarket, via the Catalysts board) from
+// releases (FRED's release calendar + BLS / BEA / FRED values, ForexFactory for forecasts and gaps) and dated world-event markets (Polymarket, via the Catalysts board) from
 // GET /intel/calendar (5-min cache); rules app/lib/eventsCalendar.mjs (tested). Scheduled facts, never a direction.
 import { useEffect, useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
@@ -10,7 +10,10 @@ import { untilWords, eventDetail, dayLabel, CALENDAR_NOTE } from "@/lib/eventsCa
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Ev = { kind: "MACRO" | "MARKET"; at: number; title: string; impact?: string; forecast?: string | null; previous?: string | null; yesPct?: number | null; coins?: string[] };
 type Board = { events: Ev[]; unread: string[]; macroStale?: boolean; macroAt?: number | null };
-const UNREAD_WORDS: Record<string, string> = { macro: "US macro releases", markets: "world-event markets" };
+const UNREAD_WORDS: Record<string, string> = {
+  macro: "US macro releases", markets: "world-event markets", fred: "FRED release dates", bls: "BLS previous values",
+  bea: "BEA previous values", forexfactory: "ForexFactory forecasts",
+};
 
 export function EventsCalendar() {
   const isMobile = useIsMobile();
