@@ -8,7 +8,7 @@
 import {
   SURGE_COINS, SURGE_GROUPS, BAR_MS, BASELINE_DAYS, ATR_BARS, RVOL_PCT, IMPULSE_ATR, SURGE_JOIN_MS, MACRO_NEAR_MS,
   SLOT_MIN_SAMPLES, LINE_MIN_RVOLS, SHADOW_DAYS, SHADOW_TARGET_PER_DAY, SURGE_LINE,
-  surgeSymbol, surgeLines, evaluateBar, mergeSurges, surgeView, shadowReport,
+  surgeSymbol, surgeLines, surgeLinesDiag, evaluateBar, mergeSurges, surgeView, shadowReport,
 } from "../../app/lib/volumeSurge.mjs";
 import { orderlyGet, mapLimit, ORDERLY_CONCURRENCY, whyFailed } from "./orderlyGet.mjs";
 import { json } from "./shared.mjs";
@@ -17,7 +17,7 @@ const ORDERLY = "https://api-evm.orderly.org";
 const DAY = 86_400_000;
 export const SURGE_STATE_KEY = "surge:state:v1";
 export const SURGE_START_KEY = "surge:shadow:start:v1";
-export const surgeLinesKey = (coin) => `surge:lines:v1:${coin}`;
+export const surgeLinesKey = (coin) => `surge:lines:v2:${coin}`; // v2 (2026-12-04): + `diag`
 export const SURGE_LINES_TTL_MS = 6 * 3600_000;
 export const SURGE_CHUNK_DAYS = 5;        // one /tv/history read covers 5 days of 15-minute bars (480)
 export const SURGE_RECENT_BARS = ATR_BARS + 4;
@@ -52,8 +52,9 @@ async function linesFor(kv, coin, now, getBars, budget) {
     bars.push(...await getBars(coin, to - SURGE_CHUNK_DAYS * DAY, to));
   }
   const lines = surgeLines(bars, { now });
-  // A market with too little history is kept as null for the same 6h, so it isn't re-read every run.
-  try { await kv.put(surgeLinesKey(coin), JSON.stringify({ at: now, lines }), { expirationTtl: 86_400 }); } catch { /* best-effort */ }
+  const diag = surgeLinesDiag(bars, { now });
+  // A market with too little history is kept as null for the same 6h, so it isn't re-read every run; `diag` says why.
+  try { await kv.put(surgeLinesKey(coin), JSON.stringify({ at: now, lines, diag }), { expirationTtl: 86_400 }); } catch { /* best-effort */ }
   return lines;
 }
 
@@ -116,7 +117,8 @@ export async function handleSurgeShadow(parts, request, env, { now = Date.now() 
   const lines = {};
   for (const c of SURGE_COINS) {
     const hit = await readJson(kv, surgeLinesKey(c), null);
-    lines[c] = hit ? (hit.lines ? { rvolLine: Number(hit.lines.rvolLine.toFixed(2)), samples: hit.lines.samples, at: hit.at } : { rvolLine: null, at: hit.at, why: "not enough history" }) : null;
+    lines[c] = hit ? { rvolLine: hit.lines ? Number(hit.lines.rvolLine.toFixed(2)) : null, samples: hit.lines?.samples ?? null, at: hit.at,
+      why: hit.lines ? null : "not enough history with volume", diag: hit.diag ?? null } : null;
   }
   const events = (state.events ?? []).filter((e) => now - e.first <= SHADOW_DAYS * DAY)
     .map((e) => ({ ...surgeView(e, { now }), macro: e.macro ?? null })).sort((a, b) => b.first - a.first);
