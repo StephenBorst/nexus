@@ -21,6 +21,7 @@ export const SIGN_OFF = "\n## Sign-off";
 
 /** The plans the pipeline knows, by read. A read without one gets "have Claude draft its live plan" in the digest. */
 export const LIVE_PLANS = Object.freeze({
+  btc_lead_lag: Object.freeze({ doc: "docs/research/live-plan-btc-lead-lag.md" }), // drafted 2026-12-04, unsigned
   level_reclaim: Object.freeze({ doc: "docs/research/live-plan-level-reclaim.md" }),
 });
 

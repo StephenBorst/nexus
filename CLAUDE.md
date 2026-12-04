@@ -680,6 +680,11 @@ product is what sits on top:
   (live-money-review.md, SIGNED by borst 2026-11-08; a change = a new dated section) bind every plan: a $10 mechanics test first (backstop shows, KILL clears it;
   plumbing, not edge), 1R = 1% of a dedicated account, 3R/day, −5R/7d pause, kill at −10R or equity < 90% of deposit,
   parity CLEAN, size ×2 at most after 30 live trades meeting the bar. Arming and size increases = borst, in person.
+  **btc_lead_lag's plan** (`docs/research/live-plan-btc-lead-lag.md`, DRAFT, unsigned, written 2026-12-04 before its
+  30-trade verdict, in `LIVE_PLANS`): the same house numbers ($1,000, $10 fixed risk, 3×, $300 margin ceiling, $30/day,
+  4/day, −5R/7d brake, kill at −10R / equity < $900, 10-trade tranche; `liveLift.test.mjs` pins them). Its live lift is
+  NOT built: `registeredReadRefusal` has no lift and `LIFTABLE_MODES` is LEVEL_RECLAIM only (test-pinned against the
+  page); the build is one wallet + one read (`0xWALLET@REGISTERED_READ:btc_lead_lag`), disarmed, its own PR.
 - **Fixed-risk sizing** (`config.riskPerTradeUsd`, `app/lib/riskSizing.mjs`): notional = risk ÷ the trade's own graded
   stop %, so P&L ÷ risk = R. Graded exit + PAPER only, never with `volTargetPct` or DCA (`riskSizingRefusal`: exec
   before any read; lab-api 409 `risk_sizing_refused` on all 4 config paths). `capitalPerTrade` = the margin ceiling.
