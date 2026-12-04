@@ -146,7 +146,7 @@ test("the component shows Net Record and no Trades or Avg R column", () => {
   assert.doesNotMatch(ui, /avgRCell|avgRTip/, "no Avg R cell in the table");
   assert.doesNotMatch(ui, /\{r\.trades\}/, "no Trades cell in the table");
   assert.match(ui, /type SortKey = "status" \| "read" \| "winRate" \| "netRecord"/, "the sort keys follow the columns");
-  assert.match(ui, /minmax\(0, 1fr\) 84px 96px 168px/, "four columns: read, win rate, net record, status");
+  assert.match(ui, /minmax\(0, 1fr\) 84px 150px 168px/, "four columns: read, win rate, net record (+ its sample, 2026-12-04), status");
 });
 
 test("words: no claim beyond the rows, and the page puts the table first with the rest behind a tap", () => {
@@ -162,4 +162,16 @@ test("words: no claim beyond the rows, and the page puts the table first with th
   assert.match(ui, /statusLine\(counts\)/);
   assert.doesNotMatch(ui, /\.r\.hitRate|a\.r\b|axis\.r\b/, "no in-sample number in the table component");
   for (const link of ["/proof/timeline", "/proof/graveyard", "public/verify/pipeline.mjs"]) assert.ok(ui.includes(link), link);
+});
+
+// borst 2026-12-04: the row printed the record since registration (+63.36R, 198 signals) beside the paper count (11 of
+// 30) and the two read as one number. Each sample now says what it is, on the row; the paper run stays counts only.
+import { recordSample } from "./readTable.mjs";
+test("the record names its sample; the paper run is its own line, counts only", () => {
+  assert.equal(recordSample({ trades: 198, registeredAt: "2026-11-08T00:00:00Z" }), "198 signals since Nov 8");
+  assert.equal(recordSample({ trades: 1, registeredAt: null }), "1 signal since registration");
+  const ui = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
+  assert.equal((ui.match(/recordSample\(r\)/g) || []).length, 2, "phone + desktop rows");
+  assert.equal((ui.match(/<Keep text=\{rowPaper\} \/>/g) || []).length, 2, "the paper line on both rows, kept in pieces");
+  assert.match(ui, /const rowPaper = paperCounts\[r\.axis\] \? paperCountLine\(paperCounts\[r\.axis\]\) : null;/);
 });

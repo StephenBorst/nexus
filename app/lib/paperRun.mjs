@@ -118,6 +118,9 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
     ...base,
     startedAt: since > 0 ? new Date(since).toISOString() : null,
     count, wins, remaining: Math.max(0, PAPER_MIN_TRADES - count), complete: count >= PAPER_MIN_TRADES,
+    // How each closed trade ended, over the whole record (counts only; borst 2026-12-04, "4 target · 7 stop"). null when
+    // the 50-row window has dropped older rows: a partial breakdown would read as the whole run.
+    exits: offset > 0 ? null : { target: tally.win, stop: tally.loss, time: tally.time, other: tally.other },
     tally, open, windowed: offset > 0, trades,
     ...(tape ? (() => {
       // Over this run's fills only (from where the record starts), the open position's entry included.
@@ -167,10 +170,26 @@ export { REGISTERED_READS } from "./readPipeline.mjs";
 
 // ── One line per board row (/proof): the run's trade COUNT, never an R, a sum or a dollar figure ─────────────────────
 /** @param {{count?:number, target?:number, open?:boolean, unread?:boolean}|null} c one row of GET /signals/paper-counts */
+// borst 2026-12-04: the /proof row printed the read's record since registration (198 signals, +63.36R) beside the paper
+// count (11 of 30), and the two read as one number. The paper line now names itself: "Paper run (separate, judged at
+// 30): 11 of 30 · 4 target · 7 stop". Counts only: never an R, a sum or a dollar figure before the 30-trade judgment.
+export const PAPER_RUN_LABEL = `Paper run (separate, judged at ${PAPER_MIN_TRADES})`;
+/** How a run's closed trades ended, in counts: "4 target · 7 stop · 1 time stop". "" when unread or none closed. */
+export function paperExitsText(exits) {
+  if (!exits || typeof exits !== "object") return "";
+  const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const parts = [];
+  if (n(exits.target)) parts.push(`${n(exits.target)} target`);
+  if (n(exits.stop)) parts.push(`${n(exits.stop)} stop`);
+  if (n(exits.time)) parts.push(`${n(exits.time)} time stop`);
+  if (n(exits.other)) parts.push(`${n(exits.other)} other`);
+  return parts.join(" · ");
+}
 export function paperCountLine(c) {
   if (!c) return null;
-  if (c.unread) return "Paper run: record unread right now";
+  if (c.unread) return `${PAPER_RUN_LABEL}: record unread right now`;
   const n = Number(c.count);
   if (!Number.isFinite(n)) return null;
-  return `Paper run: ${n} of ${c.target ?? PAPER_MIN_TRADES} trades${c.open ? " · 1 open" : ""}`;
+  const ex = paperExitsText(c.exits);
+  return `${PAPER_RUN_LABEL}: ${n} of ${c.target ?? PAPER_MIN_TRADES}${ex ? ` · ${ex}` : ""}${c.open ? " · 1 open" : ""}`;
 }

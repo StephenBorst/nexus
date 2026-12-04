@@ -13,7 +13,7 @@ import { pressKey } from "@/utils/a11y";
 import { ReadBlock } from "@/components/ReadBlock";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
-  readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine,
+  readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine, recordSample,
   COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE,
 } from "@/lib/readTable.mjs";
 import type { Scorecard, AxisRow } from "./SignalBoard";
@@ -29,6 +29,8 @@ const REPO = "https://github.com/StephenBorst/nexus/blob/main/";
 type Row = ReturnType<typeof readTableRows> extends (infer R)[] | null ? R : never;
 type SortKey = "status" | "read" | "winRate" | "netRecord";
 
+// A row's small lines break only between their " · " pieces, never inside one ("7 / stop" alone on a line, 2026-12-04).
+const Keep = ({ text }: { text: string }) => <>{text.split(" · ").map((piece, i) => <Fragment key={i}>{i ? " " : ""}<span style={{ whiteSpace: "nowrap" }}>{i ? "· " : ""}{piece}</span></Fragment>)}</>;
 const rTone = (v: number | null) => (v == null ? FAINT : v > 0 ? C.pos : v < 0 ? C.neg : FOG);
 
 // The stage word as a pill: CLEARED wears the bone mark, every other stage is ink. Never green or red.
@@ -46,7 +48,6 @@ function StatusPill({ row }: { row: Row }) {
 function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null; paper: PaperCount | undefined; isMobile: boolean }) {
   const sides = sideLines(axis) as { side: string; trades: number; text: string }[];
   const picked = pickedOnLine(axis);
-  const paperLine = paper ? paperCountLine(paper) : null;
   return (
     <div style={{ padding: isMobile ? "4px 0 16px" : "6px 12px 18px", display: "grid", gap: 12 }}>
       <ReadBlock read={row.axis} size="compact" paper={paper && !paper.unread ? { count: paper.count, target: paper.target } : undefined} />
@@ -58,7 +59,7 @@ function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null
       )}
       {picked && <div style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{picked}</div>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontFamily: UI, fontSize: 13 }}>
-        <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>{paperLine ? `${paperLine} →` : "Its paper run →"}</Link>
+        <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>Its paper run, trade by trade →</Link>
         <Link to={`/proof/timeline?read=${encodeURIComponent(row.axis)}`} style={{ color: FOG }}>Every dated change →</Link>
       </div>
     </div>
@@ -75,7 +76,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
   const rows = useMemo(() => (base ? sortRows(base, sort.key, sort.dir) as Row[] : null), [base, sort]);
   const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
   const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
-  const grid = "minmax(0, 1fr) 84px 96px 168px";
+  const grid = "minmax(0, 1fr) 84px 150px 168px"; // net record + its sample ("198 signals since Nov 8") fit one line
 
   const head = (c: (typeof COLUMNS)[number], align: "left" | "right" = "right") => {
     const on = sort.key === c.key;
@@ -119,6 +120,8 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
             const isOpen = open === r.axis;
             const toggle = () => setOpen(isOpen ? null : r.axis);
             const note = statusNote(r);
+            // The paper run is a different sample from the record beside it: named apart, counts only (borst 2026-12-04).
+            const rowPaper = paperCounts[r.axis] ? paperCountLine(paperCounts[r.axis]) : null;
             return (
               <Fragment key={r.axis}>
                 <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)}
@@ -133,7 +136,8 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win rate</span></span>
                         <span title={netRecordTip(r)} style={{ fontSize: 13, color: rTone(netRecordOf(r)) }}>{netRecordCell(r)} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>net record</span></span>
                       </div>
-                      {note && <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>{note}</div>}
+                      <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}><Keep text={`${recordSample(r)}${note ? ` · ${note}` : ""}`} /></div>
+                      {rowPaper && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}><Keep text={rowPaper} /></div>}
                     </div>
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, alignItems: "center" }}>
@@ -141,11 +145,15 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         {r.name}{r.aside && <span style={{ fontWeight: 400, color: MUTED }}> {r.aside}</span>}
                       </span>
                       <span title={COLUMNS[1].tip} style={{ textAlign: "right", fontFamily: MONO, fontSize: 18, color: BRIGHT, fontVariantNumeric: "tabular-nums" }}>{winCell(r)}</span>
-                      <span title={netRecordTip(r)} style={{ textAlign: "right", fontFamily: MONO, fontSize: 13, color: rTone(netRecordOf(r)), fontVariantNumeric: "tabular-nums" }}>{netRecordCell(r)}</span>
+                      <span style={{ display: "grid", justifyItems: "end", gap: 2 }}>
+                        <span title={netRecordTip(r)} style={{ fontFamily: MONO, fontSize: 13, color: rTone(netRecordOf(r)), fontVariantNumeric: "tabular-nums" }}>{netRecordCell(r)}</span>
+                        <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, whiteSpace: "nowrap" }}>{recordSample(r)}</span>
+                      </span>
                       <span style={{ display: "grid", gap: 3, justifyItems: "start" }}>
                         <StatusPill row={r} />
                         {note && <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, lineHeight: 1.35 }}>{note}</span>}
                       </span>
+                      {rowPaper && <span style={{ gridColumn: "1 / -1", marginTop: 4, fontFamily: UI, fontSize: 11.5, color: FOG }}><Keep text={rowPaper} /></span>}
                     </div>
                   )}
                 </div>

@@ -8,6 +8,7 @@
 //     closed trade with its own R (one trade's R, never a sum or an average: the paper-run rule).
 // Display only: nothing here grades, and no stage moves.
 
+import { PAPER_RUN_LABEL, paperExitsText } from "./paperRun.mjs";
 import { boardGroups, splitLabel, archivedAxes } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
@@ -55,6 +56,7 @@ export function paperPeeks(sc, paperRuns) {
     out.push({
       axis, name: splitLabel(labels.get(axis) || axis).main || axis, house: !!run.house,
       count: Number.isFinite(Number(run.count)) ? Number(run.count) : null, target: Number(run.target) || 30,
+      exits: run.exits && typeof run.exits === "object" ? { target: run.exits.target ?? 0, stop: run.exits.stop ?? 0, time: run.exits.time ?? 0, other: run.exits.other ?? 0 } : null,
       open: { coin: o.coin, side: o.side, openedAt: o.openedAt || null },
       last: last ? { coin: last.coin, side: last.side, exit: EXIT_WORD[last.reason] || String(last.reason || last.outcome || "").toLowerCase(), r: typeof last.r === "number" ? last.r : null, closedAt: last.closedAt } : null,
     });
@@ -62,10 +64,16 @@ export function paperPeeks(sc, paperRuns) {
   return out.sort((a, b) => (Date.parse(b.open.openedAt) || 0) - (Date.parse(a.open.openedAt) || 0));
 }
 
-/** "17 of 30 · open BTC long · last BTC short, stop −1.10R". One trade's R, never a sum. */
+/**
+ * "Paper run (separate, judged at 30): 17 of 30 · 6 target · 11 stop · open BTC long · last BTC short, stop −1.10R".
+ * The run names itself, as on /proof (borst 2026-12-04); how its trades ended in counts; one trade's R, never a sum.
+ */
 export function peekLine(p) {
   const parts = [];
-  if (p.count != null) parts.push(`${p.count} of ${p.target}`);
+  if (p.count != null) {
+    const ex = paperExitsText(p.exits);
+    parts.push(`${PAPER_RUN_LABEL}: ${p.count} of ${p.target}${ex ? ` · ${ex}` : ""}`);
+  }
   parts.push(`open ${p.open.coin} ${sideWord(p.open.side)}`);
   if (p.last) parts.push(`last ${p.last.coin} ${sideWord(p.last.side)}, ${p.last.exit}${signedR(p.last.r) ? ` ${signedR(p.last.r)}` : ""}`);
   return parts.join(" · ");
@@ -107,6 +115,7 @@ export function coinRuns(sc, paperRuns, now) {
       (by[c] ||= []).push({
         axis, name: splitLabel(labels.get(axis) || axis).main || axis, house: !!run.house,
         count: Number.isFinite(Number(run.count)) ? Number(run.count) : null, target: Number(run.target) || 30,
+      exits: run.exits && typeof run.exits === "object" ? { target: run.exits.target ?? 0, stop: run.exits.stop ?? 0, time: run.exits.time ?? 0, other: run.exits.other ?? 0 } : null,
         open: open ? { side: open.side, openedAt: open.openedAt || null } : null,
         lastHere: last ? { side: last.side, exit: exitWord(last), r: typeof last.r === "number" ? last.r : null, closedAt: last.closedAt } : null,
         closedRecently,

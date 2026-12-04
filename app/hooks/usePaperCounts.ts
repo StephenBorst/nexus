@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 
 const API = "https://og.nexustradinglabs.com";
-export type PaperCount = { wallet: string; house?: boolean; count?: number; target?: number; open?: boolean; unread?: boolean };
+export type PaperCount = { wallet: string; house?: boolean; count?: number; wins?: number | null; exits?: { target?: number; stop?: number; time?: number; other?: number } | null; target?: number; open?: boolean; unread?: boolean };
 
 export function usePaperCounts(): Record<string, PaperCount> {
   const [runs, setRuns] = useState<Record<string, PaperCount>>({});

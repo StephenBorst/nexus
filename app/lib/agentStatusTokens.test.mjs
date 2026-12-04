@@ -29,7 +29,7 @@ test("the DAILY P&L caption is always said, in every agent state", () => {
   assert.equal(dayWindowCaption({ active: true, last_reset: now - 3600e3 }, now, fmt), "since 18:00 · rolling 24h");
   assert.equal(dayWindowCaption({ active: true, last_reset: now - 25 * 3600e3 }, now, fmt), "since 18:00 · resets at its next check");
   assert.equal(dayWindowCaption({ active: true }, now, fmt), "rolling 24h · starts with its first check");
-  assert.equal(dayWindowCaption({ active: false, last_reset: now - 3600e3 }, now, fmt), "paused · its last day began 18:00");
+  assert.equal(dayWindowCaption({ active: false, last_reset: now - 3600e3 }, now, fmt), "paused · the day counts while it runs · last day began 18:00");
   assert.equal(dayWindowCaption({ active: false }, now, fmt), "paused · the day counts while it runs");
   assert.equal(dayWindowCaption(null, now, fmt), "paused · the day counts while it runs");
   assert.match(seg, /\{dayWindowCaption\(agentState, Date\.now\(\), clockText\)\}/, "rendered unconditionally");
