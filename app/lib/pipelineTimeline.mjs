@@ -1,7 +1,7 @@
 // ── The public timeline: every dated change to every registered read (borst 2026-11-29) ──────────────────────────────
 // One page (/proof/timeline), built only from records that already exist:
 //   - what the daily watcher recorded: stage moves, promotion locks (fell back, clean passes, cleared), the failing label
-//     (on / off), the Basis × CVD graded-exit status and the conditioner studies' final verdicts. They are stored in the
+//     (on / off), CLEARED and losing it (2026-12-04), the Basis × CVD graded-exit status and the conditioner studies' final verdicts. They are stored in the
 //     GENERATED app/lib/pipelineHistory.mjs: backfilled once from the git history of docs/research/pipeline-stages.json
 //     (tools/pipeline/timeline.mjs --backfill) and appended by `tools/pipeline/watch.mjs --write` with every snapshot it
 //     writes (timelineEvents(old snapshot, new snapshot)). Each event is dated by the scoreboard build the watcher read
@@ -14,13 +14,15 @@
 
 import { LOCK_RULE } from "./promotionLock.mjs";
 import { STAGE_NAME } from "./readPipeline.mjs";
+import { BADGE_BAR } from "./badgeBar.mjs";
+import { notClearedWhy } from "./signalCard.mjs";
 
 export const HISTORY_MODULE_PATH = "app/lib/pipelineHistory.mjs";
 /** The first watcher snapshot. Reads registered before it (2026-10-17) have no recorded moves before this date. */
 export const HISTORY_FROM = "2026-10-26T00:14:49.570Z";
 
 export const TIMELINE_LINE =
-  "Every dated change to every registered read: registrations, stage moves, promotion locks, failing labels and signed pages. Dates are when the daily watcher recorded each change. Nothing here is a grade.";
+  "Every dated change to every registered read: registrations, stage moves, CLEARED, promotion locks, failing labels and signed pages. Dates are when the daily watcher recorded each change. Nothing here is a grade.";
 
 // The shared stage names (readPipeline STAGE_NAME); RETIRED only appears in history recorded before Nov 20.
 export const stageWord = (s) => STAGE_NAME[s] || (s === "RETIRED" ? "Retired (the old rule)" : String(s || "unread"));
@@ -70,6 +72,18 @@ export function timelineEvents(prev, next) {
       if (!pf[read]) out.push({ at: iso(f.since) || at, read, kind: "failing", note: (f.reasons || []).join("; ") });
     }
     if (prev?.failing) for (const read of Object.keys(pf)) if (!(read in next.failing)) out.push({ at, read, kind: "failing_off" });
+  }
+  // CLEARED (2026-12-04): dated by the build the watcher read. Losing it names what broke, from the same snapshot.
+  if (next.cleared) {
+    const pc = prev?.cleared || {};
+    for (const [read, c] of Object.entries(next.cleared)) {
+      if (!pc[read]) out.push({ at: iso(c.since) || at, read, kind: "cleared", pct: c.randomPct ?? null, trades: c.trades ?? null });
+    }
+    for (const read of Object.keys(pc)) {
+      if (read in next.cleared) continue;
+      const why = notClearedWhy({ stage: next.reads[read]?.stage, failing: !!next.failing?.[read], locked: !!next.locks?.[read], judgment: undefined });
+      out.push({ at, read, kind: "cleared_off", note: (why.length ? why : ["its recorded verdict"]).join(", ") });
+    }
   }
   for (const [read, g] of Object.entries(next.gradedExit || {})) {
     const was = prev?.gradedExit?.[read]?.status ?? null;
@@ -149,6 +163,8 @@ export function eventLine(e) {
     case "unlock": return `Promotion lock cleared${e.events != null ? ` (${e.events} events)` : ""}.`;
     case "failing": return `Failing the 100-event check${e.note ? `: ${e.note}` : ""}. A label, re-checked every build.`;
     case "failing_off": return "The failing label came off.";
+    case "cleared": return `CLEARED: its ${e.trades ?? 30} paper trades passed after fees, and ${e.pct != null ? `${Math.round(e.pct)}%` : "the bar's share"} of ${BADGE_BAR.runs} random entries on the same coins and side finished under them. No lock, no failing label.`;
+    case "cleared_off": return `No longer CLEARED${e.note ? `: ${e.note}` : ""}.`;
     case "graded_exit": return `Graded-exit test: ${e.from} → ${e.to}.`;
     case "study": return `${e.study === "stress" ? "Stress-hour study" : "Trend gate"} verdict: ${e.to}.`;
     case "wallet": return `Its own paper wallet recorded${e.wallet ? ` (${shortAddr(e.wallet)})` : ""}.`;
@@ -164,12 +180,13 @@ export function eventLine(e) {
 export const TIMELINE_FILTERS = Object.freeze([
   Object.freeze({ key: "all", label: "Everything", kinds: null }),
   Object.freeze({ key: "stage", label: "Stage moves", kinds: Object.freeze(["registered", "first", "stage"]) }),
+  Object.freeze({ key: "cleared", label: "Cleared", kinds: Object.freeze(["cleared", "cleared_off"]) }),
   Object.freeze({ key: "locks", label: "Locks", kinds: Object.freeze(["lock", "lock_pass", "lock_reset", "unlock"]) }),
   Object.freeze({ key: "failing", label: "Failing", kinds: Object.freeze(["failing", "failing_off"]) }),
   Object.freeze({ key: "signed", label: "Signed pages", kinds: Object.freeze(["rule", "judgment_signed"]) }),
 ]);
 /** Every kind the page can show (the filters' kinds + the ones only "Everything" lists). */
-export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
+export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "cleared", "cleared_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
 
 /** The rows one filter keeps (an unknown key = everything). */
 export function filterRows(rows = [], key = "all") {
@@ -201,10 +218,10 @@ export function groupRows(rows = []) {
 export const REPO_URL = "https://github.com/StephenBorst/nexus";
 /** The record each kind lives in, in git (the file a receipt opens on). */
 export const RECORD_FILE = Object.freeze({
-  watcher: "docs/research/pipeline-stages.json", // stage moves, locks, failing labels, the graded-exit status, studies
+  watcher: "docs/research/pipeline-stages.json", // stage moves, locks, failing labels, CLEARED, the graded-exit status, studies
   wallet: "app/lib/pipelineRecords.mjs", // own paper wallets the daily watcher copies into git
 });
-const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "graded_exit", "study"]);
+const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "cleared", "cleared_off", "graded_exit", "study"]);
 /** How many UTC days a commit window covers, starting on the event's day (the watcher commits within hours). */
 export const RECEIPT_DAYS = 2;
 const shortDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });

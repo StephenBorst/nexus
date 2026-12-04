@@ -78,6 +78,27 @@ test("a snapshot that never recorded locks or failing labels implies nothing abo
   assert.deepEqual(timelineEvents(null, null), []);
 });
 
+test("CLEARED: dated by the build the watcher read; losing it names what broke in the same snapshot", () => {
+  const reads = { x: { stage: "PAPER", events: 120 }, y: { stage: "PAPER", events: 90 } };
+  const a = { asOf: "2026-12-10T00:00:00Z", reads, locks: {}, failing: {}, cleared: {} };
+  const b = { ...a, asOf: "2026-12-11T05:00:00Z", cleared: { x: { since: "2026-12-11T05:00:00Z", judgedAt: "2026-12-10T21:47:00Z", randomPct: 93.4, trades: 30 } } };
+  assert.deepEqual(timelineEvents(a, b), [{ at: b.asOf, read: "x", kind: "cleared", pct: 93.4, trades: 30 }]);
+  assert.deepEqual(timelineEvents(b, { ...b, asOf: "2026-12-12T05:00:00Z" }), [], "staying cleared is no event");
+  const c = { ...b, asOf: "2026-12-20T05:00:00Z", reads: { ...reads, x: { stage: "REGISTERED", events: 130 } },
+    locks: { x: { lostStage: "PAPER", demotedAt: "2026-12-20T05:00:00Z", eventsAtDemotion: 130, cleanPasses: 0, lastPassAt: null } }, cleared: {} };
+  const off = timelineEvents(b, c).find((e) => e.kind === "cleared_off");
+  assert.deepEqual(off, { at: c.asOf, read: "x", kind: "cleared_off", note: "served Still testing, a promotion lock" });
+  assert.equal(eventLine(off), "No longer CLEARED: served Still testing, a promotion lock.");
+  assert.match(eventLine(timelineEvents(a, b)[0]), /^CLEARED: its 30 paper trades passed after fees, and 93% of 300 random entries on the same coins and side finished under them\./);
+  // a snapshot that never recorded CLEARED implies nothing; the first one that does dates only what it holds
+  assert.deepEqual(timelineEvents({ asOf: a.asOf, reads }, { asOf: b.asOf, reads }), []);
+  assert.deepEqual(timelineEvents({ asOf: a.asOf, reads }, a), []);
+  for (const k of ["cleared", "cleared_off"]) {
+    assert.equal(receiptsFor({ at: c.asOf, kind: k })[0].href.includes(RECORD_FILE.watcher), true, `${k}: receipt on the watcher's record`);
+    assert.ok(filterRows([{ kind: k }], "cleared").length === 1, `${k}: under the Cleared filter`);
+  }
+});
+
 test("appending never rewrites a recorded event and never repeats one", () => {
   const e1 = { at: "2026-11-01T00:00:00Z", read: "x", kind: "stage", from: "REGISTERED", to: "LEAD", events: 30 };
   const e2 = { at: "2026-11-03T00:00:00Z", read: "x", kind: "stage", from: "LEAD", to: "EDGE", events: 40 };
@@ -102,8 +123,8 @@ test("the page's rows: registrations from code, own judgment pages only, signed 
 });
 
 test("words: numbers and stage names only, no comparative words, no grade", () => {
-  const kinds = ["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "graded_exit", "study", "wallet", "judgment_signed"];
-  const fixture = (kind) => kind === "graded_exit" ? { kind, from: "NOT_YET", to: "FAILS" }
+  const kinds = ["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "cleared", "cleared_off", "graded_exit", "study", "wallet", "judgment_signed"];
+  const fixture = (kind) => kind === "cleared" ? { kind, pct: 93.4, trades: 30 } : kind === "cleared_off" ? { kind, note: "served Lead, a promotion lock" } : kind === "graded_exit" ? { kind, from: "NOT_YET", to: "FAILS" }
     : kind === "study" ? { kind, study: "stress", to: "NO_DIFFERENCE" }
     : { kind, from: "LEAD", to: "EDGE", events: 5, passes: 1, wallet: "0x1234567890abcdef" };
   const lines = [...kinds.map((kind) => eventLine(fixture(kind))), ...RULE_EVENTS.map((r) => r.line)];
@@ -132,7 +153,7 @@ test("filters: every row's kind is known, each kind sits in at most one filter, 
     assert.ok(!seen.has(k), `${k}: in one filter only (${seen.get(k)}, ${f.key})`);
     seen.set(k, f.key);
   }
-  assert.deepEqual(TIMELINE_FILTERS.map((f) => f.label), ["Everything", "Stage moves", "Locks", "Failing", "Signed pages"]);
+  assert.deepEqual(TIMELINE_FILTERS.map((f) => f.label), ["Everything", "Stage moves", "Cleared", "Locks", "Failing", "Signed pages"]);
   assert.equal(filterRows(ALL_ROWS, "all").length, ALL_ROWS.length);
   assert.equal(filterRows(ALL_ROWS, "nonsense").length, ALL_ROWS.length, "an unknown filter shows everything");
   for (const f of TIMELINE_FILTERS.filter((x) => x.kinds)) {

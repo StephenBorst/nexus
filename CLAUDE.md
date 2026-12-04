@@ -842,6 +842,13 @@ product is what sits on top:
   (bars, lock rule, ranks, names, hash, `stageOf` ≡ `pipelineStage` on 600 seeded rows) are test-pinned: change a rule
   there = change the script too. The timeline records `lock_reset` and the served `events` on a pass / reset / unlock
   for this check.
+  **CLEARED on the record** (borst 2026-12-04): the watcher also reads each clearable read's recorded verdict
+  (`/signals/paper-judge/:axis`, `slimJudgment`; `--judgments <file>` offline; run with `NODE_USE_ENV_PROXY=1`) and runs
+  the board's own `isCleared` on the stage, label and the locks it records → snapshot `cleared` {since, judgedAt,
+  randomPct, trades}; a read turning CLEARED or losing it = a record-only `cleared` change (`CLEARED_TRIGGERS`) + a timeline
+  `cleared` / `cleared_off` row (the reason from `notClearedWhy`, signalCard.mjs; filter "Cleared"). An unread verdict keeps
+  the record and is an issue. The verify script's check 4 (`checkCleared`, copy `CLEAR` test-pinned to BADGE_BAR /
+  isCleared) replays each entry against that day's record + the recorded verdict (PASS, BEAT ≥ 90% of ≥ 250, judged first).
 - **Weekly engine review** (borst 2026-11-16, `tools/review/engineReview.mjs`, tested): reads the public API only and writes
   one page (the tide, each registered read's sides vs a random entry on that side, paper wallets, engine callers); every
   sentence follows a stated rule (`sideWords`), plus an optional plain-text "This week" note. The scheduled task "Weekly

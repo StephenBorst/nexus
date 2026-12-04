@@ -22,6 +22,12 @@
 //      (2026-11-15) opened a lock; each clean daily read counted at the lost stage or higher, 7+ days after the one
 //      before; a lock cleared only after 2 clean reads and 15 new events; the locks still open equal the locks file;
 //      a failing read is never above Lead.
+//   4. CLEARED, against the public timeline and each read's recorded paper verdict
+//      (https://og.nexustradinglabs.com/signals/paper-judge/<read>). Every "cleared" entry: served Tradeable or Paper
+//      that day, no open lock, no failing label, and a recorded 30-trade PASS judged before it whose random-entry
+//      check beat at least 90% of 300 replays (250 usable). Every "no longer cleared" entry follows a cleared one and
+//      names something that broke that day; nothing broke while a read stayed cleared without one. The reads the board
+//      would clear today (served stage + the locks file + the verdicts) are set beside the record's.
 //
 // What it does NOT check, plainly: the events behind the numbers. Each read's events come from our own hourly
 // recordings (open interest, basis, CVD, smart money, candles), which are not published as history, so nobody outside
@@ -43,6 +49,8 @@ export const FREEZE_SHA256 = "b2ce0bdf15cd0add3cdedcb951ea9a521d0d5cfd4b026af7a0
 // The bars, as the freeze page states them (= PIPELINE_RULES and LOCK_RULE in the app; a test keeps them equal).
 export const BARS = Object.freeze({ minEvents: 30, edgePct: 95, holdoutMinEvents: 30, holdoutPct: 80, exitMinTrades: 30, failEvents: 100, sideMinEvents: 20, sidePct: 50 });
 export const LOCK = Object.freeze({ passes: 2, minDaysApart: 7, newEvents: 15 });
+/** The CLEARED badge (= isCleared in app/lib/signalCard.mjs and BADGE_BAR in app/lib/badgeBar.mjs; a test keeps them equal). */
+export const CLEAR = Object.freeze({ stages: Object.freeze(["TRADEABLE", "PAPER"]), trades: 30, runs: 300, beatPct: 90, minUsable: 250 });
 /** The lock rule's start (pipeline-if-then.md § "Backwards moves", borst 2026-11-15): earlier falls opened no lock. */
 export const LOCK_RULE_FROM = "2026-11-15T00:00:00Z";
 /** Every registered read has a holdout line and a graded-exit line (app/lib/readPipeline.mjs; a test fails otherwise). */
@@ -293,6 +301,77 @@ export function checkLocks(history, locks, sc, only = null, now = Date.now()) {
   return out;
 }
 
+// ── 4. CLEARED against the public timeline and the recorded verdicts ────────────────────────────────────────────
+/** A recorded verdict that earns the badge: PASS on 30 trades, its random check BEAT at ≥ 90% of ≥ 250 usable replays. */
+export function verdictClears(j) {
+  const rc = j?.randomCheck || null;
+  return j?.recorded === true && j.verdict === "PASS" && Number(j.target ?? CLEAR.trades) === CLEAR.trades && rc?.verdict === "BEAT"
+    && Number.isFinite(rc.pctBeaten) && rc.pctBeaten >= CLEAR.beatPct && Number(rc.usable) >= CLEAR.minUsable;
+}
+const CLEAR_ORDER = Object.freeze({ ...KIND_ORDER, cleared: 7, cleared_off: 7 });
+const byTimeC = (x, y) => (Date.parse(x.at) - Date.parse(y.at)) || ((CLEAR_ORDER[x.kind] ?? 9) - (CLEAR_ORDER[y.kind] ?? 9));
+
+/**
+ * Replays the record's CLEARED entries against what the same record says about that day, and against each read's
+ * recorded verdict. `judgments` = { read: GET /signals/paper-judge/:read reply | null (no judgment) }; a missing key = unread.
+ * @returns {{ ok: boolean|null, read: string|null, text: string }[]}
+ */
+export function checkCleared(history, locks, judgments, sc, only = null) {
+  const out = [];
+  const mine = (r) => !only || only === r;
+  const fail = (r, t) => { if (mine(r)) out.push({ ok: false, read: r, text: `${r}: ${t}` }); };
+  const pass = (r, t) => { if (mine(r)) out.push({ ok: true, read: r, text: `${r}: ${t}` }); };
+  const stage = {}, locked = {}, failing = {}, cleared = {};
+  const broke = (r) => [
+    !CLEAR.stages.includes(stage[r]) && `served ${NAME[stage[r]] || stage[r] || "nothing recorded"}`,
+    locked[r] && "a promotion lock", failing[r] && "the failing label",
+  ].filter(Boolean);
+  const events = [...(history || [])].sort(byTimeC);
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i], r = e.read;
+    if (e.kind === "first" || e.kind === "stage") stage[r] = e.to;
+    else if (e.kind === "lock") locked[r] = true;
+    else if (e.kind === "unlock") locked[r] = false;
+    else if (e.kind === "failing") failing[r] = true;
+    else if (e.kind === "failing_off") failing[r] = false;
+    else if (e.kind === "cleared") {
+      const day = e.at.slice(0, 10), j = judgments?.[r];
+      const b = broke(r);
+      if (cleared[r]) fail(r, `cleared on ${day} while already cleared`);
+      else if (b.length) fail(r, `cleared on ${day} while the record shows ${b.join(", ")}`);
+      else if (j === undefined) fail(r, `cleared on ${day}; its recorded verdict couldn't be read to check it`);
+      else if (!verdictClears(j)) fail(r, `cleared on ${day}, but its recorded verdict is ${j ? `${j.verdict}${j.randomCheck ? `, random check ${j.randomCheck.verdict} ${j.randomCheck.pctBeaten ?? "—"}%` : ", no random check"}` : "missing"}`);
+      else if (j.judgedAt && Date.parse(j.judgedAt) > Date.parse(e.at)) fail(r, `cleared on ${day}, before its verdict was recorded (${String(j.judgedAt).slice(0, 10)})`);
+      else pass(r, `cleared on ${day}: served ${NAME[stage[r]]}, no lock, no failing label; PASS on ${CLEAR.trades} trades beat ${j.randomCheck.pctBeaten}% of ${CLEAR.runs} random entries`);
+      cleared[r] = true;
+      continue;
+    } else if (e.kind === "cleared_off") {
+      const day = e.at.slice(0, 10), b = broke(r);
+      if (!cleared[r]) fail(r, `"no longer cleared" on ${day} with no CLEARED before it`);
+      else if (!b.length) fail(r, `"no longer cleared" on ${day}, but the record shows nothing that broke that day`);
+      else pass(r, `no longer cleared on ${day}: ${b.join(", ")}`);
+      cleared[r] = false;
+      continue;
+    } else continue;
+    // a stage / lock / label entry: a cleared read that it breaks must lose CLEARED the same day
+    if (cleared[r] && broke(r).length && !events.some((x) => x.read === r && x.kind === "cleared_off" && x.at === e.at)) {
+      fail(r, `${broke(r).join(", ")} on ${e.at.slice(0, 10)} while cleared, with no "no longer cleared" that day`);
+    }
+  }
+  const any = Object.keys(cleared).filter(mine);
+  if (!any.length) out.push({ ok: null, read: only, text: `no read has been recorded CLEARED${only ? ` (${only})` : ""}: nothing to replay` });
+  // Today, as the board would compute it, beside the record (information: the watcher records once a day).
+  for (const s of sc?.pipeline?.reads || []) {
+    if (!mine(s.axis)) continue;
+    const j = judgments?.[s.axis];
+    const now = CLEAR.stages.includes(s.stage) && !(Array.isArray(s.failing) && s.failing.length) && !Object.prototype.hasOwnProperty.call(locks || {}, s.axis) && verdictClears(j);
+    const unread = CLEAR.stages.includes(s.stage) && j === undefined;
+    if (unread) out.push({ ok: null, read: s.axis, text: `${s.axis}: served ${NAME[s.stage]}; its recorded verdict couldn't be read, so today's badge isn't checked` });
+    else if (!!cleared[s.axis] !== now) out.push({ ok: null, read: s.axis, text: `${s.axis}: the board would show ${now ? "CLEARED" : "not cleared"} now; the timeline's last daily record says ${cleared[s.axis] ? "CLEARED" : "not cleared"} (it changed since that read)` });
+  }
+  return out;
+}
+
 // ── The run ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** `fetchText(url)` is injected (tests pass fixtures; the CLI passes fetch). Only allowedUrl() addresses are asked. */
 export async function verifyPipeline({ only = null, fetchText }) {
@@ -311,7 +390,17 @@ export async function verifyPipeline({ only = null, fetchText }) {
   lines.push(`Board built ${sc.asOf || "(no date)"}${sc.stale ? " · served stale" : ""}.`);
   show("1. The frozen bars", checkBars(page, sc?.pipeline?.rules));
   show(`2. Each stage, re-run on its published out-of-sample numbers${only ? ` (${only})` : ""}`, checkStages(sc, only));
-  show("3. Locks and failing labels against the public timeline", checkLocks(frozenJson(hist), frozenJson(lockText), sc, only));
+  const history = frozenJson(hist), locks = frozenJson(lockText);
+  show("3. Locks and failing labels against the public timeline", checkLocks(history, locks, sc, only));
+  // The verdicts CLEARED needs: each read recorded cleared + each read served Tradeable / Paper. 404 = no judgment.
+  const jAxes = [...new Set([...history.filter((e) => e.kind === "cleared").map((e) => e.read),
+    ...(sc?.pipeline?.reads || []).filter((x) => CLEAR.stages.includes(x.stage)).map((x) => x.axis)])].filter((r) => !only || r === only).sort();
+  const judgments = {};
+  await Promise.all(jAxes.map(async (a) => {
+    try { judgments[a] = JSON.parse(await get(`${API}/signals/paper-judge/${encodeURIComponent(a)}`)); }
+    catch (e) { if (/^404 /.test(String(e?.message))) judgments[a] = null; }
+  }));
+  show("4. CLEARED against the public timeline and the recorded paper verdicts", checkCleared(history, locks, judgments, sc, only));
   lines.push("Not checked here: the events behind the numbers. They come from our own hourly recordings, which are not published");
   lines.push("as history, so this checks that the published numbers went through the frozen bars, not that the numbers are right.");
   lines.push(problems.length ? `${problems.length} disagreement(s). Each ✕ line names one.` : "Nothing disagrees.");

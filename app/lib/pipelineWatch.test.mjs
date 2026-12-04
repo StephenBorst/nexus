@@ -446,3 +446,64 @@ test("failing labels: dated from git on the first snapshot, from the watcher's o
   const snap = JSON.parse(read("docs/research/pipeline-stages.json"));
   assert.equal(read(FAILING_MODULE_PATH), failingReadsModule(snap.failing || {}));
 });
+
+// ── CLEARED, dated (2026-12-04) ─────────────────────────────────────────────────────────────────────────────────────
+import { CLEARED_TRIGGERS } from "./pipelineWatch.mjs";
+import { isCleared } from "./signalCard.mjs";
+
+const PASS_BEAT = { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 93.4, randomUsable: 300, target: 30, judgedAt: "2026-12-10T21:47:00Z" };
+const clr = (at, stages, judgments, events = 99) => ({ ...stateFromScorecard(scAt(at, stages, events)), ...(judgments === undefined ? {} : { judgments }) });
+
+test("CLEARED: the board's own rule on this run's stage, label, locks and recorded verdict; a record-only change, dated", () => {
+  const prev = diffPipeline({}, clr(D(-1), { r1: "PAPER", r2: "PAPER" }, { r1: null, r2: null })).next;
+  assert.deepEqual(prev.cleared, {});
+  // r1 passed and its PASS beat random: CLEARED. r2's PASS didn't beat random: not cleared, no change.
+  const { changes, next, issues } = diffPipeline(prev, clr(D(0), { r1: "PAPER", r2: "PAPER" }, { r1: PASS_BEAT, r2: { ...PASS_BEAT, random: "DIDNT_BEAT", randomPct: 71 } }));
+  assert.deepEqual(issues.filter((i) => /verdict/.test(i)), []);
+  assert.deepEqual(next.cleared, { r1: { since: D(0), judgedAt: PASS_BEAT.judgedAt, randomPct: 93.4, trades: 30 } });
+  const c = changes.find((x) => x.kind === "cleared");
+  assert.equal(c.trigger, CLEARED_TRIGGERS.ON);
+  assert.equal(c.to, "CLEARED");
+  assert.equal(changes.filter((x) => x.kind === "cleared").length, 1);
+  // the watcher's rule = the board's: same inputs, same answer
+  assert.equal(isCleared({ axis: "r1", stage: "PAPER", failing: null }, PASS_BEAT, {}), true);
+  // staying cleared: no change, the first date kept
+  const again = diffPipeline(next, clr(D(1), { r1: "PAPER", r2: "PAPER" }, { r1: PASS_BEAT, r2: null }));
+  assert.equal(again.changes.filter((x) => x.kind === "cleared").length, 0);
+  assert.equal(again.next.cleared.r1.since, D(0));
+  // a fall: the lock and the stage break it on the same run; the reason names both
+  const fell = diffPipeline(again.next, clr(D(2), { r1: "REGISTERED", r2: "PAPER" }, { r1: PASS_BEAT, r2: null }));
+  const off = fell.changes.find((x) => x.kind === "cleared");
+  assert.equal(off.trigger, CLEARED_TRIGGERS.OFF);
+  assert.match(off.reason, /now served Still testing, a promotion lock/);
+  assert.deepEqual(fell.next.cleared, {});
+});
+
+test("CLEARED: an unread verdict decides nothing (kept, reported); a stage that can't clear needs no verdict", () => {
+  const cleared = { r1: { since: D(0), judgedAt: PASS_BEAT.judgedAt, randomPct: 93.4, trades: 30 } };
+  const prev = { ...diffPipeline({}, clr(D(0), { r1: "PAPER", r2: "LEAD" }, { r1: PASS_BEAT })).next, cleared };
+  const kept = diffPipeline(prev, clr(D(1), { r1: "PAPER", r2: "LEAD" }, {}));
+  assert.deepEqual(kept.next.cleared, cleared, "unread: kept as recorded");
+  assert.equal(kept.changes.filter((x) => x.kind === "cleared").length, 0);
+  assert.ok(kept.issues.some((i) => /r1: its paper verdict wasn't read/.test(i)));
+  assert.ok(!kept.issues.some((i) => /^r2:/.test(i)), "a Lead read can't clear: no verdict needed, nothing reported");
+  const none = diffPipeline(prev, clr(D(1), { r1: "PAPER", r2: "LEAD" }, undefined));
+  assert.deepEqual(none.next.cleared, cleared, "no verdicts read at all: kept as recorded");
+  // never recorded and unread: not recorded, reported
+  const fresh = diffPipeline({ ...prev, cleared: {} }, clr(D(1), { r1: "PAPER", r2: "LEAD" }, {}));
+  assert.deepEqual(fresh.next.cleared, {});
+  // a read missing from the board keeps its entry
+  const gone = diffPipeline(prev, clr(D(1), { r2: "LEAD" }, {}));
+  assert.deepEqual(gone.next.cleared, cleared);
+});
+
+test("every CLEARED trigger points at the page's CLEARED section, and none arms anything", () => {
+  const page = read(IF_THEN_PAGE);
+  for (const [k, t] of Object.entries(CLEARED_TRIGGERS)) {
+    assert.ok(page.includes(t.section), `${k}: section ${t.section} is on the page`);
+    for (const d of t.does) {
+      assert.match(d, /^Record only/, k);
+      assert.doesNotMatch(d, /\b(arm it|arm the|turn on|go live)\b|GRADED_EXIT_LIVE_LIFT/i, k);
+    }
+  }
+});

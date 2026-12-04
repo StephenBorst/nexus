@@ -19,7 +19,9 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
 
 1. Work in a fresh checkout of `main` of StephenBorst/nexus (add the repo if it isn't in the session).
 2. Save the scoreboard: `curl -s -m 90 https://og.nexustradinglabs.com/intel/axis-backtest -o /tmp/sc.json`.
-3. Run `node tools/pipeline/watch.mjs --from /tmp/sc.json`. It prints JSON.
+3. Run `NODE_USE_ENV_PROXY=1 node tools/pipeline/watch.mjs --from /tmp/sc.json`. It prints JSON. (It also reads each
+   clearable read's recorded paper verdict, `GET /signals/paper-judge/<read>`; the proxy variable lets Node reach it. An
+   issue "its paper verdict wasn't read" means that read's CLEARED state was kept as it stood: note it, nothing else.)
    - `ok: false` → the board couldn't be read. Retry steps 2–3 once after 5 minutes. Still unreadable → finish with one
      line saying so. No PR.
    - `changed: false` and no `issues` → "No stage change."; go to step 5.
@@ -27,7 +29,7 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
 4. `changed: true`:
    a. List open PRs on StephenBorst/nexus whose title starts with "Pipeline watch:". If one already reports the same
       change (same read, same from → to), stop: finish with one line naming that PR.
-   b. Branch `pipeline-watch/<YYYY-MM-DD>` from main. Run `node tools/pipeline/watch.mjs --from /tmp/sc.json --write`
+   b. Branch `pipeline-watch/<YYYY-MM-DD>` from main. Run `NODE_USE_ENV_PROXY=1 node tools/pipeline/watch.mjs --from /tmp/sc.json --write`
       (updates `docs/research/pipeline-stages.json` and the generated `app/lib/promotionLocks.mjs` +
       `app/lib/failingReads.mjs` + `app/lib/pipelineHistory.mjs`, the dated changes /proof/timeline shows; commit all four).
    c. Read `docs/research/pipeline-if-then.md`; for a graded-exit change also `docs/research/graded-exit-prereg.md`; for
@@ -51,6 +53,9 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
       progress (the change's `reason`) in the PR body.
       A `failing` change (a read's 100-event label turning on or off, pipeline-if-then.md "Reads no longer retire")
       is record only too: the snapshot dates it for /proof/graveyard; no stage, copy or wallet changes.
+      A `cleared` change (a read turning CLEARED, or no longer CLEARED: pipeline-if-then.md "Board layout and the CLEARED
+      badge", 2026-12-04) is record only as well: the board already shows it, and the snapshot dates it on
+      /proof/timeline. A live plan, its signing and arming stay borst's: list them under "borst's to do", never do them.
    e. Run `node tools/run-tests.mjs` (install deps first: yarn 4 at the root, `npm ci` in workers/nexus-lab-api,
       nexus-agent-exec, nexus-carry-engine) and `npx tsc --noEmit`. Both clean, or no PR.
       Install Yarn through the npm registry: cloud sessions can't reach repo.yarnpkg.com, where corepack fetches Yarn

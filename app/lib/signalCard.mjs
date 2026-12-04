@@ -3,7 +3,7 @@
 // Pure + tested (signalCard.test.mjs), so the /proof card and anything else that shows a
 // read's summary can't word the same evidence two ways.
 import { beatsRandom } from "./badgeBar.mjs";
-import { ARCHIVED_READS } from "./readPipeline.mjs";
+import { ARCHIVED_READS, STAGE_NAME } from "./readPipeline.mjs";
 
 // What each read IS — a plain description of the rule, never how good it is (the grade says
 // that, and the grade moves; a sentence praising a read would go stale the day it slips).
@@ -160,6 +160,17 @@ export function isCleared(reg, judgment, locks = {}) {
   // badge bar v2 (docs/research/badge-bar-v2.md, signed 2026-11-20): the PASS's 30 trades must also beat ≥ 90% of 300
   // matched random entries (stored with the verdict, app/lib/badgeBar.mjs)
   return judgment?.recorded === true && judgment?.verdict === "PASS" && beatsRandom(judgment);
+}
+
+/** Why a read isn't CLEARED, in the board's order (stage, label, lock, verdict). [] = cleared. Pure; the watcher and the timeline share it. */
+export function notClearedWhy({ stage, failing, locked, judgment }) {
+  const why = [];
+  if (!CLEARABLE.has(stage)) why.push(`served ${STAGE_NAME[stage] || stage || "unread"}`);
+  if (failing) why.push("the failing label");
+  if (locked) why.push("a promotion lock");
+  if (judgment !== undefined && !(judgment?.recorded && judgment.verdict === "PASS")) why.push("no recorded 30-trade PASS");
+  else if (judgment !== undefined && judgment?.random !== "BEAT") why.push("its PASS didn't beat random entries");
+  return why;
 }
 
 /**
