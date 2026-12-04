@@ -236,10 +236,12 @@ export default function TheLabPage() {
   // Holders Room is community access, not a trading step, so it sits before the prove tabs
   // and the row still ends on Analytics.
   // Plain-language names (borst 2026-12-02): the ids stay (deep links, ?tab=, the tab event), only the words changed.
+  // The first three renamed again (borst 2026-12-04) so each tab says what its page is: Intel, Smart Money (the page's own
+  // name), Thesis Engine (header "Nexus Thesis Engine").
   const tabs: LabTab[] = [
-    { id: "intel",      label: "Market",        short: "Market" },
-    { id: "smart",      label: "Big wallets",   short: "Wallets" },
-    { id: "thesis",     label: "My calls",      short: "Calls" },
+    { id: "intel",      label: "Intel",         short: "Intel" },
+    { id: "smart",      label: "Smart Money",   short: "Smart" },
+    { id: "thesis",     label: "Thesis Engine", short: "Thesis" },
     { id: "agent",      label: "Auto trader",   short: "Auto" },
     { id: "quicktrade", label: "Quick Trade",   short: "Trade" },
     { id: "copies",     label: "Copy Trades",   short: "Copy" },
@@ -433,7 +435,10 @@ export default function TheLabPage() {
             </div>
           ) : <><TheWire onOpenBoard={openBoard} /><MarketTable onOpenBoard={openBoard} />{deep}</>;
           // borst 2026-11-29: the pipeline bar first, matching /proof exactly ("0 cleared · 2 leads · 15 still testing").
-          return <><LabPipelineBar />{showSplash && <LabWelcome />}{terminal}<RiskDeskPanel /><WatchlistPanel />{briefing}{board}</>;
+          // borst 2026-12-04: the briefing and the board sit under ONE "More" fold at the bottom (kept, never deleted): the
+          // cockpit above carries the live read; these stay one tap away.
+          return <><LabPipelineBar />{showSplash && <LabWelcome />}{terminal}<RiskDeskPanel /><WatchlistPanel />
+            <Collapsible title="More" subtitle="the briefing and every coin at a glance" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
         })()}
         {activeTab === "smart" && (
           // Smart Money is now the DEEP WALLET DRILL-DOWN the Intel funnel's Positioning lens

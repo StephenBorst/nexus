@@ -1328,6 +1328,15 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   on error); a chip opens the coin's panel. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
   "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
+- **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
+  Thesis Engine"). **One price:** the tape (`NexusTicker`), the market table and the coin panel read ONE live feed
+  (`useLiveRows`, useLivePrices.ts: Orderly futures every 5 s, our orderly-proxy only when Orderly fails); rules
+  `liveMark` / `liveChange24h` in `app/lib/livePrice.mjs` (tested); the table / panel fall back to their own build's copy.
+  The tape re-picks its 18 markets once a minute, prices move live. Coin logos (`CoinLogo.tsx`, Orderly's public logos,
+  hidden on error) in the table's Coin column and the panel header. Dark thin scrollbars everywhere (index.css, grayscale
+  only). The Wire's news = `wireNewsKeep` (wire.mjs): crypto feeds + the Fed always, CNBC / MarketWatch only CRYPTO / DEFI
+  / MACRO or a named market; the full headlines board stays unfiltered. Lab home's briefing + board sit under one "More"
+  fold (`nx_lab_more_open`).
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

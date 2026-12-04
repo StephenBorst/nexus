@@ -4,6 +4,8 @@
 // Synthesis here means the same clock and the same coin, never a sum: each row keeps its own source and its own grade
 // line, and nothing adds rows up into a call. Rules pure and tested (wire.test.mjs); route workers/nexus-lab-api/routes-wire.mjs.
 
+import { NEWS_FEEDS } from "./newsWire.mjs";
+
 export const WIRE_WINDOW_MS = 24 * 3600_000;   // the stream shows the last day
 export const WIRE_MAX = 40;
 export const WIRE_UPCOMING_MS = 12 * 3600_000; // scheduled releases and market closes shown ahead
@@ -67,9 +69,24 @@ export function newsDetail(summary, title) {
   return `${(at > 60 ? cut.slice(0, at) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
 }
 
-/** News wire items → rows. Undated stories use the time we first saw them. */
+/**
+ * What reaches the Wire (borst 2026-12-04, "crypto, majors and market-moving macro only"): every story from a crypto feed
+ * or the Fed's own releases; from a general markets feed (CNBC, MarketWatch) only a story the news wire filed as CRYPTO,
+ * DEFI or MACRO, or one that names a coin or index perp we list (`coins`). Personal finance, company news and world news
+ * that names no market stay on the full headlines board, which is unfiltered. The story's own tags decide; nothing reads tone.
+ */
+const ALWAYS_FEEDS = new Set(NEWS_FEEDS.filter((f) => f.kind === "crypto" || f.kind === "macro").map((f) => f.id));
+export const WIRE_NEWS_CATEGORIES = Object.freeze(["CRYPTO", "DEFI", "MACRO"]);
+export function wireNewsKeep(s) {
+  if (!s) return false;
+  if (ALWAYS_FEEDS.has(s.sourceId)) return true;
+  if (WIRE_NEWS_CATEGORIES.includes(s.category)) return true;
+  return Array.isArray(s.coins) && s.coins.length > 0;
+}
+
+/** News wire items → rows (the Wire's filter first, then the cap). Undated stories use the time we first saw them. */
 export function newsRows(items, now = Date.now()) {
-  return (items || []).slice(0, WIRE_NEWS_MAX).map((s) => ({
+  return (items || []).filter(wireNewsKeep).slice(0, WIRE_NEWS_MAX).map((s) => ({
     id: `news-${s.id}`, kind: "NEWS", t: s.publishedAt ?? s.firstSeenAt, coin: (s.coins || [])[0] || null, coins: s.coins || [],
     title: s.title, detail: newsDetail(s.summary, s.title), source: s.source, graded: HEADLINE_LINE, link: s.link || null,
   })).filter((r) => Number.isFinite(r.t) && now - r.t <= WIRE_WINDOW_MS);

@@ -19,6 +19,8 @@ import { MARKET_READ_FOOTER, marketCoin } from "@/lib/marketRead.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { useLabWallet } from "@/hooks/useLabAuth";
+import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
+import { CoinLogo } from "@/components/CoinLogo";
 import { savedCoins, watchCoin, pushSupported } from "@/lib/pushAlerts";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
@@ -83,6 +85,10 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
   const navigate = useNavigate();
   const close = useCallback(() => { if (onClose) onClose(); }, [onClose]);
   const [data, setData] = useState<Market | null>(null);
+  // One price for every Lab surface (borst 2026-12-04): the header reads the shared live mark (useLivePrices.ts, the tape's
+  // and the market table's feed), else the board read's own copy.
+  const live = useLiveRows();
+  const headPrice = liveMark(live, coin) ?? data?.price ?? null;
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address ?? null;
@@ -125,7 +131,7 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
     window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `Read ${coin} for me with get_market_read: each lens and its grade line, no verdict. Then: what would change the picture, and how would a call on ${coin} be graded?` } }));
     close();
   };
-  const ch = data?.change24hPct;
+  const ch = liveChange24h(live, coin) ?? data?.change24hPct;
   const watched = watching.includes(coin);
   const toggleAlert = async () => {
     if (!wallet) { setAlertNote("Connect a wallet to get alerts on this coin."); return; }
@@ -142,8 +148,9 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
       <section role={modal ? "dialog" : "region"} aria-modal={modal ? true : undefined} aria-label={`${coin} market`} className="nx-fade-in"
         style={{ ...frame, background: C.surface, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "16px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
+          <CoinLogo coin={coin} size={22} style={{ alignSelf: "center" }} />
           <span style={{ fontFamily: UI, fontSize: 22, fontWeight: 700, color: C.text.bright }}>{coin}</span>
-          {data?.price != null && <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>{fmtPrice(data.price)}</span>}
+          {headPrice != null && <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>{fmtPrice(headPrice)}</span>}
           {ch != null && <span style={{ fontFamily: MONO, fontSize: 13, color: ch >= 0 ? C.pos : C.neg }}>{ch >= 0 ? "+" : "−"}{Math.abs(ch).toFixed(2)}%</span>}
           {modal && <button type="button" onClick={close} aria-label="Close" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>}
         </div>
