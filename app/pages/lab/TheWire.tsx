@@ -29,11 +29,12 @@
 //    and Show all are 44px touch targets.
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { WIRE_FILTERS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
+import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { peekLine, PEEKS_LINE, paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
@@ -120,7 +121,7 @@ type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; 
 const PEEKS_FIRST = 3;
 /** Filters the paper peeks show under: the reads' own views. */
 const startFilter = () => {
-  try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && WIRE_FILTERS.some((f) => f.id === v && !("wallet" in f && f.wallet))) return v; } catch { /* storage blocked */ }
+  try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && (WIRE_CHIPS as readonly string[]).includes(v)) return v; } catch { /* storage blocked */ }
   return WIRE_DEFAULT_FILTER;
 };
 
@@ -170,6 +171,8 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
   const summary = wire ? (wireSummary(rows, lastLook, now) as string | null) : null; // the current filter's rows (borst 2026-12-04)
   const split = wireSeenSplit(rows, lastLook) as { newCount: number; at: number } | null;
   // Short, so its last word never wraps alone in the column; the summary above says it in full.
+  const quietNow = !!split && split.newCount === 0;
+  const navigate = useNavigate();
   const newLine = split ? `${split.newCount === 0 ? "Nothing new" : `${split.newCount} new`} · last look ${wireWhen(split.at, now)}${wireWhen(split.at, now) === "now" ? "" : " ago"}` : null;
   // Show all only when rows are hidden (the collapsed view already holds the new rows + 1).
   const collapsedCount = Math.max(FIRST, split && split.newCount < 20 ? split.newCount + 1 : 0);
@@ -197,7 +200,15 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       <div style={{ padding: `0 ${WIRE_INSET}px` }}>
         <h2 style={{ ...wireLabel, margin: 0, fontWeight: 400 }}>What changed today</h2>
         {/* The summary (visual pass 2026-11-26): counted from the rows below, on THIS filter (2026-12-04), since this device's last look. */}
-        {summary && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
+        {/* Quiet (borst 2026-12-04): nothing new on this filter = one small live line, so Coming up and the paper card
+            sit at eye level; the lead weight is kept for a summary that has news in it. */}
+        {summary && quietNow && (
+          <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, lineHeight: 1.45, color: C.text.fog, ...pretty }}>
+            <span className="nx-pulse" aria-hidden="true" style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: C.text.bright, marginRight: 7, verticalAlign: "1px" }} />
+            <span style={{ color: C.text.bright }}>Live</span> · <Fit text={summary} />
+          </p>
+        )}
+        {summary && !quietNow && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
         {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
         <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
           Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
@@ -210,7 +221,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           <CardHead label="COMING UP · NEXT 12 HOURS" />
           {wire.upcoming.map((s) => (
             <div key={s.id} style={{ ...timedRow, marginTop: INNER }}>
-              <span style={timeStyle}>{wireWhen(s.t, now)}</span>
+              <span style={s.t - now <= 3_600_000 ? { ...timeStyle, color: C.text.bright } : timeStyle}>{wireWhen(s.t, now)}</span>
               <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
                 <Fit text={s.title} />
                 {/* Its stats on their own line, each one whole ("forecast 4.1%", "previous 165K"). */}
@@ -240,10 +251,17 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         <div style={{ ...wireCard, ...blockGap }}>
           <CardHead label={`PAPER TRADES OPEN NOW · ${wire.runs.length}`} />
           {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
-            <Link key={p.axis} to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER }}>
-              <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35, ...pretty }}><Fit text={p.name} /></span>
-              <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45, ...pretty }}><Fit text={peekLine(p)} /></span>
-            </Link>
+            <div key={p.axis} style={{ marginTop: INNER }}>
+              <Link to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none" }}>
+                <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35, ...pretty }}><Fit text={p.name} /></span>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45, ...pretty }}><Fit text={peekLine(p)} /></span>
+              </Link>
+              {/* Run this on paper (borst 2026-12-04): your own paper agent on this read, one tap + one signature. */}
+              {canRunOnPaper(p.axis) && (
+                <button type="button" className="nx-text-action" onClick={() => runReadOnPaper(p.axis, p.name, navigate)}
+                  style={{ ...wireAction, margin: "-10px 0 -14px" }}>Run this on paper →</button>
+              )}
+            </div>
           ))}
           <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
           <CardFoot
@@ -263,7 +281,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
 
       {/* The filter: right above the stream it filters. Each chip is a 44px target. */}
       <div role="group" aria-label="Filter" style={{ display: "flex", gap: "0 8px", marginTop: 4, paddingLeft: WIRE_INSET, paddingRight: WIRE_INSET, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
-        {WIRE_FILTERS.filter((f) => !("wallet" in f && f.wallet) || wallet).map((f) => (
+        {WIRE_CHIPS.map((id) => WIRE_FILTERS.find((f) => f.id === id)!).map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setAll(false); }} style={chip}>
             <span style={pill(filter === f.id)}>{f.label}</span>
           </button>
@@ -289,7 +307,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
 
       {wire && (
         <div>
-          {newLine && <Marker text={newLine} />}
+          {newLine && !quietNow && <Marker text={newLine} />}
           {/* The quiet state (borst 2026-11-29): when nothing is new, or nothing is on this filter, the last 3 paper events
               across every read still show, so the engine is visible between events. One trade's R each, never a sum. */}
           {quiet && (
@@ -308,7 +326,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           {shown.map((r, i) => (
             <Fragment key={r.id}>
             {split && split.newCount > 0 && i === split.newCount && <Marker text="Already seen" separator />}
-            <article style={rowFrame}>
+            <article style={r.kind === "NEWS" ? rowFrame : { ...rowFrame, boxShadow: `inset 2px 0 0 ${C.borderStrong}` }}>
               <span style={{ ...timeStyle, paddingTop: 1 }}>{wireWhen(r.t, now)}</span>
               <div style={{ minWidth: 0 }}>
                 {/* What it is: the kind, then the coin. */}

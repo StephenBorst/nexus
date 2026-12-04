@@ -268,3 +268,49 @@ export function sinceLookCell(s, now = Date.now()) {
   const sign = s.pct > 0.005 ? "+" : s.pct < -0.005 ? "−" : "";
   return { move: `${sign}${Math.abs(s.pct).toFixed(Math.abs(s.pct) < 10 ? 2 : 1)}%`, ago, dir: sign === "+" ? 1 : sign === "−" ? -1 : 0 };
 }
+
+// ── The table, level two (borst 2026-12-04, PR 2 of the Lab polish) ─────────────────────────────────────────────────
+// The intro line moved into "What the columns mean", so the chips and the table sit higher. Same words.
+export const TABLE_INTRO = "One row per coin, one column per input. Coins with a paper trade open right now come first, then the rest by open interest. Tap a column name to sort, a row to open the coin, ☆ to keep a coin at the top. A highlighted cell is past its stated limit. Nothing here adds up to a call.";
+
+// Prediction bets and News were mostly "—": they leave the column row and show as a small tag on the rows that have
+// one (rowBadges). Their data, words and help line are unchanged; only where they sit moved.
+export const INLINE_COLUMNS = Object.freeze(["forecast", "news"]);
+/** The columns a tab draws as columns (tabColumns without the ones shown as row tags). */
+export function tableColumns(tabId) {
+  return tabColumns(tabId).filter((id) => !INLINE_COLUMNS.includes(id));
+}
+/** A row's tags for the inline columns, only where the count isn't zero; unread = no tag (the footer names it). */
+export function rowBadges(r) {
+  const out = [];
+  if (r?.forecast && r.forecast.divergent > 0) out.push({ id: "forecast", text: `bets ${r.forecast.divergent} of ${r.forecast.total}`, title: `Prediction bets: ${r.forecast.divergent} of ${r.forecast.total} price-target markets lean against funding` });
+  if (typeof r?.news === "number" && r.news > 0) out.push({ id: "news", text: `${r.news} news`, title: `${r.news} headline${r.news === 1 ? "" : "s"} named ${r.coin} in the last day` });
+  return out;
+}
+
+/**
+ * Top wallets as a point on a track (borst 2026-12-04, "ink, not red/green": a side is not money). 0 = every tracked
+ * wallet short, 1 = every one long, 0.5 = even. `side` is the 2× rule's (smartLean), so the mark reads as leaning only
+ * where the column already says so. null = no tracked wallet on it.
+ */
+export function leanPoint(smart) {
+  if (!smart) return null;
+  const L = n(smart.long) ?? 0, S = n(smart.short) ?? 0;
+  if (L + S <= 0) return null;
+  return { pos: Math.round((L / (L + S)) * 1000) / 1000, side: smart.side ?? "NONE" };
+}
+
+/**
+ * Where the live mark sits in the last 24h's range (Orderly's own 24h_low / 24h_high on the live feed's row). 0 = at the
+ * low, 1 = at the high. A fact about the tape, never a cue. null = no range on the row.
+ */
+export function rangePoint(liveRow) {
+  const lo = n(liveRow?.["24h_low"]), hi = n(liveRow?.["24h_high"]), m = n(liveRow?.mark_price);
+  if (lo == null || hi == null || m == null || !(hi > lo)) return null;
+  return { pos: Math.min(1, Math.max(0, Math.round(((m - lo) / (hi - lo)) * 1000) / 1000)), low: lo, high: hi };
+}
+
+/** The word under a funding cell past its stated line, the Intel tape's own words (intelTape.mjs FLAG_LABEL); else null. */
+export function fundingWord(r) {
+  return r?.fundingPast === "LONGS" ? "stretched long" : r?.fundingPast === "SHORTS" ? "stretched short" : null;
+}

@@ -7,7 +7,8 @@
 // under the live plan, in its own PR. The link card comes from functions/proof/paper/[axis].js.
 
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -66,6 +67,7 @@ const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "
 
 export default function PaperRunPage() {
   const { axis = "" } = useParams();
+  const navigate = useNavigate();
   // The connected wallet, for "your run of this read" (shown only if its paper agent runs this read).
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address ?? null;
@@ -156,6 +158,15 @@ export default function PaperRunPage() {
             {run.complete ? <span style={{ color: FOG }}> · Sample complete.</span>
               : <span style={{ color: FOG }}>{` · ${run.remaining} to go.`}</span>}
           </p>
+          {/* Run this on paper (borst 2026-12-04): the visitor's OWN paper agent on this exact rule, one tap + one signature.
+              It moves no stage and is never judged; this page's run stays the read's record. */}
+          {canRunOnPaper(axis) && <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
+            <button type="button" onClick={() => runReadOnPaper(axis, axis, navigate)}
+              style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 18px", borderRadius: 8, cursor: "pointer", background: BRIGHT, color: C.canvas, border: `1px solid ${BRIGHT}` }}>
+              Run this on paper
+            </button>
+            <span style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5, maxWidth: 460 }}>Your own paper agent on this exact rule: simulated fills, no key, one signature. Your run is never judged; this run is the record.</span>
+          </div>}
           {/* The read block (app/components/ReadBlock.tsx, full): its live stage, what it still needs, and, with a wallet
               connected whose paper run IS this read, that run beside this one. The page hands in its own count + judgment,
               so the block prints the page's numbers, not a second copy. */}

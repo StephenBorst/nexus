@@ -29,15 +29,22 @@ export const WIRE_KINDS = Object.freeze({
 export const WIRE_FILTERS = Object.freeze([
   // borst 2026-11-29 ("make the Lab Wire the home"): the default view = the registered reads' paper trades + graded calls
   // (yours included); news, markets and wallet moves stay one tap away.
-  { id: "pipeline", label: "Reads, paper & calls", kinds: ["READ", "CALL", "MINE"] },
+  { id: "pipeline", label: "Reads & calls", kinds: ["READ", "CALL", "MINE"] },
   { id: "all", label: "All", kinds: null },
   { id: "news", label: "News", kinds: ["NEWS"] },
   { id: "reads", label: "Reads", kinds: ["READ"] },
-  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM"] },
+  // Markets carries the wallet moves too (borst 2026-12-04: four chips), so the Markets chip covers every non-read kind.
+  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM", "WALLET", "TIER"] },
   { id: "wallets", label: "Wallets", kinds: ["WALLET", "TIER"] },
   { id: "calls", label: "Calls", kinds: ["CALL", "MINE"] },
   { id: "mine", label: "Mine", kinds: ["MINE"], wallet: true }, // shown only with a wallet connected
 ]);
+
+/**
+ * The chips the Wire draws (borst 2026-12-04, "cut the Wire to 4 chips"): Reads & calls (the default) · Markets · News ·
+ * All. Your own calls ride in Reads & calls. The finer filters above stay for Ask Nexus's get_wire (its own enum).
+ */
+export const WIRE_CHIPS = Object.freeze(["pipeline", "markets", "news", "all"]);
 
 /** The filter the Wire opens on. */
 export const WIRE_DEFAULT_FILTER = "pipeline";
