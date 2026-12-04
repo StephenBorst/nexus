@@ -44,6 +44,18 @@ export function dayWindowText(state, now = Date.now()) {
   return `Its day started ${agoText(now - w.start)} and ${resets} (a rolling 24 hours, not midnight).`;
 }
 
+/**
+ * The caption under the status card's DAILY P&L, said in every state (borst 2026-12-04: an INACTIVE agent showed none).
+ * exec resets the day only while the agent runs (processUser returns before the reset when inactive), so an inactive
+ * agent's day is paused, not rolling. `fmt` formats a time in the viewer's zone (the component passes it).
+ */
+export function dayWindowCaption(state, now = Date.now(), fmt = (ms) => new Date(ms).toISOString().slice(11, 16)) {
+  const w = dayWindow(state, now);
+  if (!state?.active) return w ? `paused · its last day began ${fmt(w.start)}` : "paused · the day counts while it runs";
+  if (!w) return "rolling 24h · starts with its first check";
+  return w.resetsAt <= now ? `since ${fmt(w.start)} · resets at its next check` : `since ${fmt(w.start)} · rolling 24h`;
+}
+
 const MODE_LINE = {
   PAPER: "Running on paper: simulated fills, no money moves.",
   ASSISTED: "Assisted: it opens nothing new; it still manages what's open.",

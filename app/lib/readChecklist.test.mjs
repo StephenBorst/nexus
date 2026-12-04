@@ -22,10 +22,10 @@ test("REGISTERED with too few events: the served gate in numbers, every later st
 test("the later stages' bars are PIPELINE_RULES' own numbers; the CLEARED bar is BADGE_BAR's", () => {
   const R = PIPELINE_RULES;
   assert.match(STAGE_BARS.LEAD[0], new RegExp(`^${R.minEvents} `));
-  assert.match(STAGE_BARS.EDGE.join(" "), new RegExp(`did better than ${R.edgePct}%.*did better than ${R.sidePct}%.*${R.holdoutMinEvents} events.*did better than ${R.holdoutPct}%`));
+  assert.match(STAGE_BARS.EDGE.join(" "), new RegExp(`beat ${R.edgePct}% of random trades.*beat ${R.sidePct}%.*${R.holdoutMinEvents} events.*beat ${R.holdoutPct}%`));
   assert.match(STAGE_BARS.TRADEABLE[0], new RegExp(`^${R.exitMinTrades} trades`));
   const out = readChecklist({ reg: reg("PAPER"), judgment: { ok: true, verdict: "ACCRUING", count: 12, target: 30 } });
-  assert.equal(row(out, "paper:random").title, `random-trade check on the 30 paper trades (needs ${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs})`);
+  assert.equal(row(out, "paper:random").title, `beat ${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs} random runs across the 30 paper trades`);
 });
 
 test("unread stays unread: no board row, no paper record, an unreadable judgment at 30+ trades", () => {
@@ -47,7 +47,7 @@ test("after the 30: PASS + ≥ 90% = CLEARED (the only passed state); PASS under
 
   const under = readChecklist({ reg: reg("PAPER"), judgment: pass(71, "DIDNT_BEAT") });
   assert.equal(under.cleared, false);
-  assert.deepEqual([row(under, "paper:random").state, row(under, "paper:random").line], ["open", "did better than 71% of 300 random trades · needs 90%"]);
+  assert.deepEqual([row(under, "paper:random").state, row(under, "paper:random").line], ["open", "now 71%"]);
   assert.equal(row(under, "paper:afterfees").line, "+12.4 bps a trade after fees and funding");
 
   const fail = readChecklist({ reg: reg("PAPER"), judgment: { ok: true, recorded: true, verdict: "FAIL", count: 30, target: 30, meanNetBps: -8.2 } });
@@ -67,19 +67,22 @@ test("after the 30: PASS + ≥ 90% = CLEARED (the only passed state); PASS under
 
 test("served gates read as numbers, never the served label's comparative wording", () => {
   const out = readChecklist({ reg: reg("LEAD", [{ key: "random", label: "beats random entries", now: 71.2, bar: 95, unit: "%", met: false }]) });
-  assert.deepEqual([row(out, "gate:random").title, row(out, "gate:random").line], ["random-trade check", "did better than 71.2% of random trades · needs 95%"]);
+  assert.deepEqual([row(out, "gate:random").title, row(out, "gate:random").line], ["beat 95% of random trades", "now 71.2%"]);
   const sides = readChecklist({ reg: reg("LEAD", [{ key: "random_long", now: 62, bar: 50, met: true }, { key: "random_short", now: 48.3, bar: 50, met: false }]) });
-  assert.equal(row(sides, "gate:random_long").line, "did better than 62% of random longs · needs 50%");
-  assert.equal(row(sides, "gate:random_short").title, "shorts: random-trade check");
-  assert.equal(row(sides, "gate:random_short").line, "did better than 48.3% of random shorts · needs 50%");
+  assert.equal(row(sides, "gate:random_long").title, "longs: beat 50% of random longs");
+  assert.equal(row(sides, "gate:random_long").line, "now 62%");
+  assert.equal(row(sides, "gate:random_short").title, "shorts: beat 50% of random shorts");
+  assert.equal(row(sides, "gate:random_short").line, "now 48.3%");
+  // the title leads with the bar in plain words; no jargon label (borst 2026-12-04)
+  for (const r of [...out.rows, ...sides.rows]) assert.doesNotMatch(r.title, /random-trade check|finishing under/);
   const lead = readChecklist({ reg: reg("REGISTERED", [{ key: "mean_r", now: -0.07, bar: 0, unit: "R", met: false }, { key: "halves", now: null, bar: null, met: false }]) });
   assert.equal(row(lead, "gate:mean_r").line, "now −0.07R · needs above 0R");
   assert.equal(row(lead, "gate:halves").line, "the two halves of the events disagree today");
 });
 
-// borst 2026-12-04: the random check reads "did better than N% of random trades" (same gate, just readable). That exact
-// phrase, bound to its number, is the one comparative allowed; any other stays out.
-export const ALLOWED_RANDOM = /did better than (\$\{[^}]+\}|[\d.]+)% of/g;
+// borst 2026-12-04: the random check reads "beat 95% of random trades" (same gate, just readable). That exact phrase,
+// bound to its number, is the one comparative allowed; any other stays out.
+export const ALLOWED_RANDOM = /\b(did better than|beat) (\$\{[^}]+\}|[\d.]+)% of/g;
 test("words: numbers only, no comparative words but the random check's number-bound phrase, CLEARED the only passed word; marks are shapes", () => {
   for (const f of ["./readChecklist.mjs", "../components/ReadBlock.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
