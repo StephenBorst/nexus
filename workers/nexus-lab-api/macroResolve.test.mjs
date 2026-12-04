@@ -44,17 +44,19 @@ test("records each release once per minute, reads what BLS has posted, never wha
   ] } };
   const calls2 = [];
   const r2 = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch(calls2, later), bars: bars(barCalls), now: AT + 20 * M });
-  assert.deepEqual(r2, { created: 0, actuals: 1, btc: 1, bls: "read" });
+  assert.deepEqual(r2, { created: 0, actuals: 1, btc: 1, bls: "read", briefs: 1 }, "both actuals + BTC in: the brief is written");
   assert.deepEqual(calls2[0].body.seriesid, ["CUSR0000SA0L1E"], "only what's still unread");
   const rec2 = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(AT)));
   assert.deepEqual(rec2.items.map((i) => i.actual), ["0.3%", "0.2%"], "CPI m/m kept its first read");
   assert.deepEqual([rec2.btc.from, rec2.btc.to, rec2.btc.pct], [100_000, 100_500, 0.5]);
   assert.deepEqual(barCalls[0], { coin: "BTC", from: AT - 2 * M, to: AT + 16 * M, res: 1 });
+  assert.equal(rec2.brief.text, "CPI m/m printed 0.3%, above forecast 0.2% (previous 0.4%); Core CPI m/m printed 0.2%, in line with forecast 0.2% (previous 0.4%). BTC +0.50% in the 15 min after (100,000 → 100,500).");
+  assert.equal(rec2.brief.by, "template");
 
   // Nothing left to read = no request; the record outlives the calendar's 6h window.
   const calls3 = [];
   const r3 = await runMacroResolve(env, { dispatch: dispatch({ events: [] }), fetchImpl: blsFetch(calls3), bars: bars([]), now: AT + 8 * H });
-  assert.deepEqual(r3, { created: 0, actuals: 0, btc: 0, bls: null });
+  assert.deepEqual(r3, { created: 0, actuals: 0, btc: 0, bls: null }, "same inputs: the stored brief is not rebuilt");
   assert.equal(calls3.length, 0);
   assert.equal((await readReleases(env, AT + 8 * H)).length, 1);
   assert.equal((await readReleases(env, AT + 19 * H)).length, 0, "off the Wire after 18h");
@@ -107,4 +109,17 @@ test("a recorded release the calendar stops listing inside its 6h window is with
   const r2 = await runMacroResolve(env2, { dispatch: dispatch({ events: [], unread: ["macro"] }), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 40 * M });
   assert.equal(r2.withdrawn, undefined);
   assert.equal(JSON.parse(env2.LAB_STORE.m.get(MACRO_INDEX_KEY)).length, 2);
+});
+
+test("the brief is cached on the record and no key reaches any stored value, even when BLS echoes it back", async () => {
+  const KEY = "bls-secret-key-0123456789";
+  const env = { LAB_STORE: kv(), BLS_API_KEY: KEY };
+  const echo = async (url, init) => { throw new Error(`bad request for ${JSON.parse(init.body).registrationkey} at ${url}`); };
+  const r = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: echo, bars: bars([]), now: AT + 3 * H });
+  assert.doesNotMatch(r.bls, /secret/, "the run's own summary is redacted");
+  assert.equal(r.briefs, 1, "actuals unread past their wait: the template brief is written without them");
+  const rec = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(AT)));
+  assert.match(rec.brief.text, /^Actual not read yet from the publisher: CPI m\/m \(forecast 0\.2%, previous 0\.4%\); Core CPI m\/m/);
+  for (const [k, v] of env.LAB_STORE.m) assert.ok(!String(v).includes(KEY) && !k.includes(KEY), `no key in ${k}`);
+  assert.ok(!JSON.stringify(r).includes(KEY));
 });

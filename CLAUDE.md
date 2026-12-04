@@ -1431,7 +1431,15 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   before the release month, else "actual not read yet" + the publisher's link (never a guess; tried 48h); BTC's move
   over the 15 min after from Orderly 1-minute bars (tried 6h, no cause claimed). Vs forecast in ink: "above / below /
   in line with forecast". Paper as counts only (entries in the 30 min around, trades open at the release). Ask Nexus
-  gets `released_18h`. Next: PR 2 = the factual brief; then `BEA_API_KEY` (PCE, GDP) + `FRED_API_KEY` (Fed rate).
+  gets `released_18h`. **The brief (PR 2, borst 2026-12-04):** one per cluster (same-minute prints = one record, one
+  row), 2–3 sentences from a deterministic TEMPLATE (`briefText`, no model call): each print vs forecast in the neutral
+  words (previous in brackets), items not read named with their forecast, "Prior month revised: X now A (was B)" only
+  when the publisher's prior month differs from the calendar's previous, BTC's measured 15-min move. No cause, no
+  direction, no rule (banned-word test). The resolver stores it on the record (`brief` {text, v, by:"template", key, at})
+  once the actuals + the BTC move are in (`briefReady`: BTC read or past 6h; mapped actuals read or past
+  `BRIEF_ACTUAL_WAIT_MS` 2h) and rewrites it only when its inputs' `briefKey` changes; the Wire serves it as `summary`
+  (v6, cache `intel:wire:v6`) and never builds one per request; the stream row's detail becomes the brief in place.
+  Paper line: "Paper entries in the 30 min around release: X · open paper trades: Y".
 - **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,

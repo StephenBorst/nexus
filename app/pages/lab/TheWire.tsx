@@ -120,7 +120,7 @@ type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: st
 // A macro print that came out in the last 18h (borst 2026-12-04, rules app/lib/macroPrints.mjs): every line built by
 // lab-api, drawn as is. Above / below forecast in ink, never green or red.
 type ReleasedItem = { title: string; impact: string | null; actual: string | null; forecast: string | null; vs: string | null; line: string };
-type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string };
+type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string; summary?: string | null };
 type Wire = { rows: Row[]; upcoming: Soon[]; released?: Released[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
 const PEEKS_FIRST = 3;
 /** Filters the paper peeks show under: the reads' own views. */
@@ -228,6 +228,8 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
             <div key={c.id} style={{ ...timedRow, marginTop: INNER }}>
               <span style={timeStyle}>{wireWhen(c.at, now)}</span>
               <div style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
+                {/* The brief (stored by lab-api once the actuals and BTC's move are in): 2–3 factual sentences, ink. */}
+                {c.summary && <p style={{ margin: "0 0 6px", fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.bright, ...pretty }}><Fit text={c.summary} /></p>}
                 {c.items.map((i) => (
                   <div key={i.title} style={{ marginTop: i === c.items[0] ? 0 : 6 }}>
                     <Fit text={i.title} />

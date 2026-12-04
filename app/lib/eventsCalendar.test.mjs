@@ -66,3 +66,41 @@ test("wired: a Calendar lens on Lab home reading /intel/calendar", async () => {
   assert.match(readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8"), /if \(id === "calendar"\) return <EventsCalendar \/>;/);
   assert.match(readFileSync(new URL("../pages/lab/EventsCalendar.tsx", import.meta.url), "utf8"), /\/intel\/calendar`/);
 });
+
+// ── Released prints, from the calendar's own rows (borst 2026-12-04, PR 2) ──
+test("released: the jobs report from FRED + BLS + ForexFactory = one calendar minute, one release cluster, one brief", async () => {
+  const { officialRows, mergeOfficial } = await import("./officialCalendar.mjs");
+  const { clusterReleases, newRecord, briefText } = await import("./macroPrints.mjs");
+  const at = Date.parse("2026-12-04T13:30:00Z");
+  const ffJobs = [
+    { title: "Non-Farm Employment Change", country: "USD", date: "2026-12-04T08:30:00-05:00", impact: "High", forecast: "50K", previous: "-30K" },
+    { title: "Unemployment Rate", country: "USD", date: "2026-12-04T08:30:00-05:00", impact: "High", forecast: "4.4%", previous: "4.3%" },
+    { title: "Average Hourly Earnings m/m", country: "USD", date: "2026-12-04T08:30:00-05:00", impact: "High", forecast: "0.3%", previous: "0.2%" },
+  ];
+  const bls = { CES0000000001: { "2026-10": 160000, "2026-09": 160032 }, LNS14000000: { "2026-10": 4.3 }, CES0500000003: { "2026-10": 37.18, "2026-09": 37.1 } };
+  const merged = mergeOfficial(officialRows([{ id: 50, date: "2026-12-04" }], { bls }), ffJobs);
+  const rows = calendar({ macro: macroEvents(merged, { now: at - 3600_000 }) });
+  assert.equal(rows.length, 3, "each release once: the keyed rows took FF's titles, no doubles");
+  assert.ok(rows.every((r) => r.at === at));
+  const clusters = clusterReleases(rows);
+  assert.equal(clusters.length, 1);
+  assert.deepEqual(clusters[0].items.map((e) => e.title), ffJobs.map((f) => f.title), "the publisher's order at a tied minute (the sort used to flip it)");
+  assert.equal(clusters[0].items[0].previous, "-32K", "official previous (BLS) over FF's");
+  // Before any actual is read, the template still writes a plain fallback from the calendar's own numbers.
+  assert.equal(briefText({ ...newRecord(clusters[0], at), btc: null }),
+    "Actual not read yet from the publisher: Non-Farm Employment Change (forecast 50K, previous -32K); Unemployment Rate (forecast 4.4%, previous 4.3%); "
+    + "Average Hourly Earnings m/m (forecast 0.3%, previous 0.2%). BTC’s 15-min move after it was not read.");
+});
+
+test("released: calendar rows keep their shape (no brief, no source flags, no key) on the way into a release", async () => {
+  const { officialRows, mergeOfficial, redact } = await import("./officialCalendar.mjs");
+  const { clusterReleases, newRecord, briefText } = await import("./macroPrints.mjs");
+  const KEY = "fred-key-abcdef0123";
+  const rows = macroEvents(mergeOfficial(officialRows([{ id: 50, date: "2026-12-04" }], {}), []), { now: Date.parse("2026-12-04T12:00:00Z") });
+  for (const r of rows) assert.deepEqual(Object.keys(r).sort(), ["at", "forecast", "impact", "kind", "previous", "title"]);
+  const rec = newRecord(clusterReleases(rows)[0], 0);
+  const text = briefText({ ...rec, btc: null });
+  assert.ok(!JSON.stringify(rec).includes(KEY) && !text.includes(KEY));
+  assert.equal(redact(`bad key ${KEY}`, [KEY]), "bad key [key]", "an error that did carry the key is cut before it is stored");
+  assert.doesNotMatch(text, /\b(long|short|buy|sell|bullish|bearish|edge|graded|proven|caused|because)\b/i);
+});

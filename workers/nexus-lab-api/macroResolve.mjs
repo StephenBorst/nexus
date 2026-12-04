@@ -2,10 +2,10 @@
 // calendar shows as out (GET /intel/calendar, in-process) is stored ONCE as `macro:release:{at}` (one record per minute:
 // CPI m/m, core and y/y are one record), then its blanks are filled as the facts land: the actual from the publisher
 // (BLS, one batched request a run, capped a day), and BTC's 15-minute move from Orderly's 1-minute bars. A filled field
-// is never rewritten. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
+// is never rewritten. Then the brief (2–3 factual sentences, a template) is stored on the record for the Wire to serve. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
 
 import {
-  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, blsReply, btcDue, btcMove,
+  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, blsReply, btcDue, btcMove, nextBrief,
   RELEASED_WINDOW_MS, RESOLVE_MAX_MS, RESOLVE_PICKUP_MS,
 } from "../../app/lib/macroPrints.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
@@ -125,6 +125,13 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
     if (!btcDue(rec, now)) continue;
     const m = btcMove(await bars("BTC", at - 2 * 60_000, at + 16 * 60_000, 1), at);
     if (m) { records.set(at, { ...rec, btc: { ...m, readAt: now } }); dirty.add(at); out.btc++; }
+  }
+
+  // 4. The brief (macroPrints.mjs briefText): written once the actuals and the BTC move are in (or their wait is over),
+  //    and again only if one of those blanks fills later. A deterministic template; no model, no key involved.
+  for (const [at, rec] of records) {
+    const brief = nextBrief(rec, now);
+    if (brief) { records.set(at, { ...rec, brief }); dirty.add(at); out.briefs = (out.briefs ?? 0) + 1; }
   }
 
   for (const at of dirty) {
