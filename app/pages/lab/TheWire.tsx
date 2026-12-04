@@ -117,7 +117,11 @@ type Soon = { id: string; kind: "MACRO" | "MARKET"; t: number; title: string; im
 // A paper peek (borst 2026-11-29): a registered read whose paper run holds an open trade (app/lib/wirePipeline.mjs).
 type Peek = { axis: string; name: string; count: number | null; target: number; open: { coin: string; side: string; openedAt: string | null }; last: { coin: string; side: string; exit: string; r: number | null } | null };
 type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
-type Wire = { rows: Row[]; upcoming: Soon[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
+// A macro print that came out in the last 18h (borst 2026-12-04, rules app/lib/macroPrints.mjs): every line built by
+// lab-api, drawn as is. Above / below forecast in ink, never green or red.
+type ReleasedItem = { title: string; impact: string | null; actual: string | null; forecast: string | null; vs: string | null; line: string };
+type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string };
+type Wire = { rows: Row[]; upcoming: Soon[]; released?: Released[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
 const PEEKS_FIRST = 3;
 /** Filters the paper peeks show under: the reads' own views. */
 const startFilter = () => {
@@ -214,6 +218,34 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
         </p>
       </div>
+
+      {/* What just came out (borst 2026-12-04): a release stays 18h with its actual from the publisher, the forecast in
+          neutral words, BTC's own 15-minute move after it (no cause claimed) and the paper engine around it as counts. */}
+      {wire && Array.isArray(wire.released) && wire.released.length > 0 && (
+        <div style={{ ...wireCard, ...blockGap }}>
+          <CardHead label="RELEASED · LAST 18 HOURS" />
+          {wire.released.map((c) => (
+            <div key={c.id} style={{ ...timedRow, marginTop: INNER }}>
+              <span style={timeStyle}>{wireWhen(c.at, now)}</span>
+              <div style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
+                {c.items.map((i) => (
+                  <div key={i.title} style={{ marginTop: i === c.items[0] ? 0 : 6 }}>
+                    <Fit text={i.title} />
+                    <span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: i.actual ? C.text.fog : C.text.muted, ...pretty }}><Fit text={i.line} /></span>
+                  </div>
+                ))}
+                <span style={{ display: "block", marginTop: 6, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, ...pretty }}><Fit text={c.btcLine} /></span>
+                <span style={{ display: "block", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, ...pretty }}><Fit text={c.paperLine} /></span>
+                <span style={{ display: "flex", flexWrap: "wrap", gap: "0 12px", marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small }}>
+                  {c.sources.map((src) => (
+                    <a key={src.url} href={src.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-text-action" style={{ ...wireAction, margin: 0 }}>{src.name} ↗</a>
+                  ))}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* What is coming. */}
       {wire && wire.upcoming.length > 0 && (

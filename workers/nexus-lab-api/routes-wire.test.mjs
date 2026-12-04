@@ -70,7 +70,7 @@ test("wired into the worker", () => {
 test("the pipeline line and the paper peeks ride on the Wire, built with /proof's own rules", async () => {
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
-  assert.equal(w.v, 4);
+  assert.equal(w.v, 5);
   assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
   assert.deepEqual(w.runs.map((p) => [p.axis, p.count, p.open.coin, p.open.side]), [["spot_absorb", 1, "SOL", "SHORT"]]);
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
@@ -90,7 +90,34 @@ test("the pipeline line and the paper peeks ride on the Wire, built with /proof'
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
   assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
   assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v4", "the payload changed: the cache key moved with it");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v5", "the payload changed: the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
   assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
+});
+
+test("macro prints out in the last 18h: the stored record + the calendar's not-yet-recorded release, one row a minute, in place", async () => {
+  const env = { LAB_STORE: kv() };
+  const AT = NOW - 30 * 60_000;
+  const record = { v: 1, at: AT, createdAt: AT, btc: { from: 100_000, to: 100_500, pct: 0.5 }, items: [
+    { title: "CPI m/m", impact: "High", forecast: "0.2%", previous: "0.4%", series: "CPI m/m", actual: "0.3%" },
+  ] };
+  const boards = { ...BOARDS, "/intel/calendar": { events: [
+    { kind: "MACRO", at: AT, title: "CPI m/m", impact: "High", forecast: "0.2%" },
+    { kind: "MACRO", at: AT, title: "Core CPI m/m", impact: "High", forecast: "0.3%" },
+    { kind: "MACRO", at: NOW - 2 * H, title: "Core PCE Price Index m/m", impact: "High", forecast: "0.2%" },
+    { kind: "MACRO", at: NOW + 2 * H, title: "FOMC", impact: "High" },
+  ] } };
+  const w = await composeWire(env, { dispatch: dispatch(boards), news, releases: async () => [record], now: NOW });
+  assert.deepEqual(w.released.map((c) => c.id), [`macro-${AT}`, `macro-${NOW - 2 * H}`]);
+  assert.deepEqual(w.released[0].items.map((i) => [i.title, i.actual, i.vs]), [["CPI m/m", "0.3%", "above"], ["Core CPI m/m", null, null]]);
+  assert.equal(w.released[0].btcLine, "BTC +0.50% in the 15 min after (100,000 → 100,500)");
+  assert.equal(w.released[0].paperLine, "Paper entries in the 30 min around the release: 1 · paper trades open at the release: 0");
+  assert.deepEqual(w.upcoming.map((r) => r.title), ["FOMC"]);
+  const macro = w.rows.filter((r) => r.kind === "MACRO");
+  assert.deepEqual(macro.map((r) => r.id), [`macro-${AT}`, `macro-${NOW - 2 * H}`]);
+  // An unreadable store is named; the calendar's releases still show (actuals not read).
+  const w2 = await composeWire(env, { dispatch: dispatch(boards), news, releases: async () => { throw new Error("kv"); }, now: NOW });
+  assert.ok(w2.unread.includes("macro prints"));
+  assert.equal(w2.released.length, 2);
+  assert.equal(w2.released[0].items[0].actual, null);
 });

@@ -1,0 +1,123 @@
+// Macro releases, recorded (borst 2026-12-04; rules app/lib/macroPrints.mjs). On the */5 cron: every US release the
+// calendar shows as out (GET /intel/calendar, in-process) is stored ONCE as `macro:release:{at}` (one record per minute:
+// CPI m/m, core and y/y are one record), then its blanks are filled as the facts land: the actual from the publisher
+// (BLS, one batched request a run, capped a day), and BTC's 15-minute move from Orderly's 1-minute bars. A filled field
+// is never rewritten. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
+
+import {
+  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, blsReply, btcDue, btcMove,
+  RELEASED_WINDOW_MS, RESOLVE_MAX_MS, RESOLVE_PICKUP_MS,
+} from "../../app/lib/macroPrints.mjs";
+import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
+import { readBars } from "./alertBars.mjs";
+
+export const MACRO_RECORD_KEY = (at) => `macro:release:${at}`;
+export const MACRO_INDEX_KEY = "macro:released:index";
+export const MACRO_BLS_DAY_KEY = (day) => `macro:bls:day:${day}`;
+export const RECORD_TTL_S = 30 * 86400;
+export const INDEX_KEEP_MS = 7 * 86400_000;
+// BLS: 500 queries a day with a key (v2), 25 without (v1, per IP, and Workers share IPs). One request a run at most.
+export const BLS_DAY_CAP_KEYED = 400;
+export const BLS_DAY_CAP_KEYLESS = 20;
+const BLS_V2 = "https://api.bls.gov/publicAPI/v2/timeseries/data/";
+const BLS_V1 = "https://api.bls.gov/publicAPI/v1/timeseries/data/";
+
+const readJson = async (kv, k, fallback) => { try { return JSON.parse((await kv.get(k)) || "null") ?? fallback; } catch { return fallback; } };
+
+/** The stored releases from the last 18 hours (for the Wire). A record that can't be read is left out. */
+export async function readReleases(env, now = Date.now()) {
+  const kv = env.LAB_STORE;
+  const index = await readJson(kv, MACRO_INDEX_KEY, []);
+  const ats = (Array.isArray(index) ? index : []).filter((at) => Number.isFinite(at) && at <= now && now - at <= RELEASED_WINDOW_MS);
+  const recs = await Promise.all(ats.map((at) => readJson(kv, MACRO_RECORD_KEY(at), null)));
+  return recs.filter(Boolean);
+}
+
+/** One BLS request for these series; { values: {id: {...}} } or { err }. */
+export async function readBls(ids, { key, fetchImpl = globalThis.fetch, year }) {
+  const body = { seriesid: ids, startyear: String(year - 1), endyear: String(year) };
+  if (key) body.registrationkey = key;
+  try {
+    const r = await fetchImpl(key ? BLS_V2 : BLS_V1, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) return { err: `http ${r.status}` };
+    const values = blsReply(await r.json());
+    return values ? { values } : { err: "not processed" };
+  } catch (e) { return { err: `fetch: ${String(e?.message ?? e).slice(0, 80)}` }; }
+}
+
+/**
+ * deps: dispatch (the worker's own handler, for /intel/calendar), fetchImpl (BLS), bars (Orderly 1-minute bars), now.
+ * Returns a summary for the log.
+ */
+export async function runMacroResolve(env, { dispatch, fetchImpl = globalThis.fetch, bars = readBars, now = Date.now(), lockOpts } = {}) {
+  try {
+    return await withLock(env, LOCK_KEYS.macroResolve(), () => resolveOnce(env, { dispatch, fetchImpl, bars, now }), lockOpts ?? { ttlMs: 120_000, waitMs: 0 });
+  } catch (e) {
+    if (e instanceof LockBusy) return { skipped: "busy" };
+    throw e;
+  }
+}
+
+async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
+  const kv = env.LAB_STORE;
+  const out = { created: 0, actuals: 0, btc: 0, bls: null };
+
+  // 1. Releases the calendar shows as out (it keeps the last 6h), one record per minute, created once.
+  let cal = null;
+  try { const r = await dispatch("/intel/calendar"); cal = r && r.ok ? await r.json() : null; } catch { cal = null; }
+  const out_ = clusterReleases((cal?.events || []).filter((e) => e?.kind === "MACRO" && e.at <= now && now - e.at <= RESOLVE_PICKUP_MS));
+  const index = new Set((await readJson(kv, MACRO_INDEX_KEY, [])).filter((at) => Number.isFinite(at) && now - at <= INDEX_KEEP_MS));
+  const records = new Map();
+  const dirty = new Set();
+  for (const c of out_) {
+    const stored = await readJson(kv, MACRO_RECORD_KEY(c.at), null);
+    const rec = stored ? mergeItems(stored, c) : newRecord(c, now);
+    if (!stored) out.created++;
+    if (rec !== stored) dirty.add(c.at);
+    records.set(c.at, rec);
+    index.add(c.at);
+  }
+  // Records still being filled (actuals inside 48h, BTC inside 6h) that the calendar no longer shows.
+  for (const at of index) {
+    if (records.has(at) || now - at > RESOLVE_MAX_MS) continue;
+    const rec = await readJson(kv, MACRO_RECORD_KEY(at), null);
+    if (rec) records.set(at, rec);
+  }
+
+  // 2. Actuals: one BLS request for every series still unread, under the day's cap.
+  const ids = [...new Set([...records.values()].flatMap((r) => pendingSeries(r, now)))];
+  if (ids.length) {
+    const key = typeof env.BLS_API_KEY === "string" && env.BLS_API_KEY.trim() ? env.BLS_API_KEY.trim() : null;
+    const day = new Date(now).toISOString().slice(0, 10);
+    const used = Number(await kv.get(MACRO_BLS_DAY_KEY(day))) || 0;
+    if (used >= (key ? BLS_DAY_CAP_KEYED : BLS_DAY_CAP_KEYLESS)) out.bls = "day cap";
+    else {
+      try { await kv.put(MACRO_BLS_DAY_KEY(day), String(used + 1), { expirationTtl: 2 * 86400 }); } catch { /* best-effort */ }
+      const res = await readBls(ids, { key, fetchImpl, year: new Date(now).getUTCFullYear() });
+      out.bls = res.err ?? (key ? "read" : "read (no key)");
+      if (res.values) {
+        for (const [at, rec] of records) {
+          const next = fillActuals(rec, res.values, now);
+          if (next !== rec) {
+            out.actuals += next.items.filter((i, k) => i.actual != null && rec.items[k].actual == null).length;
+            records.set(at, next); dirty.add(at);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. BTC's 15-minute move, once the bars exist.
+  for (const [at, rec] of records) {
+    if (!btcDue(rec, now)) continue;
+    const m = btcMove(await bars("BTC", at - 2 * 60_000, at + 16 * 60_000, 1), at);
+    if (m) { records.set(at, { ...rec, btc: { ...m, readAt: now } }); dirty.add(at); out.btc++; }
+  }
+
+  for (const at of dirty) {
+    try { await kv.put(MACRO_RECORD_KEY(at), JSON.stringify(records.get(at)), { expirationTtl: RECORD_TTL_S }); } catch { /* next run */ }
+  }
+  try { await kv.put(MACRO_INDEX_KEY, JSON.stringify([...index].sort((a, b) => a - b)), { expirationTtl: RECORD_TTL_S }); } catch { /* next run */ }
+  if (!cal) out.calendar = "unread";
+  return out;
+}

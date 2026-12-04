@@ -24,6 +24,7 @@ export const WIRE_KINDS = Object.freeze({
   TIER: "Wallet",
   CALL: "Call",
   MINE: "Your call",
+  MACRO: "Macro",
 });
 /** The filter chips: a chip covers one or more kinds. */
 export const WIRE_FILTERS = Object.freeze([
@@ -34,7 +35,8 @@ export const WIRE_FILTERS = Object.freeze([
   { id: "news", label: "News", kinds: ["NEWS"] },
   { id: "reads", label: "Reads", kinds: ["READ"] },
   // Markets carries the wallet moves too (borst 2026-12-04: four chips), so the Markets chip covers every non-read kind.
-  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM", "WALLET", "TIER"] },
+  // Macro releases (borst 2026-12-04) ride in Markets too: a print that came out, with its actual (macroPrints.mjs).
+  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM", "WALLET", "TIER", "MACRO"] },
   { id: "wallets", label: "Wallets", kinds: ["WALLET", "TIER"] },
   { id: "calls", label: "Calls", kinds: ["CALL", "MINE"] },
   { id: "mine", label: "Mine", kinds: ["MINE"], wallet: true }, // shown only with a wallet connected

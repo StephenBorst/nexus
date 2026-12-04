@@ -1,0 +1,93 @@
+// Macro releases, recorded (macroResolve.mjs). Run: node --test workers/nexus-lab-api/macroResolve.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runMacroResolve, readReleases, MACRO_RECORD_KEY, MACRO_INDEX_KEY, MACRO_BLS_DAY_KEY, BLS_DAY_CAP_KEYLESS } from "./macroResolve.mjs";
+
+const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
+const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
+const M = 60_000, H = 60 * M;
+const AT = Date.parse("2026-11-12T13:30:00Z");
+const ev = (title, at = AT) => ({ kind: "MACRO", at, title, impact: "High", forecast: "0.2%", previous: "0.4%" });
+const CAL = { events: [ev("CPI m/m"), ev("Core CPI m/m"), ev("ISM Services PMI", AT + H), { kind: "MARKET", at: AT, title: "x" }] };
+const dispatch = (cal = CAL) => async (p) => (p === "/intel/calendar" ? ok(cal) : new Response("x", { status: 404 }));
+const row = (m, v) => ({ year: "2026", period: `M${m}`, value: v });
+const BLS = { status: "REQUEST_SUCCEEDED", Results: { series: [
+  { seriesID: "CUSR0000SA0", data: [row("10", "325.100"), row("09", "324.200")] },
+  { seriesID: "CUSR0000SA0L1E", data: [row("09", "330.330"), row("08", "329.700")] }, // core's month not posted yet
+] } };
+const blsFetch = (calls, reply = BLS) => async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return ok(reply); };
+const bars = (calls) => async (coin, from, to, res) => {
+  calls.push({ coin, from, to, res });
+  return [{ t: AT - M, o: 1, h: 1, l: 1, c: 100_000 }, { t: AT + 14 * M, o: 1, h: 1, l: 1, c: 100_500 }];
+};
+
+test("records each release once per minute, reads what BLS has posted, never what it hasn't", async () => {
+  const env = { LAB_STORE: kv(), BLS_API_KEY: "k" };
+  const calls = [], barCalls = [];
+  const now = AT + 5 * M;
+  const r = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch(calls), bars: bars(barCalls), now });
+  assert.deepEqual(r, { created: 1, actuals: 1, btc: 0, bls: "read" }, "ISM is an hour ahead: not out yet");
+  assert.equal(calls.length, 1, "one batched request");
+  assert.match(calls[0].url, /\/v2\//);
+  assert.deepEqual(calls[0].body.seriesid, ["CUSR0000SA0", "CUSR0000SA0L1E"]);
+  assert.equal(calls[0].body.registrationkey, "k");
+  assert.equal(barCalls.length, 0, "BTC's window isn't closed yet");
+  const rec = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(AT)));
+  assert.deepEqual(rec.items.map((i) => [i.title, i.actual]), [["CPI m/m", "0.3%"], ["Core CPI m/m", null]]);
+  assert.deepEqual(JSON.parse(env.LAB_STORE.m.get(MACRO_INDEX_KEY)), [AT]);
+  assert.equal(env.LAB_STORE.m.get(MACRO_BLS_DAY_KEY("2026-11-12")), "1");
+
+  // Next run: core posted, BTC's window closed. Filled fields stay; only the blanks fill.
+  const later = { ...BLS, Results: { series: [
+    { seriesID: "CUSR0000SA0L1E", data: [row("10", "331.000"), row("09", "330.330")] },
+    { seriesID: "CUSR0000SA0", data: [row("10", "999"), row("09", "324.200")] },
+  ] } };
+  const calls2 = [];
+  const r2 = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch(calls2, later), bars: bars(barCalls), now: AT + 20 * M });
+  assert.deepEqual(r2, { created: 0, actuals: 1, btc: 1, bls: "read" });
+  assert.deepEqual(calls2[0].body.seriesid, ["CUSR0000SA0L1E"], "only what's still unread");
+  const rec2 = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(AT)));
+  assert.deepEqual(rec2.items.map((i) => i.actual), ["0.3%", "0.2%"], "CPI m/m kept its first read");
+  assert.deepEqual([rec2.btc.from, rec2.btc.to, rec2.btc.pct], [100_000, 100_500, 0.5]);
+  assert.deepEqual(barCalls[0], { coin: "BTC", from: AT - 2 * M, to: AT + 16 * M, res: 1 });
+
+  // Nothing left to read = no request; the record outlives the calendar's 6h window.
+  const calls3 = [];
+  const r3 = await runMacroResolve(env, { dispatch: dispatch({ events: [] }), fetchImpl: blsFetch(calls3), bars: bars([]), now: AT + 8 * H });
+  assert.deepEqual(r3, { created: 0, actuals: 0, btc: 0, bls: null });
+  assert.equal(calls3.length, 0);
+  assert.equal((await readReleases(env, AT + 8 * H)).length, 1);
+  assert.equal((await readReleases(env, AT + 19 * H)).length, 0, "off the Wire after 18h");
+});
+
+test("no key = the keyless endpoint under a small daily cap; a refusal reads nothing", async () => {
+  const env = { LAB_STORE: kv() };
+  const calls = [];
+  const r = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch(calls, { status: "REQUEST_NOT_PROCESSED" }), bars: bars([]), now: AT + 5 * M });
+  assert.equal(r.bls, "not processed");
+  assert.match(calls[0].url, /\/v1\//);
+  assert.equal(calls[0].body.registrationkey, undefined);
+  assert.deepEqual(JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(AT))).items.map((i) => i.actual), [null, null]);
+  env.LAB_STORE.m.set(MACRO_BLS_DAY_KEY("2026-11-12"), String(BLS_DAY_CAP_KEYLESS));
+  const calls2 = [];
+  const r2 = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch(calls2), bars: bars([]), now: AT + 10 * M });
+  assert.equal(r2.bls, "day cap");
+  assert.equal(calls2.length, 0);
+});
+
+test("an unread calendar records nothing new and says so; a release first seen past 6h isn't recorded", async () => {
+  const env = { LAB_STORE: kv() };
+  const r = await runMacroResolve(env, { dispatch: async () => new Response("x", { status: 500 }), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 5 * M });
+  assert.equal(r.calendar, "unread");
+  assert.equal(r.created, 0);
+  const r2 = await runMacroResolve(env, { dispatch: dispatch(), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 7 * H + M });
+  assert.equal(r2.created, 0, "CPI 7h old, ISM 6h 1m old");
+});
+
+test("one run at a time: a held lease = skipped, nothing read", async () => {
+  const held = { get: () => ({ fetch: async () => Response.json({ ok: false, until: Date.now() + 60_000 }) }), idFromName: (n) => n };
+  const calls = [];
+  const r = await runMacroResolve({ LAB_STORE: kv(), NEXUS_LOCK: held }, { dispatch: dispatch(), fetchImpl: blsFetch(calls), bars: bars([]), now: AT + 5 * M, lockOpts: { waitMs: 0 } });
+  assert.deepEqual(r, { skipped: "busy" });
+  assert.equal(calls.length, 0);
+});
