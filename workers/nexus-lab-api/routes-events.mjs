@@ -2,7 +2,9 @@
 // official sources first (borst 2026-12-04, rules app/lib/officialCalendar.mjs): FRED's release calendar for the dates,
 // BLS v2 / BEA / FRED for the official "previous" values, each with its own hourly cache, 7-day last-good copy and
 // one-hour backoff after a refused read. ForexFactory's public weekly JSON (this week + next) stays as the fallback and
-// fills the gaps (forecasts, releases FRED doesn't list); a release both list is shown once. The dated world-event
+// fills the gaps (forecasts, releases FRED doesn't list); a release both list is shown once. FOMC decision dates come
+// from the Fed's own calendar page (no key, `fomcMeetingDates`); a page that doesn't parse as a schedule = unread "fed"
+// and ForexFactory's row stays. The dated world-event
 // markets come from the Catalysts board (in-process). A source that fails is named in `unread`, never shown as an empty
 // week. Keys come from env only (BLS_API_KEY, BEA_API_KEY, FRED_API_KEY): never logged, never in a reply or a stored
 // error (every error string is redacted). A key that isn't set = that source isn't used.
@@ -11,7 +13,7 @@
 import { macroEvents, marketEvents, calendar, CALENDAR_SOURCES } from "../../app/lib/eventsCalendar.mjs";
 import {
   OFFICIAL_SOURCES, fredReleaseDates, fredObservations, beaData, beaGdp, beaCorePce,
-  officialRows, mergeOfficial, redact,
+  officialRows, mergeOfficial, redact, fomcMeetingDates, fomcRows,
 } from "../../app/lib/officialCalendar.mjs";
 import { MACRO_SERIES } from "../../app/lib/macroPrints.mjs";
 import { readBls, MACRO_BLS_DAY_KEY, BLS_DAY_CAP_KEYED } from "./macroResolve.mjs";
@@ -36,6 +38,7 @@ const FRED_DATES = "https://api.stlouisfed.org/fred/releases/dates";
 const FRED_OBS = "https://api.stlouisfed.org/fred/series/observations";
 const BEA_DATA = "https://apps.bea.gov/api/data/";
 const BLS_IDS = Object.freeze([...new Set(Object.values(MACRO_SERIES).map((s) => s.id))]);
+export const FED_FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm";
 const FRED_MAX_PAGES = 3;
 const DAY_MS = 86_400_000;
 
@@ -108,6 +111,16 @@ export async function readFred(fetchImpl, key, now) {
   return { data: { dates, fed }, err: null };
 }
 
+/** The Fed's FOMC calendar page → the meeting days (this year + next). Only the parsed days are cached, never the page. */
+export async function readFed(fetchImpl, now) {
+  try {
+    const r = await fetchImpl(FED_FOMC_URL, { headers: { accept: "text/html", "user-agent": "Mozilla/5.0 (compatible; calendar-reader)" } });
+    if (!r.ok) return { data: null, err: `http ${r.status}` };
+    const days = fomcMeetingDates(await r.text(), { now });
+    return days ? { data: days, err: null } : { data: null, err: "page didn't read as a schedule" };
+  } catch (e) { return { data: null, err: `fetch: ${String(e?.message ?? e)}` }; }
+}
+
 /** BLS v2 (key in the body): the mapped series' monthly values, under the same daily counter the resolver uses. */
 export async function readBlsCalendar(env, fetchImpl, key, now) {
   const kv = env.LAB_STORE, day = isoDay(now);
@@ -140,32 +153,38 @@ export async function composeEvents(env, { dispatch, fetchImpl = globalThis.fetc
   const keys = { fred: secret(env.FRED_API_KEY), bls: secret(env.BLS_API_KEY), bea: secret(env.BEA_API_KEY) };
   const secrets = Object.values(keys).filter(Boolean);
   const keyed = (src, read) => (keys[src] ? cachedSource(env, { key: KEYED_CACHE_KEY(src), failKey: KEYED_FAIL_KEY(src), read, secrets }, now) : null);
-  const [ff, fred, bls, bea] = await Promise.all([
+  const [ff, fred, bls, bea, fed] = await Promise.all([
     cachedSource(env, { key: MACRO_CACHE_KEY, failKey: MACRO_FAIL_KEY, read: () => readForexFactory(fetchImpl), secrets }, now),
     keyed("fred", () => readFred(fetchImpl, keys.fred, now)),
     keyed("bls", () => readBlsCalendar(env, fetchImpl, keys.bls, now)),
     keyed("bea", () => readBea(fetchImpl, keys.bea, now)),
+    cachedSource(env, { key: KEYED_CACHE_KEY("fed"), failKey: KEYED_FAIL_KEY("fed"), read: () => readFed(fetchImpl, now), secrets }, now),
   ]);
 
-  const official = fred?.rows ? officialRows(fred.rows.dates, { bls: bls?.rows ?? null, bea: bea?.rows ?? null, beaAt: bea?.at ?? null }) : null;
+  const fromFred = fred?.rows ? officialRows(fred.rows.dates, { bls: bls?.rows ?? null, bea: bea?.rows ?? null, beaAt: bea?.at ?? null }) : null;
+  const fomc = fomcRows(fed.rows, { fed: fred?.rows?.fed ?? null, from: isoDay(now - DAY_MS), until: isoDay(now + 15 * DAY_MS) });
+  // The FOMC page dates one row a meeting; it never stands in for the week: with FRED and ForexFactory both unread the
+  // macro calendar is unread ("macro"), whatever FOMC rows it still shows.
+  const official = fromFred || fomc?.length ? [...(fromFred ?? []), ...(fomc ?? [])] : null;
   const macro = macroEvents(mergeOfficial(official, ff.rows, { fed: fred?.rows?.fed ?? null }), { now });
 
   const unread = [];
-  if (macro == null) unread.push("macro");
-  const inUse = { fred, bls, bea };
+  if (macro == null || (!fromFred && ff.rows == null)) unread.push("macro");
+  const inUse = { fred, bls, bea, fed };
   for (const [name, src] of Object.entries(inUse)) if (src && src.rows == null) unread.push(name);
-  if (official && ff.rows == null) unread.push("forexfactory");
+  if (fromFred && ff.rows == null) unread.push("forexfactory");
 
   let board = null;
   try { const r = await dispatch("/intel/catalysts-board"); board = r && r.ok ? await r.json() : null; } catch { board = null; }
   const markets = marketEvents(board, { now });
   if (markets == null) unread.push("markets");
 
-  // The times in use: FRED's when it was read, else ForexFactory's. Errors: FF's alone (as before) when no key is set,
+  // The times in use: FRED's when it was read, else ForexFactory's (the FOMC page alone dates one row a meeting). Errors: FF's alone (as before) when no key is set,
   // else each failing source by name. Every string redacted once more on the way out.
-  const dates = official ? fred : ff;
-  const named = [["fred", fred], ["bls", bls], ["bea", bea], ["forexfactory", ff]].filter(([, s]) => s?.err).map(([n, s]) => `${n}: ${s.err}`);
-  const macroError = secrets.length ? (named.length ? named.join("; ") : null) : ff.err;
+  const dates = fromFred ? fred : ff;
+  const named = [["fred", fred], ["bls", bls], ["bea", bea], ["fed", fed], ["forexfactory", ff]].filter(([, s]) => s?.err).map(([n, s]) => `${n}: ${s.err}`);
+  const macroError = secrets.length ? (named.length ? named.join("; ") : null)
+    : [ff.err, fed.err ? `fed: ${fed.err}` : null].filter(Boolean).join("; ") || null;
   const sources = { ...Object.fromEntries(Object.entries(inUse).filter(([, s]) => s).map(([n]) => [n, OFFICIAL_SOURCES[n]])), ...CALENDAR_SOURCES };
 
   return {

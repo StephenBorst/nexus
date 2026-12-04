@@ -1416,7 +1416,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   the DATES of our releases (`OFFICIAL_RELEASES`: id + the release_name it must carry, else skipped; time = the
   publisher's standing ET time, DST by rule); BLS v2 (key in the body, shares `macro:bls:day:*`) / BEA (T10101 GDP,
   T20804 core PCE) / FRED DFEDTARU (on FF's "Federal Funds Rate" row) = the official "previous". FOMC DATES never come
-  from FRED (its "FOMC Press Release" is dated EVERY day: live 2026-12-04 put an FOMC on every day); a release dated
+  from FRED (its "FOMC Press Release" is dated EVERY day: live 2026-12-04 put an FOMC on every day): they come from the
+  Fed's own calendar page (borst 2026-12-04, keyless, `fomcMeetingDates` / `fomcRows`, source `fed`, cache
+  `intel:events:fed:v1`): "Federal Funds Rate" at 14:00 ET on each scheduled meeting's last day (unscheduled / notation
+  votes skipped), merged with FF's twin; a page that isn't a schedule (current year missing, 0 or > 10 a year, two < 14
+  days apart, cells that don't pair) = unread `fed` and FF's row stays. FF alone never makes the week read: with FRED
+  and FF both down it's `macro`. UoM sentiment stays unmapped (FRED lags it a month). A release dated
   more often than `maxDates` in the window is dropped whole. The resolver withdraws a recorded release the calendar
   stops listing inside its 6h window (`withdrawn`). Each its own `intel:events:{fred|bls|bea}:v1` (1h, 7-day
   last-good, 1h backoff `…:fail:v1`), named in `unread` when it fails. ForexFactory = fallback + forecasts: an FF row
