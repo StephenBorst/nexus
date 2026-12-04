@@ -7,7 +7,11 @@ import { readFileSync } from "node:fs";
 import {
   BARS, LOCK, RANK, NAME, REGISTRATION, FREEZE_SHA256, LOCK_RULE_FROM, API, REPO_RAW, FREEZE_PAGE, HISTORY_FILE, LOCKS_FILE,
   allowedUrl, barSentences, checkBars, stageOf, checkStages, frozenJson, checkLocks, verifyPipeline,
+  CLEAR, verdictClears, checkCleared,
 } from "../../public/verify/pipeline.mjs";
+import { BADGE_BAR, beatsRandom } from "./badgeBar.mjs";
+import { isCleared } from "./signalCard.mjs";
+import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { PIPELINE_RULES, REGISTERED_READS, STAGE_NAME, pipelineStage } from "./readPipeline.mjs";
 import { LOCK_RULE, STAGE_RANK } from "./promotionLock.mjs";
 import { PIPELINE_HISTORY } from "./pipelineHistory.mjs";
@@ -160,11 +164,59 @@ test("3. locks: the rule's checks each catch what they name", () => {
   assert.match(fails([], { y: open }).join(), /the timeline's open lock none/);
 });
 
-test("the run: fetches only the four public addresses and says nothing disagrees on a clean board", async () => {
-  const sc = board(11);
+// ── 4. CLEARED ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const JUDGED = { ok: true, recorded: true, verdict: "PASS", target: 30, judgedAt: T(19), randomCheck: { verdict: "BEAT", pctBeaten: 93.4, usable: 300 } };
+
+test("4. the script's CLEARED copy equals the app's: stages, 30 trades, 300 runs, 90%, 250 usable", () => {
+  assert.equal(CLEAR.trades, PAPER_MIN_TRADES);
+  assert.deepEqual({ runs: CLEAR.runs, beatPct: CLEAR.beatPct, minUsable: CLEAR.minUsable }, { runs: BADGE_BAR.runs, beatPct: BADGE_BAR.beatPct, minUsable: BADGE_BAR.minUsable });
+  for (const s of Object.keys(STAGE_RANK)) assert.equal(CLEAR.stages.includes(s), isCleared({ axis: "z", stage: s }, { recorded: true, verdict: "PASS", random: "BEAT" }), s);
+  // a recorded verdict clears in the script exactly when the app's badge reads it as cleared (the random check stored as the judge stores it)
+  for (const v of [JUDGED, { ...JUDGED, verdict: "FAIL" }, { ...JUDGED, recorded: false }, { ...JUDGED, randomCheck: { verdict: "DIDNT_BEAT", pctBeaten: 71, usable: 300 } },
+    { ...JUDGED, randomCheck: { verdict: "UNREAD", pctBeaten: null, usable: 120 } }, { ...JUDGED, randomCheck: null }]) {
+    assert.equal(verdictClears(v), v.recorded === true && beatsRandom(v), JSON.stringify(v.randomCheck));
+  }
+});
+
+const cbase = () => [
+  { at: T(1), read: "y", kind: "first", to: "REGISTERED", events: 10 },
+  { at: T(10), read: "y", kind: "stage", from: "REGISTERED", to: "PAPER", events: 60 },
+  { at: T(20), read: "y", kind: "cleared", pct: 93.4, trades: 30 },
+];
+const cfails = (hist, j = { y: JUDGED }, locks = {}) => checkCleared(hist, locks, j, null).filter((c) => c.ok === false).map((c) => c.text);
+
+test("4. CLEARED: the real record replays clean; each check catches what it names", () => {
+  assert.deepEqual(checkCleared(clone(PIPELINE_HISTORY), clone(PROMOTION_LOCKS), {}, null).filter((c) => c.ok === false), []);
+  assert.deepEqual(cfails(cbase()), []);
+  assert.ok(checkCleared(cbase(), {}, { y: JUDGED }, null).some((c) => c.ok && /cleared on 2026-11-20: served Paper, no lock, no failing label; PASS on 30 trades beat 93.4% of 300/.test(c.text)));
+  // the record says it couldn't have cleared that day
+  assert.match(cfails([cbase()[0], cbase()[2]]).join(), /while the record shows served Still testing/);
+  assert.match(cfails([...cbase().slice(0, 2), { at: T(15), read: "y", kind: "failing", note: "x" }, cbase()[2]]).join(), /the failing label/);
+  // the verdict doesn't clear, came after, or can't be read
+  assert.match(cfails(cbase(), { y: { ...JUDGED, randomCheck: { verdict: "DIDNT_BEAT", pctBeaten: 71, usable: 300 } } }).join(), /random check DIDNT_BEAT 71%/);
+  assert.match(cfails(cbase(), { y: null }).join(), /its recorded verdict is missing/);
+  assert.match(cfails(cbase(), { y: { ...JUDGED, judgedAt: T(21) } }).join(), /before its verdict was recorded/);
+  assert.match(cfails(cbase(), {}).join(), /couldn't be read to check it/);
+  // losing it: must follow a CLEARED, must name a break, and a break must bring it the same day
+  const fall = [{ at: T(25), read: "y", kind: "stage", from: "PAPER", to: "LEAD", events: 70 }, { at: T(25), read: "y", kind: "lock", from: "PAPER", events: 70 }];
+  assert.deepEqual(cfails([...cbase(), ...fall, { at: T(25), read: "y", kind: "cleared_off", note: "served Lead, a promotion lock" }]), []);
+  assert.match(cfails([...cbase(), ...fall]).join(), /while cleared, with no "no longer cleared" that day/);
+  assert.match(cfails([...cbase(), { at: T(25), read: "y", kind: "cleared_off" }]).join(), /shows nothing that broke that day/);
+  assert.match(cfails([...cbase().slice(0, 2), { at: T(25), read: "y", kind: "cleared_off" }]).join(), /with no CLEARED before it/);
+  // nothing recorded = information, never a pass or a fail
+  assert.ok(checkCleared([], {}, {}, null).some((c) => c.ok === null && /nothing to replay/.test(c.text)));
+});
+
+test("the run: fetches only the public addresses it names and says nothing disagrees on a clean board", async () => {
+  // the first seeded board (from 11) that serves a read at Tradeable / Paper, so the verdict fetch is exercised
+  let seed = 11; while (!board(seed).pipeline.reads.some((x) => CLEAR.stages.includes(x.stage)) && seed < 400) seed++;
+  const sc = board(seed);
   const asked = [];
   const files = { [`${API}/intel/axis-backtest`]: JSON.stringify(sc), [REPO_RAW + FREEZE_PAGE]: PAGE,
     [REPO_RAW + HISTORY_FILE]: readFileSync(root(HISTORY_FILE), "utf8"), [REPO_RAW + LOCKS_FILE]: readFileSync(root(LOCKS_FILE), "utf8") };
+  // each read served Tradeable / Paper: its recorded verdict (none recorded yet here)
+  for (const r of sc.pipeline.reads.filter((x) => CLEAR.stages.includes(x.stage))) files[`${API}/signals/paper-judge/${r.axis}`] = JSON.stringify({ ok: true, recorded: false, verdict: "ACCRUING" });
+  assert.ok(Object.keys(files).some((u) => u.includes("/signals/paper-judge/")), "the seeded board has a clearable read");
   const fetchText = async (u) => { asked.push(u); if (!(u in files)) throw new Error(`unexpected ${u}`); return files[u]; };
   const res = await verifyPipeline({ fetchText });
   assert.equal(res.ok, true, res.problems.join("\n"));
