@@ -108,6 +108,7 @@ import { handleThesisRegistration, indexRegistration, makeRpc } from "./routes-t
 import { handleCallStatus } from "./routes-callstatus.mjs";
 import { handleVerify, isPublicCall } from "./routes-verify.mjs";
 import { runMinuteGrades } from "./minuteGrader.mjs";
+import { runMacroResolve } from "./macroResolve.mjs";
 import { handleMinuteArchive } from "./minuteCandles.mjs";
 import { runPaperTape, handlePaperTape } from "./paperTape.mjs";
 import { handlePreflight } from "./routes-preflight.mjs";
@@ -876,6 +877,15 @@ const worker = {
             const r = await runMarketWatch(env, (w, n) => appendNotification(env, w, n), dispatch);
             if (r.events) console.log(`[push] market watch: ${r.events} change(s) on ${r.coins} coins, ${r.sent} sent`);
           } catch (e) { console.error("[push] market watch failed:", String(e)); }
+        })());
+        // Macro releases (macroResolve.mjs, rules app/lib/macroPrints.mjs): each US print that came out is recorded once,
+        // its actual read from the publisher (BLS) and BTC's 15-minute move after it; filled fields are never rewritten.
+        ctx.waitUntil((async () => {
+          try {
+            const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
+            const r = await runMacroResolve(env, { dispatch });
+            if (r.created || r.actuals || r.btc || (r.bls && r.bls !== "read" && r.bls !== "read (no key)")) console.log(`[macro] ${JSON.stringify(r)}`);
+          } catch (e) { console.error("[macro] resolve failed:", String(e)); }
         })());
         // Price alerts you set (priceWatch.mjs, rules app/lib/priceAlerts.mjs): 1-minute highs/lows since the last look,
         // fired once; the in-app list always, the phone and Telegram each behind the alert's own switch.

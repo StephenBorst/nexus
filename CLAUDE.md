@@ -1408,6 +1408,18 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`intel:events:macro:fail:v1`) and a 7-day last-good copy serves with `macroStale` + `macroAt`; `macroError` names the cause) + the Catalysts board's dated Polymarket markets
   (≤45 days, "market closes then", odds, coins). A failed source = `unread`, never an empty week. Lab home lens
   "Calendar" (`EventsCalendar.tsx`), 24h times in the viewer's zone. Scheduled facts, no direction. Nothing typed by hand.
+- **Macro prints, released (borst 2026-12-04, PR 1 of 2; rules `app/lib/macroPrints.mjs`, resolver
+  `workers/nexus-lab-api/macroResolve.mjs`, tested):** a US release stays 18h after its time (`RELEASED_WINDOW_MS`) as
+  "RELEASED · LAST 18 HOURS" on the Lab Wire + one MACRO row a minute in the stream (id `macro-<at>`, updates in place;
+  Markets + All chips), served as `released` on `/intel/wire` (v5, cache `intel:wire:v5`). Simultaneous releases = one
+  record. */5 cron: each release the calendar shows as out is stored ONCE in LAB_STORE `macro:release:{at}` (index
+  `macro:released:index`, NexusLock `macroResolve`); blanks fill, filled fields never rewrite: the actual from the
+  PUBLISHER (`MACRO_SERIES`: NFP, unemployment, AHE m/m, CPI / core m/m + y/y on BLS, one batched request a run,
+  `macro:bls:day:{day}` cap 400 with secret `BLS_API_KEY` (v2), 20 keyless (v1)), only when the series holds the month
+  before the release month, else "actual not read yet" + the publisher's link (never a guess; tried 48h); BTC's move
+  over the 15 min after from Orderly 1-minute bars (tried 6h, no cause claimed). Vs forecast in ink: "above / below /
+  in line with forecast". Paper as counts only (entries in the 30 min around, trades open at the release). Ask Nexus
+  gets `released_18h`. Next: PR 2 = the factual brief; then `BEA_API_KEY` (PCE, GDP) + `FRED_API_KEY` (Fed rate).
 - **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,

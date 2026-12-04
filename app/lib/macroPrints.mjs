@@ -1,0 +1,316 @@
+// Macro prints, released (borst 2026-12-04, "events don't vanish the second their timestamp passes"). A US release
+// that has come out stays on the Wire and in the Lab for 18 hours with what actually printed, read first-hand from the
+// publisher (BLS here; BEA and the Fed follow), set against ForexFactory's forecast in neutral words ("above forecast",
+// "below forecast", "in line with forecast"), with BTC's own 15-minute move after it and the paper engine's activity
+// around it as counts. Facts only: no direction, no causation, no grade.
+//
+// Rules here, pure and tested (macroPrints.test.mjs). The worker reads the sources and stores each release once
+// (workers/nexus-lab-api/macroResolve.mjs, */5 cron); the Wire serves the view (routes-wire.mjs); the Lab only draws it.
+//
+// A print is read only when the publisher's series holds the month the release is about (the month before the release
+// month). Anything else (an unmapped title, a delayed month, an unread source) says "actual not read yet" and links the
+// publisher. We never guess an actual.
+
+const MIN = 60_000, HOUR = 60 * MIN;
+export const RELEASED_WINDOW_MS = 18 * HOUR;   // a release stays on the Wire / in the Lab this long
+export const RESOLVE_MAX_MS = 48 * HOUR;        // the resolver stops trying to read an actual after this
+export const RESOLVE_PICKUP_MS = 6 * HOUR;      // a release first seen later than this after its time isn't recorded
+export const BTC_MOVE_MIN = 15;                 // BTC's move over the first 15 minutes after the release
+export const BTC_GIVEUP_MS = 6 * HOUR;          // 1-minute bars not read by then = the move stays "not read"
+export const PAPER_AROUND_MS = 15 * MIN;        // paper entries counted 15 min either side (a 30-min window)
+export const MACRO_LINE = "A scheduled release, not a read.";
+export const NOT_READ = "actual not read yet";
+
+const BLS_EMPSIT = Object.freeze({ name: "BLS Employment Situation", url: "https://www.bls.gov/news.release/empsit.toc.htm" });
+const BLS_CPI = Object.freeze({ name: "BLS Consumer Price Index", url: "https://www.bls.gov/news.release/cpi.toc.htm" });
+
+/**
+ * ForexFactory title → the publisher series that prints it, and how. Each entry is checked against the publisher's
+ * own release table by hand before it goes in; a title not here is "actual not read yet" + its publisher's link.
+ *   diff   = this month's level − last month's (in the series' units; NFP is in thousands → "119K")
+ *   level  = the month's value as published (the unemployment rate)
+ *   pct_mm = percent change from the month before, from the index levels (seasonally adjusted series)
+ *   pct_yy = percent change from 12 months before (the not-seasonally-adjusted index, as BLS states its 12-month change)
+ */
+export const MACRO_SERIES = Object.freeze({
+  "Non-Farm Employment Change": { id: "CES0000000001", how: "diff", unit: "K", dp: 0, source: BLS_EMPSIT },
+  "Unemployment Rate": { id: "LNS14000000", how: "level", unit: "%", dp: 1, source: BLS_EMPSIT },
+  "Average Hourly Earnings m/m": { id: "CES0500000003", how: "pct_mm", unit: "%", dp: 1, source: BLS_EMPSIT },
+  "CPI m/m": { id: "CUSR0000SA0", how: "pct_mm", unit: "%", dp: 1, source: BLS_CPI },
+  "Core CPI m/m": { id: "CUSR0000SA0L1E", how: "pct_mm", unit: "%", dp: 1, source: BLS_CPI },
+  "CPI y/y": { id: "CUUR0000SA0", how: "pct_yy", unit: "%", dp: 1, source: BLS_CPI },
+  "Core CPI y/y": { id: "CUUR0000SA0L1E", how: "pct_yy", unit: "%", dp: 1, source: BLS_CPI },
+});
+
+/** Where an unmapped title is published, so "not read yet" always links somewhere first-hand. */
+const PUBLISHERS = Object.freeze([
+  [/\b(PCE|GDP|Personal (Income|Spending))\b/i, { name: "BEA", url: "https://www.bea.gov/news/schedule" }],
+  [/\b(Federal Funds|FOMC)\b/i, { name: "Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" }],
+  [/\bJobless Claims\b/i, { name: "US Department of Labor", url: "https://www.dol.gov/ui/data.pdf" }],
+  [/\b(CPI)\b/i, BLS_CPI],
+  [/\b(PPI|JOLTS|Employment|Earnings|Unemployment|Payroll)\b/i, { name: "BLS", url: "https://www.bls.gov/schedule/news_release/" }],
+]);
+const FF_SOURCE = Object.freeze({ name: "ForexFactory calendar", url: "https://www.forexfactory.com/calendar" });
+
+/** The mapping for a title, or null. */
+export function seriesFor(title) {
+  return MACRO_SERIES[String(title ?? "").trim()] ?? null;
+}
+
+/** The first-hand source for a title (its series' publisher, else the publisher by name, else the calendar). */
+export function sourceFor(title) {
+  const s = seriesFor(title);
+  if (s) return s.source;
+  for (const [re, src] of PUBLISHERS) if (re.test(String(title ?? ""))) return src;
+  return FF_SOURCE;
+}
+
+/** The month a release is about: the month before the release month (US time; a 08:30 ET print is the same UTC day). */
+export function expectedPeriod(at) {
+  const d = new Date(at);
+  let y = d.getUTCFullYear(), m = d.getUTCMonth(); // 0-based release month → previous month 1-based = m (0 → Dec)
+  if (m === 0) { y -= 1; m = 12; }
+  return { year: y, month: m };
+}
+
+const shift = ({ year, month }, by) => {
+  const i = year * 12 + (month - 1) + by;
+  return { year: Math.floor(i / 12), month: (i % 12) + 1 };
+};
+const key = ({ year, month }) => `${year}-${String(month).padStart(2, "0")}`;
+
+/** A BLS series' monthly values by "YYYY-MM" (M13 annual averages and non-numbers dropped). */
+export function blsValues(series) {
+  const out = {};
+  for (const r of Array.isArray(series?.data) ? series.data : []) {
+    const m = /^M(\d\d)$/.exec(String(r?.period ?? ""));
+    const v = Number(String(r?.value ?? "").replace(/,/g, ""));
+    if (!m || m[1] === "13" || !Number.isFinite(v) || String(r?.value ?? "").trim() === "") continue;
+    out[`${r.year}-${m[1]}`] = v;
+  }
+  return out;
+}
+
+/** One BLS v1/v2 reply → { seriesId: values }. A reply that isn't REQUEST_SUCCEEDED = null (unread). */
+export function blsReply(reply) {
+  if (!reply || reply.status !== "REQUEST_SUCCEEDED" || !Array.isArray(reply?.Results?.series)) return null;
+  const out = {};
+  for (const s of reply.Results.series) if (s?.seriesID) out[s.seriesID] = blsValues(s);
+  return out;
+}
+
+const round = (v, dp) => { const f = 10 ** dp; return Math.round(v * f) / f; };
+
+/** The print for one period, as a number, or null when a needed month is missing. */
+function valueAt(spec, vals, p) {
+  const now = vals[key(p)];
+  if (!Number.isFinite(now)) return null;
+  if (spec.how === "level") return now;
+  const before = vals[key(shift(p, spec.how === "pct_yy" ? -12 : -1))];
+  if (!Number.isFinite(before)) return null;
+  if (spec.how === "diff") return now - before;
+  if (before === 0) return null;
+  return (now / before - 1) * 100;
+}
+
+/** "119K", "-32K", "0.3%", "4.4%". */
+export function formatPrint(v, spec) {
+  if (!Number.isFinite(v)) return null;
+  const r = round(v, spec.dp);
+  const s = (Object.is(r, -0) ? 0 : r).toFixed(spec.dp);
+  return `${s}${spec.unit}`;
+}
+
+/**
+ * The actual for one release, from the publisher's values: { actual, value, period, prior } or null when the release's
+ * own month isn't in the series yet (or the series wasn't read). `prior` = the month before as the publisher shows it
+ * NOW (a revision is visible against the calendar's "previous"; the brief compares them, nothing else does).
+ */
+export function readPrint(spec, vals, at) {
+  if (!spec || !vals) return null;
+  const p = expectedPeriod(at);
+  const v = valueAt(spec, vals, p);
+  if (v == null) return null;
+  const pv = valueAt(spec, vals, shift(p, -1));
+  return { actual: formatPrint(v, spec), value: round(v, spec.dp), period: key(p), prior: pv == null ? null : formatPrint(pv, spec) };
+}
+
+/** "0.3%" → 0.3, "119K" → 119 (units dropped; both sides of a compare are in the calendar's own unit). Null if none. */
+export function parseFigure(s) {
+  const m = /^\s*([+-]?\d+(?:\.\d+)?)\s*([KMB%]?)\s*$/i.exec(String(s ?? "").replace(/,/g, ""));
+  return m ? { n: Number(m[1]), unit: m[2].toUpperCase(), dp: (m[1].split(".")[1] || "").length } : null;
+}
+
+/**
+ * Actual vs the calendar's forecast: "above" | "below" | "in_line" | null (no forecast, or units that don't match).
+ * Compared at the finer of the two precisions (both are printed figures, so equal text = in line; "0%" vs 0.3% isn't).
+ */
+export function versusForecast(actual, forecast) {
+  const a = parseFigure(actual), f = parseFigure(forecast);
+  if (!a || !f || a.unit !== f.unit) return null;
+  const dp = Math.max(a.dp, f.dp);
+  const av = round(a.n, dp), fv = round(f.n, dp);
+  if (Math.abs(av - fv) < 1e-9) return "in_line";
+  return av > fv ? "above" : "below";
+}
+
+export const VS_WORDS = Object.freeze({ above: "above forecast", below: "below forecast", in_line: "in line with forecast" });
+
+/** Releases at the same minute = one cluster (CPI m/m, core and y/y come out together). Oldest first. */
+export function clusterReleases(events) {
+  const by = new Map();
+  for (const e of events || []) {
+    if (!e || e.kind !== "MACRO" || !Number.isFinite(Number(e.at))) continue;
+    const at = Number(e.at);
+    if (!by.has(at)) by.set(at, []);
+    const list = by.get(at);
+    if (!list.some((x) => x.title === e.title)) list.push(e);
+  }
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([at, items]) => ({ at, items }));
+}
+
+/** A new stored record for a cluster (write-once; the resolver fills nulls and never rewrites a filled field). */
+export function newRecord(cluster, now) {
+  return {
+    v: 1, at: cluster.at, createdAt: now, btc: null,
+    items: cluster.items.map((e) => itemOf(e)),
+  };
+}
+const itemOf = (e) => ({
+  title: e.title, impact: e.impact || null, forecast: e.forecast || null, previous: e.previous || null,
+  series: seriesFor(e.title) ? e.title : null, actual: null, value: null, period: null, prior: null, readAt: null,
+});
+
+/** Add titles the calendar shows for this minute that the record doesn't have yet; nothing is removed or rewritten. */
+export function mergeItems(record, cluster) {
+  const have = new Set(record.items.map((i) => i.title));
+  const add = cluster.items.filter((e) => !have.has(e.title)).map(itemOf);
+  return add.length ? { ...record, items: [...record.items, ...add] } : record;
+}
+
+/** Series ids still to read for a record (mapped, no actual yet, inside the resolve window, after the release). */
+export function pendingSeries(record, now) {
+  if (!record || now < record.at || now - record.at > RESOLVE_MAX_MS) return [];
+  return record.items.filter((i) => i.series && i.actual == null).map((i) => MACRO_SERIES[i.series].id);
+}
+
+/** Fill a record's unread actuals from the publisher's values ({ seriesId: values }). Filled fields are never touched. */
+export function fillActuals(record, valuesById, now) {
+  let changed = false;
+  const items = record.items.map((i) => {
+    if (!i.series || i.actual != null) return i;
+    const spec = MACRO_SERIES[i.series];
+    const p = readPrint(spec, valuesById?.[spec.id], record.at);
+    if (!p) return i;
+    changed = true;
+    return { ...i, ...p, readAt: now };
+  });
+  return changed ? { ...record, items } : record;
+}
+
+/** BTC's move over the 15 minutes after the release, from 1-minute bars {t, o, c}: the last close before the release
+ *  (else the release minute's open) → the close of the 15th minute. Null when either bar is missing. */
+export function btcMove(bars, at) {
+  const by = new Map((bars || []).map((b) => [b.t, b]));
+  const before = by.get(at - MIN), first = by.get(at), last = by.get(at + (BTC_MOVE_MIN - 1) * MIN);
+  const from = Number(before?.c) > 0 ? Number(before.c) : Number(first?.o) > 0 ? Number(first.o) : null;
+  const to = Number(last?.c) > 0 ? Number(last.c) : null;
+  if (from == null || to == null) return null;
+  return { from, to, pct: round((to / from - 1) * 100, 2) };
+}
+
+/** Is BTC's move due to be read (bars for the whole window exist) and still worth trying? */
+export function btcDue(record, now) {
+  return !!record && record.btc == null && now >= record.at + (BTC_MOVE_MIN + 1) * MIN && now - record.at <= BTC_GIVEUP_MS;
+}
+
+const price = (n) => n >= 1000 ? Math.round(n).toLocaleString("en-US") : String(round(n, 2));
+/** "BTC +0.42% in the 15 min after (98,120 → 98,532)", or the not-read line. No cause is claimed. */
+export function btcLine(btc, at, now) {
+  if (btc && Number.isFinite(btc.pct)) {
+    const s = btc.pct > 0 ? "+" : "";
+    return `BTC ${s}${btc.pct.toFixed(2)}% in the 15 min after (${price(btc.from)} → ${price(btc.to)})`;
+  }
+  return now < at + (BTC_MOVE_MIN + 1) * MIN ? "BTC 15-min move: after the first 15 minutes" : "BTC 15-min move: not read";
+}
+
+const ms = (v) => { const t = Date.parse(String(v ?? "")); return Number.isFinite(t) ? t : null; };
+/**
+ * The paper engine around a release, as counts (every registered read's run, house runs included): entries opened in
+ * the 30 minutes around it, and trades open at the moment it came out. Null when no run was read. Counts only.
+ */
+export function paperAround(paperRuns, at) {
+  const runs = Object.values(paperRuns || {}).filter((r) => r && typeof r === "object");
+  if (runs.length === 0) return null;
+  let entries = 0, openAt = 0;
+  for (const r of runs) {
+    const trades = [...(Array.isArray(r.trades) ? r.trades : []), ...(r.open ? [{ ...r.open, closedAt: null }] : [])];
+    for (const t of trades) {
+      const o = ms(t.openedAt), c = ms(t.closedAt);
+      if (o == null) continue;
+      if (Math.abs(o - at) <= PAPER_AROUND_MS) entries++;
+      if (o < at && (c == null || c > at)) openAt++;
+    }
+  }
+  return { entries, openAt };
+}
+
+export function paperLine(p) {
+  if (!p) return "Paper runs: unread";
+  return `Paper entries in the 30 min around the release: ${p.entries} · paper trades open at the release: ${p.openAt}`;
+}
+
+/** One item's line: "0.3% · above forecast 0.2% · previous 0.4%" or "actual not read yet · forecast 0.2% · …". */
+export function itemLine(i) {
+  const vs = i.actual != null ? versusForecast(i.actual, i.forecast) : null;
+  const parts = [i.actual != null ? i.actual : NOT_READ];
+  if (i.forecast) parts.push(vs ? `${VS_WORDS[vs]} ${i.forecast}` : `forecast ${i.forecast}`);
+  if (i.previous) parts.push(`previous ${i.previous}`);
+  return parts.join(" · ");
+}
+
+/**
+ * The released view: every release in the last 18h, newest first, one entry per minute. Stored records first; a
+ * calendar release the resolver hasn't recorded yet shows with its actuals not read (same id, so it updates in place).
+ */
+export function releasedView({ records = [], calendar = [], paperRuns = null, now = Date.now() } = {}) {
+  const inWindow = (at) => at <= now && now - at <= RELEASED_WINDOW_MS;
+  const byAt = new Map();
+  for (const r of records || []) if (r && Number.isFinite(r.at) && inWindow(r.at)) byAt.set(r.at, r);
+  for (const c of clusterReleases(calendar)) {
+    if (!inWindow(c.at)) continue;
+    byAt.set(c.at, byAt.has(c.at) ? mergeItems(byAt.get(c.at), c) : newRecord(c, now));
+  }
+  return [...byAt.values()].sort((a, b) => b.at - a.at).map((r) => {
+    const items = r.items.map((i) => {
+      const vs = i.actual != null ? versusForecast(i.actual, i.forecast) : null;
+      return {
+        title: i.title, impact: i.impact, actual: i.actual, forecast: i.forecast, previous: i.previous,
+        vs, line: itemLine(i), source: sourceFor(i.title),
+      };
+    });
+    const sources = [...new Map(items.map((i) => [i.source.url, i.source])).values()];
+    const pa = paperAround(paperRuns, r.at);
+    return {
+      id: `macro-${r.at}`, at: r.at, impact: items.some((i) => i.impact === "High") ? "High" : items[0]?.impact ?? null,
+      items, sources, btc: r.btc ?? null, btcLine: btcLine(r.btc, r.at, now), paper: pa, paperLine: paperLine(pa),
+    };
+  });
+}
+
+/** One Wire stream row per released cluster: same id every build, so the row updates in place as actuals land. */
+export function releasedRows(view) {
+  return (view || []).map((c) => {
+    const titles = c.items.map((i) => i.title);
+    const read = c.items.filter((i) => i.actual != null);
+    return {
+      id: c.id, kind: "MACRO", t: c.at, coin: null,
+      title: titles.length > 3 ? `${titles.slice(0, 3).join(" · ")} +${titles.length - 3}` : titles.join(" · "),
+      detail: [
+        read.length ? read.map((i) => `${i.title} ${i.actual}${i.vs ? ` (${VS_WORDS[i.vs]} ${i.forecast})` : ""}`).join(" · ") : NOT_READ,
+        c.btcLine,
+      ].join(" · "),
+      source: c.sources.map((s) => s.name).join(", "), graded: MACRO_LINE, link: c.sources[0]?.url ?? null,
+    };
+  });
+}

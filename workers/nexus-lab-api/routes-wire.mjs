@@ -11,9 +11,11 @@ import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
 import { readNews } from "./routes-news.mjs";
+import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
+import { readReleases } from "./macroResolve.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v4"; // v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v5"; // v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -39,7 +41,7 @@ export async function readPaperRuns(dispatch, timeoutMs = SOURCE_TIMEOUT_MS) {
 }
 
 /** deps: dispatch (the worker's own handler), news (reads the news wire), now, timeoutMs. */
-export async function composeWire(env, { dispatch, news = (e) => readNews(e), now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS } = {}) {
+export async function composeWire(env, { dispatch, news = (e) => readNews(e), releases = (e, t) => readReleases(e, t), now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS } = {}) {
   const [wire, bell, sc, smart, pulse, cal] = await Promise.all([
     Promise.resolve().then(() => news(env)).catch(() => null),
     readBoard(dispatch, "/intel/bell", timeoutMs),
@@ -66,6 +68,11 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
   const coinHist = sc ? coinHistory(sc, paperRuns) : null;
   const paperRecent = sc ? lastPaperEvents(sc, paperRuns) : [];
+  // Macro prints out in the last 18h (borst 2026-12-04): the stored records (macroResolve.mjs) + any release the
+  // calendar shows as out that isn't recorded yet. Same id every build (`macro-<at>`), so a row updates in place.
+  let macroRecords = null;
+  try { macroRecords = await releases(env, now); } catch { macroRecords = null; }
+  const released = releasedView({ records: macroRecords || [], calendar: cal?.events || [], paperRuns: Object.keys(paperRuns).length ? paperRuns : null, now });
 
   let seen = {};
   try { seen = JSON.parse((await env.LAB_STORE.get(WIRE_SEEN_KEY)) || "{}") || {}; } catch { seen = {}; }
@@ -81,11 +88,12 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), no
     newsRows(wire?.items, now),
     walletRows(smart?.events, now),
     callRows(pulse, now),
+    releasedRows(released),
   ], now);
-  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal]]
+  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords]]
     .filter(([, v]) => !v).map(([k]) => k);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 4, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
+  return { v: 5, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

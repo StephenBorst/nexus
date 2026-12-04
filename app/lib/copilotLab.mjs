@@ -226,13 +226,19 @@ export function wireForCopilot(wire, mine, { coin = null, filter = null, lastLoo
   const soon = (Array.isArray(wire.upcoming) ? wire.upcoming : [])
     .filter((e) => !c || (Array.isArray(e.coins) && e.coins.map(bare).includes(c)) || e.kind === "MACRO")
     .map((e) => ({ utc: iso(e.t), what: e.title, ...(e.impact ? { impact: e.impact } : {}), ...(e.detail ? { detail: e.detail } : {}) }));
+  // Macro prints out in the last 18h (borst 2026-12-04, macroPrints.mjs): lab-api's own lines, as is.
+  const released = (Array.isArray(wire.released) ? wire.released : []).map((r) => ({
+    utc: iso(r.at), prints: (r.items || []).map((i) => `${i.title}: ${i.line}`), btc: r.btcLine, paper: r.paperLine,
+    sources: (r.sources || []).map((s) => s.name),
+  }));
   const unread = [...unreadOf(wire), ...(walletUnread ? ["your calls"] : [])];
   return {
     built_utc: iso(wire.builtAt), filter: f, ...(c ? { coin: c } : {}),
     rows: out, more: Math.max(0, rows.length - max),
     ...(split ? { new_since_last_look: split.newCount, last_look_utc: iso(split.at) } : {}),
     coming_up_12h: soon,
+    ...(released.length ? { released_18h: released } : {}),
     ...(unread.length ? { unread } : {}),
-    note: "The Wire on Lab home, read as is: what changed in the last day, newest first, each row with its own source and grade line (a headline is not a read; a tracked wallet's move is not a reason to follow it; 'Your call' rows are the user's own calls as the grader stamped them). Never add rows up into a direction or a call. A source in `unread` was not read: say so, never 'nothing happened'.",
+    note: "The Wire on Lab home, read as is: what changed in the last day, newest first, each row with its own source and grade line (a headline is not a read; a tracked wallet's move is not a reason to follow it; 'Your call' rows are the user's own calls as the grader stamped them). Never add rows up into a direction or a call. `released_18h` = US releases with the actual read from the publisher ('actual not read yet' = not read; never fill one in) and BTC's own 15-minute move after: state both, never say the print moved the price. A source in `unread` was not read: say so, never 'nothing happened'.",
   };
 }
