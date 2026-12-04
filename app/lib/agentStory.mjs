@@ -21,6 +21,29 @@ export const EXIT_WORDS = Object.freeze({
   BE: "its break-even stop", KILLED: "the kill switch", WEBHOOK_CLOSE: "a webhook close",
 });
 
+// The agent's "day" (exec `shouldResetDaily`): a ROLLING 24h from its own last reset, not midnight. The caps and the day's
+// P&L count inside it; exec resets both on its first tick past 24h. borst 2026-12-04 saw "day's P&L $0.00" two hours after
+// a +$6.31 paper win: the win closed before the window restarted. Display only; exec's rule is unchanged.
+export const DAY_MS = 86_400_000;
+/** @returns {{ start: number, resetsAt: number } | null} null when the state carries no reset time */
+export function dayWindow(state, now = Date.now()) {
+  const start = Number(state?.last_reset);
+  if (!(start > 0) || start > now + 60_000) return null;
+  return { start, resetsAt: start + DAY_MS };
+}
+function inText(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  if (m < 60) return `${Math.max(1, m)} min`;
+  return `${Math.round(m / 60)}h`;
+}
+/** "Its day started 1h ago and resets in 23h (a rolling 24 hours, not midnight)." */
+export function dayWindowText(state, now = Date.now()) {
+  const w = dayWindow(state, now);
+  if (!w) return null;
+  const resets = w.resetsAt <= now ? "resets at its next check" : `resets in ${inText(w.resetsAt - now)}`;
+  return `Its day started ${agoText(now - w.start)} and ${resets} (a rolling 24 hours, not midnight).`;
+}
+
 const MODE_LINE = {
   PAPER: "Running on paper: simulated fills, no money moves.",
   ASSISTED: "Assisted: it opens nothing new; it still manages what's open.",
@@ -66,9 +89,11 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
   const last = [...rows].filter((t) => t && t.closed_at).sort((a, b) => Date.parse(b.closed_at) - Date.parse(a.closed_at))[0];
   if (last) {
     const pnl = Number(last.pnl);
+    const w = dayWindow(state, now);
+    const before = w && Date.parse(last.closed_at) < w.start ? " It closed before this day started, so today's P&L doesn't count it." : "";
     lines.push({
       k: "last",
-      text: `Last: closed a ${mode === "PAPER" ? "paper " : ""}${side(last.direction)} on ${bare(last.symbol)} ${agoText(now - Date.parse(last.closed_at))} at ${EXIT_WORDS[last.reason] ?? String(last.reason || "close").toLowerCase()}${Number.isFinite(pnl) ? `, ${usd(pnl)}` : ""}.`,
+      text: `Last: closed a ${mode === "PAPER" ? "paper " : ""}${side(last.direction)} on ${bare(last.symbol)} ${agoText(now - Date.parse(last.closed_at))} at ${EXIT_WORDS[last.reason] ?? String(last.reason || "close").toLowerCase()}${Number.isFinite(pnl) ? `, ${usd(pnl)}` : ""}.${before}`,
       tone: Number.isFinite(pnl) ? (pnl >= 0 ? "pos" : "neg") : undefined,
     });
   }
@@ -79,7 +104,8 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
     const parts = [max ? `${n} of ${max} trades today` : `${n} trades today`];
     parts.push(cap ? `day's P&L ${usd(pnl)} against a −$${cap} stop` : `day's P&L ${usd(pnl)}`);
     const capped = (max && n >= max) || (cap && pnl <= -cap);
-    lines.push({ k: "today", text: `${parts.join(" · ")}${capped ? ". Capped: no new entries until the day resets." : "."}`, tone: capped ? "watch" : undefined });
+    const day = dayWindowText(state, now);
+    lines.push({ k: "today", text: `${parts.join(" · ")}${capped ? ". Capped: no new entries until the day resets." : "."}${day ? ` ${day}` : ""}`, tone: capped ? "watch" : undefined });
   }
 
   return { status: state?.active ? "ON" : "OFF", lines };

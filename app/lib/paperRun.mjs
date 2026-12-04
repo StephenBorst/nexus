@@ -70,6 +70,12 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const lifetime = Number(state.paper_agg?.trades);
   const count = Number.isFinite(lifetime) && lifetime >= rows.length ? lifetime : rows.length;
   const offset = count - rows.length; // rows older than the 50-row window (numbered from where it starts)
+  // Closed in profit, over the SAME closed trades `count` counts (borst 2026-12-04, the shelf card's win rate): the
+  // lifetime tally exec accrues at close (paperStats.mjs, win = paper P&L > 0) when it is the count, else the rows.
+  const aggWins = Number(state.paper_agg?.wins);
+  const wins = count === lifetime && Number.isFinite(aggWins) && aggWins >= 0 && aggWins <= count
+    ? aggWins
+    : count === rows.length ? rows.filter((t) => Number(t.pnl) > 0).length : null;
   const tally = { win: 0, loss: 0, time: 0, other: 0 };
   const trades = rows.map((t, i) => {
     const outcome = OUTCOME[t.reason] || "OTHER";
@@ -111,7 +117,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   return {
     ...base,
     startedAt: since > 0 ? new Date(since).toISOString() : null,
-    count, remaining: Math.max(0, PAPER_MIN_TRADES - count), complete: count >= PAPER_MIN_TRADES,
+    count, wins, remaining: Math.max(0, PAPER_MIN_TRADES - count), complete: count >= PAPER_MIN_TRADES,
     tally, open, windowed: offset > 0, trades,
     ...(tape ? (() => {
       // Over this run's fills only (from where the record starts), the open position's entry included.

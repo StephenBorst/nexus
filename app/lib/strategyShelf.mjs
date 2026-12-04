@@ -24,8 +24,8 @@ import { retiredGradedExit, retiredLine } from "./proofCopy.mjs";
 import { REGIME_WINDOW, REGIME_RESULT, judgeRegimeWindow, regimeFromMs } from "./regimeWindow.mjs";
 import { readPaperConfig } from "./housePaper.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
-import { REGISTERED_READS, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
-import { randomWord, beatSentence } from "./proofLayout.mjs";
+import { REGISTERED_READS, stageWordOf, hasFailingLabel, PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { BREAK_EVEN_PCT } from "./readTable.mjs";
 import { AXIS_BLURB, boardReadOrder, boardGroupOf } from "./signalCard.mjs";
 import { PROMOTION_LOCKS } from "./promotionLocks.mjs";
 
@@ -95,13 +95,35 @@ function readRow(reg, labels, now, { judgments, locks }) {
   };
 }
 
-/** The grade beside a read's Load: its new-data trades and how often it beat random entries (proofLayout's words). */
+/** The scoreboard's count beside a read's Load: its new-data trades (the card's trade-count tile). */
 function readGrade(n) {
   const events = Number(n?.events) || 0;
-  const pct = Number.isFinite(n?.beatsRandomPct) ? n.beatsRandomPct : null;
-  const w = randomWord(pct, events);
-  // The card's tiles read `events` + `pct` (the same numbers as the line); `key` picks the chip's tone.
-  return { word: w.text, key: w.key, events, pct, line: `${events} new-data trade${events === 1 ? "" : "s"}. ${events >= 5 ? beatSentence(pct) : "Too few to compare with random yet."}` };
+  return { events, line: `${events} new-data trade${events === 1 ? "" : "s"}.` };
+}
+
+// ── The card's headline: the paper run's win rate (borst 2026-12-04) ───────────────────────────────────────────────
+// "Beats random 95%" led the card and nobody knew what it meant. The card now leads with the plain win rate of the read's
+// own paper run: wins ÷ closed, over the SAME closed trades the "N of 30" line counts (GET /signals/paper-counts `count`
+// + `wins`, routes-paperrun.mjs; win = closed in profit). Under 5 closed trades a percent is noise: "Too few to grade
+// yet". Display only: the random comparison is the CLEARED gate's job (badgeBar.mjs) and lives in the read block's
+// "what it still needs", never on the card face. No grade, stage or rule moves here.
+export const WIN_RATE_MIN_TRADES = 5;
+export const WIN_RATE_WHY = `Share of this read’s closed paper trades that closed in profit, paper fills before fees. A win pays about 1.5R and a loss costs 1R, so about ${BREAK_EVEN_PCT}% is break-even. Its grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
+/**
+ * @param {{count?:number, wins?:number|null, unread?:boolean}|null|undefined} run one row of /signals/paper-counts
+ * @returns {{ big: string, cap: string, line: string, pct: number|null, closed: number|null }}
+ */
+export function shelfWinRate(run) {
+  if (!run) return { big: "—", cap: "WIN RATE", line: "No paper run yet.", pct: null, closed: null };
+  if (run.unread) return { big: "—", cap: "WIN RATE", line: "Paper record unread right now.", pct: null, closed: null };
+  const closed = Number(run.count);
+  if (!Number.isFinite(closed) || closed < 0) return { big: "—", cap: "WIN RATE", line: "Paper record unread right now.", pct: null, closed: null };
+  const of = `${closed} of ${PAPER_MIN_TRADES} paper trades closed`;
+  if (closed < WIN_RATE_MIN_TRADES) return { big: "Too few", cap: "WIN RATE", line: `Too few to grade yet · ${of}.`, pct: null, closed };
+  const wins = Number(run.wins);
+  if (run.wins == null || !Number.isFinite(wins) || wins < 0 || wins > closed) return { big: "—", cap: "WIN RATE", line: `Wins unread right now · ${of}.`, pct: null, closed };
+  const pct = Math.round((wins / closed) * 100);
+  return { big: `${pct}%`, cap: "WIN RATE", line: `${pct}% win rate · ${wins} of ${closed} closed paper trades in profit. About ${BREAK_EVEN_PCT}% breaks even.`, pct, closed };
 }
 
 function exitRow(axis, now) {
