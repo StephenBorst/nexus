@@ -14,6 +14,7 @@ import { readChecklist, STAGE_NAME } from "./readChecklist.mjs";
 import { boardGroupOf } from "./signalCard.mjs";
 import { PAPER_MIN_TRADES, STAGES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { NO_STAGE_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
+import { BADGE_BAR } from "./badgeBar.mjs";
 
 export const NOT_REGISTERED_LINE = "Not a registered read: no stage, no bars.";
 export const BLOCK_UNREAD_LINE = "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess.";
@@ -132,7 +133,7 @@ export function blockLine(block) {
   const row = (k) => rows.find((r) => r.key === k);
   if (block.cleared) {
     const n = row("paper:count"), fees = row("paper:afterfees"), rnd = row("paper:random");
-    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && firstClause(rnd.line)].filter(Boolean);
+    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && rnd.now != null && `beat ${rnd.now}% of ${BADGE_BAR.runs} random runs`].filter(Boolean);
     return `CLEARED. ${parts.join("; ")}.`;
   }
   const holds = [row("hold:failing") && "failing the 100-event check", row("hold:lock") && "locked after falling back a stage"].filter(Boolean);

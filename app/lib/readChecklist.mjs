@@ -10,8 +10,8 @@
 //   - the failing label and a promotion lock, when present (both hold the badge back: isCleared).
 // CLEARED (isCleared, signalCard.mjs) is the only passed state. Every other row says what is left, in numbers; a row that
 // can't be measured yet says why ("needs N more closed trades"). Numbers only: no comparative words, with ONE exception
-// (borst 2026-12-04, "same gate, just readable"): the random check reads "did better than N% of random trades · needs M%",
-// always bound to its number. Pure; tested.
+// (borst 2026-12-04, "same gate, just readable", then "lead with plain English"): the random check's title IS its bar
+// ("beat 95% of random trades"), its line the number now ("now 37%"), the phrase always bound to its number. Pure; tested.
 
 import { PIPELINE_RULES, PAPER_MIN_TRADES, STAGES, STAGE_NAME } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
@@ -26,8 +26,8 @@ const signed = (v, unit) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}${
 const R = PIPELINE_RULES;
 export const STAGE_BARS = Object.freeze({
   LEAD: [`${R.minEvents} out-of-sample events`, "mean R above 0", "both halves of the events agreeing"],
-  EDGE: [`did better than ${R.edgePct}% of random trades`, `each side with ${R.sideMinEvents}+ events: did better than ${R.sidePct}% of its own random trades`,
-    `fresh coins: ${R.holdoutMinEvents} events, mean R above 0, did better than ${R.holdoutPct}% of random trades`],
+  EDGE: [`beat ${R.edgePct}% of random trades`, `each side with ${R.sideMinEvents}+ events: beat ${R.sidePct}% of its own random trades`,
+    `fresh coins: ${R.holdoutMinEvents} events, mean R above 0, beat ${R.holdoutPct}% of random trades`],
   TRADEABLE: [`${R.exitMinTrades} trades on the graded exit, net above 0 bps after fees`],
   PAPER: ["its own paper wallet"],
 });
@@ -35,15 +35,20 @@ export const STAGE_BARS = Object.freeze({
 // The checklist's own titles for the served gate keys (number words; the served labels can say "beats").
 const GATE_TITLE = {
   events: "out-of-sample events", mean_r: "mean R above 0", halves: "both halves agreeing",
-  random: "random-trade check", random_long: "longs: random-trade check",
-  random_short: "shorts: random-trade check", holdout_line: "a fresh-coin line", holdout_events: "fresh-coin events",
-  holdout_r: "fresh coins: mean R above 0", holdout_random: "fresh coins: random-trade check",
+  holdout_line: "a fresh-coin line", holdout_events: "fresh-coin events",
+  holdout_r: "fresh coins: mean R above 0",
   exit_line: "a graded-exit line", exit_trades: "graded-exit trades", exit_net: "graded exit: net after fees",
   paper_wallet: "its own paper wallet", paper_record: "its own paper record + parity clean",
 };
 
-// What a random-trade row compares against: the read's side's own random entries for a side row.
-const RANDOM_NOUN = { random: "trades", holdout_random: "trades", random_long: "longs", random_short: "shorts" };
+// A random-trade row's title is its bar in plain words (borst 2026-12-04): "beat 95% of random trades"; a side row
+// against its own side's random entries ("longs: beat 50% of random longs"). The bar is the served one, else the rule's.
+const RANDOM_TITLE = {
+  random: (b) => `beat ${b ?? R.edgePct}% of random trades`,
+  random_long: (b) => `longs: beat ${b ?? R.sidePct}% of random longs`,
+  random_short: (b) => `shorts: beat ${b ?? R.sidePct}% of random shorts`,
+  holdout_random: (b) => `fresh coins: beat ${b ?? R.holdoutPct}% of random trades`,
+};
 
 // One served gate as a row: its number now against its bar (readPipeline.mjs `gate`).
 function gateRow(g) {
@@ -60,7 +65,7 @@ function gateRow(g) {
       case "halves":
         return met ? "the two halves agree" : "the two halves of the events disagree today";
       case "random": case "holdout_random": case "random_long": case "random_short":
-        return now != null && bar != null ? `did better than ${now}% of random ${RANDOM_NOUN[g.key]} · needs ${bar}%` : "unread: no random replays yet";
+        return now != null ? `now ${now}%` : "unread: no random replays yet";
       case "holdout_line": return "no fresh-coin line yet";
       case "exit_line": return "no graded-exit line yet";
       case "paper_wallet": return "no paper wallet yet (borst sets it up)";
@@ -68,7 +73,8 @@ function gateRow(g) {
       default: return now != null && bar != null ? `${now} of ${bar}` : "—";
     }
   })();
-  return { key: `gate:${g.key}`, title: GATE_TITLE[g.key] || String(g.key).replace(/_/g, " "), state: met ? "met" : "open", line };
+  const title = RANDOM_TITLE[g.key] ? RANDOM_TITLE[g.key](bar) : GATE_TITLE[g.key] || String(g.key).replace(/_/g, " ");
+  return { key: `gate:${g.key}`, title, state: met ? "met" : "open", line };
 }
 
 /** The judged run's closed-trade count: the judgment's own count, else the paper count, else null (unread). */
@@ -107,7 +113,7 @@ export function readChecklist({ reg, judgment = undefined, paper = null, locks =
     for (const bar of STAGE_BARS[st]) rows.push({ key: `later:${st}:${bar}`, title: bar, state: "later", line: "checked at that stage", group: `Then ${STAGE_NAME[st]}` });
   }
 
-  // 3. The CLEARED stretch: 30 paper trades → after-fees average > 0 → did better than 90% of 300 random trades.
+  // 3. The CLEARED stretch: 30 paper trades → after-fees average > 0 → beat 90% of 300 random runs.
   const group = "Then CLEARED";
   const n = judgedCount(judgment, paper);
   const target = num(judgment?.target) ?? num(paper?.target) ?? PAPER_MIN_TRADES;
@@ -135,9 +141,9 @@ export function readChecklist({ reg, judgment = undefined, paper = null, locks =
   const rnd = (() => {
     if (v !== "PASS") return { state: "later", line: "checked once the after-fees average is recorded above 0" };
     if (!rc || rc.verdict === "UNREAD") return { state: "unread", line: `random replays unread (needs ${BADGE_BAR.minUsable} of ${BADGE_BAR.runs} usable)` };
-    return { state: rc.verdict === "BEAT" ? "met" : "open", line: `did better than ${num(rc.pctBeaten) ?? "—"}% of ${BADGE_BAR.runs} random trades · needs ${BADGE_BAR.beatPct}%` };
+    return { state: rc.verdict === "BEAT" ? "met" : "open", line: `now ${num(rc.pctBeaten) ?? "—"}%`, now: num(rc.pctBeaten) };
   })();
-  rows.push({ key: "paper:random", title: `random-trade check on the ${target} paper trades (needs ${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs})`, ...rnd, group });
+  rows.push({ key: "paper:random", title: `beat ${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs} random runs across the ${target} paper trades`, ...rnd, group });
 
   // What else holds the badge back today.
   if (Array.isArray(reg.failing) && reg.failing.length) {

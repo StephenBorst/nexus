@@ -37,7 +37,7 @@ import { TelegramLinkPanel } from "./TelegramLink";
 import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, formatAgentTime } from "./agentKeys";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
-import { agentStory, dayWindow } from "@/lib/agentStory.mjs";
+import { agentStory, dayWindowCaption } from "@/lib/agentStory.mjs";
 import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
@@ -48,6 +48,11 @@ import { ProLockNote } from "./ProLockNote";
 // The status card's money line (2026-12-04): green / red only when money moved, ink at zero; the sign always printed.
 const pnlTone = (v: number) => (v > 0 ? C.pos : v < 0 ? C.neg : C.text.bright);
 const signedUsd = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toFixed(2)}`;
+// "09:14" today, "Dec 2, 09:14" on another day: the viewer's own clock.
+const clockText = (ms: number) => {
+  const d = new Date(ms), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString([], { month: "short", day: "numeric" })}, ${hm}`;
+};
 
 export function AgentView() {
   const isMobile = useIsMobile();
@@ -1929,11 +1934,10 @@ export function AgentView() {
                   {signedUsd(agentState?.daily_pnl ?? 0)}
                 </div>
                 {/* Its "day" is a rolling 24h from its own reset, not midnight (exec shouldResetDaily): say when it started. */}
-                {(() => { const w = dayWindow(agentState); return w ? (
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.muted, marginTop: 2 }} title="The agent's day is a rolling 24 hours from its own reset, not midnight. Its caps and this P&L count inside it.">
-                    since {new Date(w.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · rolling 24h
-                  </div>
-                ) : null; })()}
+                {/* Always said (borst 2026-12-04: it was missing on an INACTIVE agent, which carries no running day). */}
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.muted, marginTop: 2 }} title="The agent's day is a rolling 24 hours from its own reset, not midnight. Its caps and this P&L count inside it, and only while it runs.">
+                  {dayWindowCaption(agentState, Date.now(), clockText)}
+                </div>
               </div>
               <div>
                 <div style={{ ...agentLabelStyle, fontSize: 9 }}>STRATEGY</div>
@@ -2037,46 +2041,46 @@ export function AgentView() {
           })()}
 
           {hasPosition && agentState?.current_position && (
-            <div style={{ ...agentCardStyle, borderColor: agentState.current_position.direction === "LONG" ? "#3ecf8e40" : "#f7525f40" }}>
+            <div style={{ ...agentCardStyle, borderColor: C.borderStrong }}>
               <div style={{ ...agentLabelStyle, display: "flex", alignItems: "center", gap: 8 }}>
                 {"// "}CURRENT POSITION
                 {agentState.current_position.paper && (
-                  <span style={{ color: "#d4d4d8", border: "1px solid #d4d4d840", borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>
+                  <span style={{ color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 3, padding: "1px 6px", fontSize: 8 }}>PAPER</span>
                 )}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 12, marginTop: 8 }}>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>SYMBOL</div>
-                  <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
+                  <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
                     {bareTicker(agentState.current_position.symbol)}
                   </div>
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>DIRECTION</div>
-                  <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
+                  <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
                     {agentState.current_position.direction}
                   </div>
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>ENTRY</div>
-                  <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 14 }}>
+                  <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 14 }}>
                     ${(agentState.current_position.entry_price ?? 0).toLocaleString()}
                   </div>
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>CURRENT</div>
-                  <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 14 }}>
+                  <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 14 }}>
                     ${(agentState.current_position.current_price ?? agentState.current_position.entry_price ?? 0).toLocaleString()}
                   </div>
                 </div>
                 <div>
                   <div style={{ ...agentLabelStyle, fontSize: 9 }}>P&L</div>
-                  <div style={{ color: (agentState.current_position.pnl_percent ?? 0) >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
-                    {(agentState.current_position.pnl_percent ?? 0) >= 0 ? "+" : ""}{(agentState.current_position.pnl_percent ?? 0).toFixed(3)}%
+                  <div style={{ color: pnlTone(agentState.current_position.pnl_percent ?? 0), fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600 }}>
+                    {(agentState.current_position.pnl_percent ?? 0) > 0 ? "+" : (agentState.current_position.pnl_percent ?? 0) < 0 ? "−" : ""}{Math.abs(agentState.current_position.pnl_percent ?? 0).toFixed(3)}%
                   </div>
                 </div>
               </div>
-              <div style={{ marginTop: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
+              <div style={{ marginTop: 8, color: C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                 HELD FOR: {formatAgentTime(Date.now() - (agentState.current_position.opened_at ?? Date.now()))} / {config.maxHoldHours}h max
               </div>
             </div>

@@ -20,3 +20,26 @@ test("the day's P&L: green / red only when it moved, ink at zero, sign printed",
   assert.match(seg, /color: pnlTone\(agentState\?\.daily_pnl \?\? 0\)/);
   assert.match(seg, /\{signedUsd\(agentState\?\.daily_pnl \?\? 0\)\}/);
 });
+
+// borst 2026-12-04 phone check: the caption under DAILY P&L was missing on an INACTIVE agent, and the current-position card
+// coloured its border by side. The caption is now always said; the border is neutral ink (a side is not money).
+import { dayWindowCaption } from "./agentStory.mjs";
+test("the DAILY P&L caption is always said, in every agent state", () => {
+  const now = Date.UTC(2026, 11, 4, 19), fmt = (ms) => new Date(ms).toISOString().slice(11, 16);
+  assert.equal(dayWindowCaption({ active: true, last_reset: now - 3600e3 }, now, fmt), "since 18:00 · rolling 24h");
+  assert.equal(dayWindowCaption({ active: true, last_reset: now - 25 * 3600e3 }, now, fmt), "since 18:00 · resets at its next check");
+  assert.equal(dayWindowCaption({ active: true }, now, fmt), "rolling 24h · starts with its first check");
+  assert.equal(dayWindowCaption({ active: false, last_reset: now - 3600e3 }, now, fmt), "paused · its last day began 18:00");
+  assert.equal(dayWindowCaption({ active: false }, now, fmt), "paused · the day counts while it runs");
+  assert.equal(dayWindowCaption(null, now, fmt), "paused · the day counts while it runs");
+  assert.match(seg, /\{dayWindowCaption\(agentState, Date\.now\(\), clockText\)\}/, "rendered unconditionally");
+});
+
+test("the current-position card: neutral border, P&L tone only from money that moved", () => {
+  const pos = src.slice(src.indexOf("{hasPosition && agentState?.current_position && ("), src.indexOf("{isActive && !hasPosition && ("));
+  assert.ok(pos.length > 500);
+  assert.match(pos, /borderColor: C\.borderStrong/);
+  assert.doesNotMatch(pos, /direction === "LONG" \?/, "no colour by side");
+  assert.deepEqual(pos.match(/["'`]#[0-9a-fA-F]{3,8}/g) || [], []);
+  assert.match(pos, /color: pnlTone\(agentState\.current_position\.pnl_percent \?\? 0\)/);
+});

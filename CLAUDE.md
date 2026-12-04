@@ -214,8 +214,11 @@ product is what sits on top:
   the last close in words (`EXIT_WORDS`), today vs `maxTradesPerDay` / `maxDailyLossUsdc` ("Capped" when either hits). The "day" is a ROLLING 24h from
   `state.last_reset` (exec `shouldResetDaily`), not midnight: `dayWindowText` says when it started / resets, the DAILY P&L
   tile prints "since HH:MM · rolling 24h", and a last close from before the window says it isn't counted (2026-12-04).
-  The status card, standing card and guardrail bars wear theme tokens only (`agentStatusTokens.test.mjs`): the day's P&L
-  green / red only when it moved ($0.00 ink, sign printed), AUTONOMOUS in SIGNAL.watch, a missed criterion muted.
+  The status card, standing card, guardrail bars and current-position card wear theme tokens only
+  (`agentStatusTokens.test.mjs`): the day's P&L green / red only when it moved ($0.00 ink, sign printed), AUTONOMOUS in
+  SIGNAL.watch, a missed criterion muted, the position card's border neutral (never by side). The DAILY P&L caption is
+  ALWAYS said (`dayWindowCaption`): "since 09:14 · rolling 24h"; inactive = "paused · its last day began …" (exec resets
+  the day only while the agent runs).
   Display only. Regime filters are labelled "not graded"; no inverted-read pitch.
 - **Before a wallet connects** (borst 2026-11-21, rules `app/lib/agentShowcase.mjs`, UI `AgentShowcase.tsx`): live proof
   leads, the six feature cards fold under "What it does". Every registered read's own paper agent from
@@ -257,9 +260,10 @@ product is what sits on top:
   stage") → the CLEARED stretch (30 closed paper trades from the judgment's count or /signals/paper-counts; after-fees
   average > 0 from `/signals/paper-judge/:axis`; ≥ `BADGE_BAR.beatPct`% of 300 random entries under it) + the failing
   label / a promotion lock. CLEARED (`isCleared`) is the only passed state; rows are ✓ ○ … ? in ink; a row that can't be
-  measured says "needs N more closed trades". No comparative words (test-pinned) but ONE: the random check reads
-  "did better than N% of random trades · needs M%" (titles "random-trade check"; borst 2026-12-04, "same gate, just
-  readable"), the phrase always bound to its number; the tests strip exactly that phrase before the ban. The Shelf fetches a judgment only at
+  measured says "needs N more closed trades". No comparative words (test-pinned) but ONE: the random check's title IS
+  its bar in plain words ("beat 95% of random trades", "longs: beat 50% of random longs", "beat 90% of 300 random runs
+  across the 30 paper trades"), its line the number now ("now 37%"); borst 2026-12-04, "same gate, just readable". The
+  phrase is always bound to its number; the tests strip exactly "beat|did better than N% of" before the ban. The Shelf fetches a judgment only at
   30+ trades or Tradeable / Paper.
 - **The read block** (borst 2026-11-28, "the congruency block"; rules `app/lib/readBlock.mjs`, UI + hook
   `app/components/ReadBlock.tsx`, tested `readBlock.test.mjs`): ONE component, ONE hook (`useReadBlock`) for a registered
