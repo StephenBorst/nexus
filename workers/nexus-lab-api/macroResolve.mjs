@@ -16,6 +16,7 @@ export const MACRO_INDEX_KEY = "macro:released:index";
 export const MACRO_BLS_DAY_KEY = (day) => `macro:bls:day:${day}`;
 export const RECORD_TTL_S = 30 * 86400;
 export const INDEX_KEEP_MS = 7 * 86400_000;
+export const WITHDRAWN_MARGIN_MS = 10 * 60_000; // never at the edge of the calendar's 6h window
 // BLS: 500 queries a day with a key (v2), 25 without (v1, per IP, and Workers share IPs). One request a run at most.
 export const BLS_DAY_CAP_KEYED = 400;
 export const BLS_DAY_CAP_KEYLESS = 20;
@@ -70,6 +71,15 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
   try { const r = await dispatch("/intel/calendar"); cal = r && r.ok ? await r.json() : null; } catch { cal = null; }
   const out_ = clusterReleases((cal?.events || []).filter((e) => e?.kind === "MACRO" && e.at <= now && now - e.at <= RESOLVE_PICKUP_MS));
   const index = new Set((await readJson(kv, MACRO_INDEX_KEY, [])).filter((at) => Number.isFinite(at) && now - at <= INDEX_KEEP_MS));
+  // Withdrawn: a recorded release the calendar (read, with its macro rows) no longer lists while it is still inside the
+  // calendar's own 6h window is off the Wire (a source dropped it: e.g. the daily "FOMC" rows of 2026-12-04).
+  const macroRead = !!cal && Array.isArray(cal.events) && !(Array.isArray(cal.unread) && cal.unread.includes("macro"));
+  if (macroRead) {
+    const listed = new Set(out_.map((c) => c.at));
+    for (const at of [...index]) {
+      if (at <= now && now - at < RESOLVE_PICKUP_MS - WITHDRAWN_MARGIN_MS && !listed.has(at)) { index.delete(at); out.withdrawn = (out.withdrawn ?? 0) + 1; }
+    }
+  }
   const records = new Map();
   const dirty = new Set();
   for (const c of out_) {

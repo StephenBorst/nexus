@@ -84,7 +84,6 @@ test("previous values: GDP only from a copy read before the release; the fed rat
 
 const DATES = [
   { id: 10, name: "Consumer Price Index", date: "2026-12-10" },
-  { id: 101, name: "FOMC Press Release", date: "2026-12-16" },
   { id: 53, name: "Gross Domestic Product", date: "2026-12-22" },
 ];
 const BLS = {
@@ -94,16 +93,13 @@ const BLS = {
 };
 
 test("official rows: FRED's date at the publisher's time, official previous values, ForexFactory's shape", () => {
-  const rows = officialRows(DATES, { bls: BLS, bea: { gdp: { "2026Q3": 4.3 } }, beaAt: NOW, fed: [{ date: "2026-12-15", value: 4 }] });
+  const rows = officialRows(DATES, { bls: BLS, bea: { gdp: { "2026Q3": 4.3 } }, beaAt: NOW });
   const by = Object.fromEntries(rows.map((r) => [r.title, r]));
-  assert.deepEqual(Object.keys(by), ["CPI m/m", "Core CPI m/m", "CPI y/y", "Federal Funds Rate", "FOMC Statement", "GDP q/q"]);
+  assert.deepEqual(Object.keys(by), ["CPI m/m", "Core CPI m/m", "CPI y/y", "GDP q/q"]);
   assert.equal(by["CPI m/m"].date, "2026-12-10T13:30:00.000Z");
   assert.equal(by["CPI m/m"].previous, "0.3%", "October's print for a December release about November");
   assert.equal(by["Core CPI m/m"].previous, "0.2%");
   assert.equal(by["CPI y/y"].previous, "2.9%");
-  assert.equal(by["Federal Funds Rate"].date, "2026-12-16T19:00:00.000Z");
-  assert.equal(by["Federal Funds Rate"].previous, "4.00%");
-  assert.equal(by["FOMC Statement"].previous, null);
   assert.equal(by["GDP q/q"].previous, "4.3%");
   for (const r of rows) assert.deepEqual(Object.keys(r).sort(), ["country", "date", "forecast", "impact", "keyed", "previous", "title"]);
   const none = officialRows(DATES, {});
@@ -146,4 +142,25 @@ test("redact removes a key in raw and URL-encoded form; short or missing keys ar
   assert.equal(redact(`GET https://x/?api_key=${encodeURIComponent(k)} failed ${k}`, [k]), "GET https://x/?api_key=[key] failed [key]");
   assert.equal(redact("http 429", ["ab", null, undefined]), "http 429");
   assert.equal(redact(null, [k]), null);
+});
+
+test("a release FRED dates more often than it can happen is dropped whole; FOMC dates never come from FRED (live 2026-12-04)", () => {
+  assert.ok(!OFFICIAL_RELEASES.some((r) => r.id === 101), "FRED's FOMC Press Release carries a date every day");
+  const daily = ["2026-12-04", "2026-12-05", "2026-12-06"].map((date) => ({ id: 10, name: "Consumer Price Index", date }));
+  assert.deepEqual(officialRows(daily, {}), [], "three CPI dates in 16 days = not a schedule");
+  const claims = ["2026-12-03", "2026-12-10", "2026-12-17"].map((date) => ({ id: 180, name: "Unemployment Insurance Weekly Claims Report", date }));
+  assert.equal(officialRows(claims, {}).length, 3, "weekly claims: three in the window is right");
+  assert.deepEqual(officialRows([{ id: 101, name: "FOMC Press Release", date: "2026-12-16" }], {}), [], "an id we don't read is skipped");
+});
+
+test("FF's fed funds row gets the target in force before its meeting day from FRED", () => {
+  const ff = [
+    { title: "Federal Funds Rate", country: "USD", date: "2026-12-16T14:00:00-05:00", impact: "High", forecast: "3.75%", previous: "4.00%" },
+    { title: "FOMC Statement", country: "USD", date: "2026-12-16T14:00:00-05:00", impact: "High" },
+  ];
+  const fed = [{ date: "2026-12-15", value: 4.25 }, { date: "2026-12-16", value: 4 }];
+  const out = mergeOfficial([], ff, { fed });
+  assert.equal(out[0].previous, "4.25%");
+  assert.equal(out[1].previous, undefined, "only the rate row");
+  assert.equal(mergeOfficial([], ff, {})[0].previous, "4.00%", "FRED unread = FF's own");
 });
