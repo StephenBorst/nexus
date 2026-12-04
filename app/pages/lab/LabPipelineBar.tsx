@@ -4,11 +4,16 @@
 // it shares the Wire's own request. Unread says so; never a guess. Display only.
 // Plain-language words (borst 2026-12-02): the label, the link and the hover text only. The count line itself is served
 // and shared with /proof, so it is left as is.
+// One system (borst 2026-12-04, the Wire design pass): the bar is the section's header strip and wears the Wire's own
+// card (wireCard: border, radius, background, the 12px inset), label (mono 10 caps), line (mono 12) and action (UI 12).
+// Phone and desktop read the same three parts in the same order; on a phone the whole bar is the link, a 44px target,
+// like the Wire's chips. The line keeps its place while it reads, so nothing shifts when the count lands.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useIsMobile } from "./useIsMobile";
+import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 
 const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 
@@ -33,29 +38,32 @@ export function LabPipelineBar() {
   }, []);
 
   const line = pipeline === undefined ? "reading…" : pipeline ? pipeline.line : "unread right now";
-  const lineStyle = { fontFamily: MONO, fontSize: 12.5, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" } as const;
-  const box = { border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt } as const;
+  const lineStyle: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, lineHeight: 1.4, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" };
+  const frame: React.CSSProperties = { ...wireCard, paddingTop: 10, paddingBottom: 10, marginBottom: 12 };
 
-  // Phone: the whole bar is the link, one line, so nothing wraps under it.
+  // Phone: the whole bar is the link (a 44px target); the label sits over the line, the arrow on the right.
   if (isMobile) {
     return (
-      <nav aria-label={BAR_LABEL} title={BAR_HOVER} style={{ marginBottom: 6 }}>
+      <nav aria-label={BAR_LABEL} title={BAR_HOVER} style={{ marginBottom: 12 }}>
         <Link to="/proof" aria-label={`${BAR_LABEL}: ${line}. ${BAR_LINK}`} style={{
-          ...box, display: "flex", alignItems: "center", gap: 8, padding: "7px 12px", textDecoration: "none",
+          ...frame, marginBottom: 0, display: "flex", alignItems: "center", gap: 8, minHeight: 44, boxSizing: "border-box", textDecoration: "none",
         }}>
-          <span style={{ ...lineStyle, fontSize: 12, flex: 1, minWidth: 0 }}>{line}</span>
-          <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>→</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ ...wireLabel, display: "block" }}>{BAR_LABEL}</span>
+            <span style={{ ...lineStyle, display: "block", marginTop: 4 }}>{line}</span>
+          </span>
+          <span aria-hidden="true" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>→</span>
         </Link>
       </nav>
     );
   }
   return (
     <nav aria-label={BAR_LABEL} title={BAR_HOVER} style={{
-      ...box, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px", padding: "8px 14px", marginBottom: 12,
+      ...frame, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 16px",
     }}>
-      <span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted }}>{BAR_LABEL}</span>
+      <span style={wireLabel}>{BAR_LABEL}</span>
       <span style={lineStyle}>{line}</span>
-      <Link to="/proof" style={{ marginLeft: "auto", fontFamily: UI, fontSize: 12.5, color: C.text.fog, whiteSpace: "nowrap" }}>{BAR_LINK} →</Link>
+      <Link to="/proof" style={{ marginLeft: "auto", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, whiteSpace: "nowrap", textDecoration: "none" }}>{BAR_LINK} →</Link>
     </nav>
   );
 }
