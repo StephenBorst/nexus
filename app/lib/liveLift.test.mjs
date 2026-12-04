@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseLiveLift, liveLifted, liveLiftNote, livePlanRefusal, liftedSignalRefusal, LIVE_PLAN_LIMITS, LIVE_LIFT_VAR } from "./liveLift.mjs";
+import { parseLiveLift, liveLifted, liveLiftNote, livePlanRefusal, liftedSignalRefusal, LIVE_PLAN_LIMITS, LIVE_LIFT_VAR, LIFTABLE_MODES } from "./liveLift.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
 import { riskSizingRefusal } from "./riskSizing.mjs";
 import { levelReclaimRefusal, LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
@@ -98,6 +98,20 @@ test("LIVE_PLAN_LIMITS match the live plan's page", () => {
   assert.match(plan, /`maxTradesPerDay` \*\*4\*\*/);
   assert.match(plan, /about \$300 of margin/);
   assert.deepEqual({ ...LIVE_PLAN_LIMITS }, { riskPerTradeUsd: 10, leverage: 3, maxDailyLossUsdc: 30, maxTradesPerDay: 4, capitalPerTrade: 300, maxHoldHours: 168 });
+});
+
+// btc_lead_lag's plan (drafted 2026-12-04, unsigned) uses the same house numbers on purpose: one set of ceilings, not
+// one per read. If a number on either page moves, it's a new dated plan and this fails.
+test("btc_lead_lag's live plan states the same ceilings, and says its lift isn't built", () => {
+  const plan = read("docs/research/live-plan-btc-lead-lag.md");
+  assert.match(plan, /\*\*Fixed risk: \$10 per trade/);
+  assert.match(plan, /\*\*3×\.\*\*/);
+  assert.match(plan, /`maxDailyLossUsdc` \*\*\$30\*\*/);
+  assert.match(plan, /`maxTradesPerDay` \*\*4\*\*/);
+  assert.match(plan, /`capitalPerTrade` \*\*\$300\*\*/);
+  assert.match(plan, /\*\*\$1,000 USDC\*\*/);
+  assert.match(plan, /A one-wallet live lift for this read\. NOT BUILT\./);
+  assert.ok(!LIFTABLE_MODES.includes("REGISTERED_READ"), "the plan says the lift isn't built: update the page when it is");
 });
 
 test("the brain: a lifted live config gets its level_reclaim signal; unlifted it sits out", () => {
