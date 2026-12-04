@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shelfRows, etaAtPace, countNeeded, shelfConfig, shelfButtonLabel, BASIS_CVD_GRADED_PAPER } from "./strategyShelf.mjs";
+import { shelfRows, etaAtPace, countNeeded, shelfConfig, shelfButtonLabel, BASIS_CVD_GRADED_PAPER, shelfWinRate, WIN_RATE_MIN_TRADES, WIN_RATE_WHY } from "./strategyShelf.mjs";
 import { readPaperConfig, housePaperConfig, HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -77,12 +77,48 @@ test("the Basis × CVD rows load the basis fade with CVD confirm on the graded e
   }
 });
 
-test("each read row carries its grade in plain words", () => {
+test("each read row carries its new-data trade count, and nothing about random (2026-12-04)", () => {
   const [a] = shelfRows(sc([reg("session_fade", "LEAD", "", { events: 40, beatsRandomPct: 61 })], []), NOW);
-  assert.equal(a.grade.line, "40 new-data trades. Did better than 61% of random runs.");
-  assert.match(a.grade.word, /\S/);
-  const [b] = shelfRows(sc([reg("session_fade", "REGISTERED", "", { events: 2 })], []), NOW);
-  assert.equal(b.grade.line, "2 new-data trades. Too few to compare with random yet.");
+  assert.deepEqual(a.grade, { events: 40, line: "40 new-data trades." });
+  const [b] = shelfRows(sc([reg("session_fade", "REGISTERED", "", { events: 1 })], []), NOW);
+  assert.equal(b.grade.line, "1 new-data trade.");
+});
+
+test("the card leads with the paper run's win rate: wins ÷ closed, over the trades the N of 30 line counts (borst 2026-12-04)", () => {
+  const w = shelfWinRate({ count: 10, wins: 4, target: 30, open: true });
+  assert.deepEqual([w.big, w.cap, w.pct, w.closed], ["40%", "WIN RATE", 40, 10]);
+  assert.equal(w.line, "40% win rate · 4 of 10 closed paper trades in profit. About 40% breaks even.");
+  assert.equal(shelfWinRate({ count: 12, wins: 7 }).big, "58%", "rounded");
+  assert.equal(shelfWinRate({ count: 30, wins: 0 }).big, "0%", "zero wins is a number, not unread");
+  // under 5 closed: no percent
+  assert.equal(WIN_RATE_MIN_TRADES, 5);
+  for (const n of [0, 1, 4]) {
+    const t = shelfWinRate({ count: n, wins: n });
+    assert.equal(t.pct, null);
+    assert.equal(t.big, "Too few");
+    assert.equal(t.line, `Too few to grade yet · ${n} of 30 paper trades closed.`);
+    assert.doesNotMatch(`${t.big} ${t.line}`, /%/);
+  }
+  assert.equal(shelfWinRate({ count: 5, wins: 2 }).big, "40%", "5 closed = graded");
+  // unread / missing never reads as 0%
+  assert.equal(shelfWinRate(null).line, "No paper run yet.");
+  assert.equal(shelfWinRate({ unread: true }).line, "Paper record unread right now.");
+  assert.equal(shelfWinRate({ count: 10 }).big, "—", "no wins served (an old cached copy) = unread");
+  assert.equal(shelfWinRate({ count: 10, wins: 11 }).big, "—", "more wins than trades = unread, never >100%");
+});
+
+test("no card face mentions random: the comparison is the CLEARED gate's, in the read block (borst 2026-12-04)", () => {
+  const faces = [null, { unread: true }, { count: 2, wins: 1 }, { count: 10, wins: 4 }, { count: 10 }].map(shelfWinRate);
+  for (const f of faces) assert.doesNotMatch(`${f.big} ${f.cap} ${f.line}`, /random/i);
+  assert.doesNotMatch(WIN_RATE_WHY, /random/i);
+  const rows = shelfRows(sc([reg("session_fade", "LEAD", "", { events: 40, beatsRandomPct: 96 })]), NOW);
+  for (const r of rows) assert.doesNotMatch(JSON.stringify(r.grade ?? {}), /random/i);
+  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
+  const code = ui.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(code, /random/i, "no random word, tile or chip on the card");
+  assert.doesNotMatch(code, /WordChip|BEAT RANDOM|beatsRandom|WHY\.beat/);
+  assert.match(code, /shelfWinRate\(runs\[r\.id\]\)/, "the headline reads the same paper-counts row as the N of 30 line");
+  assert.match(code, /key: "win"[^\n]*\n\s*\{ key: "n", big: r\.grade\.events, cap: "NEW TRADES"/, "win rate first, the trade count tile as it was");
 });
 
 test("only the served label says failing; a read past its count says what it needs; the labelled one sorts last, as on /proof", () => {
@@ -184,6 +220,6 @@ test("the shelf as cards: the preset look, the rule, the numbers, no mean R alon
   const sc = { axes: [{ name: "level_reclaim", label: "Prior-day high/low swept and reclaimed" }],
     pipeline: { reads: [{ axis: "level_reclaim", stage: "LEAD", registeredAt: "2026-10-17T00:00:00Z", next: "", numbers: { events: 40, beatsRandomPct: 61 } }] } };
   const [row] = shelfRows(sc, Date.parse("2026-11-26T00:00:00Z")).filter((r) => r.id === "level_reclaim");
-  assert.deepEqual([row.grade.events, row.grade.pct, typeof row.grade.key], [40, 61, "string"]);
+  assert.equal(row.grade.events, 40);
   assert.match(row.rule, /sweeps the prior day/);
 });

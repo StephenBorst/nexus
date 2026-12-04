@@ -7,7 +7,7 @@
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
 // (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
 import { useEffect, useMemo, useState } from "react";
-import { shelfRows, shelfButtonLabel, shelfConfig } from "@/lib/strategyShelf.mjs";
+import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { paperCountLine } from "@/lib/paperRun.mjs";
 import { Link } from "react-router-dom";
@@ -15,7 +15,7 @@ import { agentCardStyle, agentLabelStyle } from "./styles";
 import { C } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { useIsMobile } from "./useIsMobile";
-import { CardHead, CardShell, Tiles, WHY, WordChip } from "@/components/ReadCard";
+import { CardHead, CardShell, Tiles, WHY } from "@/components/ReadCard";
 import type { Gap } from "@/hooks/useExecutionGap";
 import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
@@ -31,7 +31,7 @@ export type ShelfLoad = { name: string; stageWord: string; config: Record<string
 
 // `mine`: the connected wallet's own paper run, if it runs one of these reads: that card shows it (counts + pairs).
 type Mine = { wallet: string | null; read: string | null; gap?: Gap | null | "failed" };
-type Runs = Record<string, { count?: number; target?: number; open?: boolean; unread?: boolean }>;
+type Runs = Record<string, { count?: number; wins?: number | null; target?: number; open?: boolean; unread?: boolean }>;
 
 export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: Mine }) {
   // The scoreboard as served; the rows are built from it with the board's own paper verdicts + locks, so the Shelf lists
@@ -102,18 +102,21 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
       <CardHead title={r.name} stage={stageWord} />
       {r.rule && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: -4 }}>{r.rule}</div>}
 
-      {/* The numbers: new-data trades + how often it beat random. No mean R here, so nothing stands alone. */}
-      {r.grade && (
-        <>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <WordChip word={{ key: r.grade.key, text: r.grade.word }} />
-          </div>
-          <Tiles tiles={[
-            { key: "n", big: r.grade.events, cap: "NEW TRADES", why: WHY.trades },
-            { key: "pct", big: r.grade.events >= 5 && r.grade.pct != null ? `${Math.round(r.grade.pct)}%` : "—", cap: "BEAT RANDOM", why: WHY.beat },
-          ]} />
-        </>
-      )}
+      {/* The headline: the paper run's win rate over the same closed trades its "N of 30" line counts (borst 2026-12-04),
+          then the scoreboard's new-data trade count. The random comparison is the CLEARED gate's: it lives in the read
+          block below ("what it still needs"), never on the card face. No mean R here, so nothing stands alone. */}
+      {r.grade && (() => {
+        const win = shelfWinRate(runs[r.id]);
+        return (
+          <>
+            <Tiles tiles={[
+              { key: "win", big: win.big, cap: win.cap, why: WIN_RATE_WHY },
+              { key: "n", big: r.grade.events, cap: "NEW TRADES", why: WHY.trades },
+            ]} />
+            <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{win.line}</div>
+          </>
+        );
+      })()}
       {r.note && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.45 }}>{r.note}</div>}
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
