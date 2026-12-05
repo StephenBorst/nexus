@@ -138,6 +138,7 @@ import { handlePaperRun } from "./routes-paperrun.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
+import { handleFlowHistory } from "./routes-flowhist.mjs";
 import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
@@ -5044,6 +5045,12 @@ document.getElementById("btn").addEventListener("click",go);
       if (!/^[A-Z0-9]{1,12}$/.test(coin)) return json({ error: "bad coin" }, request, 400);
       const raw = await AGENT_KV.get(`basis:hist:${coin}`);
       return json({ coin, points: raw ? JSON.parse(raw) : [] }, request);
+    }
+
+    // ── GET /agent/flow-history/:series/:coin — cvd / spotcvd / liq / sm, read-only (routes-flowhist.mjs) ─────
+    {
+      const flowRes = await handleFlowHistory(parts, request, env);
+      if (flowRes) return flowRes;
     }
 
     // ── GET /intel/persistence/:coin — SETUP MOMENTUM (persistence / decay) ───────
