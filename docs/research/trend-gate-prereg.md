@@ -135,3 +135,24 @@ smart_consensus_2x · **NO_DIFFERENCE** · d = +0.83R (WITH +0.33R − AGAINST �
 110 WITH / 54 AGAINST · judged at 2026-12-04T04:17:23.758Z (30/30 cutoff 2026-11-27T04:17:23.758Z + 168h). Recorded by
 the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-04T13:53:37.514Z). No gate for this read; nothing
 else changes. Holdout (display only): d +0.12R, p 0.833, 84 WITH / 42 AGAINST.
+
+### 2026-12-05 · session_momentum: NO_DIFFERENCE (final)
+
+session_momentum · **NO_DIFFERENCE** · d = −0.07R (WITH +0.18R − AGAINST +0.25R) · p = 1 · Holm threshold 0.05 ·
+58 WITH / 59 AGAINST · judged at 2026-12-04T15:00:00.000Z (30/30 cutoff 2026-11-27T15:00:00.000Z + 168h). Recorded by
+the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-05T13:53:40.340Z). No gate for this read; nothing
+else changes. Holdout (display only): d +0.01R, p 1, 31 WITH / 44 AGAINST.
+
+### 2026-12-05 · session_fade: NO_DIFFERENCE (final)
+
+session_fade · **NO_DIFFERENCE** · d = −0.37R (WITH −0.25R − AGAINST +0.12R) · p = 0.593 · Holm threshold 0.025 ·
+59 WITH / 58 AGAINST · judged at 2026-12-04T15:00:00.000Z (30/30 cutoff 2026-11-27T15:00:00.000Z + 168h). Recorded by
+the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-05T13:53:40.340Z). No gate for this read; nothing
+else changes. Holdout (display only): d −0.28R, p 0.643, 44 WITH / 31 AGAINST.
+
+### 2026-12-05 · funding_basis_split: NO_DIFFERENCE (final)
+
+funding_basis_split · **NO_DIFFERENCE** · d = +0.33R (WITH +0.17R − AGAINST −0.17R) · p = 0.479 · Holm threshold
+0.0167 · 49 WITH / 51 AGAINST · judged at 2026-12-04T23:00:04.614Z (30/30 cutoff 2026-11-27T23:00:04.614Z + 168h).
+Recorded by the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-05T13:53:40.340Z). No gate for this
+read; nothing else changes. Holdout (display only): d +0.56R, p 0.103, 37 WITH / 45 AGAINST.

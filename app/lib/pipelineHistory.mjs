@@ -545,5 +545,56 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "study",
     "study": "trend",
     "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "bb_rsi_momentum",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 138
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "funding_basis_split",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 152
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "funding_basis_split",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "oi_div_reversal",
+    "kind": "failing",
+    "note": "main card: 103 events, mean R -0.14"
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "session_fade",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "EDGE",
+    "events": 51
+  },
+  {
+    "at": "2026-12-05T13:53:40.340Z",
+    "read": "session_momentum",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
   }
 ]);
