@@ -1505,6 +1505,21 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   chip, bell, push or Telegram (test-pinned: nothing else imports it). Read-only `GET /intel/surge/shadow` = the log in
   words + `report` (rows per UTC day vs the ≤ 3 target, `daysOver`, `weekDone`). Wire rows (Markets + All, the true paper
   read count, a market link) only after the week's rate is checked; out of alerts until the rule is pre-registered.
+- **Market regime, tagged forward (borst 2026-12-05, Phase 1; rules + words `app/lib/regimeLine.mjs`, job + route
+  `workers/nexus-lab-api/regime.mjs`, tested):** three labels from public data, each a fixed rule. Trend = BTC's last
+  complete UTC 4h close vs the EMA-20 of complete 4h closes, UP / DOWN (`trend4hByHour`, the trend gate's own rule; NO
+  CHOP: a third state is a new rule, its own page). Vol = BTC's 4h ATR-14 (mean of 14 true ranges between complete 4h
+  bars, ÷ close) ranked in its own last 180 bars (30 days, ≥ 120 to read): ≤ 20th LOW, ≥ 90th EXTREME, else NORMAL.
+  Macro = ACTIVE from 15 min before to 30 min after a HIGH-impact US release on `/intel/calendar`, else CLEAR. Read at
+  the hourly bar that closed at or before t (trendLabel's rule), from `candle:hist:PERP_BTC_USDC`. */5 cron: snapshot
+  LAB_STORE `intel:regime:v1` (line + rules; > 20 min old = `stale`), then stamps every registered read's NEW paper
+  entries + live signal (`agent:signal` of its run wallet, at `sourceT`) with the regime AT THE ITEM'S OWN TIME into
+  `regime:stamps:v1:{YYYY-MM}` (month of the item's time), once each, under NexusLock `regimeStamps`. Forward-only: the
+  first run sets `regime:stamps:start:v1` and nothing older is stamped; an item waits ≤ 3h for its bar / the calendar,
+  then is stamped with the unread part null. Reads exec's state, writes nothing of exec's, no frozen / signed record or
+  /proof hash. `GET /intel/regime` (+ this month's counts) and `?month=YYYY-MM` (that month's stamps in full). Lab:
+  `RegimeLine.tsx` under the header on every tab, ink only + "NOT GRADED". Brain / exec never import it (test-pinned).
+  **No /proof breakdown until the ledger holds a meaningful sample** (borst); a split by regime is a study, graded first.
 - **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
