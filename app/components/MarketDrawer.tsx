@@ -24,6 +24,7 @@ import { CoinLogo } from "@/components/CoinLogo";
 import { savedCoins, watchCoin, pushSupported } from "@/lib/pushAlerts";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
+import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Lens = { id: string; label: string; line: string; detail?: string; graded?: string; tone: "plain" | "faint" | "watch" };
@@ -159,7 +160,7 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
         <div style={{ padding: "10px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
           <CoinPaperStrip coin={coin} quiet target={PANEL_CARD_ID} style={{ marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/PERP_${coin}_USDC`); }}>Trade</button>
+            <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
             <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>{postCallLabel(callers)}</button>
             <button type="button" aria-pressed={watchList.includes(coin)} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
               onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}

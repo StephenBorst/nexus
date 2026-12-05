@@ -34,7 +34,7 @@ import { ProjectionBand } from "@/components/ProjectionBand";
 // in prose; this one RENDERS it as part of the shown arithmetic, so it reads the constant.
 import { FUNDING_PERIODS_PER_YEAR } from "@/lib/funding.mjs";
 import { pressKey } from "@/utils/a11y";
-import { coinLabel, perpSymbolOf } from "@/lib/ticker.mjs";
+import { coinLabel, perpSymbolOf, hasSpotPair } from "@/lib/ticker.mjs";
 
 // The board's /intel/mispriced call gates the "loading board…" spinner, so a hung connection
 // would strand a guest on it forever. Cap it (the SAME abort pattern as DecisionBoard) so it
@@ -649,7 +649,10 @@ export function MispricedBoard() {
   // shows the book play too — board coins are all listed, so it's correct on load. stopPropagation
   // so a tap doesn't also open the ticket via the card's onClick.
   const tradeRow = (m: Market) => {
-    const listed = perpSet ? perpSet.has(m.coin) : true;
+    // A board row IS an Orderly perp: its own symbol lists it (the plain-symbol set never held _mythos markets, which
+    // hid Long / Short and left only a dead Spot link). Spot only where a spot pair exists (borst 2026-12-05).
+    const listed = /^PERP_/i.test(m.symbol || "") || (perpSet ? perpSet.has(m.coin) : true);
+    const spotOk = hasSpotPair(perpSymbolOf(m));
     const perpHref = `/perp/${perpSymbolOf(m)}`;
     const spotHref = `/token/${encodeURIComponent(m.coin)}?venue=spot`;
     return (
@@ -662,12 +665,12 @@ export function MispricedBoard() {
               padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
             }}>Long / Short ↗</a>
         )}
-        <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
+        {spotOk && <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
           title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-press" style={{
             flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
             color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
             padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
-          }}>Trade on Spot ↗</a>
+          }}>Trade on Spot ↗</a>}
       </div>
     );
   };
