@@ -29,6 +29,9 @@ import {
 } from "@/config/assistant";
 import { pressKey } from "@/utils/a11y";
 import { teaserAllowed, TEASER_KEY, TEASER_MS } from "@/lib/teaser.mjs";
+import { sharedJson } from "@/lib/sharedJson.mjs";
+import { regimeContextLine } from "@/lib/copilotLive.mjs";
+import { startersFor } from "@/lib/copilotStarters.mjs";
 
 function pickDefaultModel(provider: ProviderId, ids: string[]): string {
   if (provider === "anthropic") return ids.find((i) => /sonnet/.test(i)) || ids.find((i) => /opus/.test(i)) || ids[0];
@@ -419,15 +422,8 @@ export default function NexusAssistant() {
   })();
 
   // Context-aware starter prompts based on the page the user is on.
-  const pageSuggestions = (() => {
-    const p = location.pathname;
-    const trader = p.match(/\/feed\/trader\/(0x[0-9a-fA-F]{40})/);
-    if (trader) return ["Analyze this trader's track record", "How do they compare to the top callers?", "What's their best setup?"];
-    const sym = p.match(/\/perp\/PERP_([A-Z0-9]+)_USDC/i);
-    if (sym) { const s = sym[1].toUpperCase(); return [`Why is ${s} moving right now?`, `Draft me a thesis on ${s}`, `What's ${s}'s funding & OI right now?`]; }
-    if (p.startsWith("/lab")) return ["What am I best at? Where do I lose?", "Why is BTC moving right now?", "What's my agent doing right now?"];
-    return ["Why is BTC moving right now?", "What am I best at? Where do I lose?", "Who are the top agents on the leaderboard?"];
-  })();
+  // Starters that fit the screen and the Lab tab (copilotStarters.mjs, borst 2026-12-05): each routes to a grounded tool.
+  const pageSuggestions = startersFor(location.pathname, location.search);
 
   async function send(explicit?: string) {
     const text = (explicit ?? input).trim();
@@ -441,12 +437,17 @@ export default function NexusAssistant() {
     setError(null);
     setLoading(true);
 
+    // The live regime line rides every question (copilotLive.mjs; one shared request, never more than 1.5 s of wait).
+    const regimeReply = await Promise.race([
+      sharedJson("https://og.nexustradinglabs.com/intel/regime").catch(() => null),
+      new Promise((res) => setTimeout(() => res(null), 1500)),
+    ]);
     const context = buildContextBlock({
       page: location.pathname,
       wallet: walletAddress,
       theses: theses.map((t) => ({ symbol: t.symbol, direction: t.direction, status: t.status, riskReward: t.riskReward })),
       agent,
-      regime: null,
+      regime: regimeContextLine(regimeReply as never),
     });
 
     const appendToLast = (patch: (last: DisplayMsg) => DisplayMsg) =>

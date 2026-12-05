@@ -22,6 +22,7 @@ import { fetchHLTape, fetchHLPortfolio } from "@/utils/hyperliquid";
 import { xraySummary, fmtPf } from "@/lib/xrayGrade.mjs";
 // The Lab's venues / calendar / risk panels, shaped by their own rules (one answer on screen and in chat).
 import { venuesForCopilot, calendarForCopilot, riskForCopilot, watchlistForCopilot, callsForCopilot, scoreboardForCopilot, wireForCopilot } from "@/lib/copilotLab.mjs";
+import { regimeForCopilot, paperRunForCopilot, paperCountsForCopilot, resolveRead, agentForCopilot, forecastsForCopilot } from "@/lib/copilotLive.mjs";
 import { myCallRows, WIRE_SEEN_KEY } from "@/lib/wire.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -189,23 +190,13 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_agent_status",
     description:
-      "Get the connected user's autonomous trading agent: mode (PAPER/ASSISTED/AUTONOMOUS), active flag, current open position, daily counters, and recent trades. Use for 'what is my agent doing', performance, or status questions.",
+      "Get the connected user's agent: mode (PAPER/ASSISTED/AUTONOMOUS), active, its strategy and markets, the open position or why it sits out (the brain's last check and its age), its guardrails (trades today vs its daily cap, today's P&L vs its daily loss cap, the rolling 24h day window) and its last paper closes. Use for 'what is my agent doing', 'how close is it to its caps', 'why isn't it trading'. Paper P&L is before fees and funding: say so.",
     input_schema: { type: "object", properties: {} },
     run: async (_args, ctx) => {
       if (!ctx.wallet) return JSON.stringify({ error: "wallet not connected" });
-      const res = await fetch(`${AGENT_API}/agent/${ctx.wallet}`);
-      if (!res.ok) return JSON.stringify({ error: `agent fetch failed (${res.status})` });
-      const d = await res.json();
-      const s = d?.state ?? {};
-      const c = d?.config ?? {};
-      return JSON.stringify({
-        mode: c.mode,
-        active: !!s.active,
-        current_position: s.current_position ?? null,
-        trades_today: s.trades_today ?? 0,
-        daily_pnl: s.daily_pnl ?? 0,
-        recent_paper_trades: (s.paper_trades ?? []).slice(0, 5),
-      });
+      const res = await fetch(`${AGENT_API}/agent/${ctx.wallet}`).catch(() => null);
+      // Picked fields only (copilotLive.mjs agentForCopilot): status, position, why it sits out, its caps and day window.
+      return JSON.stringify(agentForCopilot(res && res.ok ? await res.json().catch(() => null) : null));
     },
   },
   {
@@ -382,7 +373,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_market_regime",
     description:
-      "Get the broad market TAPE: crypto Fear & Greed index (0-100 + classification), total market-cap 24h change, and BTC dominance. Use for 'how's the market', risk-on/risk-off, or sentiment questions. Call this the 'tape' in your answer, NOT the 'regime' — in Nexus, 'regime' means the PER-SYMBOL trend/volatility classification used to grade calls (see get_my_edge / Regime Edge), and conflating the two confuses the user.",
+      "Get the broad market TAPE: crypto Fear & Greed index (0-100 + classification), total market-cap 24h change, and BTC dominance. Use for 'how's the market' or sentiment questions. Call this the 'tape' in your answer, NOT the 'regime': the live regime (BTC 4h trend, volatility, macro window) is get_regime.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const out: Record<string, unknown> = {};
@@ -615,6 +606,50 @@ export const TOOLS: ToolDef[] = [
     run: async () => {
       const sc = await fetch(`${AGENT_API}/intel/axis-backtest`).then((r) => r.json()).catch(() => null);
       return JSON.stringify(scoreboardForCopilot(sc));
+    },
+  },
+  {
+    name: "get_regime",
+    description:
+      "The LIVE market regime the Lab shows under its header: BTC's 4h trend (UP/DOWN vs its EMA-20), volatility (BTC 4h ATR-14 against its own 30 days: LOW / NORMAL / EXTREME, with the percentile) and the macro window (ACTIVE 15 min before to 30 min after a high-impact US release, with the release named), the next high-impact release, and how many trades and signals have been tagged with it. Use for 'explain the current regime', 'is a macro window open', 'are we in a high-vol regime'. A label on the market, not a signal, not graded: never turn it into a direction. Cite its as_of. Zero tags = say there is no tagged sample yet.",
+    input_schema: { type: "object", properties: {} },
+    run: async () => {
+      const r = await sharedJson(`${AGENT_API}/intel/regime`).catch(() => null);
+      return JSON.stringify(regimeForCopilot(r as never));
+    },
+  },
+  {
+    name: "get_paper_run",
+    description:
+      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, its served stage and its record since registration (signals, mean R, % of random runs beaten), the paper run as n of 30, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run is furthest along'. Why a trade opened = the read's rule fired; never invent more. Never sum or average R before the 30-trade judgment. The paper run and the record since registration are two samples: name them apart.",
+    input_schema: { type: "object", properties: { read: { type: "string", description: "A read id (btc_lead_lag) or words from its name (\"BTC impulse\"). Omit for every run." } } },
+    run: async (args) => {
+      const sc = await sharedJson(`${AGENT_API}/intel/axis-backtest`).catch(() => null) as { axes?: { name: string; label?: string }[]; pipeline?: { reads?: { axis: string }[] } } | null;
+      const axes = Array.isArray(sc?.axes) ? sc!.axes : [];
+      const labels = Object.fromEntries(axes.map((a) => [a.name, a.label || a.name]));
+      if (!args.read) {
+        const counts = await sharedJson(`${AGENT_API}/signals/paper-counts`).catch(() => null);
+        return JSON.stringify(paperCountsForCopilot(counts as never, labels));
+      }
+      const axis = resolveRead(String(args.read), axes as never);
+      if (!axis) return JSON.stringify({ error: "no registered read by that name", reads: axes.map((a) => ({ read: a.name, label: a.label })) });
+      const month = new Date().toISOString().slice(0, 7);
+      const [run, reg] = await Promise.all([
+        fetch(`${AGENT_API}/signals/paper-run/${encodeURIComponent(axis)}`).then((r) => r.json()).catch(() => null),
+        sharedJson(`${AGENT_API}/intel/regime?month=${month}`).catch(() => null) as Promise<{ stamps?: unknown[] } | null>,
+      ]);
+      const row = (sc?.pipeline?.reads || []).find((r) => r.axis === axis) || null;
+      return JSON.stringify(paperRunForCopilot(run, { axis, label: labels[axis] || null, pipelineRow: row as never, stamps: (reg?.stamps as never) ?? null }));
+    },
+  },
+  {
+    name: "get_forecast_divergence",
+    description:
+      "Every price-target prediction market on our coins: the crowd's YES % beside how often the coin itself made that move in the time left (its own history, a base rate), the gap in points, which way the crowd is more sure than history (only past a 10-point gap) and whether that runs against funding. Widest gaps first; with a coin, that coin's markets. Use for 'where does the crowd disagree with history', 'forecast divergence on SOL'. Inputs, not graded: never a prediction, never a fair value.",
+    input_schema: { type: "object", properties: { coin: { type: "string", description: "Optional ticker, e.g. SOL" } } },
+    run: async (args) => {
+      const r = await sharedJson(`${AGENT_API}/intel/forecasts`).catch(() => null);
+      return JSON.stringify(forecastsForCopilot(r as never, { coin: args.coin ? String(args.coin) : null }));
     },
   },
   {

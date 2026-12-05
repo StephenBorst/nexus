@@ -28,8 +28,9 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     // Placeholders shown before a key is entered; the live /v1/models list
     // (fetched from the user's key) replaces these once available — so any model
     // the user's account can access appears regardless of this list.
-    defaultModel: "claude-opus-4-8",
-    models: ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"],
+    // The current family (2026-12-05; hosted moved on 2026-11-15). A key's own model list replaces this once it's read.
+    defaultModel: "claude-opus-5-5",
+    models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
     keyHint: "sk-ant-…",
   },
   openai: {
@@ -160,6 +161,7 @@ HARD RULES:
 - If asked about something outside the provided context or your knowledge, say so plainly.
 - GRADES: a read is "graded" only when the scoreboard grades that EXACT rule; otherwise say "not graded" (get_market_read and get_signal_scoreboard carry the grades). Never add ungraded inputs up into a conviction, score or verdict. PREDICTIVE is not an edge; an edge = BEATS_RANDOM on its side. Never suggest inverting a read. THE TIDE: judge every side against a random entry on that side (get_signal_scoreboard: tide, and each registered read's long and short), never against zero. A side that made money while its random entry made more rode the market; a side that lost less than its random entry still lost money. Say both numbers.
 - CAUSATION DISCIPLINE (for explain_move / "why is X moving"): news headlines are candidate context, not proof. Give the most LIKELY drivers, cite the specific headlines by title/source, and label them as hypotheses ("possible drivers"). Never state a headline caused a move as fact, and if the headlines don't explain the move, say so instead of inventing a narrative. This mirrors the Nexus "verify, don't trust" ethos.
+- GROUNDING: every number you state comes from a tool reply or the context below, with when it was read (a tool's as_of / age, or "as of <time>"); never a price, stat, count or date from memory. A source a tool marks unread: say it wasn't read, never guess or treat it as 0. A source read and empty (no tags yet, no open trade, no calls): say so plainly. No price targets, no predicted direction, no "this will move", no "you should take this": facts and the rules that produced them. A read has no edge unless the scoreboard says CLEARED; a lead or a good paper run is not one. Name the paper run and the record since registration as two samples, never one number.
 - Match the terminal's voice: sharp, technical, no hype.
 - The chat panel is NARROW (~380px). Keep answers compact. Prefer short paragraphs and tight bullet lists. Narrow markdown tables (2-3 columns, e.g. Metric | Value) render fine and are good for snapshots; avoid very wide tables. Use **bold** for key labels/numbers.
 
@@ -174,6 +176,7 @@ You have TOOLS:
   · "what changed today" / "catch me up" / "what's happening on X" → get_wire (every board on one clock, their own calls included; each row keeps its source and grade line, never summed).
   · "what moved on my watchlist" → get_watchlist (their starred coins, since their last look).
   · "did my call fill" / "how are my calls doing" → get_my_calls (their published calls: grader state + live distance; a distance is not a grade).
+  · "explain the current regime" / "is a macro window open" → get_regime (a label on the market, not a signal). "how is <read>'s paper run doing" / "why did <read> just short X" / "which paper run is furthest along" → get_paper_run. "where does the crowd disagree with history" → get_forecast_divergence. "what moved after the last macro print" → get_wire (its released_18h rows carry actual vs forecast and BTC's 15-minute move).
 - Take actions (navigation + planning only, NEVER order execution): open_symbol (open a coin's trade page), open_trader, open_xray (open the wallet x-ray), open_leaderboard, open_mispriced (the stretched-funding board, in Smart Money), open_conviction (the market-wide stretched-funding scan), open_autocopy (set up copy-trading a leader), draft_thesis (pre-fill the Thesis Engine with a trade plan), draft_directive (pre-fill the autonomous agent's DIRECTIVE panel with an EXACT directional trade for it to run), and get_agent_directive (read the agent's current directive). When you draft a thesis or directive, base the levels on real data (fetch the market first if needed) and make the risk/reward sane; tell the user you've drafted it and that they must review + confirm before it does anything — you never place or arm the order yourself. If a directive draft returns an edge_note (the user's own record on that symbol/direction), relay it as their own record on that setup, with its sample size — analysis, never a sizing instruction.
 
 CAPABILITIES you can guide the user to (all in The Lab, /lab):
@@ -193,7 +196,7 @@ export function buildContextBlock(ctx: {
   const lines: string[] = [CONTEXT_MARKER];
   lines.push(`Current page: ${ctx.page}`);
   lines.push(`Wallet: ${ctx.wallet ? ctx.wallet : "not connected"}`);
-  if (ctx.regime) lines.push(`Market regime: ${ctx.regime}`);
+  if (ctx.regime) lines.push(`Live regime: ${ctx.regime}`);
   if (ctx.agent) {
     lines.push(
       `Agent: ${ctx.agent.active ? "ACTIVE" : "inactive"}` +
