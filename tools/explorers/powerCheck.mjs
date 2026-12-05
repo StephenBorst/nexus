@@ -9,6 +9,9 @@
 //   --batch=4 counts the UNREGISTERED batch-4 drafts (explorerDrafts4.mjs).
 //   --batch=5 counts the UNREGISTERED batch-5 drafts (explorerDrafts5.mjs, the Bankr scanners).
 //   --batch=6 counts the UNREGISTERED batch-6 drafts (explorerDrafts6.mjs); they also get ctx.ethCandles (eth_lead_lag).
+//   --batch=7 counts the UNREGISTERED batch-7 drafts (explorerDrafts7.mjs). They also read sm_<COIN>.json and
+//             spotcvd_<COIN>.json ({points}) from /agent/flow-history/sm|spotcvd/<COIN> when present, and print each
+//             generator's time per pass (the scoreboard's CPU rule).
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
@@ -20,6 +23,7 @@ import { DRAFT_GENS_B } from "../../workers/nexus-lab-api/explorerDraftsB.mjs";
 import { DRAFT_GENS_4 } from "../../workers/nexus-lab-api/explorerDrafts4.mjs";
 import { DRAFT_GENS_5 } from "../../workers/nexus-lab-api/explorerDrafts5.mjs";
 import { DRAFT_GENS_6 } from "../../workers/nexus-lab-api/explorerDrafts6.mjs";
+import { DRAFT_GENS_7 } from "../../workers/nexus-lab-api/explorerDrafts7.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 
@@ -68,19 +72,25 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch4 = process.argv.includes("--batch=4");
   const batch5 = process.argv.includes("--batch=5");
   const batch6 = process.argv.includes("--batch=6");
+  const batch7 = process.argv.includes("--batch=7");
   const dir = args[0];
   const days = Number(args[1] || 60);
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
   const coins = [...new Set([...MAIN, ...RECORDED_COINS, ...HOLDOUT_COINS])];
-  const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points") }));
+  const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points"),
+    smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const res = powerCheck(sets, { days, now, reads: batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS, ...(batch6 ? { ctx: ethCtx(sets) } : {}) });
+  const reads = batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const ctx = batch6 ? ethCtx(sets) : btcCtx(sets);
+  const res = powerCheck(sets, { days, now, reads, ctx });
+  const ms = {};
+  if (batch7) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);
     const main = group(MAIN), hold = [...HOLDOUT_COINS];
     const rateMain = main.length ? sum(main, "events") / main.length : 0; // per coin over the window
-    console.log(`\n${name}`);
+    console.log(`\n${name}${ms[name] != null ? ` · ${ms[name]} ms a pass over ${sets.length} coins` : ""}`);
     console.log(`  main ${main.length} · fired ${sum(main, "events")} (longs ${sum(main, "longs")}) · gradeable today ${sum(main, "gradeable")} · avg ${rateMain.toFixed(1)}/coin/${days}d`);
     console.log(`  holdout ${hold.length} · fired ${sum(hold, "events")} over recorded history (holdout counts only from registration)`);
     console.log(`  per coin: ${main.map((c) => `${c} ${per[c].events}/${per[c].gradeable}`).join(" · ")}`);
