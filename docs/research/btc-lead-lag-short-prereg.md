@@ -25,6 +25,11 @@ about the same amount on the main card: **+0.15R for the longs and +0.15R for th
 lead (+0.21R vs +0.11R). So a short-only read is not a sharper read on the evidence so far. It is the same read with the
 tide behind it.
 
+**What this read is, and isn't.** A directional variant to test forward: the parent's event on one side, graded on new
+data against its own side's random entry. It is NOT a finding that the long side is broken. The longs lost money in a
+falling market, as random longs did, and beat random longs by the same margin the shorts beat random shorts. In a rising
+market the same numbers could run the other way, so the parent stays two-sided and the long side stays live inside it.
+
 **Why register it anyway, if borst signs.** Two honest reasons, and one that is not:
 - It tests a claim the parent can't: that the read's SHORT side, alone, beats random shorts on new data. The parent is
   judged pooled; a weak side can hide inside a strong one.

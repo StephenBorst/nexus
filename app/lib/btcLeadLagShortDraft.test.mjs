@@ -12,6 +12,8 @@ test("the page is an unsigned draft, and says what the side split is", () => {
   assert.match(page, /## Sign-off\n\n_Unsigned draft\._/);
   assert.match(page, /Most of the gap between the sides is the market, not the read\./, "the honest reading leads");
   assert.match(page, /These numbers were read by outcome\.\*\* So none of them counts\./);
+  assert.match(page, /A directional variant to test forward/, "framed as a variant to test, borst 2026-12-05");
+  assert.match(page, /It is NOT a finding that the long side is broken\./);
 });
 
 test("nothing registers, grades or trades it before it is signed", () => {
