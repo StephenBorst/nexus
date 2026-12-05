@@ -1,7 +1,7 @@
 // Thesis Engine tab: the thesis calculator, thesis cards, and the thesis
 // analytics (accuracy/streaks/equity). Extracted from index.tsx (god-file split).
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
 import { useAccount, useMutation, useCollateral } from "@orderly.network/hooks";
 import { FlashBracketButton } from "./FlashBracketButton";
@@ -39,6 +39,7 @@ import { SharePoster, type PosterData } from "./SharePoster";
 import { bareTicker } from "@/utils/utils";
 import { C, SIGNAL } from "@/config/theme";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
+import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -1021,14 +1022,23 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   // Full listed-markets set → validate the symbol (a typo makes an ungradeable call)
   // and power the autocomplete datalist. Fetched once, fail-soft (no list ⇒ no warning).
   const [marketTickers, setMarketTickers] = useState<string[] | null>(null);
+  const [venueOnly, setVenueOnly] = useState<Record<string, string>>({}); // coin → its only (venue-suffixed) market
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const d = await (await fetch("https://api-evm.orderly.org/v1/public/info")).json();
         const rows = d?.data?.rows ?? [];
-        const tickers = rows.map((x: { symbol?: string }) => bareTicker(String(x.symbol || ""))).filter(Boolean);
-        if (alive && tickers.length) setMarketTickers([...new Set<string>(tickers)].sort());
+        // Only plain PERP_<COIN>_USDC markets: the call grader reads those. A venue-suffixed market (PERP_NATGAS_USDC_mythos)
+        // used to list as "NATGAS" and post a call on PERP_NATGAS_USDC, a market that doesn't exist, so it never graded
+        // (2026-12-05). Those are named instead (venueOnly), so the form says why they can't be posted.
+        const syms = rows.map((x: { symbol?: string }) => String(x.symbol || "")).filter(Boolean);
+        const plain = syms.filter((x: string) => /^PERP_[A-Za-z0-9]+_USDC$/.test(x));
+        const tickers = plain.map((x: string) => bareTicker(x)).filter(Boolean);
+        const plainSet = new Set<string>(tickers);
+        const venue: Record<string, string> = {};
+        for (const x of syms) { const t = bareTicker(x); if (!/^PERP_[A-Za-z0-9]+_USDC$/.test(x) && t && !plainSet.has(t) && !venue[t]) venue[t] = x; }
+        if (alive && tickers.length) { setMarketTickers([...plainSet].sort()); setVenueOnly(venue); }
       } catch { /* fail-soft — no validation rather than a false warning */ }
     })();
     return () => { alive = false; };
@@ -1123,6 +1133,35 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   const userChoseDir = useRef(false);
   // A draft whose side the trader chose (market drawer): kept through the symbol change, built once on arrival.
   const pendingDraft = useRef<{ sym: string; build: boolean } | null>(null);
+  // ── One-tap link from a board (borst 2026-12-05, Phase 2; app/lib/callLink.mjs) ──────────────────────────────────
+  // /lab?tab=thesis&call=<market>&side=…[&pick=1]&src=…&<facts>: applied once per distinct link, so a reload or the back
+  // button lands on the same draft. A picked side (pick=1, the trader tapped it on the board) commits and the levels
+  // build on arrival; a board's lean is only a suggestion, outlined, committed by the trader's own tap (which builds).
+  // The source's facts show as a "Started from" line; they reach the note only through "Add to note".
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [callLink, setCallLink] = useState<ReturnType<typeof parseCallLink>>(null);
+  const appliedLink = useRef<string | null>(null);
+  const atrOnArrival = useRef<string | null>(null); // the coin whose stop knob takes the 1.2× H4 ATR once it reads
+  const pendingSuggest = useRef<{ sym: string; side: "LONG" | "SHORT" } | null>(null); // a link's lean, shown once the form is on its coin
+  const linkKey = searchParams.toString();
+  useEffect(() => {
+    const l = parseCallLink(searchParams);
+    if (!l || appliedLink.current === linkKey) return;
+    appliedLink.current = linkKey;
+    setForm((f) => ({ ...f, symbol: l.coin, direction: l.side, entryPrice: "", stopLoss: "", takeProfit1: "", takeProfit2: "", notes: "", catalyst: "", targetWindow: "" }));
+    if (l.chosen) {
+      pendingDraft.current = { sym: l.coin, build: l.postable };
+      userChoseDir.current = true; setDirArmed(true); setSuggestedDir(null); suggestedFor.current = null;
+    } else {
+      pendingDraft.current = null; atrOnArrival.current = l.coin;
+      userChoseDir.current = false; setDirArmed(false);
+      // Set once the form is on that coin (the new-coin reset below would clear it in this same commit).
+      pendingSuggest.current = { sym: l.coin, side: l.side };
+      if (form.symbol.trim().toUpperCase() === l.coin) { setSuggestedDir(l.side); suggestedFor.current = l.coin; pendingSuggest.current = null; }
+    }
+    setCallLink(l);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkKey]);
   // ONE veto clock (Grok): LiveRead feeds the SAME reversion/last-N-fades signal the GAPS
   // ticket vetoes on — so a coin can never read WATCH on the ticket and armed here (or the
   // reverse). No /intel/baserate here, no averaging of two series.
@@ -1145,6 +1184,18 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
     userChoseDir.current = pendingDraft.current?.sym === sym;
     setDirArmed(userChoseDir.current); setWeakSetup(null); baseRateRef.current = null;
     if (suggestedFor.current !== sym) { setSuggestedDir(null); suggestedFor.current = null; }
+    if (pendingSuggest.current?.sym === sym) { setSuggestedDir(pendingSuggest.current.side); suggestedFor.current = sym; pendingSuggest.current = null; }
+  }, [form.symbol]);
+  // Off the linked coin: the "Started from" line and `startedFrom` go, and so do the link's params (a reload then keeps
+  // what the trader typed instead of re-applying the board's draft).
+  const dropLinkParams = () => {
+    if (!searchParams.has("call")) return;
+    setSearchParams((p) => { const n = new URLSearchParams(p); for (const k of [...n.keys()]) if (k !== "tab") n.delete(k); return n; }, { replace: true });
+  };
+  useEffect(() => {
+    if (!callLink || sameCoin(callLink, form.symbol)) return;
+    setCallLink(null); dropLinkParams();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.symbol]);
   // The one way a side gets committed by hand: Quick Call's buttons and Fine-tune's.
   const pickSide = (d: "LONG" | "SHORT") => { userChoseDir.current = true; setDirArmed(true); setSuggestedDir(null); set("direction", d); };
@@ -1167,7 +1218,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   // The live Orderly mark for the coin on the form (5 s poll, the source publishMark reads): the Post button's band.
   const formLivePrices = useLivePrices(symbolUpper ? [symbolUpper] : []);
   const formLiveMark = symbolUpper ? (formLivePrices[symbolUpper] ?? null) : null;
-  const symbolListed = !marketTickers || !symbolUpper || marketTickers.includes(symbolUpper);
+  // A linked venue-suffixed market (callLink.mjs postable=false) is never postable, even before the market list loads.
+  const linkVenue = callLink && sameCoin(callLink, form.symbol) && !callLink.postable ? callLink.market : null;
+  const venueMarket = venueOnly[symbolUpper] || linkVenue;
+  const symbolListed = !linkVenue && (!marketTickers || !symbolUpper || marketTickers.includes(symbolUpper));
   // A call posts on its levels alone (quickCall.mjs: the grader's own validity rule). Account size only
   // sizes a LIVE order, so it gates that and nothing else (2026-11-14: it used to block every post).
   const ready = callReady(form, { dirArmed, listed: symbolListed });
@@ -1185,6 +1239,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   }, [symbolUpper, symbolListed]);
   // 1.2× ATR as a stop % (Grok's structure), rounded to the knob's 0.1% granularity.
   const atrStopPct = atrPct != null ? Math.round(1.2 * atrPct * 10) / 10 : null;
+  // A linked draft with only a suggested side: set the stop knob to 1.2× H4 ATR as it reads, so the trader's side tap
+  // builds the graded bracket (mark, 1.2× ATR stop, the knob's R target).
+  useEffect(() => {
+    if (atrOnArrival.current && atrOnArrival.current === symbolUpper && atrStopPct != null) { atrOnArrival.current = null; setQuickStopPct(atrStopPct); }
+  }, [symbolUpper, atrStopPct]);
   // Build a drawer draft once its coin is set: at the 1.2× ATR stop when the ATR is read, else after 3 s at the
   // knob's stop (an unreadable ATR never strands the draft). Uses this render's quickSetup (the current form).
   useEffect(() => {
@@ -1327,6 +1386,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
     notes: form.notes,
     catalyst: form.catalyst.trim() || undefined,
     targetWindow: form.targetWindow.trim() || undefined,
+    // Where this call started (a board's id, callLink.mjs). Frozen at the first publish; the server keeps known ids only.
+    startedFrom: callLink && sameCoin(callLink, form.symbol) ? (callLink.source || undefined) : undefined,
     // Freeze the base rate the call was taken against (Grok item 2) — honesty that survives publish.
     baseRateAtEntry: baseRateRef.current ?? undefined,
     chartUrls: (() => { const v = form.chartUrls.map((u) => u.trim()).filter(Boolean); return v.length ? v : undefined; })(),
@@ -1342,8 +1403,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
     actualPnl: null,
   });
 
-  const resetForm = () =>
+  const resetForm = () => {
+    setCallLink(null); dropLinkParams();
     setForm((f) => ({ ...f, symbol: "", entryPrice: "", stopLoss: "", takeProfit1: "", takeProfit2: "", exitMode: "SINGLE", fillWithinH: "", notes: "", catalyst: "", targetWindow: "", chartUrls: [""] }));
+  };
 
   // Saves the thesis PRIVATELY. Places no order of any kind — it was called
   // "deployPaper" and labelled "DEPLOY (PAPER)", which read as paper *trading* and
@@ -1697,16 +1760,33 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                         <button key={d} aria-pressed={on} onClick={() => { pickSide(d); if (canBuild) quickSetup(quickStopPct, quickTpR, d); }} style={{
                           flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, cursor: "pointer", borderRadius: 3, border: "1px solid",
                           background: on ? "#1a1a1e" : "#0f0f11",
-                          borderColor: on ? "#ededf0" : suggested ? "#e0a45866" : "#232327",
-                          color: on ? "#ededf0" : suggested ? "#e0a458" : "#52525b",
+                          borderColor: on ? "#ededf0" : suggested ? "#a1a1aa" : "#232327",
+                          borderStyle: suggested ? "dashed" : "solid", // a suggestion in ink, never a colour (a side is not money)
+                          color: on ? "#ededf0" : suggested ? "#a1a1aa" : "#52525b",
                         }}>{d === "LONG" ? "↑ Long" : "↓ Short"}</button>
                         );
                       })}
                     </div>
                   </div>
                 </div>
-                {!symbolListed && form.symbol && (
+                {!symbolListed && form.symbol && (venueMarket ? (
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
+                    {symbolUpper} trades only as a venue market ({venueMarket}). Calls are graded on plain PERP_{symbolUpper}_USDC markets, so this one can’t be posted yet. You can still trade it.
+                  </div>
+                ) : (
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#fbbf24", marginTop: 6 }}>⚠ Not a listed market — pick from the list so Nexus can grade it.</div>
+                ))}
+                {/* Started from: the board the trader came from and its numbers, by a fixed template (callLink.mjs). Our
+                    words reach the trader's permanent call only through their tap on "Add to note". */}
+                {callLink && sameCoin(callLink, form.symbol) && (
+                  <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5 }}>
+                    <span style={{ color: C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em" }}>STARTED FROM</span>
+                    <span style={{ color: C.text.fog, flex: "1 1 220px", minWidth: 0 }}>{callLink.line || (CALL_SOURCES as Record<string, string>)[callLink.source || ""]}</span>
+                    {callLink.line && !form.notes.includes(callLink.line) && (
+                      <button type="button" className="nx-text-action" onClick={() => set("notes", form.notes.trim() ? `${form.notes.trim()}\n${callLink.line}` : callLink.line!)}
+                        style={{ background: "transparent", border: "none", color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", minHeight: 32, padding: "0 2px" }}>Add to note</button>
+                    )}
+                  </div>
                 )}
                 {/* No coin yet: one-tap starting points (your coins, past a funding line, callers on it). Coin only. */}
                 {!form.symbol && <CallStarts listed={marketTickers} onPick={(c) => set("symbol", c)} />}

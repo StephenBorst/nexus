@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SectionHeader } from "./components";
-import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
+import { handOffCall } from "@/lib/callHandoff";
+import { useLiveRows } from "@/hooks/useLivePrices";
 import { fusePositioning, positioningRead } from "@/lib/positioning.mjs";
 import type { ProcessedTrade } from "./types";
 import { C, SIGNAL } from "@/config/theme";
-import { coinLabel } from "@/lib/ticker.mjs";
+import { coinLabel, resolvePerpSymbol } from "@/lib/ticker.mjs";
 
 // ── POSITIONING — the crowd (funding) fused with the smart money (wallets) ────
 // Phase 2 of the OBSERVE re-slice. Leads the Smart Money tab: one read per coin that
@@ -42,6 +43,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
   const [board, setBoard] = useState<SmTrader[] | null>(null);
   const [mineOnly, setMineOnly] = useState(false);
   const navigate = useNavigate();
+  const liveRows = useLiveRows();
 
   // Your realized record per coin (for the "your edge" filter + per-row tag). Net overall
   // and per side, so we can tell whether the row's actionable direction is a side you win on.
@@ -95,19 +97,15 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
     return [...both, ...singles.slice(0, Math.max(0, 8 - both.length))].slice(0, 8);
   }, [rows, mineOnly, isMine]);
 
+  // Crowd vs smart money → the Thesis Engine as a link (callLink.mjs, borst 2026-12-05): the fade's side as a SUGGESTION
+  // (outlined there, the trader commits it), the two inputs as facts for "Started from". It used to write our sentence
+  // into the trader's note. Agreement between the inputs is still not graded, and the line says only the numbers.
   const draftFade = (r: Fused) => {
     if (!r.crowdFade) return;
-    const draft = {
-      symbol: r.coin, direction: r.crowdFade, entryPrice: "", stopLoss: "", takeProfit1: "",
-      notes: r.verdict === "CONFLUENCE"
-        ? `Funding fade ${r.crowdFade} on ${coinLabel(r.coin)}${r.fundingAnnualPct != null ? ` (funding ${r.fundingAnnualPct}%/yr)` : ""}; ${r.smartTraders} tracked wallets lean ${r.smartSide?.toLowerCase()}. Two inputs, not graded together.`
-        : `Funding fade ${r.crowdFade} on ${coinLabel(r.coin)}${r.fundingAnnualPct != null ? ` (${r.fundingAnnualPct}%/yr)` : ""}. The tracked wallets haven't taken a side.`,
-      catalyst: r.verdict === "CONFLUENCE" ? "funding fade, wallets the same way" : "funding fade",
-      targetWindow: undefined,
-    };
-    try { window.localStorage.setItem(THESIS_DRAFT_KEY, JSON.stringify(draft)); } catch { /* ignore */ }
-    navigate(`/lab?tab=thesis`);
-    try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "thesis" } })); window.dispatchEvent(new CustomEvent("nexus:thesis-draft")); } catch { /* SSR */ }
+    handOffCall(resolvePerpSymbol(r.coin, Object.keys(liveRows || {})), r.crowdFade, navigate, "crowd-smart", {
+      chosen: false,
+      facts: { f: r.fundingAnnualPct != null ? Math.round(r.fundingAnnualPct * 10) / 10 : null, fade: r.crowdFade, s: r.smartSide ? r.smartTraders : null, ss: r.smartSide },
+    });
   };
 
   const confluence = shown.filter((r) => r.verdict === "CONFLUENCE").length;
@@ -122,7 +120,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
       <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.6, maxWidth: 640, marginBottom: 14 }}>
         Two boards, one read. The funding board says where the <b style={{ color: BONE }}>crowd</b> is over-extended and which way to fade it;
         the sharp wallets say where the <b style={{ color: BONE }}>smart money</b> sits. This shows when they point the <b style={{ color: BONE }}>same way</b>,
-        and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). Neither read is graded together. The deep boards are below.
+        and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). The two reads are not graded together. The deep boards are below.
       </div>
 
       {recordByCoin.size > 0 && (

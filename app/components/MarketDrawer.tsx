@@ -127,7 +127,7 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
 
   // Lens → call: the trader picks the side here (the drawer never does), the Thesis Engine builds the levels
   // from live price and Post is the next tap (marketCallDraft.mjs). The events cover a Thesis tab already open.
-  const draftCall = (side: "LONG" | "SHORT") => { if (handOffCall(coin, side, navigate, "market-drawer")) close(); };
+  const draftCall = (side: "LONG" | "SHORT") => { if (handOffCall(resolvePerpSymbol(coin, Object.keys(live || {})), side, navigate, "market-drawer")) close(); };
   const ask = () => {
     window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `Read ${coin} for me with get_market_read: each lens and its grade line, no verdict. Then: what would change the picture, and how would a call on ${coin} be graded?` } }));
     close();

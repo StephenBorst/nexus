@@ -20,13 +20,13 @@ test("no side, no draft: the drawer never picks one", () => {
 });
 
 test("the drawer and the market table ask for the side and hand off through ONE shared draft contract", () => {
+  // Since 2026-12-05 the hand-off is a URL (callLink.mjs, callLink.test.mjs); the drawer and table still ask for the side.
   const handoff = readFileSync(new URL("./callHandoff.ts", import.meta.url), "utf8");
-  assert.match(handoff, /marketCallDraft\(coin, side, source\)/);
-  assert.match(handoff, /new CustomEvent\("nexus:thesis-draft"\)/);
+  assert.match(handoff, /callHref\(\{ market, side, chosen, source, facts \}\)/);
   const drawer = readFileSync(new URL("../components/MarketDrawer.tsx", import.meta.url), "utf8");
   const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(drawer, /handOffCall\(coin, side, navigate, "market-drawer"\)/);
-  assert.match(table, /handOffCall\(r\.coin, side, navigate, "market-table"\)/);
+  assert.match(drawer, /handOffCall\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-drawer"\)/);
+  assert.match(table, /handOffCall\(resolvePerpSymbol\(r\.coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-table"\)/);
   for (const src of [handoff, drawer, table]) assert.doesNotMatch(src, /From the \$\{coin\} market drawer/, "no machine-written note in the trader's call");
 });
 

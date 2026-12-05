@@ -15,7 +15,6 @@ import { deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { TraderDetail } from "./TraderDetail";
 import type { XrayTrack } from "@/components/TrackedRecordCard";
-import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
 import { ConvictionScanner } from "./ConvictionScanner";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
@@ -25,7 +24,9 @@ import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
 import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
 import Fold from "@/pages/proof/Fold";
-import { coinLabel } from "@/lib/ticker.mjs";
+import { resolvePerpSymbol, coinLabel } from "@/lib/ticker.mjs";
+import { useLiveRows } from "@/hooks/useLivePrices";
+import { handOffCall } from "@/lib/callHandoff";
 
 // Sides in ink (borst 2026-12-05, brand: green / red is money and price only). The same neutral pill The Feed uses.
 const SIDE_INK = C.text.bright;
@@ -382,19 +383,12 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   };
 
   // #3 Turn a smart-money move into a reasoned thesis (prefill the Thesis Engine).
-  const openThesis = (sym: string, side: "LONG" | "SHORT", refPrice: number, note: string) => {
-    const p = refPrice > 0 ? refPrice : 0;
-    const isLong = side === "LONG";
-    try {
-      localStorage.setItem(THESIS_DRAFT_KEY, JSON.stringify({
-        symbol: sym, direction: side,
-        entryPrice: p || undefined,
-        stopLoss: p > 0 ? Number((isLong ? p * 0.97 : p * 1.03).toFixed(6)) : undefined,
-        takeProfit1: p > 0 ? Number((isLong ? p * 1.06 : p * 0.94).toFixed(6)) : undefined,
-        notes: note,
-      }));
-    } catch { /* ignore */ }
-    navigate("/lab?tab=thesis");
+  // A board → the Thesis Engine as a link (callLink.mjs, borst 2026-12-05): the exact listed market, this board's side as
+  // a SUGGESTION (outlined there; the trader's tap commits it and builds the 1.2× H4 ATR bracket from live price), and
+  // its numbers as facts for the "Started from" line. It used to write our sentence into the note and flat 3% / 6% levels.
+  const liveRows = useLiveRows();
+  const openThesis = (sym: string, side: "LONG" | "SHORT", source: "smart-consensus" | "smart-open", facts: Record<string, string | number>) => {
+    handOffCall(resolvePerpSymbol(sym, Object.keys(liveRows || {})), side, navigate, source, { chosen: false, facts });
   };
 
   // ── First paint has a DEADLINE ────────────────────────────────────────────────
@@ -477,9 +471,9 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   );
 
   const thesisBtn = (onClick: () => void) => (
-    <button onClick={onClick} title="Turn this into a reasoned thesis. Sized, R:R'd, and gradeable in the Thesis Engine"
+    <button type="button" onClick={onClick} title="Draft a call in the Thesis Engine: this side outlined, you pick it; graded from public price"
       style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
-      ◆ plan
+      Draft a call
     </button>
   );
 
@@ -755,7 +749,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                     onMouseLeave={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#232327"; }}
                   >◆ ask</button>
                   {shareBtn({ kind: "smart", symbol: c.sym, direction: c.side, szUsd: c.netUsd, consensus: c.count })}
-                  {thesisBtn(() => openThesis(c.sym, c.side, c.refPrice, `Smart-money consensus: ${c.count} top traders are ${c.side} ${c.sym}.`))}
+                  {thesisBtn(() => openThesis(c.sym, c.side, "smart-consensus", { n: c.count, a: c.against, t: c.tracked }))}
                   {tradeBtn(() => copy(c.sym, c.side, c.refPrice))}
                 </span>
               </div>
@@ -815,7 +809,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                   {isOpen && isMobile && (
                     <span style={{ display: "flex", gap: 6, marginTop: 8 }}>
                     {shareBtn({ kind: "smart", symbol: e.sym, direction: e.side, szUsd: e.szUsd, trader: short(e.addr), source: e.source })}
-                    {thesisBtn(() => openThesis(e.sym, e.side, e.price, `${short(e.addr)} (smart money) opened ${e.side} ${e.sym}.`))}
+                    {thesisBtn(() => openThesis(e.sym, e.side, "smart-open", { w: short(e.addr) }))}
                     {tradeBtn(() => copy(e.sym, e.side, e.price, null, e.addr, e.source))}
                     </span>
                   )}
@@ -823,7 +817,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                 {isOpen && !isMobile && (
                   <span style={{ display: "flex", gap: 6, flexShrink: 0, marginTop: 1 }}>
                     {shareBtn({ kind: "smart", symbol: e.sym, direction: e.side, szUsd: e.szUsd, trader: short(e.addr), source: e.source })}
-                    {thesisBtn(() => openThesis(e.sym, e.side, e.price, `${short(e.addr)} (smart money) opened ${e.side} ${e.sym}.`))}
+                    {thesisBtn(() => openThesis(e.sym, e.side, "smart-open", { w: short(e.addr) }))}
                     {tradeBtn(() => copy(e.sym, e.side, e.price, null, e.addr, e.source))}
                   </span>
                 )}

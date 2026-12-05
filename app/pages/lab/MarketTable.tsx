@@ -42,6 +42,7 @@ import { wireWhen } from "@/lib/wire.mjs";
 import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
+import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 
 const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
 const LAST_KEY = "nx_table_last_v1"; // the last table this device read: drawn at once on the next visit, with its own age
@@ -200,7 +201,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const r: Row = livePx != null ? { ...row, price: livePx, change24hPct: liveCh ?? row.change24hPct } : row;
     const on = watched.includes(r.coin);
     const asking = callFor === r.coin;
-    const callOn = (side: "LONG" | "SHORT") => handOffCall(r.coin, side, navigate, "market-table");
+    const callOn = (side: "LONG" | "SHORT") => handOffCall(resolvePerpSymbol(r.coin, Object.keys(live || {})), side, navigate, "market-table");
     const sideBtn = (_side: "LONG" | "SHORT"): React.CSSProperties => ({
       fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent",
       // A side is not money: both in ink (green/red is P&L and price only).

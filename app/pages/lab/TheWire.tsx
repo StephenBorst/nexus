@@ -30,7 +30,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { Link, useNavigate } from "react-router-dom";
-import { runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
+import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -292,7 +292,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
               </Link>
               {/* Run this on paper (borst 2026-12-04): your own paper agent on this read, one tap + one signature. */}
               {canRunOnPaper(p.axis) && (
-                <button type="button" className="nx-text-action" onClick={() => runReadOnPaper(p.axis, p.name, navigate)}
+                <button type="button" className="nx-text-action" onClick={() => openPaperLink(p.axis, navigate)}
                   style={{ ...wireAction, margin: "-10px 0 -14px" }}>Run this on paper →</button>
               )}
             </div>
