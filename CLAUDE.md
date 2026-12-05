@@ -1372,6 +1372,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   time. **Run this on paper** (`runReadOnPaper` / `canRunOnPaper`, agentPrefill.ts): on `/proof/paper/:axis` and each
   row of the Wire's paper card, the Shelf's exact config loaded + started in one tap (one signature); a visitor's own
   run, never judged.
+- **Mobile polish 5 (borst 2026-12-05, pinned by `app/lib/mobilePolish5.test.mjs`):** ONE ticker label
+  (`coinLabel`, `app/lib/ticker.mjs`): a Mythos market's key `NATGAS_USDC_MYTHOS` prints "NATGAS" on Crowd fee, Crowd vs
+  smart money, every `CoinLink`, the agent's scanning line and the copy dialog; DISPLAY ONLY, the key stays the key and a
+  read uses the row's own `symbol` (`perpSymbolOf`; the Crowd fee board's Trade link + chart used to build a dead
+  `PERP_NATGAS_USDC_MYTHOS_USDC`). Smart Money + its trader sheet: sides in the Feed's neutral pill (`SIDE_PILL`), never
+  green / red. The ✦ Meet Nexus teaser: never on a phone by the viewport OR the physical screen (`teaserAllowed` /
+  `isPhoneScreen`, `app/lib/teaser.mjs`: "Desktop site" mode reports a desktop viewport), once per device
+  (`nexus_ai_teased`, ≤ 12 s). The Thesis Engine's form + output stack on the same rule (`stackCols`). The agent tab names a
+  read with no paper agent ("18 of 19 registered reads run their own paper agent (Session momentum has none)",
+  `paperRows(...).missing`). Exchanges folds an unread venue's column (`venueColumns`, crossFunding.mjs) and names it above.
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

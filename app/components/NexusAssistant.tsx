@@ -28,6 +28,7 @@ import {
   buildContextBlock, runChatStream, listModels, getHostedAccess, type ProviderId, type ChatMsg,
 } from "@/config/assistant";
 import { pressKey } from "@/utils/a11y";
+import { teaserAllowed, TEASER_KEY, TEASER_MS } from "@/lib/teaser.mjs";
 
 function pickDefaultModel(provider: ProviderId, ids: string[]): string {
   if (provider === "anthropic") return ids.find((i) => /sonnet/.test(i)) || ids.find((i) => /opus/.test(i)) || ids[0];
@@ -238,6 +239,20 @@ export default function NexusAssistant() {
     return null;
   };
   const [pos, setPos] = useState<{ x: number; y: number } | null>(loadPos);
+  // The "✦ Meet Nexus" teaser (borst 2026-12-05: it covered the bottom-right column on /proof, Intel, Smart Money and the
+  // Feed on a phone). Never on a phone: the viewport check misses a phone in "Desktop site" mode (or a wide phone), so the
+  // PHYSICAL screen decides too (`teaserAllowed`, app/lib/teaser.mjs). And once per device: it shows on one page load for
+  // at most TEASER_MS, then never again, opened or not.
+  const [teased] = useState(() => { try { return window.localStorage.getItem(TEASER_KEY) === "1"; } catch { return false; } });
+  const [teaseOver, setTeaseOver] = useState(false);
+  const showTeaser = teaserAllowed({ seen, teased, teaseOver, dragged: !!pos, isMobile,
+    screenW: typeof window !== "undefined" ? window.screen?.width : undefined, screenH: typeof window !== "undefined" ? window.screen?.height : undefined });
+  useEffect(() => {
+    if (!showTeaser) return;
+    try { window.localStorage.setItem(TEASER_KEY, "1"); } catch { /* shown this load only */ }
+    const t = setTimeout(() => setTeaseOver(true), TEASER_MS);
+    return () => clearTimeout(t);
+  }, [showTeaser]);
   const launcherRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({ sx: 0, sy: 0, ox: 0, oy: 0, moved: false, active: false, lx: 0, ly: 0 });
 
@@ -518,7 +533,7 @@ export default function NexusAssistant() {
         {/* First-run teaser is the "second overlay" — a wide Ask/AI card beside the orb. On a
             phone it spans the bottom-right and covers the primary CTA, so show it on desktop
             only; phones get the single ◆ orb (one FAB). */}
-        {!seen && !pos && !isMobile && (
+        {showTeaser && (
           <>
             <style>{`@keyframes nexAiPulse{0%,100%{box-shadow:0 0 14px rgba(255,255,255,0.18)}50%{box-shadow:0 0 22px rgba(255,255,255,0.4)}}`}</style>
             <div role="button" tabIndex={0}

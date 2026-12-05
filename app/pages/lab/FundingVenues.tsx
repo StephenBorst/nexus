@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { VENUE_NOTE } from "@/lib/crossFunding.mjs";
 import { CoinLink } from "@/components/CoinLink";
+import { VENUE_NOTE, venueColumns, unreadVenueNames } from "@/lib/crossFunding.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Row = { coin: string; orderly: number; hyperliquid: number | null; okx: number | null; gap: number | null };
@@ -33,7 +33,9 @@ export function FundingVenues() {
 
   const compared = board.rows.filter((r) => r.gap != null);
   const shown = all ? compared : compared.slice(0, 10);
-  const cols = isMobile ? "44px repeat(3, minmax(0, 1fr)) 50px" : "90px repeat(3, minmax(0, 1fr)) 110px";
+  // An unread venue's column folds (its name rides the line above); a venue with any number keeps its column.
+  const venues = venueColumns(board.unread, board.rows);
+  const cols = isMobile ? `44px repeat(${1 + venues.length}, minmax(0, 1fr)) 50px` : `90px repeat(${1 + venues.length}, minmax(0, 1fr)) 110px`;
   const head = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase" as const };
   const num = { fontFamily: MONO, fontSize: isMobile ? 11.5 : 12.5, color: C.text.fog, textAlign: "right" as const, whiteSpace: "nowrap" as const };
 
@@ -41,13 +43,12 @@ export function FundingVenues() {
     <div>
       <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5, marginBottom: 10 }}>
         Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average.
-        {board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {board.unread.join(", ")}.</span> : null}
+        {board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", padding: "0 0 6px", borderBottom: `1px solid ${C.border}` }}>
         <span style={head}>Coin</span>
         <span style={{ ...head, textAlign: "right" }}>Orderly</span>
-        <span style={{ ...head, textAlign: "right" }}>{isMobile ? "HL" : "Hyperliquid"}</span>
-        <span style={{ ...head, textAlign: "right" }}>OKX</span>
+        {venues.map((v) => <span key={v.id} style={{ ...head, textAlign: "right" }}>{isMobile ? v.short : v.name}</span>)}
         <span style={{ ...head, textAlign: "right" }}>Gap</span>
       </div>
       {shown.length === 0 ? (
@@ -56,8 +57,7 @@ export function FundingVenues() {
         <div key={r.coin} style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", alignItems: "baseline", padding: "9px 0", borderBottom: `1px solid ${C.border}` }}>
           <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: C.text.bright }}><CoinLink coin={r.coin}>{r.coin}</CoinLink></span>
           <span style={num}>{cell(r.orderly)}</span>
-          <span style={num}>{cell(r.hyperliquid)}</span>
-          <span style={num}>{cell(r.okx)}</span>
+          {venues.map((v) => <span key={v.id} style={num}>{cell(r[v.id as "hyperliquid" | "okx"])}</span>)}
           <span style={{ ...num, color: Math.abs(r.gap ?? 0) >= 5 ? C.text.bright : C.text.muted, fontWeight: Math.abs(r.gap ?? 0) >= 5 ? 700 : 400 }}>{r.gap == null ? "—" : signed(r.gap)}</span>
         </div>
       ))}

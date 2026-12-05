@@ -34,6 +34,7 @@ import { ProjectionBand } from "@/components/ProjectionBand";
 // in prose; this one RENDERS it as part of the shown arithmetic, so it reads the constant.
 import { FUNDING_PERIODS_PER_YEAR } from "@/lib/funding.mjs";
 import { pressKey } from "@/utils/a11y";
+import { coinLabel, perpSymbolOf } from "@/lib/ticker.mjs";
 
 // The board's /intel/mispriced call gates the "loading board…" spinner, so a hung connection
 // would strand a guest on it forever. Cap it (the SAME abort pattern as DecisionBoard) so it
@@ -110,17 +111,17 @@ const plainRead = (m: Market, verdict?: "FADE" | "WATCH" | "NONE", weakEdge?: bo
   // the magnitude or edge. The badge stays WATCHING and we NEVER also call it "stretched" — the
   // "within range" vs "stretched" contradiction on one scroll was the ORDER bug.
   if (stretched !== true && m.direction !== "NONE")
-    return `Funding on ${m.coin} is ${pct >= 10 ? "elevated" : "modest"} (${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr) but sitting within its own typical range. The crowd isn't stretched right now, so there's no clean fade yet. Watch for it to pierce out of the band.`;
+    return `Funding on ${coinLabel(m.coin)} is ${pct >= 10 ? "elevated" : "modest"} (${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr) but sitting within its own typical range. The crowd isn't stretched right now, so there's no clean fade yet. Watch for it to pierce out of the band.`;
   // Pierced, but the annualized cost is trivial — the crowd is barely paying to hold.
   if (tooSmall && m.direction !== "NONE")
-    return `Funding on ${m.coin} is only ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr. Even poking out of its recent range, the crowd is barely paying to hold ${crowd}, so there's no meaningful fade to take. Watch for a bigger stretch.`;
+    return `Funding on ${coinLabel(m.coin)} is only ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr. Even poking out of its recent range, the crowd is barely paying to hold ${crowd}, so there's no meaningful fade to take. Watch for a bigger stretch.`;
   // Pierced + large, but the reversion clock says fading it has bled.
   if (weakEdge && m.direction !== "NONE")
-    return `Funding on ${m.coin} is stretched (the crowd is one-sided ${crowd}), but the last times it ran this hot the fade mostly DIDN'T pay. Historically it has underperformed here. Treat it as a watch; draft only on your own read, not the fade.`;
+    return `Funding on ${coinLabel(m.coin)} is stretched (the crowd is one-sided ${crowd}), but the last times it ran this hot the fade mostly DIDN'T pay. Historically it has underperformed here. Treat it as a watch; draft only on your own read, not the fade.`;
   // Pierced + large + not weak → the clean fade. The PLAY word, not "lean" (banned).
-  if (m.direction === "SHORT") return `Traders are paying ${pct}%/yr to stay long ${m.coin}. The crowd is stretched one-sided; that crowding usually unwinds, so the play is FADE SHORT.`;
-  if (m.direction === "LONG") return `Shorts are paying ${pct}%/yr to stay short ${m.coin}. The crowd is stretched one-sided the other way, so the play is FADE LONG.`;
-  return `${m.coin} funding is close to balanced. No clear crowd to fade right now.`;
+  if (m.direction === "SHORT") return `Traders are paying ${pct}%/yr to stay long ${coinLabel(m.coin)}. The crowd is stretched one-sided; that crowding usually unwinds, so the play is FADE SHORT.`;
+  if (m.direction === "LONG") return `Shorts are paying ${pct}%/yr to stay short ${coinLabel(m.coin)}. The crowd is stretched one-sided the other way, so the play is FADE LONG.`;
+  return `${coinLabel(m.coin)} funding is close to balanced. No clear crowd to fade right now.`;
 };
 
 // ── THE HONEST EDGE TEST (Grok) — funding is a FADE only when it's stretched vs its OWN
@@ -357,7 +358,7 @@ function shareRead(m: Market, isFade: boolean, draftAnyway: boolean) {
   const pct = `${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr`;
   const verdict = isFade ? `FADE ${m.direction}` : "WATCH";
   const hist = m.edgeQuality ? ` · HIST ${m.edgeQuality.samples}` : "";
-  const text = `${m.coin} · ${verdict} · ${pct}${hist}`;
+  const text = `${coinLabel(m.coin)} · ${verdict} · ${pct}${hist}`;
   // Link opens the Board ROW itself — read-only guest (?guest=1 suppresses the wall), intel tab,
   // scrolled + marked to this coin (?play=). The recipient lands on the firm's verdict, not a
   // DexScreener token page or a static card.
@@ -597,7 +598,7 @@ export function MispricedBoard() {
     let entry = m.markPrice, atr = 0, atrSource = "ATR_proxy (2% of price)";
     try {
       const now = Math.floor(Date.now() / 1000);
-      const j = await fetch(`https://api-evm.orderly.org/tv/history?symbol=PERP_${m.coin}_USDC&resolution=60&from=${now - 90 * 3600}&to=${now}`).then((r) => r.json());
+      const j = await fetch(`https://api-evm.orderly.org/tv/history?symbol=${perpSymbolOf(m)}&resolution=60&from=${now - 90 * 3600}&to=${now}`).then((r) => r.json());
       if (j?.s === "ok" && Array.isArray(j.c) && j.c.length >= 8) {
         const n = j.c.length;
         if (Number(j.c[n - 1]) > 0) entry = Number(j.c[n - 1]); // live mark at click
@@ -631,7 +632,7 @@ export function MispricedBoard() {
       takeProfit1: String(takeProfit1),
       catalyst: `Funding fade · ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr stretched, crowd offside ${crowd}`,
       targetWindow: "7d",
-      notes: `${m.coin} funding has pierced its typical range (${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr). The crowd is stretched ${crowd}${m.smartMoney?.side ? `; smart money ${m.smartMoney.count} ${m.smartMoney.side}` : ""}. Fading the mean-revert. Frozen levels: entry at mark, stop 1.2× ${atrSource}, TP +${RR}R, 7-day time-stop. ATR-based. NOT sized off funding.`,
+      notes: `${coinLabel(m.coin)} funding has pierced its typical range (${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr). The crowd is stretched ${crowd}${m.smartMoney?.side ? `; smart money ${m.smartMoney.count} ${m.smartMoney.side}` : ""}. Fading the mean-revert. Frozen levels: entry at mark, stop 1.2× ${atrSource}, TP +${RR}R, 7-day time-stop. ATR-based. NOT sized off funding.`,
     };
     try { window.localStorage.setItem("nexus_thesis_draft", JSON.stringify(draft)); } catch { /* private mode */ }
     try {
@@ -649,20 +650,20 @@ export function MispricedBoard() {
   // so a tap doesn't also open the ticket via the card's onClick.
   const tradeRow = (m: Market) => {
     const listed = perpSet ? perpSet.has(m.coin) : true;
-    const perpHref = `/perp/PERP_${m.coin}_USDC`;
+    const perpHref = `/perp/${perpSymbolOf(m)}`;
     const spotHref = `/token/${encodeURIComponent(m.coin)}?venue=spot`;
     return (
       <div style={{ display: "flex", gap: 8 }}>
         {listed && (
           <a href={perpHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(perpHref); }}
-            title={`Long / Short ${m.coin} on Nexus`} className="nx-press" style={{
+            title={`Long / Short ${coinLabel(m.coin)} on Nexus`} className="nx-press" style={{
               flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
               color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
               padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
             }}>Long / Short ↗</a>
         )}
         <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
-          title={`Buy ${m.coin} on Spot`} className="nx-press" style={{
+          title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-press" style={{
             flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
             color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
             padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
@@ -723,7 +724,7 @@ export function MispricedBoard() {
 
             {/* PROJECTION — the expected-move cone + this fade's directional target. */}
             <div style={{ marginTop: 14 }}>
-              <ProjectionBand symbol={m.coin} />
+              <ProjectionBand symbol={perpSymbolOf(m)} />
             </div>
 
             <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
@@ -733,8 +734,8 @@ export function MispricedBoard() {
             {/* Reversion proof — what happened the last times it looked this stretched. */}
             {pos?.reversion && (
               <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
-                {reversionSentence(m.coin, pos.reversion)}
-                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.faint, marginTop: 6 }}>{m.coin} · from recorded funding history</span>
+                {reversionSentence(coinLabel(m.coin), pos.reversion)}
+                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.faint, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
               </p>
             )}
 
@@ -767,7 +768,7 @@ export function MispricedBoard() {
             ))}
             {pos && pos.points.length < 8 && !pos.reversion && (
               <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.faint, letterSpacing: "0.05em", marginTop: 4, lineHeight: 1.6 }}>
-                Not enough funding history recorded for {m.coin} yet. The story-line and reversion stat light up as it accumulates.
+                Not enough funding history recorded for {coinLabel(m.coin)} yet. The story-line and reversion stat light up as it accumulates.
               </div>
             )}
       </>
@@ -810,7 +811,7 @@ export function MispricedBoard() {
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
                   <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
-                  <span style={{ fontFamily: UI, fontSize: 12, color: C.text.faint }}>{m.coin}</span>
+                  <span style={{ fontFamily: UI, fontSize: 12, color: C.text.faint }}>{coinLabel(m.coin)}</span>
                   {change != null && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
                 </div>
               </>
@@ -820,7 +821,7 @@ export function MispricedBoard() {
                   <span style={{ color: C.text.fog }}>◆ Nexus · Funding stretch</span>
                   <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: verdictColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
                 </div>
-                <div style={{ fontFamily: UI, fontSize: 14, color: C.text.fog, marginTop: 18 }}>{m.coin} perpetual</div>
+                <div style={{ fontFamily: UI, fontSize: 14, color: C.text.fog, marginTop: 18 }}>{coinLabel(m.coin)} perpetual</div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 1 }}>
                   <span style={{ fontFamily: MONO, fontSize: 40, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
                   {change != null && <span style={{ fontFamily: MONO, fontSize: 14, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
@@ -862,7 +863,7 @@ export function MispricedBoard() {
               <div style={{ marginTop: 12 }}>
                 <Simulate label="◆ Simulate this fade" wallet={wallet} body={{
                   kind: "thesis", coin: m.coin, direction: m.direction, entry: m.markPrice,
-                  notes: `Funding fade. ${m.coin} funding is ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr, the crowd is offside ${m.direction === "SHORT" ? "long" : "short"}; fading for the mean-revert.`,
+                  notes: `Funding fade. ${coinLabel(m.coin)} funding is ${m.fundingAnnualPct >= 0 ? "+" : ""}${m.fundingAnnualPct}%/yr, the crowd is offside ${m.direction === "SHORT" ? "long" : "short"}; fading for the mean-revert.`,
                 }} />
               </div>
             )}
@@ -927,7 +928,7 @@ export function MispricedBoard() {
                       className="nx-card-interactive"
                       style={{ position: "relative", border: `1px solid ${C.borderStrong}`, borderLeft: `2px solid ${isFade ? C.accent : draftAnyway ? C.warn : C.borderStrong}`, borderRadius: RADIUS.lg, padding: "13px 15px 12px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, cursor: "pointer", overflow: "hidden", scrollMarginTop: 80, boxShadow: markedCoin === m.coin ? `0 0 0 2px ${C.accent}` : undefined }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 11 }}>
-                        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{m.coin}</span>
+                        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{coinLabel(m.coin)}</span>
                         <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.faint }}>{fmtUsd(m.oiUsd)} open interest</span>
                         {isThinOi(m) && <span title={THIN_TITLE} style={{ fontFamily: MONO, fontSize: 8, fontWeight: 700, letterSpacing: "0.08em", color: C.warn, border: `1px solid ${C.warn}55`, borderRadius: 2, padding: "0 4px" }}>THIN · LOW CONF</span>}
                         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: badgeColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
@@ -994,7 +995,7 @@ export function MispricedBoard() {
                   <div role="button" tabIndex={0} key={m.symbol} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))}
                     className="nx-card-interactive"
                     style={{ display: "grid", gridTemplateColumns: isMobile ? "56px 1fr 138px" : "72px minmax(40px,1fr) 176px 36px", gap: 12, alignItems: "center", padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
-                    <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{m.coin}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{coinLabel(m.coin)}</span>
                     {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
                       <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
                     </div>}

@@ -44,6 +44,7 @@ import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
+import { coinLabel } from "@/lib/ticker.mjs";
 
 // The status card's money line (2026-12-04): green / red only when money moved, ink at zero; the sign always printed.
 const pnlTone = (v: number) => (v > 0 ? C.pos : v < 0 ? C.neg : C.text.bright);
@@ -2089,7 +2090,7 @@ export function AgentView() {
           {isActive && !hasPosition && (
             <div style={{ ...agentCardStyle, textAlign: "center", padding: 24 }}>
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
-                {"// "}SCANNING FOR SIGNALS ON {config.symbols.map(s => s.replace("PERP_", "").replace("_USDC", "")).join(", ")}
+                {"// "}SCANNING FOR SIGNALS ON {config.symbols.map((s) => coinLabel(s)).join(", ")}
               </div>
               {/* Why it's quiet: the brain's last check (agent:signal, brain quietReason → app/lib/quietLine.mjs). */}
               {(() => {
