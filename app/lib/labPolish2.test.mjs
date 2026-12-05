@@ -21,7 +21,7 @@ test("Run this on paper: the Shelf's exact paper config, started in one tap, nev
   assert.match(page, /canRunOnPaper\(axis\) && /, "only for a read with a paper config");
   assert.match(page, />\s*Run this on paper\s*</);
   const wire = read("../pages/lab/TheWire.tsx");
-  assert.match(wire, /runReadOnPaper\(p\.axis, p\.name, navigate\)/);
+  assert.match(wire, /openPaperLink\(p\.axis, navigate\)/, "the one paper link (callLink.mjs paperHref), which runs runReadOnPaper");
   assert.match(wire, /Run this on paper →/);
 });
 

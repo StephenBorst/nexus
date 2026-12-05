@@ -1521,6 +1521,29 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   /proof hash. `GET /intel/regime` (+ this month's counts) and `?month=YYYY-MM` (that month's stamps in full). Lab:
   `RegimeLine.tsx` under the header on every tab, ink only + "NOT GRADED". Brain / exec never import it (test-pinned).
   **No /proof breakdown until the ledger holds a meaningful sample** (borst); a split by regime is a study, graded first.
+- **One-tap hand-offs (borst 2026-12-05, Lab upgrade Phase 2; rules `app/lib/callLink.mjs`, tested `callLink.test.mjs`):**
+  every board that starts a call opens ONE link, `/lab?tab=thesis&call=<market>&side=…[&pick=1]&src=<source>&<facts>`
+  (`callHref` / `parseCallLink`; `handOffCall` in callHandoff.ts writes it), so reload + back land on the same draft.
+  `call` = the EXACT listed key (`PERP_NATGAS_USDC_mythos` keeps its suffix + case; boards resolve server keys with
+  `resolvePerpSymbol` first), the form shows the bare coin. `pick=1` = the trader tapped the side on the board (drawer,
+  table, Forecast Divergence's pickers): it commits and the bracket builds on arrival. A board's lean (Smart Money
+  consensus + live feed, Crowd vs smart money) is a SUGGESTION: outlined in ink (dashed fog), committed only by the
+  trader's tap, which builds at 1.2× H4 ATR (`atrOnArrival` sets the stop knob). The source's numbers ride as `FACT_KEYS`
+  facts and show as "STARTED FROM" by a fixed template (`startedFromLine`, no verdict words, test-pinned); they reach the
+  note only on "Add to note" (our words never land in a permanent call by themselves). Smart Money's old "◆ plan" wrote a
+  sentence into the note with flat 3% / 6% levels and Positioning's "Draft a call" wrote one too: both gone.
+  **`startedFrom`** = the source id on the call record: the client sends it, lab-api keeps only a `CALL_SOURCES` id
+  (`withCleanSource` in labWrite.mjs prepareSeal) and the first publish freezes it with the call (callLock.mjs). For a
+  later graded split of people's own records by where they started; nothing reads it yet.
+  **Venue-suffixed markets can't be posted as calls:** the grader reads plain `PERP_<COIN>_USDC` only. The Thesis Engine's
+  market list is plain markets only (it used to list `PERP_NATGAS_USDC_mythos` as "NATGAS" and post a call on the
+  nonexistent `PERP_NATGAS_USDC`, never graded); a venue-only coin (or a linked one, `postable:false`, even before the
+  list loads) says "trades only as a venue market … can't be posted yet". Grading them is its own server PR.
+  **Run this on paper = ONE link** `/lab?tab=agent&paper=<read>` (`paperHref`, `openPaperLink` in agentPrefill.ts): the
+  Wire's paper card, `/proof/paper/:axis` and /proof's read table rows open it; the Lab runs `runReadOnPaper` once a
+  wallet is connected and until then keeps the param + a note ("Connect a wallet to run … on paper"). Every registered
+  read can run on paper as the visitor's own run (the Shelf's rule); the run PAGE link needs the read's own run
+  (`paper || paperRun(axis, null)`), so NY open drive (session_momentum) shows no dead link.
 - **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,

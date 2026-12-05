@@ -6,6 +6,7 @@
 import type { AgentConfig } from "@/pages/lab/types";
 import { bareTicker } from "@/utils/utils";
 import { shelfConfig } from "@/lib/strategyShelf.mjs";
+import { paperHref } from "@/lib/callLink.mjs";
 
 export const AGENT_PREFILL_KEY = "nexus_agent_prefill";
 
@@ -163,6 +164,18 @@ export function deployDirectiveFromThesis(t: {
  * moves no stage and is never judged: the read's record is its own run. Returns false for a read with no paper config.
  */
 export const canRunOnPaper = (axis: string): boolean => !!shelfConfig({ kind: "read", id: axis });
+/**
+ * Every "Run this on paper" opens ONE link, /lab?tab=agent&paper=<read> (callLink.mjs paperHref, borst 2026-12-05): the
+ * Lab loads it (runReadOnPaper) once a wallet is connected, and keeps it in the URL until then, so connecting lands on
+ * that read instead of the default. false for a read with no paper agent (nothing opened, no dead button).
+ */
+export function openPaperLink(axis: string, navigate: (to: string) => void): boolean {
+  const href = canRunOnPaper(axis) ? paperHref(axis) : null;
+  if (!href) return false;
+  navigate(href);
+  try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "agent" } })); } catch { /* non-browser */ }
+  return true;
+}
 export function runReadOnPaper(axis: string, name: string, navigate?: (to: string) => void): boolean {
   const cfg = shelfConfig({ kind: "read", id: axis }) as Partial<AgentConfig> | null;
   if (!cfg) return false;

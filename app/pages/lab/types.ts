@@ -12,6 +12,8 @@ export interface ThesisUpdate {
 
 export interface ThesisTrade {
   id: string;
+  /** Where the call started (callLink.mjs CALL_SOURCES id). Frozen at the first publish; the server keeps known ids only. */
+  startedFrom?: string;
   symbol: string;
   direction: "LONG" | "SHORT";
   entryPrice: number;

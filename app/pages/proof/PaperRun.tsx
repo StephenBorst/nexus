@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
+import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -161,7 +161,7 @@ export default function PaperRunPage() {
           {/* Run this on paper (borst 2026-12-04): the visitor's OWN paper agent on this exact rule, one tap + one signature.
               It moves no stage and is never judged; this page's run stays the read's record. */}
           {canRunOnPaper(axis) && <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
-            <button type="button" onClick={() => runReadOnPaper(axis, axis, navigate)}
+            <button type="button" onClick={() => openPaperLink(axis, navigate)}
               style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 18px", borderRadius: 8, cursor: "pointer", background: BRIGHT, color: C.canvas, border: `1px solid ${BRIGHT}` }}>
               Run this on paper
             </button>

@@ -19,7 +19,9 @@ import {
 import type { Scorecard, AxisRow } from "./SignalBoard";
 import type { Judgment } from "@/hooks/usePaperJudgments";
 import type { PaperCount } from "@/hooks/usePaperCounts";
-import { paperCountLine } from "@/lib/paperRun.mjs";
+import { paperCountLine, paperRun } from "@/lib/paperRun.mjs";
+import { paperHref } from "@/lib/callLink.mjs";
+import { canRunOnPaper } from "@/utils/agentPrefill";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -59,7 +61,10 @@ function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null
       )}
       {picked && <div style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{picked}</div>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontFamily: UI, fontSize: 13 }}>
-        <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>Its paper run, trade by trade →</Link>
+        {/* Only a read with its own paper run has a run page (NY open drive has none: no dead link). Any read can still be
+            run on paper as YOUR run (the Shelf's rule), so that link stands on canRunOnPaper. */}
+        {(paper || paperRun(row.axis, null)) && <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>Its paper run, trade by trade →</Link>}
+        {canRunOnPaper(row.axis) && paperHref(row.axis) && <Link to={paperHref(row.axis)!} style={{ color: FOG }}>Run this on paper →</Link>}
         <Link to={`/proof/timeline?read=${encodeURIComponent(row.axis)}`} style={{ color: FOG }}>Every dated change →</Link>
       </div>
     </div>

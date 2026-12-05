@@ -11,7 +11,9 @@ import { NexusPro } from "@/components/NexusPro";
 import type { TabId, DayGroup, ProcessedTrade } from "./types";
 import { getDayKey } from "./helpers";
 import { useIsMobile } from "./useIsMobile";
-import { deployToAgent } from "@/utils/agentPrefill";
+import { deployToAgent, runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
+import { parsePaperLink } from "@/lib/callLink.mjs";
+import { readTitle } from "@/lib/agentShowcase.mjs";
 import { LEVEL_RECLAIM_DEPLOY, LEVEL_RECLAIM_PAPER_CONFIG } from "@/lib/levelReclaim.mjs";
 import { OI_DIV_4H_DEPLOY, OI_DIV_4H_PAPER_CONFIG } from "@/lib/oiDivReversal.mjs";
 import { BTC_LEAD_LAG_DEPLOY, BTC_LEAD_LAG_PAPER_CONFIG } from "@/lib/btcLeadLagPaper.mjs";
@@ -274,6 +276,14 @@ export default function TheLabPage() {
   const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday };
 
   const connected = !!rootWalletAddress;
+  // "Run this on paper" from anywhere = ONE link, /lab?tab=agent&paper=<read> (callLink.mjs paperHref, borst 2026-12-05).
+  // Connected: the read's exact paper config loads and starts (runReadOnPaper; its navigate drops the param, so once).
+  // Not connected: the param stays, the note below says so, and connecting a wallet lands right on that read.
+  const paperAxis = parsePaperLink(searchParams);
+  useEffect(() => {
+    if (!paperAxis || !connected || !canRunOnPaper(paperAxis)) return;
+    runReadOnPaper(paperAxis, readTitle(paperAxis), navigate);
+  }, [paperAxis, connected, navigate]);
   // ── Guest Lab ───────────────────────────────────────────────────────────────
   // Once a visitor is past the funnel — ?guest=1 (documented read-only preview), a
   // prior visit's ntl_onboarded, or a Skip that set it — the Market Intel first paint
@@ -450,6 +460,13 @@ export default function TheLabPage() {
           // Positioning + Funding lenses), so this tab no longer competes with The Board as a
           // second synthesis surface — it's the destination for the wallet-level detail.
           <SmartMoneyView myPositions={openPositions} />
+        )}
+        {activeTab === "agent" && paperAxis && (!connected || !canRunOnPaper(paperAxis)) && (
+          <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
+            {canRunOnPaper(paperAxis)
+              ? `Connect a wallet to run ${readTitle(paperAxis)} on paper. This link keeps your pick: once connected it loads that read and starts it on paper (one signature, no orders).`
+              : `${readTitle(paperAxis)} has no paper agent, so there is nothing to run on paper.`}
+          </div>
         )}
         {activeTab === "agent" && <AgentView />}
         {activeTab === "holders" && <HoldersRoom walletAddress={rootWalletAddress} />}

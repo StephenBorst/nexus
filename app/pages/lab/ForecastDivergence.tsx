@@ -267,7 +267,16 @@ function OddsTrack({ crowd, history }: { crowd: number; history: number | null }
 
 // Post a call from this market: the trader picks Long or Short here. The tab never picks one (2026-11-23: it used to
 // side with the crowd and write the thesis note itself). Same hand-off as the coin drawer and the market table.
-function CallPick({ coin, compact = false }: { coin: string; compact?: boolean }) {
+function CallPick({ m, compact = false }: { m: ForecastMarket; compact?: boolean }) {
+  const coin = m.coin;
+  // The market's numbers ride to the Thesis Engine as facts (callLink.mjs): shown there as "Started from", never
+  // written into the trader's note by us. The trader still picks the side here.
+  const facts = {
+    c: Math.round(m.forecastProbPct),
+    h: m.history ? (m.history.pct < 1 && m.history.pct > 0 ? Number(m.history.pct.toFixed(1)) : Math.round(m.history.pct)) : null,
+    d: m.history?.lookbackDays ?? null, k: m.history?.kind ?? null,
+    tg: m.target, dir: m.targetDirection,
+  };
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const btn: CSSProperties = { color: BONE, background: "transparent", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: compact ? "2px 8px" : "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", minHeight: 28 };
@@ -276,7 +285,7 @@ function CallPick({ coin, compact = false }: { coin: string; compact?: boolean }
     <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
       {!compact && <span style={{ color: FAINT, fontFamily: "var(--nx-font-ui)", fontSize: 11.5 }}>Your side:</span>}
       {(["LONG", "SHORT"] as const).map((side) => (
-        <button key={side} type="button" className="nx-press" style={btn} onClick={() => handOffCall(coin, side, navigate, "forecast-divergence")}>{side === "LONG" ? "Long" : "Short"}</button>
+        <button key={side} type="button" className="nx-press" style={btn} onClick={() => handOffCall(m.symbol || coin, side, navigate, "forecast-divergence", { facts })}>{side === "LONG" ? "Long" : "Short"}</button>
       ))}
       <button type="button" onClick={() => setOpen(false)} style={{ ...btn, border: "none", color: DIM }}>Cancel</button>
     </span>
@@ -325,7 +334,7 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
         <span style={{ color: DIM }}>funding <b style={{ color: leanColor(m.fundingLean) }}>{leanWord(m.fundingLean)}</b></span>
         {m.target != null ? <span style={{ color: DIM }}>{fmtPrice(m.target)} ({m.distancePct != null && m.distancePct > 0 ? "+" : ""}{m.distancePct}%)</span> : null}
         <span style={{ color: FAINT }}>{fmtUsd(m.volumeUsd)} vol</span>
-        <span style={{ marginLeft: "auto" }}><CallPick coin={m.coin} /></span>
+        <span style={{ marginLeft: "auto" }}><CallPick m={m} /></span>
       </div>
     </div>
   );
@@ -342,7 +351,7 @@ function ForecastRow({ m }: { m: ForecastMarket }) {
       <span style={{ color: BONE, whiteSpace: "nowrap" }}>crowd {Math.round(m.forecastProbPct)}%</span>
       <span style={{ color: FOG, whiteSpace: "nowrap" }}>history {m.history ? `${m.history.pct < 1 && m.history.pct > 0 ? m.history.pct.toFixed(1) : Math.round(m.history.pct)}%` : "unread"}</span>
       <span style={{ color: state.watch ? WATCH : DIM, whiteSpace: "nowrap" }}>{state.word}</span>
-      <CallPick coin={m.coin} compact />
+      <CallPick m={m} compact />
     </div>
   );
 }

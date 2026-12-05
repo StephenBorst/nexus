@@ -7,8 +7,17 @@ import { sealTheses, publishCandidates, REGISTRY_KEY, OWNER_KEY } from "./callLo
 import { marksForPublishes } from "./publishMark.mjs";
 import { readLensBoards, lensesForPublishes } from "./publishLens.mjs";
 import { indexPublishedCalls } from "./minuteIndex.mjs";
+import { cleanStartedFrom } from "../../app/lib/callLink.mjs";
 
 export const MAX_NEW_PUBLISHES_PER_SAVE = 25;
+
+/** A call with `startedFrom` kept only when it is a known source id (dropped otherwise). */
+export function withCleanSource(t) {
+  if (!t || typeof t !== "object" || !("startedFrom" in t)) return t;
+  const v = cleanStartedFrom(t.startedFrom);
+  const { startedFrom: _drop, ...rest } = t;
+  return v ? { ...rest, startedFrom: v } : rest;
+}
 // Owner-index claims for a wallet's LEGACY public calls, made once when its registry is first
 // built. Best-effort and capped: each is a KV read + write, and one request can only make so many.
 export const MAX_LEGACY_CLAIMS = 150;
@@ -29,8 +38,11 @@ export async function claimLegacyOwners(kv, ids, address) {
  * save publishes (publishMark.mjs readPublishMark in production). Omitted (tests, or a caller that
  * can't wait on Orderly): no marks, and those calls are graded by the posting hour's range.
  */
-export async function prepareSeal(env, address, prevTheses, incomingTheses, nowMs, { readMark } = {}) {
+export async function prepareSeal(env, address, prevTheses, rawIncoming, nowMs, { readMark } = {}) {
   const kv = env.LAB_STORE;
+  // Where a call started (callLink.mjs CALL_SOURCES): a known id or nothing. The client says it; the server keeps only an
+  // id it knows, and the first publish freezes it with the rest of the call (callLock.mjs), so it can't change later.
+  const incomingTheses = Array.isArray(rawIncoming) ? rawIncoming.map(withCleanSource) : rawIncoming;
   const regRaw = await kv.get(REGISTRY_KEY(address));
   const candidates = publishCandidates(incomingTheses, regRaw, prevTheses);
   if (candidates.length > MAX_NEW_PUBLISHES_PER_SAVE) return { error: "too_many_new_publishes" };
