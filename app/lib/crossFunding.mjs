@@ -72,3 +72,22 @@ export function venueLine(row) {
 }
 
 export const VENUE_NOTE = "Funding annualized the same way on every venue. A gap is not a free trade: fees on two venues, funding resets every period, and the price legs move.";
+
+// ── Which venue columns the board draws (borst 2026-12-05) ─────────────────────────────────────────────────────────────
+// A venue the server couldn't read is named in `unread` and its cells are all null. It used to draw a full column of "—"
+// under its header; now its column folds and the line above the table names it ("Unread right now: Hyperliquid"). A
+// venue with even one number keeps its column. Orderly is the base, always drawn.
+export const OTHER_VENUES = Object.freeze([
+  Object.freeze({ id: "hyperliquid", name: "Hyperliquid", short: "HL" }),
+  Object.freeze({ id: "okx", name: "OKX", short: "OKX" }),
+]);
+/** @returns the other venues to draw a column for, in order */
+export function venueColumns(unread = [], rows = []) {
+  const off = new Set((Array.isArray(unread) ? unread : []).map((u) => String(u).toLowerCase()));
+  return OTHER_VENUES.filter((v) => !off.has(v.id) || (Array.isArray(rows) && rows.some((r) => r && r[v.id] != null)));
+}
+/** "Hyperliquid, OKX" — the unread venues by name, for the line above the table. */
+export function unreadVenueNames(unread = []) {
+  const names = { orderly: "Orderly", hyperliquid: "Hyperliquid", okx: "OKX" };
+  return (Array.isArray(unread) ? unread : []).map((u) => names[String(u).toLowerCase()] || String(u)).join(", ");
+}

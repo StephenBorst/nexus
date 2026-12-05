@@ -20,7 +20,7 @@ test("paper rows: furthest first, unread last and never counted", () => {
     oi_div_reversal_4h: { count: 9, target: 30, open: true },
     session_fade: { count: 9, target: 30, open: false, house: true },
     spot_absorb: { unread: true },
-  } });
+  } }, ["rsi_reset_deep", "level_reclaim", "oi_div_reversal_4h", "session_fade", "spot_absorb"]);
   assert.deepEqual(r.rows.map((x) => x.id), ["level_reclaim", "oi_div_reversal_4h", "session_fade", "rsi_reset_deep", "spot_absorb"]);
   assert.equal(r.trades, 31);
   assert.equal(r.openNow, 1);
@@ -42,4 +42,12 @@ test("halt + live lines: unread is said, never a default", () => {
 test("no P&L words or money in the showcase", () => {
   const src = readFileSync(new URL("./agentShowcase.mjs", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(src, /pnl|profit|proven|\bedge\b|usd|dollar/i);
+});
+
+test("18 of 19: a registered read with no paper agent is named, never a silent count (borst 2026-12-05)", () => {
+  const r = paperRows({ runs: { a_read: { count: 3, target: 30 }, b_read: { count: 1, target: 30, open: true } } }, ["a_read", "b_read", "session_momentum"]);
+  assert.deepEqual(r.missing, ["Session momentum"]);
+  assert.equal(runsSummary(r), "2 of 3 registered reads run their own paper agent (Session momentum has none) · 4 trades so far · 1 open now. Each is judged at 30 trades, after fees.");
+  const all = paperRows({ runs: { a_read: { count: 3 } } }, ["a_read"]);
+  assert.match(runsSummary(all), /^1 reads, each with its own paper agent/);
 });

@@ -8,6 +8,8 @@
 //   • how many live agents publish their positions right now (GET /agents/live).
 // An unread source says "unread", never 0.
 
+import { REGISTERED_READS } from "./readPipeline.mjs";
+
 export const PAPER_TARGET = 30;
 const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h"]);
 
@@ -19,9 +21,10 @@ export function readTitle(id) {
 
 /**
  * @param {{ runs?: Record<string, {count?:number, target?:number, open?:boolean, unread?:boolean, house?:boolean}> } | null} reply
- * @returns {{ rows: Array<{ id: string, title: string, count: number|null, target: number, open: boolean, house: boolean, unread: boolean }>, trades: number, openNow: number, unread: boolean }}
+ * @param {string[]} [registered] every registered read (default: the registry), to name the ones with no paper agent
+ * @returns {{ rows: Array<{ id: string, title: string, count: number|null, target: number, open: boolean, house: boolean, unread: boolean }>, trades: number, openNow: number, unread: boolean, missing?: string[] }}
  */
-export function paperRows(reply) {
+export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis)) {
   if (!reply || typeof reply.runs !== "object" || !reply.runs) return { rows: [], trades: 0, openNow: 0, unread: true };
   const rows = Object.entries(reply.runs).map(([id, r]) => {
     const n = Number(r?.count);
@@ -31,7 +34,10 @@ export function paperRows(reply) {
   // Furthest along first, then a trade open now, then by name. Unread rows last, never counted as 0.
   rows.sort((a, b) => (a.unread - b.unread) || ((b.count ?? -1) - (a.count ?? -1)) || (b.open - a.open) || a.title.localeCompare(b.title));
   const read = rows.filter((r) => !r.unread);
-  return { rows, trades: read.reduce((s, r) => s + r.count, 0), openNow: read.filter((r) => r.open).length, unread: false };
+  // Registered reads with no paper agent at all (session_momentum: retired before house runs began). Named, so "18 reads"
+  // here and "19" on /proof don't read as a stale count (borst 2026-12-05).
+  const missing = registered.filter((id) => !Object.prototype.hasOwnProperty.call(reply.runs, id)).map(readTitle);
+  return { rows, trades: read.reduce((s, r) => s + r.count, 0), openNow: read.filter((r) => r.open).length, unread: false, missing };
 }
 
 /** One line on live entries. null reply = unread. */
@@ -49,9 +55,15 @@ export function liveLine(reply) {
   return n === 0 ? "No live agent is publishing a position right now." : `${n} live agent${n === 1 ? " is" : "s are"} publishing ${n === 1 ? "its" : "their"} positions right now.`;
 }
 
-/** The headline under the runs: counts only. */
-export function runsSummary({ rows, trades, openNow, unread }) {
+/**
+ * The headline under the runs: counts only.
+ * @param {{ rows: Array<object>, trades: number, openNow: number, unread: boolean, missing?: string[] }} p
+ */
+export function runsSummary({ rows, trades, openNow, unread, missing = [] }) {
   if (unread) return "The paper runs are unread right now.";
   if (!rows.length) return "No paper runs yet.";
-  return `${rows.length} reads, each with its own paper agent · ${trades} trades so far · ${openNow} open now. Each is judged at ${PAPER_TARGET} trades, after fees.`;
+  const who = missing.length
+    ? `${rows.length} of ${rows.length + missing.length} registered reads run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
+    : `${rows.length} reads, each with its own paper agent`;
+  return `${who} · ${trades} trades so far · ${openNow} open now. Each is judged at ${PAPER_TARGET} trades, after fees.`;
 }

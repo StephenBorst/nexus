@@ -38,6 +38,7 @@ import { showsLivePnl } from "@/lib/callLifecycle.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { bareTicker } from "@/utils/utils";
 import { C, SIGNAL } from "@/config/theme";
+import { isPhoneScreen } from "@/lib/teaser.mjs";
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -904,6 +905,8 @@ export function ThesisAnalyticsView() {
 // ─── Thesis View ──────────────────────────────────────────
 export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: ProcessedTrade[]; wallet?: string | null } = {}) {
   const isMobile = useIsMobile();
+  // A phone by its physical screen too ("Desktop site" mode reports a desktop viewport): the form + output stack.
+  const stackCols = isMobile || (typeof window !== "undefined" && isPhoneScreen(window.screen?.width, window.screen?.height));
   const { state: accountState } = useAccount();
   const walletAddress = (accountState as { address?: string })?.address ?? null;
   const { theses: trades, saveTheses } = useLabStorage(walletAddress);
@@ -1647,7 +1650,9 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         )}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 320px", gap: 12, alignItems: "start" }}>
+      {/* One column on any phone (borst 2026-12-05): by the viewport OR the physical screen, so a phone in "Desktop site"
+          mode stacks the output card ("You don't need capital…") under QUICK CALL instead of squeezing the form. */}
+      <div style={{ display: "grid", gridTemplateColumns: stackCols ? "1fr" : "1fr 320px", gap: 12, alignItems: "start" }}>
         {/* Form */}
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {/* ⚡ QUICK CALL — the premium fast path: symbol → side → post, auto-built from
@@ -2201,7 +2206,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
         </div>
 
         {/* Output Panel */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, position: isMobile ? "static" : "sticky", top: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, position: stackCols ? "static" : "sticky", top: 16 }}>
           <div style={calc ? { ...cardStyle, border: "1px solid #232327" } : undefined}>
             {calc && <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 16 }}>&#9632; CALCULATED OUTPUT</div>}
             {!calc ? (

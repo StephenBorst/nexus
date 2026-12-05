@@ -5,6 +5,7 @@ import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
 import { fusePositioning, positioningRead } from "@/lib/positioning.mjs";
 import type { ProcessedTrade } from "./types";
 import { C, SIGNAL } from "@/config/theme";
+import { coinLabel } from "@/lib/ticker.mjs";
 
 // ── POSITIONING — the crowd (funding) fused with the smart money (wallets) ────
 // Phase 2 of the OBSERVE re-slice. Leads the Smart Money tab: one read per coin that
@@ -99,8 +100,8 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
     const draft = {
       symbol: r.coin, direction: r.crowdFade, entryPrice: "", stopLoss: "", takeProfit1: "",
       notes: r.verdict === "CONFLUENCE"
-        ? `Funding fade ${r.crowdFade} on ${r.coin}${r.fundingAnnualPct != null ? ` (funding ${r.fundingAnnualPct}%/yr)` : ""}; ${r.smartTraders} tracked wallets lean ${r.smartSide?.toLowerCase()}. Two inputs, not graded together.`
-        : `Funding fade ${r.crowdFade} on ${r.coin}${r.fundingAnnualPct != null ? ` (${r.fundingAnnualPct}%/yr)` : ""}. The tracked wallets haven't taken a side.`,
+        ? `Funding fade ${r.crowdFade} on ${coinLabel(r.coin)}${r.fundingAnnualPct != null ? ` (funding ${r.fundingAnnualPct}%/yr)` : ""}; ${r.smartTraders} tracked wallets lean ${r.smartSide?.toLowerCase()}. Two inputs, not graded together.`
+        : `Funding fade ${r.crowdFade} on ${coinLabel(r.coin)}${r.fundingAnnualPct != null ? ` (${r.fundingAnnualPct}%/yr)` : ""}. The tracked wallets haven't taken a side.`,
       catalyst: r.verdict === "CONFLUENCE" ? "funding fade, wallets the same way" : "funding fade",
       targetWindow: undefined,
     };
@@ -156,7 +157,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
               <div key={r.coin} style={{ border: `1px solid ${r.verdict === "CONFLUENCE" ? "#33333a" : BORDER}`, background: C.surfaceAlt, borderRadius: 8, padding: "11px 13px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: v.color, background: v.bg, border: `1px solid ${v.color}44`, borderRadius: 3, padding: "2px 7px" }}>{v.label}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{r.coin}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{coinLabel(r.coin)}</span>
                   {r.crowdFade && (
                     <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>crowd → fade <b style={{ color: dirColor(r.crowdFade) }}>{r.crowdFade}</b>{r.fundingAnnualPct != null ? ` · ${r.fundingAnnualPct}%/yr` : ""}</span>
                   )}
@@ -165,7 +166,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
                   )}
                   {recordByCoin.has(r.coin) && (() => {
                     const rec = recordByCoin.get(r.coin)!; const mine = isMine(r);
-                    return <span style={{ fontFamily: MONO, fontSize: 8.5, color: mine ? BONE : FAINT, border: `1px solid ${mine ? "#33333a" : BORDER}`, borderRadius: 3, padding: "1px 6px" }}>your {r.coin} {rec.net >= 0 ? "+" : "-"}${Math.abs(Math.round(rec.net))} · {rec.n}t</span>;
+                    return <span style={{ fontFamily: MONO, fontSize: 8.5, color: mine ? BONE : FAINT, border: `1px solid ${mine ? "#33333a" : BORDER}`, borderRadius: 3, padding: "1px 6px" }}>your {coinLabel(r.coin)} {rec.net >= 0 ? "+" : "-"}${Math.abs(Math.round(rec.net))} · {rec.n}t</span>;
                   })()}
                   {actionable && (
                     <button type="button" onClick={() => draftFade(r)} className="nx-press"
