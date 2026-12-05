@@ -10,6 +10,7 @@
 //   • Plain words (borst 2026-11-21, "way too complicated for a normie"): a read vs random is said in words
 //     (`randomWord`, the backtest's own baselineVerdict cutoffs), each remaining bar is one plain sentence with its number
 //     now (`gateLine`), and "Every read vs random trades" is cards of word chips (`vsRandomCards`), not a ruler.
+import { ofTarget } from "./paperRun.mjs";
 import { CHART, chartPct, fmtR } from "./engineOverview.mjs";
 import { PIPELINE_RULES, PAPER_MIN_TRADES, stageWordOf } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
@@ -118,7 +119,7 @@ export function paperRun(count) {
   const n = num(Number(count.count));
   if (n == null) return { state: "none", text: "No paper run yet" };
   const target = num(Number(count.target)) ?? PAPER_MIN_TRADES;
-  return { state: "running", count: n, target, open: !!count.open, text: `Paper run: ${n} of ${target} trades${count.open ? " · 1 open" : ""}` };
+  return { state: "running", count: n, target, open: !!count.open, text: `Paper run: ${ofTarget(n, target)}${n > target ? "" : " trades"}${count.open ? " · 1 open" : ""}` };
 }
 
 /**

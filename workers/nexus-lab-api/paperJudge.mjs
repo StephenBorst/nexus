@@ -16,6 +16,8 @@ import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { randomEntryCheck } from "./badgeReplays.mjs";
 import { badgeLine } from "../../app/lib/badgeBar.mjs";
+import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
+import { listAllKeys } from "./kvList.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
 
@@ -105,6 +107,38 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {
     "Access-Control-Allow-Origin": "*",
   },
 });
+
+/**
+ * Every recorded verdict, whatever the read's served stage (borst 2026-12-05, the FAIL-day drill): one read of the
+ * `pjudge:*` keys, slimmed (app/lib/paperVerdicts.mjs). The Wire, the bell, the watcher and /proof read verdicts here
+ * instead of one /signals/paper-judge call per Tradeable / Paper read, so a FAIL on a demoted or house-run read shows
+ * too. A key that won't read is named in `unread`, never dropped silently; a store that won't list = null.
+ */
+export async function recordedVerdicts(env) {
+  let keys;
+  try { keys = await listAllKeys(env.LAB_STORE, "pjudge:"); } catch { return null; }
+  const verdicts = {};
+  const unread = [];
+  await Promise.all(keys.map(async ({ name }) => {
+    const axis = name.slice("pjudge:".length);
+    let raw;
+    try { raw = await env.LAB_STORE.get(name); } catch { unread.push(axis); return; }
+    let j = null;
+    try { j = raw ? JSON.parse(raw) : null; } catch { unread.push(axis); return; }
+    const v = slimVerdict(j);
+    if (v) verdicts[axis] = v;
+  }));
+  return { verdicts: Object.fromEntries(Object.keys(verdicts).sort().map((k) => [k, verdicts[k]])), unread: unread.sort() };
+}
+
+/** GET /signals/paper-verdicts — public, read-only: every recorded 30-trade verdict, slim. */
+export async function handlePaperVerdicts(parts, request, env, { nowMs = Date.now() } = {}) {
+  if (!(parts[0] === "signals" && parts[1] === "paper-verdicts" && parts.length === 2)) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
+  const r = await recordedVerdicts(env);
+  if (!r) return reply({ ok: false, error: "verdicts_unread" }, 503);
+  return reply({ ok: true, asOf: new Date(nowMs).toISOString(), ...r });
+}
 
 /** GET /signals/paper-judge/:axis — public, read-only. */
 export async function handlePaperJudge(parts, request, env, { nowMs = Date.now(), eventsFor = parityEvents } = {}) {

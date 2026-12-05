@@ -385,6 +385,8 @@ export function diffPipeline(prev, cur) {
   next.failing = diffFailing(prev, cur, changes);
   // CLEARED, on the locks and labels this run records (cur.judgments undefined = no verdict read: kept, reported).
   next.cleared = diffCleared(prev, cur, next, changes, issues);
+  // Every recorded 30-trade verdict, any stage (FAIL-day drill 2026-12-05): dated on the timeline once, never rewritten.
+  next.verdicts = diffVerdicts(prev, cur, changes, issues);
 
   const prevGe = prev?.gradedExit || {};
   for (const [axis, now] of Object.entries(cur.gradedExit)) {
@@ -524,6 +526,39 @@ function diffCleared(prev, cur, next, changes, issues) {
     }
   }
   return out;
+}
+
+// ── Recorded paper verdicts, dated (2026-12-05, the FAIL-day drill) ─────────────────────────────────────────────────
+// The hourly judge records PASS / FAIL / RESET once (pjudge:{axis}); /signals/paper-verdicts serves them all, whatever
+// the read's stage. The snapshot keeps each one as first seen (terminal: a recorded verdict is never rewritten), and the
+// timeline dates it by its own judgedAt. Record only: a FAIL ends nothing and moves no stage; a PASS is CLEARED only by
+// the rule above.
+export const VERDICT_TRIGGERS = Object.freeze({
+  RECORDED: { section: CLEARED_SECTION, does: ["Record only: the hourly judge already recorded this verdict and the paper run page shows it. The snapshot dates it on the public timeline. A FAIL ends nothing (the read keeps its stage, its record and its paper run) and nothing goes live; a PASS clears only by the CLEARED rule."] },
+});
+
+function diffVerdicts(prev, cur, changes, issues) {
+  const before = prev?.verdicts || {};
+  const out = Object.fromEntries(Object.entries(before).map(([k, v]) => [k, { ...v }]));
+  const V = cur.verdicts; // { axis: slim recorded verdict } | undefined = unread
+  if (!V || typeof V !== "object") {
+    // The watcher always sets the key (undefined = the route didn't answer); a state built without it read nothing.
+    if (cur && Object.prototype.hasOwnProperty.call(cur, "verdicts")) issues.push("Paper verdicts weren't read (GET /signals/paper-verdicts). Recorded verdicts kept as they stood.");
+    return out;
+  }
+  for (const [axis, v] of Object.entries(V)) {
+    if (!v?.recorded || !v.verdict) continue;
+    const was = before[axis];
+    if (was) {
+      if (was.verdict !== v.verdict || was.judgedAt !== v.judgedAt) issues.push(`${axis}: recorded verdict ${was.verdict} (${was.judgedAt}) now reads ${v.verdict} (${v.judgedAt}). A recorded verdict is never rewritten: kept as recorded; check pjudge:${axis}.`);
+      continue;
+    }
+    out[axis] = { verdict: v.verdict, judgedAt: v.judgedAt ?? null, trades: v.target ?? null, meanNetBps: v.meanNetBps ?? null, randomPct: v.randomPct ?? null };
+    changes.push({ key: `verdict:${axis}`, name: `${axis} paper verdict`, kind: "verdict", from: "none recorded", to: v.verdict,
+      reason: `30-trade paper judgment recorded ${v.judgedAt ?? "(no date)"}: ${v.meanNetBps != null ? `${v.meanNetBps} bps a trade after fees and funding` : "average unread"}`,
+      page: IF_THEN_PAGE, trigger: VERDICT_TRIGGERS.RECORDED });
+  }
+  return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
 }
 
 // The PR title + body for a set of changes (the scheduled run uses it as is).

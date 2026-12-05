@@ -621,7 +621,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_paper_run",
     description:
-      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, its served stage and its record since registration (signals, mean R, % of random runs beaten), the paper run as n of 30, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run is furthest along'. Why a trade opened = the read's rule fired; never invent more. Never sum or average R before the 30-trade judgment. The paper run and the record since registration are two samples: name them apart.",
+      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, its served stage and its record since registration (signals, mean R, % of random runs beaten), the paper run as n of 30 and its recorded 30-trade verdict when judged, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run is furthest along'. Why a trade opened = the read's rule fired; never invent more. Never sum or average R before the 30-trade judgment. The paper run and the record since registration are two samples: name them apart.",
     input_schema: { type: "object", properties: { read: { type: "string", description: "A read id (btc_lead_lag) or words from its name (\"BTC impulse\"). Omit for every run." } } },
     run: async (args) => {
       const sc = await sharedJson(`${AGENT_API}/intel/axis-backtest`).catch(() => null) as { axes?: { name: string; label?: string }[]; pipeline?: { reads?: { axis: string }[] } } | null;
@@ -634,12 +634,14 @@ export const TOOLS: ToolDef[] = [
       const axis = resolveRead(String(args.read), axes as never);
       if (!axis) return JSON.stringify({ error: "no registered read by that name", reads: axes.map((a) => ({ read: a.name, label: a.label })) });
       const month = new Date().toISOString().slice(0, 7);
-      const [run, reg] = await Promise.all([
+      const [run, reg, pv] = await Promise.all([
         fetch(`${AGENT_API}/signals/paper-run/${encodeURIComponent(axis)}`).then((r) => r.json()).catch(() => null),
         sharedJson(`${AGENT_API}/intel/regime?month=${month}`).catch(() => null) as Promise<{ stamps?: unknown[] } | null>,
+        sharedJson(`${AGENT_API}/signals/paper-verdicts`).catch(() => null) as Promise<{ ok?: boolean; verdicts?: Record<string, unknown> } | null>,
       ]);
       const row = (sc?.pipeline?.reads || []).find((r) => r.axis === axis) || null;
-      return JSON.stringify(paperRunForCopilot(run, { axis, label: labels[axis] || null, pipelineRow: row as never, stamps: (reg?.stamps as never) ?? null }));
+      const verdict = pv?.ok ? (pv.verdicts?.[axis] ?? null) : undefined;
+      return JSON.stringify(paperRunForCopilot(run, { axis, label: labels[axis] || null, pipelineRow: row as never, stamps: (reg?.stamps as never) ?? null, verdict: verdict as never }));
     },
   },
   {

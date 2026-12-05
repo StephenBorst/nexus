@@ -13,6 +13,7 @@
 // (borst 2026-12-04, "same gate, just readable", then "lead with plain English"): the random check's title IS its bar
 // ("beat 95% of random trades"), its line the number now ("now 37%"), the phrase always bound to its number. Pure; tested.
 
+import { ofTarget } from "./paperRun.mjs";
 import { PIPELINE_RULES, PAPER_MIN_TRADES, STAGES, STAGE_NAME } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 import { isCleared } from "./signalCard.mjs";
@@ -119,7 +120,7 @@ export function readChecklist({ reg, judgment = undefined, paper = null, locks =
   const target = num(judgment?.target) ?? num(paper?.target) ?? PAPER_MIN_TRADES;
   rows.push(n == null
     ? { key: "paper:count", title: `${target} closed paper trades`, state: "unread", line: "paper record unread right now", group }
-    : { key: "paper:count", title: `${target} closed paper trades`, state: n >= target ? "met" : "open", line: n >= target ? `${n} of ${target}` : `${n} of ${target} · needs ${target - n} more closed trades`, group });
+    : { key: "paper:count", title: `${target} closed paper trades`, state: n >= target ? "met" : "open", line: n >= target ? ofTarget(n, target) : `${n} of ${target} · needs ${target - n} more closed trades`, group });
 
   const v = judgment && judgment.ok !== false ? judgment.verdict : null;
   const bps = num(judgment?.meanNetBps);

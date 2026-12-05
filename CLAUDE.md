@@ -489,6 +489,19 @@ product is what sits on top:
   signed by borst 2026-11-13 (recorded under its Results; `signature: "signed"`). A new page starts `"pending"`: no PASS/FAIL
   is final until it is signed. Events for parity come
   from `parityEvents.mjs` (one copy with `GET /agent/:a/parity`).
+- **FAIL-day drill** (borst 2026-12-05, `workers/nexus-lab-api/failDay.test.mjs`, words `app/lib/paperVerdicts.mjs`): the
+  clear-day drill's twin. A recorded verdict (PASS / FAIL / RESET) is SAID everywhere, whatever the read's stage: before,
+  a FAIL on a demoted read (level_reclaim, Registered + locked) or a house run (funding_basis_split) reached only the paper
+  page + graveyard. `GET /signals/paper-verdicts` (paperJudge.mjs `recordedVerdicts`: every `pjudge:*`, slim, `unread`
+  named; 503 if the store won't list) is the ONE source for the Wire, the bell, the watcher, `usePaperJudgments` (one
+  request) and Ask Nexus (`get_paper_run` → `judgment`). Bell / Wire: a `read-judged-<axis>` row for 7 days
+  (`VERDICT_NEWS_MS`), even on a failing read, dated by `judgedAt`; `pushPick(list, last)` sends a verdict recorded since
+  the last push first ("a paper run was judged"). Watcher: snapshot `verdicts` (terminal, a changed record = an issue) +
+  a record-only `verdict` change + timeline kind `judged` (filter "Verdicts", key still `cleared`). /proof table:
+  `statusNote` leads "paper run judged FAIL". Owner digest: house-run verdicts too (`house: true`, verdict only); a FAIL's
+  one step = the post-mortem `docs/research/postmortem-<read>.md`, done once listed in `app/lib/postmortems.mjs`; a
+  verdict with every step done leaves "Needs you". Past its target a run reads "34 trades (the first 30 judged)"
+  (`ofTarget`, paperRun.mjs), never "34 of 30". A FAIL ends nothing: stage, record and paper run carry on.
 - **Live fills on the tape + $10 preflight** (borst 2026-11-13): the tape checker also checks each exchange-confirmed live
   fill in `state.live_slip` (`liveLegs`, keys `l:{order_id}`, kind `live_<kind>`), counted APART from paper
   (`tapeView().live`, `liveTapeLine`). `GET /agent/:a/preflight` (`routes-preflight.mjs`, rule `app/lib/livePreflight.mjs`,

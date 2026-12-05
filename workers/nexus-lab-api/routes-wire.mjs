@@ -8,7 +8,7 @@ import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
-import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
+import { pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
 import { readNews } from "./routes-news.mjs";
 import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
@@ -57,10 +57,12 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   // The same verdicts mark a CLEARED read's rows and give it its "cleared the bar" row (signals.mjs readRows).
   let pipeline = null;
   let judgments = {};
+  let pv = null;
   if (sc) {
-    const axes = judgmentAxes(sc.pipeline?.reads);
-    const replies = await Promise.all(axes.map((a) => readBoard(dispatch, `/signals/paper-judge/${encodeURIComponent(a)}`, timeoutMs)));
-    judgments = Object.fromEntries(axes.map((a, i) => [a, slimJudgment(replies[i])]).filter(([, j]) => j));
+    // Every recorded verdict in one read, any stage (FAIL-day drill 2026-12-05): a FAIL on a demoted or house-run read
+    // is news too. Only a recorded PASS that beat random can clear (isCleared), so the bar's counts are unchanged.
+    pv = await readBoard(dispatch, "/signals/paper-verdicts", timeoutMs);
+    judgments = pv?.ok && pv.verdicts && typeof pv.verdicts === "object" ? pv.verdicts : {};
     pipeline = pipelineStatus(sc, { judgments, locks: PROMOTION_LOCKS });
   }
   const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
@@ -90,7 +92,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
     callRows(pulse, now),
     releasedRows(released),
   ], now);
-  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords]]
+  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords], ["paper verdicts", !sc || pv?.ok ? true : null]]
     .filter(([, v]) => !v).map(([k]) => k);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
   return { v: 6, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };

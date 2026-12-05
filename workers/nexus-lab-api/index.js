@@ -137,7 +137,7 @@ import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { runPaperJudge, handlePaperJudge } from "./paperJudge.mjs";
+import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
 import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
@@ -1445,6 +1445,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const judgeRes = await handlePaperJudge(parts, request, env);
       if (judgeRes) return judgeRes;
+    }
+    // ── /signals/paper-verdicts → every recorded 30-trade verdict, any stage (paperJudge.mjs, FAIL-day drill) ─
+    {
+      const verdictsRes = await handlePaperVerdicts(parts, request, env);
+      if (verdictsRes) return verdictsRes;
     }
     // ── /share/record + /og/record(.png) → the week's record as a share card (routes-recordshare.mjs) ─
     {

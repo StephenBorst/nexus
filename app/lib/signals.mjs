@@ -17,6 +17,8 @@ import { lensGradeLine } from "./fadeGrade.mjs";
 import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { isCleared } from "./signalCard.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
+import { ofTarget } from "./paperRun.mjs";
+import { VERDICT_NEWS_MS, verdictWords, verdictTitle, verdictTag } from "./paperVerdicts.mjs";
 
 const sideWord = (d) => (d === "LONG" ? "long" : "short");
 const shortAddr = (w) => `${String(w).slice(0, 6)}…${String(w).slice(-4)}`;
@@ -48,11 +50,14 @@ const sinceDay = (iso) => { const t = Date.parse(iso); return Number.isFinite(t)
  * 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with "CLEARED ·": the badge
  * is the claim, the stage the step it sits on.
  */
-export function readStageLine(read, run, cleared = false) {
+export function readStageLine(read, run, cleared = false, verdict = null) {
   if (!read) return null;
   const n = read.numbers || {};
   const parts = [`${cleared ? "CLEARED · " : ""}Stage ${read.stage}`];
-  if (run && Number.isFinite(run.count)) parts.push(`paper run (separate, judged at ${run.target ?? PAPER_MIN_TRADES}): ${run.count} of ${run.target ?? PAPER_MIN_TRADES}`);
+  // After its verdict the run keeps trading as data: say the verdict, never "34 of 30" (FAIL-day drill 2026-12-05).
+  const tag = verdictTag(verdict);
+  if (tag) parts.push(`paper run ${tag}${run && Number.isFinite(run.count) ? ` · ${run.count} trades so far` : ""}`);
+  else if (run && Number.isFinite(run.count)) parts.push(`paper run (separate, judged at ${run.target ?? PAPER_MIN_TRADES}): ${ofTarget(run.count, run.target ?? PAPER_MIN_TRADES)}`);
   const oos = [];
   if (Number.isFinite(n.events)) oos.push(`${n.events} signal${n.events === 1 ? "" : "s"}`);
   if (Number.isFinite(n.meanR) && n.events > 0) oos.push(`mean ${signedR(n.meanR)}`);
@@ -71,24 +76,33 @@ export function readRows(scorecard, paperRuns, now = Date.now(), { judgments = {
   const out = [];
   const reads = Array.isArray(scorecard?.pipeline?.reads) ? scorecard.pipeline.reads : [];
   for (const read of reads) {
-    // A read failing the 100-event check (a label since 2026-11-20; RETIRED on older boards) makes no bell row or push.
-    if (read.stage === "RETIRED" || (Array.isArray(read.failing) && read.failing.length)) continue;
     const j = judgments?.[read.axis];
     const cleared = isCleared(read, j, locks);
     const label = (scorecard.axes || []).find((a) => a && a.name === read.axis)?.label || read.axis;
     const run = paperRuns?.[read.axis];
     const usableRun = run && run.ok !== false ? run : null;
     const tj = Date.parse(j?.judgedAt);
+    const verdict = j?.recorded ? j : null;
+    // Any other recorded verdict (a FAIL above all) is news for a week, whatever the read's stage or label: a run
+    // judged in public is reported in public (FAIL-day drill, borst 2026-12-05). Dated by the judgment.
+    if (verdict && !cleared && Number.isFinite(tj) && now - tj >= 0 && now - tj <= VERDICT_NEWS_MS) {
+      out.push({ id: `read-judged-${read.axis}`, kind: "READ", judged: verdict.verdict, priority: 98, ts: tj, tab: "intel", path: `/proof/paper/${read.axis}`,
+        title: verdictTitle(label.replace(/\s*\(.*\)\s*$/, ""), verdict),
+        detail: verdictWords(verdict, { cleared: false }),
+        graded: readStageLine(read, usableRun, false, verdict) });
+    }
+    // A read failing the 100-event check (a label since 2026-11-20; RETIRED on older boards) makes no other bell row or push.
+    if (read.stage === "RETIRED" || (Array.isArray(read.failing) && read.failing.length)) continue;
     if (cleared && Number.isFinite(tj) && now - tj >= 0 && now - tj <= CLEARED_NEWS_MS) {
       const pct = j?.randomCheck?.pctBeaten ?? j?.randomPct;
       out.push({ id: `read-cleared-${read.axis}`, kind: "READ", cleared: true, priority: 100, ts: tj, tab: "intel", path: `/proof/paper/${read.axis}`,
         // Starts with "A read", so the Wire tags no coin from it (wire.mjs coinOfTitle reads a leading ticker).
         title: `A read cleared the bar: ${label.replace(/\s*\(.*\)\s*$/, "")}`,
         detail: `Its ${j?.target ?? PAPER_MIN_TRADES} paper trades were net positive after fees${Number.isFinite(pct) ? ` and beat ${Math.round(pct)}% of ${BADGE_BAR.runs} random entries on the same coins and side` : " and beat random entries on the same coins and side"}. A grade, not a promise. Nothing is armed.`,
-        graded: readStageLine(read, usableRun, true) });
+        graded: readStageLine(read, usableRun, true, verdict) });
     }
     if (!usableRun) continue;
-    const graded = readStageLine(read, usableRun, cleared);
+    const graded = readStageLine(read, usableRun, cleared, verdict);
     const o = run.open;
     if (o && o.coin && o.side) {
       const t = Date.parse(o.openedAt) || now;

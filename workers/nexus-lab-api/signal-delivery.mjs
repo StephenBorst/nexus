@@ -149,17 +149,21 @@ export async function computeSignalRows(env) {
 // Same rule as the house caller: back on only for a read that clears. Pure.
 /** The newest READ row (by its own time; ties keep list order). A row sent once is "unchanged" after (deliverSignals),
  *  so a week-long "cleared the bar" row goes out once and the next paper event takes over (clear-day rehearsal). */
-export function pushPick(list) {
-  let best = null;
+export function pushPick(list, last = null) {
+  let best = null, verdict = null;
+  const sentAt = Number(last?.ts) || 0;
   for (const s of list || []) {
     if (!s || s.kind !== "READ") continue;
     if (!best || (Number(s.ts) || 0) > (Number(best.ts) || 0)) best = s;
+    // A verdict (a clear, or a run judged: FAIL-day drill 2026-12-05) recorded since the last push goes out first, so a
+    // paper open in the same hour can't bury it. Once pushed, it is older than the last push and waits like any row.
+    if ((s.cleared || s.judged) && (Number(s.ts) || 0) > sentAt && (!verdict || (Number(s.ts) || 0) > (Number(verdict.ts) || 0))) verdict = s;
   }
-  return best;
+  return verdict || best;
 }
 export function pushText(top) {
   const link = top.path ? `https://trade.nexustradinglabs.com${top.path}` : `https://trade.nexustradinglabs.com/lab?tab=${top.tab}`;
-  return `◆ <b>Nexus · ${top.cleared ? "a read cleared the bar" : "a registered read acted"}</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
+  return `◆ <b>Nexus · ${top.cleared ? "a read cleared the bar" : top.judged ? "a paper run was judged" : "a registered read acted"}</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
 }
 
 export async function deliverSignals(env, opts = {}) {
@@ -177,7 +181,7 @@ export async function deliverSignals(env, opts = {}) {
   let built = null;
   if (typeof opts.bell === "function") { try { built = (await opts.bell())?.list ?? null; } catch { built = null; } }
   if (!built) built = buildSignals({ signals, consensus, xrayEvents: evRaw ? JSON.parse(evRaw) : [] });
-  const top = pushPick(built);
+  const top = pushPick(built, last);
   const subs = await KV.list({ prefix: "signals:sub:" });
   // Ops-visible diagnostic so `/signals/deliver-now` shows WHY it did or didn't fire.
   const diag = { hasToken, built: built.length, top: top ? { id: top.id, kind: top.kind, title: top.title } : null, subscribers: subs.keys.length, last, throttleMs: MIN_BROADCAST_MS };

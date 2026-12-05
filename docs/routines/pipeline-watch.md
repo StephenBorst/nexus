@@ -19,9 +19,11 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
 
 1. Work in a fresh checkout of `main` of StephenBorst/nexus (add the repo if it isn't in the session).
 2. Save the scoreboard: `curl -s -m 90 https://og.nexustradinglabs.com/intel/axis-backtest -o /tmp/sc.json`.
-3. Run `NODE_USE_ENV_PROXY=1 node tools/pipeline/watch.mjs --from /tmp/sc.json`. It prints JSON. (It also reads each
-   clearable read's recorded paper verdict, `GET /signals/paper-judge/<read>`; the proxy variable lets Node reach it. An
-   issue "its paper verdict wasn't read" means that read's CLEARED state was kept as it stood: note it, nothing else.)
+3. Run `NODE_USE_ENV_PROXY=1 node tools/pipeline/watch.mjs --from /tmp/sc.json`. It prints JSON. (It also reads every
+   recorded paper verdict in one request, `GET /signals/paper-verdicts`; the proxy variable lets Node reach it. A new
+   verdict (a FAIL above all) is a record-only `verdict` change: the snapshot dates it and the timeline shows it. An
+   issue "Paper verdicts weren't read" or "its paper verdict wasn't read" means the recorded verdicts and CLEARED were
+   kept as they stood: note it, nothing else.)
    - `ok: false` → the board couldn't be read. Retry steps 2–3 once after 5 minutes. Still unreadable → finish with one
      line saying so. No PR.
    - `changed: false` and no `issues` → "No stage change."; go to step 5.

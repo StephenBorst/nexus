@@ -6,7 +6,7 @@
 //
 //   --from   read a saved GET /intel/axis-backtest instead of fetching it (cloud sessions: Node's fetch
 //            ignores HTTPS_PROXY, so curl it to a file first, or run with NODE_USE_ENV_PROXY=1)
-//   --judgments  read the paper verdicts from a saved file ({ axis: GET /signals/paper-judge/:axis reply | null })
+//   --judgments  read the paper verdicts from a saved file (the `verdicts` object of GET /signals/paper-verdicts)
 //            instead of fetching them (null = the route answered 404: no judgment); without it each clearable read's
 //            verdict is fetched (run with NODE_USE_ENV_PROXY=1 in a cloud session). An unread verdict decides nothing.
 //   --write  record the served stages + promotion locks + failing labels in the snapshot, the locks in
@@ -45,22 +45,21 @@ if (!cur) fail("scoreboard has no pipeline block");
 const snapFile = resolve(ROOT, SNAPSHOT_PATH);
 const snap = JSON.parse(readFileSync(snapFile, "utf8"));
 
-// The paper verdicts CLEARED needs: every read the board could clear now + every read recorded CLEARED. A missing key =
-// unread (kept as recorded, reported); null = no judgment for that read (404).
-const axes = [...new Set([...judgmentAxes(sc.pipeline.reads), ...Object.keys(snap.cleared || {})])].sort();
-const raw = {};
+// Every recorded paper verdict in one read (/signals/paper-verdicts, any stage; FAIL-day drill 2026-12-05). CLEARED
+// reads the same: a read with no recorded verdict = null (none), the route unread = every key missing (kept, reported).
+let verdicts;
 if (opt("--judgments")) {
-  try { Object.assign(raw, JSON.parse(readFileSync(opt("--judgments"), "utf8"))); } catch (e) { fail(`judgments file unreadable: ${String(e?.message || e).slice(0, 120)}`); }
+  try { verdicts = JSON.parse(readFileSync(opt("--judgments"), "utf8")); } catch (e) { fail(`judgments file unreadable: ${String(e?.message || e).slice(0, 120)}`); }
 } else {
-  await Promise.all(axes.map(async (a) => {
-    try {
-      const r = await fetch(`${API}/signals/paper-judge/${encodeURIComponent(a)}`, { signal: AbortSignal.timeout(30000) });
-      if (r.status === 404) raw[a] = null;
-      else if (r.ok) raw[a] = await r.json();
-    } catch { /* unread */ }
-  }));
+  try {
+    const r = await fetch(`${API}/signals/paper-verdicts`, { signal: AbortSignal.timeout(30000) });
+    const body = r.ok ? await r.json() : null;
+    if (body?.ok && body.verdicts && typeof body.verdicts === "object") verdicts = body.verdicts;
+  } catch { /* unread */ }
 }
-cur.judgments = Object.fromEntries(axes.filter((a) => a in raw).map((a) => [a, raw[a] ? slimJudgment(raw[a]) : null]));
+const axes = [...new Set([...judgmentAxes(sc.pipeline.reads), ...Object.keys(snap.cleared || {})])].sort();
+cur.verdicts = verdicts;
+cur.judgments = verdicts ? Object.fromEntries(axes.map((a) => [a, verdicts[a] ? slimJudgment(verdicts[a]) : null])) : {};
 const { changes, issues, next } = diffPipeline(snap, cur);
 const pr = changes.length ? changeReport(changes, issues, cur.asOf) : null;
 

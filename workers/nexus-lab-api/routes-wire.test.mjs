@@ -17,6 +17,7 @@ const BOARDS = {
   "/calls/pulse": { recentGraded: [{ symbol: "BTC", direction: "LONG", path: "/feed/thesis/a/1", caller: "Banksy", outcome: "WIN", r: 1.1, at: NOW - H }], engines: {} },
   "/intel/calendar": { events: [{ kind: "MACRO", at: NOW + 2 * H, title: "CPI m/m", impact: "High" }] },
   "/signals/paper-run/spot_absorb": { ok: true, axis: "spot_absorb", count: 1, target: 30, open: { coin: "SOL", side: "SHORT", openedAt: new Date(NOW - 30 * 60_000).toISOString() }, trades: [] },
+  "/signals/paper-verdicts": { ok: true, verdicts: {} },
 };
 const dispatch = (boards) => async (p) => (p in boards ? ok(boards[p]) : new Response("x", { status: 404 }));
 const news = async () => ({ items: [{ id: "n1", title: "Bitcoin falls below $60K", source: "Cointelegraph", coins: ["BTC"], publishedAt: NOW - 5 * 60_000, firstSeenAt: NOW, link: "https://x.test" }], sources: [{ name: "Decrypt", ok: false }] });
@@ -75,14 +76,16 @@ test("the pipeline line and the paper peeks ride on the Wire, built with /proof'
   assert.deepEqual(w.runs.map((p) => [p.axis, p.count, p.open.coin, p.open.side]), [["spot_absorb", 1, "SOL", "SHORT"]]);
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
   assert.deepEqual(w.coins.SOL.map((e) => [e.axis, e.open.side]), [["spot_absorb", "SHORT"]], "paper on one coin rides on the same reads");
-  // A cleared read only on a RECORDED PASS that beat random, read through the paper-judge route like /proof reads it.
+  // A cleared read only on a RECORDED PASS that beat random, read through the verdicts route like /proof reads it.
   const paperSc = { axes: [{ name: "btc_lead_lag", label: "BTC impulse" }], pipeline: { reads: [{ axis: "btc_lead_lag", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } }] } };
   const judged = { ...BOARDS, "/intel/axis-backtest": paperSc,
-    "/signals/paper-judge/btc_lead_lag": { recorded: true, verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 93 }, target: 30 } };
+    "/signals/paper-verdicts": { ok: true, verdicts: { btc_lead_lag: { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 93, target: 30 } } } };
   const cleared = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(judged), news, now: NOW });
   assert.equal(cleared.pipeline.line, "1 cleared · 0 leads · 0 still testing");
-  const { "/signals/paper-judge/btc_lead_lag": _j, ...noVerdict } = judged;
-  assert.equal((await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noVerdict), news, now: NOW })).pipeline.line, "0 cleared · 1 lead · 0 still testing", "no verdict read = not cleared");
+  const { "/signals/paper-verdicts": _j, ...noVerdict } = judged;
+  const blind = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noVerdict), news, now: NOW });
+  assert.equal(blind.pipeline.line, "0 cleared · 1 lead · 0 still testing", "no verdict read = not cleared");
+  assert.ok(blind.unread.includes("paper verdicts"), "and the Wire says the verdicts are unread");
   const { "/intel/axis-backtest": _s, ...noBoard } = BOARDS;
   const unread = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noBoard), news, now: NOW });
   assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");

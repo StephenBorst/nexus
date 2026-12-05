@@ -74,6 +74,8 @@ export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
       randomR: enough ? num(a?.oos?.random?.pooled?.randomMedianR) : null,
       beatPct: enough ? num(reg.numbers?.beatsRandomPct) : null,
       paperWallet: reg.paperWallet || null, registeredAt: reg.registeredAt || null,
+      // The recorded 30-trade verdict (any stage, FAIL-day drill 2026-12-05): said on the row, never a column or a sort.
+      verdict: judgments?.[reg.axis]?.recorded ? judgments[reg.axis].verdict : null,
     };
   });
 }
@@ -88,6 +90,9 @@ export function statusLine(counts) {
 /** The secondary line under a row's status: a lock, then the share of random entries beaten. Never the headline. */
 export function statusNote(row) {
   const parts = [];
+  // A recorded verdict leads: the run is judged, whatever the stage says (a CLEARED read already says so in its word).
+  if (row.verdict === "RESET") parts.push("paper run reset before its verdict");
+  else if (row.verdict && !row.cleared) parts.push(`paper run judged ${row.verdict}`);
   if (row.locked) parts.push("locked after falling back");
   if (row.beatPct != null) parts.push(`beat ${Math.round(row.beatPct)}% of random`);
   else if (!row.enough) parts.push(`${row.trades} of ${TABLE_MIN_TRADES} trades to compare`);

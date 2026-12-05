@@ -8,7 +8,7 @@
 //     closed trade with its own R (one trade's R, never a sum or an average: the paper-run rule).
 // Display only: nothing here grades, and no stage moves.
 
-import { PAPER_RUN_LABEL, paperExitsText } from "./paperRun.mjs";
+import { PAPER_RUN_LABEL, paperExitsText, ofTarget } from "./paperRun.mjs";
 import { boardGroups, splitLabel, archivedAxes } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
@@ -18,7 +18,9 @@ import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 export function slimJudgment(j) {
   if (!j || typeof j !== "object") return null;
   const rc = j.randomCheck || null;
-  return { recorded: j.recorded === true, verdict: j.verdict, random: rc?.verdict, randomPct: rc?.pctBeaten ?? null, randomUsable: rc?.usable ?? null, target: j.target, judgedAt: j.judgedAt ?? null };
+  // Takes a raw judgment (randomCheck nested) or an already-slim one (/signals/paper-verdicts: random at the top).
+  return { recorded: j.recorded === true, verdict: j.verdict, random: rc?.verdict ?? j.random, randomPct: rc?.pctBeaten ?? j.randomPct ?? null,
+    randomUsable: rc?.usable ?? j.randomUsable ?? null, target: j.target, judgedAt: j.judgedAt ?? null, meanNetBps: j.meanNetBps ?? null };
 }
 
 /** The reads whose recorded verdict the badge needs: served Tradeable / Paper with a paper wallet or a house run. */
@@ -72,7 +74,7 @@ export function peekLine(p) {
   const parts = [];
   if (p.count != null) {
     const ex = paperExitsText(p.exits);
-    parts.push(`${PAPER_RUN_LABEL}: ${p.count} of ${p.target}${ex ? ` · ${ex}` : ""}`);
+    parts.push(`${PAPER_RUN_LABEL}: ${ofTarget(p.count, p.target)}${ex ? ` · ${ex}` : ""}`);
   }
   parts.push(`open ${p.open.coin} ${sideWord(p.open.side)}`);
   if (p.last) parts.push(`last ${p.last.coin} ${sideWord(p.last.side)}, ${p.last.exit}${signedR(p.last.r) ? ` ${signedR(p.last.r)}` : ""}`);
