@@ -48,6 +48,8 @@ export const LOCK_KEYS = {
   readHouse: (axis) => `readhouse:${axis}`,
   // Macro releases (macroResolve.mjs): one resolver run at a time, so a record is created and filled once.
   macroResolve: () => "macro:resolve",
+  // Market regime stamps (regime.mjs): one stamper at a time, so a stamp is written once.
+  regimeStamps: () => "regime:stamps",
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;

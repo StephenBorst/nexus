@@ -1,0 +1,40 @@
+// The market regime in one line under the Lab header (borst 2026-12-05, Phase 1): "Regime · BTC 4h DOWN · Vol NORMAL ·
+// Macro CLEAR", from GET /intel/regime (lab-api regime.mjs, words app/lib/regimeLine.mjs). A label on the market, not a
+// signal: ink only, no green / red, "not graded" on the line itself. Unread says so. Display only.
+import { useEffect, useState } from "react";
+import { C, MONO } from "@/config/theme";
+import { sharedJson } from "@/lib/sharedJson.mjs";
+import { regimeLine, regimeHover, REGIME_NOTE } from "@/lib/regimeLine.mjs";
+import { useIsMobile } from "./useIsMobile";
+
+const URL_REGIME = "https://og.nexustradinglabs.com/intel/regime";
+
+type Regime = Parameters<typeof regimeLine>[0] & { stale?: boolean; builtAt?: number };
+
+export function RegimeLine() {
+  const isMobile = useIsMobile();
+  const [r, setR] = useState<Regime | null | undefined>(undefined); // undefined = reading, null = unread
+  useEffect(() => {
+    let alive = true;
+    const load = () => sharedJson(URL_REGIME)
+      .then((j: (Regime & { ok?: boolean }) | null) => { if (alive) setR(j && j.ok !== false ? j : null); })
+      .catch(() => { if (alive) setR(null); });
+    load();
+    const iv = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(iv); };
+  }, []);
+  if (r === undefined) return null;
+  const line = regimeLine(r);
+  return (
+    <div role="status" aria-label={`${line}. ${REGIME_NOTE}`} title={regimeHover(r)} style={{
+      display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", padding: isMobile ? "5px 16px" : "5px 24px",
+      borderBottom: `1px solid ${C.border}`,
+      fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums",
+    }}>
+      <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
+      <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+    </div>
+  );
+}
+
+export default RegimeLine;

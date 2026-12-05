@@ -125,6 +125,7 @@ import { handleBell, composeBell } from "./routes-bell.mjs";
 import { handleVenues } from "./routes-venues.mjs";
 import { handleEvents } from "./routes-events.mjs";
 import { runSurgeWatch, handleSurgeShadow } from "./surgeWatch.mjs";
+import { runRegime, handleRegime } from "./regime.mjs";
 import { handleNews } from "./routes-news.mjs";
 import { handleWire } from "./routes-wire.mjs";
 import { handleTable } from "./routes-table.mjs";
@@ -888,6 +889,15 @@ const worker = {
             if (r.created || r.actuals || r.btc || (r.bls && r.bls !== "read" && r.bls !== "read (no key)")) console.log(`[macro] ${JSON.stringify(r)}`);
           } catch (e) { console.error("[macro] resolve failed:", String(e)); }
         })());
+        // Market regime (regime.mjs, words app/lib/regimeLine.mjs): the snapshot now + forward-only stamps of every
+        // registered read's new paper entries and live signals with the regime at their own time. A label, not a read.
+        ctx.waitUntil((async () => {
+          try {
+            const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
+            const r = await runRegime(env, { dispatch });
+            if (r.stamped) console.log(`[regime] ${JSON.stringify(r)}`);
+          } catch (e) { console.error("[regime] run failed:", String(e)); }
+        })());
         // Volume surges, SHADOW (surgeWatch.mjs, rules app/lib/volumeSurge.mjs): logged to KV only for 7 days. No Wire
         // row, no bell, no push until the rate is checked and the rule is pre-registered.
         ctx.waitUntil((async () => {
@@ -1382,6 +1392,9 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: request.headers }), env, ctx),
       });
       if (eventsRes) return eventsRes;
+      // ── GET /intel/regime[?month=] — the market regime now + its forward-only stamp ledger (regime.mjs) ──
+      const regimeRes = await handleRegime(parts, request, env);
+      if (regimeRes) return regimeRes;
       // ── GET /intel/surge/shadow — volume surges, SHADOW log (surgeWatch.mjs; read-only, nothing shown on the Wire) ──
       const surgeRes = await handleSurgeShadow(parts, request, env);
       if (surgeRes) return surgeRes;
