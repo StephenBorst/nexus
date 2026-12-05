@@ -3,7 +3,8 @@
 //   trend  BTC's last complete UTC 4h close vs the EMA-20 of complete 4h closes: UP / DOWN (the trend-gate study's rule,
 //          explorerReads trend4hByHour, one copy). No CHOP: a third state is a new rule and would need its own page.
 //   vol    BTC's 4h ATR-14 (as a fraction of the close) ranked against its own last 30 days of complete 4h bars:
-//          ≤ 20th percentile LOW, ≥ 90th EXTREME, else NORMAL.
+//          ≤ 20th percentile LOW, ≥ 95th EXTREME, else NORMAL (95th since rule v2, borst 2026-12-05: v1's 90th fired
+//          about a third of the hours in a multi-week move; a 90-day lookback fired more, so the cutoff moved instead).
 //   macro  ACTIVE from 15 minutes before to 30 minutes after a high-impact US release on /intel/calendar, else CLEAR.
 // A label, not a read: nothing graded, nothing trades on it. Ink only, no green / red, no risk-on words (test-pinned).
 
@@ -12,7 +13,7 @@ export const REGIME_RULES = Object.freeze({
   volWindowBars: 180,      // 30 days of complete 4h bars
   volMinBars: 120,         // 20 days before the percentile is read
   lowPct: 20,              // ≤ this percentile = LOW
-  extremePct: 90,          // ≥ this percentile = EXTREME
+  extremePct: 95,          // ≥ this percentile = EXTREME (rule v2; v1 = 90)
   macroBeforeMin: 15,      // a release window opens 15 min before
   macroAfterMin: 30,       // … and closes 30 min after
   macroImpact: "High",

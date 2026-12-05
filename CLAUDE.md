@@ -1509,7 +1509,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `workers/nexus-lab-api/regime.mjs`, tested):** three labels from public data, each a fixed rule. Trend = BTC's last
   complete UTC 4h close vs the EMA-20 of complete 4h closes, UP / DOWN (`trend4hByHour`, the trend gate's own rule; NO
   CHOP: a third state is a new rule, its own page). Vol = BTC's 4h ATR-14 (mean of 14 true ranges between complete 4h
-  bars, ÷ close) ranked in its own last 180 bars (30 days, ≥ 120 to read): ≤ 20th LOW, ≥ 90th EXTREME, else NORMAL.
+  bars, ÷ close) ranked in its own last 180 bars (30 days, ≥ 120 to read): ≤ 20th LOW, ≥ 95th EXTREME, else NORMAL (rule v2, borst 2026-12-05;
+  v1 = 90th; a 90-day lookback was tested on the live tape and fired MORE, so the cutoff moved; stamps carry `rv`).
   Macro = ACTIVE from 15 min before to 30 min after a HIGH-impact US release on `/intel/calendar`, else CLEAR. Read at
   the hourly bar that closed at or before t (trendLabel's rule), from `candle:hist:PERP_BTC_USDC`. */5 cron: snapshot
   LAB_STORE `intel:regime:v1` (line + rules; > 20 min old = `stale`), then stamps every registered read's NEW paper

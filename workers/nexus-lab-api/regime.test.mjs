@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
   volByHour, macroAt, highImpactMacro, regimeInputs, regimeAt, regimeSnapshot, runItems, stampFor, runRegime, handleRegime,
-  REGIME_KEY, STAMPS_START_KEY, stampsKey, STAMP_WAIT_MS,
+  REGIME_KEY, STAMPS_START_KEY, stampsKey, STAMP_WAIT_MS, REGIME_RULE_VERSION,
 } from "./regime.mjs";
 import { hourMap } from "./explorerReads.mjs";
 import { btcTrendByHour } from "./trendGate.mjs";
@@ -28,7 +28,7 @@ function tape(days, { burstFrom = Infinity, burstRange = 0.05, drift = 0 } = {})
   return out;
 }
 
-test("vol: ATR-14 over complete 4h bars, ranked in its own last 30 days; LOW ≤ 20th, EXTREME ≥ 90th", () => {
+test("vol: ATR-14 over complete 4h bars, ranked in its own last 30 days; LOW ≤ 20th, EXTREME ≥ 95th (rule v2)", () => {
   const calm = volByHour(hourMap(tape(40)));
   const last = [...calm.values()].pop();
   assert.ok(last && Number.isFinite(last.atrPct) && last.n === REGIME_RULES.volWindowBars, "30 days of complete 4h bars");
@@ -41,9 +41,10 @@ test("vol: ATR-14 over complete 4h bars, ranked in its own last 30 days; LOW ≤
   const young = [...volByHour(hourMap(tape(15))).values()].pop();
   assert.equal(young.pct, null);
   assert.equal(young.state, null);
-  // The bar edges: pct 20 = LOW, 21 = NORMAL, 89 = NORMAL, 90 = EXTREME (the stated cutoffs).
+  // The stated cutoffs: ≤ 20 LOW, ≥ 95 EXTREME.
   assert.equal(REGIME_RULES.lowPct, 20);
-  assert.equal(REGIME_RULES.extremePct, 90);
+  assert.equal(REGIME_RULES.extremePct, 95);
+  assert.equal(REGIME_RULE_VERSION, 2, "a changed cutoff is a new rule version");
 });
 
 test("vol: a 4h bar missing an hour is skipped, as the trend rule skips it", () => {
@@ -135,7 +136,7 @@ test("a stamp waits for its bar (≤ 3h), then is written with what's unread nam
   const t = T0 + 40 * D + 30 * M; // its bar (hour 23 of day 39) is recorded; the next isn't
   const item = { id: "p:a:BTC:LONG:1", kind: "paper", read: "a", coin: "BTC", side: "LONG", t };
   const s = stampFor(item, inputs, [], t + 5 * M);
-  assert.ok(s && s.trend && s.vol && s.macro === "CLEAR" && s.rv === 1);
+  assert.ok(s && s.trend && s.vol && s.macro === "CLEAR" && s.rv === REGIME_RULE_VERSION);
   const late = { ...item, t: T0 + 40 * D + 2 * H };
   assert.equal(stampFor(late, inputs, [], late.t + H), null, "its bar isn't recorded yet: wait");
   const gaveUp = stampFor(late, inputs, [], late.t + STAMP_WAIT_MS);
