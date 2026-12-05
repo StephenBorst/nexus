@@ -23,7 +23,9 @@ const MIN = 60000;
 export const REGIME_KEY = "intel:regime:v1";
 export const STAMPS_START_KEY = "regime:stamps:start:v1";
 export const stampsKey = (month) => `regime:stamps:v1:${month}`;
-export const REGIME_RULE_VERSION = 1;
+// v1 (2026-12-05 03:10Z deploy) EXTREME ≥ 90th · v2 (same day, borst) EXTREME ≥ 95th. Every stamp carries its `rv`, so a
+// study reads one version; stamps are never rewritten.
+export const REGIME_RULE_VERSION = 2;
 export const STAMP_WAIT_MS = 3 * H;      // an item waits for its bar / the calendar this long, then is stamped as unread
 export const REGIME_STALE_MS = 20 * MIN; // a stored snapshot older than this is served marked `stale`
 
