@@ -65,7 +65,7 @@ export default function GraveyardPage() {
     return () => { alive = false; };
   }, []);
 
-  const judgments = usePaperJudgments(scorecard?.pipeline?.reads, { anyStage: true });
+  const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
   const g = useMemo(() => graveyard({ scorecard, failingReads: FAILING_READS, seeds: FAILING_SEEDS, locks: PROMOTION_LOCKS, judgments }), [scorecard, judgments]);
   const pad = isMobile ? 16 : 32;
 

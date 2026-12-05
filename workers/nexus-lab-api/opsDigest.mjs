@@ -23,6 +23,7 @@ import { parseLiveLift } from "../../app/lib/liveLift.mjs";
 import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { readRecordedJudgment } from "./paperJudge.mjs";
+import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { readRevenue } from "./revenue.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { lockProgress } from "../../app/lib/promotionLock.mjs";
@@ -97,6 +98,21 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       failing: board?.pipeline?.reads?.find((x) => x?.axis === r.axis)?.failing || null,
       lockLine: locks?.[r.axis] ? lockProgress(locks[r.axis], eventsOf(r.axis)) : null,
       ...(recorded?.verdict ? afterVerdict(r.axis) : {}),
+    });
+  }
+
+  // The house runs' recorded verdicts (FAIL-day drill 2026-12-05): they have no own wallet, so the loop above never
+  // read them, and a house run's FAIL (funding_basis_split's, say) reached no alert. Only the verdict: no parity or
+  // tape here (the house runs' parity is the paper run page's), so the digest stays as light as it was.
+  const ownAxes = new Set(paper.map((p) => p.axis));
+  for (const axis of Object.keys(HOUSE_PAPER_IDS)) {
+    if (ownAxes.has(axis) || reads.some((r) => r.axis === axis && r.wallet)) continue;
+    const recorded = await readRecordedJudgment(env, axis).catch(() => null);
+    if (!recorded?.verdict) continue;
+    paper.push({
+      axis, house: true, verdict: recorded.verdict, randomCheck: recorded.randomCheck || null, meanNetBps: recorded.meanNetBps ?? null,
+      target: recorded.target ?? 30, stage: stages?.[axis] ?? null, lock: locks?.[axis] || null,
+      failing: board?.pipeline?.reads?.find((x) => x?.axis === axis)?.failing || null,
     });
   }
 

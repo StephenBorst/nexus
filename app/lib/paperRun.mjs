@@ -136,7 +136,7 @@ export function paperRunLine(run) {
   if (run.unread) return `${run.axis} on paper: record unread right now.`;
   const t = run.tally;
   const parts = [`${t.win} TP`, `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [`${t.other} other`] : [])];
-  return `${run.axis} on paper: ${run.count} of ${run.target} trades. ${parts.join(" · ")}.`;
+  return `${run.axis} on paper: ${ofTarget(run.count, run.target)}${run.count > run.target ? "" : " trades"}. ${parts.join(" · ")}.`;
 }
 
 // ── The run, written into the HTML by the page's Function (functions/proof/paper/[axis].js) ──────────
@@ -158,7 +158,7 @@ export function paperRunSnapshotHtml(run) {
   return `<div class="nx-paper-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`
     + `<div style="font:500 10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:${B.fog};margin-bottom:12px">The proof · On paper</div>`
-    + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(run.count)} of ${escH(run.target)} trades.</span></h1>`
+    + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(ofTarget(run.count, run.target))}${run.count > run.target ? "" : " trades"}.</span></h1>`
     + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(run.tally.win)} hit the target · ${escH(run.tally.loss)} hit the stop · ${escH(run.tally.time)} closed at the time stop${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
     + (rows ? `<div style="overflow-x:auto"><table style="width:100%;min-width:320px;border-collapse:collapse;font:12.5px ui-monospace,Menlo,monospace"><thead><tr>${th("#")}${th("Market")}${th("Side")}${th("Exit")}${th("R", "right")}</tr></thead><tbody>${rows}</tbody></table></div>` : "")
     + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">No dollar P&amp;L until the ${escH(run.target)}-trade sample is complete. Loading the full page…</p>`
@@ -185,11 +185,19 @@ export function paperExitsText(exits) {
   if (n(exits.other)) parts.push(`${n(exits.other)} other`);
   return parts.join(" · ");
 }
+/**
+ * "17 of 30" while the run is counting; past its target the run keeps trading as data, so it never reads "34 of 30":
+ * "34 trades (the first 30 judged)" (FAIL-day drill, borst 2026-12-05).
+ */
+export function ofTarget(n, target = PAPER_MIN_TRADES) {
+  const t = Number.isFinite(Number(target)) ? Number(target) : PAPER_MIN_TRADES;
+  return n > t ? `${n} trades (the first ${t} judged)` : `${n} of ${t}`;
+}
 export function paperCountLine(c) {
   if (!c) return null;
   if (c.unread) return `${PAPER_RUN_LABEL}: record unread right now`;
   const n = Number(c.count);
   if (!Number.isFinite(n)) return null;
   const ex = paperExitsText(c.exits);
-  return `${PAPER_RUN_LABEL}: ${n} of ${c.target ?? PAPER_MIN_TRADES}${ex ? ` · ${ex}` : ""}${c.open ? " · 1 open" : ""}`;
+  return `${PAPER_RUN_LABEL}: ${ofTarget(n, c.target ?? PAPER_MIN_TRADES)}${ex ? ` · ${ex}` : ""}${c.open ? " · 1 open" : ""}`;
 }

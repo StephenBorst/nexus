@@ -153,7 +153,7 @@ test("filters: every row's kind is known, each kind sits in at most one filter, 
     assert.ok(!seen.has(k), `${k}: in one filter only (${seen.get(k)}, ${f.key})`);
     seen.set(k, f.key);
   }
-  assert.deepEqual(TIMELINE_FILTERS.map((f) => f.label), ["Everything", "Stage moves", "Cleared", "Locks", "Failing", "Signed pages"]);
+  assert.deepEqual(TIMELINE_FILTERS.map((f) => f.label), ["Everything", "Stage moves", "Verdicts", "Locks", "Failing", "Signed pages"]);
   assert.equal(filterRows(ALL_ROWS, "all").length, ALL_ROWS.length);
   assert.equal(filterRows(ALL_ROWS, "nonsense").length, ALL_ROWS.length, "an unknown filter shows everything");
   for (const f of TIMELINE_FILTERS.filter((x) => x.kinds)) {

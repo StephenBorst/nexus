@@ -16,6 +16,8 @@ export const DIGEST_STATE_KEY = "ops:digest:state:v1"; // LAB_STORE: what the la
 export const DIGEST_DAY_KEY = (day) => `ops:digest:sent:${day}`;
 export const SWEEP_NUDGE_USDC = 100;
 
+import { ofTarget } from "./paperRun.mjs";
+import { POSTMORTEM_DOCS, postmortemPath } from "./postmortems.mjs";
 import { beatsRandom } from "./badgeBar.mjs";
 import { stageSignRefusal } from "./promotionLock.mjs";
 import { engineAlerts, enginesLines, quietWallets } from "./engineBeat.mjs";
@@ -58,8 +60,10 @@ const REPO = "https://github.com/StephenBorst/nexus/blob/main";
 export function verdictSteps(p, { plan = null, liftWallet = null, stage, lock = null } = {}) {
   if (!p?.verdict) return null;
   if (p.verdict === "FAIL") {
+    // The one step: the post-mortem page, done once it is listed in postmortems.mjs (FAIL-day drill 2026-12-05).
+    const done = Object.prototype.hasOwnProperty.call(POSTMORTEM_DOCS, p.axis);
     return { head: `${p.axis} FAILED its 30-trade judgment. Nothing goes live.`, steps: [
-      { state: "next", text: "Write down the gap question (graded vs traded) before anyone looks at why. The read stays on the scoreboard." },
+      { state: done ? "done" : "next", text: `Have Claude write the post-mortem (${postmortemPath(p.axis)}): the gap question (graded vs traded) first, then why. The read stays on the scoreboard; a fix is a new read, graded from zero.` },
     ] };
   }
   if (p.verdict === "RESET") {
@@ -197,7 +201,9 @@ export function digestText(facts) {
   if (facts.pending?.length) for (const x of facts.pending) L.push(`· ${esc(x.text)}`);
   const drift = (facts.paper || []).filter((p) => BLOCKING_PARITY.has(p.parity));
   for (const p of drift) L.push(`· ${esc(p.axis)} parity reads ${esc(p.parity)}: explain it before anything else moves.`);
-  const after = (facts.paper || []).map((p) => verdictSteps(p, { plan: p.plan || null, liftWallet: p.liftWallet || null, ...("stage" in p ? { stage: p.stage } : {}), lock: p.lock || null })).filter(Boolean);
+  // A verdict whose steps are all done waits on nobody: it leaves "Needs you" (its row stays under Paper runs).
+  const after = (facts.paper || []).map((p) => verdictSteps(p, { plan: p.plan || null, liftWallet: p.liftWallet || null, ...("stage" in p ? { stage: p.stage } : {}), lock: p.lock || null }))
+    .filter((v) => v && v.steps.some((s) => s.state !== "done"));
   for (const v of after) {
     L.push(`· ${esc(v.head)}`);
     v.steps.forEach((s, i) => L.push(`  ${i + 1}. ${s.state === "done" ? "[done]" : s.state === "next" ? "[next]" : "[ ]"} ${esc(s.text)}`));
@@ -208,7 +214,8 @@ export function digestText(facts) {
     L.push("", "<b>Paper runs</b>");
     for (const p of facts.paper) {
       if (p.unread) { L.push(`${esc(p.axis)} · record unread right now`); continue; }
-      L.push(`${esc(p.axis)} · ${p.count} of ${p.target} · parity ${esc(p.parity || "unread")}${p.verdict ? ` · verdict ${esc(p.verdict)}` : ""}`);
+      if (p.house) { L.push(`${esc(p.axis)} · house run · verdict ${esc(p.verdict)}`); continue; }
+      L.push(`${esc(p.axis)} · ${ofTarget(p.count, p.target)} · parity ${esc(p.parity || "unread")}${p.verdict ? ` · verdict ${esc(p.verdict)}` : ""}`);
       if (p.lockLine) L.push(`  ${esc(p.lockLine)}`);
       for (const t of p.closed24h || []) {
         const tape = t.tape ? ` · tape ${TAPE[t.tape.entry] || "?"}/${TAPE[t.tape.exit] || "?"}` : "";

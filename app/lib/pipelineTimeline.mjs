@@ -85,6 +85,13 @@ export function timelineEvents(prev, next) {
       out.push({ at, read, kind: "cleared_off", note: (why.length ? why : ["its recorded verdict"]).join(", ") });
     }
   }
+  // A recorded 30-trade verdict (2026-12-05, FAIL-day drill): dated by its own judgment, once.
+  if (next.verdicts) {
+    const pv = prev?.verdicts || {};
+    for (const [read, v] of Object.entries(next.verdicts)) {
+      if (!pv[read] && v?.verdict) out.push({ at: iso(v.judgedAt) || at, read, kind: "judged", to: v.verdict, trades: v.trades ?? null, bps: v.meanNetBps ?? null, pct: v.randomPct ?? null });
+    }
+  }
   for (const [read, g] of Object.entries(next.gradedExit || {})) {
     const was = prev?.gradedExit?.[read]?.status ?? null;
     if (was && was !== g.status) out.push({ at, read, kind: "graded_exit", from: was, to: g.status });
@@ -165,6 +172,8 @@ export function eventLine(e) {
     case "failing_off": return "The failing label came off.";
     case "cleared": return `CLEARED: its ${e.trades ?? 30} paper trades passed after fees, and ${e.pct != null ? `${Math.round(e.pct)}%` : "the bar's share"} of ${BADGE_BAR.runs} random entries on the same coins and side finished under them. No lock, no failing label.`;
     case "cleared_off": return `No longer CLEARED${e.note ? `: ${e.note}` : ""}.`;
+    case "judged": return e.to === "RESET" ? "Its paper record was reset after the rules were signed: this run can't be judged."
+      : `Paper run judged ${e.to} at ${e.trades ?? 30} trades${e.bps != null ? `: ${e.bps > 0 ? "+" : e.bps < 0 ? "−" : ""}${Math.abs(e.bps).toFixed(1)} bps a trade after fees and funding` : ""}.${e.to === "FAIL" ? " Nothing goes live; the run keeps trading as data." : ""}`;
     case "graded_exit": return `Graded-exit test: ${e.from} → ${e.to}.`;
     case "study": return `${e.study === "stress" ? "Stress-hour study" : "Trend gate"} verdict: ${e.to}.`;
     case "wallet": return `Its own paper wallet recorded${e.wallet ? ` (${shortAddr(e.wallet)})` : ""}.`;
@@ -180,13 +189,13 @@ export function eventLine(e) {
 export const TIMELINE_FILTERS = Object.freeze([
   Object.freeze({ key: "all", label: "Everything", kinds: null }),
   Object.freeze({ key: "stage", label: "Stage moves", kinds: Object.freeze(["registered", "first", "stage"]) }),
-  Object.freeze({ key: "cleared", label: "Cleared", kinds: Object.freeze(["cleared", "cleared_off"]) }),
+  Object.freeze({ key: "cleared", label: "Verdicts", kinds: Object.freeze(["judged", "cleared", "cleared_off"]) }),
   Object.freeze({ key: "locks", label: "Locks", kinds: Object.freeze(["lock", "lock_pass", "lock_reset", "unlock"]) }),
   Object.freeze({ key: "failing", label: "Failing", kinds: Object.freeze(["failing", "failing_off"]) }),
   Object.freeze({ key: "signed", label: "Signed pages", kinds: Object.freeze(["rule", "judgment_signed"]) }),
 ]);
 /** Every kind the page can show (the filters' kinds + the ones only "Everything" lists). */
-export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "cleared", "cleared_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
+export const TIMELINE_KINDS = Object.freeze(["registered", "first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "judged", "cleared", "cleared_off", "rule", "judgment_signed", "wallet", "graded_exit", "study"]);
 
 /** The rows one filter keeps (an unknown key = everything). */
 export function filterRows(rows = [], key = "all") {

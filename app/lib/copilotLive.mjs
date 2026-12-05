@@ -6,6 +6,7 @@
 //   - says "unread" when a source wasn't read and "none yet" when it was read and is empty, never a guess or a 0;
 //   - carries its own `as_of` so the answer can cite when each number was read.
 // The tools run in the browser, so BYOK and hosted PRO answer from the same shapers.
+import { verdictWords } from "./paperVerdicts.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { regimeLine, REGIME_NOTE, REGIME_RULES } from "./regimeLine.mjs";
 import { dayWindowText, EXIT_WORDS, agoText } from "./agentStory.mjs";
@@ -75,9 +76,9 @@ function tradeRow(t, stampsById, axis) {
  * GET /signals/paper-run/:axis (+ the read's scoreboard row, + this month's regime stamps when read) → the copilot's view.
  * Each trade's R stands alone: no sum or average before the 30-trade judgment (the paper run page's rule).
  * @param {any} run
- * @param {{ axis?: string, label?: string|null, pipelineRow?: any, stamps?: any[]|null, now?: number }} [opts]
+ * @param {{ axis?: string, label?: string|null, pipelineRow?: any, stamps?: any[]|null, verdict?: any, now?: number }} [opts]
  */
-export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, now = Date.now() } = {}) {
+export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, verdict = undefined, now = Date.now() } = {}) {
   if (!run || run.ok === false) {
     return { read: axis, label, unread: run?.error === "no_paper_wallet" ? false : true,
       say: run?.error === "no_paper_wallet" ? `${label || axis} has no paper run of its own. Say so.` : "This paper run couldn't be read right now. Say so; don't guess its trades." };
@@ -97,6 +98,8 @@ export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null
       sitting_out: !run.open && run.quiet?.text ? { reason: run.quiet.text, checked_min_ago: run.quiet.ageMin ?? null } : null,
     },
     regime_tags: byId ? "read" : "unread",
+    // The recorded 30-trade verdict (FAIL-day drill 2026-12-05): its words from paperVerdicts.mjs, else "not judged yet".
+    judgment: verdict === undefined ? "unread" : verdict?.recorded ? { verdict: verdict.verdict, judged_at: verdict.judgedAt ?? null, in_words: verdictWords(verdict) } : "not judged yet",
     note: `Why a trade opened: the read's rule fired on that coin (rule_in_words; the full rule is on rule_page). The run records no more than that: don't invent a reason. Each trade's R stands alone; never sum or average R before the ${PAPER_MIN_TRADES}-trade judgment. The paper run and the record since registration are two samples: name them apart.`,
   };
 }

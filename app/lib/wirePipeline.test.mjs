@@ -34,11 +34,11 @@ test("the Lab's line is /proof's line: statusCounts(boardGroups(...)) through th
 test("one verdict rule: the badge's reads and the slim shape are shared with usePaperJudgments", () => {
   assert.deepEqual(judgmentAxes(reads), ["own", houseAxis], "Tradeable / Paper with a wallet or a house run");
   assert.deepEqual(judgmentAxes(reads, { anyStage: true }), ["own", houseAxis]);
-  assert.deepEqual(slimJudgment({ recorded: true, verdict: "FAIL", target: 30 }), { recorded: true, verdict: "FAIL", random: undefined, randomPct: null, randomUsable: null, target: 30, judgedAt: null });
+  assert.deepEqual(slimJudgment({ recorded: true, verdict: "FAIL", target: 30 }), { recorded: true, verdict: "FAIL", random: undefined, randomPct: null, randomUsable: null, target: 30, judgedAt: null, meanNetBps: null });
   assert.equal(slimJudgment(null), null);
   const hook = readFileSync(root("app/hooks/usePaperJudgments.ts"), "utf8");
   assert.match(hook, /slimJudgment\(j\)/, "the hook slims through the one copy");
-  assert.match(hook, /judgmentAxes\(reads, \{ anyStage \}\)/, "and picks its reads through it");
+  assert.match(hook, /\/signals\/paper-verdicts/, "and reads every recorded verdict in one request, any stage (FAIL-day drill)");
 });
 
 test("a peek = a read holding an open paper trade: count of 30, the open trade, the last close with ITS R", () => {

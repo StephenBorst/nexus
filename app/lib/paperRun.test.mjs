@@ -221,7 +221,7 @@ test("the board line is a count only: never an R, a sum, a percent or a dollar f
     "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop · 1 open");
   assert.equal(paperCountLine({ count: 3, target: 30, exits: { target: 1, stop: 1, time: 1, other: 0 } }),
     "Paper run (separate, judged at 30): 3 of 30 · 1 target · 1 stop · 1 time stop");
-  assert.equal(paperCountLine({ count: 55, target: 30, exits: null }), "Paper run (separate, judged at 30): 55 of 30", "a windowed run names no partial breakdown");
+  assert.equal(paperCountLine({ count: 55, target: 30, exits: null }), "Paper run (separate, judged at 30): 55 trades (the first 30 judged)", "a windowed run names no partial breakdown");
   assert.equal(paperCountLine(null), null);
   assert.equal(paperCountLine({ count: "x" }), null);
   for (const line of [paperCountLine({ count: 12, target: 30, open: true }), paperCountLine({ count: 30, target: 30 }), paperCountLine({ count: 11, target: 30, exits: { target: 4, stop: 7 } })]) {
