@@ -23,3 +23,24 @@ export function perpSymbolOf(row) {
   const coin = String(row?.coin ?? row ?? "").toUpperCase();
   return /^PERP_/.test(coin) ? coin : `PERP_${coin}_USDC`;
 }
+
+/**
+ * The Orderly symbol a Trade link opens (borst 2026-12-05: NATGAS's Trade button and the palette's "Trade NATGAS" opened
+ * the dead /perp/PERP_NATGAS_USDC; the market is PERP_NATGAS_USDC_mythos). `symbols` = the listed symbols (the live
+ * futures feed's keys). The plain PERP_<COIN>_USDC wins when listed; else the ONE listed market whose label is the coin;
+ * else the plain form (nothing better known). A full symbol passes through.
+ */
+export function resolvePerpSymbol(coin, symbols = []) {
+  const c = String(coin ?? "").trim();
+  if (/^PERP_/i.test(c)) return c;
+  const list = Array.from(symbols || []).map(String);
+  const want = coinLabel(c);
+  const plain = `PERP_${want}_USDC`;
+  const exact = list.find((s) => s.toUpperCase() === `PERP_${c.toUpperCase()}`) || list.find((s) => s.toUpperCase() === plain);
+  if (exact) return exact;
+  const same = list.filter((s) => coinLabel(s) === want);
+  return same.length === 1 ? same[0] : plain;
+}
+
+/** A market Spot can route (a plain PERP_<BASE>_USDC; a venue-suffixed market like _mythos has no spot pair). */
+export const hasSpotPair = (symbol) => /^PERP_[A-Za-z0-9]+_USDC$/.test(String(symbol ?? ""));

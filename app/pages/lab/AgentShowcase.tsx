@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { paperRows, haltLine, liveLine, runsSummary } from "@/lib/agentShowcase.mjs";
+import { paperRows, haltLine, liveLine, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";
 import { useIsMobile } from "./useIsMobile";
 
 const API = "https://og.nexustradinglabs.com";
@@ -21,7 +21,9 @@ export function AgentShowcase() {
   const [all, setAll] = useState(false);
   useEffect(() => {
     let off = false;
-    sharedJson(`${API}/signals/paper-counts`).then((d) => { if (!off) setRuns(paperRows(d as never)); });
+    // The board's names for any read with no paper agent (one shared request with every other scoreboard reader).
+    Promise.all([sharedJson(`${API}/signals/paper-counts`), sharedJson(`${API}/intel/axis-backtest`).catch(() => null)])
+      .then(([d, sc]) => { if (!off) setRuns(paperRows(d as never, undefined, readLabels(sc))); });
     sharedJson(`${API}/ops/halt`).then((d) => { if (!off) setHalt(haltLine(d as never)); });
     sharedJson(`${API}/agents/live`).then((d) => { if (!off) setLive(liveLine(d as never)); });
     return () => { off = true; };

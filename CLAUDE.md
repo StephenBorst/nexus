@@ -1382,6 +1382,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`nexus_ai_teased`, ≤ 12 s). The Thesis Engine's form + output stack on the same rule (`stackCols`). The agent tab names a
   read with no paper agent ("18 of 19 registered reads run their own paper agent (Session momentum has none)",
   `paperRows(...).missing`). Exchanges folds an unread venue's column (`venueColumns`, crossFunding.mjs) and names it above.
+  **Follow-up (borst's phone check, 2026-12-05, `app/lib/mythosLinks.test.mjs`):** Trade links resolve against the listed
+  markets (`resolvePerpSymbol`: the plain PERP_X_USDC when listed, else the ONE listed market with that label): the coin
+  panel's Trade and the palette's "Trade NATGAS" open `PERP_NATGAS_USDC_mythos`; `tradePath` passes a full symbol
+  through. The Crowd fee board lists a row by its own symbol and shows Spot only for a plain pair (`hasSpotPair`). The
+  missing read is named as the board names it (`readLabels`) and the line also sits under the Strategy Shelf's intro.
 - **⌘K command line (2026-11-20, rules `app/lib/terminalCommand.mjs`, `CommandPalette.tsx`):** a coin ("eth", "$ETH",
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.

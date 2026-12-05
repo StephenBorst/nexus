@@ -46,4 +46,4 @@ export function terminalCommands(query) {
 }
 
 /** The route a trade intent opens. */
-export const tradePath = (coin) => `/perp/PERP_${String(coin).toUpperCase()}_USDC`;
+export const tradePath = (coin) => (/^PERP_/i.test(String(coin)) ? `/perp/${coin}` : `/perp/PERP_${String(coin).toUpperCase()}_USDC`);

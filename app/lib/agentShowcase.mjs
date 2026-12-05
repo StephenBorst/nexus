@@ -22,9 +22,10 @@ export function readTitle(id) {
 /**
  * @param {{ runs?: Record<string, {count?:number, target?:number, open?:boolean, unread?:boolean, house?:boolean}> } | null} reply
  * @param {string[]} [registered] every registered read (default: the registry), to name the ones with no paper agent
+ * @param {Record<string, string>} [labels] the board's public names by read id (/intel/axis-backtest `axes[].label`)
  * @returns {{ rows: Array<{ id: string, title: string, count: number|null, target: number, open: boolean, house: boolean, unread: boolean }>, trades: number, openNow: number, unread: boolean, missing?: string[] }}
  */
-export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis)) {
+export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis), labels = {}) {
   if (!reply || typeof reply.runs !== "object" || !reply.runs) return { rows: [], trades: 0, openNow: 0, unread: true };
   const rows = Object.entries(reply.runs).map(([id, r]) => {
     const n = Number(r?.count);
@@ -36,7 +37,9 @@ export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis
   const read = rows.filter((r) => !r.unread);
   // Registered reads with no paper agent at all (session_momentum: retired before house runs began). Named, so "18 reads"
   // here and "19" on /proof don't read as a stale count (borst 2026-12-05).
-  const missing = registered.filter((id) => !Object.prototype.hasOwnProperty.call(reply.runs, id)).map(readTitle);
+  // Named as the board names it ("NY open drive (13–15 UTC), followed"), else the id in words (borst 2026-12-05: "Session
+  // momentum" appears nowhere on the site).
+  const missing = registered.filter((id) => !Object.prototype.hasOwnProperty.call(reply.runs, id)).map((id) => labels?.[id] || readTitle(id));
   return { rows, trades: read.reduce((s, r) => s + r.count, 0), openNow: read.filter((r) => r.open).length, unread: false, missing };
 }
 
@@ -66,4 +69,9 @@ export function runsSummary({ rows, trades, openNow, unread, missing = [] }) {
     ? `${rows.length} of ${rows.length + missing.length} registered reads run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
     : `${rows.length} reads, each with its own paper agent`;
   return `${who} · ${trades} trades so far · ${openNow} open now. Each is judged at ${PAPER_TARGET} trades, after fees.`;
+}
+
+/** The board's public name of every read, from a served scoreboard: { axis: label }. {} when unread. */
+export function readLabels(sc) {
+  return Object.fromEntries((Array.isArray(sc?.axes) ? sc.axes : []).filter((a) => a?.name && a?.label).map((a) => [a.name, String(a.label)]));
 }

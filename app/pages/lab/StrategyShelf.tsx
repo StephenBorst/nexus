@@ -20,6 +20,7 @@ import type { Gap } from "@/hooks/useExecutionGap";
 import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
+import { paperRows, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";
 
 const SCOREBOARD = "https://og.nexustradinglabs.com/intel/axis-backtest";
 const MONO = "var(--nx-font-mono)";
@@ -48,6 +49,11 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
   // the strategy's own paper record before you clone it (2026-11-22).
   const [runs, setRuns] = useState<Runs>({});
   const isMobile = useIsMobile();
+  const coverage = useMemo(() => {
+    const reads = (sc?.pipeline?.reads || []).map((r) => r.axis);
+    if (!sc || !Object.keys(runs).length || !reads.length) return null;
+    return runsSummary(paperRows({ runs }, reads, readLabels(sc)));
+  }, [sc, runs]);
   useEffect(() => {
     let alive = true;
     sharedJson("https://og.nexustradinglabs.com/signals/paper-counts").then((d: { runs?: Record<string, never> } | null) => { if (alive && d?.runs) setRuns(d.runs); });
@@ -74,6 +80,9 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
         and grade stay beside it (Still testing → Lead → Edge → Tradeable → Paper), in the same order as /proof. Only a strategy marked CLEARED on /proof has
         passed its bar; everything else is still being tested. Your paper run moves no stage.
       </div>
+      {/* How many reads run their own paper agent, the one without named (borst 2026-12-05: "18 of 19 … so it matches the
+          shelf"). The same rule as the Agent tab before a wallet connects (agentShowcase.mjs runsSummary). */}
+      {coverage && <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: 6 }}>{coverage}</div>}
       {failed && (
         <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, marginTop: 12 }}>Couldn’t read the scoreboard. Try again later.</div>
       )}

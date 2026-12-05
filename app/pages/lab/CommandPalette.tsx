@@ -8,6 +8,8 @@ import type { TabId } from "./types";
 import { pressKey } from "@/utils/a11y";
 import { terminalCommands, tradePath } from "@/lib/terminalCommand.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { resolvePerpSymbol } from "@/lib/ticker.mjs";
+import { useLiveRows } from "@/hooks/useLivePrices";
 
 export interface Command {
   id: string;
@@ -27,6 +29,8 @@ function fuzzy(query: string, text: string): boolean {
 }
 
 export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => void }) {
+  // The listed markets, so "Trade NATGAS" opens PERP_NATGAS_USDC_mythos, not a dead plain symbol (2026-12-05).
+  const liveRows = useLiveRows();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -64,7 +68,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
     type Intent = { kind: string; coin?: string; address?: string; name?: string };
     const act = (i: Intent) => () => {
       if (i.kind === "market" && i.coin) openMarket(i.coin);
-      else if (i.kind === "trade" && i.coin) navigate(tradePath(i.coin));
+      else if (i.kind === "trade" && i.coin) navigate(tradePath(resolvePerpSymbol(i.coin, Object.keys(liveRows || {}))));
       else if (i.kind === "xray" && i.address) navigate(`/analyze?address=${i.address}`);
       else if (i.kind === "xray" && i.name) navigate(`/analyze?name=${encodeURIComponent(i.name)}`);
       else if (i.kind === "news") navigate("/lab?lens=news");
