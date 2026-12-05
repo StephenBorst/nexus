@@ -83,6 +83,21 @@ product is what sits on top:
   entry, never zero, and say both numbers.
   **Words (2026-11-16, `app/lib/copilotWords.test.mjs`):** every model-facing string is checked sentence by sentence: no
   "proven"/"provably"/"+EV"/"funding-edge"/"guaranteed", and "edge" only beside a denial, the grade, or the user's own record.
+  **Grounded in the live terminal (borst 2026-12-05, Lab upgrade Phase 3; shapers `app/lib/copilotLive.mjs`, starters
+  `app/lib/copilotStarters.mjs`, tested `copilotLive.test.mjs`):** new tools `get_regime` (/intel/regime: the line, each
+  label with its rule + numbers + as_of, the next high-impact release, tag counts; zero tags = "no tagged sample yet"),
+  `get_paper_run` (one read's own run: rule in words + rule page, served stage, record since registration, n of 30, open
+  trade, last closes each with its own R, the regime at entry when tagged; no read = every run as a count; a read named
+  by id or words from its label via `resolveRead`, ambiguous = asks) and `get_forecast_divergence` (crowd YES vs the
+  coin's own history, widest gaps first). `get_agent_status` now hands over `agentForCopilot` (picked fields only:
+  status, strategy, markets, position or why it sits out, guardrails vs caps + the rolling day window; never the raw
+  config / state, so no secret, key or signature reaches a prompt, test-pinned). Every shaper prints markets by
+  `coinLabel`, says unread vs empty apart and carries `as_of`. The system prompt's GROUNDING rule: every number from a
+  tool or the context with when it was read, unread said, no targets / predicted direction / advice, no edge unless
+  CLEARED, paper run and record named apart. The context block carries the live regime line (`regimeContextLine`, one
+  shared request, ≤ 1.5 s). Starters fit the screen AND the Lab tab (`startersFor(pathname, search)`). Tools run in the
+  browser, so BYOK and hosted PRO read the same data through the same shapers. BYOK's fallback model list = the current
+  family (opus / sonnet / haiku 5.5, fable 5.2; a key's own list replaces it once read).
   **Token readout:** each answer shows "N in (X% from cache) · M out" (`usageLine`, anthropicTurn.mjs; Anthropic paths only).
   Bounded tool loop (max 5), models listed live from the key, thesis drafts via localStorage `nexus_thesis_draft` →
   `/lab?tab=thesis` (bare ticker, not `PERP_`). Its prompt must not call PREDICTIVE an edge or suggest inverting a read.
