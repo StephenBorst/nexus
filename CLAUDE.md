@@ -120,8 +120,8 @@ product is what sits on top:
   NO Git connection: deployed only by `.github/workflows/deploy.yml` (push to main, or `workflow_dispatch` "Build &
   Deploy to Cloudflare Pages"). deploy.yml runs tests, builds, `wrangler pages deploy build/client`, and redeploys
   **nexus-lab-api, nexus-agent-exec, nexus-agent-brain, nexus-carry-engine** from committed source: commit worker
-  changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor and
-  nexus-lab-alerts are manual `npx wrangler deploy`.
+  changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor is a
+  manual `npx wrangler deploy`.
 - `wrangler pages deploy` compiles `./functions` from the repo root (the call-permalink Function).
 - "pages build and deployment" runs = GitHub's own Pages workflow, not Cloudflare (Settings → Pages → Source: None stops them).
 - A deploy run failing in ~21s is almost always a `yarn install` flake.
@@ -166,7 +166,11 @@ product is what sits on top:
 - **lab-api job heartbeats** (2026-11-16, `workers/nexus-lab-api/jobBeats.mjs`): the minute grader (every 5th minute), on-chain
   watchdog, paper tape check, paper judge and scoreboard rebuild each stamp `ops:labapi:beat:{job}` (NEXUS_AGENT, one key per
   job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits).
-- **nexus-lab-alerts**: alerts worker. Other legit CF apps: nexus-landing, orderly-proxy.
+- **nexus-lab-alerts: RETIRED** (borst 2026-12-06): its every-minute cron was deleted in the Cloudflare dashboard
+  (~00:25 MST, "No cron triggers configured"); the worker stays deployed but idle, and its source left this repo (recover
+  it from git history, the commit before its removal PR). It wrote `lab:{addr}` outside the seal, graded on the mark,
+  linked unproven wallets on `/start` and read up to 1000 lab records a minute. Don't re-add its trigger. Other legit CF
+  apps: nexus-landing, orderly-proxy.
 - **Owner digest + alerts (lab-api, borst 2026-11-14, rules `app/lib/opsDigest.mjs`, runner `opsDigest.mjs`):** hourly at :49
   on the minute cron (after the :47 judge). READS the stored scoreboard, each paper wallet's state/config/signal, tape,
   recorded judgment, parity (`parityEvents` + `paperParity`, as `/agent/:a/parity`), claims + judgment signatures, and
@@ -219,8 +223,7 @@ product is what sits on top:
   nothing that run; paper counts / paper run / gap say unread instead of showing the house run as a claimed read's run.
 - **KV list() returns ≤ 1000 keys a page:** every `lab:*` reader in lab-api (grader passes, /feed, leaderboard, theses
   boards, call dedupe, the Holders Room) goes through `workers/nexus-lab-api/kvList.mjs listAllKeys` (2026-11-27;
-  `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`). nexus-lab-alerts (manual deploy) still reads
-  one page.
+  `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`).
 - KV: brain/exec/lab-api agent routes share `NEXUS_AGENT` = `c3c0582ec71c4d049d0795872f39f033`; lab data = `LAB_STORE`.
   Agent keys: `agent:users|config|key|state|signal|pending|kill:{addr}`.
 - Observability logs on in every wrangler.toml. "Agents down" is usually idle by design (`direction:NONE`): check the

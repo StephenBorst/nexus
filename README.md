@@ -34,7 +34,6 @@ Cloudflare Workers
   ├─ nexus-lab-api      lab storage, agent control, payments, trustless ledger
   ├─ nexus-agent-brain  funding + OI confluence signals (cron)
   ├─ nexus-agent-exec   non-custodial position execution + monitoring (cron)
-  ├─ nexus-lab-alerts   alerts
   └─ nexus-ledger-anchor hourly Merkle-root anchor + ops monitoring
         │
         ▼
