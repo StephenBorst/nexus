@@ -1,6 +1,6 @@
 # `trend_aligned_breakout` · pre-registration
 
-**DRAFT · unsigned.** Batch 7 (borst 2026-12-05: "Propose 4–6 candidates with power checks from the data we already
+**KILLED 2026-12-06 · never registered.** Batch 7 (borst 2026-12-05: "Propose 4–6 candidates with power checks from the data we already
 record, and I'll pick the survivors to sign"). Index: `docs/research/explorer-drafts-7.md`. My call: Kill (one bet with bb_rsi_momentum).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
@@ -64,3 +64,5 @@ About **23 ms** a generator pass on all 19 coins. One sliding window per series,
 ## Results
 
 (Append below. Never edit above this line.)
+
+- 2026-12-06 · **KILLED** by borst in session ("Kill (4): smart_vs_crowd, smart_quiet_build, trend_aligned_breakout, and trend_pullback_reclaim. Good catch on the 95% short bias and overlap—no point registering reads that mostly measure the bear tape."). Its body is deleted from `explorerDrafts7.mjs`; this page stays as the record.

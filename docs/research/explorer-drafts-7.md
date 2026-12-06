@@ -1,4 +1,9 @@
-# Explorer reads, batch 7 · for borst to sign or kill
+# Explorer reads, batch 7 · settled
+
+**Status (2026-12-06, borst in session):** sign `spot_lead_basis` and `spot_buys_crowded_perp` (signatures on the Treasury
+Safe, then one registration + house paper run PR each, CPU re-checked before merge); **kill** `smart_vs_crowd`,
+`smart_quiet_build`, `trend_aligned_breakout`, `trend_pullback_reclaim` ("no point registering reads that mostly measure
+the bear tape"). Their pages stay, marked KILLED. The text below is the batch as it was brought for the decision.
 
 borst 2026-12-05: "Run the Scoreboard CPU measurement right before Batch 7 registers so we know our headroom against the
 30s Worker limit. … Propose 4–6 candidates with power checks from the data we already record, and I'll pick the

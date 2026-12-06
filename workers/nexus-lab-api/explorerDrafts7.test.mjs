@@ -17,7 +17,8 @@ test("drafts are not graded: off the scoreboard, unregistered, and nothing else 
   for (const f of ["./axisbt.mjs", "./index.js", "./explorerReads.mjs", "../nexus-agent-brain/index.js", "../nexus-agent-brain/logic.mjs", "../nexus-agent-exec/index.js", "./registeredReadLive.mjs"]) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /explorerDrafts7/, `${f} must not import the drafts`);
   }
-  assert.deepEqual(DRAFT_READS_7.map((r) => r.name), ["smart_vs_crowd", "smart_quiet_build", "trend_pullback_reclaim", "trend_aligned_breakout", "spot_lead_basis", "spot_buys_crowded_perp"]);
+  // settled 2026-12-06: two signed (they leave in their registration PRs), four killed
+  assert.deepEqual(DRAFT_READS_7.map((r) => r.name), ["spot_lead_basis", "spot_buys_crowded_perp"]);
 });
 
 // A seeded tape with every series the drafts read: 60 days of hourly rows, trending then turning, with funding, OI,
@@ -59,10 +60,7 @@ test("every draft fires on a moving tape, and decides each event on data up to i
   }
 });
 
-test("the trend reads need BTC as context, and the flow reads say nothing without their series", () => {
-  assert.deepEqual(DRAFT_GENS_7.trend_pullback_reclaim(eth, null, {}), []);
-  assert.deepEqual(DRAFT_GENS_7.trend_aligned_breakout(eth, null, {}), []);
-  assert.deepEqual(DRAFT_GENS_7.smart_vs_crowd({ ...eth, smHist: [] }, null, {}), []);
+test("the flow reads say nothing without their series", () => {
   assert.deepEqual(DRAFT_GENS_7.spot_lead_basis({ ...eth, basisHist: [] }, null, {}), []);
   assert.deepEqual(DRAFT_GENS_7.spot_buys_crowded_perp({ ...eth, spotCvdHist: [] }, null, {}), []);
 });

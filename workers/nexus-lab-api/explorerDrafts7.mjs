@@ -14,8 +14,6 @@
 // deciding bar / row. Candle reads stamp the event at the deciding bar's CLOSE (bar open + 1h); oi:hist / sm:hist /
 // basis:hist reads at the row's own time. Percentiles are mid-rank (ties count half), as in every batch before this
 // one. Every window walks a fixed number of hours per hour (O(n · window)), per the scoreboard's CPU rule.
-import { hourMap, trend4hByHour, rsiByHour } from "./explorerReads.mjs";
-import { CONSENSUS_RATIO } from "../../app/lib/smartConsensus.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 
 const H = 3600000;
@@ -58,152 +56,6 @@ function fundingRanks(om, lookbackH, minHistory) {
   for (let i = 0; i < fd.hs.length; i++) if (i - lo[i] >= minHistory) out.set(fd.hs[i], rankIn(fd.vs, lo[i], i, fd.vs[i]));
   return out;
 }
-// The last value at or before hour h within `maxGapH` hours (a sm:hist row is hourly but can miss an hour).
-const atOrBefore = (map, h, maxGapH) => { for (let k = h; k >= h - maxGapH; k--) { const v = map.get(k); if (v !== undefined) return v; } return undefined; };
-// The smart-money 2× consensus at a sm:hist row: smart_consensus_2x's own rule (lead ≥ 2, > the other, ≥ 2× it).
-const consensusSide = (r) => {
-  const L = Number(r.long), S = Number(r.short);
-  if (!Number.isFinite(L) || !Number.isFinite(S)) return null;
-  const lead = Math.max(L, S), other = Math.min(L, S);
-  return lead >= 2 && lead > other && lead >= CONSENSUS_RATIO * other ? (L > S ? "LONG" : "SHORT") : null;
-};
-// BTC's 4h trend by hour, from ctx.btcCandles (axisbt's BTC hour → candle map), once per map.
-const btcTrendMemo = new WeakMap();
-function btcTrend(ctx) {
-  const m = ctx?.btcCandles;
-  if (!m || typeof m.values !== "function") return null;
-  if (!btcTrendMemo.has(m)) btcTrendMemo.set(m, trend4hByHour(hourMap([...m.values()])));
-  return btcTrendMemo.get(m);
-}
-
-// ── A1 · smart_vs_crowd (Smart Money × funding) ──────────────────────────────────────────────────
-// At a sm:hist row (hour h) where tracked wallets hold a 2× consensus (smart_consensus_2x's exact rule) on one side,
-// and the crowd pays the OTHER way: consensus LONG while funding (the oi:hist row at or within 2h before h) ranks in
-// the bottom 20% of the coin's own prior 30 days (shorts crowded), or consensus SHORT while funding ranks in the top
-// 20% (longs crowded) → follow the smart side, stamped at the row. Cooldown 24h per coin.
-// The claim: when sharp wallets lean against a crowd that is paying to hold the other side, the sharp side moves.
-// A filtered child of smart_consensus_2x: it goes in OVERLAP_PAIRS beside it (one bet, never two).
-export const SMART_VS_CROWD = Object.freeze({ fundLo: 0.2, fundHi: 0.8, lookbackH: MONTH_H, minHistory: 360, maxGapH: 2, cooldownH: 24 });
-export function smartVsCrowdEvents(cs, _pmap, _ctx, p = SMART_VS_CROWD) {
-  const sm = byHour(cs.smHist, (r) => r && r.long != null && r.short != null);
-  const om = oiMap(cs.oiHist);
-  if (!sm.size || !om.size) return [];
-  const fr = fundingRanks(om, p.lookbackH, p.minHistory);
-  const ev = [];
-  let last = -Infinity;
-  for (const h of [...sm.keys()].sort((a, b) => a - b)) {
-    if (h - last < p.cooldownH) continue;
-    const row = sm.get(h), side = consensusSide(row);
-    if (!side) continue;
-    const rank = atOrBefore(fr, h, p.maxGapH);
-    if (rank == null) continue;
-    if (side === "LONG" ? !(rank <= p.fundLo) : !(rank >= p.fundHi)) continue;
-    ev.push({ t: Number(row.t), side });
-    last = h;
-  }
-  return ev;
-}
-
-// ── A2 · smart_quiet_build (Smart Money × OI) ────────────────────────────────────────────────────
-// At a sm:hist row (hour h) with a 2× consensus on one side, where open interest ROSE ≥ 3% over the 24h before
-// (oi:hist rows at or within 2h before h and 24h before that) while the price moved little: the 24h |move| ranks at or
-// below the coin's own median of the prior 30 days → follow the smart side, stamped at the row. Cooldown 24h per coin.
-// The claim: sharp wallets agreeing while positions build on a quiet tape are early, not late.
-// Also a filtered child of smart_consensus_2x (OVERLAP_PAIRS); a cousin of oi_coil_break (flat tape + OI build).
-export const SMART_QUIET = Object.freeze({ oiRise: 0.03, quietRank: 0.5, lookbackH: MONTH_H, minHistory: 360, maxGapH: 2, cooldownH: 24 });
-export function smartQuietBuildEvents(cs, _pmap, _ctx, p = SMART_QUIET) {
-  const sm = byHour(cs.smHist, (r) => r && r.long != null && r.short != null);
-  const om = oiMap(cs.oiHist);
-  if (!sm.size || !om.size) return [];
-  const hours = [...om.keys()].sort((a, b) => a - b);
-  const mv = series(hours, (h) => { const a = om.get(h), b = om.get(h - 24); return b && b.price > 0 ? Math.abs(a.price / b.price - 1) : NaN; });
-  const mvLo = windowStarts(mv.hs, p.lookbackH);
-  const quiet = new Map();
-  for (let i = 0; i < mv.hs.length; i++) if (i - mvLo[i] >= p.minHistory) quiet.set(mv.hs[i], rankIn(mv.vs, mvLo[i], i, mv.vs[i]));
-  const ev = [];
-  let last = -Infinity;
-  for (const h of [...sm.keys()].sort((a, b) => a - b)) {
-    if (h - last < p.cooldownH) continue;
-    const row = sm.get(h), side = consensusSide(row);
-    if (!side) continue;
-    let oh = null;
-    for (let k = h; k >= h - p.maxGapH; k--) if (om.has(k) && om.has(k - 24)) { oh = k; break; }
-    if (oh == null) continue;
-    const a = om.get(oh), b = om.get(oh - 24);
-    if (!(Number(a.oi) > 0 && Number(b.oi) > 0) || !(a.oi / b.oi - 1 >= p.oiRise)) continue;
-    const q = quiet.get(oh);
-    if (q == null || !(q <= p.quietRank)) continue;
-    ev.push({ t: Number(row.t), side });
-    last = h;
-  }
-  return ev;
-}
-
-// ── B1 · trend_pullback_reclaim (both 4h trends agree) ───────────────────────────────────────────
-// The coin's own 4h trend and BTC's 4h trend (each: the last complete UTC 4h close vs the EMA-20 of 4h closes,
-// trend4hByHour, the trend gate's own rule) point the same way. UP: the coin's 1h RSI-14 dipped to 40 or below within
-// the 6 bars before, and this bar's close takes RSI back to 50 or above (the bar before was under 50) → LONG at the
-// close. DOWN: the mirror (RSI rose to 60+ within 6 bars, this close takes it back to 50 or below) → SHORT. BTC itself
-// reads its own trend twice, so it fires on its own pullbacks. Cooldown 24h per coin. Candles only (+ BTC as context).
-// The claim: a pullback inside a trend both the coin and BTC agree on resumes. Gated by the trend from day one; it is
-// not a gated copy of any registered read (bb_rsi_momentum buys strength, this buys the dip).
-export const TREND_PULLBACK = Object.freeze({ dipBars: 6, rsiDip: 40, rsiPop: 60, rsiMid: 50, rsiBars: 14, cooldownH: 24 });
-export function trendPullbackReclaimEvents(cs, _pmap, ctx = {}, p = TREND_PULLBACK) {
-  const bt = btcTrend(ctx);
-  if (!bt) return [];
-  const hm = hourMap(cs.candleHist);
-  const tr = trend4hByHour(hm), rsi = rsiByHour(hm, p.rsiBars);
-  const ev = [];
-  let last = -Infinity;
-  for (const hr of [...hm.keys()].sort((a, b) => a - b)) {
-    if (hr - last < p.cooldownH) continue;
-    const t = tr.get(hr);
-    if (!t || bt.get(hr) !== t) continue;
-    const r = rsi.get(hr), rp = rsi.get(hr - 1);
-    if (r == null || rp == null) continue;
-    let lo = Infinity, hi = -Infinity, n = 0;
-    for (let k = hr - p.dipBars; k < hr; k++) { const x = rsi.get(k); if (x == null) continue; lo = Math.min(lo, x); hi = Math.max(hi, x); n++; }
-    if (n < p.dipBars) continue;
-    const side = t === "UP" && rp < p.rsiMid && r >= p.rsiMid && lo <= p.rsiDip ? "LONG"
-      : t === "DOWN" && rp > p.rsiMid && r <= p.rsiMid && hi >= p.rsiPop ? "SHORT" : null;
-    if (!side) continue;
-    ev.push({ t: (hr + 1) * H, side });
-    last = hr;
-  }
-  return ev;
-}
-
-// ── B2 · trend_aligned_breakout (both 4h trends agree) ───────────────────────────────────────────
-// The coin's 1h close above the highest high of its prior 48 bars (all present) while the coin's own 4h trend and
-// BTC's 4h trend are both UP → LONG at the close; below the lowest low of the prior 48 bars with both DOWN → SHORT.
-// Cooldown 24h per coin. Candles only (+ BTC as context).
-// The claim: a two-day breakout with both trends behind it carries. Two-sided and unrestricted by hour or volume, so it
-// is not shelf_breakdown_short (short-only, 24h shelf, session hours, 1.5× volume). Overlap pairs beside
-// shelf_breakdown_short, bb_rsi_momentum and or_squeeze_break for the count.
-export const TREND_BREAKOUT = Object.freeze({ lookback: 48, cooldownH: 24 });
-export function trendAlignedBreakoutEvents(cs, _pmap, ctx = {}, p = TREND_BREAKOUT) {
-  const bt = btcTrend(ctx);
-  if (!bt) return [];
-  const hm = hourMap(cs.candleHist);
-  const tr = trend4hByHour(hm);
-  const ev = [];
-  let last = -Infinity;
-  for (const hr of [...hm.keys()].sort((a, b) => a - b)) {
-    if (hr - last < p.cooldownH) continue;
-    const t = tr.get(hr);
-    if (!t || bt.get(hr) !== t) continue;
-    let hi = -Infinity, lo = Infinity, full = true;
-    for (let k = hr - p.lookback; k < hr; k++) { const b = hm.get(k); if (!b) { full = false; break; } hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); }
-    if (!full) continue;
-    const c = hm.get(hr).c;
-    const side = t === "UP" && c > hi ? "LONG" : t === "DOWN" && c < lo ? "SHORT" : null;
-    if (!side) continue;
-    ev.push({ t: (hr + 1) * H, side });
-    last = hr;
-  }
-  return ev;
-}
-
 // ── C1 · spot_lead_basis (spot leads a flat perp, read on the basis) ──────────────────────────────
 // basis = (OKX perp − OKX spot) ÷ spot (basis:hist, hourly). At a basis row (hour h) with a row exactly 4h earlier: the
 // 4h CHANGE in basis ranks in the bottom 10% of the coin's own 4h changes over the prior 30 days (≥ 360) — spot ran
@@ -283,11 +135,10 @@ export function spotBuysCrowdedPerpEvents(cs, _pmap, _ctx, p = SPOT_CROWDED) {
 // independent events in a year. The regime tags already mark every paper entry inside a release window (regime.mjs),
 // so a later study can split the paper runs by it without a new read.
 
+// Settled 2026-12-06 (borst): smart_vs_crowd, smart_quiet_build, trend_pullback_reclaim, trend_aligned_breakout KILLED
+// (their pages stay as the record; bodies in git history). The two signed reads stay here until their registration PRs
+// move them UNCHANGED into explorerReads.mjs.
 export const DRAFT_READS_7 = Object.freeze([
-  { name: "smart_vs_crowd", label: "Smart money 2× against crowded funding", gen: smartVsCrowdEvents, needs: ["smHist", "oiHist"] },
-  { name: "smart_quiet_build", label: "Smart money 2× while OI builds on a quiet tape", gen: smartQuietBuildEvents, needs: ["smHist", "oiHist"] },
-  { name: "trend_pullback_reclaim", label: "Pullback reclaimed, coin and BTC 4h trends agree", gen: trendPullbackReclaimEvents, needs: ["candleHist"] },
-  { name: "trend_aligned_breakout", label: "48h breakout, coin and BTC 4h trends agree", gen: trendAlignedBreakoutEvents, needs: ["candleHist"] },
   { name: "spot_lead_basis", label: "Spot leads a flat perp (basis 4h change)", gen: spotLeadBasisEvents, needs: ["basisHist", "oiHist"] },
   { name: "spot_buys_crowded_perp", label: "Spot buying into a crowded perp", gen: spotBuysCrowdedPerpEvents, needs: ["spotCvdHist", "oiHist"] },
 ]);
