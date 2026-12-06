@@ -147,7 +147,8 @@ export function agentForCopilot(reply, now = Date.now()) {
  * @param {{ coin?: string|null, max?: number }} [opts]
  */
 export function forecastsForCopilot(reply, { coin = null, max = 10 } = {}) {
-  if (!reply || !Array.isArray(reply.markets)) return { unread: true, say: "The forecast markets couldn't be read right now. Say so." };
+  // `error` = Polymarket didn't answer (the board is empty because it is unread, not because nothing is listed).
+  if (!reply || !Array.isArray(reply.markets) || reply.error) return { unread: true, say: "The forecast markets couldn't be read right now. Say so." };
   const want = coin ? coinLabel(coin) : null;
   const rows = reply.markets
     .filter((m) => m && m.target != null && (!want || coinLabel(m.symbol || m.coin) === want))
@@ -162,6 +163,7 @@ export function forecastsForCopilot(reply, { coin = null, max = 10 } = {}) {
     .slice(0, max);
   return {
     as_of: reply.asOf || null, scanned: reply.scanned ?? rows.length, markets: rows,
+    ...(reply.stale ? { stale: "Polymarket didn't answer this time: this is the last board read, as of as_of. Say so." } : {}),
     ...(rows.length ? {} : { say: want ? `No price-target market on ${want} right now.` : "No price-target market right now." }),
     note: "History = how often the coin itself made that move in the time left, a base rate, not a fair value. The crowd leans only past a 10-point gap. Inputs, not graded: never a prediction.",
   };

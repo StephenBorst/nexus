@@ -176,8 +176,10 @@ export async function composeEvents(env, { dispatch, fetchImpl = globalThis.fetc
 
   let board = null;
   try { const r = await dispatch("/intel/catalysts-board"); board = r && r.ok ? await r.json() : null; } catch { board = null; }
-  const markets = marketEvents(board, { now });
-  if (markets == null) unread.push("markets");
+  // A catalyst board that couldn't read Polymarket says so (`error` = nothing read, `unread` = pages missing): its
+  // markets are unread, never an empty week (silent-error sweep 2026-12-06).
+  const markets = board && board.error ? null : marketEvents(board, { now });
+  if (markets == null || (board && Array.isArray(board.unread) && board.unread.length)) unread.push("markets");
 
   // The times in use: FRED's when it was read, else ForexFactory's (the FOMC page alone dates one row a meeting). Errors: FF's alone (as before) when no key is set,
   // else each failing source by name. Every string redacted once more on the way out.
