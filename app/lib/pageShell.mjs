@@ -10,13 +10,17 @@ export const TERMINAL_W = 1400;
 export const readingInset = (isMobile) => (isMobile ? 16 : 24);
 export const terminalInset = (isMobile) => (isMobile ? 14 : 20);
 
+/** @typedef {import("react").CSSProperties} Css */
+
 // Always centered, never shrink-to-fit: width 100% + border-box means a flex parent can't leave it lopsided.
+/** @param {boolean} isMobile @param {{ top?: number, bottom?: number }} [pad] @returns {Css} */
 export function readingShell(isMobile, { top = 0, bottom = 0 } = {}) {
   const x = readingInset(isMobile);
   return { width: "100%", maxWidth: READING_W, margin: "0 auto", boxSizing: "border-box", padding: `${top}px ${x}px ${bottom}px` };
 }
 
 // A full-bleed strip (border or background runs edge to edge) whose CONTENT sits on the Lab's rails.
+/** @param {boolean} isMobile @param {{ top?: number, bottom?: number }} [pad] @returns {Css} */
 export function terminalStrip(isMobile, { top = 0, bottom = 0 } = {}) {
   const x = terminalInset(isMobile);
   return { width: "100%", maxWidth: TERMINAL_W, margin: "0 auto", boxSizing: "border-box", padding: `${top}px ${x}px ${bottom}px` };
