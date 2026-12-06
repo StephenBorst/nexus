@@ -360,6 +360,8 @@ test("borst's 2026-12-06 funding ruling sits under Results on every signed judgm
   for (const f of pages) {
     const doc = readFileSync(new URL(f, dir), "utf8");
     const at = doc.indexOf("\n## Results");
+    // A page written after the ruling states it in its own rule 4 (btc_lead_lag_short's house run, drafted 2026-12-06).
+    if (at > 0 && /PENDING and the hourly judge retries for 6 hours[\s\S]*\(borst's ruling 2026-12-06\)/.test(doc.slice(0, at))) continue;
     const ruling = doc.indexOf("### 2026-12-06 · borst's ruling: funding is never judged as missing");
     assert.ok(at > 0 && ruling > at, `${f}: the ruling is appended under Results`);
     assert.match(doc.slice(ruling), /"If a trade's funding can't be read at the 30-trade verdict, the judge retries for up\nto 6 hours before judging\. Never judge on missing funding data\."/, f);
