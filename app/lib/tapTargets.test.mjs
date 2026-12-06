@@ -28,3 +28,8 @@ test("scrolling chip rows keep a gap above their scrollbar on a phone", () => {
     assert.match(src(p), /paddingBottom: isMobile \? CHIP_SCROLL_GAP : 2/, p);
   }
 });
+
+test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {
+  const f = src("../pages/feed/index.tsx");
+  assert.ok((f.match(/height: isMobile \? 32 : 26/g) || []).length >= 2);
+});

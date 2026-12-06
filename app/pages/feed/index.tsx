@@ -634,7 +634,7 @@ function FeedCard({
           onClick={(e) => { e.preventDefault(); navigate(`/feed/thesis/${thesis.wallet}/${thesis.id}`); }}
           title="Open this call"
           className="nx-press"
-          style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: 26, display: "inline-flex", alignItems: "center", borderRadius: 13, border: `1px ${"dashed" in pill ? "dashed" : "solid"} ${pill.border}`, color: pill.color, flexShrink: 0, whiteSpace: "nowrap", textDecoration: "none", cursor: "pointer" }}
+          style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 10px", height: isMobile ? 32 : 26, display: "inline-flex", alignItems: "center", borderRadius: isMobile ? 16 : 13, border: `1px ${"dashed" in pill ? "dashed" : "solid"} ${pill.border}`, color: pill.color, flexShrink: 0, whiteSpace: "nowrap", textDecoration: "none", cursor: "pointer" }}
         >
           {pill.label}
         </a>
@@ -645,8 +645,8 @@ function FeedCard({
             onClick={() => onFollowToggle(thesis.wallet.toLowerCase())}
             title={isFollowing ? "Unfollow trader" : "Follow trader"}
             style={{
-              flexShrink: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, height: 26, padding: "0 12px",
-              borderRadius: 13, cursor: "pointer",
+              flexShrink: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, height: isMobile ? 32 : 26, padding: "0 12px",
+              borderRadius: isMobile ? 16 : 13, cursor: "pointer",
               border: `1px solid ${isFollowing ? C.border : C.accent}`,
               background: isFollowing ? "none" : C.accent,
               color: isFollowing ? C.text.muted : C.canvas,
