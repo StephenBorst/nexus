@@ -36,3 +36,19 @@ test("anything else passes through", async () => {
   assert.equal(await go(env, "intel/universe"), null);
   assert.equal(await handleCoinReads(["intel", "beta", "ETH"], new Request("https://x.test/", { method: "POST" }), env), null);
 });
+
+test("an oi:hist read that fails (or is corrupt) = 503, and nothing is cached", async () => {
+  const flaky = (key) => { const AG = kv({ "oi:hist:PERP_BTC_USDC": JSON.stringify(series(50, (i) => i)) }); const g = AG.get; AG.get = async (k) => { if (k === key) throw new Error("kv 429"); return g(k); }; return AG; };
+  for (const [path, key, cache] of [["intel/persistence/ETH", "oi:hist:PERP_ETH_USDC", "persist:ETH:v1"], ["intel/beta/ETH", "oi:hist:PERP_ETH_USDC", "beta:ETH:v1"], ["intel/beta/ETH", "oi:hist:PERP_BTC_USDC", "beta:ETH:v1"]]) {
+    const LAB = kv();
+    const r = await go({ NEXUS_AGENT: flaky(key), LAB_STORE: LAB }, path);
+    assert.equal(r.status, 503, `${path} with ${key} unread`);
+    assert.equal(r.body.error, "series_unread");
+    assert.equal(LAB.m.has(cache), false, "nothing cached");
+  }
+  const LAB = kv();
+  assert.equal((await go({ NEXUS_AGENT: kv({ "oi:hist:PERP_ETH_USDC": "{oops" }), LAB_STORE: LAB }, "intel/persistence/ETH")).status, 503);
+  assert.equal(LAB.m.has("persist:ETH:v1"), false);
+  // a series not recorded yet is genuinely empty: answered (thin), as before
+  assert.equal((await go({ NEXUS_AGENT: kv(), LAB_STORE: kv() }, "intel/persistence/NEW")).status, 200);
+});
