@@ -52,3 +52,31 @@ test("an oi:hist read that fails (or is corrupt) = 503, and nothing is cached", 
   // a series not recorded yet is genuinely empty: answered (thin), as before
   assert.equal((await go({ NEXUS_AGENT: kv(), LAB_STORE: kv() }, "intel/persistence/NEW")).status, 200);
 });
+
+// Split step 3 (2026-12-06): baserate / liquidations / liqmap / flow moved unchanged. These pin each route's cache key and
+// answer shape from stored copies (no network: fetch throws if anything reaches for it).
+test("baserate, liquidations, liqmap, flow: same keys, same answers from stored copies; pass-through otherwise", async () => {
+  const { handleCoinMarketReads } = await import("./routes-coinreads.mjs");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("network touched"); };
+  try {
+    const liqHist = Array.from({ length: 80 }, (_, i) => ({ t: i, longUsd: 1000 + i, shortUsd: 500 }));
+    const LAB = kv({
+      "baserate:ETH:v1": JSON.stringify({ coin: "ETH", available: true, samples: 12 }),
+      "liqmap:ETH:v1": JSON.stringify({ coin: "ETH", available: true, above: [], below: [] }),
+      "liq:cur:ETH": JSON.stringify(null),
+      "flow:cur:ETH": JSON.stringify({ basis: null, cvd: null, ob: null }),
+    });
+    const AG = kv({ "liq:hist:ETH": JSON.stringify(liqHist), "basis:hist:ETH": JSON.stringify([{ t: 1, basisPct: -0.1 }]), "cvd:hist:ETH": JSON.stringify([{ t: 1, buy: 1, sell: 2 }]) });
+    const env = { NEXUS_AGENT: AG, LAB_STORE: LAB };
+    const call = async (path) => { const p = path.split("/").filter(Boolean); const r = await handleCoinMarketReads(p, new Request(`https://x.test/${path}`), env); return r && { status: r.status, body: await r.json() }; };
+    assert.deepEqual((await call("intel/baserate/PERP_ETH_USDC")).body, { coin: "ETH", available: true, samples: 12 });
+    assert.deepEqual((await call("intel/liqmap/eth")).body, { coin: "ETH", available: true, above: [], below: [] });
+    // flow: cached current snapshot + the recorded basis/cvd series (last 72)
+    const f = (await call("intel/flow/ETH")).body;
+    assert.deepEqual([f.coin, f.basis, f.basisSignal, f.basisPoints, f.cvdPoints], ["ETH", null, null, 1, 1]);
+    assert.deepEqual(f.basisHistory, [{ t: 1, basisPct: -0.1 }]);
+    assert.equal(await call("intel/universe"), null);
+    assert.equal(await call("intel/flow"), null, "no coin = not this route");
+  } finally { globalThis.fetch = realFetch; }
+});
