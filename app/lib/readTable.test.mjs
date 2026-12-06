@@ -146,7 +146,9 @@ test("the component shows Net Record and no Trades or Avg R column", () => {
   assert.doesNotMatch(ui, /avgRCell|avgRTip/, "no Avg R cell in the table");
   assert.doesNotMatch(ui, /\{r\.trades\}/, "no Trades cell in the table");
   assert.match(ui, /type SortKey = "status" \| "read" \| "winRate" \| "netRecord"/, "the sort keys follow the columns");
-  assert.match(ui, /minmax\(0, 1fr\) 84px 150px 168px/, "four columns: read, win rate, net record (+ its sample, 2026-12-04), status");
+  assert.match(ui, /minmax\(0, 1fr\) 76px 150px 150px 92px/, "five columns: read, win rate, net record (+ its sample, 2026-12-04), status, the Paper → action (2026-12-06)");
+  assert.match(ui, /Paper →/, "each row that can run on paper carries the action");
+  assert.match(ui, /e\.stopPropagation\(\)/, "a tap on the action never toggles the row");
 });
 
 test("words: no claim beyond the rows, and the page puts the table first with the rest behind a tap", () => {

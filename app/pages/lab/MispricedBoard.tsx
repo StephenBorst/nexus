@@ -424,9 +424,9 @@ function SmartMoneyChip({ m }: { m: Market }) {
 // is emphasis/caution, not P&L).
 function LensRow({ label, value, tag, tagTone, first }: { label: string; value: React.ReactNode; tag?: string; tagTone?: string; first?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderTop: first ? "none" : `1px solid ${C.border}`, fontFamily: MONO, fontSize: 11 }}>
-      <span style={{ width: 58, flexShrink: 0, color: C.text.faint, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase" }}>{label}</span>
-      <span style={{ color: C.text.bright, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{value}</span>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "7px 0", borderTop: first ? "none" : `1px solid ${C.border}`, fontFamily: MONO, fontSize: 11 }}>
+      <span style={{ width: 58, flexShrink: 0, color: C.text.faint, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", paddingTop: 2 }}>{label}</span>
+      <span style={{ color: C.text.bright, minWidth: 0, flex: 1, overflowWrap: "anywhere", lineHeight: 1.45 }}>{value}</span>
       {tag && <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 9, fontWeight: 700, letterSpacing: "0.04em", color: tagTone || C.text.muted }}>{tag}</span>}
     </div>
   );
@@ -487,6 +487,10 @@ export function MispricedBoard() {
   const navigate = useNavigate();
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [markedCoin, setMarkedCoin] = useState<string | null>(null);
+  // The "? How to read" guide beside the detail card: closed by default so the charts get the full width;
+  // the choice is kept on this device.
+  const [legendOpen, setLegendOpen] = useState<boolean>(() => { try { return localStorage.getItem("nx_ticket_legend_v2") === "1"; } catch { return false; } });
+  const toggleLegend = () => setLegendOpen((v) => { const n = !v; try { localStorage.setItem("nx_ticket_legend_v2", n ? "1" : "0"); } catch { /* private mode */ } return n; });
   const playedRef = useRef(false);
   // Listed-perp set for the secondary CTA (see tradeCta). Unknown → treat as listed so a
   // listed perp never flashes a Spot CTA while the set loads.
@@ -778,16 +782,23 @@ export function MispricedBoard() {
     );
     return (
       <div>
-        <button onClick={() => setOpenCoin(null)} className="nx-card-interactive" style={{
-          display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
-          color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm,
-          padding: "6px 11px", cursor: "pointer", marginBottom: 16,
-        }}>← Back to board</button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+          <button onClick={() => setOpenCoin(null)} className="nx-card-interactive" style={{
+            display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
+            color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm,
+            padding: "6px 11px", cursor: "pointer", flexShrink: 0,
+          }}>← Back to board</button>
+          <button onClick={toggleLegend} aria-expanded={legendOpen} className="nx-card-interactive" style={{
+            display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
+            color: legendOpen ? C.text.bright : C.text.muted, background: "none", border: `1px solid ${legendOpen ? C.borderStrong : C.border}`, borderRadius: RADIUS.sm,
+            padding: "6px 11px", cursor: "pointer", flexShrink: 0,
+          }}>? How to read</button>
+        </div>
 
         {/* Primo layout: the card (with the hero chart) takes the bulk of the width so the
             SynthChart breathes; the learnable legend fills the right cleanly instead of a
             smushed card + a big empty gap. Capped so it doesn't sprawl on ultra-wide. */}
-        <div style={{ display: isMobile ? "block" : "grid", gridTemplateColumns: "minmax(0,1.75fr) minmax(260px,1fr)", gap: 32, alignItems: "start", maxWidth: 1240 }}>
+        <div style={{ display: isMobile || !legendOpen ? "block" : "grid", gridTemplateColumns: "minmax(0,1.75fr) minmax(260px,1fr)", gap: 32, alignItems: "start", maxWidth: legendOpen ? 1240 : undefined }}>
           {/* The card */}
           <div style={{ position: "relative", border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.lg, padding: "24px 28px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, overflow: "hidden" }}>
             {isMobile ? (
@@ -875,11 +886,7 @@ export function MispricedBoard() {
           {/* Learnable legend — a side rail beside the card on desktop. On a phone it would be a
               five-step tutorial stacked under the verdict, so it collapses behind its own header:
               one tap away, never in front of the read. */}
-          <div style={{ paddingTop: isMobile ? 4 : 6 }}>
-            {isMobile
-              ? <Collapsible title="Reading the card" storageKey="nx_ticket_legend_open">{legendBody}</Collapsible>
-              : legendBody}
-          </div>
+          {legendOpen && <div style={{ paddingTop: isMobile ? 16 : 6 }}>{legendBody}</div>}
         </div>
       </div>
     );

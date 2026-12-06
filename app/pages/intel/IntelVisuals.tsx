@@ -5,7 +5,7 @@
 import { C, SIGNAL } from "@/config/theme";
 import {
   FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, OI_ELEV_X, PCT_HIGH, PCT_LOW, LS_HEAVY_LONG, LS_HEAVY_SHORT,
-  fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagLine, lsWords,
+  fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords,
 } from "@/lib/intelTape.mjs";
 import { pressKey } from "@/utils/a11y";
 
@@ -177,5 +177,5 @@ export function RatioCell({ ratio, past }: { ratio: number; past: boolean }) {
 /** The flag as a badge (the label words, in the state colour), or a faint dash. */
 export function FlagBadge({ kind }: { kind: string }) {
   if (kind === "NONE") return <span style={{ fontFamily: MONO, fontSize: 11, color: FAINT }}>—</span>;
-  return <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.06em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH, whiteSpace: "nowrap" }}>{flagLabel(kind).toUpperCase()}</span>;
+  return <span title={flagLabel(kind)} style={{ display: "inline-block", maxWidth: "100%", boxSizing: "border-box", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.06em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH, whiteSpace: "nowrap" }}>{flagShort(kind).toUpperCase()}</span>;
 }

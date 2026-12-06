@@ -318,15 +318,15 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
         <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}>{read.read}</div>
         {read.caveat && <div style={{ color: WATCH, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{read.caveat}</div>}
       </div>
-      {/* Phone: stacked. Desktop: two columns at half width. */}
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0,1fr) minmax(0,1fr)", gap: isMobile ? 0 : 16, alignItems: "start" }}>
+      {/* Stacked everywhere (2026-12-06): half-width charts clipped the cone's header + footer; each gets the full card width. */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: isMobile ? 0 : 14, alignItems: "start" }}>
         <div style={{ minWidth: 0 }}>
           <ForecastChart coin={m.coin} markPrice={m.markPrice} target={m.target} forecastLean={m.forecastLean} />
           <ForecastProbLine hist={hist} lean={m.forecastLean} question={m.question} />
         </div>
         {/* The expected-move cone (realized volatility), WITHOUT the funding-fade lean: this card's subject is the crowd. */}
         <div style={{ minWidth: 0, margin: isMobile ? "8px 0" : 0 }}>
-          <ProjectionBand symbol={m.coin} height={196} showLean={false} />
+          <ProjectionBand symbol={m.coin} height={isMobile ? 216 : 240} showLean={false} />
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 4 }}>
