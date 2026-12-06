@@ -78,6 +78,8 @@ export function OnboardingChecklist({
   const [dismissed, setDismissed] = useState(
     () => typeof window !== "undefined" && window.localStorage.getItem("lab_onboard_dismissed") === "1"
   );
+  // Collapsed unless this device opened it (2026-12-06): the list used to take ~300 px of the first screen.
+  const [open, setOpen] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("lab_onboard_open") === "1");
   if (dismissed) return null;
 
   const steps = [
@@ -97,25 +99,31 @@ export function OnboardingChecklist({
     window.localStorage.setItem("lab_onboard_dismissed", "1");
     setDismissed(true);
   };
+  const toggle = () => setOpen((v) => { const n = !v; try { window.localStorage.setItem("lab_onboard_open", n ? "1" : "0"); } catch { /* private mode */ } return n; });
+  const next = steps.find((x) => !x.done);
 
+  const barBtn = { ...navBtnStyle, fontSize: 9, padding: "3px 10px", color: "#a1a1aa" } as const;
   return (
-    <div style={{ ...cardStyle, marginBottom: 16, borderColor: allDone ? "#33333a" : "#232327" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.12em" }}>
-            {allDone ? "SET UP" : "GET STARTED"}
-          </span>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#52525b" }}>{doneCount}/{steps.length}</span>
+    <div style={{ ...cardStyle, marginBottom: 12, ...(open && !allDone ? {} : { padding: "8px 12px" }), borderColor: allDone ? "#33333a" : "#232327" }}>
+      {/* The compact bar: where you are and the one next step, one line (wraps on a phone). Expand opens the full list. */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px 12px", flexWrap: "wrap", marginBottom: open && !allDone ? 12 : 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "4px 10px", flexWrap: "wrap", minWidth: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5 }}>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.12em" }}>{allDone ? "SET UP" : "GET STARTED"}</span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>{doneCount}/{steps.length} done</span>
+          {!allDone && next && (
+            next.action
+              ? <button type="button" onClick={next.action} style={{ all: "unset", cursor: "pointer", color: "#ededf0", fontSize: 12.5 }}>Next: {next.label} →</button>
+              : <span style={{ color: "#a1a1aa" }}>Next: {next.label}</span>
+          )}
         </div>
-        <button onClick={dismiss} style={{ ...navBtnStyle, fontSize: 9, padding: "3px 10px", color: "#52525b" }}>
-          {allDone ? "DISMISS" : "SKIP"}
-        </button>
+        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          {!allDone && <button type="button" onClick={toggle} aria-expanded={open} style={barBtn}>{open ? "COLLAPSE" : "EXPAND"}</button>}
+          <button type="button" onClick={dismiss} style={{ ...barBtn, color: "#52525b" }}>{allDone ? "DISMISS" : "SKIP"}</button>
+        </div>
       </div>
-      {/* Once every step is done the checklist has served its purpose — collapse to
-          the single "you're set up" line. Rendering four struck-through rows forever
-          is standing noise for an established trader (seen on prod: 136 closed
-          trades, still carrying a 4/4 block). The DISMISS above still clears it. */}
-      {allDone ? null : (
+      {/* Once every step is done the checklist has served its purpose: the one line above is all that is left (an
+          established trader never carries a 5/5 block). DISMISS clears it. */}
+      {allDone || !open ? null : (
       <>
       <div style={{ height: 4, background: "#0a0a0b", borderRadius: 2, marginBottom: 14, overflow: "hidden" }}>
         <div style={{ height: "100%", width: `${pct}%`, background: "#ededf0", transition: "width 0.4s", boxShadow: "0 0 8px rgba(237,237,240,0.5)" }} />
@@ -147,4 +155,3 @@ export function OnboardingChecklist({
     </div>
   );
 }
-

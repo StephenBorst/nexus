@@ -1481,7 +1481,7 @@ export default function TokenTerminal() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div style={{ background: BG, minHeight: "100dvh" }}>
+      <div className="nx-sheen" style={{ background: BG, minHeight: "100dvh" }}>
         {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
             Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
         <div style={readingShell(isMobile, isMobile ? { top: 20, bottom: 96 } : { top: 32, bottom: 80 })}>

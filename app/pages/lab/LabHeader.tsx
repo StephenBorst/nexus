@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { C, SIGNAL, LINE } from "@/config/theme";
 import type { TabId } from "./types";
 import { CountUp } from "./components";
@@ -52,6 +53,8 @@ export function LabTitleBar({ isMobile, sync }: { isMobile: boolean; sync: SyncS
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
         {!isMobile && <SimCreditsBadge />}
+        {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
+        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
         {!isMobile && (
           <button type="button" onClick={openPalette} aria-label="Open command palette" title="Command palette"
@@ -67,11 +70,13 @@ export function LabTitleBar({ isMobile, sync }: { isMobile: boolean; sync: SyncS
 type StatRow = { label: string; num: number | null; fmt: (v: number) => string; money?: boolean };
 
 // The connected account in six numbers. Only money (realized, unrealized) takes a colour.
-export function LabStats({ isMobile, stats }: { isMobile: boolean; stats: StatRow[] }) {
+export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats: StatRow[]; aside?: ReactNode }) {
+  // `aside` (the "sign once to show" note) sits right-aligned on this row on desktop, under the numbers on a phone.
   return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "2px 20px 16px" }}>
     <div style={{
       display: "grid", gridTemplateColumns: isMobile ? "repeat(3, 1fr)" : `repeat(${stats.length}, minmax(0, max-content))`,
-      columnGap: isMobile ? 8 : 32, rowGap: 12, padding: isMobile ? "4px 14px 14px" : "2px 20px 16px",
+      columnGap: isMobile ? 8 : 32, rowGap: 12, flex: isMobile ? "1 1 100%" : "0 1 auto", minWidth: 0,
     }}>
       {stats.map(({ label, num, fmt, money }) => {
         const color = num == null ? C.text.faint : money ? (num >= 0 ? C.pos : C.neg) : C.text.bright;
@@ -84,6 +89,8 @@ export function LabStats({ isMobile, stats }: { isMobile: boolean; stats: StatRo
           </div>
         );
       })}
+    </div>
+    {aside && <div style={{ marginLeft: isMobile ? 0 : "auto", marginTop: isMobile ? 4 : 0, minWidth: 0 }}>{aside}</div>}
     </div>
   );
 }

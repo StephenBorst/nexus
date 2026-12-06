@@ -12,8 +12,8 @@ const URL_REGIME = "https://og.nexustradinglabs.com/intel/regime";
 
 type Regime = Parameters<typeof regimeLine>[0] & { stale?: boolean; builtAt?: number };
 
-export function RegimeLine() {
-  const isMobile = useIsMobile();
+/** The regime read, shared by the Lab's one status bar. undefined = reading, null = unread. */
+export function useRegime() {
   const [r, setR] = useState<Regime | null | undefined>(undefined); // undefined = reading, null = unread
   useEffect(() => {
     let alive = true;
@@ -24,6 +24,24 @@ export function RegimeLine() {
     const iv = setInterval(load, 60_000);
     return () => { alive = false; clearInterval(iv); };
   }, []);
+  return r;
+}
+
+/** The label and its "not graded" note, bare (no rule, no rails): one half of the Lab's status bar. */
+export function RegimeText({ r }: { r: Regime | null | undefined }) {
+  if (r === undefined) return null;
+  const line = regimeLine(r);
+  return (
+    <span role="status" aria-label={`${line}. ${REGIME_NOTE}`} title={regimeHover(r)} style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", minWidth: 0 }}>
+      <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
+      <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+    </span>
+  );
+}
+
+export function RegimeLine() {
+  const isMobile = useIsMobile();
+  const r = useRegime();
   if (r === undefined) return null;
   const line = regimeLine(r);
   return (
