@@ -16,7 +16,6 @@
 // one. Every window walks a fixed number of hours per hour (O(n · window)), per the scoreboard's CPU rule.
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 
-const H = 3600000;
 const DAY_H = 24;
 const MONTH_H = 30 * DAY_H;
 
