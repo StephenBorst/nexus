@@ -240,3 +240,45 @@ test("card: a grouped wallet's card names the operator slot", async () => {
   const svg = buildArenaAgentSvg(card);
   assert.match(svg, /1 OF 2 WALLETS · OPERATOR SLOT: 22 TRADES · NET \+\$40\.00/);
 });
+
+// Silent-error sweep (2026-12-06): an unreadable operator map used to read as {} — the join route then wrote
+// planJoin({}, …) over every declared (permanent) group, and the board split an operator's wallets apart.
+const failingOn = (kv, key) => ({ ...kv, get: async (k) => { if (k === key) throw new Error("kv 429"); return kv.get(k); } });
+const GROUPS = JSON.stringify({ [lc(otherAcct)]: { wallets: ["0x" + "44".repeat(20)], joined: {} } });
+
+test("join: unreadable operator groups = 503, nothing written (no group is wiped)", async () => {
+  const kv = memKV({ ...registered(opAcct, mAcct), "arena:operators": GROUPS });
+  const res = await join({ NEXUS_AGENT: failingOn(kv, "arena:operators") }, await sigs(opAcct, mAcct));
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, "operators_unread");
+  assert.equal(kv._m.get("arena:operators"), GROUPS, "the stored groups are untouched");
+});
+
+test("join: a corrupt operator map is refused, never overwritten", async () => {
+  const kv = memKV({ ...registered(opAcct, mAcct), "arena:operators": "{not json" });
+  assert.equal((await join({ NEXUS_AGENT: kv }, await sigs(opAcct, mAcct))).status, 503);
+  assert.equal(kv._m.get("arena:operators"), "{not json");
+});
+
+test("board, operator list and card: unreadable groups never show an operator's wallets apart", async () => {
+  const kv = memKV({
+    ...registered(opAcct, mAcct),
+    "arena:roster": JSON.stringify([lc(opAcct), lc(mAcct)]),
+    [`agent:state:${lc(opAcct)}`]: JSON.stringify(lifetime(10, 6, 20)),
+    [`agent:state:${lc(mAcct)}`]: JSON.stringify(lifetime(10, 2, -50)),
+  });
+  await join({ NEXUS_AGENT: kv }, await sigs(opAcct, mAcct));
+  const down = failingOn(kv, "arena:operators");
+  const board = await _handleArena(["arena", "agents"], new Request("https://x.test/arena/agents"), { NEXUS_AGENT: down });
+  assert.equal(board.status, 503, "no cached board = unread, never an ungrouped one");
+  assert.equal(kv._m.has("arena:cache:board"), false, "nothing cached");
+  const list = await _handleArena(["arena", "operators"], new Request("https://x.test/arena/operators"), { NEXUS_AGENT: down });
+  assert.equal(list.status, 503);
+  await assert.rejects(loadArenaCard({ NEXUS_AGENT: down }, lc(mAcct)), /series_unread/);
+  // with a cached board, the cached (grouped) one is served, marked stale
+  await _handleArena(["arena", "agents"], new Request("https://x.test/arena/agents"), { NEXUS_AGENT: kv });
+  const c = JSON.parse(kv._m.get("arena:cache:board")); c.ts = 0; kv._m.set("arena:cache:board", JSON.stringify(c));
+  const stale = await (await _handleArena(["arena", "agents"], new Request("https://x.test/arena/agents"), { NEXUS_AGENT: down })).json();
+  assert.equal(stale.stale, true);
+  assert.equal(stale.count, 1, "still one operator slot");
+});

@@ -69,3 +69,16 @@ test("wins ride beside the count, over the same closed trades (the shelf card's 
   assert.equal(PAPER_COUNTS_KEY, "paper:counts:v3", "an older cached copy (no wins / exits) is never served as v3");
   assert.deepEqual(runs.spot_absorb.exits, { target: 2, stop: 2, time: 0, other: 0 }, "how each trade ended, in counts");
 });
+
+// Silent-error sweep (2026-12-06): unread claims used to read as {} — a claimed read's HOUSE run was counted (and
+// cached 60 s) as its run. Now: 503, nothing cached; the paper run page says unread too.
+test("claims that can't be read = 503 on paper-counts (nothing cached) and on a paper run page", async () => {
+  const store = kv();
+  store.get = async (k) => { if (k === "pipeline:paperwallets:v1") throw new Error("kv 429"); return store.m.has(k) ? store.m.get(k) : null; };
+  const env = { NEXUS_AGENT: kv({ [`agent:state:${HOUSE_PAPER_IDS.session_fade}`]: state(1) }), LAB_STORE: store };
+  const res = await handlePaperRun(["signals", "paper-counts"], new Request("https://x/signals/paper-counts"), env);
+  assert.equal(res.status, 503);
+  assert.equal(store.m.has(PAPER_COUNTS_KEY), false);
+  const run = await handlePaperRun(["signals", "paper-run", "session_fade"], new Request("https://x/signals/paper-run/session_fade"), env);
+  assert.equal(run.status, 503);
+});

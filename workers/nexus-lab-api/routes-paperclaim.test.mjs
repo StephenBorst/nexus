@@ -216,3 +216,25 @@ test("every read with a house run has a paper setup the brain trades (2026-12-04
   const slugs = Object.values(PAPER_SETUPS).map((s) => s.deploy);
   assert.equal(new Set(slugs).size, slugs.length, "one link per read");
 });
+
+// Silent-error sweep (2026-12-06): readPaperClaims used to read a failed get as {} — the register route then wrote
+// {new claim} over every stored claim, and the scoreboard built with no claims (a claimed read served TRADEABLE,
+// which the watcher would record as a backwards move).
+const flaky = (store, key) => ({ ...store, get: async (k) => { if (k === key) throw new Error("kv 429"); return store.get(k); } });
+test("route: claims that can't be read = 503, and the stored claims are never overwritten", async () => {
+  const OTHER = { level_reclaim: { wallet: "0x" + "9".repeat(40), at: "2026-11-01T00:00:00Z" } };
+  const env = envWith({ lab: { [PAPER_CLAIMS_KEY]: OTHER }, agent: { [`agent:config:${PW}`]: TEST_CFG, [`agent:state:${PW}`]: FRESH } });
+  const before = env.LAB_STORE.m.get(PAPER_CLAIMS_KEY);
+  const down = { ...env, LAB_STORE: flaky(env.LAB_STORE, PAPER_CLAIMS_KEY) };
+  const r = await post(down, await signed(owner, "session_fade", PW));
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).error, "store_unread");
+  assert.equal(env.LAB_STORE.m.get(PAPER_CLAIMS_KEY), before, "untouched");
+  await assert.rejects(readPaperClaims(down), /series_unread/);
+  const list = await handlePaperClaim(["pipeline", "paper-wallets"], new Request("https://og.test/pipeline/paper-wallets"), down, { scorecardKey: KEY });
+  assert.equal(list.status, 503);
+  // a corrupt map is refused the same way, never replaced
+  env.LAB_STORE.m.set(PAPER_CLAIMS_KEY, "{oops");
+  assert.equal((await post(env, await signed(owner, "session_fade", PW))).status, 503);
+  assert.equal(env.LAB_STORE.m.get(PAPER_CLAIMS_KEY), "{oops");
+});

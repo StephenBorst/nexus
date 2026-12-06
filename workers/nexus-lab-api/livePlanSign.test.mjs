@@ -193,3 +193,18 @@ test("the watcher appends the signed line once, after re-checking hash and signe
   assert.match(drifted.issues[0], /isn't the page in git/);
   assert.deepEqual((await run({ level_reclaim: { signed: null } })).writes, {});
 });
+
+// Silent-error sweep (2026-12-06): a failed read of the signatures map used to be {}, and the sign route wrote
+// {this signature} over every stored one.
+test("route: signatures that can't be read = 503 (GET and sign), and nothing is written", async () => {
+  const e = env("PASS");
+  const prior = { oi_div_reversal_4h: { ["ab".repeat(32)]: { by: O } } };
+  e.LAB_STORE.m.set(LIVE_PLAN_SIGS_KEY, JSON.stringify(prior));
+  const realGet = e.LAB_STORE.get;
+  e.LAB_STORE.get = async (k) => { if (k === LIVE_PLAN_SIGS_KEY) throw new Error("kv 429"); return realGet.call(e.LAB_STORE, k); };
+  assert.equal((await get(e)).status, 503);
+  const r = await post(e, await signed(owner, H));
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).error, "store_unread");
+  assert.deepEqual(JSON.parse(e.LAB_STORE.m.get(LIVE_PLAN_SIGS_KEY)), prior, "untouched");
+});

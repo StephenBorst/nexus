@@ -17,7 +17,7 @@ export async function gapFor(address, env, now = Date.now()) {
   const read = axisForConfig(config || null);
   if (!read || !(config?.mode === "PAPER")) return { status: 400, body: { ok: false, error: "no_registered_read", note: "The gap compares a PAPER run of a registered read with that read's own run." } };
   let claimed = null;
-  try { claimed = (await readPaperClaims(env))[read]?.wallet || null; } catch { claimed = null; }
+  try { claimed = (await readPaperClaims(env))[read]?.wallet || null; } catch { return { status: 503, body: { ok: false, error: "claims_unread", read } }; }
   const probe = paperRun(read, null, null, { wallet: claimed });
   if (!probe) return { status: 404, body: { ok: false, error: "no_reference_run", read } };
   const refWallet = String(probe.wallet).toLowerCase();

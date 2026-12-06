@@ -25,8 +25,8 @@ export const PAPER_COUNTS_KEY = "paper:counts:v3"; // v2 (2026-12-04): + wins ·
 /** Every registered read's paper run as a count: {axis: {wallet, house, count, wins, target, open} | {wallet, house, unread}}.
  *  `wins` = those closed trades that closed in profit (null when it can't be counted), for the shelf card's win rate. */
 export async function buildPaperCounts(env) {
-  let claims = {};
-  try { claims = await readPaperClaims(env); } catch { claims = {}; }
+  // Unread claims THROW (silent-error sweep, 2026-12-06): {} would count a claimed read's house run as its run.
+  const claims = await readPaperClaims(env);
   const kv = env.NEXUS_AGENT || env.LAB_STORE;
   const out = {};
   for (const r of REGISTERED_READS) {
@@ -46,7 +46,9 @@ export async function handlePaperRun(parts, request, env) {
   if (parts[0] === "signals" && parts[1] === "paper-counts" && parts.length === 2) {
     if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
     try { const c = await env.LAB_STORE.get(PAPER_COUNTS_KEY); if (c) return reply(JSON.parse(c)); } catch { /* rebuild */ }
-    const body = { ok: true, asOf: new Date().toISOString(), runs: await buildPaperCounts(env) };
+    let runs;
+    try { runs = await buildPaperCounts(env); } catch { return reply({ ok: false, error: "claims_unread" }, 503); }
+    const body = { ok: true, asOf: new Date().toISOString(), runs };
     try { await env.LAB_STORE.put(PAPER_COUNTS_KEY, JSON.stringify(body), { expirationTtl: 60 }); } catch { /* serve uncached */ }
     return reply(body);
   }
@@ -55,7 +57,7 @@ export async function handlePaperRun(parts, request, env) {
   const axis = String(parts[2] || "").slice(0, 64);
   // A signed claim (paperClaim.mjs) counts from the moment it's stored; the code registration wins once written.
   let claimed = null;
-  try { claimed = (await readPaperClaims(env))[axis]?.wallet || null; } catch { claimed = null; }
+  try { claimed = (await readPaperClaims(env))[axis]?.wallet || null; } catch { return reply({ ok: false, error: "claims_unread", axis }, 503); }
   const probe = paperRun(axis, null, null, { wallet: claimed });
   if (!probe) return reply({ ok: false, error: "no_paper_wallet", axis }, 404);
   let state = null;

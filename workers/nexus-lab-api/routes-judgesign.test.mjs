@@ -139,3 +139,23 @@ test("btc_lead_lag: its signed page is in the code (2026-11-28), so nothing is d
     assert.equal(res.status, 404, "the page is in git; the drafting path is covered by session_fade above");
   }
 });
+
+// Silent-error sweep (2026-12-06): an unreadable signatures map used to be {} — "already signed" was skipped and the
+// write replaced every stored judgment signature with this one.
+test("signatures or claims that can't be read = 503, and nothing is written", async () => {
+  const env = envWith({ trades: 2 });
+  const { sha256 } = await (await get(env)).json();
+  const prior = JSON.stringify({ oi_div_reversal_4h: { by: O, pageSha256: "ab".repeat(32) } });
+  env.LAB_STORE.m.set(JUDGMENT_SIGS_KEY, prior);
+  const realGet = env.LAB_STORE.get;
+  env.LAB_STORE.get = async (k) => { if (k === JUDGMENT_SIGS_KEY) throw new Error("kv 429"); return realGet.call(env.LAB_STORE, k); };
+  const r = await sign(env, await signedBody(owner, sha256));
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).error, "store_unread");
+  assert.equal(env.LAB_STORE.m.get(JUDGMENT_SIGS_KEY), prior, "untouched");
+  assert.equal((await get(env)).status, 503, "GET says unread, never signed:null");
+  const noClaims = envWith();
+  const g = noClaims.LAB_STORE.get;
+  noClaims.LAB_STORE.get = async (k) => { if (k === PAPER_CLAIMS_KEY) throw new Error("kv 429"); return g.call(noClaims.LAB_STORE, k); };
+  assert.equal((await get(noClaims)).status, 503, "unread claims are not 'no draft'");
+});

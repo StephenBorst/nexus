@@ -196,3 +196,29 @@ test("only lab-api's index.js imports the regime; brain and exec trade nothing o
     .filter((f) => /from "\.\/regime\.mjs"/.test(readFileSync(new URL(f, here), "utf8")));
   assert.deepEqual(users, ["index.js"]);
 });
+
+// Silent-error sweep (2026-12-06): unread claims used to read as {} (a claimed read's HOUSE run stamped as its run),
+// and a misread month doc as a fresh empty one, written back over the month's stamps.
+test("the */5 job: unread claims stamp nothing; an unreadable month is never rewritten as empty", async () => {
+  const LAB = kv(), AGENT = kv();
+  const env = { LAB_STORE: LAB, NEXUS_AGENT: AGENT };
+  AGENT.m.set("candle:hist:PERP_BTC_USDC", JSON.stringify(tape(40)));
+  const wallet = paperRun("btc_lead_lag", null).wallet.toLowerCase();
+  const now0 = T0 + 40 * D + 5 * M;
+  const dispatch = async (p) => (p === "/intel/calendar" ? ok({ events: [] }) : new Response("x", { status: 404 }));
+  await runRegime(env, { dispatch, now: now0 });
+  const now1 = now0 + 20 * M;
+  AGENT.m.set(`agent:state:${wallet}`, JSON.stringify({ current_position: { paper: true, symbol: "PERP_ETH_USDC", direction: "SHORT", opened_at: now0 + 10 * M } }));
+  const prior = JSON.stringify({ v: 1, month: "2026-11", stamps: [{ id: "keep-me" }] });
+  LAB.m.set(stampsKey("2026-11"), prior);
+  const realGet = LAB.get;
+  LAB.get = async (k) => { if (k === stampsKey("2026-11")) throw new Error("kv 429"); return realGet(k); };
+  await assert.rejects(runRegime(env, { dispatch, now: now1 }), /series_unread/);
+  assert.equal(LAB.m.get(stampsKey("2026-11")), prior, "the month's stamps are untouched");
+  LAB.get = async (k) => { if (k === "pipeline:paperwallets:v1") throw new Error("kv 429"); return realGet(k); };
+  const r = await runRegime(env, { dispatch, now: now1 });
+  assert.equal(r.unread, "paper claims");
+  assert.equal(r.stamped, 0);
+  LAB.get = realGet;
+  assert.equal((await runRegime(env, { dispatch, now: now1 + 5 * M })).stamped, 1, "the next run catches up");
+});

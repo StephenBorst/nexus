@@ -17,6 +17,7 @@ import { validateArenaRegistration, arenaAgentConfig, aggregateAgentTrades, agen
 import { verifyPaperLog, paperRoot, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
 import { operatorJoinMessage, operatorOf, groupWallets, planJoin, JOIN_ERRORS } from "../../app/lib/arenaOperator.mjs";
 import { withLock, LockBusy, LOCK_KEYS } from "./lock.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 
 const sigFrom = (message, sig) => {
   try { return typeof sig === "string" ? recoverEthAddress(message, sig) : null; } catch { return null; }
@@ -109,10 +110,14 @@ export function arenaPaperBlock(state) {
   return combinePaper([state]);
 }
 
-// The stored operator map (see app/lib/arenaOperator.mjs). Unreadable = no groups.
-async function readOperators(kv) {
-  try { return JSON.parse((await kv.get("arena:operators")) || "null") || {}; } catch { return {}; }
+// The stored operator map (see app/lib/arenaOperator.mjs). Absent = no groups yet. Unreadable THROWS (silent-error
+// sweep, 2026-12-06): it used to read as {} — the join route then wrote planJoin({}, …) back over every declared
+// (permanent) group, and the board / card showed an operator's wallets as separate entries. Callers answer 503.
+const isGroupMap = (v) => typeof v === "object" && !Array.isArray(v);
+export async function readOperators(kv) {
+  return readJsonStrict(kv, "arena:operators", { empty: {}, isShape: isGroupMap });
 }
+const OPERATORS_UNREAD = { error: "operators_unread", hint: "The operator groups couldn't be read. Nothing was changed. Try again." };
 
 // Fold an operator's member rows into its own row: ONE slot, every wallet's record
 // summed. `rows` = [{ entry, state, liveRows }] per roster wallet. A member whose
@@ -281,7 +286,8 @@ export async function handleArena(parts, request, env) {
     let result;
     try {
       result = await withLock(env, LOCK_KEYS.arenaOperators(), async () => {
-        const groups = await readOperators(AGENT_KV);
+        let groups;
+        try { groups = await readOperators(AGENT_KV); } catch (e) { if (e instanceof SeriesUnread) return { unread: true }; throw e; }
         const plan = planJoin(groups, operator, wallet);
         if (plan.ok && plan.next) await AGENT_KV.put("arena:operators", JSON.stringify(plan.next));
         return { plan, groups: plan.next || groups };
@@ -290,6 +296,7 @@ export async function handleArena(parts, request, env) {
       if (e instanceof LockBusy) return json({ error: "busy", hint: "Another operator change is in flight. Try again." }, request, 409);
       return json({ error: "lock_unavailable", hint: "Nothing was changed. Try again." }, request, 503);
     }
+    if (result.unread) return json(OPERATORS_UNREAD, request, 503);
     const { plan, groups } = result;
     if (!plan.ok) return json({ error: plan.error, hint: JOIN_ERRORS[plan.error] || null }, request, 409);
     await AGENT_KV.delete("arena:cache:board");
@@ -298,7 +305,8 @@ export async function handleArena(parts, request, env) {
 
   // ── GET /arena/operators — every declared group (public) ─────────────────────
   if (parts[1] === "operators" && !parts[2] && request.method === "GET") {
-    const groups = await readOperators(AGENT_KV);
+    let groups;
+    try { groups = await readOperators(AGENT_KV); } catch { return json(OPERATORS_UNREAD, request, 503); }
     const list = Object.keys(groups).map((op) => ({ operator: op, wallets: groupWallets(groups, op), joined: groups[op].joined || {} }));
     return json({ operators: list, count: list.length, rule: "Declared by both wallets' signatures. Permanent. Grouping is never inferred." }, request);
   }
@@ -399,7 +407,12 @@ export async function handleArena(parts, request, env) {
       } catch (e) { console.error("[arena] supabase fetch error:", e); }
     }
 
-    const groups = await readOperators(AGENT_KV);
+    let groups;
+    try { groups = await readOperators(AGENT_KV); } catch {
+      // Never build (or cache) a board that splits an operator's wallets: the last cached board, else 503.
+      try { const c = cacheRaw ? JSON.parse(cacheRaw) : null; if (c?.payload) return json({ ...c.payload, stale: true }, request); } catch { /* none */ }
+      return json(OPERATORS_UNREAD, request, 503);
+    }
     const rows = (await Promise.all(roster.map(async (w) => {
       const [profileRaw, configRaw, stateRaw, tapeRaw] = await Promise.all([
         AGENT_KV.get(`arena:profile:${w}`),
@@ -492,7 +505,8 @@ export async function handleArena(parts, request, env) {
       pos?.opened_at ? (new Date(pos.opened_at).getTime() || 0) : 0,
     ) || null;
 
-    const groups = await readOperators(AGENT_KV);
+    let groups;
+    try { groups = await readOperators(AGENT_KV); } catch { return json(OPERATORS_UNREAD, request, 503); }
     const op = operatorOf(groups, address);
 
     return json({
@@ -537,7 +551,8 @@ export async function loadArenaCard(env, wallet) {
   const paper = arenaPaperBlock(state);
   if (!paper || !paper.trades) return null;
   // A grouped wallet's card also carries its operator's whole record, so one winning
-  // wallet can't be shared as if it were the operator's only one.
+  // wallet can't be shared as if it were the operator's only one. Unreadable groups THROW (index.js answers 503):
+  // a card without the operator's record is exactly what this rule forbids.
   let operator = null;
   const groups = await readOperators(kv);
   const op = operatorOf(groups, w);

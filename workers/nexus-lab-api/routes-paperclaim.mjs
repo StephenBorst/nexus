@@ -9,13 +9,18 @@ import { json, recoverEthAddress } from "./shared.mjs";
 import { isRevenueViewer } from "./revenue.mjs";
 import { ownersOf } from "./routes-revenue.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 import {
   PAPER_CLAIMS_KEY, checkClaimSignature, claimRefusal, claimRecord, parseClaims, publicClaims, paperSetupRows,
 } from "../../app/lib/paperClaim.mjs";
 
 /** The stored claims (LAB_STORE). Unreadable = none. */
+// A map read before it's written back must never read as {} (silent-error sweep, 2026-12-06): a write built on a
+// misread {} replaced every stored signature / claim with the new one. Unreadable = 503, nothing written.
+const STORE_UNREAD = { error: "store_unread", hint: "The stored records couldn't be read. Nothing was changed. Try again." };
+// Absent = no claims. Unreadable THROWS (SeriesUnread): every caller says unread or keeps its last good copy.
 export async function readPaperClaims(env) {
-  try { return parseClaims(await env.LAB_STORE.get(PAPER_CLAIMS_KEY)); } catch { return {}; }
+  return parseClaims(await readJsonStrict(env.LAB_STORE, PAPER_CLAIMS_KEY, { empty: {}, isShape: (v) => typeof v === "object" && !Array.isArray(v) }));
 }
 
 /** Each read's served stage from the stored scoreboard (or its last-good copy), parsed once. {} = unread. */
@@ -43,7 +48,8 @@ export async function handlePaperClaim(parts, request, env, { scorecardKey, now 
 
   if (isList) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method not allowed" }, request, 405);
-    const claims = await readPaperClaims(env);
+    let claims;
+    try { claims = await readPaperClaims(env); } catch { return json(STORE_UNREAD, request, 503); }
     const stages = await servedStages(env, scorecardKey);
     return json({ claims: publicClaims(claims), reads: paperSetupRows(claims, stages) }, request);
   }
@@ -75,6 +81,7 @@ export async function handlePaperClaim(parts, request, env, { scorecardKey, now 
     });
   } catch (e) {
     if (e instanceof LockBusy) return json({ error: "busy", hint: "another registration is in flight; try again" }, request, 409);
+    if (e instanceof SeriesUnread) return json(STORE_UNREAD, request, 503);
     return json({ error: "lock_unavailable" }, request, 503);
   }
 }

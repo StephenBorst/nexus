@@ -53,11 +53,11 @@ const req = () => new Request("https://og.nexustradinglabs.com/x");
 test("GET /signals/paper-run carries `quiet` only while the wallet is flat", async () => {
   const flat = { started_at: NOW - 86400_000, paper_trades: [], current_position: null };
   const signal = JSON.stringify(quiet({ timestamp: Date.now() - 60_000 }));
-  const r = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(flat), [`agent:signal:${W}`]: signal }) })).json();
+  const r = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kv({}), NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(flat), [`agent:signal:${W}`]: signal }) })).json();
   assert.match(r.quiet.text, /^no signal · 11 of 11 markets/);
   const open = { ...flat, current_position: { symbol: "PERP_ETH_USDC", direction: "LONG", paper: true, opened_at: NOW, entry_price: 1 } };
-  const r2 = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(open), [`agent:signal:${W}`]: signal }) })).json();
+  const r2 = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kv({}), NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(open), [`agent:signal:${W}`]: signal }) })).json();
   assert.equal(r2.quiet, null, "in a trade: the open row says what it's doing");
-  const r3 = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(flat), [`agent:signal:${W}`]: "{bad" }) })).json();
+  const r3 = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kv({}), NEXUS_AGENT: kv({ [`agent:state:${W}`]: JSON.stringify(flat), [`agent:signal:${W}`]: "{bad" }) })).json();
   assert.equal(r3.quiet, null, "an unreadable signal = no line, never a guess");
 });

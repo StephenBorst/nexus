@@ -78,15 +78,15 @@ const req = (method = "GET") => new Request("https://og.nexustradinglabs.com/x",
 
 test("GET /signals/paper-run/:axis: public JSON, 404 without a paper wallet, unread on a bad record", async () => {
   assert.equal(await handlePaperRun(["signals", "basis"], req(), {}), null, "other /signals routes pass through");
-  const ok = await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { NEXUS_AGENT: kvWith(JSON.stringify(state())) });
+  const ok = await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith(JSON.stringify(state())) });
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get("Access-Control-Allow-Origin"), "*");
   const body = await ok.json();
   assert.equal(body.ok, true);
   assert.equal(body.count, 3);
-  const missing = await handlePaperRun(["signals", "paper-run", "session_momentum"], req(), { NEXUS_AGENT: kvWith(null) });
+  const missing = await handlePaperRun(["signals", "paper-run", "session_momentum"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith(null) });
   assert.equal(missing.status, 404);
-  const bad = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { NEXUS_AGENT: kvWith("{not json") })).json();
+  const bad = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith("{not json") })).json();
   assert.equal(bad.unread, true);
   assert.equal((await handlePaperRun(["signals", "paper-run", "level_reclaim"], req("POST"), {})).status, 405);
 });
