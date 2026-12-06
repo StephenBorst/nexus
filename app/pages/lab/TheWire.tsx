@@ -129,7 +129,11 @@ const startFilter = () => {
   return WIRE_DEFAULT_FILTER;
 };
 
-export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void }) {
+/**
+ * `hideRuns` (borst 2026-12-06, the Lab synthesis pass): in the Lab's Runs mode the Hero Table is the one home for open
+ * paper runs, so the Wire beside it leaves out its "PAPER TRADES OPEN NOW" card and stays the chronological stream.
+ */
+export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: string) => void; hideRuns?: boolean }) {
   const isMobile = useIsMobile();
   const [wire, setWire] = useState<Wire | null>(() => readLastCopy(LAST_KEY, { valid: wireOk }) as Wire | null);
   const [failed, setFailed] = useState(false);
@@ -270,7 +274,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       {/* What is open. Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first.
           A count of 30 and one trade's R each, never a sum; the row opens the read's paper run. Pinned on every filter
           (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
-      {wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
+      {!hideRuns && wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
         <div style={{ ...wireCard, ...blockGap }}>
           <CardHead label="PAPER TRADES OPEN NOW · 0" />
           <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
@@ -281,7 +285,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
           ); })()}
         </div>
       )}
-      {wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
+      {!hideRuns && wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
         <div style={{ ...wireCard, ...blockGap }}>
           <CardHead label={`PAPER TRADES OPEN NOW · ${wire.runs.length}`} />
           {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (

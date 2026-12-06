@@ -13,13 +13,14 @@ test("the Lab's ticker is the first thing under the site nav, before the header"
   assert.equal((s.match(/<NexusTicker/g) || []).length, 1);
 });
 
-test("regime + paper-open are one bar, not two strips", () => {
+test("one status bar: the regime + the strategies' summary, no paper chips (2026-12-06)", () => {
   const s = src("app/pages/lab/index.tsx");
   assert.match(s, /<LabStatusBar \/>/);
-  assert.doesNotMatch(s, /<RegimeLine \/>|<PaperCoinChips \/>/);
+  assert.doesNotMatch(s, /<RegimeLine \/>|<PaperCoinChips|<LabPipelineBar/);
   const b = src("app/pages/lab/LabStatusBar.tsx");
   assert.match(b, /useRegime\(\)/);
-  assert.match(b, /useOpenChips\(\)/);
+  assert.match(b, /usePipelineLine\(\)/);
+  assert.doesNotMatch(b, /useOpenChips|PaperChipsRow/, "open paper runs have ONE home: the Hero Table");
   assert.match(b, /justifyContent: "space-between"/);
   assert.match(b, /flexWrap: "wrap"/);
 });

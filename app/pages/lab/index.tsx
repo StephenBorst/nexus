@@ -27,11 +27,13 @@ import { CopiesView } from "./CopiesView";
 import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
-import { LabPipelineBar } from "./LabPipelineBar";
 import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
-import { MarketDock } from "./MarketDock";
+import { HeroTable } from "./HeroTable";
+import { PaperToasts } from "./PaperToasts";
+import { StrategyShelf } from "./StrategyShelf";
+import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { MarketTape } from "./MarketTape";
 import { SmartMoneyView } from "./SmartMoneyView";
 import { MispricedBoard } from "./MispricedBoard";
@@ -39,7 +41,7 @@ import { CatalystBoard } from "./CatalystBoard";
 import { ForecastDivergence } from "./ForecastDivergence";
 import { QSignals } from "./QSignals";
 import { DeepBoard } from "./DeepBoard";
-import { initialBoard, toggleBoard } from "@/lib/intelLenses.mjs";
+import { initialBoard, INTEL_LENSES } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { PositioningBoard } from "./PositioningBoard";
 import { Collapsible } from "./Collapsible";
@@ -65,8 +67,8 @@ const LAB_MAX_W = TERMINAL_W;
 
 const signedUsd = (v: number) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 
-const normTab = (t: string | null | undefined): TabId | null =>
-  !t ? null : (t === "mispriced" || t === "gaps") ? "smart" : (t as TabId);
+// Every link's tab, folded into the Lab's three modes (app/lib/labModes.mjs): old ids keep working.
+const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as TabId | null;
 
 const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
 
@@ -75,14 +77,16 @@ export default function TheLabPage() {
   // the deep board open under the market table (one at a time); `/lab?lens=<id>` opens one directly
   const [deepBoard, setDeepBoard] = useState<string | null>(() => initialBoard(searchParams.get("lens")));
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
-  const [activeTab, setActiveTab] = useState<TabId>(() => normTab(searchParams.get("tab")) || "intel");
+  // Runs · Shelf · Tools (borst 2026-12-06): the tab a link names, else ?mode=, else ?lens= (Market boards), else Runs.
+  const [activeTab, setActiveTab] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
   // The market tape (borst 2026-11-29): dismissible; this device remembers it (a convenience, never state that matters).
   const [tapeHidden, setTapeHiddenRaw] = useState<boolean>(() => { try { return localStorage.getItem(TAPE_HIDDEN_KEY) === "1"; } catch { return false; } });
   const setTapeHidden = (v: boolean) => { setTapeHiddenRaw(v); try { if (v) localStorage.setItem(TAPE_HIDDEN_KEY, "1"); else localStorage.removeItem(TAPE_HIDDEN_KEY); } catch { /* storage blocked */ } };
   // Honor ?tab= deep-links (e.g. the AI assistant's draft_thesis → /lab?tab=thesis).
   useEffect(() => {
     const t = normTab(searchParams.get("tab"));
-    if (t) setActiveTab(t);
+    if (t) { setActiveTab(t); return; }
+    if (searchParams.get("mode") || searchParams.get("lens")) setActiveTab(tabFromParams(searchParams) as TabId);
   }, [searchParams]);
   // The level_reclaim paper wallet's setup (borst, 2026-11-05): a HIDDEN link, linked from nowhere in the app, that
   // hands the exact registered config (app/lib/levelReclaim.mjs) to the Agent tab as a whole strategy. PAPER only:
@@ -234,44 +238,17 @@ export default function TheLabPage() {
     .map((p) => ({ symbol: String(p.symbol ?? ""), direction: (Number(p.position_qty ?? 0) >= 0 ? "LONG" : "SHORT") as "LONG" | "SHORT" }))
     .filter((p) => p.symbol);
 
-  // Tabs in the loop's order: observe (Intel, Smart) → plan (Thesis) → run (Agent, Trade,
-  // Copy) → prove (Log, Analytics). The order carries the loop; no phase labels on screen.
-  // Holders Room is community access, not a trading step, so it sits before the prove tabs
-  // and the row still ends on Analytics.
-  // Plain-language names (borst 2026-12-02): the ids stay (deep links, ?tab=, the tab event), only the words changed.
-  // The first three renamed again (borst 2026-12-04) so each tab says what its page is: Intel, Smart Money (the page's own
-  // name), Thesis Engine (header "Nexus Thesis Engine").
-  const tabs: LabTab[] = [
-    { id: "intel",      label: "Intel",         short: "Intel" },
-    { id: "smart",      label: "Smart Money",   short: "Smart" },
-    { id: "thesis",     label: "Thesis Engine", short: "Thesis" },
-    { id: "agent",      label: "Auto trader",   short: "Auto" },
-    { id: "quicktrade", label: "Quick Trade",   short: "Trade" },
-    { id: "copies",     label: "Copy Trades",   short: "Copy" },
-    { id: "holders",    label: "Holders Room",  short: "Holders" },
-    { id: "tradelog",   label: "Trading Log",   short: "Log" },
-    { id: "analytics",  label: "Analytics",     short: "Stats" },
-  ];
-  // ── Guest Lab IA — three rooms ────────────────────────────────────────────────
-  // A guest (no wallet) sees the three read-first rooms — Market Intel · Smart Money · Thesis
-  // Engine — plus a More toggle that reveals the rest (Agent / Quick Trade / Copy Trades / Holders
-  // Room / Trading Log / Analytics, which need a wallet to be useful). A connected wallet always
-  // sees the full set. If a guest deep-links to a gated tab, show everything so the active tab is
-  // never orphaned. Publish / COPY / ARM LIVE stay wallet-gated in their own surfaces.
-  const GUEST_ROOMS: TabId[] = ["intel", "smart", "thesis"];
-  // ── Connected nav — the same mechanism, a wider set ───────────────────────────
-  // Nine equal-weight tabs is a tool dump: everything shouts, so nothing is the next step.
-  // The loop's spine stays on the bar and the rest (Copy Trades · Holders Room · Trading Log ·
-  // Analytics) moves behind the SAME More toggle the guest nav already uses — no second
-  // mechanism, and one tap away rather than hidden. AGENT DELIBERATELY STAYS SURFACED: it is
-  // what produces the graded record, and demoting the differentiator to tidy a nav would be
-  // optimizing the wrong thing.
-  const PRIMARY_ROOMS: TabId[] = ["intel", "smart", "thesis", "agent", "quicktrade"];
-  const navRooms = rootWalletAddress ? PRIMARY_ROOMS : GUEST_ROOMS;
-  // Condensed only while the ACTIVE tab is inside the set — deep-linking to a tab behind More
-  // (or opening it once) shows the full bar, so the active tab is never orphaned.
-  const condensedNav = !showAllTabs && navRooms.includes(activeTab);
-  const visibleTabs = condensedNav ? tabs.filter((t) => navRooms.includes(t.id)) : tabs;
+  // THREE MODES (borst 2026-12-06, the Lab synthesis pass): Runs (the Hero Table + the live Wire) · Shelf (every
+  // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader · Quick Trade, the rest
+  // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
+  const mode = modeOfTab(activeTab);
+  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "smart"));
+  useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
+  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: (m.id === "tools" ? "smart" : m.tab) as TabId, label: m.label, short: m.label }));
+  const modeActive: TabId = mode === "runs" ? "intel" : mode === "shelf" ? "shelf" : "smart";
+  const selectMode = (t: TabId) => setActiveTab(t === "smart" ? (mode === "tools" ? activeTab : lastTool) : t);
+  const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
+  const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
 
   const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday };
 
@@ -323,11 +300,15 @@ export default function TheLabPage() {
             { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
           ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
         )}
-        <LabTabs isMobile={isMobile} tabs={visibleTabs} activeTab={activeTab} onSelect={setActiveTab}
-          canCondense={navRooms.includes(activeTab)} condensed={condensedNav} onToggleMore={setShowAllTabs} />
+        <LabTabs isMobile={isMobile} tabs={modeTabs} activeTab={modeActive} onSelect={selectMode}
+          canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
+        {mode === "tools" && (
+          <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} secondary
+            canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab tools" />
+        )}
         </div>
       </header>
-      {/* The market regime and the coins holding a paper trade, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
+      {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
       <LabStatusBar />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
@@ -412,8 +393,41 @@ export default function TheLabPage() {
           );
           // No Calls panel here (borst 2026-11-21): the graded calls live on /proof and the Wire; Lab home ends on
           // Watching → the briefing → the board.
-          // THE DEEP BOARDS (2026-11-20): no chip strip. The Wire and the table open one board at a time, under the table
-          // (DeepBoard.tsx, registry app/lib/intelLenses.mjs); per coin, every one is already a lens in the drawer.
+          // THE DEEP BOARDS live under Tools · Market boards (borst 2026-12-06); a board link from the Wire opens one there.
+          const openBoard = (id: string) => { setDeepBoard(id); setActiveTab("boards"); };
+          // The splash only greets a brand-new DISCONNECTED visitor who hasn't cleared
+          // onboarding yet (in practice the full-screen modal covers this — it's a
+          // defensive fallback). Everyone else — connected, or a guest/onboarded preview
+          // — lands straight on the Briefing → Board → lenses read. No wallet needed to
+          // scan the whole book; only COPY / PUBLISH / ARM LIVE ask for a connect.
+          const showSplash = !connected && !guestPreview;
+          // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
+          // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
+          // RUNS (borst 2026-12-06): the live Wire (chronological changes; its open-runs card is left out here, hideRuns) and
+          // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
+          // side by side, the Wire on a sticky left rail. Narrower: stacked, the Wire first, never folded.
+          const runs = wide ? (
+            <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
+              <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} hideRuns /></div>
+              <div style={{ minWidth: 0 }}><HeroTable /></div>
+            </div>
+          ) : <><TheWire onOpenBoard={openBoard} hideRuns /><div style={{ marginTop: 14 }}><HeroTable /></div></>;
+          // borst 2026-12-04: the briefing and the board sit under ONE "More" fold at the bottom (kept, never deleted).
+          return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
+            <Collapsible title="More" subtitle="the briefing and every coin at a glance" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
+        })()}
+        {activeTab === "shelf" && (
+          // SHELF (borst 2026-12-06): every strategy, Clone to Paper. A clone hands the exact config to the Auto trader,
+          // which loads AND starts it on paper (one signature; never over a live position: then it only loads).
+          <StrategyShelf onLoad={({ name, config: cfg }) => {
+            deployToAgent({ ...(cfg as object), mode: "PAPER", invertSignal: false }, `${name} (from the Shelf)`,
+              `Loaded "${name}" on paper, at its exact rule. Starting it…`, navigate, { start: true, replaceFilters: true });
+          }} />
+        )}
+        {activeTab === "boards" && (() => {
+          // TOOLS · MARKET BOARDS (borst 2026-12-06): every deep board one tap away, and the raw market table (every
+          // column, sorted by its headers). The Runs screen carries the read; these carry the raw inputs.
+          const pick = deepBoard || "funding";
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
             if (id === "funding") return <MispricedBoard />;
@@ -425,30 +439,20 @@ export default function TheLabPage() {
             if (id === "qsignals") return <QSignals address={rootWalletAddress} />;
             return <MarketIntelView />;
           };
-          const openBoard = (id: string) => setDeepBoard((cur) => toggleBoard(cur, id));
-          // The splash only greets a brand-new DISCONNECTED visitor who hasn't cleared
-          // onboarding yet (in practice the full-screen modal covers this — it's a
-          // defensive fallback). Everyone else — connected, or a guest/onboarded preview
-          // — lands straight on the Briefing → Board → lenses read. No wallet needed to
-          // scan the whole book; only COPY / PUBLISH / ARM LIVE ask for a connect.
-          const showSplash = !connected && !guestPreview;
-          // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
-          // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
-          const deep = deepBoard && <DeepBoard id={deepBoard} onClose={() => setDeepBoard(null)} render={renderBoard} />;
-          // Wide screens (≥ 1280 px, 2026-11-20): the Wire, the table and one coin side by side; the coin stays on screen
-          // (MarketDock takes every coin tap). Narrower: the same pieces stacked, coins open the drawer.
-          const terminal = wide ? (
-            <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
-              <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
-              <div style={{ minWidth: 0 }}><MarketTable onOpenBoard={openBoard} />{deep}</div>
-              <MarketDock />
-            </div>
-          ) : <><TheWire onOpenBoard={openBoard} /><MarketTable onOpenBoard={openBoard} />{deep}</>;
-          // borst 2026-11-29: the pipeline bar first, matching /proof exactly ("0 cleared · 2 leads · 15 still testing").
-          // borst 2026-12-04: the briefing and the board sit under ONE "More" fold at the bottom (kept, never deleted): the
-          // cockpit above carries the live read; these stay one tap away.
-          return <><LabPipelineBar />{showSplash && <LabWelcome />}{terminal}<RiskDeskPanel /><WatchlistPanel />
-            <Collapsible title="More" subtitle="the briefing and every coin at a glance" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
+          return (
+            <>
+              <div role="group" aria-label="Market boards" style={{ display: "flex", gap: 8, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", paddingBottom: 10 }}>
+                {[...INTEL_LENSES.map((b) => ({ id: b.id, label: b.label })), { id: "table", label: "Every market, raw" }].map((b) => {
+                  const on = pick === b.id;
+                  return (
+                    <button key={b.id} type="button" aria-pressed={on} onClick={() => setDeepBoard(b.id)}
+                      style={{ flexShrink: 0, minHeight: 36, fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: "6px 12px", borderRadius: 999, background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}` }}>{b.label}</button>
+                  );
+                })}
+              </div>
+              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} />}
+            </>
+          );
         })()}
         {activeTab === "smart" && (
           // Smart Money is now the DEEP WALLET DRILL-DOWN the Intel funnel's Positioning lens
@@ -491,6 +495,7 @@ export default function TheLabPage() {
         </div>
       </div>
       <CommandPalette onSelectTab={setActiveTab} />
+      <PaperToasts />
     </div>
   );
 }

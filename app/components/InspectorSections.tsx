@@ -1,0 +1,168 @@
+// The Inspector's own sections (borst 2026-12-06, the Lab synthesis pass), under the coin panel in the drawer:
+//   Raw numbers → PRO presets → Advanced (collapsed) → Recent fills.
+// Every line is served (GET /intel/table v2 `inspect[COIN]`, app/lib/heroTable.mjs): the raw inputs as label / value pairs,
+// the reads on this coin, the newest fills each with its own R (never a sum). Read through sharedJson, so it shares the
+// Hero Table's request. A `pinned` read (the Hero Table row that was tapped) sits first in Advanced and Recent fills and
+// is opened by default there; nothing else changes order here.
+// PRO presets: a non-PRO wallet's tap shows the PRO note (ProLockNote), never a dead button. A PRO wallet's tap hands
+// the preset to the Auto trader on PAPER (deployToAgent, filters replaced), to review and save there.
+// Advanced: registered reads are frozen by fingerprint, so their rule and graded exit are shown read-only; tuning means
+// the agent's own sizing and caps, one tap away in the Auto trader.
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAccount } from "@orderly.network/hooks";
+import { C, MONO, UI, SIGNAL } from "@/config/theme";
+import { sharedJson } from "@/lib/sharedJson.mjs";
+import { STRATEGY_PRESETS } from "@/config/strategyPresets";
+import { useSubscription } from "@/hooks/useSubscription";
+import { ProLockNote } from "@/pages/lab/ProLockNote";
+import { deployToAgent, EXPERIMENTAL_FILTERS_OFF } from "@/utils/agentPrefill";
+
+const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
+
+type Raw = { label: string; value: string; past: boolean };
+type Run = { axis: string; name: string; stage: string; line: string; open: boolean; rule: string | null };
+type Fill = { axis: string; name: string; kind: "open" | "close"; at: string; line: string; path: string | null; tape: string | null };
+type Inspect = { price: number | null; raw: Raw[]; runs: Run[]; runsUnread: boolean; fills: Fill[]; fillsTotal: number; contract: string };
+
+const head: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 };
+const block: React.CSSProperties = { padding: "12px 0", borderBottom: `1px solid ${C.border}` };
+
+/** Pinned first, the rest in the server's order (a stable move of one item; no ranking). */
+function pinFirst<T extends { axis: string }>(list: T[], pinned: string | null): T[] {
+  if (!pinned) return list;
+  return [...list.filter((x) => x.axis === pinned), ...list.filter((x) => x.axis !== pinned)];
+}
+
+export function useInspect(coin: string) {
+  const [data, setData] = useState<Inspect | null | undefined>(undefined); // undefined = reading, null = unread
+  useEffect(() => {
+    let alive = true;
+    setData(undefined);
+    sharedJson(TABLE_URL)
+      .then((b: { inspect?: Record<string, Inspect> } | null) => { if (alive) setData(b?.inspect?.[coin] ?? null); })
+      .catch(() => { if (alive) setData(null); });
+    return () => { alive = false; };
+  }, [coin]);
+  return data;
+}
+
+export function InspectorSections({ coin, pinned = null, onLeave }: { coin: string; pinned?: string | null; onLeave?: () => void }) {
+  const data = useInspect(coin);
+  const [advancedOpen, setAdvancedOpen] = useState(false); // Advanced starts collapsed (borst 2026-12-06, test-pinned)
+  return (
+    <>
+      <RawNumbers coin={coin} data={data} />
+      <ProPresets onLeave={onLeave} />
+      <section style={block}>
+        <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)}
+          style={{ ...head, marginBottom: 0, display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", minHeight: 36, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+          <span>Advanced · rules and tuning</span><span aria-hidden="true">{advancedOpen ? "−" : "+"}</span>
+        </button>
+        {advancedOpen && <Advanced data={data} pinned={pinned} onLeave={onLeave} />}
+      </section>
+      <RecentFills coin={coin} data={data} pinned={pinned} />
+    </>
+  );
+}
+
+function RawNumbers({ coin, data }: { coin: string; data: Inspect | null | undefined }) {
+  return (
+    <section style={block} aria-label={`Raw numbers on ${coin}`}>
+      <div style={head}>Raw numbers · {coin}</div>
+      {data === undefined && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>Reading…</div>}
+      {data === null && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Not on the table right now (thin, unlisted or unread).</div>}
+      {data && (
+        <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "6px 12px" }}>
+          {data.raw.map((x) => (
+            <div key={x.label} style={{ display: "contents" }}>
+              <dt style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{x.label}</dt>
+              <dd style={{ margin: 0, fontFamily: MONO, fontSize: 12.5, color: x.past ? SIGNAL.watch : C.text.bright, textAlign: "right" }}>{x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function ProPresets({ onLeave }: { onLeave?: () => void }) {
+  const navigate = useNavigate();
+  const { state: acct } = useAccount();
+  const wallet = (acct as { address?: string })?.address ?? null;
+  const { isPro, isLoading } = useSubscription(wallet);
+  const [lock, setLock] = useState<string | null>(null);
+  const pro = STRATEGY_PRESETS.filter((p) => p.pro);
+  if (!pro.length) return null;
+  return (
+    <section style={block} aria-label="PRO presets">
+      <div style={head}>◆ PRO presets</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {pro.map((p) => (
+          <button key={p.id} type="button"
+            onClick={() => {
+              if (!isPro) { setLock(p.name); return; }
+              setLock(null);
+              deployToAgent({ ...EXPERIMENTAL_FILTERS_OFF, ...p.config, mode: "PAPER" }, `the ${p.name} preset`,
+                `${p.name} loaded on paper. Review it, then Save.`, navigate, { replaceFilters: true });
+              if (onLeave) onLeave();
+            }}
+            style={{ textAlign: "left", minHeight: 44, padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}` }}>
+            <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{p.name}{isPro ? "" : " ◆"}</span>
+            <span style={{ display: "block", fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 2, lineHeight: 1.45 }}>{p.blurb}</span>
+          </button>
+        ))}
+      </div>
+      {lock && <ProLockNote name={lock} loading={isLoading} onClose={() => setLock(null)} />}
+    </section>
+  );
+}
+
+function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined; pinned: string | null; onLeave?: () => void }) {
+  const navigate = useNavigate();
+  const runs = data ? pinFirst(data.runs, pinned) : [];
+  return (
+    <div style={{ marginTop: 8 }}>
+      {data?.runsUnread && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Paper runs unread right now.</div>}
+      {runs.map((r) => (
+        <div key={r.axis} style={{ padding: "8px 0", borderTop: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+            <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name}{r.axis === pinned ? " · the row you tapped" : ""}</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, flexShrink: 0 }}>{r.stage}</span>
+          </div>
+          {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
+          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.line}</div>
+        </div>
+      ))}
+      {data && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>{data.contract}</div>}
+      <button type="button" className="nx-text-action"
+        onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "agent" } })); } catch { /* non-browser */ } navigate("/lab?tab=agent"); if (onLeave) onLeave(); }}
+        style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+        Tune your own agent’s sizing and caps in the Auto trader →
+      </button>
+    </div>
+  );
+}
+
+function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | null | undefined; pinned: string | null }) {
+  if (!data) return null;
+  const fills = pinFirst(data.fills, pinned);
+  return (
+    <section style={block} aria-label={`Recent paper fills on ${coin}`}>
+      <div style={head}>Recent paper fills · {coin}{data.fillsTotal > data.fills.length ? ` · newest ${data.fills.length} of ${data.fillsTotal}` : ""}</div>
+      {!fills.length && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>No paper fills on {coin} in the runs we keep.</div>}
+      {fills.map((f, i) => (
+        <div key={`${f.axis}-${f.kind}-${f.at}-${i}`} style={{ padding: "7px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+            <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}>{f.name}</span>
+            <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+          </div>
+          <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}>{f.line}</div>
+          {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>{f.path}</div>}
+          {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>Tape: {f.tape}</div>}
+        </div>
+      ))}
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Never summed: each read is judged once, at 30 trades.</div>
+    </section>
+  );
+}

@@ -1,0 +1,81 @@
+// The Lab synthesis pass (borst 2026-12-06): three modes, the Hero Table as a dumb renderer, the Inspector drawer, the Wire
+// on first paint. Run: node --test app/lib/labModes.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LAB_MODES, TOOL_TABS, normTab, modeOfTab, tabFromParams, toolTabs } from "./labModes.mjs";
+
+const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const q = (s) => new URLSearchParams(s);
+
+test("three modes: Runs · Shelf · Tools; the four tools on the bar, the rest under More", () => {
+  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Shelf", "Tools"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Smart Money", "Thesis Engine", "Auto trader", "Quick Trade"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["boards", "copies", "holders", "tradelog", "analytics"]);
+  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["smart", "thesis", "agent", "quicktrade"]);
+  assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
+});
+
+test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?market=, ?mode=", () => {
+  assert.equal(tabFromParams(q("")), "intel");
+  assert.equal(modeOfTab(tabFromParams(q(""))), "runs", "Runs is the home");
+  for (const t of ["intel", "smart", "thesis", "agent", "quicktrade", "copies", "holders", "tradelog", "analytics"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
+  assert.equal(tabFromParams(q("tab=mispriced")), "smart");
+  assert.equal(tabFromParams(q("tab=gaps")), "smart");
+  assert.equal(tabFromParams(q("lens=funding")), "boards");
+  assert.equal(tabFromParams(q("paper=btc_lead_lag")), "agent");
+  assert.equal(tabFromParams(q("tab=agent&deploy=read-paper-btc_lead_lag")), "agent");
+  assert.equal(tabFromParams(q("tab=thesis&call=PERP_ETH_USDC&side=LONG")), "thesis");
+  assert.equal(modeOfTab(tabFromParams(q("market=ETH"))), "runs", "a coin link opens the drawer over Runs");
+  assert.equal(tabFromParams(q("mode=shelf")), "shelf");
+  assert.equal(tabFromParams(q("mode=tools")), "smart");
+  assert.equal(normTab("<script>"), null);
+  assert.equal(modeOfTab("thesis"), "tools");
+});
+
+test("(a) the Hero Table draws the server's five columns and runs no client math", () => {
+  const ui = src("pages/lab/HeroTable.tsx");
+  assert.match(ui, /hero\.columns\.map\(/, "headers come from the payload");
+  for (const k of ["r.asset", "r.engine", "r.read", "r.stage", "r.paper", "r.action"]) assert.ok(ui.includes(k), k);
+  assert.doesNotMatch(ui, /\.sort\(|\.filter\(|Math\.|reduce\(/, "no sorting, filtering or arithmetic in the browser");
+  assert.doesNotMatch(ui, /from "@\/lib\/marketTable\.mjs"|from "@\/lib\/heroTable\.mjs"/, "no grading or table rules imported");
+  assert.match(ui, /hero\.rows\.slice\(0, hero\.first\)/, "Show all only reveals rows the server already sent, in its order");
+  const grid = ui.match(/const GRID = "([^"]+)"/)[1];
+  assert.equal(grid.trim().split(/\s+(?![^(]*\))/).length, 5, "five columns on desktop");
+  // and the server's own column list is five
+  return import("./heroTable.mjs").then(({ HERO_COLUMNS }) => assert.equal(HERO_COLUMNS.length, 5));
+});
+
+test("(b) a row tap opens the Inspector with its read pinned; Advanced starts collapsed", () => {
+  const ui = src("pages/lab/HeroTable.tsx");
+  assert.match(ui, /openMarket\(r\.coin, r\.axis\)/);
+  assert.match(ui, /onKeyDown: pressKey\(open\)/, "keyboard too");
+  const drawer = src("components/MarketDrawer.tsx");
+  assert.match(drawer, /width: 440/, "a 440 px slide-over on desktop");
+  assert.match(drawer, /maxHeight: "86dvh"/, "a bottom sheet on a phone");
+  assert.match(drawer, /background: "rgba\(0,0,0,0\.55\)"/, "a dark scrim");
+  assert.match(drawer, /<InspectorSections coin=\{coin\} pinned=\{read\}/);
+  assert.match(drawer, /setRead\(pinnedRead\(d\?\.read\)\)/);
+  const insp = src("components/InspectorSections.tsx");
+  assert.match(insp, /const \[advancedOpen, setAdvancedOpen\] = useState\(false\)/, "Advanced collapsed by default");
+  assert.match(insp, /aria-expanded=\{advancedOpen\}/);
+  assert.ok(insp.indexOf("<RawNumbers") < insp.indexOf("<ProPresets") && insp.indexOf("<ProPresets") < insp.indexOf("Advanced · rules") && insp.indexOf("Advanced · rules") < insp.indexOf("<RecentFills"), "raw → PRO → Advanced → fills");
+  assert.match(insp, /if \(!isPro\) \{ setLock\(p\.name\); return; \}/, "non-PRO sees the PRO note, never a dead button");
+  assert.match(insp, /<ProLockNote /);
+  assert.doesNotMatch(insp, /disabled=/, "no dead buttons");
+  assert.match(insp, /mode: "PAPER"/, "a PRO preset lands on paper");
+});
+
+test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAPER OPEN chips; no column pills", () => {
+  const lab = src("pages/lab/index.tsx");
+  assert.match(lab, /tabFromParams\(searchParams\)/, "Runs by default");
+  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{showSplash && <LabWelcome />}{runs}"));
+  assert.ok(runs.indexOf("<TheWire") >= 0 && runs.indexOf("<TheWire") < runs.indexOf("<HeroTable"), "the Wire, then the Hero Table");
+  assert.equal((runs.match(/<TheWire /g) || []).length, 2, "both layouts render the Wire");
+  assert.doesNotMatch(runs, /Collapsible/, "never behind a fold");
+  assert.doesNotMatch(lab, /<MarketDock|PaperCoinChips|<LabPipelineBar/);
+  assert.doesNotMatch(src("pages/lab/MarketTable.tsx"), /TABLE_TABS\.map/);
+  assert.match(lab, /<PaperToasts \/>/, "fills arrive as toasts");
+  assert.match(lab, /<StrategyShelf onLoad=/, "the Shelf is a mode");
+  assert.match(lab, /start: true, replaceFilters: true/, "Clone to Paper loads and starts on paper");
+});

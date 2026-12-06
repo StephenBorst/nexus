@@ -1,7 +1,7 @@
 // The page shells (borst 2026-12-06, layout pass; display only). Two centered widths, so a click between top-level pages
 // never moves the left edge:
 //   READING  960 px: Spot, Feed, Proof (one column, one left/right edge).
-//   TERMINAL 1400 px: the Lab (header, Regime line, PAPER OPEN strip, pipeline bar and the 3-column grid share it).
+//   TERMINAL 1400 px: the Lab (header, the status bar and the Runs grid share it).
 // Only the top nav and the ticker run full-bleed. Inline styles can't use media queries, so the inset is a function.
 export const READING_W = 960;
 export const TERMINAL_W = 1400;
@@ -26,6 +26,7 @@ export function terminalStrip(isMobile, { top = 0, bottom = 0 } = {}) {
   return { width: "100%", maxWidth: TERMINAL_W, margin: "0 auto", boxSizing: "border-box", padding: `${top}px ${x}px ${bottom}px` };
 }
 
-// Lab desktop grid: rails ease in between 1280 and ~1430 px so the middle table keeps room (it clipped its last column).
-export const TERMINAL_COLUMNS = "clamp(260px, 21vw, 300px) minmax(0, 1fr) clamp(320px, 26vw, 380px)";
+// Lab desktop grid, Runs mode (borst 2026-12-06): the Wire on the left rail, the Hero Table in the rest. The right-hand
+// coin dock left first paint: a coin opens in the Inspector drawer (440 px) on a tap.
+export const TERMINAL_COLUMNS = "clamp(260px, 22vw, 320px) minmax(0, 1fr)";
 export const TERMINAL_GAP = 20;
