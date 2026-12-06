@@ -395,9 +395,6 @@ export default function ProofPage() {
           )}
         </Fold>
 
-        <Fold title="House carry sleeve · paper">
-          <CarrySleeve flush />
-        </Fold>
       </section>
 
       {/* 5 · THE LEDGER — small: where anyone can check it. */}
@@ -421,6 +418,14 @@ export default function ProofPage() {
       <div id="proof-how" ref={howRef} style={{ marginTop: 22, borderBottom: `1px solid ${BORDER}`, scrollMarginTop: 120 }}>
         <Fold title="How we grade" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
           <HowWeGrade scorecard={scorecard} isMobile={isMobile} />
+        </Fold>
+      </div>
+
+      {/* Archive (2026-12-06): the house carry sleeve is paper, ungraded and not actionable, so it sits at the very
+          bottom as a quiet folded line. Its record and data are untouched. */}
+      <div id="proof-archive" style={{ marginTop: 8, borderBottom: `1px solid ${BORDER}` }}>
+        <Fold title="Archive · house carry sleeve (paper, not graded)">
+          <CarrySleeve flush />
         </Fold>
       </div>
     </div>

@@ -61,6 +61,26 @@ async function orderlyDashboard(path) {
   return r.json();
 }
 
+// The sweep's read (2026-12-06): the indexer is public and rate-limited per IP, and the Worker shares
+// Cloudflare's egress. A 429 / 5xx / network blip is retried with a growing wait (it used to count the
+// venue as failed at once, which made the whole wallet "partial" and unstorable). A 4xx other than 429
+// stays a failure. Exported for the test.
+export const DASH_RETRY_WAITS_MS = [500, 1500, 4000];
+export async function dashboardWithRetry(path, { dash = orderlyDashboard, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  let lastErr;
+  for (let i = 0; i <= DASH_RETRY_WAITS_MS.length; i++) {
+    try { return await dash(path); }
+    catch (e) {
+      lastErr = e;
+      const m = /ord-dash (\d+)/.exec(String(e?.message || e));
+      const status = m ? Number(m[1]) : 0; // 0 = network error
+      if (status && status !== 429 && status < 500) throw e;
+      if (i < DASH_RETRY_WAITS_MS.length) await sleep(DASH_RETRY_WAITS_MS[i]);
+    }
+  }
+  throw lastErr;
+}
+
 // Brokers probed by the public wallet x-ray. OURS FIRST so a Nexus trader's own
 // venue leads the result, then the highest-volume brokers by ranking presence.
 // One indexer call each (all parallel) — keep this list bounded.
@@ -75,15 +95,21 @@ const SM_BOARD_CACHE = "sm:board:v5";
 // per-symbol realized/unrealized rows into one cross-venue record. Shared by the
 // live /smart/xray read AND the snapshotter that builds the accruing Tracked
 // Record, so the two can never grade different numbers. Returns null-safe zeros.
-async function xrayAggregate(address) {
+export async function xrayAggregate(address, { dash = orderlyDashboard, paced = false, sleep } = {}) {
   const coin = (s) => String(s).replace("PERP_", "").replace("_USDC", "");
-  const probed = await Promise.all(ORDERLY_BROKERS.map(async (brokerId) => {
+  // paced (the sweep): 2 reads in flight, starts 250 ms apart, each retried on 429 / 5xx. The live route
+  // keeps the 8-wide burst (one wallet, a person waiting).
+  const probe = paced
+    ? (items, fn) => mapLimit(items, 2, fn, { gapMs: 250, ...(sleep ? { sleep } : {}) })
+    : (items, fn) => Promise.all(items.map(fn));
+  const read = paced ? (path) => dashboardWithRetry(path, { dash, ...(sleep ? { sleep } : {}) }) : dash;
+  const probed = await probe(ORDERLY_BROKERS, async (brokerId) => {
     let accountId;
     // Derivation failure and indexer failure are both "couldn't read this venue" —
     // never silently counted as an empty venue downstream.
     try { accountId = orderlyAccountId(address, brokerId); } catch { return { brokerId, failed: true }; }
     try {
-      const d = await orderlyDashboard(`/ranking/realized_pnl?account_id=${accountId}&limit=100`);
+      const d = await read(`/ranking/realized_pnl?account_id=${accountId}&limit=100`);
       const rows = d?.data?.rows || [];
       if (!rows.length) return null;
       let realized = 0, unrealized = 0, wins = 0, losses = 0;
@@ -114,7 +140,7 @@ async function xrayAggregate(address) {
         bySymbol,
       };
     } catch { return { brokerId, failed: true }; }
-  }));
+  });
   const brokersFailed = probed.filter((p) => p && p.failed).map((p) => p.brokerId);
   const venues = probed.filter((p) => p && !p.failed)
     .sort((a, b) => (b.isNexus ? 1 : 0) - (a.isNexus ? 1 : 0) || b.realized - a.realized);
@@ -213,7 +239,8 @@ export async function snapshotXray(env, address, agg, { aggregate = xrayAggregat
 // Cron sweep: snapshot every wallet anyone has starred (union of all watchlists)
 // so a Tracked Record accrues even when nobody is viewing it. Bounded + best-effort.
 // Exported: the 12h cron in index.js drives it.
-export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), hlSync = syncHlTape, hlNow = Date.now, readTapeFn = readTape, ...deps } = {}) {
+export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), hlSync = syncHlTape, hlNow = Date.now, readTapeFn = readTape, ...deps0 } = {}) {
+  const deps = { aggregate: (a) => xrayAggregate(a, { paced: true, sleep }), ...deps0 };
   const listed = await env.LAB_STORE.list({ prefix: "sm:wl:" });
   const addrs = new Set();
   for (const k of listed.keys) {
@@ -260,7 +287,10 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
       if (series.length > before) { hlSnapped++; if (await emitTierEvent(env, a, series, { venue: "hl" })) events++; }
     } catch { hlPartial++; }
   }, { gapMs: 6000, sleep });
-  return { watched: targets.length, snapped, partial, events, hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial } };
+  const result = { watched: targets.length, snapped, partial, events, hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial } };
+  // One line of evidence per sweep (2026-12-06): the logs alone hid that nearly every wallet was skipped as partial.
+  try { await env.LAB_STORE.put("xray:sweep:last", JSON.stringify({ ...result, at: hlNow() }), { expirationTtl: 14 * 86400 }); } catch { /* record only */ }
+  return result;
 }
 
 // Graded, low-noise "tracked signals": when a fresh snapshot moves a wallet ACROSS

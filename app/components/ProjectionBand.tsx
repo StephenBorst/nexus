@@ -162,8 +162,10 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
         return (
           <>
             {/* header: eyebrow + horizon chips */}
-            <div style={{ position: "absolute", top: 7, left: 9, zIndex: 3, fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", color: MUTED }}>◆ PROJECTION · expected move</div>
-            <div style={{ position: "absolute", top: 6, right: 9, zIndex: 3, display: "flex", gap: 4, alignItems: "center" }}>
+            {/* One row: the title takes what is left and ellipsizes, the chips never shrink (they used to overlap it). */}
+            <div style={{ position: "absolute", top: 5, left: 9, right: 9, zIndex: 3, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <div style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", color: MUTED }}>{width < 380 ? "◆ PROJECTION" : "◆ PROJECTION · expected move"}</div>
+            <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
               {controlledHz
                 ? <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED, letterSpacing: "0.06em" }}>{hLabel} forward</span>
                 : HZ.map((z, i) => (
@@ -172,6 +174,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
                     padding: "2px 7px", cursor: "pointer", color: hIdx === i ? BONE : MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12,
                   }}>{z.k}</button>
                 ))}
+            </div>
             </div>
 
             <svg width={width} height={vh} style={{ display: "block", position: "absolute", top: 0, left: 0 }}>
@@ -215,7 +218,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
                     next to a 1.5R contract is a cousin of fake E[R]. The lean names the play's
                     direction only; the expected RANGE below is the number. */}
                 <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED, flexShrink: 0 }}>{showLean ? "LEAN" : "CONE"}</span>
-                {!showLean ? <span style={{ color: MUTED }}>from 30 days of realized volatility · not a forecast</span> : dir
+                {!showLean ? <span style={{ color: MUTED, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{width < 400 ? "30d realized vol · not a forecast" : "from 30 days of realized volatility · not a forecast"}</span> : dir
                   ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}><b style={{ color: FOG }}>{dir === "SHORT" ? "funding fade: short" : "funding fade: long"}</b><span style={{ color: MUTED }}> · not graded</span></span>
                   : <span style={{ color: MUTED }}>no funding lean</span>}
               </div>

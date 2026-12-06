@@ -48,6 +48,20 @@ export const FLAG_LABEL = {
   NONE: "Nothing stretched",
 };
 
+/** Short badge words for a narrow column (2026-12-06); the full label rides on the badge's title. */
+export const FLAG_SHORT = {
+  CROWDED_LONGS: "Stretched long",
+  CROWDED_SHORTS: "Stretched short",
+  HIGH_CONCENTRATION: "OI high",
+  ELEVATED_OI: "OI > vol",
+  NONE: "Nothing stretched",
+};
+
+/** @param {string} kind @returns {string} */
+export function flagShort(kind) {
+  return FLAG_SHORT[kind] ?? FLAG_SHORT.NONE;
+}
+
 /** @param {string} kind @returns {string} */
 export function flagLabel(kind) {
   return FLAG_LABEL[kind] ?? FLAG_LABEL.NONE;

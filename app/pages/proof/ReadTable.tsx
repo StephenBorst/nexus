@@ -35,6 +35,21 @@ type SortKey = "status" | "read" | "winRate" | "netRecord";
 const Keep = ({ text }: { text: string }) => <>{text.split(" · ").map((piece, i) => <Fragment key={i}>{i ? " " : ""}<span style={{ whiteSpace: "nowrap" }}>{i ? "· " : ""}{piece}</span></Fragment>)}</>;
 const rTone = (v: number | null) => (v == null ? FAINT : v > 0 ? C.pos : v < 0 ? C.neg : FOG);
 
+// "Paper →": jump from the public record to running this read on paper (the one link /lab?tab=agent&paper=<read>, a visitor's own
+// run, never judged). Only for a read that can run on paper. A tap here never opens the row.
+function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
+  const to = canRunOnPaper(axis) ? paperHref(axis) : null;
+  if (!to) return <span aria-hidden="true" />;
+  return (
+    <Link to={to} title="Run this read on paper as your own run. Not judged, moves no stage." onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+      className="nx-btn" style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: 32, padding: "0 12px", whiteSpace: "nowrap",
+        fontFamily: UI, fontSize: 12.5, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6,
+        width: full ? "100%" : undefined,
+      }}>Paper →</Link>
+  );
+}
+
 // The stage word as a pill: CLEARED wears the bone mark, every other stage is ink. Never green or red.
 function StatusPill({ row }: { row: Row }) {
   const lit = row.cleared;
@@ -81,7 +96,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
   const rows = useMemo(() => (base ? sortRows(base, sort.key, sort.dir) as Row[] : null), [base, sort]);
   const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
   const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
-  const grid = "minmax(0, 1fr) 84px 150px 168px"; // net record + its sample ("198 signals since Nov 8") fit one line
+  const grid = "minmax(0, 1fr) 76px 150px 150px 92px"; // read · win rate · net record (+ its sample, one line) · status · paper action
 
   const head = (c: (typeof COLUMNS)[number], align: "left" | "right" = "right") => {
     const on = sort.key === c.key;
@@ -107,7 +122,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
         <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>
           {!isMobile && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "10px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-              {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}
+              {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}<span aria-hidden="true" />
             </div>
           )}
           {isMobile && (
@@ -143,6 +158,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                       </div>
                       <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}><Keep text={`${recordSample(r)}${note ? ` · ${note}` : ""}`} /></div>
                       {rowPaper && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}><Keep text={rowPaper} /></div>}
+                      {canRunOnPaper(r.axis) && paperHref(r.axis) && <div style={{ marginTop: 2 }}><PaperButton axis={r.axis} full /></div>}
                     </div>
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, alignItems: "center" }}>
@@ -158,6 +174,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         <StatusPill row={r} />
                         {note && <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, lineHeight: 1.35 }}>{note}</span>}
                       </span>
+                      <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
                       {rowPaper && <span style={{ gridColumn: "1 / -1", marginTop: 4, fontFamily: UI, fontSize: 11.5, color: FOG }}><Keep text={rowPaper} /></span>}
                     </div>
                   )}

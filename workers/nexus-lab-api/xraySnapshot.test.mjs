@@ -94,3 +94,28 @@ test("/smart/xray/tracked and /smart/xray/history read the Hyperliquid record wh
     assert.equal(h.track.netRealized, 500);
   } finally { globalThis.fetch = realFetch; }
 });
+
+import { xrayAggregate, dashboardWithRetry } from "./routes-smart.mjs";
+
+test("sweep reads retry a 429 and stay 2 wide; a hard 4xx still counts the venue as failed", async () => {
+  let inFlight = 0, max = 0;
+  const seen = {};
+  const dash = async (path) => {
+    inFlight++; max = Math.max(max, inFlight);
+    await Promise.resolve(); inFlight--;
+    seen[path] = (seen[path] || 0) + 1;
+    if (seen[path] === 1 && /account_id=/.test(path) && Object.keys(seen).length % 2 === 0) throw new Error("ord-dash 429");
+    return { data: { rows: [] } };
+  };
+  const a = await xrayAggregate(A, { dash, paced: true, sleep: async () => {} });
+  assert.deepEqual(a.brokersFailed, [], "a 429 is retried, not a failed venue");
+  assert.ok(max <= 2, "no more than 2 in flight");
+  const bad = await xrayAggregate(A, { dash: async () => { throw new Error("ord-dash 400"); }, paced: true, sleep: async () => {} });
+  assert.equal(bad.brokersFailed.length, 8, "a 400 is not retried into a pass");
+});
+
+test("dashboardWithRetry gives up after its waits and rethrows", async () => {
+  let n = 0;
+  await assert.rejects(dashboardWithRetry("/x", { dash: async () => { n++; throw new Error("ord-dash 503"); }, sleep: async () => {} }));
+  assert.equal(n, 4);
+});

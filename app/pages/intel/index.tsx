@@ -122,7 +122,7 @@ const fmtOI      = (v: number) => v >= 1e9 ? `$${(v/1e9).toFixed(1)}B` : v >= 1e
 const fmtPct     = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
 
 // The top-markets table's columns (desktop).
-const TABLE_COLS = "80px 96px 90px 240px minmax(0, 1fr)";
+const TABLE_COLS = "72px 88px 84px minmax(150px, 220px) minmax(0, 1fr)";
 
 function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
@@ -455,7 +455,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
               <div style={{ color: fPast ? SIGNAL.watch : MUTED }}>{fmtFunding(asset.funding)}</div>
               <div style={{ color: MUTED }}>{fmtOI(asset.oi)}</div>
               <RatioCell ratio={fl.ratio} past={oiPast} />
-              <div><FlagBadge kind={fl.kind} /></div>
+              <div style={{ minWidth: 0 }}><FlagBadge kind={fl.kind} /></div>
             </div>
           );
         })}
@@ -475,22 +475,29 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
               market’s inputs side by side. Then markets past a stated line: funding stretched, or open interest high
               against volume. None of it is graded here, and nothing adds them up into a call.
             </div>
+            {/* KPI strip: three compact inputs side by side (stacks on a phone) */}
             <Card>
               <SectionTitle>MARKET-WIDE INPUTS</SectionTitle>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(2, minmax(0, 1fr))", gap: "14px" }}>
-                <div>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: "14px" }}>
+                <div style={{ minWidth: 0 }}>
                   <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>BTC DOMINANCE</div>
                   <div style={{ color: BRIGHT, fontWeight: 600, fontSize: "15px" }}>{globalData ? `${globalData.btcDom.toFixed(1)}%` : "—"}</div>
                   <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{globalData ? `ETH ${globalData.ethDom.toFixed(1)}% · CoinGecko` : "unread"}</div>
                 </div>
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>TOTAL MCAP 24H</div>
                   <div style={{ color: globalData ? BRIGHT : DIM, fontWeight: 600, fontSize: "15px" }}>{globalData ? fmtPct(globalData.mcapChange24h) : "—"}</div>
                   <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{globalData ? `$${(globalData.totalMcap / 1e12).toFixed(2)}T · CoinGecko` : "unread"}</div>
                 </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>TOP 10 AVG FUNDING</div>
+                  <div style={{ color: avgFunding10 !== null ? BRIGHT : DIM, fontWeight: 600, fontSize: "15px" }}>{avgFunding10 !== null ? `${fmtFunding(avgFunding10)}/8h` : "—"}</div>
+                  <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{avgFunding10 !== null ? "top 10 by OI · Orderly" : "unread"}</div>
+                </div>
               </div>
-              {avgFunding10 !== null && <div style={{ color: DIM, fontSize: "11px", marginTop: "10px" }}>Top 10 by OI, average funding {fmtFunding(avgFunding10)}/8h · Orderly</div>}
             </Card>
+            {/* Two columns: also active (left), movers (right); one column on a phone */}
+            <div style={{ display: "grid", gridTemplateColumns: isMobile || alsoActive.length === 0 ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: "10px", alignItems: "start" }}>
             {alsoActive.length > 0 && (
               <Card>
                 <SectionTitle>ALSO ACTIVE · FUNDING 8H</SectionTitle>
@@ -554,6 +561,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
             {"// "}VIA COINGECKO
           </div>
         </Card>
+            </div>
             <div style={{ color: DIM, fontSize: "10px", lineHeight: 1.6 }}>
               {"// "}LINES: FUNDING ABOVE +{FUNDING_LONGS_PCT}% OR BELOW {FUNDING_SHORTS_PCT}% PER 8H · OI ABOVE {OI_CONC_X}× ({OI_ELEV_X}×) 24H VOLUME ON MARKETS TRADING OVER $100K · MAJORS’ FUNDING PERCENTILE TICKS AT {PCT_LOW}TH / {PCT_HIGH}TH.<br />
               {"// "}MORE ACCOUNTS LONG = ratio above {LS_HEAVY_LONG}; MORE ACCOUNTS SHORT = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not graded.<br />
