@@ -6,6 +6,7 @@ import { C, MONO } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { regimeLine, regimeHover, REGIME_NOTE } from "@/lib/regimeLine.mjs";
 import { useIsMobile } from "./useIsMobile";
+import { terminalStrip } from "@/lib/pageShell.mjs";
 
 const URL_REGIME = "https://og.nexustradinglabs.com/intel/regime";
 
@@ -27,12 +28,14 @@ export function RegimeLine() {
   const line = regimeLine(r);
   return (
     <div role="status" aria-label={`${line}. ${REGIME_NOTE}`} title={regimeHover(r)} style={{
-      display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", padding: isMobile ? "5px 16px" : "5px 24px",
       borderBottom: `1px solid ${C.border}`,
       fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums",
     }}>
-      <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
-      <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+      {/* The rule runs edge to edge; the words sit on the Lab's rails (1400 px, the header's inset). */}
+      <div style={{ ...terminalStrip(isMobile, { top: 5, bottom: 5 }), display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px" }}>
+        <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
+        <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+      </div>
     </div>
   );
 }

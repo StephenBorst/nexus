@@ -9,6 +9,7 @@ import { sharedJson } from "@/lib/sharedJson.mjs";
 import { openCoinChips } from "@/lib/wirePipeline.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { useIsMobile } from "./useIsMobile";
+import { terminalStrip } from "@/lib/pageShell.mjs";
 
 const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 const LOGO = (coin: string) => `https://oss.orderly.network/static/symbol_logo/${coin}.png`;
@@ -28,10 +29,9 @@ export function PaperCoinChips() {
   if (!chips.length) return null;
 
   return (
-    <nav aria-label="Coins with an open paper trade" style={{
-      display: "flex", alignItems: "center", gap: 8, padding: isMobile ? `6px 16px ${6 + CHIP_SCROLL_GAP}px` : "6px 24px",
-      borderBottom: `1px solid ${C.border}`, overflowX: "auto", whiteSpace: "nowrap",
-    }}>
+    <nav aria-label="Coins with an open paper trade" style={{ borderBottom: `1px solid ${C.border}`, overflowX: "auto", whiteSpace: "nowrap" }}>
+     {/* The rule runs edge to edge; the chips sit on the Lab's rails. */}
+     <div style={{ ...terminalStrip(isMobile, { top: 6, bottom: isMobile ? 6 + CHIP_SCROLL_GAP : 6 }), display: "flex", alignItems: "center", gap: 8 }}>
       <span title="A registered read holds a paper trade on these coins right now. A count, not a grade." style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, flexShrink: 0 }}>PAPER OPEN</span>
       {chips.map((c) => (
         <button key={c.coin} type="button" onClick={() => openMarket(c.coin)} title={`${c.n} ${c.n === 1 ? "read holds" : "reads hold"} a paper trade on ${c.coin}`}
@@ -42,6 +42,7 @@ export function PaperCoinChips() {
           {c.n > 1 && <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>×{c.n}</span>}
         </button>
       ))}
+     </div>
     </nav>
   );
 }

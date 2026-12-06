@@ -9,6 +9,7 @@ import { CoinPaperRuns, CoinPaperStrip } from "@/components/CoinPaperRuns";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { generatePageTitle } from "@/utils/utils";
+import { readingShell } from "@/lib/pageShell.mjs";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
 import { useAccount, useWalletConnector } from "@orderly.network/hooks";
@@ -1483,7 +1484,7 @@ export default function TokenTerminal() {
       <div style={{ background: BG, minHeight: "100dvh" }}>
         {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
             Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px 96px" : "32px 24px 80px" }}>
+        <div style={readingShell(isMobile, isMobile ? { top: 20, bottom: 96 } : { top: 32, bottom: 80 })}>
         <SectionHeader title="Trade any token." />
         {/* Back to the Spot landing (movers + majors + search) — a token detail otherwise had no
             way home except leaving Spot and returning. Shows on any resolved/searching state. */}

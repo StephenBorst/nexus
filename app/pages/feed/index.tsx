@@ -9,6 +9,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { feedRecords, recordLine, watchedFeed } from "@/lib/feedRecord.mjs";
 import { readWatch } from "@/lib/watchStore";
+import { readingShell } from "@/lib/pageShell.mjs";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
@@ -1557,7 +1558,7 @@ export default function FeedPage() {
   // fold). Rendered once, placed differently per breakpoint: top on desktop, foot on
   // mobile so the feed content leads.
   const flywheel = (
-    <div style={{ padding: isMobile ? "10px 12px" : "10px 16px", maxWidth: 860, margin: "0 auto", width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ ...readingShell(isMobile, { top: 10, bottom: 10 }), display: "flex", flexDirection: "column", gap: 8 }}>
       {/* The bulky $NEXUS stat card was redundant with the top ticker — keep the slim
           BUY $NEXUS row and the treasury flywheel. */}
       <NexusBuyBar />
@@ -1604,7 +1605,7 @@ export default function FeedPage() {
       )}
 
       {/* Editorial header — leads the page; tabs below act as sub-nav. */}
-      <div style={{ maxWidth: 860, margin: "0 auto", padding: isMobile ? "18px 16px 2px" : "26px 16px 4px" }}>
+      <div style={readingShell(isMobile, isMobile ? { top: 18, bottom: 2 } : { top: 26, bottom: 4 })}>
         <SectionHeader eyebrow={feedHead.eyebrow} title={feedHead.title} />
         {view === "feed" && (
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, margin: "-8px 0 14px", lineHeight: 1.5 }}>
@@ -1616,7 +1617,7 @@ export default function FeedPage() {
       {/* Tab bar / header — full-bleed divider, but the controls align to the same
           860 content column as the header + feed so everything shares one left edge. */}
       <div style={{ borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
-      <div style={{ maxWidth: 860, margin: "0 auto", display: "flex", gap: 12, padding: isMobile ? "10px 16px" : "0 16px", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 10, boxSizing: "border-box" }}>
+      <div style={{ ...readingShell(isMobile, isMobile ? { top: 10, bottom: 10 } : {}), display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 10 }}>
         <div role="tablist" aria-label="Feed views" className="nx-noscrollbar" style={{ display: "flex", gap: isMobile ? 6 : 24, overflowX: "auto", scrollbarWidth: "none", width: isMobile ? "100%" : undefined, alignItems: "flex-end" }}>
           <button role="tab" aria-selected={view === "feed"} onClick={() => setView("feed")} style={feedTab(view === "feed")}>Feed</button>
           <button role="tab" aria-selected={view === "ranks"} onClick={() => setView("ranks")} style={feedTab(view === "ranks")}>Ranks</button>
@@ -1645,7 +1646,7 @@ export default function FeedPage() {
       </div>
       </div>
 
-      <div className="nx-stagger" style={{ padding: 16, maxWidth: 860, margin: "0 auto" }}>
+      <div className="nx-stagger" style={readingShell(isMobile, { top: 16, bottom: 16 })}>
 
         {/* 👁 Watch-only framing for disconnected visitors (cold-start friction) */}
         {!walletAddress && <WatchOnlyBanner />}
