@@ -133,7 +133,8 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   // read with no paper agent of its own (session_momentum, "NY open drive") has no run page, so no link to one.
   for (const r of REGISTERED_READS) assert.ok(shelfConfig({ kind: "read", id: r.axis }), `${r.axis} loads on paper`);
   const noRun = REGISTERED_READS.filter((r) => !paperRun(r.axis, null)).map((r) => r.axis);
-  assert.deepEqual(noRun, ["session_momentum"], "the one read with no run of its own");
+  // btc_lead_lag_short (registered 2026-12-06): its house run is its own PR after its own signed judgment page
+  assert.deepEqual(noRun, ["session_momentum", "btc_lead_lag_short"], "the reads with no run of their own");
   const prefill = code("../utils/agentPrefill.ts");
   assert.match(prefill, /const href = canRunOnPaper\(axis\) \? paperHref\(axis\) : null;\s*if \(!href\) return false;/);
   const lab = code("../pages/lab/index.tsx");

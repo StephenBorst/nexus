@@ -684,6 +684,14 @@ product is what sits on top:
   billing); live ≈ 3–3.6× local ≈ 10–12 s; the two reads add ~0.1 s locally (within noise). A registration adds its read
   to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
   `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
+- **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
+  above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
+  event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
+  run through ONE shared run with its parent (`sharedRun(btcLeadLagEvents, "candleHist", "btcCandles")`: keyed by the coin's
+  candles AND the BTC context, so another BTC series never gets a cached run); the parent's registry line calls the same
+  run, its events unchanged (its pinned fingerprint is identical). No house run yet: `HOUSE_PAPER_SKIP` names it ("its own
+  PR after its own signed judgment page", borst 2026-12-06; that PR removes the line). Scoreboard CPU unchanged (2.98 s
+  median locally vs 3.37 s on main, noise).
 - **Trend gate (SIGNED by borst 2026-11-16, counts from 2026-11-17T00:00Z, limit 2027-05-17, `docs/research/trend-gate-prereg.md`
   pinned above Results; label + `TREND_GATE_STUDY` in `workers/nexus-lab-api/trendGate.mjs`; count
   `tools/explorers/trendGateCount.mjs`):** borst's "BTC under its 4h EMA-20 blocks longs", graded first like the stress
@@ -768,7 +776,7 @@ product is what sits on top:
 - **Overlap pairs** (`OVERLAP_PAIRS`, axisbt.mjs → the scoreboard's `overlap` block): basis_x_cvd×rsi_reset_deep,
   level_reclaim×{level_reclaim_tight, session_fade, spot_absorb}, session_fade×oi_div_reversal_4h,
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
-  oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6). A filtered read and its
+  oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short. A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.

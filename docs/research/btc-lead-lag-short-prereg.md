@@ -1,8 +1,9 @@
-# btc_lead_lag_short · one-sided read (DRAFT, unsigned)
+# btc_lead_lag_short · one-sided read
 
-Drafted 2026-12-05 (borst: "draft Move A (btc_lead_lag_short pre-registration page) as a separate PR … so I can review
-and sign it"). **DRAFT. Not signed. Nothing is registered, graded, traded or shown from this page.** If borst signs it,
-out-of-sample events start at the next 00:00 UTC after the signing, and a separate registration PR wires it (below).
+**SIGNED · registered.** Signed by borst in session on 2026-12-06 (about 00:34 MST, 07:34 UTC). Drafted 2026-12-05
+(borst: "draft Move A (btc_lead_lag_short pre-registration page) as a separate PR … so I can review and sign it").
+**Out-of-sample events start at 2026-12-07T00:00:00Z**, the next 00:00 UTC after the signing. The registration PR wired
+it (below).
 Stages and bars are as in `docs/research/read-pipeline.md`, including "Each side on its own"
 (`docs/research/pipeline-if-then.md`).
 
@@ -91,7 +92,8 @@ paper wallet, judgment page and draft live plan unchanged, and is still judged o
 
 ## Sign-off
 
-_Unsigned draft._
+Signed: borst, in session, Dec 6, 2026 (about 00:34 MST, wallet connected as the Treasury Safe owner). Counted start:
+2026-12-07T00:00:00Z.
 
 ## Results
 

@@ -97,6 +97,11 @@
       "stage": "REGISTERED",
       "next": "15 more out-of-sample events",
       "events": 15
+    },
+    "btc_lead_lag_short": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
     }
   },
   "gradedExit": {
