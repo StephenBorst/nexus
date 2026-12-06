@@ -1004,14 +1004,13 @@ export function MispricedBoard() {
                 {fair.map((m, i) => (
                   <div role="button" tabIndex={0} key={m.symbol} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))}
                     className="nx-card-interactive"
-                    style={{ display: "grid", gridTemplateColumns: isMobile ? "56px 1fr 138px" : "72px minmax(40px,1fr) 176px 36px", gap: 12, alignItems: "center", padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
+                    style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(44px, auto) minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 10 : 12, alignItems: "center", padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
                     <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{coinLabel(m.coin)}</span>
                     {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
                       <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
                     </div>}
-                    {isMobile && <span />}
-                    <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap" }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.faint }}>{fmt8h(m.funding8hPct)} → </span>{fmtYr(m.fundingAnnualPct)}</span>
-                    <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.faint, textAlign: "right" }}>FAIR</span>
+                                        <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.faint }}>{fmt8h(m.funding8hPct)} → </span>{fmtYr(m.fundingAnnualPct)}</span>
+                    {!isMobile && <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.faint, textAlign: "right" }}>FAIR</span>}
                   </div>
                 ))}
               </div>

@@ -348,7 +348,7 @@ html.nx-lab-route .oui-scaffold-root::-webkit-scrollbar { display: none !importa
 .nx-sheen::before {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: min(440px, 62vh); z-index: -1; pointer-events: none;
   background:
-    linear-gradient(112deg, transparent 0%, rgba(255,255,255,0.055) 22%, rgba(255,255,255,0.07) 30%, rgba(255,255,255,0.03) 40%, transparent 58%),
+    linear-gradient(112deg, transparent 8%, rgba(255,255,255,0.04) 18%, rgba(255,255,255,0.07) 28%, rgba(255,255,255,0.02) 38%, transparent 46%),
     radial-gradient(60% 90% at 78% 0%, rgba(255,255,255,0.035), transparent 70%);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.55) 55%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.55) 55%, transparent 100%);
