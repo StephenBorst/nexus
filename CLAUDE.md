@@ -1454,7 +1454,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   "spx500") → its drawer (every lens + "News on ETH", `NewsWire compact`) or Trade; a 0x address → its X-Ray; "news" /
   "wire". A coin the news wire knows leads; any other ticker-shaped word comes after the menu's own matches.
 - **Market table (borst 2026-11-20, terminal step 4; rules `app/lib/marketTable.mjs`, route `GET /intel/table`
-  `routes-table.mjs`, 60 s cache `intel:table:v1`, UI `MarketTable.tsx` "Every market"):** Lab home order = the Wire → the
+  `routes-table.mjs`, 60 s cache `intel:table:v2`, UI `MarketTable.tsx` "Every market"):** Lab home order = the Wire → the
   table → YOUR OPEN RISK. One row per Orderly perp with ≥ $30k OI (`TABLE_MIN_OI_USD`, ≤ 40, thinner ones counted), from
   ONE all-markets read (`fetchAllFutures`) + in-process venues / smart consensus / forecasts / news / every read's paper
   run (`readPaperRuns`, shared with the Wire). Columns: funding 8h, OI ÷ 24h vol, venue gap, smart (the 2× rule),
@@ -1477,6 +1477,17 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **Since your look** (2026-11-21, `sinceLook` / `sinceLookCell`): a watched row prints "−2.07% since your look 45m ago",
   the table's price vs the Watching panel's baseline (`seen[COIN].price` / `.at`, this device). READ only: the panel's tap
   moves the baseline, the table never does (test-pinned: no markSeen / writeWatch in MarketTable.tsx). No baseline = no line.
+- **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
+  `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
+  Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a
+  read holds a paper trade there (board order via `boardReadOrder`, then newest open), then closes in the last 24h, then
+  quiet coins by OI. Stage = `stageWordOf` + `isCleared` (verdicts from `/signals/paper-verdicts`, `PROMOTION_LOCKS`),
+  "—" on a quiet coin, "unread" with no scoreboard. Paper = "Open · last close here +1.50R" (an open trade has no R; the
+  R is the last CLOSED trade's own on that coin, never a sum). Read = facts in the Intel tape's words (`coinFlags`:
+  funding "stretched long", open bets past the line); `HERO_BANNED` (crowded / edge / proven / buy / sell / should)
+  test-pinned. Tone `watch` only past a stated line. `inspect[COIN]` = `raw` (label/value pairs, unread named), `runs`
+  (stage, `coinEntryLine`, the rule blurb), `fills` (newest 12, each its own R, `excursionLine`, tape words), `contract`.
+  An empty paper-run reply = unread, never "no trades". The browser does no sorting or math on it.
 - **Callers on the coin (borst 2026-11-20, rules `app/lib/coinCrowd.mjs`, `app/components/CoinCrowd.tsx`):** every coin
   panel (drawer + dock) shows "Callers on X · N positioned · M open calls · K takes this week": `GET /theses/symbol/:coin`
   (the Spot strip's route: open positions + active public calls, each caller's graded record via `callerRecordLine`, rows
