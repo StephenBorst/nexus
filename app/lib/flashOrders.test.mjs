@@ -8,7 +8,7 @@ const USDC = { address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", ticker: "U
 const row = (o = {}) => ({
   orderId: "5d0aaee6-1111-4222-8333-944445555666", orderType: "limit", side: "buy", status: "ORDER_STATUS_ACCEPTED",
   targetAsset: WETH, contraAsset: USDC, qty: "20", filled: { targetAmount: "0", contraAmount: "0" },
-  limitNotionalPrice: "1000", placedAt: "2026-09-27T06:00:00Z", expiresAt: "2026-10-04T00:00:00Z", ...o,
+  limitNotionalPrice: "1000", placedAt: "2026-09-27T06:00:00Z", expiresAt: "2026-10-04T12:00:00Z", ...o, // midday UTC so the date reads Oct 4 in any timezone (the display is local time)
 });
 
 test("a resting limit buy reads as what it is", () => {

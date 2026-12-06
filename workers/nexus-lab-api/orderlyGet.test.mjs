@@ -116,10 +116,34 @@ test("mapLimit never has more than `limit` in flight and keeps order", async () 
 });
 
 test("mapLimit spaces starts by gapMs — bounds the RATE even on instant round-trips", async () => {
+  // Deterministic virtual clock, not real timers: under full-suite load several 20ms timers
+  // fire in one tick (a run measured a 0.07ms gap), so no real-time floor can prove spacing.
+  // mapLimit already takes sleep/now, so drive those: the pump advances virtual time only to
+  // the next pending wake-up, each fn records the virtual now at its own wake-up, and the
+  // reservations are strictly gapMs apart, so the starts land exactly gapMs apart.
+  let vtime = 0;
+  const waiters = [];
+  const now = () => vtime;
+  const sleep = (ms) => new Promise((resolve) => waiters.push({ target: vtime + ms, resolve }));
+  const pump = async () => {
+    await Promise.resolve();
+    while (waiters.length) {
+      waiters.sort((a, b) => a.target - b.target);
+      vtime = Math.max(vtime, waiters[0].target);
+      for (let i = waiters.length - 1; i >= 0; i--) {
+        if (waiters[i].target <= vtime) waiters.splice(i, 1)[0].resolve();
+      }
+      await Promise.resolve();
+    }
+  };
   const starts = [];
-  await mapLimit([...Array(8).keys()], ORDERLY_CONCURRENCY, async () => { starts.push(performance.now()); }, { gapMs: 20 });
+  const done = mapLimit([...Array(8).keys()], ORDERLY_CONCURRENCY, async () => { starts.push(now()); }, {
+    gapMs: 20, sleep, now,
+  });
+  await pump();
+  await done;
   starts.sort((x, y) => x - y);
-  for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 15, `gap ${i}: ${starts[i] - starts[i - 1]}`);
+  for (let i = 1; i < starts.length; i++) assert.ok(starts[i] - starts[i - 1] >= 20, `gap ${i}: ${starts[i] - starts[i - 1]}`);
   // Worst caller makes 2 reads per item: 2 per ORDERLY_GAP_MS must stay ≤ Orderly's 10 req/s per IP.
   assert.ok((2 * 1000) / ORDERLY_GAP_MS <= 10);
 });
