@@ -42,6 +42,19 @@ export function pendingItems(reads) {
   return out;
 }
 
+/**
+ * A 30-trade judgment HELD on unread funding (borst's ruling 2026-12-06: retried 6 hours, never judged on missing
+ * funding data). `waits` = the stored `pfundwait:{axis}` records, each { axis, heldAt, trades }; only a held one whose
+ * verdict isn't recorded needs borst. Listed under "Needs you", alerted once (the digest's pending rule).
+ */
+export function fundingHoldItems(waits, recorded = {}) {
+  return (waits || []).filter((w) => w?.axis && w.heldAt && !recorded[w.axis]).map((w) => ({
+    key: `funding:${w.axis}`,
+    text: `${w.axis}'s 30-trade judgment is HELD: funding for ${(w.trades || []).length || "some"} of its trades is still unread after 6 hours. `
+      + "It is never judged on missing funding (your ruling, 2026-12-06): check the recorded oi:hist series for those trades' hours.",
+  }));
+}
+
 // ── After a recorded 30-trade verdict: what happens next, in order (borst 2026-11-14) ─────────────────────────
 // The judgment's rule 8: "PASS: a written live plan may be signed (its own PR). The house rules still bind: the $10
 // mechanics test first; arming and size are borst's, in person. FAIL: nothing goes live; the gap between graded and

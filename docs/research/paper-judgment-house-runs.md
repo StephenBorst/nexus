@@ -106,3 +106,14 @@ unchanged from the draft borst read (sha256 f1aba54cec94221ad1fb1819a785b443e258
 `paperJudge.test.mjs`). The 14 code entries in
 `app/lib/paperJudge.mjs` (`HOUSE_JUDGMENTS`) are added in the same PR with `signature: "signed"`, so a PASS or FAIL at
 each run's trade 30 is final and recorded once.
+
+### 2026-12-06 · borst's ruling: funding is never judged as missing
+
+borst, in session on 2026-12-06: "If a trade's funding can't be read at the 30-trade verdict, the judge retries for up
+to 6 hours before judging. Never judge on missing funding data." This replaces the money bar's sentence "A trade whose
+funding can't be read is judged without it and counted", which stays above as it was signed. From this date: if any of
+the judged trades' funding can't be read (the recorded series unread, or a hole in it over the trade's hours), there is
+no verdict. It is PENDING and the hourly judge retries for 6 hours from the first run that found the run otherwise
+ready. If it is still unread then, it is HELD: nothing is recorded and the owner digest lists it under "Needs you".
+Funding that reads later is judged as usual. Nothing else in these rules changes. Code: `FUNDING_RETRY_MS` and
+`judgePaperRun` in `app/lib/paperJudge.mjs`, the stored wait `pfundwait:{read}` in `workers/nexus-lab-api/paperJudge.mjs`.

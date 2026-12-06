@@ -20,6 +20,9 @@ import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
 import { listAllKeys } from "./kvList.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
+// When a run first waited on unread funding (borst's ruling 2026-12-06, app/lib/paperJudge.mjs FUNDING_RETRY_MS):
+// { since, until, trades, heldAt? }. Its own prefix, so `recordedVerdicts` (every `pjudge:*`) never reads it as a read.
+export const FUNDWAIT_KEY = (axis) => `pfundwait:${axis}`;
 
 /** Which run each read's judgment reads: the code's entries + the stored paper-wallet claims (a claimed wallet replaces
  *  the read's house run, app/lib/paperJudge.mjs `judgmentsFor`). A store that won't answer = null (the hourly job then
@@ -62,7 +65,10 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
       parity = paperParity({ trades: state.paper_trades || [], events, config, since: win.since, until: win.parityUntil, openPosition, lastReset: state.last_reset ?? null });
     }
   }
-  const j = judgePaperRun(axis, { state, tape, oiHistBySymbol, parity, nowMs, judgments });
+  const wait = await readJson(env.LAB_STORE, FUNDWAIT_KEY(axis));
+  const waitSince = Date.parse(wait?.since);
+  const j0 = judgePaperRun(axis, { state, tape, oiHistBySymbol, parity, nowMs, judgments, fundingWaitSince: Number.isFinite(waitSince) ? waitSince : null });
+  const j = j0?.fundingWait ? { ...j0, fundingWaitStored: wait || null } : j0;
   return parity ? { ...j, parityReport: { verdict: parity.verdict, window: parity.window, counts: parity.counts, unmatchedTrades: parity.unmatchedTrades, missedUnexplained: parity.missed?.unexplained || [] } } : j;
 }
 
@@ -95,9 +101,22 @@ export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor =
       // Badge bar v2 (docs/research/badge-bar-v2.md, signed): a PASS carries its 300 matched random replays, computed
       // here once and stored with the verdict, never redrawn. A FAIL / RESET can't clear, so it carries none.
       const randomCheck = j.verdict === "PASS" ? await badgeCheckFor(env, j).catch((e) => ({ verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 })) : undefined;
-      await env.LAB_STORE.put(PJUDGE_KEY(axis), JSON.stringify({ ...j, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
+      const { fundingWaitStored: _fw, ...rec } = j;
+      await env.LAB_STORE.put(PJUDGE_KEY(axis), JSON.stringify({ ...rec, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
       out[axis] = { verdict: j.verdict, recorded: true, now: true };
-    } else out[axis] = { verdict: j?.verdict ?? null, count: j?.count ?? null };
+    } else {
+      out[axis] = { verdict: j?.verdict ?? null, count: j?.count ?? null };
+      // Unread funding: the wait's start is stored the first run it's seen, and the hour it turns HELD once more
+      // (the owner digest lists a HELD one under "Needs you" and alerts it once).
+      if (j?.fundingWait) {
+        const stored = j.fundingWaitStored;
+        const heldNow = j.verdict === "HELD" && j.heldFor === "funding_missing";
+        if (!stored || (heldNow && !stored.heldAt)) {
+          await env.LAB_STORE.put(FUNDWAIT_KEY(axis), JSON.stringify({ ...j.fundingWait, ...(stored?.since ? { since: stored.since } : {}), ...(heldNow ? { heldAt: new Date(nowMs()).toISOString() } : {}) }));
+        }
+        out[axis].fundingWait = j.fundingWait;
+      }
+    }
   }
   return out;
 }

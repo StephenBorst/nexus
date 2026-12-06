@@ -190,13 +190,23 @@ export function judgeTrade(row, { checks = {}, fmap = null, feeBps }) {
 
 const UNCHECKED = new Set(["NO_DATA", "NO_TRADES"]);
 
+// ── Funding is never judged as missing (borst's ruling 2026-12-06, under each judgment page's Results) ─────────
+// The signed rule 5 read "a trade whose funding can't be read is judged without it and counted": a KV hiccup on the
+// recorded series, or a hole in it, made that trade's funding 0. borst 2026-12-06: "If a trade's funding can't be read
+// at the 30-trade verdict, the judge retries for up to 6 hours before judging. Never judge on missing funding data."
+// So: any of the judged trades with unread funding = PENDING, retried every hourly run for FUNDING_RETRY_MS from the
+// first run that found the run otherwise ready (`fundingWaitSince`, stored by the job); still unread after that = HELD
+// (nothing recorded, the owner digest asks borst). Funding that reads later is judged then, as usual.
+export const FUNDING_RETRY_MS = 6 * 3600000;
+export const FUNDING_RULING = "borst 2026-12-06";
+
 /**
  * @param {string} axis
  * @param {{ state: object|null, tape?: {checks?: object}|null, oiHistBySymbol?: Record<string, any[]>,
  *           parity?: {verdict:string}|null, nowMs?: number, judgments?: object }} o
  *   parity = paperParity({ since, until: parityUntil }) from judgeWindow(axis, state); null = not read yet.
  */
-export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, parity = null, nowMs = Date.now(), judgments = PAPER_JUDGMENTS }) {
+export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, parity = null, nowMs = Date.now(), judgments = PAPER_JUDGMENTS, fundingWaitSince = null }) {
   const rule = judgments[axis];
   if (!rule) return null;
   const reg = registrationFor(axis);
@@ -254,6 +264,19 @@ export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, p
   if (parity.verdict !== "CLEAN") {
     return { ...base, verdict: "HELD", ...numbers, parity: parity.verdict,
       reason: `Parity reads ${parity.verdict}: no verdict until it is explained (pipeline-if-then.md).` };
+  }
+  if (numbers.fundingMissing) {
+    const since = Number.isFinite(fundingWaitSince) && fundingWaitSince <= nowMs ? fundingWaitSince : nowMs;
+    const until = since + FUNDING_RETRY_MS;
+    const fundingWait = { since: new Date(since).toISOString(), until: new Date(until).toISOString(),
+      trades: trades.filter((t) => t.fundingBps == null).map((t) => t.n) };
+    const n = `${numbers.fundingMissing} of ${rule.trades} trades`;
+    if (nowMs < until) {
+      return { ...base, verdict: "PENDING", parity: "CLEAN", ...numbers, fundingWait,
+        reason: `${n}' funding couldn't be read yet. The judge retries every hour until ${fundingWait.until.slice(0, 16).replace("T", " ")} UTC and never judges without it (${FUNDING_RULING}).` };
+    }
+    return { ...base, verdict: "HELD", heldFor: "funding_missing", parity: "CLEAN", ...numbers, fundingWait,
+      reason: `${n}' funding is still unread after 6 hours. No verdict on missing funding data (${FUNDING_RULING}): it waits on borst.` };
   }
   const pass = exactMean > rule.passAboveBps;
   // Rules not signed yet: the numbers show, nothing is final (nothing is recorded in pjudge:*).

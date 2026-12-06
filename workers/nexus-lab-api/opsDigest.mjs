@@ -13,7 +13,7 @@ import { paperRun } from "../../app/lib/paperRun.mjs";
 import { paperParity, axisForConfig, parityWindowStart } from "../../app/lib/paperParity.mjs";
 import { quietLine } from "../../app/lib/quietLine.mjs";
 import {
-  DIGEST_STATE_KEY, DIGEST_DAY_KEY, HELLO_TEXT, pendingItems, digestState, alertsFor, alertText, digestText, digestDue, receiversFrom,
+  DIGEST_STATE_KEY, DIGEST_DAY_KEY, HELLO_TEXT, pendingItems, fundingHoldItems, digestState, alertsFor, alertText, digestText, digestDue, receiversFrom,
 } from "../../app/lib/opsDigest.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { readJudgmentSigs } from "./routes-judgesign.mjs";
@@ -22,7 +22,8 @@ import { LIVE_PLAN_TEXT } from "../../app/lib/livePlanText.mjs";
 import { parseLiveLift } from "../../app/lib/liveLift.mjs";
 import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { readRecordedJudgment } from "./paperJudge.mjs";
+import { readRecordedJudgment, FUNDWAIT_KEY } from "./paperJudge.mjs";
+import { listAllKeys } from "./kvList.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { readRevenue } from "./revenue.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
@@ -137,7 +138,19 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       } catch { ruleChecks.push({ caller: `${w.slice(0, 6)}…${w.slice(-4)}`, line: "rule check unread right now." }); }
     }
   }
-  return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: stages ? pendingItems(reads) : [], receivers, watchdog, jobs, engines, ruleChecks };
+  // Judgments held on unread funding (borst's ruling 2026-12-06): listed and alerted whatever the board reads.
+  let holds = [];
+  try {
+    const prefix = FUNDWAIT_KEY("");
+    for (const { name } of await listAllKeys(env.LAB_STORE, prefix)) {
+      const axis = name.slice(prefix.length);
+      const w = await readJson(env.LAB_STORE, name);
+      if (!w?.heldAt) continue;
+      const rec = await readRecordedJudgment(env, axis).catch(() => null);
+      holds.push(...fundingHoldItems([{ ...w, axis }], rec?.verdict ? { [axis]: true } : {}));
+    }
+  } catch { holds = [{ key: "funding:unread", text: "The judge's funding holds couldn't be listed this run." }]; }
+  return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, engines, ruleChecks };
 }
 
 /** Send one message to the owner's chat. Returns true only on Telegram's ok. */
