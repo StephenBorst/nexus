@@ -8,7 +8,7 @@
 // The coin panel (drawer / dock) puts the strip right under its price, quiet line included (`quiet`), and the card
 // under its action row only when there is something on the coin (`hideQuiet`). Each surface passes its own card id.
 // Rules: coinView / coinStripLine / coinHeadline / coinEntryLine in app/lib/wirePipeline.mjs (tested). Display only.
-// borst 2026-11-30 (one small display PR): TradePaperStrip = the same line on the Trade page, right under the market read
+// borst 2026-11-30 (one small display PR): TradePaperStrip (since 2026-12-06 `TradePaperSegment`, a segment of the LAB bar) = the same line on the Trade page, once under the market read
 // line (MarketStripBar), opening the coin panel; CoinPaperHistory = "Paper history on ARB" in the coin panel, folded,
 // every read's closed paper trades on the coin (the Wire's `coinHistory`), each with its own R, never a sum.
 import { useEffect, useState } from "react";
@@ -103,9 +103,10 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
   );
 }
 
-/** The Trade page's paper line, under the market read line. Nothing on this coin (or unread) = no line at all. A tap
+/** The Trade page's paper line, folded into the LAB strip (borst 2026-12-06: one bar, not two). Same words as before
+ *  (`coinStripLine`), now a segment at the end of the LAB bar. Nothing on this coin (or unread) = renders nothing. A tap
  *  opens the coin panel, where the card and the history are. */
-export function TradePaperStrip() {
+export function TradePaperSegment() {
   const { symbol } = useParams();
   const coin = marketCoin(symbol ?? "");
   const isMobile = useIsMobile();
@@ -115,8 +116,8 @@ export function TradePaperStrip() {
   if (!line) return null;
   return (
     <button type="button" onClick={() => openMarket(coin)} title={`Open ${coin}: paper runs, history and every lens`}
-      style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", height: 28, padding: isMobile ? "0 12px" : "0 16px", background: C.canvas, border: "none", borderBottom: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
+      style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, maxWidth: isMobile ? "46%" : "55%", padding: isMobile ? "0 10px" : "0 14px", background: "transparent", border: "none", borderLeft: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
       <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>→</span>
     </button>
   );

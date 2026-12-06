@@ -158,7 +158,9 @@ test("the Wire pins its paper block on every filter, and the coin panel leads wi
   assert.doesNotMatch(panel, /Trade \{coin\}<\/button>/, "one action row, not a second bar at the bottom");
   // borst 2026-11-30: the Trade page's paper line sits right under the market read line, and opens the coin panel.
   const perp = readFileSync(root("app/pages/perp/Layout.tsx"), "utf8");
-  assert.ok(perp.indexOf("<MarketStripBar />") > 0 && perp.indexOf("<TradePaperStrip />") > perp.indexOf("<MarketStripBar />"), "the paper line sits under the market read line");
+  // borst 2026-12-06: ONE Lab bar on Trade: the paper line is a segment of the LAB strip, not a second strip.
+  assert.match(perp, /<LabPulseChip paper=\{<TradePaperSegment \/>\}/, "the paper line rides inside the LAB bar");
+  assert.doesNotMatch(perp, /<TradePaperStrip/, "no second strip under the market read line");
   const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
 });
