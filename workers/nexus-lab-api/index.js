@@ -56,10 +56,10 @@ async function prevCopyLeaders(env, address) {
   catch { return []; }
 }
 
-import { backtestConfig, runSweep, runBasisSweep, walkForwardValidate, runBacktest, fetchCandles, fetchFundingAt, makeFundingPctAt, evidenceAcrossMarkets, basisAtForConfig } from "./backtest.mjs";
+import { backtestConfig, runSweep, runBasisSweep, walkForwardValidate, fetchCandles, evidenceAcrossMarkets, basisAtForConfig } from "./backtest.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
-import { snapshotLiquidations, fetchLiquidations, classifyFlush, estimatePendingLevels } from "./liquidations.mjs";
-import { snapshotFlow, fetchBasis, fetchCvd, classifyBasis, classifyCvdDivergence, fetchOrderbook, classifyOrderbook } from "./flow.mjs";
+import { snapshotLiquidations } from "./liquidations.mjs";
+import { snapshotFlow } from "./flow.mjs";
 import { runScorecard, runHoldoutScorecard, withoutHoldoutFlow, OVERLAP_PAIRS } from "./axisbt.mjs";
 import { pickHouseBoard, houseRunSummary } from "./houseBoard.mjs";
 import { keyProxyOriginOk, makeRateLimiter, flashUpstream, withFlashFee, withFlashAttribution, oneClickUpstream, XC_BODY_MAX } from "./keyProxy.mjs";
@@ -142,7 +142,7 @@ import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJud
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
-import { handleCoinReads } from "./routes-coinreads.mjs";
+import { handleCoinReads, handleCoinMarketReads } from "./routes-coinreads.mjs";
 import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
@@ -5141,120 +5141,10 @@ document.getElementById("btn").addEventListener("click",go);
       }
     }
 
-    // ── GET /intel/baserate/:symbol — the honest "base rate at the decision" ──────
-    // How the funding-fade setup on this coin has ACTUALLY resolved historically:
-    // first-touch TP-vs-SL over 60d of mature public funding+price, run through the
-    // SAME backtest engine that grades live calls (not a vibe). Conditioned on
-    // genuinely-stretched funding (≥90th percentile), the premise THE READ shows.
-    // Often <50% by design — an honest "this setup hasn't worked here, trust your
-    // thesis" is the premium, trust-building read. Cached 6h. Public, fail-soft.
-    if (parts[0] === "intel" && parts[1] === "baserate" && parts[2] && request.method === "GET") {
-      const coin = String(parts[2]).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
-      const symbol = `PERP_${coin}_USDC`;
-      const CACHE = `baserate:${coin}:v1`;
-      try { const c = await env.LAB_STORE.get(CACHE); if (c) return json(JSON.parse(c), request); } catch { /* ignore */ }
-      try {
-        const cfg = { signalMode: "FUNDING_ONLY", fundingThreshold: 0.01, fundingPercentileMin: 90, tpPercent: 2, slPercent: 1, maxHoldHours: 4, leverage: 5, capitalPerTrade: 50, feeBps: 3, oiChangeThreshold: 0 };
-        const [candles, funding] = await Promise.all([fetchCandles(symbol, 60), fetchFundingAt(symbol)]);
-        if (!candles.length) return json({ coin, available: false }, request);
-        const res = runBacktest(candles, funding.at, cfg, makeFundingPctAt(funding.rows));
-        const out = {
-          coin,
-          available: res.trades >= 8, // need a real sample before quoting a rate
-          setup: "funding-fade · stretched (≥90th pct funding)", tp: 2, sl: 1, windowDays: 60,
-          samples: res.trades, hitRate: res.winRate,
-          expectancyR: Math.round((res.avgPnlPct / cfg.slPercent) * 100) / 100,
-          netUsd: res.netUsd,
-        };
-        try { await env.LAB_STORE.put(CACHE, JSON.stringify(out), { expirationTtl: 21600 }); } catch { /* best-effort */ }
-        return json(out, request);
-      } catch (e) {
-        return json({ coin, available: false, error: String(e.message || e) }, request);
-      }
-    }
-
-    // ── GET /intel/liquidations/:coin — live liquidation feed + accrued history ──
-    // OKX forced-close flow for the coin: the CURRENT hour (live), the recorded
-    // liq:hist series, and a FLUSH classification (this hour's magnitude vs the coin's
-    // own trailing median). DOWN flush = longs capitulating (fade-short entry window),
-    // UP = shorts squeezed. Public, read-only, fail-soft. Current fetch cached 60s.
-    if (parts[0] === "intel" && parts[1] === "liquidations" && parts[2] && request.method === "GET") {
-      const coin = String(parts[2]).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
-      const KV = env.NEXUS_AGENT || env.LAB_STORE;
-      const CUR = `liq:cur:${coin}`;
-      let current = null;
-      try { const c = await env.LAB_STORE.get(CUR); if (c) current = JSON.parse(c); } catch { /* ignore */ }
-      if (!current) {
-        current = await fetchLiquidations(coin);
-        if (current) { try { await env.LAB_STORE.put(CUR, JSON.stringify(current), { expirationTtl: 60 }); } catch { /* best-effort */ } }
-      }
-      let hist = [];
-      try { const raw = await KV.get(`liq:hist:${coin}`); hist = raw ? JSON.parse(raw) : []; } catch { /* empty */ }
-      const flush = current ? classifyFlush(hist, current) : null;
-      return json({ coin, current, flush, points: hist.length, history: hist.slice(-72) }, request);
-    }
-
-    // ── GET /intel/liqmap/:coin — PENDING liquidation magnets (heatmap approximation) ──
-    // Forward-looking estimate of where leveraged positions will be force-closed, projected
-    // from recent volume-weighted price zones across common leverage bands. The nearest big
-    // clusters above/below = the magnets price gets pulled toward. Estimate, not exchange
-    // truth (real pending-liq data is Coinglass-gated). Public, cached 5min, fail-soft.
-    if (parts[0] === "intel" && parts[1] === "liqmap" && parts[2] && request.method === "GET") {
-      const coin = String(parts[2]).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
-      const CACHE = `liqmap:${coin}:v1`;
-      try { const c = await env.LAB_STORE.get(CACHE); if (c) return json(JSON.parse(c), request); } catch { /* ignore */ }
-      try {
-        // OKX 1H candles carry volume: [ts, o, h, l, c, vol, ...]. ~300 bars ≈ 12d.
-        const j = await okxJson(`https://www.okx.com/api/v5/market/candles?instId=${coin}-USDT-SWAP&bar=1H&limit=300`);
-        if (j.code !== "0" || !Array.isArray(j.data) || !j.data.length) return json({ coin, available: false }, request);
-        const candles = j.data.map((x) => ({ c: parseFloat(x[4]), h: parseFloat(x[2]), l: parseFloat(x[3]), v: parseFloat(x[5]) }));
-        const currentPrice = candles[0].c; // OKX returns newest-first
-        const { above, below } = estimatePendingLevels(candles, currentPrice);
-        const out = { coin, available: above.length > 0 || below.length > 0, currentPrice, above, below, note: "Estimated pending-liquidation magnets — projected from recent volume across common leverage bands. An approximation, not exchange data." };
-        try { await env.LAB_STORE.put(CACHE, JSON.stringify(out), { expirationTtl: 300 }); } catch { /* best-effort */ }
-        return json(out, request);
-      } catch (e) {
-        return json({ coin, available: false, error: String(e.message || e) }, request);
-      }
-    }
-
-    // ── GET /intel/flow/:coin — spot-perp basis + CVD (live + accrued history) ────
-    // Basis grades the fade's quality (perp premium = leverage froth = safe to fade,
-    // supports SHORT; discount supports LONG); CVD = live aggressor flow. Public,
-    // read-only, fail-soft. Live fetch cached 60s.
-    if (parts[0] === "intel" && parts[1] === "flow" && parts[2] && request.method === "GET") {
-      const coin = String(parts[2]).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
-      const KV = env.NEXUS_AGENT || env.LAB_STORE;
-      const CUR = `flow:cur:${coin}`;
-      let cur = null;
-      try { const c = await env.LAB_STORE.get(CUR); if (c) cur = JSON.parse(c); } catch { /* ignore */ }
-      if (!cur) {
-        // OKX only (basis/CVD/order-book). Options skew/DVOL is CLIENT-SIDE (Deribit blocks CF).
-        const [basis, cvd, ob] = await Promise.all([fetchBasis(coin), fetchCvd(coin), fetchOrderbook(coin)]);
-        cur = { basis, cvd, ob };
-        // Only cache a snapshot that actually captured basis (the primary read) — a transient
-        // OKX ticker hiccup otherwise pins a null basis for 60s.
-        if (basis) { try { await env.LAB_STORE.put(CUR, JSON.stringify(cur), { expirationTtl: 60 }); } catch { /* best-effort */ } }
-      }
-      const basisSignal = cur?.basis ? classifyBasis(cur.basis.basisPct) : null;
-      const obSignal = cur?.ob ? classifyOrderbook(cur.ob.imbalance) : null;
-      // CVD DIVERGENCE — pair live aggressor flow with the ~1h price move (matches the
-      // CVD window). Price up on sell-flow = distribution (SHORT tell), and vice-versa.
-      let cvdSignal = null;
-      if (cur?.cvd) {
-        try {
-          const nowS = Math.floor(Date.now() / 1000);
-          const tv = await fetch(`https://api-evm.orderly.org/tv/history?symbol=PERP_${coin}_USDC&resolution=15&from=${nowS - 90 * 60}&to=${nowS}`).then((r) => r.json());
-          if (tv?.s === "ok" && Array.isArray(tv.c) && tv.c.length >= 2) {
-            const o0 = Number(tv.o[0]), cN = Number(tv.c[tv.c.length - 1]);
-            if (o0 > 0) cvdSignal = classifyCvdDivergence(((cN - o0) / o0) * 100, cur.cvd);
-          }
-        } catch { /* fail-soft — no cvdSignal */ }
-      }
-      let bHist = [], cHist = [];
-      try { const r = await KV.get(`basis:hist:${coin}`); bHist = r ? JSON.parse(r) : []; } catch { /* empty */ }
-      try { const r = await KV.get(`cvd:hist:${coin}`); cHist = r ? JSON.parse(r) : []; } catch { /* empty */ }
-      return json({ coin, basis: cur?.basis || null, cvd: cur?.cvd || null, ob: cur?.ob || null, basisSignal, obSignal, cvdSignal, basisPoints: bHist.length, cvdPoints: cHist.length, basisHistory: bHist.slice(-72), cvdHistory: cHist.slice(-72) }, request);
+    // ── GET /intel/{baserate,liquidations,liqmap,flow}/:coin — per-coin market reads (routes-coinreads.mjs) ──
+    {
+      const mktRes = await handleCoinMarketReads(parts, request, env);
+      if (mktRes) return mktRes;
     }
 
     // ── POST /agent/hook/:token — TradingView / external signal webhook ──────
