@@ -205,6 +205,7 @@ export default function ProofPage() {
   const record = callsRecordLine(proof?.summary);
 
   return (
+    <div className="nx-sheen">
     <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 60 } : { top: 40, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
@@ -428,6 +429,7 @@ export default function ProofPage() {
           <CarrySleeve flush />
         </Fold>
       </div>
+    </div>
     </div>
   );
 }

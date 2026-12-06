@@ -64,7 +64,7 @@ test("a peek = a read holding an open paper trade: count of 30, the open trade, 
 test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
   assert.match(lab, /return <><LabPipelineBar \/>\{showSplash && <LabWelcome \/>\}\{terminal\}/);
-  assert.ok(lab.indexOf("</header>") < lab.indexOf("<NexusTicker thin onDismiss="), "the tape sits under the header");
+  assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
   const bar = readFileSync(root("app/pages/lab/LabPipelineBar.tsx"), "utf8");
   assert.match(bar, /sharedJson\(WIRE_URL\)/, "the Wire's own request");

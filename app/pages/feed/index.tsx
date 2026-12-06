@@ -1591,7 +1591,7 @@ export default function FeedPage() {
   };
 
   return (
-    <div style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
+    <div className="nx-sheen" style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
       {/* Live market tape — same Wall-Street ticker as the Lab, up top. */}
       <NexusTicker />
       {/* Copy modal */}

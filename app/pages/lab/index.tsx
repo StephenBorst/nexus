@@ -28,8 +28,7 @@ import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
 import { LabPipelineBar } from "./LabPipelineBar";
-import { PaperCoinChips } from "./PaperCoinChips";
-import { RegimeLine } from "./RegimeLine";
+import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
 import { MarketDock } from "./MarketDock";
@@ -306,8 +305,11 @@ export default function TheLabPage() {
   }, []);
 
   return (
-    <div style={{ background: C.canvas, padding: 0 }}>
-      <header style={{ background: C.surfaceAlt, borderBottom: `1px solid ${C.border}` }}>
+    <div className="nx-sheen" style={{ background: C.canvas, padding: 0 }}>
+      {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin,
+          dismissible strip (borst 2026-11-29): this device remembers a ✕ and the footer offers it back. */}
+      {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
+      <header style={{ background: "rgba(255,255,255,0.02)", borderBottom: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         <LabTitleBar isMobile={isMobile} sync={{ connected, authOk: authState === "ok", syncing, synced, onSign: () => { void signToSync(); } }} />
         {/* Account numbers, connected only: a guest would see six dashes over the board. */}
@@ -319,20 +321,14 @@ export default function TheLabPage() {
             { label: "LOCKED IN", num: headerNums.lockedIn, fmt: signedUsd, money: true },
             { label: "STILL RUNNING", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
             { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
-          ]} />
+          ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
         )}
-        {connected && <LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} />}
         <LabTabs isMobile={isMobile} tabs={visibleTabs} activeTab={activeTab} onSelect={setActiveTab}
           canCondense={navRooms.includes(activeTab)} condensed={condensedNav} onToggleMore={setShowAllTabs} />
         </div>
       </header>
-      {/* ── LIVE MARKET TAPE ── borst 2026-11-29: a thin, dismissible strip under the header, not the first thing you
-          see; this device remembers a ✕ and the footer offers it back. */}
-      {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
-      {/* The market regime in one line (2026-12-05, regime.mjs): a label, not a signal; on every tab. */}
-      <RegimeLine />
-      {/* Coins a registered read holds a paper trade on right now (2026-11-29); shown with or without the tape. */}
-      <PaperCoinChips />
+      {/* The market regime and the coins holding a paper trade, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
+      <LabStatusBar />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>

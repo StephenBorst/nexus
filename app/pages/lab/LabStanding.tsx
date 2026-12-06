@@ -105,11 +105,8 @@ export function LabStanding({ address }: { address?: string | null }) {
       </>
     );
   } else {
-    body = (
-      <span style={{ ...label, letterSpacing: 0, fontSize: 11, color: "#71717a" }}>
-        No graded calls yet — publish a thesis and it grades itself from public price. Nothing self-reported.
-      </span>
-    );
+    // 0 graded calls (2026-12-06): no empty-state banner. "The board ↗" lives in the Lab header cluster instead.
+    return null;
   }
 
   return (
