@@ -94,7 +94,7 @@ product is what sits on top:
   config / state, so no secret, key or signature reaches a prompt, test-pinned). Every shaper prints markets by
   `coinLabel`, says unread vs empty apart and carries `as_of`. The system prompt's GROUNDING rule: every number from a
   tool or the context with when it was read, unread said, no targets / predicted direction / advice, no edge unless
-  CLEARED, paper run and record named apart. The context block carries the live regime line (`regimeContextLine`, one
+  CLEARED, paper run and record named apart. Failed sources are unread, never cached, never "n/a". A history that can't be read is null. The context block carries the live regime line (`regimeContextLine`, one
   shared request, ≤ 1.5 s). Starters fit the screen AND the Lab tab (`startersFor(pathname, search)`). Tools run in the
   browser, so BYOK and hosted PRO read the same data through the same shapers. BYOK's fallback model list = the current
   family (opus / sonnet / haiku 5.5, fable 5.2; a key's own list replaces it once read).
