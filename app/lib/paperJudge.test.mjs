@@ -67,6 +67,10 @@ function tapeFor(state, pick = () => null) {
 }
 const after = (state) => judgeWindow("level_reclaim", state).readableAt + 1;
 const CLEAN = { verdict: "CLEAN" };
+// The recorded hourly funding the judge reads (oi:hist rows), at a 0% rate over every hour the fixtures trade: funding is
+// READ (borst's ruling 2026-12-06: never judged on missing funding) and moves no number the tests below assert.
+const zeroFunding = () => Array.from({ length: 900 }, (_, k) => ({ t: T0 - 20 * H + k * H, funding: 0 }));
+const FUND = { PERP_ETH_USDC: zeroFunding(), PERP_BTC_USDC: zeroFunding() };
 
 // ── the run ──────────────────────────────────────────────────────────────────────────────────────
 test("before 30 trades: a count and the rule, no net and no R", () => {
@@ -82,15 +86,15 @@ test("before 30 trades: a count and the rule, no net and no R", () => {
 
 test("30 trades at +100 bps, fees 2.5 a side, parity clean: PASS, judged on exactly the first 30", () => {
   const s = run(32);
-  const j = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: after(s) });
+  const j = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(j.verdict, "PASS");
   assert.equal(j.final, true);
   assert.equal(j.trades.length, 30, "trades 31 and 32 never count");
   assert.equal(j.trades[29].id, "paper_29");
-  // +100 bps move; fees = 2.5 × (1 + 101/100) = 5.03 bps; funding unread (counted, left out)
+  // +100 bps move; fees = 2.5 × (1 + 101/100) = 5.03 bps; funding read at 0%
   assert.equal(j.trades[0].netBps, 95);
   assert.equal(j.meanNetBps, 95);
-  assert.equal(j.fundingMissing, 30);
+  assert.equal(j.fundingMissing, 0);
   assert.equal(j.fills.onTape, 60);
   assert.equal(judgmentLine(j), "Passed at 30 trades: +95 bps a trade after fees and funding, parity clean.");
 });
@@ -98,7 +102,7 @@ test("30 trades at +100 bps, fees 2.5 a side, parity clean: PASS, judged on exac
 test("a run that only covers its fees fails: mean net at 0 or below is FAIL", () => {
   // exit 100.05: +5 bps move, fees 2.5 × (1 + 1.0005) = 5.00125 → net −0.00125 bps: shown as 0, judged FAIL
   const s = run(30, () => ({ exit_price: 100.05 }));
-  const j = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: after(s) });
+  const j = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(j.verdict, "FAIL");
   assert.equal(j.final, true);
   assert.ok(j.trades.every((t) => t.exactNetBps < 0 && t.netBps === 0), "rounds to 0, still below it");
@@ -135,8 +139,8 @@ test("an OFF fill is judged at the worse of its price and the nearest traded edg
   // A run that passes on fantasy exits fails once they're re-priced to what traded.
   const s = run(30, () => ({ exit_price: 100.5 }));
   const fantasy = tapeFor(s, (t, kind) => (kind === "exit" ? off(100.04, 99.9) : null));
-  const plain = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: after(s) });
-  const j = judgePaperRun("level_reclaim", { state: s, tape: fantasy, parity: CLEAN, nowMs: after(s) });
+  const plain = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
+  const j = judgePaperRun("level_reclaim", { state: s, tape: fantasy, parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(plain.verdict, "PASS");
   assert.equal(j.verdict, "FAIL");
   assert.equal(j.repriced, 30);
@@ -147,7 +151,7 @@ test("an OFF fill is judged at the worse of its price and the nearest traded edg
 test("NO_DATA and NO_TRADES fills are judged at the paper price and counted in the line", () => {
   const s = run(30);
   const tape = tapeFor(s, (t, kind) => (Number(t.id.split("_")[1]) < 4 && kind === "entry" ? { verdict: "NO_DATA" } : t.id === "paper_9" && kind === "exit" ? { verdict: "NO_TRADES" } : null));
-  const j = judgePaperRun("level_reclaim", { state: s, tape, parity: CLEAN, nowMs: after(s) });
+  const j = judgePaperRun("level_reclaim", { state: s, tape, parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(j.verdict, "PASS");
   assert.equal(j.fills.unchecked, 5);
   assert.equal(j.meanNetBps, 95, "same prices as the checked run");
@@ -158,13 +162,13 @@ test("a fill not checked yet, or parity not read yet, keeps it PENDING", () => {
   const s = run(30);
   const tape = tapeFor(s);
   delete tape.checks[exitKeyOf(runRows(s)[29])];
-  const a = judgePaperRun("level_reclaim", { state: s, tape, parity: CLEAN, nowMs: after(s) });
+  const a = judgePaperRun("level_reclaim", { state: s, tape, parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(a.verdict, "PENDING");
   assert.match(a.reason, /^1 of 60 fills not checked/);
   const w = judgeWindow("level_reclaim", s);
-  const b = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: w.readableAt - 1 });
+  const b = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: w.readableAt - 1 });
   assert.equal(b.verdict, "PENDING", "too early to read parity");
-  const c = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: null, nowMs: after(s) });
+  const c = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: null, oiHistBySymbol: FUND, nowMs: after(s) });
   assert.equal(c.verdict, "PENDING", "parity not read");
   assert.equal(c.final, false);
 });
@@ -191,10 +195,10 @@ test("parity DRIFT or UNVERIFIABLE holds the verdict: not final, not a pass", ()
 
 test("a reset after signing is RESET, final; one before signing just starts the run", () => {
   const late = { ...run(30), paper_reset_at: Date.parse(RULE.signedAt) + H };
-  const j = judgePaperRun("level_reclaim", { state: late, tape: tapeFor(late), parity: CLEAN, nowMs: after(run(30)) });
+  const j = judgePaperRun("level_reclaim", { state: late, tape: tapeFor(late), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(run(30)) });
   assert.deepEqual([j.verdict, j.final], ["RESET", true]);
   const early = { ...run(30), paper_reset_at: T0 - 2 * H };
-  assert.equal(judgePaperRun("level_reclaim", { state: early, tape: tapeFor(early), parity: CLEAN, nowMs: after(early) }).verdict, "PASS");
+  assert.equal(judgePaperRun("level_reclaim", { state: early, tape: tapeFor(early), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(early) }).verdict, "PASS");
 });
 
 test("trades from before the run started don't count; first trades lost from the window = LOST, not judged", () => {
@@ -202,7 +206,7 @@ test("trades from before the run started don't count; first trades lost from the
   s.paper_trades.push(row(-3, { id: "before", opened_at: new Date(T0 - 30 * H).toISOString(), closed_at: new Date(T0 - 25 * H).toISOString() }));
   assert.equal(runRows(s).length, 30);
   const lost = { ...run(30), paper_agg: { trades: 55 } };
-  const j = judgePaperRun("level_reclaim", { state: lost, tape: tapeFor(lost), parity: CLEAN, nowMs: after(lost) });
+  const j = judgePaperRun("level_reclaim", { state: lost, tape: tapeFor(lost), parity: CLEAN, oiHistBySymbol: FUND, nowMs: after(lost) });
   assert.deepEqual([j.verdict, j.final], ["LOST", false]);
 });
 
@@ -239,7 +243,7 @@ test("oi_div_reversal_4h: signed under Results; a passing run is final", () => {
   assert.equal(RULE_4H.signature, "signed");
   assert.match(DOC_4H.slice(DOC_4H.indexOf("\n## Results")), /Signed by borst on 2026-11-13/);
   const s = run(30);
-  const j = judgePaperRun("oi_div_reversal_4h", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: judgeWindow("oi_div_reversal_4h", s).readableAt + 1 });
+  const j = judgePaperRun("oi_div_reversal_4h", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: judgeWindow("oi_div_reversal_4h", s).readableAt + 1 });
   assert.equal(j.verdict, "PASS");
   assert.equal(j.final, true);
   assert.equal(j.meanNetBps, 95);
@@ -319,4 +323,45 @@ test("house runs: a run is judged on its own record, by the same judge", () => {
   assert.equal(before.wallet, HOUSE_PAPER_IDS[axis]);
   const reset = judgePaperRun(axis, { state: { ...state, paper_reset_at: Date.parse("2026-11-21T00:00:00Z") } });
   assert.deepEqual([reset.verdict, reset.final], ["RESET", true]);
+});
+
+// ── borst's ruling 2026-12-06: funding is never judged as missing ─────────────────────────────────────────────────
+test("unread funding: PENDING and retried for 6 hours, then HELD; never a verdict on missing funding", async () => {
+  const { FUNDING_RETRY_MS } = await import("./paperJudge.mjs");
+  assert.equal(FUNDING_RETRY_MS, 6 * H);
+  const s = run(30);
+  const now = after(s);
+  // no recorded funding at all (a failed read of the series): no verdict, the wait starts now
+  const a = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: now });
+  assert.equal(a.verdict, "PENDING");
+  assert.equal(a.final, false);
+  assert.equal(a.fundingMissing, 30);
+  assert.deepEqual([a.fundingWait.since, a.fundingWait.until], [new Date(now).toISOString(), new Date(now + 6 * H).toISOString()]);
+  assert.match(a.reason, /30 of 30 trades' funding couldn't be read yet\. The judge retries every hour until .* and never judges without it/);
+  // 5h59 into the wait: still PENDING; at 6h: HELD (nothing final, nothing recorded)
+  assert.equal(judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: now + 6 * H - 1, fundingWaitSince: now }).verdict, "PENDING");
+  const held = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, nowMs: now + 6 * H, fundingWaitSince: now });
+  assert.deepEqual([held.verdict, held.heldFor, held.final], ["HELD", "funding_missing", false]);
+  assert.match(held.reason, /still unread after 6 hours\. No verdict on missing funding data/);
+  // ONE trade's hours missing from the series (a hole) is enough to wait: the trade is named
+  const holeAt = Math.round(Date.parse(s.paper_trades.at(-1).opened_at) / H); // trade 1 (BTC)
+  const holed = { ...FUND, PERP_BTC_USDC: FUND.PERP_BTC_USDC.filter((r) => Math.abs(Math.round(r.t / H) - holeAt) > 12) };
+  const b = judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: holed, nowMs: now });
+  assert.deepEqual([b.verdict, b.fundingMissing, b.fundingWait.trades], ["PENDING", 1, [1]]);
+  // funding read (even after a long hold): judged as usual
+  assert.equal(judgePaperRun("level_reclaim", { state: s, tape: tapeFor(s), parity: CLEAN, oiHistBySymbol: FUND, nowMs: now + 30 * H, fundingWaitSince: now }).verdict, "PASS");
+});
+
+test("borst's 2026-12-06 funding ruling sits under Results on every signed judgment page (above Results untouched)", async () => {
+  const { readdirSync } = await import("node:fs");
+  const dir = new URL("../../docs/research/", import.meta.url);
+  const pages = readdirSync(dir).filter((f) => /^paper-judgment-.*\.md$/.test(f));
+  assert.ok(pages.length >= 5);
+  for (const f of pages) {
+    const doc = readFileSync(new URL(f, dir), "utf8");
+    const at = doc.indexOf("\n## Results");
+    const ruling = doc.indexOf("### 2026-12-06 · borst's ruling: funding is never judged as missing");
+    assert.ok(at > 0 && ruling > at, `${f}: the ruling is appended under Results`);
+    assert.match(doc.slice(ruling), /"If a trade's funding can't be read at the 30-trade verdict, the judge retries for up\nto 6 hours before judging\. Never judge on missing funding data\."/, f);
+  }
 });

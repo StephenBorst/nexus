@@ -70,3 +70,14 @@ The signature covers the sha256 of the text above Results, `65c8738b78b8ba071256
 `judgmentSignMessage` (`app/lib/paperJudgePage.mjs`) builds; anyone can recover the signer from it:
 
 `0x64d0a6c702fc2c89bdf527788c5acd1e609ffe8a7bfe456b3b40b21b7f7dd69c16eaf66dd4d981fd546b255271264b881b1a47e1b6474ba4179d981f8924fed41b` (timestamp 1795820754360).
+
+### 2026-12-06 · borst's ruling: funding is never judged as missing
+
+borst, in session on 2026-12-06: "If a trade's funding can't be read at the 30-trade verdict, the judge retries for up
+to 6 hours before judging. Never judge on missing funding data." This replaces the money bar's sentence "A trade whose
+funding can't be read is judged without it and counted", which stays above as it was signed. From this date: if any of
+the judged trades' funding can't be read (the recorded series unread, or a hole in it over the trade's hours), there is
+no verdict. It is PENDING and the hourly judge retries for 6 hours from the first run that found the run otherwise
+ready. If it is still unread then, it is HELD: nothing is recorded and the owner digest lists it under "Needs you".
+Funding that reads later is judged as usual. Nothing else in these rules changes. Code: `FUNDING_RETRY_MS` and
+`judgePaperRun` in `app/lib/paperJudge.mjs`, the stored wait `pfundwait:{read}` in `workers/nexus-lab-api/paperJudge.mjs`.

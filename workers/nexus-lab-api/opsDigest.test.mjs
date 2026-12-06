@@ -330,3 +330,20 @@ test("badge bar v2: a PASS that didn't beat random (or whose check is unread / m
   assert.match(verdictSteps({ axis: "level_reclaim", verdict: "PASS", randomCheck: { verdict: "UNREAD", usable: 210 } }).head, /unread \(210 of 300 replays usable\): the badge waits/);
   assert.match(verdictSteps({ axis: "level_reclaim", verdict: "PASS" }).head, /no random-entry check was recorded/);
 });
+test("a judgment held on unread funding needs borst: listed once, until its verdict is recorded", async () => {
+  const { fundingHoldItems } = await import("../../app/lib/opsDigest.mjs");
+  const held = { axis: "level_reclaim", since: "2026-12-07T00:00:00Z", heldAt: "2026-12-07T06:00:00Z", trades: [3, 7] };
+  const items = fundingHoldItems([held, { axis: "oi_div_reversal_4h", since: "2026-12-07T00:00:00Z", trades: [1] }]);
+  assert.deepEqual(items.map((i) => i.key), ["funding:level_reclaim"], "a wait under 6h isn't borst's yet");
+  assert.match(items[0].text, /HELD: funding for 2 of its trades is still unread after 6 hours\. It is never judged on missing funding \(your ruling, 2026-12-06\)/);
+  assert.deepEqual(fundingHoldItems([held], { level_reclaim: true }), [], "recorded since = nothing to do");
+});
+
+test("gatherFacts lists a funding hold under pending (and only a held one with no recorded verdict)", async () => {
+  const e = env();
+  e.LAB_STORE.m.set("pfundwait:level_reclaim", JSON.stringify({ since: "2026-11-14T08:00:00Z", heldAt: "2026-11-14T14:00:00Z", trades: [4] }));
+  e.LAB_STORE.m.set("pfundwait:oi_div_reversal_4h", JSON.stringify({ since: "2026-11-14T13:00:00Z", trades: [1] }));
+  e.LAB_STORE.list = async ({ prefix }) => ({ keys: [...e.LAB_STORE.m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true });
+  const f = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents });
+  assert.deepEqual(f.pending.filter((x) => x.key.startsWith("funding:")).map((x) => x.key), ["funding:level_reclaim"]);
+});

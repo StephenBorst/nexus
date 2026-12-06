@@ -202,8 +202,13 @@ product is what sits on top:
   through `strictRead.mjs readSeriesStrict` (absent = [], a failed get retried once then THROWN, corrupt = thrown):
   a KV hiccup used to drop a coin's series from the served board (stages could move) and read parity as DRIFT. A
   failed build keeps the last good board; `/agent/:a/parity` answers 503 `events_unread`; the judge records nothing
-  for that read this run and carries on (`runPaperJudge` per read). The judge's FUNDING read is unchanged: the signed
-  rule says a trade whose funding can't be read is judged without it (open question to borst).
+  for that read this run and carries on (`runPaperJudge` per read). **Funding is never judged as missing** (borst's
+  ruling 2026-12-06, appended under Results on every paper-judgment page; the signed "judged without it and counted"
+  stays above as signed): any judged trade with unread funding (series unread, or a hole over its hours) = PENDING,
+  retried hourly for `FUNDING_RETRY_MS` 6h from the first otherwise-ready run (stored once in LAB_STORE
+  `pfundwait:{read}`, its own prefix so `recordedVerdicts` never reads it); still unread = HELD (`heldFor:
+  "funding_missing"`, nothing recorded, the owner digest's "Needs you" + one alert via `fundingHoldItems`); funding that
+  reads later is judged as usual. Test fixtures carry a recorded 0% funding series.
   (3) Read-modify-write maps (sweep 2, 2026-12-06): `arena:operators`, paper claims, judgment + live-plan signatures,
   the sealed fire + dry logs and the regime month docs are read through `strictRead.mjs readJsonStrict` /
   `readSeriesStrict` (absent = empty; a failed get retried once then THROWN; corrupt = thrown). Each used to read a

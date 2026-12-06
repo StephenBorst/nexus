@@ -69,3 +69,14 @@ Signed by borst on 2026-11-13 ("signed"), after reading the rules above. That wa
 the wallet. The text above Results is unchanged from the draft, and its sha256 is pinned by `paperJudge.test.mjs`. The
 code's `signature` flag flips to "signed" in the same PR, so a PASS or FAIL at trade 30 is now final and is recorded
 once.
+
+### 2026-12-06 · borst's ruling: funding is never judged as missing
+
+borst, in session on 2026-12-06: "If a trade's funding can't be read at the 30-trade verdict, the judge retries for up
+to 6 hours before judging. Never judge on missing funding data." This replaces the money bar's sentence "A trade whose
+funding can't be read is judged without it and counted", which stays above as it was signed. From this date: if any of
+the judged trades' funding can't be read (the recorded series unread, or a hole in it over the trade's hours), there is
+no verdict. It is PENDING and the hourly judge retries for 6 hours from the first run that found the run otherwise
+ready. If it is still unread then, it is HELD: nothing is recorded and the owner digest lists it under "Needs you".
+Funding that reads later is judged as usual. Nothing else in these rules changes. Code: `FUNDING_RETRY_MS` and
+`judgePaperRun` in `app/lib/paperJudge.mjs`, the stored wait `pfundwait:{read}` in `workers/nexus-lab-api/paperJudge.mjs`.
