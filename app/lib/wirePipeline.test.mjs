@@ -61,12 +61,13 @@ test("a peek = a read holding an open paper trade: count of 30, the open trade, 
   assert.match(BAR_LINE, /Only CLEARED is a claim/);
 });
 
-test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
+test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
-  assert.match(lab, /return <><LabPipelineBar \/>\{showSplash && <LabWelcome \/>\}\{terminal\}/);
+  // borst 2026-12-06: the strategies' line moved INTO the status bar (LabStatusBar), so Runs starts on the Wire + table.
+  assert.match(lab, /return <>\{showSplash && <LabWelcome \/>\}\{runs\}/);
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
-  const bar = readFileSync(root("app/pages/lab/LabPipelineBar.tsx"), "utf8");
+  const bar = readFileSync(root("app/pages/lab/LabStatusBar.tsx"), "utf8");
   assert.match(bar, /sharedJson\(WIRE_URL\)/, "the Wire's own request");
   assert.match(bar, /unread right now/);
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
@@ -74,6 +75,9 @@ test("the Lab: the bar first on home, the Wire opens on reads + paper + calls, t
   // borst 2026-12-03: plain-language pass, "Paper runs now · N open" is now "Paper trades open now · N".
   assert.match(wire, /PAPER TRADES OPEN NOW/);
   assert.match(wire, /peekLine\(p\)/);
+  // ...but on Runs the Hero Table is the one home for open runs, so the Wire there leaves that card out (2026-12-06).
+  assert.match(wire, /!hideRuns && wire && Array\.isArray\(wire\.runs\) && wire\.runs\.length > 0/);
+  assert.match(lab, /<TheWire onOpenBoard=\{openBoard\} hideRuns \/>/);
 });
 
 test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {

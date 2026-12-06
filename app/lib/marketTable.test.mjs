@@ -183,7 +183,9 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
   assert.deepEqual(tabSort("all"), { ...DEFAULT_SORT });
   for (const t of TABLE_TABS) if (t.board) assert.ok(INTEL_LENSES.some((l) => l.id === t.board), `${t.id}: its full board exists`);
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(ui, /overflowX: isMobile \? "auto" : "visible"/, "the tabs scroll on a phone");
+  // The pills left the screen (borst 2026-12-06): the table shows every column, one view; the rules above stay.
+  assert.doesNotMatch(ui, /TABLE_TABS\.map/, "no column pills");
+  assert.match(ui, /const tab = "all"/);
   assert.match(ui, /TABLE_COLUMNS\.filter\(\(c\) => shows\(c\.id\)\)/, "headers follow the tab");
   for (const id of ["funding", "oiVol", "gap", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
   assert.match(ui, /rowBadges\(r\)/, "Prediction bets + News ride the row as tags (2026-12-04)");
@@ -205,8 +207,9 @@ test("engine-first: paper-open coins on top, every other market after by OI, a c
   const pinned = yourCoinsFirst({ rows }, ["BTC"]);
   assert.deepEqual(pinned.pinned.map((r) => r.coin), ["BTC"], "a watched coin stays pinned above the engine coins");
   assert.deepEqual(pinned.rest.map((r) => r.coin), ["ARB", "ETH", "SPX500", "XAU"]);
+  // The chip left the raw table with its column pills (borst 2026-12-06): the Hero Table is the home for open runs.
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(ui, /paperOpenChip\(table\)/, "the chip is on the table");
+  assert.doesNotMatch(ui, /paperOpenChip\(table\)/);
 });
 
 // The phone layout (borst 2026-12-04): #502's overflowWrap "anywhere" on the coin cell let the column collapse to ~32px and

@@ -31,9 +31,10 @@ test("the tape, the market table and the coin panel all read the one live feed",
 
 test("tab names and the More fold (2026-12-04)", () => {
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.match(lab, /id: "intel",\s+label: "Intel"/);
-  assert.match(lab, /id: "smart",\s+label: "Smart Money"/);
-  assert.match(lab, /id: "thesis",\s+label: "Thesis Engine"/);
+  // The tab names live in app/lib/labModes.mjs since the three modes (borst 2026-12-06); the words are unchanged.
+  const modes = readFileSync(new URL("./labModes.mjs", import.meta.url), "utf8");
+  assert.match(modes, /id: "smart", label: "Smart Money"/);
+  assert.match(modes, /id: "thesis", label: "Thesis Engine"/);
   assert.match(lab, /<Collapsible title="More"[^>]*>\{briefing\}\{board\}<\/Collapsible>/, "kept under one fold, never deleted");
   const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
   assert.match(thesis, /\n\s+Nexus Thesis Engine\n/);

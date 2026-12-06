@@ -1407,10 +1407,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `CoinPaperHistory` = "Paper history on SOL · 20 closed trades across 9 reads", folded: every read's closed paper trades
   on the coin, newest `COIN_HISTORY_MAX` 12, each with its own R, never summed (`coinHistory` / `coinHistoryTitle` /
   `historyRowLine` in wirePipeline.mjs, served as `coinHistory` on the Wire v4, cache `intel:wire:v4`; unread = null).
-  **"PAPER OPEN" chips** (`PaperCoinChips.tsx`, `openCoinChips`):
-  one row under the Lab's market tape (shown with or without it; the tape is untouched), coins with an open paper
-  trade, most reads first ("BTC ×5 · ARB ×3 · XRP"), logos = Orderly's public coin logos the tape already loads (hidden
-  on error); a chip opens the coin's panel. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
+  **"PAPER OPEN" chips: REMOVED** (borst 2026-12-06, Lab synthesis pass; `openCoinChips` stays in wirePipeline.mjs,
+  unused by the Lab): open paper runs have ONE home, the Hero Table. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
   "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
 - **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
@@ -1488,12 +1486,32 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   test-pinned. Tone `watch` only past a stated line. `inspect[COIN]` = `raw` (label/value pairs, unread named), `runs`
   (stage, `coinEntryLine`, the rule blurb), `fills` (newest 12, each its own R, `excursionLine`, tape words), `contract`.
   An empty paper-run reply = unread, never "no trades". The browser does no sorting or math on it.
+- **The Lab's three modes (borst 2026-12-06, Lab synthesis pass PR 2; rules `app/lib/labModes.mjs`, tests
+  `labModes.test.mjs` + `paperToasts.test.mjs`):** Runs · Shelf · Tools, one tab row (`LabTabs`), the tab ids unchanged so
+  every link lands (`tabFromParams`: `?tab=` (mispriced / gaps → smart) → `?mode=` → `?lens=` = Tools · Market boards →
+  `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; `hideRuns` leaves out its PAPER TRADES OPEN
+  NOW card so the open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
+  `hero`: no sort / filter / Math, test-pinned; "Show all" only reveals served rows) on `TERMINAL_COLUMNS` (two columns,
+  the Wire on a sticky left rail; stacked on a phone, Wire first), then risk, Watching and the More fold. A row tap =
+  `openMarket(coin, axis)`: the drawer (440 px + scrim, a bottom sheet on a phone) pins that read first (`pinnedRead`,
+  `takePendingRead`). The drawer adds `InspectorSections.tsx` under the paper card: Raw numbers (`inspect[COIN].raw`) →
+  PRO presets (non-PRO = `ProLockNote`, PRO = `deployToAgent` on PAPER) → **Advanced, collapsed by default** (each read's
+  rule + the graded exit read-only, "frozen by fingerprint"; tuning = the agent's own sizing / caps, a link) → Recent
+  paper fills (each its own R, MAE/MFE, tape). **Shelf** = `StrategyShelf` full width; Clone to Paper = `deployToAgent`
+  (PAPER, no invert, `start` + `replaceFilters`). **Tools** = Smart Money · Thesis Engine · Auto trader · Quick Trade,
+  More = Market boards (every deep board + the raw market table) · Copy Trades · Holders · Trading Log · Analytics. The
+  status bar (`LabStatusBar`) = the regime + the strategies' line ("0 cleared · 1 lead · 15 still testing", the Wire's
+  `pipeline`); LabPipelineBar.tsx and PaperCoinChips.tsx are deleted. The raw table lost its column pills and its "Paper
+  open" chip. **Paper toasts** (`PaperToasts.tsx`, rules `paperToasts.mjs`): a new paper open / close from the Wire's
+  `paperRecent` (first read = baseline, ≤ 3, 6 s, a tap opens the drawer on that read). The Thesis Engine's grading band
+  stays (borst). No grade, verdict, exit or data moved.
 - **Callers on the coin (borst 2026-11-20, rules `app/lib/coinCrowd.mjs`, `app/components/CoinCrowd.tsx`):** every coin
   panel (drawer + dock) shows "Callers on X · N positioned · M open calls · K takes this week": `GET /theses/symbol/:coin`
   (the Spot strip's route: open positions + active public calls, each caller's graded record via `callerRecordLine`, rows
   → `/feed/trader/:w`) and `GET /takes/hot` filtered to takes whose `sym` names the coin (UNGRADED, labelled). A plain
   count, never a crowd side (test-pinned: no lean / long-short counts); an unread source says "unread", never 0.
-- **Desktop terminal (borst 2026-11-20, "Wire, table, and coin panel side by side so one coin stays on screen"):** on a
+- **Desktop terminal: SUPERSEDED by the Lab's three modes below (2026-12-06; MarketDock.tsx deleted, no coin dock on first
+  paint, every coin tap opens the drawer; `setMarketDock` stays in marketDrawerEvent.mjs, nothing calls it).** Was: on a
   Lab home ≥ 1280 px wide (`wide = !useIsMobile(1280)`), the Wire (sticky, left 300 px) · the market table + its deep board
   (centre) · `MarketDock.tsx` (sticky, right 380 px). The dock IS the drawer's body (`MarketPanel`, exported from
   `MarketDrawer.tsx`, `modal` = the overlay; docked = no close button); it opens on the first watched coin, else BTC, and

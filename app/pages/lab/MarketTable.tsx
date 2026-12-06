@@ -6,7 +6,7 @@
 // whatever the table sorts by; they sort among themselves by the same column, everything else sorts underneath.
 // TABS (visual pass, borst 2026-11-26): Funding · Venues · Positioning · Smart over the table, chips like the Wire's
 // (a scrolling row on a phone). A tab = the coin, that one column and OI, sorted by it, with its full board one tap away.
-// "All columns" is the full table, unchanged. Rules: TABLE_TABS / tabColumns / tabSort in app/lib/marketTable.mjs.
+// (2026-12-06: the tabs and the "Paper open" chip left; this raw table now lives under Tools · Market boards.)
 // Plain-language words (borst 2026-12-03): copy only. The component, its props and every computed number are unchanged.
 // Column names, tab names, the paper chip and the cell words come from app/lib/marketTable.mjs (shared with other
 // surfaces), and the board names from app/lib/intelLenses.mjs, so they are not reworded here.
@@ -25,7 +25,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { handOffCall } from "@/lib/callHandoff";
-import { C, MONO, UI, SIGNAL, LINE, CHIP_SCROLL_GAP } from "@/config/theme";
+import { C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { pressKey } from "@/utils/a11y";
@@ -33,7 +33,7 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
   TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
-  newsCell, readsCell, yourCoinsFirst, paperOpenRows, paperOpenChip, TABLE_TABS, tabSort, yourMarks, openCallCoins, sinceLook, sinceLookCell,
+  newsCell, readsCell, yourCoinsFirst, yourMarks, openCallCoins, sinceLook, sinceLookCell,
   TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, INLINE_COLUMNS,
 } from "@/lib/marketTable.mjs";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
@@ -125,12 +125,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const [failed, setFailed] = useState(false);
   const [sort, setSort] = useState<{ col: string; dir: string }>({ ...DEFAULT_SORT });
   const [all, setAll] = useState(false);
-  const [tab, setTab] = useState("all");
-  const [paperOnly, setPaperOnly] = useState(false); // "Paper open (N)": the strict view; the default keeps every market
+  const tab = "all"; // one view: every column (the column pills left 2026-12-06)
   const cols = tableColumns(tab) as string[]; // Prediction bets + News show as row tags (rowBadges), not columns
   const shows = (id: string) => cols.includes(id);
-  const tabNow = TABLE_TABS.find((t) => t.id === tab) ?? TABLE_TABS[0];
-  const pickTab = (id: string) => { setTab(id); setSort(tabSort(id) as { col: string; dir: string }); setAll(false); };
   const [help, setHelp] = useState(false);
   const [watched, setWatched] = useState<string[]>(() => readWatch().coins);
   // the Watching panel's baselines (price + time of your last look), READ only here: the table never moves them
@@ -181,9 +178,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const view = useMemo(() => {
     if (!table) return { pinned: [], rest: [], missing: [] };
     const v = yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] };
-    return paperOnly ? { pinned: paperOpenRows(v.pinned) as Row[], rest: paperOpenRows(v.rest) as Row[], missing: [] } : v;
-  }, [table, watched, sort, paperOnly]);
-  const paperChip = table ? (paperOpenChip(table) as string | null) : null;
+    return v;
+  }, [table, watched, sort]);
   const sorted = view.rest;
   const shown = all ? sorted : sorted.slice(0, FIRST);
   // Compact fit: tighter cells and type, wrapping allowed, so all the columns share the box width (roomy layout when it is wide).
@@ -318,31 +314,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         </dl>
       )}
 
-      {/* The tabs: chips like the Wire's, a scrolling row on a phone. */}
-      <div role="group" aria-label="Columns" style={{ display: "flex", gap: 8, marginTop: 12, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
-        {/* The strict view (borst 2026-11-29): only coins a registered read holds a paper trade on. Off = every market. */}
-        {paperChip && (
-          <button type="button" aria-pressed={paperOnly} onClick={() => { setPaperOnly(!paperOnly); setAll(false); }}
-            title="Only the coins with a paper trade open right now. A count, not a grade."
-            style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: paperOnly ? 600 : 500, cursor: "pointer", padding: "6px 12px", borderRadius: 999, background: paperOnly ? C.accent : "transparent", color: paperOnly ? C.canvas : C.text.fog, border: `1px solid ${paperOnly ? C.accent : C.borderStrong}` }}>{paperChip}</button>
-        )}
-        {TABLE_TABS.map((t) => {
-          const on = tab === t.id;
-          return (
-            <button key={t.id} type="button" aria-pressed={on} onClick={() => pickTab(t.id)}
-              style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: "6px 12px", borderRadius: 999, background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}` }}>{t.label}</button>
-          );
-        })}
-      </div>
-      {tabNow.col && (
-        <div style={{ marginTop: 8, fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog }}>
-          {TABLE_COLUMNS.find((c) => c.id === tabNow.col)?.help}
-          {onOpenBoard && tabNow.board && (
-            <> <button type="button" className="nx-text-action" onClick={() => onOpenBoard(tabNow.board!)}
-              style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail →</button></>
-          )}
-        </div>
-      )}
+      {/* No column pills (borst 2026-12-06, the Lab synthesis pass): this raw table lives under Tools · Market boards, every
+          column at once, sorted by its headers. The Hero Table on Runs is the read; the drawer carries each coin's raw numbers. */}
 
       {failed && !table && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Couldn’t load the market table right now.</div>}
       {failed && table && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: showing the version from {wireWhen(table.builtAt, now)} ago.</div>}

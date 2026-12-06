@@ -25,9 +25,9 @@ test("Spot, Feed and Proof wear the one reading shell; no page keeps its own wid
   }
 });
 
-test("Lab: Regime line and PAPER OPEN strip sit on the same rails as the header and body", () => {
+test("Lab: the regime / status bar sits on the same rails as the header and body", () => {
   assert.match(src("pages/lab/RegimeLine.tsx"), /terminalStrip\(/);
-  assert.match(src("pages/lab/PaperCoinChips.tsx"), /terminalStrip\(/);
+  assert.match(src("pages/lab/LabStatusBar.tsx"), /terminalStrip\(/);
   const lab = src("pages/lab/index.tsx");
   assert.match(lab, /TERMINAL_W/);
   assert.match(lab, /TERMINAL_COLUMNS/);

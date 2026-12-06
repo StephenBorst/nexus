@@ -14,7 +14,8 @@ import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { handOffCall } from "@/lib/callHandoff";
-import { MARKET_EVENT, takePendingMarket, clearPendingMarket } from "@/lib/marketDrawerEvent.mjs";
+import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead } from "@/lib/marketDrawerEvent.mjs";
+import { InspectorSections } from "@/components/InspectorSections";
 import { MARKET_READ_FOOTER, marketCoin } from "@/lib/marketRead.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
 import { useAccount } from "@orderly.network/hooks";
@@ -45,17 +46,21 @@ const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionD
 export default function MarketDrawer() {
   const narrow = useNarrow();
   const [coin, setCoin] = useState<string>("");
-  const close = useCallback(() => { setCoin(""); }, []);
+  // The read whose Hero Table row was tapped (borst 2026-12-06): the Inspector pins it first on the coin.
+  const [read, setRead] = useState<string | null>(null);
+  const close = useCallback(() => { setCoin(""); setRead(null); }, []);
   useEscapeKey(close, !!coin);
 
   useEffect(() => {
     const fromLink = marketCoin(new URLSearchParams(window.location.search).get("market"));
+    const pendingRead = takePendingRead();
     const pending = takePendingMarket() || fromLink;
-    if (pending) setCoin(pending);
+    if (pending) { setCoin(pending); setRead(pendingRead); }
     const on = (e: Event) => {
-      const c = (e as CustomEvent).detail?.coin;
+      const d = (e as CustomEvent).detail;
+      const c = d?.coin;
       clearPendingMarket();
-      if (typeof c === "string" && c) setCoin(c);
+      if (typeof c === "string" && c) { setCoin(c); setRead(pinnedRead(d?.read)); }
     };
     window.addEventListener(MARKET_EVENT, on);
     // An alert tapped while the app is open arrives as an in-page navigation (pushTaps.ts) to ?market=ETH.
@@ -71,7 +76,7 @@ export default function MarketDrawer() {
   return (
     <>
       <div role="presentation" onClick={close} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 99998 }} />
-      <MarketPanel coin={coin} onClose={close} frame={frame} modal />
+      <MarketPanel coin={coin} read={read} onClose={close} frame={frame} modal />
     </>
   );
 }
@@ -82,7 +87,7 @@ export default function MarketDrawer() {
  */
 const PANEL_CARD_ID = "coin-paper-runs-panel";
 
-export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: string; onClose?: () => void; frame: React.CSSProperties; modal?: boolean }) {
+export function MarketPanel({ coin, read = null, onClose, frame, modal = false }: { coin: string; read?: string | null; onClose?: () => void; frame: React.CSSProperties; modal?: boolean }) {
   const navigate = useNavigate();
   const close = useCallback(() => { if (onClose) onClose(); }, [onClose]);
   const [data, setData] = useState<Market | null>(null);
@@ -180,6 +185,8 @@ export function MarketPanel({ coin, onClose, frame, modal = false }: { coin: str
         </div>
         <div style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
+          {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
+          <InspectorSections coin={coin} pinned={read} onLeave={close} />
           <CoinPaperHistory coin={coin} />
           {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
           {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}

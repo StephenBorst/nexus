@@ -98,9 +98,13 @@ export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats:
 // Tabs, in declaration order (the array is the loop's order). Desktop: one flat row of
 // underline tabs. Phone: one row of pills that scrolls sideways, the active one kept in
 // view. "More" opens the rest and "Less" puts them back.
-export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, condensed, onToggleMore }: {
+/**
+ * One tab row. The Lab draws two (borst 2026-12-06): the modes (Runs · Shelf · Tools) and, in Tools, the tool switcher
+ * (`secondary`: smaller, under the modes). Labels come from app/lib/labModes.mjs.
+ */
+export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, condensed, onToggleMore, ariaLabel = "Lab sections", secondary = false }: {
   isMobile: boolean; tabs: LabTab[]; activeTab: TabId; onSelect: (t: TabId) => void;
-  canCondense: boolean; condensed: boolean; onToggleMore: (showAll: boolean) => void;
+  canCondense: boolean; condensed: boolean; onToggleMore: (showAll: boolean) => void; ariaLabel?: string; secondary?: boolean;
 }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -121,13 +125,13 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
       border: `1px solid ${active ? C.borderStrong : C.border}`,
     });
     return (
-      <div ref={rowRef} role="tablist" aria-label="Lab sections" className="nx-noscrollbar"
-        style={{ display: "flex", gap: 6, overflowX: "auto", padding: "0 14px 12px", scrollbarWidth: "none" }}>
+      <div ref={rowRef} role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
+        style={{ display: "flex", gap: 6, overflowX: "auto", padding: secondary ? "0 14px 10px" : "0 14px 12px", scrollbarWidth: "none" }}>
         {tabs.map((t) => {
           const active = activeTab === t.id;
           return (
             <button key={t.id} data-tab={t.id} role="tab" aria-selected={active} onClick={() => onSelect(t.id)} style={pill(active)}>
-              {t.short}
+              {secondary ? t.short : t.label}
             </button>
           );
         })}
@@ -144,8 +148,8 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" as const,
     borderBottom: `2px solid ${active ? C.brand : "transparent"}`,
     color: active ? C.text.bright : C.text.muted,
-    fontFamily: UI, fontSize: 13.5, fontWeight: active ? 600 : 500,
-    padding: "8px 0 11px", transition: "color 140ms ease",
+    fontFamily: UI, fontSize: secondary ? 12.5 : 13.5, fontWeight: active ? 600 : 500,
+    padding: secondary ? "6px 0 9px" : "8px 0 11px", transition: "color 140ms ease",
   });
 
   return (
@@ -153,8 +157,8 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     // header's border. With overflowX auto, CSS makes overflowY auto too, and that 1px overhang drew
     // a tiny vertical scroller at the row's right edge. Now the ROW sits 1px over the border and
     // clips vertically; tabs stay inside it. Sideways scroll stays for narrow windows, bar hidden.
-    <div role="tablist" aria-label="Lab sections" className="nx-noscrollbar"
-      style={{ display: "flex", alignItems: "flex-end", gap: 22, padding: "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" }}>
+    <div role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
+      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 22, padding: "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
       {tabs.map((t) => {
         const active = activeTab === t.id;
         return (

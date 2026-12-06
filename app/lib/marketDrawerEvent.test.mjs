@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { openMarket, takePendingMarket, clearPendingMarket, setMarketDock, MARKET_EVENT } from "./marketDrawerEvent.mjs";
+import { openMarket, takePendingMarket, takePendingRead, clearPendingMarket, setMarketDock, pinnedRead, MARKET_EVENT } from "./marketDrawerEvent.mjs";
 
 const fakeWindow = () => {
   const t = new EventTarget();
@@ -67,4 +67,21 @@ test("a docked panel (wide Lab home) takes the tap: no overlay event, nothing pa
   openMarket("ETH", w);
   assert.deepEqual(events, ["ETH"]);
   assert.deepEqual(docked, ["SOL"]);
+});
+
+// The Hero Table's read x coin rows (borst 2026-12-06): a tap names the read too, so the Inspector pins it first.
+test("openMarket(coin, read): the read rides the event and the parked tap; junk read ids are dropped", () => {
+  const w = fakeWindow();
+  const got = [];
+  w.addEventListener(MARKET_EVENT, (e) => got.push([e.detail.coin, e.detail.read]));
+  assert.equal(openMarket("arb", "btc_lead_lag", w), "ARB");
+  assert.deepEqual(got, [["ARB", "btc_lead_lag"]]);
+  assert.equal(takePendingRead(w), "btc_lead_lag");
+  assert.equal(takePendingRead(w), null, "taken once");
+  openMarket("arb", "<img src=x>", w);
+  assert.deepEqual(got[1], ["ARB", null]);
+  openMarket("eth", w); // the older two-argument form: the window, no read
+  assert.deepEqual(got[2], ["ETH", null]);
+  assert.equal(pinnedRead("oi_div_reversal_4h"), "oi_div_reversal_4h");
+  assert.equal(pinnedRead("BTC"), null);
 });
