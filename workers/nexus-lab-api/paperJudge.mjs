@@ -87,7 +87,10 @@ export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor =
   for (const axis of Object.keys(judgments)) {
     const recorded = await readRecordedJudgment(env, axis);
     if (recorded) { out[axis] = { verdict: recorded.verdict, recorded: true }; continue; }
-    const j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments });
+    // One read's inputs unread (its parity events, say) records nothing for it this run and never stops the others.
+    let j;
+    try { j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments }); }
+    catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
     if (j && FINAL_VERDICTS.includes(j.verdict)) {
       // Badge bar v2 (docs/research/badge-bar-v2.md, signed): a PASS carries its 300 matched random replays, computed
       // here once and stored with the verdict, never redrawn. A FAIL / RESET can't clear, so it carries none.

@@ -127,6 +127,9 @@ test("forecast divergence: crowd vs the coin's own history, widest gaps first, M
   assert.equal(f.markets[1].coin, "NATGAS");
   assert.equal(f.markets[1].history, "unread");
   assert.match(forecastsForCopilot(reply, { coin: "ETH" }).say, /No price-target market on ETH/);
+  // Polymarket unread is unread, never "no markets" (silent-error sweep 2026-12-06); the last good board says it's stale
+  assert.equal(forecastsForCopilot({ markets: [], error: "polymarket unread" }).unread, true);
+  assert.match(forecastsForCopilot({ ...reply, stale: true }).stale, /last board read/);
   assert.equal(forecastsForCopilot(null).unread, true);
 });
 

@@ -292,3 +292,14 @@ test("FOMC: the Fed's page dates the decision (14:00 ET), FF's twin adds its for
   assert.equal(keyless.events.filter((e) => e.title === "Federal Funds Rate").length, 1);
   assert.equal(keyless.events.find((e) => e.title === "Federal Funds Rate").forecast, "3.50%");
 });
+
+test("a catalyst board that couldn't read Polymarket makes its markets unread, never an empty week (sweep 2026-12-06)", async () => {
+  const failed = async (p) => (p === "/intel/catalysts-board" ? ok({ count: 0, catalysts: [], unread: ["polymarket"], error: "polymarket unread (every page failed)" }) : new Response("x", { status: 404 }));
+  const b = await composeEvents({ LAB_STORE: kv() }, { dispatch: failed, fetchImpl: ff(() => ok(THIS), () => ok(NEXT)), now: NOW });
+  assert.ok(b.unread.includes("markets"));
+  assert.deepEqual(b.events.map((e) => e.title), ["CPI m/m", "FOMC Statement"], "the macro rows still show");
+  const partial = async (p) => (p === "/intel/catalysts-board" ? ok({ ...BOARD, unread: ["polymarket (2 of 4 pages)"] }) : new Response("x", { status: 404 }));
+  const p = await composeEvents({ LAB_STORE: kv() }, { dispatch: partial, fetchImpl: ff(() => ok(THIS), () => ok(NEXT)), now: NOW });
+  assert.ok(p.unread.includes("markets"), "missing pages are named");
+  assert.ok(p.events.some((e) => e.title === "Fed hike in December?"), "the pages that read still show");
+});

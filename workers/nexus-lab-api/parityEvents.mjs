@@ -3,6 +3,7 @@
 // reads, the same axis generator (axisbt AXES), per coin in the config. Read-only.
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
 import { READ_SERIES, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
+import { readSeriesStrict } from "./strictRead.mjs";
 
 const coinOf = (s) => String(s).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
@@ -10,7 +11,8 @@ const coinOf = (s) => String(s).toUpperCase().replace(/^PERP_/, "").replace(/_US
 export async function parityEvents(kv, config, axis) {
   const gen = AXES.find((a) => a.name === axis)?.gen;
   if (!gen) return [];
-  const readJson = async (key) => { try { const r = await kv.get(key); return r ? JSON.parse(r) : []; } catch { return []; } };
+  // A series that can't be read throws (strictRead.mjs): parity is then unread, never a DRIFT on missing events.
+  const readJson = (key) => readSeriesStrict(kv, key);
   if (config?.signalMode === REGISTERED_READ_MODE) return registeredReadEvents(readJson, config, gen);
   const coins = [...new Set((config?.symbols || []).map(coinOf))];
   const events = [];

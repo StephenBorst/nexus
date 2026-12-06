@@ -145,3 +145,14 @@ test("claims that can't be read: the hourly job records nothing (never a house r
   const env = { NEXUS_AGENT: kv({}), LAB_STORE: { ...kv({}), async get() { throw new Error("kv down"); } } };
   await assert.rejects(runPaperJudge(env, { eventsFor: async () => [] }), /claims_unread/);
 });
+
+test("a read whose parity events can't be read records nothing this run, and the run carries on (sweep 2026-12-06)", async () => {
+  const { env, after } = setup(30);
+  let calls = 0;
+  const r = await runPaperJudge(env, { eventsFor: async () => { calls++; throw new Error("series_unread: oi:hist:PERP_ETH_USDC (kv 429)"); }, nowMs: () => after });
+  assert.ok(calls >= 1, "the 30-trade run reached its parity read");
+  assert.equal(r.level_reclaim.verdict, null);
+  assert.match(r.level_reclaim.error, /series_unread/);
+  assert.equal(env.LAB_STORE.puts.filter((k) => k.startsWith("pjudge:")).length, 0, "no verdict recorded on unread inputs");
+  assert.ok(Object.keys(r).length > 1, "the other reads were still visited");
+});

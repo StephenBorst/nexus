@@ -29,6 +29,7 @@ import { orderlyGet, mapLimit, whyFailed, ORDERLY_CONCURRENCY } from "./orderlyG
 import { loadForecastBars } from "./forecastBars.mjs";
 // v2 (2026-11-23): each market carries `history` + `crowdGapPts`, and forecastLean is the crowd vs history.
 const FORECASTS_CACHE_KEY = "intel:forecasts:v2";
+const FORECASTS_LASTGOOD_KEY = "intel:forecasts:lastgood:v1"; // the last board Polymarket answered for, ≤ 24h (served stale when it fails)
 import { serveScoreboard, rebuildScoreboard, SCOREBOARD_REBUILD_MINUTE } from "./scoreboardCache.mjs";
 
 // ── Autocopy copiers reverse-index ───────────────────────────────────────────
@@ -138,6 +139,8 @@ import { handlePaperRun } from "./routes-paperrun.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
+import { readSeriesStrict } from "./strictRead.mjs";
+import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory } from "./routes-flowhist.mjs";
 import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
@@ -561,12 +564,11 @@ async function readHouseRun(env, kind) {
 // impacts → a gradeable thesis per impact (live marks in one futures fetch). Extracted so
 // the route AND the house-call generator build it identically. Returns the response object.
 async function buildCatalystBoard(env) {
-  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
-  const pages = await Promise.all([0, 100, 200, 300].map((off) =>
-    fetch(`https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=100&offset=${off}&order=volumeNum&ascending=false`, { headers: { "User-Agent": UA, "Accept": "application/json" } }).then((r) => r.json()).catch(() => [])
-  ));
-  const rows = pages.flatMap((pm) => (Array.isArray(pm) ? pm : (pm?.data || [])));
-  const board = catalystBoard(rows);
+  // Every failed page is counted (polymarketGamma.mjs): all four failed = an error, not an empty board; some = named.
+  const gamma = await readGamma([0, 100, 200, 300].map((off) => `https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=100&offset=${off}&order=volumeNum&ascending=false`));
+  if (gamma.failed === gamma.total) throw new Error("polymarket unread (every page failed)");
+  const rows = gamma.rows;
+  const board = { ...catalystBoard(rows), ...(gammaUnread(gamma) ? { unread: [gammaUnread(gamma)] } : {}) };
   let markByCoin = {};
   try {
     const bySym = {};
@@ -691,7 +693,9 @@ function keyProxyGate(request, limiter) {
 async function buildAxisScorecard(env, min) {
   const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
   const COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", "HYPE", "SUI", "WLD"];
-  const readJson = async (kv, key) => { try { const r = await kv.get(key); return r ? JSON.parse(r) : []; } catch { return []; } };
+  // A series that can't be read FAILS the build (strictRead.mjs; silent-error sweep 2026-12-06): the cron keeps the last
+  // good board served, instead of a board built on fewer events, which could move stages.
+  const readJson = (kv, key) => readSeriesStrict(kv, key);
   const loadSets = async (coins) => {
   const coinSets = [];
   for (const coin of coins) {
@@ -3026,17 +3030,22 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }
       } catch { /* cache miss → recompute */ }
       try {
-        const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
-        const [pm, futRows] = await Promise.all([
+        const [gamma, futRows] = await Promise.all([
           // Active crypto markets, deepest first. tag_id=21 = Polymarket's Crypto tag
           // (verified); order=volumeNum surfaces the liquid price-target markets. Our own
           // asset regex is the real filter, so a tag drift still yields correct input.
-          fetch("https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=200&order=volumeNum&ascending=false&tag_id=21", {
-            headers: { "User-Agent": UA, "Accept": "application/json" },
-          }).then((r) => r.json()).catch(() => []),
+          readGamma(["https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=200&order=volumeNum&ascending=false&tag_id=21"]),
           fetchAllFutures(), // proxy-first — direct api-evm was 403/rate-limiting → empty divergence board
         ]);
-        const rows = Array.isArray(pm) ? pm : (pm?.data || []);
+        // Polymarket unread (silent-error sweep 2026-12-06): it used to become an empty board, cached 15 min, read as
+        // "no forecasts". Now: the last good board (≤ 24h) marked stale, else an error the Lab already names.
+        if (gamma.failed) {
+          let last = null;
+          try { last = JSON.parse((await env.LAB_STORE.get(FORECASTS_LASTGOOD_KEY)) || "null"); } catch { last = null; }
+          if (last && Array.isArray(last.markets)) return respond(filterCoin({ ...last, stale: true, unread: ["polymarket"] }));
+          return json({ asOf: new Date().toISOString(), scanned: 0, divergentCount: 0, markets: [], unread: ["polymarket"], error: "polymarket unread" }, request);
+        }
+        const rows = gamma.rows;
         // Each strike's base rate: how often the coin made that move in that much time over its last year
         // (app/lib/forecastOdds.mjs). One daily-bar read per coin with a price-target market, cached 6h.
         const history = await loadForecastBars(env.LAB_STORE, forecastBarCoins(rows, futRows));
@@ -3046,6 +3055,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           criteria: { note: "Polymarket forecast probability joined to Orderly funding. For each price-target market, `history` = how often the coin itself made that move in the time left, from each start day of its last year (daily bars, overlapping windows: a base rate, not independent samples). The crowd LEANS only when its YES differs from that rate by 10+ points; a DIVERGENCE = that lean against funding's. Not a fair-value oracle and not advice: a prompt to investigate, and to stake a graded thesis on the gap." },
         };
         try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ }
+        try { await env.LAB_STORE.put(FORECASTS_LASTGOOD_KEY, JSON.stringify(payload), { expirationTtl: 86400 }); } catch { /* best-effort */ }
         return respond(filterCoin(payload));
       } catch (e) {
         // Fail-soft: 200 empty board so the Lab renders "no linked forecasts", not an error.
@@ -3245,25 +3255,22 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }
       } catch { /* cache miss → recompute */ }
       try {
-        const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
         // The gamma API caps limit at 100, so PAGINATE by offset to reach the near-term
         // Fed/CPI/recession markets that aren't in the top-100 by lifetime volume. No tag
         // filter — the classifier is the real filter (a tag drift can't break it).
-        const pages = await Promise.all([0, 100, 200, 300].map((off) =>
-          fetch(`https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=100&offset=${off}&order=volumeNum&ascending=false`, {
-            headers: { "User-Agent": UA, "Accept": "application/json" },
-          }).then((r) => r.json()).catch(() => [])
-        ));
-        const rows = pages.flatMap((pm) => (Array.isArray(pm) ? pm : (pm?.data || [])));
+        // Failed pages are counted (polymarketGamma.mjs): all failed = the error below; some = named, not cached.
+        const gamma = await readGamma([0, 100, 200, 300].map((off) => `https://gamma-api.polymarket.com/markets?closed=false&active=true&limit=100&offset=${off}&order=volumeNum&ascending=false`));
+        if (gamma.failed === gamma.total) throw new Error("polymarket unread (every page failed)");
+        const rows = gamma.rows;
         const board = macroEvents(rows);
         const payload = {
-          asOf: new Date().toISOString(), asOfMs: Date.now(), ...board,
+          asOf: new Date().toISOString(), asOfMs: Date.now(), ...board, ...(gammaUnread(gamma) ? { unread: [gammaUnread(gamma)] } : {}),
           criteria: { note: "Liquid Polymarket macro/geopolitical markets, classified by category with a directional RISK LENS only where the macro relationship is textbook (rate cut → risk-on, war → risk-off). NOT a fair-value oracle and NOT advice — the crowd probability + lens are a starting point to stake a GRADED thesis and execute it on Nexus." },
         };
-        try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ }
+        if (!payload.unread) { try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ } }
         return respond(payload);
       } catch (e) {
-        return json({ asOf: new Date().toISOString(), scanned: 0, count: 0, events: [], error: String(e) }, request);
+        return json({ asOf: new Date().toISOString(), scanned: 0, count: 0, events: [], unread: ["polymarket"], error: String(e) }, request);
       }
     }
 
@@ -3280,10 +3287,11 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         // to every impact, so a catalyst is a one-click GRADED call and both producers share
         // one grader in R. Shared with the catalyst house-call generator so they never drift.
         const out = await buildCatalystBoard(env);
-        try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(out), { expirationTtl: 900 }); } catch { /* best-effort */ }
+        // A board missing Polymarket pages is served (named in `unread`) but not cached, so the next read retries.
+        if (!out.unread?.length) { try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(out), { expirationTtl: 900 }); } catch { /* best-effort */ } }
         return json(out, request);
       } catch (e) {
-        return json({ asOf: new Date().toISOString(), count: 0, catalysts: [], error: String(e.message || e) }, request);
+        return json({ asOf: new Date().toISOString(), count: 0, catalysts: [], unread: ["polymarket"], error: String(e.message || e) }, request);
       }
     }
 
@@ -5519,7 +5527,9 @@ document.getElementById("btn").addEventListener("click",go);
         const [since, sinceSource] = qSince != null ? [qSince, "query"] : parityWindowStart(state, now);
         const until = Math.min(when(q.get("until")) ?? now, now);
         if (!Number.isFinite(since) || !Number.isFinite(until) || since >= until) return json({ ok: false, error: "bad_window" }, request, 400);
-        const events = await parityEvents(AGENT_KV, config, axis); // parityEvents.mjs (shared with the 30-trade judge)
+        let events;
+        try { events = await parityEvents(AGENT_KV, config, axis); } // parityEvents.mjs (shared with the 30-trade judge)
+        catch (e) { return json({ ok: false, error: "events_unread", detail: String(e?.message || e).slice(0, 160) }, request, 503); } // never a DRIFT on unread events
         // The position the agent is in right now isn't in the (closed-only) ledger yet — pass it,
         // or the event it's trading reads as an unexplained miss.
         const openPosition = state.current_position?.paper ? state.current_position : null;

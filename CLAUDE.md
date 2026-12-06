@@ -193,6 +193,17 @@ product is what sits on top:
   (`nextPlanRecords`) appends the signed line under Sign-off once, after re-checking hash + signer. A plan is listed in
   `LIVE_PLANS`. Also refused unless the read is SERVED TRADEABLE / PAPER (`read_demoted`; unread board = 503) with no
   promotion lock (`promotion_locked`, Backwards moves under the watcher). **Signing ARMS NOTHING:** `GRADED_EXIT_LIVE_LIFT` stays empty (test-pinned); arming is borst's own PR.
+- **Silent-error sweep (borst 2026-12-06):** a failure is never data. (1) Polymarket: forecasts, events and the
+  catalyst board read gamma through `polymarketGamma.mjs readGamma` (a page counts only on 2xx + a list; failed pages
+  counted): a failed read used to become an empty board cached 15 min ("no forecasts"). Now forecasts serve the last
+  good board (`intel:forecasts:lastgood:v1`, 24h, `stale:true`) else `error` + `unread:["polymarket"]`; events /
+  catalysts throw when every page failed and name missing pages in `unread` (not cached); the calendar marks
+  `markets` unread; Ask Nexus says unread / stale. (2) Recorded series: the scoreboard build and parity events read
+  through `strictRead.mjs readSeriesStrict` (absent = [], a failed get retried once then THROWN, corrupt = thrown):
+  a KV hiccup used to drop a coin's series from the served board (stages could move) and read parity as DRIFT. A
+  failed build keeps the last good board; `/agent/:a/parity` answers 503 `events_unread`; the judge records nothing
+  for that read this run and carries on (`runPaperJudge` per read). The judge's FUNDING read is unchanged: the signed
+  rule says a trade whose funding can't be read is judged without it (open question to borst).
 - **KV list() returns ≤ 1000 keys a page:** every `lab:*` reader in lab-api (grader passes, /feed, leaderboard, theses
   boards, call dedupe, the Holders Room) goes through `workers/nexus-lab-api/kvList.mjs listAllKeys` (2026-11-27;
   `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`). nexus-lab-alerts (manual deploy) still reads

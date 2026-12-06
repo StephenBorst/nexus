@@ -1,0 +1,28 @@
+// Run: node --test workers/nexus-lab-api/strictRead.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readSeriesStrict } from "./strictRead.mjs";
+import { parityEvents } from "./parityEvents.mjs";
+
+const kv = (m, { failGets = 0 } = {}) => { let n = 0; return { get: async (k) => { if (n++ < failGets) throw new Error("kv 429"); return k in m ? m[k] : null; }, put: async () => {}, list: async () => ({ keys: [], list_complete: true }) }; };
+
+test("absent = empty; a failed get is retried once, then thrown; a corrupt series throws — never data", async () => {
+  assert.deepEqual(await readSeriesStrict(kv({}), "oi:hist:X"), []);
+  assert.deepEqual(await readSeriesStrict(kv({ k: "[1,2]" }, { failGets: 1 }), "k"), [1, 2], "one hiccup is retried");
+  await assert.rejects(readSeriesStrict(kv({ k: "[1]" }, { failGets: 2 }), "k"), /series_unread: k/);
+  await assert.rejects(readSeriesStrict(kv({ k: "{bad" }), "k"), /not JSON/);
+  await assert.rejects(readSeriesStrict(kv({ k: "{\"a\":1}" }), "k"), /not a list/);
+});
+
+test("parity events on an unreadable series throw (unread), never an empty event list (a false DRIFT)", async () => {
+  const down = { get: async () => { throw new Error("kv down"); } };
+  await assert.rejects(parityEvents(down, { symbols: ["PERP_ETH_USDC"] }, "level_reclaim"), /series_unread/);
+});
+
+test("the scoreboard build reads its series strictly (a failed read fails the build; the last good board serves)", () => {
+  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("async function buildAxisScorecard("), src.indexOf("const loadSets = async (coins)"));
+  assert.match(body, /readSeriesStrict\(kv, key\)/);
+  assert.doesNotMatch(body, /catch \{ return \[\]; \}/);
+});
