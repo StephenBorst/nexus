@@ -11,6 +11,7 @@
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { readingShell } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import CarrySleeve from "./CarrySleeve";
 import FeaturedLead from "./FeaturedLead";
@@ -204,7 +205,7 @@ export default function ProofPage() {
   const record = callsRecordLine(proof?.summary);
 
   return (
-    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "24px 16px 60px" : "40px 24px 80px" }}>
+    <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 60 } : { top: 40, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
 

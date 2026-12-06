@@ -5,7 +5,8 @@
 // never blended (borst, 2026-11-05); no copies, no house callers. Real numbers always; a quiet week reads
 // "last graded 21d ago" instead of a bare 0. Unreadable = no numbers, just the method line. No wallet,
 // no key, no money: a link and a GET. `trailing` (Trade only) = the "post your position as a call"
-// button, a sibling of the link (never nested inside it).
+// button, a sibling of the link (never nested inside it). `paper` (Trade only, 2026-12-06) = the coin's paper line as
+// a second segment of the SAME bar, so Trade carries one Lab strip, not two.
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { pulseLine } from "@/lib/callPulse.mjs";
@@ -18,7 +19,7 @@ const REFRESH_MS = 5 * 60000;
 interface Block { open: number; gradedWeek: number; last: { at: number } | null }
 interface Pulse extends Block { engines?: Block }
 
-export default function LabPulseChip({ trailing }: { trailing?: ReactNode } = {}) {
+export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode; paper?: ReactNode } = {}) {
   const isMobile = useIsMobile();
   const [pulse, setPulse] = useState<Pulse | null>(null);
 
@@ -64,6 +65,8 @@ export default function LabPulseChip({ trailing }: { trailing?: ReactNode } = {}
       )}
       <span style={{ marginLeft: "auto", color: C.text.muted, flexShrink: 0 }}>{isMobile ? "→" : "See the record →"}</span>
     </Link>
+    {/* Trade only: this coin's paper line, a sibling of the link (a button never nests inside it). */}
+    {paper}
     {trailing}
     </div>
   );

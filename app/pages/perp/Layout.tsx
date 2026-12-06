@@ -5,7 +5,7 @@ import { useNav } from "@/hooks/useNav";
 import LabPulseChip from "@/components/LabPulseChip";
 import PositionCallButton from "@/components/PositionCallButton";
 import MarketStripBar from "@/components/MarketStripBar";
-import { TradePaperStrip } from "@/components/CoinPaperRuns";
+import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
 
 export default function PerpLayout() {
@@ -22,11 +22,10 @@ export default function PerpLayout() {
       }}
       bottomNavProps={config.scaffold.bottomNavProps}
     >
-      <LabPulseChip trailing={<PositionCallButton />} />
+      {/* One Lab bar: the record, then this coin's paper line (only when a read holds / just closed a trade here), then the call button. */}
+      <LabPulseChip paper={<TradePaperSegment />} trailing={<PositionCallButton />} />
       {/* The read on the market on screen, one line; tap → the drawer with every lens and its grade. */}
       <MarketStripBar />
-      {/* Paper on this coin, one line, only when a read holds or just closed a paper trade here; tap → the coin panel. */}
-      <TradePaperStrip />
       {/* Your risk on this market, only while you hold it: liquidation, stop, funding a day. */}
       <PositionRiskLine />
       <Outlet />

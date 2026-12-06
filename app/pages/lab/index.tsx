@@ -30,6 +30,7 @@ import { TheWire } from "./TheWire";
 import { LabPipelineBar } from "./LabPipelineBar";
 import { PaperCoinChips } from "./PaperCoinChips";
 import { RegimeLine } from "./RegimeLine";
+import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
 import { MarketDock } from "./MarketDock";
 import { MarketTape } from "./MarketTape";
@@ -61,7 +62,7 @@ import { C } from "@/config/theme";
 // Legacy alias: the old MISPRICED/GAPS tab was folded into SMART MONEY (Phase 1 re-slice),
 // so any ?tab=mispriced deep-link, shared OG link, or copilot nav resolves to smart.
 // One column for the header and every tab, so nothing sits indented against its neighbours.
-const LAB_MAX_W = 1440;
+const LAB_MAX_W = TERMINAL_W;
 
 const signedUsd = (v: number) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 
@@ -441,7 +442,7 @@ export default function TheLabPage() {
           // Wide screens (≥ 1280 px, 2026-11-20): the Wire, the table and one coin side by side; the coin stays on screen
           // (MarketDock takes every coin tap). Narrower: the same pieces stacked, coins open the drawer.
           const terminal = wide ? (
-            <div style={{ display: "grid", gridTemplateColumns: "300px minmax(0, 1fr) 380px", gap: 24, alignItems: "start", marginBottom: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
               <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
               <div style={{ minWidth: 0 }}><MarketTable onOpenBoard={openBoard} />{deep}</div>
               <MarketDock />
