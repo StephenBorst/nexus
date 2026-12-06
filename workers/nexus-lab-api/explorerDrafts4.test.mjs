@@ -69,10 +69,11 @@ test("no lookahead: for every draft, the future never changes past events", () =
 });
 
 test("GET /agent/basis-history/:coin is read-only: GET only, one KV read of basis:hist, a sanitized coin", () => {
-  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  // moved unchanged out of index.js on 2026-12-06 (the index.js split)
+  const src = readFileSync(new URL("./routes-flowhist.mjs", import.meta.url), "utf8");
   const i = src.indexOf('parts[1] === "basis-history"');
   assert.ok(i > 0, "the route exists");
-  const block = src.slice(i, src.indexOf("\n    }\n", i));
+  const block = src.slice(i, src.indexOf("\n  }\n", i));
   assert.match(block, /request\.method === "GET"/);
   assert.match(block, /AGENT_KV\.get\(`basis:hist:\$\{coin\}`\)/);
   assert.match(block, /\/\^\[A-Z0-9\]\{1,12\}\$\/\.test\(coin\)/);
