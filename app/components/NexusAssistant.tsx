@@ -512,6 +512,9 @@ export default function NexusAssistant() {
   }
 
   // ── Floating launcher ──
+  // Phone, at rest (2026-12-06, phone sweep): a 40px translucent tab tucked 14px off the right edge, so it stops covering
+  // order-book quantities, a "Paper →" button or a row tail. A dragged orb keeps its size and place.
+  const edgeTab = isMobile && !pos;
   if (!open) {
     return (
       <div
@@ -521,7 +524,7 @@ export default function NexusAssistant() {
           // On phones the idle orb sits ABOVE the bottom-right corner so it never lands on a
           // page's primary CTA (Spot BUY/SHARE/→, Lab share) — the "double orb on the CTA" fix.
           // Desktop keeps the tight corner; a dragged position (pos) always wins.
-          ...(pos ? { left: pos.x, top: pos.y } : isMobile ? { right: 14, bottom: 84 } : { right: 16, bottom: 16 }),
+          ...(pos ? { left: pos.x, top: pos.y } : isMobile ? { right: -14, bottom: 84 } : { right: 16, bottom: 16 }),
           // Hidden = faded, nudged down, untappable and out of the tab order (visibility flips after
           // the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -559,7 +562,7 @@ export default function NexusAssistant() {
           aria-label="Nexus. Ask anything (drag to move, tap to open)"
           title="Nexus. Tap to open, hold & drag to move"
           style={{
-            width: 52, height: 52, borderRadius: "50%",
+            width: edgeTab ? 40 : 52, height: edgeTab ? 40 : 52, borderRadius: "50%", opacity: edgeTab ? 0.7 : 1,
             background: "#141416", border: `1px solid ${GREEN}`,
             color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 20, cursor: "grab",
             boxShadow: "0 0 16px rgba(255,255,255,0.18)", flexShrink: 0,

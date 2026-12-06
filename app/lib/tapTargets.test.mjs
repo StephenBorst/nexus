@@ -33,3 +33,10 @@ test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {
   const f = src("../pages/feed/index.tsx");
   assert.ok((f.match(/height: isMobile \? 32 : 26/g) || []).length >= 2);
 });
+
+test("the phone launcher rests as a smaller translucent edge tab, off the content (2026-12-06)", () => {
+  const f = src("../components/NexusAssistant.tsx");
+  assert.match(f, /const edgeTab = isMobile && !pos;/);
+  assert.match(f, /isMobile \? \{ right: -14, bottom: 84 \}/);
+  assert.match(f, /width: edgeTab \? 40 : 52/);
+});
