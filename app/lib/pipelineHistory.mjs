@@ -596,5 +596,12 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "study",
     "study": "trend",
     "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-06T08:08:00.973Z",
+    "read": "btc_lead_lag_short",
+    "kind": "first",
+    "to": "REGISTERED",
+    "events": 0
   }
 ]);

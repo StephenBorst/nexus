@@ -569,21 +569,36 @@ export function oiDivReversal4hLongEvents(cs, pmap, ctx) {
   return oiDivReversal4hEvents(cs, pmap, ctx).filter((e) => e.side === "LONG");
 }
 
+// ── 19 · btc_lead_lag_short — signed by borst 2026-12-06, counts from 2026-12-07T00:00Z ─────────────────────────────
+// docs/research/btc-lead-lag-short-prereg.md: btc_lead_lag's exact event, only when BTC's impulse was DOWN (the read
+// goes SHORT). Every threshold, window and cooldown is the parent's (the cooldown runs on the parent's events of both
+// sides). The registry runs it through the parent's shared run (btcLeadLagShortShared below): no second pass.
+export function btcLeadLagShortEvents(cs, pmap, ctx) {
+  return btcLeadLagEvents(cs, pmap, ctx).filter((e) => e.side === "SHORT");
+}
+
 // One run per input series for a parent and its one-sided read (2026-11-16, scoreboard CPU budget). Keyed by the
 // input array itself (session reads use only cs.candleHist, the OI fades only cs.oiHist), so a new or cut series is a
 // new run and the answer is always the generator's own. Callers get a copy; the stored events are never handed out.
-function sharedRun(gen, key) {
+// `ctxKey` (2026-12-06, btc_lead_lag): a generator that also reads a context series (ctx.btcCandles) is keyed by BOTH
+// arrays, so a run against another BTC series is never handed back.
+function sharedRun(gen, key, ctxKey = null) {
   const seen = new WeakMap();
   return (cs, pmap, ctx) => {
     const src = cs?.[key];
     if (!src || typeof src !== "object") return gen(cs, pmap, ctx);
-    let ev = seen.get(src);
-    if (!ev) { ev = gen(cs, pmap, ctx) || []; seen.set(src, ev); }
+    let byCtx = seen.get(src);
+    if (!byCtx) { byCtx = ctxKey ? new WeakMap() : new Map(); seen.set(src, byCtx); }
+    const c = ctxKey ? ctx?.[ctxKey] : "_";
+    if (ctxKey && (!c || typeof c !== "object")) return gen(cs, pmap, ctx);
+    let ev = byCtx.get(c);
+    if (!ev) { ev = gen(cs, pmap, ctx) || []; byCtx.set(c, ev); }
     return ev.slice();
   };
 }
 const sessionRun = sharedRun(sessionMomentumEvents, "candleHist");
 const oi4hRun = sharedRun(oiDivReversal4hEvents, "oiHist");
+const leadLagRun = sharedRun(btcLeadLagEvents, "candleHist", "btcCandles");
 const flip = (e) => ({ t: e.t, side: e.side === "LONG" ? "SHORT" : "LONG" });
 // Registry bodies: the same events as the exported functions above (explorerReads.test.mjs checks it hour by hour).
 const sessionMomentumShared = (cs, pmap, ctx) => sessionRun(cs, pmap, ctx);
@@ -591,9 +606,13 @@ const sessionFadeShared = (cs, pmap, ctx) => sessionRun(cs, pmap, ctx).map(flip)
 const sessionFadeShortShared = (cs, pmap, ctx) => sessionRun(cs, pmap, ctx).map(flip).filter((e) => e.side === "SHORT");
 const oiDiv4hShared = (cs, pmap, ctx) => oi4hRun(cs, pmap, ctx);
 const oiDiv4hLongShared = (cs, pmap, ctx) => oi4hRun(cs, pmap, ctx).filter((e) => e.side === "LONG");
+// btc_lead_lag and btc_lead_lag_short (2026-12-06): one run of the parent's rule per coin + BTC series. The parent's
+// rule, events and registration are unchanged (its fingerprint, readFingerprints.mjs, proves it).
+const btcLeadLagShared = (cs, pmap, ctx) => leadLagRun(cs, pmap, ctx);
+const btcLeadLagShortShared = (cs, pmap, ctx) => leadLagRun(cs, pmap, ctx).filter((e) => e.side === "SHORT");
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -709,7 +728,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "level_reclaim_tight", label: "Level reclaim, only when the coin is quiet for itself", gen: levelReclaimTightEvents }),
   Object.freeze({ name: "spot_absorb", label: "Perp-led move, spot on the other side, OI flat: follow spot", gen: spotAbsorbEvents }),
   // batch 4, registered 2026-11-07 (btc-lead-lag-prereg.md)
-  Object.freeze({ name: "btc_lead_lag", label: "BTC impulse, lagging alt follows", gen: btcLeadLagEvents }),
+  Object.freeze({ name: "btc_lead_lag", label: "BTC impulse, lagging alt follows", gen: btcLeadLagShared }),
   // batch 4, registered 2026-11-07 (funding-basis-split-prereg.md)
   Object.freeze({ name: "funding_basis_split", label: "Funding and basis disagree: follow the basis", gen: fundingBasisSplitEvents }),
   // lens reads, registered 2026-11-14 (lens-reads-prereg.md A)
@@ -723,5 +742,7 @@ export const EXPLORER_READS = Object.freeze([
   // batch 6, registered 2026-11-30 (batch6-oi-trend-confirm-prereg.md, batch6-or-squeeze-break-prereg.md)
   Object.freeze({ name: "oi_trend_confirm", label: "Strong 24h move on rising OI, funding not crowded: follow", gen: oiTrendConfirmEvents }),
   Object.freeze({ name: "or_squeeze_break", label: "Tight UTC opening range, broken later that day: follow", gen: orSqueezeBreakEvents }),
+  // one-sided read, registered 2026-12-06 (btc-lead-lag-short-prereg.md, signed by borst in session)
+  Object.freeze({ name: "btc_lead_lag_short", label: "BTC impulse down, lagging alt follows: short only", gen: btcLeadLagShortShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

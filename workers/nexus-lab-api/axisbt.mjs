@@ -1075,6 +1075,8 @@ export const OVERLAP_PAIRS = Object.freeze([
   // breaks is a flat tape breaking; counted at registration, 45 of 106 and 40 of 170 events within a day of oi_coil_break.
   ["oi_coil_break", "oi_trend_confirm"],
   ["oi_coil_break", "or_squeeze_break"],
+  // btc_lead_lag_short (2026-12-06) is btc_lead_lag's own SHORT events: every one of its events is the parent's.
+  ["btc_lead_lag", "btc_lead_lag_short"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────

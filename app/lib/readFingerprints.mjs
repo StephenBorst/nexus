@@ -27,4 +27,6 @@ export const READ_FINGERPRINTS = Object.freeze({
   oi_div_reversal_4h_long: Object.freeze({ at: "2026-11-20", events: 18, sha256: "d11b0de2adecb9d65b2eeddbefe25aece0e5f8a3d2401e341fb2792e5e165219" }),  // batch 6, registered 2026-11-30 (signed by borst in session)
   oi_trend_confirm: Object.freeze({ at: "2026-11-30", events: 62, sha256: "2c2a384724a50b2f25d5ae91066b89d4ed1641f2913bddfcd0f90f74fef54ca2" }),
   or_squeeze_break: Object.freeze({ at: "2026-11-30", events: 86, sha256: "ed7c4a2860ed2dfa75e42c1ba3b9472176785253545eaa19bc380eaaa60a86f6" }),
+  // one-sided read, registered 2026-12-06 (signed by borst in session): btc_lead_lag's own SHORT events
+  btc_lead_lag_short: Object.freeze({ at: "2026-12-06", events: 171, sha256: "e95e04c7a9c9c550fc875f5524b7b4d2c798b8773e4348e9a87ab518bcfe015f" }),
 });

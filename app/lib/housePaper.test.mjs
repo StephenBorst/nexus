@@ -27,7 +27,9 @@ test("every registered read has a house run or a stated reason, never both", () 
     assert.ok(has !== skip, `${r.axis}: a house run or a reason (exactly one)`);
     if (skip && /own paper wallet/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(r.paperWallet, `${r.axis} has no own paper wallet`);
     if (skip && /old rule/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(RETIRED_UNDER_OLD_RULE[r.axis], `${r.axis} wasn't retired under the old rule`);
-    if (skip) assert.match(HOUSE_PAPER_SKIP[r.axis], /own paper wallet|old rule/, `${r.axis}: no other reason to skip a read`);
+    if (skip) assert.match(HOUSE_PAPER_SKIP[r.axis], /own paper wallet|old rule|house run pending: its own PR after its own signed judgment page/, `${r.axis}: no other reason to skip a read`);
+    // a pending house run is pending for one read only, the one borst ordered that way (2026-12-06)
+    if (skip && /house run pending/.test(HOUSE_PAPER_SKIP[r.axis])) assert.equal(r.axis, "btc_lead_lag_short");
     // A read whose claimed wallet reached the code (btc_lead_lag, 2026-11-27) keeps its house run trading as data,
     // but the judgment follows its own wallet, never the house run (paperJudge.mjs judgmentsFor).
     if (has && r.paperWallet) {

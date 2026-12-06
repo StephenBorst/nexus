@@ -242,6 +242,17 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // One-sided read, signed by borst in session 2026-12-06 (btc-lead-lag-short-prereg.md): btc_lead_lag's exact event
+  // when BTC's impulse was DOWN, short only. Picked by reading the parent's side split (closed data), so it counts only
+  // from its own date and is judged against random SHORTS. One bet with its parent (OVERLAP_PAIRS), never stacked.
+  Object.freeze({
+    axis: "btc_lead_lag_short",
+    side: "SHORT",
+    registeredAt: "2026-12-07T00:00:00Z",
+    doc: "docs/research/btc-lead-lag-short-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 
