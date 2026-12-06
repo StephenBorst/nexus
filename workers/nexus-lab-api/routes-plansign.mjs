@@ -11,6 +11,7 @@ import { json, recoverEthAddress } from "./shared.mjs";
 import { isRevenueViewer } from "./revenue.mjs";
 import { ownersOf } from "./routes-revenue.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 import { readRecordedJudgment } from "./paperJudge.mjs";
 import { beatsRandom } from "../../app/lib/badgeBar.mjs";
 import { CLAIM_SIG_MAX_AGE_MS, CLAIM_SIG_SKEW_MS } from "../../app/lib/paperClaim.mjs";
@@ -22,11 +23,13 @@ import { servedStages } from "./routes-paperclaim.mjs";
 
 const isEvm = (a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
 
+// A map read before it's written back must never read as {} (silent-error sweep, 2026-12-06): a write built on a
+// misread {} replaced every stored signature with the new one. Unreadable = 503, nothing written.
+const STORE_UNREAD = { error: "store_unread", hint: "The stored records couldn't be read. Nothing was changed. Try again." };
+
 export async function readPlanSigs(env) {
-  try {
-    const o = JSON.parse((await env.LAB_STORE.get(LIVE_PLAN_SIGS_KEY)) || "{}");
-    return o && typeof o === "object" ? o : {};
-  } catch { return {}; }
+  // Unreadable THROWS (SeriesUnread), never {}: the sign route writes this map back with the new signature added.
+  return readJsonStrict(env.LAB_STORE, LIVE_PLAN_SIGS_KEY, { empty: {}, isShape: (v) => typeof v === "object" && !Array.isArray(v) });
 }
 
 export async function handlePlanSign(parts, request, env, { now = Date.now, fetchImpl = globalThis.fetch, lock = withLock, plans = LIVE_PLAN_TEXT, scorecardKey = null, locks = PROMOTION_LOCKS } = {}) {
@@ -45,7 +48,8 @@ export async function handlePlanSign(parts, request, env, { now = Date.now, fetc
     if (!plan) return json({ error: "no_plan", axis }, request, 404);
     const rec = await readRecordedJudgment(env, axis).catch(() => null);
     const verdict = rec?.verdict || null;
-    const signed = (await readPlanSigs(env))[axis]?.[plan.sha256] || null;
+    let signed;
+    try { signed = (await readPlanSigs(env))[axis]?.[plan.sha256] || null; } catch { return json(STORE_UNREAD, request, 503); }
     const stage = await stageOf();
     const blocked = stageSignRefusal({ stage, lock: lockOf });
     const cleared = beatsRandom(rec); // badge bar v2 rule 8
@@ -88,6 +92,7 @@ export async function handlePlanSign(parts, request, env, { now = Date.now, fetc
     });
   } catch (e) {
     if (e instanceof LockBusy) return json({ error: "busy" }, request, 409);
+    if (e instanceof SeriesUnread) return json(STORE_UNREAD, request, 503);
     return json({ error: "lock_unavailable" }, request, 503);
   }
 }

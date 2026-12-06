@@ -10,6 +10,7 @@ import { json, recoverEthAddress } from "./shared.mjs";
 import { isRevenueViewer } from "./revenue.mjs";
 import { ownersOf } from "./routes-revenue.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { CLAIM_SIG_MAX_AGE_MS, CLAIM_SIG_SKEW_MS } from "../../app/lib/paperClaim.mjs";
 import { renderJudgmentPage, pageAboveResults, judgmentSignMessage } from "../../app/lib/paperJudgePage.mjs";
@@ -25,11 +26,13 @@ export async function sha256Hex(text) {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// A map read before it's written back must never read as {} (silent-error sweep, 2026-12-06): a write built on a
+// misread {} replaced every stored signature with the new one. Unreadable = 503, nothing written.
+const STORE_UNREAD = { error: "store_unread", hint: "The stored records couldn't be read. Nothing was changed. Try again." };
+
 export async function readJudgmentSigs(env) {
-  try {
-    const o = JSON.parse((await env.LAB_STORE.get(JUDGMENT_SIGS_KEY)) || "{}");
-    return o && typeof o === "object" ? o : {};
-  } catch { return {}; }
+  // Unreadable THROWS (SeriesUnread), never {}: the sign route writes this map back with the new signature added.
+  return readJsonStrict(env.LAB_STORE, JUDGMENT_SIGS_KEY, { empty: {}, isShape: (v) => typeof v === "object" && !Array.isArray(v) });
 }
 
 /** The draft for a read: its claim, page and hash; null = no draft (no claim, or the code already judges it). */
@@ -55,9 +58,11 @@ export async function handleJudgeSign(parts, request, env, { now = Date.now, fet
 
   if (!isSign) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method not allowed" }, request, 405);
-    const d = await judgmentDraft(env, axis, deps);
-    if (!d) return json({ error: "no_draft", axis }, request, 404);
-    return json({ axis, page: d.page, sha256: d.sha256, signed: (await readJudgmentSigs(env))[axis] || null }, request);
+    try {
+      const d = await judgmentDraft(env, axis, deps);
+      if (!d) return json({ error: "no_draft", axis }, request, 404);
+      return json({ axis, page: d.page, sha256: d.sha256, signed: (await readJudgmentSigs(env))[axis] || null }, request);
+    } catch (e) { if (e instanceof SeriesUnread) return json(STORE_UNREAD, request, 503); throw e; }
   }
 
   if (request.method !== "POST") return json({ error: "method not allowed" }, request, 405);
@@ -97,6 +102,7 @@ export async function handleJudgeSign(parts, request, env, { now = Date.now, fet
     });
   } catch (e) {
     if (e instanceof LockBusy) return json({ error: "busy" }, request, 409);
+    if (e instanceof SeriesUnread) return json(STORE_UNREAD, request, 503);
     return json({ error: "lock_unavailable" }, request, 503);
   }
 }

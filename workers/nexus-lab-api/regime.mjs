@@ -15,6 +15,7 @@ import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
 import { REGIME_RULES, REGIME_NOTE, regimeLine } from "../../app/lib/regimeLine.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { withLock, LOCK_KEYS } from "./lock.mjs";
 import { json } from "./shared.mjs";
 
@@ -189,8 +190,10 @@ export async function runRegime(env, { dispatch, now = Date.now(), lockOpts } = 
   return withLock(env, LOCK_KEYS.regimeStamps(), async () => {
     let start = Number(await kv.get(STAMPS_START_KEY));
     if (!Number.isFinite(start) || start <= 0) { start = now; await kv.put(STAMPS_START_KEY, String(start)); }
-    let claims = {};
-    try { claims = await readPaperClaims(env); } catch { claims = {}; }
+    // Unread claims = stamp nothing this run (silent-error sweep, 2026-12-06): {} would stamp a claimed read's house
+    // run as its run. Items are stamped once each from `start`, so the next run catches up.
+    let claims;
+    try { claims = await readPaperClaims(env); } catch { return { line: snap.line, stamped: 0, waiting: 0, seen: 0, unread: "paper claims" }; }
     const items = [];
     for (const r of REGISTERED_READS) {
       const run = paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null });
@@ -201,7 +204,8 @@ export async function runRegime(env, { dispatch, now = Date.now(), lockOpts } = 
     }
     const docs = new Map();
     const docFor = async (month) => {
-      if (!docs.has(month)) docs.set(month, { doc: (await readJson(kv, stampsKey(month))) || { v: 1, month, stamps: [] }, dirty: false });
+      // strict: a misread month must never be written back as a fresh empty one (it would drop the month's stamps)
+      if (!docs.has(month)) docs.set(month, { doc: (await readJsonStrict(kv, stampsKey(month), { isShape: (v) => Array.isArray(v?.stamps) })) || { v: 1, month, stamps: [] }, dirty: false });
       return docs.get(month);
     };
     let stamped = 0, waiting = 0;

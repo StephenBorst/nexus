@@ -777,7 +777,10 @@ async function buildAxisScorecard(env, min) {
     const r = btcDailyRegimes(daily);
     regime = { ...r, met: regimeConditionMet(r.counts), label: regimeLabel(r.counts) };
   } catch (e) { regime = { error: whyFailed(e) }; }
-  const paperClaims = await readPaperClaims(env); // unreadable = {} (a read stays TRADEABLE, never PAPER on a guess)
+  // Unreadable claims THROW (silent-error sweep, 2026-12-06): the build fails and the last good board keeps serving.
+  // It used to read {}: a claimed read served TRADEABLE instead of PAPER, and the watcher would record that as a
+  // backwards move (a promotion lock, 7+ days to clear).
+  const paperClaims = await readPaperClaims(env);
   const out = {
     asOf: new Date().toISOString(),
     config: { horizonsHours: [4, 12, 24], minSamples: min, coins: coinSets.map((c) => c.coin) },
@@ -900,7 +903,7 @@ const worker = {
           try {
             const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
             const r = await runRegime(env, { dispatch });
-            if (r.stamped) console.log(`[regime] ${JSON.stringify(r)}`);
+            if (r.stamped || r.unread) console.log(`[regime] ${JSON.stringify(r)}`);
           } catch (e) { console.error("[regime] run failed:", String(e)); }
         })());
         // Volume surges, SHADOW (surgeWatch.mjs, rules app/lib/volumeSurge.mjs): logged to KV only for 7 days. No Wire
@@ -1496,7 +1499,10 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
       const isPng = parts[2].endsWith(".png");
       const wallet = normalizeAddress(isPng ? parts[2].slice(0, -4) : parts[2]);
-      const card = await loadArenaCard(env, wallet);
+      let card;
+      try { card = await loadArenaCard(env, wallet); } catch {
+        return new Response("arena record unread, try again", { status: 503, headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
+      }
       if (!card) return new Response("no graded arena record", { status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
       const svg = buildArenaAgentSvg(card);
       if (isPng) {

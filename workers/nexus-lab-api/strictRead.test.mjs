@@ -26,3 +26,21 @@ test("the scoreboard build reads its series strictly (a failed read fails the bu
   assert.match(body, /readSeriesStrict\(kv, key\)/);
   assert.doesNotMatch(body, /catch \{ return \[\]; \}/);
 });
+
+test("readJsonStrict: absent = the given empty; failures and wrong shapes throw", async () => {
+  const { readJsonStrict } = await import("./strictRead.mjs");
+  const isMap = (v) => typeof v === "object" && !Array.isArray(v);
+  assert.deepEqual(await readJsonStrict(kv({}), "k", { empty: {}, isShape: isMap }), {});
+  assert.deepEqual(await readJsonStrict(kv({ k: "null" }), "k", { empty: {}, isShape: isMap }), {});
+  assert.deepEqual(await readJsonStrict(kv({ k: "{\"a\":1}" }, { failGets: 1 }), "k", { empty: {}, isShape: isMap }), { a: 1 });
+  await assert.rejects(readJsonStrict(kv({ k: "{}" }, { failGets: 2 }), "k", { empty: {} }), /series_unread/);
+  await assert.rejects(readJsonStrict(kv({ k: "{bad" }), "k", { empty: {} }), /not JSON/);
+  await assert.rejects(readJsonStrict(kv({ k: "[1]" }), "k", { empty: {}, isShape: isMap }), /wrong shape/);
+});
+
+test("the scoreboard build reads paper claims strictly (unread fails the build; never a board with no claims)", () => {
+  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("async function buildAxisScorecard("), src.indexOf("async function buildAxisScorecard(") + 60000);
+  assert.match(body, /const paperClaims = await readPaperClaims\(env\);/);
+  assert.doesNotMatch(body, /unreadable = \{\}/);
+});

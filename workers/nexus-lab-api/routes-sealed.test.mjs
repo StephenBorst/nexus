@@ -107,3 +107,22 @@ test("GET /sealed/:name is the public record; house-1 is served from the real re
   assert.equal(real.fingerprint, SEALED_READS[0].fingerprint);
   assert.ok(!("rule" in real) && !("params" in real), "nothing private is served");
 });
+
+// Silent-error sweep (2026-12-06): a misread fire log used to be [] — the duplicate check passed (a second call could
+// post) and the write replaced the public log with one row.
+test("a fire log that can't be read = 503: no call posted, the log untouched; GET says unread", async () => {
+  const e = env();
+  assert.equal((await go(e, await fire(house))).status, 200);
+  const key = sealedLogKey(READ.name);
+  const before = e.LAB_STORE.m.get(key);
+  const lab = e.LAB_STORE.m.get(`lab:${house.address.toLowerCase()}`);
+  const realGet = e.LAB_STORE.get;
+  e.LAB_STORE.get = async (k) => { if (k === key) throw new Error("kv 429"); return realGet.call(e.LAB_STORE, k); };
+  const again = await go(e, await fire(house));
+  assert.equal(again.status, 503);
+  assert.equal((await again.json()).error, "log_unread");
+  assert.equal(e.LAB_STORE.m.get(key), before, "log untouched");
+  assert.equal(e.LAB_STORE.m.get(`lab:${house.address.toLowerCase()}`), lab, "no second call");
+  const g = await handleSealed(["sealed", READ.name], new Request(`https://og.test/sealed/${READ.name}`), e, { reads: [READ] });
+  assert.equal(g.status, 503);
+});

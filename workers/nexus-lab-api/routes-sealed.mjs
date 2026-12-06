@@ -7,6 +7,7 @@
 // Moves nothing, trades nothing. Rules: app/lib/sealedFire.mjs + app/lib/sealedReads.mjs.
 import { json, recoverEthAddress } from "./shared.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
+import { readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
 import { prepareSeal } from "./labWrite.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { orderlyGet } from "./orderlyGet.mjs";
@@ -24,15 +25,12 @@ export const sealedLogKey = (name) => `sealed:log:${name}`;
 export const sealedDryKey = (name) => `sealed:dry:${name}`;
 const LOG_MAX = 2000, DRY_MAX = 50;
 
-async function readLog(env, name) {
-  try { const raw = await env.LAB_STORE.get(sealedLogKey(name)); const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }
-  catch { return []; }
-}
+// Both logs read strictly (silent-error sweep, 2026-12-06): a misread log used to be [] — the duplicate / 24h checks
+// then passed (a second call could post) and the next write replaced the public log with one row. Unread = 503.
+const readLog = (env, name) => readSeriesStrict(env.LAB_STORE, sealedLogKey(name));
 const writeLog = (env, name, log) => env.LAB_STORE.put(sealedLogKey(name), JSON.stringify(log.slice(-LOG_MAX)));
-async function readDry(env, name) {
-  try { const raw = await env.LAB_STORE.get(sealedDryKey(name)); const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }
-  catch { return []; }
-}
+const readDry = (env, name) => readSeriesStrict(env.LAB_STORE, sealedDryKey(name));
+const LOG_UNREAD = { error: "log_unread", hint: "The fire log couldn't be read. Nothing was posted or written. Retry inside the 5-minute window." };
 
 /** The coin's H4 ATR-14 fraction from Orderly's last GRADED_EXIT_LOOKBACK_H + 1 hourly bars, or null. */
 export async function readAtrFrac(coin, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
@@ -56,7 +54,9 @@ export async function handleSealed(parts, request, env, {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method not allowed", received: request.method, allowed: ["GET"] }, request, 405);
     const read = reads.find((r) => r.name === parts[1]);
     if (!read) return json({ error: "unknown_read" }, request, 404);
-    const [log, dryRuns] = await Promise.all([readLog(env, read.name), readDry(env, read.name)]);
+    let log, dryRuns;
+    try { [log, dryRuns] = await Promise.all([readLog(env, read.name), readDry(env, read.name)]); }
+    catch { return json({ ...LOG_UNREAD, hint: "The fire log couldn't be read. Try again." }, request, 503); }
     return json({
       name: read.name, label: read.label, fingerprint: read.fingerprint, wallet: read.wallet,
       committedAt: read.committedAt, xPost: read.xPost, countsFrom: sealedCountsFrom(read),
@@ -111,6 +111,7 @@ export async function handleSealed(parts, request, env, {
     }, { ttlMs: 30_000, waitMs: 5_000 });
   } catch (e) {
     if (e instanceof LockBusy) return json({ error: "busy" }, request, 409);
+    if (e instanceof SeriesUnread) return json(LOG_UNREAD, request, 503);
     return json({ error: "lock_unavailable" }, request, 503);
   }
 }

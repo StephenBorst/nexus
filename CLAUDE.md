@@ -204,6 +204,14 @@ product is what sits on top:
   failed build keeps the last good board; `/agent/:a/parity` answers 503 `events_unread`; the judge records nothing
   for that read this run and carries on (`runPaperJudge` per read). The judge's FUNDING read is unchanged: the signed
   rule says a trade whose funding can't be read is judged without it (open question to borst).
+  (3) Read-modify-write maps (sweep 2, 2026-12-06): `arena:operators`, paper claims, judgment + live-plan signatures,
+  the sealed fire + dry logs and the regime month docs are read through `strictRead.mjs readJsonStrict` /
+  `readSeriesStrict` (absent = empty; a failed get retried once then THROWN; corrupt = thrown). Each used to read a
+  failure as `{}` / `[]` and write `{...that, new}` back: one KV hiccup on /ops replaced every stored signature or claim,
+  wiped every (permanent) operator group, or let a duplicate sealed call post. Now 503 (`store_unread`,
+  `operators_unread`, `log_unread`, `claims_unread`), nothing written; the scoreboard build fails on unread claims (the
+  last good board serves: a claimed read can't drop to TRADEABLE and earn a false promotion lock); the regime job stamps
+  nothing that run; paper counts / paper run / gap say unread instead of showing the house run as a claimed read's run.
 - **KV list() returns ≤ 1000 keys a page:** every `lab:*` reader in lab-api (grader passes, /feed, leaderboard, theses
   boards, call dedupe, the Holders Room) goes through `workers/nexus-lab-api/kvList.mjs listAllKeys` (2026-11-27;
   `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`). nexus-lab-alerts (manual deploy) still reads
