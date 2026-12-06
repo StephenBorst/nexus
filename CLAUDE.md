@@ -1922,6 +1922,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   /analyze's Function swaps it for the X-Ray frame (`gateAnalyzePage` → `app/lib/xraySnapshot.mjs`, no fetch): the header
   (`XRAY_TITLE` etc., one copy with the page) + for `?address=0x…` that wallet and an "Analyzing…" block over empty
   placeholders. It claims nothing about the wallet (no grade, no money); only a well-formed 0x address is echoed.
+- **lab-api route inventory** (borst 2026-12-06, before index.js is split one area per PR, read-only public routes first,
+  money + auth last): `tools/routes/routeInventory.mjs` pins every route condition line (`parts[N] === "…"`) across the
+  worker's source files in `tools/routes/routeInventory.json` and checks every exported `handle*` is called from another
+  file (`routeInventory.test.mjs`). A pure move passes; a dropped or rewritten route fails until
+  `node tools/routes/routeInventory.mjs --write` on purpose.
 - `git add` new files and check `git status` before trusting a local build (CI builds a clean checkout).
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
