@@ -33,3 +33,13 @@ test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {
   const f = src("../pages/feed/index.tsx");
   assert.ok((f.match(/height: isMobile \? 32 : 26/g) || []).length >= 2);
 });
+
+test("the phone launcher is a static edge tab, hidden on Trade and an open Spot token, with no scroll-hide (2026-12-06)", () => {
+  const f = src("../components/NexusAssistant.tsx");
+  assert.match(f, /launcherPlacement\(\{ pathname: location\.pathname, isMobile \}\)/);
+  assert.match(f, /if \(placement === "hidden"\) return null;/);
+  assert.match(f, /asTab \? \{ right: 0, bottom: 84 \}/, "flush to the right edge, never moved by a saved drag");
+  assert.match(f, /width: 12, height: 44/, "12px protruding, 44px tall");
+  assert.doesNotMatch(f, /useHideOnScrollDown/);
+  assert.doesNotMatch(f, /right: -14/);
+});

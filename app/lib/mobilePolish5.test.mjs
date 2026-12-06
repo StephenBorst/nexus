@@ -54,7 +54,7 @@ test("✦ Meet Nexus: never on a phone (viewport or physical screen), once per d
   }
   assert.equal(isPhoneScreen(1024, 768), false, "a tablet / laptop keeps it");
   const na = code("../components/NexusAssistant.tsx");
-  assert.match(na, /\{showTeaser && \(/);
+  assert.match(na, /\{showTeaser && !asTab && \(/, "the teaser never renders beside the phone edge tab");
   assert.match(na, /window\.localStorage\.setItem\(TEASER_KEY, "1"\)/, "shown once, then never again");
   assert.equal(TEASER_KEY, "nexus_ai_teased");
 });

@@ -18,8 +18,8 @@ import { computeEdge } from "@/config/edge";
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { useHideOnScrollDown } from "@/hooks/useHideOnScrollDown";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import {
@@ -187,11 +187,13 @@ export default function NexusAssistant() {
   const isMobile = useIsMobile();
 
   const [open, setOpen] = useState(false);
-  // Phones: the idle orb steps aside while the reader scrolls down (it sat on row buttons and
-  // order-book numbers) and comes back on any scroll up or near the top.
-  // …and while a text field has focus: the phone keyboard lifts the orb onto the field being typed in.
+  // Phones (borst 2026-12-06): the launcher is STATIC. No scroll-hide (it jittered on Orderly's nested scroll
+  // containers). It is hidden outright on Trade and an open Spot token (order book there), and a slim right-edge
+  // pull-tab everywhere else (launcherRules.mjs). The one thing that still hides it: a focused text field,
+  // because the phone keyboard lifts fixed controls onto the field being typed in.
+  const placement = launcherPlacement({ pathname: location.pathname, isMobile });
   const typing = useTypingFocus(isMobile && !open);
-  const orbHidden = useHideOnScrollDown(isMobile && !open) || typing;
+  const orbHidden = typing;
   const reduceMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [view, setView] = useState<"chat" | "settings">("chat");
   // First-run discovery: pulse + one-time tooltip until the panel is first opened.
@@ -512,18 +514,21 @@ export default function NexusAssistant() {
   }
 
   // ── Floating launcher ──
+  // placement (launcherRules.mjs): "orb" = the desktop floating circle (unchanged, draggable);
+  // "tab" = phone, a slim static pull-tab flush to the right edge; "hidden" = phone on Trade / an open Spot token.
   if (!open) {
+    if (placement === "hidden") return null;
+    const asTab = placement === "tab";
     return (
       <div
         ref={launcherRef}
         style={{
           position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
-          // On phones the idle orb sits ABOVE the bottom-right corner so it never lands on a
-          // page's primary CTA (Spot BUY/SHARE/→, Lab share) — the "double orb on the CTA" fix.
-          // Desktop keeps the tight corner; a dragged position (pos) always wins.
-          ...(pos ? { left: pos.x, top: pos.y } : isMobile ? { right: 14, bottom: 84 } : { right: 16, bottom: 16 }),
-          // Hidden = faded, nudged down, untappable and out of the tab order (visibility flips after
-          // the fade). Only opacity/transform animate; reduced motion = no animation.
+          // The tab is static: flush right, never moved by a saved drag position. The desktop orb keeps its
+          // tight corner; a dragged position (pos) wins there.
+          ...(asTab ? { right: 0, bottom: 84 } : pos ? { left: pos.x, top: pos.y } : { right: 16, bottom: 16 }),
+          // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
+          // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
           transform: orbHidden ? "translateY(12px)" : "none",
           visibility: orbHidden ? "hidden" : "visible",
@@ -533,8 +538,8 @@ export default function NexusAssistant() {
       >
         {/* First-run teaser is the "second overlay" — a wide Ask/AI card beside the orb. On a
             phone it spans the bottom-right and covers the primary CTA, so show it on desktop
-            only; phones get the single ◆ orb (one FAB). */}
-        {showTeaser && (
+            only; phones get the single static edge tab. */}
+        {showTeaser && !asTab && (
           <>
             <style>{`@keyframes nexAiPulse{0%,100%{box-shadow:0 0 14px rgba(255,255,255,0.18)}50%{box-shadow:0 0 22px rgba(255,255,255,0.4)}}`}</style>
             <div role="button" tabIndex={0}
@@ -551,25 +556,43 @@ export default function NexusAssistant() {
             </div>
           </>
         )}
-        <button
-          onPointerDown={onLauncherDown}
-          onPointerMove={onLauncherMove}
-          onPointerUp={onLauncherUp}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
-          aria-label="Nexus. Ask anything (drag to move, tap to open)"
-          title="Nexus. Tap to open, hold & drag to move"
-          style={{
-            width: 52, height: 52, borderRadius: "50%",
-            background: "#141416", border: `1px solid ${GREEN}`,
-            color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 20, cursor: "grab",
-            boxShadow: "0 0 16px rgba(255,255,255,0.18)", flexShrink: 0,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            animation: seen ? undefined : "nexAiPulse 2s infinite",
-            touchAction: "none", userSelect: "none",
-          }}
-        >
-          ◆
-        </button>
+        {asTab ? (
+          <button
+            onClick={openPanel}
+            aria-label="Nexus. Ask anything (tap to open)"
+            title="Nexus. Tap to open"
+            style={{
+              // 12px of pill showing, flush to the edge, 44px tall: easy to tap, never over a row tail.
+              width: 12, height: 44, padding: 0, borderRadius: "8px 0 0 8px", opacity: 0.8,
+              background: "#141416", border: `1px solid ${GREEN}`, borderRight: "none",
+              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 8, cursor: "pointer",
+              flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+              touchAction: "manipulation", userSelect: "none",
+            }}
+          >
+            ◆
+          </button>
+        ) : (
+          <button
+            onPointerDown={onLauncherDown}
+            onPointerMove={onLauncherMove}
+            onPointerUp={onLauncherUp}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
+            aria-label="Nexus. Ask anything (drag to move, tap to open)"
+            title="Nexus. Tap to open, hold & drag to move"
+            style={{
+              width: 52, height: 52, borderRadius: "50%",
+              background: "#141416", border: `1px solid ${GREEN}`,
+              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 20, cursor: "grab",
+              boxShadow: "0 0 16px rgba(255,255,255,0.18)", flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              animation: seen ? undefined : "nexAiPulse 2s infinite",
+              touchAction: "none", userSelect: "none",
+            }}
+          >
+            ◆
+          </button>
+        )}
       </div>
     );
   }

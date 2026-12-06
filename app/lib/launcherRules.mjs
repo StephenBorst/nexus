@@ -1,0 +1,19 @@
+// Where the ◆ copilot launcher lives (pure; tests: launcherRules.test.mjs).
+//
+// Desktop: the floating orb, unchanged.
+// Phone (borst 2026-12-06 phone sweep): never a floating circle.
+//   - Trade (/perp, /perp/:symbol) and an open Spot token (/token/:query) hold an order book, so the
+//     launcher is hidden outright and can never touch a quantity column.
+//   - Everywhere else (Lab, Feed, Proof, Spot landing, ...) it is a slim static pull-tab on the right edge.
+
+/**
+ * @param {{ pathname?: string, isMobile: boolean }} args
+ * @returns {"orb" | "tab" | "hidden"}
+ */
+export function launcherPlacement({ pathname, isMobile }) {
+  if (!isMobile) return "orb";
+  const p = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  if (p === "/perp" || p.startsWith("/perp/")) return "hidden";
+  if (p.startsWith("/token/")) return "hidden";
+  return "tab";
+}

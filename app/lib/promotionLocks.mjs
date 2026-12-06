@@ -22,6 +22,13 @@ export const PROMOTION_LOCKS = Object.freeze({
     "cleanPasses": 0,
     "lastPassAt": null
   },
+  "session_fade_short": {
+    "lostStage": "EDGE",
+    "demotedAt": "2026-12-06T13:53:54.872Z",
+    "eventsAtDemotion": 62,
+    "cleanPasses": 0,
+    "lastPassAt": null
+  },
   "smart_consensus_2x": {
     "lostStage": "LEAD",
     "demotedAt": "2026-11-24T13:53:44.056Z",

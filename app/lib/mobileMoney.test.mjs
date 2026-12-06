@@ -15,10 +15,11 @@ test("isTypingTarget: text fields yes, buttons and toggles no", () => {
     { tagName: "INPUT", type: "button" }, { tagName: "INPUT", type: "range" }, { tagName: "A" }, { tagName: "BODY" }]) assert.equal(isTypingTarget(el), false, JSON.stringify(el));
 });
 
-test("the ◆ orb steps aside while a text field has focus (the keyboard would park it on the field)", () => {
+test("the ◆ launcher steps aside while a text field has focus (the keyboard would park it on the field), and never hides on scroll", () => {
   const a = read("../components/NexusAssistant.tsx");
   assert.match(a, /const typing = useTypingFocus\(isMobile && !open\);/);
-  assert.match(a, /const orbHidden = useHideOnScrollDown\(isMobile && !open\) \|\| typing;/);
+  assert.match(a, /const orbHidden = typing;/);
+  assert.doesNotMatch(a, /useHideOnScrollDown/, "scroll-hide jittered on Orderly's nested scroll containers (2026-12-06)");
 });
 
 test("confirm dialogs can always reach their button: the backdrop scrolls, the dialog centers by margin", () => {
