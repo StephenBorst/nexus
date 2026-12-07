@@ -90,3 +90,7 @@ level_reclaim and oi_div_reversal_4h (their own wallets and signed pages), sessi
 (Append below. Never edit above this line.)
 
 Signed by borst on 2026-12-07 ("signed"), in session, after reviewing the draft in PR #566. No trade had closed.
+
+### 2026-12-07 · record start stamped
+
+The house setup job's first run after the wiring PR (#574, merged 2026-12-07 ~01:22 MST) stamped the record start: `started_at` 2026-12-07T09:17:21.431Z (02:17:21 MST), read live from GET /signals/paper-run/btc_lead_lag_short. The run counts from that start: the first 30 paper trades closed after it, 0 closed so far, no open position. The judge reads ACCRUING, 0 of 30.
