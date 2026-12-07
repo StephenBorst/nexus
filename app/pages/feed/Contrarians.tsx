@@ -51,7 +51,7 @@ export default function Contrarians() {
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", width: 20, flexShrink: 0 }}>#{r.rank}</span>
             {r.meritRank && <span title={r.meritRank.title} style={{ fontSize: 10, color: "#ededf0", flexShrink: 0 }}>{r.meritRank.glyph}</span>}
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "underline", textDecorationColor: "#33333a" }}>{r.displayName || short(r.wallet)}</span>
-            <span style={{ marginLeft: "auto", display: "flex", alignItems: "baseline", gap: 12, flexShrink: 0 }}>
+            <span style={{ marginLeft: "auto", display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", rowGap: 2, flexShrink: 0 }}>
               <span title="average R on calls made against the crowd's lean" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0" }}>
                 {rStr(r.contrarianAvgR)} <span style={{ color: "#52525b" }}>· {r.contrarianCalls} against the crowd{r.contrarianWinRate != null ? ` · ${r.contrarianWinRate}%` : ""}</span>
               </span>
