@@ -22,7 +22,8 @@ test("batch-6 page: the house-runs rules word for word, only rule 3's cut-off da
 
 test("batch-6 page: names exactly the house runs the signed page doesn't, with their ids and a real record start", () => {
   const rows = [...PAGE.matchAll(/^\| ([a-z0-9_]+) \| `(0x[0-9a-f]{40})` \| ([^|]+) \|$/gm)].map((m) => [m[1], m[2], m[3].trim()]);
-  const want = Object.keys(HOUSE_PAPER_IDS).filter((a) => !HOUSE_JUDGED_RUNS.includes(a));
+  // Exactly the runs this page judges: a later run (btc_lead_lag_short) has its own page, so it is not named here.
+  const want = Object.keys(HOUSE_PAPER_IDS).filter((a) => !HOUSE_JUDGED_RUNS.includes(a) && PAPER_JUDGMENTS[a]?.doc === HOUSE_JUDGMENT_DOC_B6);
   assert.deepEqual(rows.map((r) => r[0]), want);
   for (const [axis, id, start] of rows) {
     assert.equal(id, HOUSE_PAPER_IDS[axis], axis);
