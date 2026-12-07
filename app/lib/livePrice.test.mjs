@@ -29,13 +29,17 @@ test("the tape, the market table and the coin panel all read the one live feed",
   assert.match(hook, /\.catch\(\(\) => read\(PROXY_FUTURES_URL\)\)/, "Orderly first, our proxy only when it fails");
 });
 
-test("tab names and the More fold (2026-12-04)", () => {
+test("tab names and the one-tap briefing fold (2026-12-04, fold renamed 2026-12-07)", () => {
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
   // The tab names live in app/lib/labModes.mjs since the three modes (borst 2026-12-06); the words are unchanged.
   const modes = readFileSync(new URL("./labModes.mjs", import.meta.url), "utf8");
   assert.match(modes, /id: "smart", label: "Smart Money"/);
   assert.match(modes, /id: "thesis", label: "Thesis Engine"/);
-  assert.match(lab, /<Collapsible title="More"[^>]*>\{briefing\}\{board\}<\/Collapsible>/, "kept under one fold, never deleted");
+  // 2026-12-07: the "More" fold is one toggle, "Briefing & all coins"; ONE tap opens the briefing and the board, no accordion inside.
+  assert.match(lab, /<Collapsible title="Briefing & all coins"[^>]*>\{briefing\}\{board\}<\/Collapsible>/, "kept under one fold, never deleted");
+  assert.doesNotMatch(lab, /<Collapsible title="More"/, "the old More fold is gone");
+  assert.doesNotMatch(lab, /<Collapsible title="Every coin at a glance"/, "no inner board accordion on Runs");
+  assert.match(lab, /<NexusBriefing\s+flat\b/, "the briefing renders flat inside the one fold");
   const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
   assert.match(thesis, /\n\s+Nexus Thesis Engine\n/);
   const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
