@@ -66,7 +66,7 @@ function GroupLabel({ text }: { text: string }) {
 }
 
 export function NexusBriefing({
-  trades, winRate, totalPnl, openPositions, wallet, onSelectTab,
+  trades, winRate, totalPnl, openPositions, wallet, onSelectTab, flat = false,
 }: {
   trades: ProcessedTrade[];
   winRate: number | null;
@@ -74,6 +74,9 @@ export function NexusBriefing({
   openPositions: { symbol: string; direction: "LONG" | "SHORT" }[];
   wallet: string | null;
   onSelectTab: (t: TabId) => void;
+  // flat: render the briefing body with NO inner Collapsible (the caller owns the one fold). Default false, so every
+  // other mount keeps its own "The briefing" accordion exactly as before.
+  flat?: boolean;
 }) {
   const [rows, setRows] = useState<{ symbol: string; "24h_open"?: string | number; "24h_close"?: string | number }[] | null>(null);
   const [signals, setSignals] = useState<MarketSignal[] | null>(null);
@@ -213,15 +216,7 @@ export function NexusBriefing({
     },
   }));
 
-  return (
-    <Collapsible
-      title="The briefing · what matters right now"
-      subtitle={`${total} ${total === 1 ? "fact" : "facts"} worth a look${tape ? ` · ${tape.up} of ${tape.total} markets up` : ""}`}
-      shortTitle="The briefing"
-      shortSub={`${total} worth a look`}
-      open={!collapsed}
-      onToggle={toggle}
-    >
+  const body = (
         <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, overflow: "hidden", background: C.surfaceAlt }}>
           {/* ⭐ THE OPERATOR READ — who you are + your single costliest habit, leading the
               briefing so the you-engine greets you here, not just in Analytics. */}
@@ -257,6 +252,21 @@ export function NexusBriefing({
             </button>
           </div>
         </div>
+  );
+
+  // Flat (the Lab's Runs fold): the caller's single toggle already opened this, so no second accordion.
+  if (flat) return body;
+
+  return (
+    <Collapsible
+      title="The briefing · what matters right now"
+      subtitle={`${total} ${total === 1 ? "fact" : "facts"} worth a look${tape ? ` · ${tape.up} of ${tape.total} markets up` : ""}`}
+      shortTitle="The briefing"
+      shortSub={`${total} worth a look`}
+      open={!collapsed}
+      onToggle={toggle}
+    >
+      {body}
     </Collapsible>
   );
 }

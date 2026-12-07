@@ -368,8 +368,11 @@ export default function TheLabPage() {
         {activeTab === "intel" && (() => {
           // The Briefing reads the MARKET for everyone (wallet-free) and adds a personal
           // lens when connected — so the Lab feels intelligent on the first visit.
+          // flat: the one "Briefing & all coins" toggle below owns the fold, so the Briefing renders its body with NO
+          // inner accordion (it keeps its own Collapsible everywhere else it is mounted).
           const briefing = (
             <NexusBriefing
+              flat
               trades={connected ? processedTrades : []}
               winRate={headerNums.winRate}
               totalPnl={headerNums.lockedIn}
@@ -385,11 +388,12 @@ export default function TheLabPage() {
           // The Board (every market, one verifiable read) sits between the narrative
           // Briefing and the deep Market Intel — scan the whole book at a glance. Shown
           // to everyone; it's market-level, no wallet needed.
-          // Folded by default (borst, 2026-11-05): the dense board is one tap away and remembers being opened.
+          // No inner fold here any more (2026-12-07): the board mounts directly under the briefing, both opened by the
+          // one toggle below.
           const board = (
-            <Collapsible title="Every coin at a glance" subtitle="what the crowd and big wallets are doing, one line per coin" shortTitle="Every coin" shortSub="at a glance" storageKey="nx_board_open">
+            <div style={{ marginTop: 18 }}>
               <DecisionBoard hideHeader onSelectTab={setActiveTab} trades={connected ? processedTrades : undefined} wallet={rootWalletAddress} theses={connected ? theses : undefined} positions={connected ? briefingPositions : undefined} />
-            </Collapsible>
+            </div>
           );
           // No Calls panel here (borst 2026-11-21): the graded calls live on /proof and the Wire; Lab home ends on
           // Watching → the briefing → the board.
@@ -412,9 +416,10 @@ export default function TheLabPage() {
               <div style={{ minWidth: 0 }}><HeroTable /></div>
             </div>
           ) : <><TheWire onOpenBoard={openBoard} hideRuns /><div style={{ marginTop: 14 }}><HeroTable /></div></>;
-          // borst 2026-12-04: the briefing and the board sit under ONE "More" fold at the bottom (kept, never deleted).
+          // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
+          // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
           return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
-            <Collapsible title="More" subtitle="the briefing and every coin at a glance" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
+            <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
         })()}
         {activeTab === "shelf" && (
           // SHELF (borst 2026-12-06): every strategy, Clone to Paper. A clone hands the exact config to the Auto trader,
