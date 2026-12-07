@@ -506,7 +506,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_read",
     description:
-      "Get THE READ — every input on ONE coin, the same inputs the Lab's Read panel shows at the decision, for a deeper look than get_market_read: funding fade + on-chain smart money + graded callers + historical base rate + spot-perp basis + CVD aggressor-flow divergence + order-book imbalance + liq-magnet pull (target vs counter) + the pending liquidation magnets + the options vol regime. PLUS two meta-reads that modulate trust: setup MOMENTUM (is the setup still BUILDING → you're early, or UNWINDING → you're late) and BTC BETA (how much of the move is just market beta — a high-beta single-name read is really a BTC bet). Use for 'break down every input on SOL' or a deep single-coin question after get_market_read. Lists which inputs point with the side being weighed and which point against it. These are INPUTS, not graded rules: never add them up into a conviction, score or verdict (get_market_read carries the grades). Not advice; when the inputs are thin say so.",
+      "Get THE READ — every input on ONE coin, the same inputs the Lab's Read panel shows at the decision, for a deeper look than get_market_read: funding fade + on-chain smart money + graded callers + historical base rate + spot-perp basis + CVD aggressor-flow divergence + order-book imbalance + liq-magnet pull (target vs counter) + the pending liquidation magnets + the options vol regime. PLUS two meta-reads that modulate trust: setup MOMENTUM (is the setup still BUILDING → you're early, or UNWINDING → you're late) and BTC BETA (how much of the move is just market beta — a high-beta single-name read is really a BTC bet). Use for 'break down every input on SOL' or a deep single-coin question after get_market_read. Lists which inputs point with the side being weighed and which point against it. These are INPUTS, not graded rules: never add them up into a conviction, score or verdict (get_market_read carries the grades). Not advice; when the inputs are thin say so. A source in `unread` was not read: say so, never treat it as 0 or \"n/a\".",
     input_schema: {
       type: "object",
       properties: { symbol: { type: "string", description: "Ticker (BTC, ETH, SOL…)." }, direction: { type: "string", enum: ["LONG", "SHORT"], description: "Optional — the direction being weighed; defaults to the funding-fade side." } },
@@ -567,6 +567,7 @@ export const TOOLS: ToolDef[] = [
         btc_beta: btcBeta || "n/a (BTC or thin history)",
         vol_regime: term?.structure || "n/a (BTC/ETH/SOL only)",
         liq_magnets: lm?.available ? { downside_pull: lm.below?.[0]?.price ?? null, upside_pull: lm.above?.[0]?.price ?? null } : "n/a",
+        unread: [...(flow?.unread ?? []), ...(lm?.unread ?? []), ...(br?.unread ?? [])],
         note: "Inputs, not a verdict: none is graded as an edge in this form, so never count them into a conviction. Momentum says whether the stretch is building or unwinding; high BTC beta means a single-name read is largely a BTC bet; a below-break-even base rate means this market's past fades bled. For each lens's live grade use get_market_read. Not advice. Offer to draft_thesis (the trader sets the side) or open_symbol.",
       });
     },
