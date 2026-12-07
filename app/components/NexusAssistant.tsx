@@ -524,9 +524,10 @@ export default function NexusAssistant() {
         ref={launcherRef}
         style={{
           position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
-          // The phone button is static: inset from the edge, never moved by a saved drag position. The desktop orb keeps its
-          // tight corner; a dragged position (pos) wins there.
-          ...(asTab ? { right: 12, bottom: 84 } : pos ? { left: pos.x, top: pos.y } : { right: 16, bottom: 16 }),
+          // A dragged position (pos) wins on phone and desktop alike (borst 2026-12-07: the phone button
+          // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
+          // from the edge and the desktop orb keeps its tight corner.
+          ...(pos ? { left: pos.x, top: pos.y } : asTab ? { right: 12, bottom: 84 } : { right: 16, bottom: 16 }),
           // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -558,18 +559,22 @@ export default function NexusAssistant() {
         )}
         {asTab ? (
           <button
-            onClick={openPanel}
-            aria-label="Nexus. Ask anything (tap to open)"
-            title="Nexus. Tap to open"
+            onPointerDown={onLauncherDown}
+            onPointerMove={onLauncherMove}
+            onPointerUp={onLauncherUp}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } }}
+            aria-label="Nexus. Ask anything (drag to move, tap to open)"
+            title="Nexus. Tap to open, hold & drag to move"
             style={{
               // A real button, not a tab (borst 2026-12-07): the 12px edge tab read as a sliver on the Lab
               // at 540px, mostly off-screen and untappable. 44px round, inset 12px from the edge so it
-              // stays fully on screen even when the page overflows a little.
+              // stays fully on screen even when the page overflows a little. Draggable like the desktop
+              // orb (borst 2026-12-07): he dragged it on his phone before the edge tab took the drag away.
               width: 44, height: 44, padding: 0, borderRadius: "50%",
               background: "#141416", border: `1px solid ${GREEN}`,
-              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 16, cursor: "pointer",
+              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 16, cursor: "grab",
               flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              touchAction: "manipulation", userSelect: "none",
+              touchAction: "none", userSelect: "none",
             }}
           >
             ◆
