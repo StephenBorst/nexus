@@ -1,6 +1,6 @@
 // btc_lead_lag_short's house-run judgment page (docs/research/paper-judgment-house-run-btc-lead-lag-short.md, DRAFTED
-// 2026-12-06, UNSIGNED): the signed batch-6 page's rules word for word except rule 3's cut-off date and rule 4's funding
-// sentence (borst's 2026-12-06 ruling), the right house id, and no run wired before the signature.
+// 2026-12-06, SIGNED 2026-12-07): the signed batch-6 page's rules word for word except rule 3's cut-off date and rule 4's funding
+// sentence (borst's 2026-12-06 ruling), the right house id, and the run wired by the signed page's own PR.
 // Run: node --test app/lib/paperJudgeBtcLeadLagShort.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ const B6 = read("docs/research/paper-judgment-house-runs-batch6.md");
 const rulesOf = (doc) => doc.slice(doc.indexOf("## The rules"), doc.indexOf("## Results"));
 const AXIS = "btc_lead_lag_short";
 
-test("draft: the batch-6 rules word for word, only rule 3's date and rule 4's funding sentence changed", () => {
+test("signed: the batch-6 rules word for word, only rule 3's date and rule 4's funding sentence changed", () => {
   const OLD = "A trade whose funding can't be read is judged without it and counted.";
   const NEW = "If any judged trade's funding can't be read (the recorded series unread, or\n"
     + "     a hole over its hours), there is no verdict: it is PENDING and the hourly judge retries for 6 hours from the first\n"
@@ -24,16 +24,22 @@ test("draft: the batch-6 rules word for word, only rule 3's date and rule 4's fu
   assert.equal(rulesOf(PAGE), want);
 });
 
-test("draft: names btc_lead_lag_short with its sha256 house id", () => {
+test("signed: names btc_lead_lag_short with its sha256 house id", () => {
   const id = "0x" + createHash("sha256").update(`nexus/house-paper/v1/${AXIS}`).digest("hex").slice(0, 40);
   const rows = [...PAGE.matchAll(/^\| ([a-z0-9_]+) \| `(0x[0-9a-f]{40})` \|/gm)].map((m) => [m[1], m[2]]);
   assert.deepEqual(rows, [[AXIS, id]]);
 });
 
-test("draft: unsigned, and nothing runs or judges before the signature", () => {
+test("signed: the signature is recorded under Results and the run is wired and judged", () => {
+  // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
-  assert.doesNotMatch(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst/);
-  assert.ok(HOUSE_PAPER_SKIP[AXIS], "the house run stays skipped until the signed page's own PR");
-  assert.equal(HOUSE_PAPER_IDS[AXIS], undefined);
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry before the signature");
+  assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-07 \("signed"\)/);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined, "the signed page's PR removes the skip");
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0x8c7221d782bccc6af1bb011c14f9d5e98be889d3");
+  const rule = PAPER_JUDGMENTS[AXIS];
+  assert.ok(rule, "no code entry for the signed run");
+  assert.equal(rule.signature, "signed");
+  assert.equal(rule.doc, "docs/research/paper-judgment-house-run-btc-lead-lag-short.md");
+  assert.equal(rule.signedAt, "2026-12-06T00:00:00Z", "the reset cut-off is the page's date, not the signature's");
+  assert.equal(rule.wallet, HOUSE_PAPER_IDS[AXIS]);
 });

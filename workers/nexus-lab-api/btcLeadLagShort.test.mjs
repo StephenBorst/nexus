@@ -55,8 +55,8 @@ test("the shared run is keyed by the BTC series too: another BTC tape is never h
   assert.deepEqual(EXPLORER_GENS.btc_lead_lag_short(cs, null, ctx), first);
 });
 
-test("one bet with its parent; no house run in this PR (its own PR + signed judgment page, borst 2026-12-06)", () => {
+test("one bet with its parent; the house run is wired by its signed judgment page (PR #566, signed 2026-12-07)", () => {
   assert.ok(OVERLAP_PAIRS.some(([a, b]) => a === "btc_lead_lag" && b === "btc_lead_lag_short"));
-  assert.equal("btc_lead_lag_short" in HOUSE_PAPER_IDS, false);
-  assert.match(HOUSE_PAPER_SKIP.btc_lead_lag_short, /its own PR after its own signed judgment page/);
+  assert.equal("btc_lead_lag_short" in HOUSE_PAPER_IDS, true);
+  assert.equal(HOUSE_PAPER_SKIP.btc_lead_lag_short, undefined, "the signed page's PR removes the skip");
 });
