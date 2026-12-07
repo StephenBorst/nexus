@@ -2671,3 +2671,70 @@ Orderly's). A tape that isn't freshly synced, or has a gap since the anchor, is 
   recorded under sealed-reads.md Results (the text above stays as signed); the fingerprint's GitHub merge (PR #397,
   2026-11-20) is the outside date. house-1 counts from 2026-11-22T00:00:00Z.
 
+
+---
+
+## Trimmed from CLAUDE.md, 2026-12-06
+
+Moved out of CLAUDE.md in the trim PR (docs: trim CLAUDE.md history into docs/history.md). Nothing here is a live
+rule: CLAUDE.md keeps the rule each block came from, with a pointer here where a whole block moved. Each block names
+the section it came from.
+
+### Deployment — the #524/#525 deploy-queue incident (2026-12-04)
+
+Two merges 2 s apart used to deploy side by side and the OLDER run finished last, rolling Pages + every worker back
+(#524 over #525). The rule that stays in CLAUDE.md: deploys queue in commit order (`concurrency: deploy-production`,
+cancel-in-progress false).
+
+### Signal engine — scoreboard timing, 2026-11-13
+
+2026-11-13 timing on the public series (19 coins, local node, per pass): level_reclaim_tight 328 → 45 ms (`h4AtrAtHour`,
+a dense hour array + per-hour cache), oi_div_reversal / _4h 221 / 215 → ~75 / ~50 ms (cheap tests before the 30-day
+window; the brain's live gate shares it), all reads ~975 → ~400 ms; 581 live events identical. Kept references in
+explorerReads.test.mjs + oiDivReversal.test.mjs. Next slowest: funding_basis_split ~100, oi_coil_break ~75.
+
+### Signal engine — batch-6 CPU, 2026-12-01
+
+CPU measured that day: cold build ~3.4 s locally on the public series, flat over time (capped series); live ≈ 3–3.6×
+local ≈ 10–12 s; the two reads add ~0.1 s locally (within noise). The limit that stays in CLAUDE.md: 30 s CPU
+(no `limits`, raising it = billing).
+
+### Engagement surfaces — Engine A stop (mid-October 2026)
+
+`0xd9f7…b449` was "Engine A": its Bankr automation ran out of executions, the original instructions are unrecoverable;
+Bankr's memory spec for it was Ember's. Since 2026-11-08 it is "Apex Tape", discretionary manual calls.
+
+### Engagement surfaces — volume-surge first live runs (2026-12-04)
+
+First live runs (2026-12-04): NVDA's own p99 RVOL = 54.7×; XAU / XAG / NAS100 / SPX500 drew no line (52–62% of their
+15m bars at zero volume, per `diag`).
+
+### Calls — on-chain → Lab watchdog incident notes (2026-11-16/17)
+
+- 2026-11-16: the public RPC 429'd 6 runs in a row from the shared Worker IP (why `makeLogsRpc` backs off 0.5/1.5/4 s
+  then tries the next endpoint).
+- 2026-11-17: drpc's "ranges over 10000 blocks are not supported on free plan" read as a refusal, so the cap could be
+  lost behind another endpoint's error and the scanner never halved (why a range cap is read BEFORE the refusal words).
+- 2026-11-17 (evening, blind again after the token URL went in): the token URL was set yet never used, and a final
+  failure used to name only the last endpoint's reply (drpc always took the blame) — now it names EVERY endpoint's
+  reply (`e.tried`).
+
+### Engagement surfaces — desktop terminal (superseded 2026-12-06)
+
+- **Desktop terminal: SUPERSEDED by the Lab's three modes below (2026-12-06; MarketDock.tsx deleted, no coin dock on first
+  paint, every coin tap opens the drawer; `setMarketDock` stays in marketDrawerEvent.mjs, nothing calls it).** Was: on a
+  Lab home ≥ 1280 px wide (`wide = !useIsMobile(1280)`), the Wire (sticky, left 300 px) · the market table + its deep board
+  (centre) · `MarketDock.tsx` (sticky, right 380 px). The dock IS the drawer's body (`MarketPanel`, exported from
+  `MarketDrawer.tsx`, `modal` = the overlay; docked = no close button); it opens on the first watched coin, else BTC, and
+  while it is mounted `setMarketDock` (app/lib/marketDrawerEvent.mjs, tested) routes every `openMarket()` tap into it
+  instead of the overlay. Narrower screens = the same pieces stacked; coins open the drawer. The panel prints the read's
+  age ("Read 40s ago", `builtAt`).
+
+### Signal engine — timeline "Finding your way", superseded version (2026-11-29)
+
+  **Finding your way** (borst 2026-11-29): filters (stage moves / locks / failing / signed pages, `TIMELINE_FILTERS`), a
+  jump-by-month bar (shown when the view spans 2+ months), and a receipt on EVERY row (`receiptsFor`): a date-filtered
+  GitHub commits link first (watcher rows: `pipeline-stages.json` over `RECEIPT_DAYS` 2 days; signed judgment / rule
+  pages: that page, the day before → the day after, `PAGE_RECEIPT_DAYS` 3; registrations: "Committed by <day>", the
+  page's commits up to the end of the day counting began), then the page + its history. Measured on the full history:
+  every one of the 82 links lands on a commit (pipelineTimeline.test.mjs checks it on a full clone; CI clones shallow).
