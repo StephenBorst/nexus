@@ -73,10 +73,22 @@ export const HOUSE_JUDGED_RUNS_B6 = Object.freeze(["oi_trend_confirm", "or_squee
 // Signed by borst 2026-12-07 ("signed"), recorded under the page's Results.
 export const HOUSE_JUDGMENT_DOC_BTC_LEAD_LAG_SHORT = "docs/research/paper-judgment-house-run-btc-lead-lag-short.md";
 export const HOUSE_JUDGED_RUNS_BTC_LEAD_LAG_SHORT = Object.freeze(["btc_lead_lag_short"]);
+// spot_lead_basis (registered 2026-12-07, counting from 2026-12-08): its own page, the house-runs rules word for word
+// with rule 3's cut-off moved to the page's own date and rule 4's funding sentence stating borst's 2026-12-06 ruling.
+// Signed by borst 2026-12-07 ("signed"), recorded under the page's Results.
+export const HOUSE_JUDGMENT_DOC_SPOT_LEAD_BASIS = "docs/research/paper-judgment-house-run-spot-lead-basis.md";
+export const HOUSE_JUDGED_RUNS_SPOT_LEAD_BASIS = Object.freeze(["spot_lead_basis"]);
+// spot_buys_crowded_perp (registered 2026-12-07, counting from 2026-12-08): its own page, the house-runs rules word for word
+// with rule 3's cut-off moved to the page's own date and rule 4's funding sentence stating borst's 2026-12-06 ruling.
+// Signed by borst 2026-12-07 ("signed"), recorded under the page's Results.
+export const HOUSE_JUDGMENT_DOC_SPOT_BUYS_CROWDED_PERP = "docs/research/paper-judgment-house-run-spot-buys-crowded-perp.md";
+export const HOUSE_JUDGED_RUNS_SPOT_BUYS_CROWDED_PERP = Object.freeze(["spot_buys_crowded_perp"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
   { runs: HOUSE_JUDGED_RUNS_BTC_LEAD_LAG_SHORT, doc: HOUSE_JUDGMENT_DOC_BTC_LEAD_LAG_SHORT, signedAt: "2026-12-06T00:00:00Z" }, // borst, 2026-12-07 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_SPOT_LEAD_BASIS, doc: HOUSE_JUDGMENT_DOC_SPOT_LEAD_BASIS, signedAt: "2026-12-07T00:00:00Z" }, // borst, 2026-12-07 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_SPOT_BUYS_CROWDED_PERP, doc: HOUSE_JUDGMENT_DOC_SPOT_BUYS_CROWDED_PERP, signedAt: "2026-12-07T00:00:00Z" }, // borst, 2026-12-07 ("signed")
 ]);
 const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
   doc: pg.doc,
