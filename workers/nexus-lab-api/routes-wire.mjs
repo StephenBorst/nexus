@@ -9,6 +9,8 @@ import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
+import { withCloseWrapsWire } from "../../app/lib/paperCloseWrap.mjs";
+import { readVolAt } from "./closeWrapVol.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
 import { readNews } from "./routes-news.mjs";
 import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
@@ -68,7 +70,9 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
   const runs = sc ? paperPeeks(sc, paperRuns) : [];
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
-  const coinHist = sc ? coinHistory(sc, paperRuns) : null;
+  // Close post-mortem wraps (borst 2026-12-07, synthesis pass step 4): one finished string on each closed trade here.
+  const closes = withCloseWrapsWire(sc ? coinHistory(sc, paperRuns) : null, { paperRuns, volAt: sc ? await readVolAt(env) : null });
+  const coinHist = closes.coinHistory;
   const paperRecent = sc ? lastPaperEvents(sc, paperRuns) : [];
   // Macro prints out in the last 18h (borst 2026-12-04): the stored records (macroResolve.mjs) + any release the
   // calendar shows as out that isn't recorded yet. Same id every build (`macro-<at>`), so a row updates in place.
@@ -94,6 +98,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   ], now);
   const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords], ["paper verdicts", !sc || pv?.ok ? true : null]]
     .filter(([, v]) => !v).map(([k]) => k);
+  for (const u of closes.unread) unread.push(u);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
   return { v: 6, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
 }

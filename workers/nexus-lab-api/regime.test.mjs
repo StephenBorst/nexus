@@ -194,7 +194,7 @@ test("only lab-api's index.js imports the regime; brain and exec trade nothing o
   const here = new URL("./", import.meta.url);
   const users = readdirSync(here).filter((f) => /\.(m?js)$/.test(f) && !f.endsWith(".test.mjs") && f !== "regime.mjs")
     .filter((f) => /from "\.\/regime\.mjs"/.test(readFileSync(new URL(f, here), "utf8")));
-  assert.deepEqual(users, ["index.js"]);
+  assert.deepEqual(users, ["closeWrapVol.mjs", "index.js"]); // closeWrapVol.mjs (2026-12-07) reads the regime's own vol helper for the close wraps; it computes nothing itself
 });
 
 // Silent-error sweep (2026-12-06): unread claims used to read as {} (a claimed read's HOUSE run stamped as its run),

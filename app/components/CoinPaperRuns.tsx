@@ -123,7 +123,7 @@ export function TradePaperSegment() {
   );
 }
 
-type HistRow = { axis: string; name: string; side: string; exit: string; r: number | null; closedAt: string };
+type HistRow = { axis: string; name: string; side: string; exit: string; r: number | null; closedAt: string; wrap?: string };
 
 /** "Paper history on ARB · 14 closed trades across 5 reads", folded. Nothing closed on the coin = nothing rendered. */
 export function CoinPaperHistory({ coin, style }: { coin: string; style?: React.CSSProperties }) {
@@ -150,6 +150,7 @@ export function CoinPaperHistory({ coin, style }: { coin: string; style?: React.
             <div key={`${t.axis}-${t.closedAt}-${i}`} style={{ padding: "6px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
               <Link to={`/proof/paper/${t.axis}`} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, textDecoration: "none", lineHeight: 1.4 }}>{t.name}</Link>
               <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, marginTop: 2 }}>{historyRowLine(t)}</div>
+              {t.wrap && <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, marginTop: 2 }}>{t.wrap}</div>}
             </div>
           ))}
           {total > rows.length && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 6 }}>Newest {rows.length} of {total}. Every trade is on each read’s paper page.</div>}

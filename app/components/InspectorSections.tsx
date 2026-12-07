@@ -22,7 +22,7 @@ const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
 
 type Raw = { label: string; value: string; past: boolean };
 type Run = { axis: string; name: string; stage: string; line: string; open: boolean; rule: string | null };
-type Fill = { axis: string; name: string; kind: "open" | "close"; at: string; line: string; path: string | null; tape: string | null };
+type Fill = { axis: string; name: string; kind: "open" | "close"; at: string; line: string; path: string | null; tape: string | null; wrap?: string };
 type Inspect = { price: number | null; raw: Raw[]; runs: Run[]; runsUnread: boolean; fills: Fill[]; fillsTotal: number; contract: string };
 
 const head: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 };
@@ -158,6 +158,7 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
             <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
           </div>
           <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}>{f.line}</div>
+          {f.wrap && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, marginTop: 2 }}>{f.wrap}</div>}
           {f.path && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>{f.path}</div>}
           {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>Tape: {f.tape}</div>}
         </div>
