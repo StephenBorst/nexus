@@ -47,7 +47,9 @@ export function coinFlags(row) {
   if (!row) return [];
   const out = [];
   const fw = fundingWord(row);
-  if (fw) out.push(`Funding ${fw} · ${fundingCell(row)}/8h`);
+  // Non-breaking spaces around the "·" (borst 2026-12-07): on a phone card this flag wraps and the "·"
+  // lands alone at the start of the second line. Glued, it wraps as one unit (short enough to fit).
+  if (fw) out.push(`Funding ${fw}\u00A0·\u00A0${fundingCell(row)}/8h`);
   if (row.oiVolPast) out.push(`Open bets ${oiVolCell(row)} traded`);
   return out;
 }

@@ -34,12 +34,15 @@ test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {
   assert.ok((f.match(/height: isMobile \? 32 : 26/g) || []).length >= 2);
 });
 
-test("the phone launcher is a static edge tab, hidden on Trade and an open Spot token, with no scroll-hide (2026-12-06)", () => {
+test("the phone launcher is a static floating button, hidden on Trade and an open Spot token, with no scroll-hide (2026-12-07)", () => {
   const f = src("../components/NexusAssistant.tsx");
   assert.match(f, /launcherPlacement\(\{ pathname: location\.pathname, isMobile \}\)/);
   assert.match(f, /if \(placement === "hidden"\) return null;/);
-  assert.match(f, /asTab \? \{ right: 0, bottom: 84 \}/, "flush to the right edge, never moved by a saved drag");
-  assert.match(f, /width: 12, height: 44/, "12px protruding, 44px tall");
+  // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
+  // off-screen and untappable. 44px round, inset 12px from the edge, still static (never a saved drag).
+  assert.match(f, /asTab \? \{ right: 12, bottom: 84 \}/, "inset from the right edge, never moved by a saved drag");
+  assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");
+  assert.doesNotMatch(f, /width: 12, height: 44/, "the 12px edge tab is gone");
   assert.doesNotMatch(f, /useHideOnScrollDown/);
   assert.doesNotMatch(f, /right: -14/);
 });

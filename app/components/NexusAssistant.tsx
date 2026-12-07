@@ -187,9 +187,9 @@ export default function NexusAssistant() {
   const isMobile = useIsMobile();
 
   const [open, setOpen] = useState(false);
-  // Phones (borst 2026-12-06): the launcher is STATIC. No scroll-hide (it jittered on Orderly's nested scroll
-  // containers). It is hidden outright on Trade and an open Spot token (order book there), and a slim right-edge
-  // pull-tab everywhere else (launcherRules.mjs). The one thing that still hides it: a focused text field,
+  // Phones (borst 2026-12-06, revised 2026-12-07): the launcher is STATIC. No scroll-hide (it jittered on Orderly's nested scroll
+  // containers). It is hidden outright on Trade and an open Spot token (order book there), and a compact floating button
+  // inset from the edge everywhere else (launcherRules.mjs). The one thing that still hides it: a focused text field,
   // because the phone keyboard lifts fixed controls onto the field being typed in.
   const placement = launcherPlacement({ pathname: location.pathname, isMobile });
   const typing = useTypingFocus(isMobile && !open);
@@ -515,7 +515,7 @@ export default function NexusAssistant() {
 
   // ── Floating launcher ──
   // placement (launcherRules.mjs): "orb" = the desktop floating circle (unchanged, draggable);
-  // "tab" = phone, a slim static pull-tab flush to the right edge; "hidden" = phone on Trade / an open Spot token.
+  // "tab" = phone, a compact floating button inset from the edge (revised 2026-12-07: the slim edge tab read as a sliver at 540px); "hidden" = phone on Trade / an open Spot token.
   if (!open) {
     if (placement === "hidden") return null;
     const asTab = placement === "tab";
@@ -524,9 +524,9 @@ export default function NexusAssistant() {
         ref={launcherRef}
         style={{
           position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
-          // The tab is static: flush right, never moved by a saved drag position. The desktop orb keeps its
+          // The phone button is static: inset from the edge, never moved by a saved drag position. The desktop orb keeps its
           // tight corner; a dragged position (pos) wins there.
-          ...(asTab ? { right: 0, bottom: 84 } : pos ? { left: pos.x, top: pos.y } : { right: 16, bottom: 16 }),
+          ...(asTab ? { right: 12, bottom: 84 } : pos ? { left: pos.x, top: pos.y } : { right: 16, bottom: 16 }),
           // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -562,10 +562,12 @@ export default function NexusAssistant() {
             aria-label="Nexus. Ask anything (tap to open)"
             title="Nexus. Tap to open"
             style={{
-              // 12px of pill showing, flush to the edge, 44px tall: easy to tap, never over a row tail.
-              width: 12, height: 44, padding: 0, borderRadius: "8px 0 0 8px", opacity: 0.8,
-              background: "#141416", border: `1px solid ${GREEN}`, borderRight: "none",
-              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 8, cursor: "pointer",
+              // A real button, not a tab (borst 2026-12-07): the 12px edge tab read as a sliver on the Lab
+              // at 540px, mostly off-screen and untappable. 44px round, inset 12px from the edge so it
+              // stays fully on screen even when the page overflows a little.
+              width: 44, height: 44, padding: 0, borderRadius: "50%",
+              background: "#141416", border: `1px solid ${GREEN}`,
+              color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 16, cursor: "pointer",
               flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
               touchAction: "manipulation", userSelect: "none",
             }}

@@ -21,7 +21,7 @@ test("phone hides the launcher on an open Spot token", () => {
   assert.equal(launcherPlacement({ pathname: "/token/So11111111111111111111111111111111111111112", isMobile: true }), "hidden");
 });
 
-test("phone gets the edge tab on the Spot landing and every other page", () => {
+test("phone gets the launcher button on the Spot landing and every other page", () => {
   for (const pathname of ["/token", "/token/", "/lab", "/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }

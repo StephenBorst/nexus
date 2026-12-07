@@ -139,20 +139,22 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
         </button>
       </div>
 
-      {/* Benefits */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginBottom: 14 }}>
+      {/* Benefits — flex, not auto-fit grid (borst 2026-12-07): 7 features in an auto-fit grid orphan the
+          last card at half width on phone; flex lets a lone last card stretch to fill its row. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {PRO_FEATURES.map((f) => (
-          <div key={f.key} style={{ background: "#0a0a0b", border: "1px solid #232327", borderRadius: 4, padding: "8px 10px" }}>
+          <div key={f.key} style={{ flex: "1 1 150px", minWidth: 0, background: "#0a0a0b", border: "1px solid #232327", borderRadius: 4, padding: "8px 10px" }}>
             <div style={{ fontFamily: mono, fontSize: 10, color: "#ededf0", marginBottom: 2 }}>◇ {f.label}</div>
             <div style={{ fontFamily: mono, fontSize: 8, color: "#a1a1aa", lineHeight: 1.4 }}>{f.desc}</div>
           </div>
         ))}
       </div>
 
-      {/* Paths to PRO */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+      {/* Paths to PRO — same flex fix as Benefits: two cards in an auto-fit grid sit at a third of the
+          row on wide screens and orphan on phone; flex shares the row evenly at every width. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         {/* Path 1 — hold (live today) */}
-        <div style={{ border: "1px solid #33333a", borderRadius: 4, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ flex: "1 1 180px", minWidth: 0, border: "1px solid #33333a", borderRadius: 4, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ fontFamily: mono, fontSize: 10, color: "#fff", fontWeight: "bold" }}>
             HOLD <span style={{ color: TIER_META[PRO_HOLDER_TIER].color }}>{TIER_META[PRO_HOLDER_TIER].glyph} {PRO_HOLDER_TIER}</span>
           </div>
@@ -163,7 +165,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
         </div>
 
         {/* Path 2 — subscribe USDC */}
-        <div style={{ border: "1px solid #232327", borderRadius: 4, padding: 12, display: "flex", flexDirection: "column", gap: 8, opacity: PAYMENTS_LIVE ? 1 : 0.7 }}>
+        <div style={{ flex: "1 1 180px", minWidth: 0, border: "1px solid #232327", borderRadius: 4, padding: 12, display: "flex", flexDirection: "column", gap: 8, opacity: PAYMENTS_LIVE ? 1 : 0.7 }}>
           <div style={{ fontFamily: mono, fontSize: 10, color: "#fff", fontWeight: "bold" }}>SUBSCRIBE</div>
           <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa" }}>
             <span style={{ color: "#fff", fontSize: 13, fontWeight: "bold" }}>${PRO_MONTHLY_USDC}</span>/mo in USDC.

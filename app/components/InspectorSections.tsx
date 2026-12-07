@@ -52,6 +52,7 @@ export function InspectorSections({ coin, pinned = null, onLeave }: { coin: stri
   const [advancedOpen, setAdvancedOpen] = useState(false); // Advanced starts collapsed (borst 2026-12-06, test-pinned)
   return (
     <>
+      <PinnedRead data={data} pinned={pinned} />
       <RawNumbers coin={coin} data={data} />
       <ProPresets onLeave={onLeave} />
       <section style={block}>
@@ -63,6 +64,20 @@ export function InspectorSections({ coin, pinned = null, onLeave }: { coin: stri
       </section>
       <RecentFills coin={coin} data={data} pinned={pinned} />
     </>
+  );
+}
+
+/** The Hero Table row that was tapped, pinned at the top of the drawer so the reader sees their read on open, not after a scroll. Nothing when no read was tapped. */
+function PinnedRead({ data, pinned }: { data: Inspect | null | undefined; pinned: string | null }) {
+  if (!pinned || !data) return null;
+  const r = data.runs.find((x) => x.axis === pinned);
+  if (!r) return null;
+  return (
+    <section style={{ ...block, borderLeft: `2px solid ${C.accent}`, paddingLeft: 10 }} aria-label="The row you tapped">
+      <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name} · the row you tapped</div>
+      <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.stage} · {r.line}</div>
+      {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
+    </section>
   );
 }
 
@@ -145,16 +160,22 @@ function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined;
 }
 
 function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | null | undefined; pinned: string | null }) {
+  // When a read is pinned, only its fills show; the rest sit behind one toggle, so the sheet is not a wall of scroll.
+  // No pin = today's behavior, all fills. The toggle resets on a new coin or a new tap.
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => { setShowAll(false); }, [coin, pinned]);
   if (!data) return null;
   const fills = pinFirst(data.fills, pinned);
+  const otherCount = pinned ? fills.filter((f) => f.axis !== pinned).length : 0;
+  const shown = pinned && !showAll ? fills.filter((f) => f.axis === pinned) : fills;
   return (
     <section style={block} aria-label={`Recent paper fills on ${coin}`}>
-      <div style={head}>Recent paper fills · {coin}{data.fillsTotal > data.fills.length ? ` · newest ${data.fills.length} of ${data.fillsTotal}` : ""}</div>
+      <div style={{ ...head, position: "sticky", top: -6, zIndex: 1, background: C.surface, margin: "0 -18px", padding: "6px 18px" }}>Recent paper fills · {coin}{data.fillsTotal > data.fills.length ? ` · newest ${data.fills.length} of ${data.fillsTotal}` : ""}</div>
       {!fills.length && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>No paper fills on {coin} in the runs we keep.</div>}
-      {fills.map((f, i) => (
+      {shown.map((f, i) => (
         <div key={`${f.axis}-${f.kind}-${f.at}-${i}`} style={{ padding: "7px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-            <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}>{f.name}</span>
+            <span style={{ fontFamily: UI, fontSize: 13, color: C.text.bright }}>{f.name}{f.axis === pinned ? " · the row you tapped" : ""}</span>
             <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flexShrink: 0 }}>{new Date(f.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
           </div>
           <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 2 }}>{f.line}</div>
@@ -163,6 +184,12 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
           {f.tape && <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginTop: 2 }}>Tape: {f.tape}</div>}
         </div>
       ))}
+      {pinned && otherCount > 0 && (
+        <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}
+          style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+          {showAll ? "Show fewer fills" : `Show ${otherCount} more fill${otherCount === 1 ? "" : "s"} from other reads`}
+        </button>
+      )}
       <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Never summed: each read is judged once, at 30 trades.</div>
     </section>
   );
