@@ -714,6 +714,92 @@ export function orSqueezeBreakEvents(cs, _pmap, _ctx, p = OR_SQ) {
   return ev;
 }
 
+// ── Batch 7 (docs/research/explorer-drafts-7.md), signed by borst 2026-12-07 ("Sign both") ──────
+// The two bodies and their helpers moved UNCHANGED from the batch-7 drafts file. A changed rule = a new name.
+// The funding rank at each oi:hist hour vs the coin's own prior 30 days (≥ minHistory rows). hour → rank.
+function fundingRanks(om, lookbackH, minHistory) {
+  const hours = [...om.keys()].sort((a, b) => a - b);
+  const fd = series(hours, (h) => { const f = Number(om.get(h).funding); return Number.isFinite(f) ? f : NaN; });
+  const lo = windowStarts(fd.hs, lookbackH);
+  const out = new Map();
+  for (let i = 0; i < fd.hs.length; i++) if (i - lo[i] >= minHistory) out.set(fd.hs[i], rankIn(fd.vs, lo[i], i, fd.vs[i]));
+  return out;
+}
+
+// ── 20 · spot_lead_basis — registered 2026-12-07, counts from 2026-12-08T00:00Z ─────────────────
+// basis = (OKX perp − OKX spot) ÷ spot (basis:hist, hourly). At a basis row (hour h) with a row exactly 4h earlier: the
+// 4h CHANGE in basis ranks in the bottom 10% of the coin's own 4h changes over the prior 30 days (≥ 360) — spot ran
+// ahead of the perp — while the perp's own 4h |move| (oi:hist price spine, rows at h and h − 4) ranks at or below its
+// 30-day median (the perp sat flat) → LONG (the perp follows spot), stamped at the basis row. The mirror (basis change
+// in the top 10%: spot fell away from a flat perp) → SHORT. Cooldown 12h per coin. Coins with no basis (ARB, WLD) never
+// fire. The claim: when spot moves and the perp book hasn't, the perp catches up.
+// Not funding_basis_split (a basis LEVEL vs funding) nor spot_absorb (CVD imbalances): it goes in OVERLAP_PAIRS beside
+// both for the count.
+export const SPOT_LEAD = Object.freeze({ windowH: 4, lo: 0.1, hi: 0.9, flatRank: 0.5, lookbackH: MONTH_H, minHistory: 360, cooldownH: 12 });
+export function spotLeadBasisEvents(cs, _pmap, _ctx, p = SPOT_LEAD) {
+  const bm = byHour(cs.basisHist, (r) => Number.isFinite(Number(r.basisPct)));
+  const om = oiMap(cs.oiHist);
+  if (!bm.size || !om.size) return [];
+  const bHours = [...bm.keys()].sort((a, b) => a - b);
+  const db = series(bHours, (h) => { const b0 = bm.get(h - p.windowH); return b0 ? Number(bm.get(h).basisPct) - Number(b0.basisPct) : NaN; });
+  const dbLo = windowStarts(db.hs, p.lookbackH);
+  const oHours = [...om.keys()].sort((a, b) => a - b);
+  const mv = series(oHours, (h) => { const a = om.get(h), b = om.get(h - p.windowH); return b && b.price > 0 ? Math.abs(a.price / b.price - 1) : NaN; });
+  const mvIdx = new Map(mv.hs.map((h, i) => [h, i])), mvLo = windowStarts(mv.hs, p.lookbackH);
+  const ev = [];
+  let last = -Infinity;
+  for (let i = 0; i < db.hs.length; i++) {
+    const h = db.hs[i];
+    if (h - last < p.cooldownH || i - dbLo[i] < p.minHistory) continue;
+    const rank = rankIn(db.vs, dbLo[i], i, db.vs[i]);
+    const side = rank <= p.lo ? "LONG" : rank >= p.hi ? "SHORT" : null;
+    if (!side) continue;
+    const j = mvIdx.get(h);
+    if (j == null || j - mvLo[j] < p.minHistory) continue;
+    if (!(rankIn(mv.vs, mvLo[j], j, mv.vs[j]) <= p.flatRank)) continue;
+    ev.push({ t: Number(bm.get(h).t), side });
+    last = h;
+  }
+  return ev;
+}
+
+// ── 21 · spot_buys_crowded_perp — registered 2026-12-07, counts from 2026-12-08T00:00Z ──────────
+// At an oi:hist row (hour h): the SPOT book's taker imbalance over the last 4 hours (Σ(buy − sell) ÷ Σ(buy + sell) on
+// spotcvd:hist, ≥ 3 of the 4 hours present, spot_absorb's own fold) ranks in the top 10% of its own prior 14 days (≥ 120
+// values) while perp funding ranks in the bottom 30% of its prior 30 days (the perp crowd leans short or isn't paying
+// to be long) → LONG; the mirror (spot imbalance bottom 10%, funding top 30%) → SHORT. Stamped at the oi:hist row.
+// Cooldown 12h per coin. The claim: real spot buying into a perp crowd leaning the other way moves the perp.
+// spotcvd:hist starts 2026-11-05, so its 14-day window first fills ~2026-11-19: the count is short by construction.
+// A cousin of spot_absorb (perp imbalance + OI flat): OVERLAP_PAIRS beside it.
+export const SPOT_CROWDED = Object.freeze({ windowH: 4, minRows: 3, spotLookbackH: 14 * DAY_H, spotMinHistory: 120, spotHi: 0.9, spotLo: 0.1,
+  fundLookbackH: MONTH_H, fundMinHistory: 360, fundLongMax: 0.3, fundShortMin: 0.7, cooldownH: 12 });
+export function spotBuysCrowdedPerpEvents(cs, _pmap, _ctx, p = SPOT_CROWDED) {
+  const spot = byHour(cs.spotCvdHist, (r) => Number.isFinite(Number(r.buy)) && Number.isFinite(Number(r.sell)));
+  const om = oiMap(cs.oiHist);
+  if (!spot.size || !om.size) return [];
+  const imb = (h) => {
+    let b = 0, s = 0, n = 0;
+    for (let k = h - p.windowH + 1; k <= h; k++) { const r = spot.get(k); if (!r) continue; b += Number(r.buy); s += Number(r.sell); n++; }
+    return n >= p.minRows && b + s > 0 ? (b - s) / (b + s) : NaN;
+  };
+  const si = series([...spot.keys()].sort((a, b) => a - b), imb);
+  const siIdx = new Map(si.hs.map((h, i) => [h, i])), siLo = windowStarts(si.hs, p.spotLookbackH);
+  const fr = fundingRanks(om, p.fundLookbackH, p.fundMinHistory);
+  const ev = [];
+  let last = -Infinity;
+  for (const h of [...om.keys()].sort((a, b) => a - b)) {
+    if (h - last < p.cooldownH) continue;
+    const j = siIdx.get(h), f = fr.get(h);
+    if (j == null || f == null || j - siLo[j] < p.spotMinHistory) continue;
+    const sr = rankIn(si.vs, siLo[j], j, si.vs[j]);
+    const side = sr >= p.spotHi && f <= p.fundLongMax ? "LONG" : sr <= p.spotLo && f >= p.fundShortMin ? "SHORT" : null;
+    if (!side) continue;
+    ev.push({ t: Number(om.get(h).t), side });
+    last = h;
+  }
+  return ev;
+}
+
 export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "level_reclaim", label: "Prior-day high/low swept and reclaimed", gen: levelReclaimEvents }),
   Object.freeze({ name: "oi_div_reversal", label: "Extreme 24h move on falling OI, faded", gen: oiDivReversalEvents }),
@@ -744,5 +830,8 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "or_squeeze_break", label: "Tight UTC opening range, broken later that day: follow", gen: orSqueezeBreakEvents }),
   // one-sided read, registered 2026-12-06 (btc-lead-lag-short-prereg.md, signed by borst in session)
   Object.freeze({ name: "btc_lead_lag_short", label: "BTC impulse down, lagging alt follows: short only", gen: btcLeadLagShortShared }),
+  // batch 7, registered 2026-12-07 (batch7-spot-lead-basis-prereg.md, batch7-spot-buys-crowded-perp-prereg.md)
+  Object.freeze({ name: "spot_lead_basis", label: "Spot leads a flat perp (basis 4h change)", gen: spotLeadBasisEvents }),
+  Object.freeze({ name: "spot_buys_crowded_perp", label: "Spot buying into a crowded perp", gen: spotBuysCrowdedPerpEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

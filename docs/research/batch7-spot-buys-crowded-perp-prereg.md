@@ -1,6 +1,6 @@
 # `spot_buys_crowded_perp` · pre-registration
 
-**SIGNED.** Signed by borst in session on 2026-12-07 (about 03:24 MST, 10:24 UTC). Batch 7 (borst 2026-12-05: "Propose 4–6 candidates with power checks from the data we already record, and I'll pick the survivors to sign"). Index: `docs/research/explorer-drafts-7.md`. **Out-of-sample events start at 2026-12-08T00:00:00Z**, the next 00:00 UTC after the signing. Registration PR pending.
+**SIGNED.** Signed by borst in session on 2026-12-07 (about 03:24 MST, 10:24 UTC). Batch 7 (borst 2026-12-05: "Propose 4–6 candidates with power checks from the data we already record, and I'll pick the survivors to sign"). Index: `docs/research/explorer-drafts-7.md`. **Out-of-sample events start at 2026-12-08T00:00:00Z**, the next 00:00 UTC after the signing. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -71,3 +71,5 @@ Signed: borst, in session, Dec 7, 2026 (about 03:24 MST). Counted start:
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-07 by the registration PR on branch register-batch7-spot-reads. Counted start: 2026-12-08T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 8 only if merged Dec 7).

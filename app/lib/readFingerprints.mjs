@@ -29,4 +29,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   or_squeeze_break: Object.freeze({ at: "2026-11-30", events: 86, sha256: "ed7c4a2860ed2dfa75e42c1ba3b9472176785253545eaa19bc380eaaa60a86f6" }),
   // one-sided read, registered 2026-12-06 (signed by borst in session): btc_lead_lag's own SHORT events
   btc_lead_lag_short: Object.freeze({ at: "2026-12-06", events: 171, sha256: "e95e04c7a9c9c550fc875f5524b7b4d2c798b8773e4348e9a87ab518bcfe015f" }),
+  // batch 7, registered 2026-12-07 (signed by borst in session): spot leads a flat perp, and spot CVD into a crowded perp
+  spot_lead_basis: Object.freeze({ at: "2026-12-07", events: 207, sha256: "510581f07cc46b47c8260595c82e026fccb37c65b79575f2f2c5b8722ec5ee22" }),
+  spot_buys_crowded_perp: Object.freeze({ at: "2026-12-07", events: 182, sha256: "c581e21430af52c7a065f5366ebee0cf3a110f2549d1e24fc098331ca22155f1" }),
 });
