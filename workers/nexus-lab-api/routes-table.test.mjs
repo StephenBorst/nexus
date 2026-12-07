@@ -25,7 +25,7 @@ test("composes every column for a coin", async () => {
   assert.deepEqual(btc.forecast, { divergent: 1, total: 1 });
   assert.equal(btc.news, 1);
   assert.deepEqual(btc.reads, [{ axis: "oi_div_reversal_4h", side: "LONG" }]);
-  assert.deepEqual(t.unread, ["scoreboard"], "v2 reads the scoreboard for stages; this fixture serves none");
+  assert.deepEqual(t.unread, ["scoreboard", "regime"], "v2 reads the scoreboard for stages and the 4h regime; this fixture serves neither");
 });
 
 test("Orderly down = no rows, named, and never cached", async () => {
@@ -33,7 +33,7 @@ test("Orderly down = no rows, named, and never cached", async () => {
   const res = await handleTable(["intel", "table"], new Request("https://og.nexustradinglabs.com/intel/table"), env, { futures: async () => { throw new Error("429"); }, dispatch: dispatch(BOARDS), news, now: NOW });
   const b = await res.json();
   assert.deepEqual(b.rows, []);
-  assert.deepEqual(b.unread, ["markets", "scoreboard"]);
+  assert.deepEqual(b.unread, ["markets", "scoreboard", "regime"]);
   assert.ok(!env.LAB_STORE.m.has(TABLE_CACHE_KEY));
 });
 
@@ -69,7 +69,8 @@ test("v2: hero + inspect, the v1 fields kept, a v2 cache key", async () => {
   assert.equal(row.stage, "Still testing");
   assert.equal(row.paper, "Open · no close here yet");
   assert.ok(t.inspect.BTC && Array.isArray(t.inspect.BTC.raw));
-  assert.deepEqual(t.unread, []);
+  assert.deepEqual(t.unread, ["regime"], "no regime served = named unread; no confluence key");
+  assert.ok(!("confluence" in row));
 });
 
 test("v2: a scoreboard that doesn't answer = stage unread, named, the rest served", async () => {
