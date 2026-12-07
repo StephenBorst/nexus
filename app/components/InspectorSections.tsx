@@ -8,6 +8,10 @@
 // the preset to the Auto trader on PAPER (deployToAgent, filters replaced), to review and save there.
 // Advanced: registered reads are frozen by fingerprint, so their rule and graded exit are shown read-only; tuning means
 // the agent's own sizing and caps, one tap away in the Auto trader.
+// Clone to Paper (docs/clone-to-paper-inspector-spec.md, borst 2026-12-07): the pinned read's card carries one button, under
+// its Rule line, only when that read has a paper config (canRunOnPaper). A tap is the same link every "Run this on paper"
+// opens (openPaperLink: /lab?tab=agent&paper=<read>), then the drawer closes. No start, signing or position logic here:
+// the Lab's own paper path does that (paper only, never inverted, never over an open position).
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
@@ -16,7 +20,7 @@ import { sharedJson } from "@/lib/sharedJson.mjs";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
 import { useSubscription } from "@/hooks/useSubscription";
 import { ProLockNote } from "@/pages/lab/ProLockNote";
-import { deployToAgent, EXPERIMENTAL_FILTERS_OFF } from "@/utils/agentPrefill";
+import { deployToAgent, EXPERIMENTAL_FILTERS_OFF, canRunOnPaper, openPaperLink } from "@/utils/agentPrefill";
 
 const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
 
@@ -52,7 +56,7 @@ export function InspectorSections({ coin, pinned = null, onLeave }: { coin: stri
   const [advancedOpen, setAdvancedOpen] = useState(false); // Advanced starts collapsed (borst 2026-12-06, test-pinned)
   return (
     <>
-      <PinnedRead data={data} pinned={pinned} />
+      <PinnedRead data={data} pinned={pinned} onLeave={onLeave} />
       <RawNumbers coin={coin} data={data} />
       <ProPresets onLeave={onLeave} />
       <section style={block}>
@@ -68,7 +72,8 @@ export function InspectorSections({ coin, pinned = null, onLeave }: { coin: stri
 }
 
 /** The Hero Table row that was tapped, pinned at the top of the drawer so the reader sees their read on open, not after a scroll. Nothing when no read was tapped. */
-function PinnedRead({ data, pinned }: { data: Inspect | null | undefined; pinned: string | null }) {
+function PinnedRead({ data, pinned, onLeave }: { data: Inspect | null | undefined; pinned: string | null; onLeave?: () => void }) {
+  const navigate = useNavigate();
   if (!pinned || !data) return null;
   const r = data.runs.find((x) => x.axis === pinned);
   if (!r) return null;
@@ -77,6 +82,13 @@ function PinnedRead({ data, pinned }: { data: Inspect | null | undefined; pinned
       <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name} · the row you tapped</div>
       <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.stage} · {r.line}</div>
       {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
+      {canRunOnPaper(r.axis) && (
+        <button type="button"
+          onClick={() => { if (openPaperLink(r.axis, navigate) && onLeave) onLeave(); }}
+          style={{ display: "block", width: "100%", textAlign: "center", minHeight: 44, marginTop: 8, padding: "10px 12px", borderRadius: 8, cursor: "pointer", background: "transparent", border: `1px solid ${C.borderStrong}`, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>
+          Clone to Paper
+        </button>
+      )}
     </section>
   );
 }
