@@ -22,6 +22,7 @@ const REFRESH_MS = 60_000;
 export type HeroRow = {
   key: string; coin: string; axis: string | null; asset: string; engine: string | null;
   read: string; stage: string; paper: string; action: string; tone: "ink" | "watch";
+  confluence?: string; // a finished string from lab-api (heroConfluence.mjs); absent = no line
 };
 export type Hero = { columns: string[]; rows: HeroRow[]; first: number; total: number; note: string };
 type Body = { hero?: Hero; unread?: string[]; builtAt?: number };
@@ -113,6 +114,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
           <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, textAlign: "right", flexShrink: 0 }}>{r.stage}</span>
         </div>
         <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
+        {r.confluence && <div style={{ marginTop: 4, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
         <div style={{ marginTop: 4, display: "flex", justifyContent: "space-between", gap: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
           <span>{r.paper}</span><span style={{ color: C.text.bright }}>{r.action} →</span>
         </div>
@@ -122,7 +124,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
   return (
     <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "10px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
       <span role="cell">{asset}</span>
-      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}</span>
+      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.stage}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
       <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, textAlign: "right" }}>{r.action} →</span>
