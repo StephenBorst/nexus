@@ -13,8 +13,8 @@ import { READ_FINGERPRINTS } from "../../app/lib/readFingerprints.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 
 const PAGES = Object.freeze({
-  spot_lead_basis: { doc: "docs/research/batch7-spot-lead-basis-prereg.md", sha256: "35c9a63f3383b2cbc44fe432f5974631366d7dd2907affe8dfbfae86e6a95d3e", events: 207, fp: "510581f07cc46b47c8260595c82e026fccb37c65b79575f2f2c5b8722ec5ee22" },
-  spot_buys_crowded_perp: { doc: "docs/research/batch7-spot-buys-crowded-perp-prereg.md", sha256: "3faf7e1dcd06e1f5fe3373ce22d0650137260bbd54b485bce90eb6ed4882a7fa", events: 182, fp: "c581e21430af52c7a065f5366ebee0cf3a110f2549d1e24fc098331ca22155f1" },
+  spot_lead_basis: { doc: "docs/research/batch7-spot-lead-basis-prereg.md", sha256: "35c9a63f3383b2cbc44fe432f5974631366d7dd2907affe8dfbfae86e6a95d3e", events: 207, fp: "510581f07cc46b47c8260595c82e026fccb37c65b79575f2f2c5b8722ec5ee22", wallet: "0x5ae748fbc07bf285acd5c589cb650f5f4da91554" },
+  spot_buys_crowded_perp: { doc: "docs/research/batch7-spot-buys-crowded-perp-prereg.md", sha256: "3faf7e1dcd06e1f5fe3373ce22d0650137260bbd54b485bce90eb6ed4882a7fa", events: 182, fp: "c581e21430af52c7a065f5366ebee0cf3a110f2549d1e24fc098331ca22155f1", wallet: "0xdcb12515d8e8c68e697072876afbebbc2f3169ef" },
 });
 
 const OVERLAP = Object.freeze({
@@ -22,16 +22,16 @@ const OVERLAP = Object.freeze({
   spot_buys_crowded_perp: [["spot_absorb", "spot_buys_crowded_perp"], ["funding_basis_split", "spot_buys_crowded_perp"]],
 });
 
-test("batch 7: registered from 2026-12-08 on both sides, graded, house run pending, a fingerprint, one bet, pages pinned", () => {
-  for (const [axis, { doc, sha256, events, fp }] of Object.entries(PAGES)) {
+test("batch 7: registered from 2026-12-08 on both sides, graded, house run wired, a fingerprint, one bet, pages pinned", () => {
+  for (const [axis, { doc, sha256, events, fp, wallet }] of Object.entries(PAGES)) {
     const reg = REGISTERED_READS.find((r) => r.axis === axis);
     assert.ok(reg, `${axis} is registered`);
     assert.equal(reg.registeredAt, "2026-12-08T00:00:00Z");
     assert.equal(reg.doc, doc);
     assert.ok(reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
     assert.ok(AXES.some((a) => a.name === axis) && axis in EXPLORER_GENS && GRADED_EXIT_AXES.includes(axis), `${axis} is on the scoreboard`);
-    assert.equal(HOUSE_PAPER_IDS[axis], undefined, `${axis} has no house run yet`);
-    assert.equal(HOUSE_PAPER_SKIP[axis], "house run pending: its own PR after its own signed judgment page (borst 2026-12-07)", `${axis} is skipped until its own judgment-page PR`);
+    assert.equal(HOUSE_PAPER_IDS[axis], wallet, `${axis} has its house run`);
+    assert.equal(HOUSE_PAPER_SKIP[axis], undefined, `${axis} is wired by its signed judgment page's PR`);
     assert.equal(READ_FINGERPRINTS[axis]?.at, "2026-12-07");
     assert.deepEqual({ events: READ_FINGERPRINTS[axis]?.events, sha256: READ_FINGERPRINTS[axis]?.sha256 }, { events, sha256: fp });
     for (const [a, b] of OVERLAP[axis]) assert.ok(OVERLAP_PAIRS.some((p) => p[0] === a && p[1] === b), `${a} × ${b} is one bet`);
