@@ -126,8 +126,7 @@ product is what sits on top:
 - "pages build and deployment" runs = GitHub's own Pages workflow, not Cloudflare (Settings → Pages → Source: None stops them).
 - A deploy run failing in ~21s is almost always a `yarn install` flake.
 - **Deploys queue in commit order** (2026-12-04, `concurrency: deploy-production`, cancel-in-progress false;
-  `tools/deployConcurrency.test.mjs`): two merges 2 s apart used to deploy side by side and the OLDER run finished last,
-  rolling Pages + every worker back (#524 over #525). A queued run waits; GitHub keeps only the newest pending one.
+  `tools/deployConcurrency.test.mjs`): a queued run waits; GitHub keeps only the newest pending one.
 - **If Actions runs stop:** trigger a `workflow_dispatch` first. "Actions has been disabled for this user." = an
   account-level flag (GitHub support, not repo settings; Oct 17–22 2026). Any other message → repo Settings → Actions.
   While runs are blocked, hold merges. After a merge, check a run started (cloud sessions can't read Actions settings).
@@ -568,10 +567,6 @@ product is what sits on top:
   never re-scan from the start or redo per-coin work that doesn't depend on the coin; time it on the public series
   before registering. A faster body must fire identical events (kept-reference test, as for btc_lead_lag /
   funding_basis_split in explorerReads.test.mjs).
-  2026-11-13 timing on the public series (19 coins, local node, per pass): level_reclaim_tight 328 → 45 ms (`h4AtrAtHour`,
-  a dense hour array + per-hour cache), oi_div_reversal / _4h 221 / 215 → ~75 / ~50 ms (cheap tests before the 30-day
-  window; the brain's live gate shares it), all reads ~975 → ~400 ms; 581 live events identical. Kept references in
-  explorerReads.test.mjs + oiDivReversal.test.mjs. Next slowest: funding_basis_split ~100, oi_coil_break ~75.
 - **Built on a schedule, not in a request (2026-11-13, `scoreboardCache.mjs`):** the minute cron rebuilds the min-20 board at
   `SCOREBOARD_REBUILD_MINUTE` (:53) via `buildAxisScorecard(env, min)` (index.js; the route's old body moved unchanged) and
   stores it for 2h + a 24h last-good copy. A request serves the stored copy, builds only when none exists, and serves the
@@ -682,9 +677,7 @@ product is what sits on top:
   2026-12-03T20:17:21Z) have their own page, `paper-judgment-house-runs-batch6.md` (SIGNED by borst 2026-12-03, pinned
   above Results by `paperJudgeBatch6.test.mjs`): the same rules word for word, rule 3's cut-off 2026-12-03
   (`HOUSE_JUDGED_RUNS_B6`). A later house run needs its own signed page the same way. Killed: eth_lead_lag, alt_solo_spike_fade,
-  volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. CPU measured that day: cold
-  build ~3.4 s locally on the public series, flat over time (capped series); limit 30 s CPU (no `limits`, raising it =
-  billing); live ≈ 3–3.6× local ≈ 10–12 s; the two reads add ~0.1 s locally (within noise). A registration adds its read
+  volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. The scoreboard CPU limit is 30 s (no `limits`, raising it = billing). A registration adds its read
   to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
   `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
@@ -909,18 +902,14 @@ product is what sits on top:
   registrations, own paper wallets (`PAPER_WALLET_RECORDS`), own judgment pages signed, the signed rule pages
   (`RULE_EVENTS`). The history replays to the snapshot's stages and holds today's locks + failing labels (test-pinned);
   no request, no grade, no comparative words.
-  **Finding your way** (borst 2026-11-29): filters (stage moves / locks / failing / signed pages, `TIMELINE_FILTERS`), a
-  jump-by-month bar (shown when the view spans 2+ months), and a receipt on EVERY row (`receiptsFor`): a date-filtered
-  GitHub commits link first (watcher rows: `pipeline-stages.json` over `RECEIPT_DAYS` 2 days; signed judgment / rule
-  pages: that page, the day before → the day after, `PAGE_RECEIPT_DAYS` 3; registrations: "Committed by <day>", the
-  page's commits up to the end of the day counting began), then the page + its history. Measured on the full history:
-  every one of the 82 links lands on a commit (pipelineTimeline.test.mjs checks it on a full clone; CI clones shallow).
-  **Finding your way** (borst 2026-11-29, same module): `?kind=` filters (`TIMELINE_FILTERS`: Everything · Stage moves ·
-  Locks · Failing · Signed pages; each kind in one at most), a month jump (`groupRows`, anchors `m-YYYY-MM`), and a
-  receipt on every row (`receiptsFor`): watcher-recorded rows + own paper wallets link GitHub's date-filtered commits on
-  their record file over `RECEIPT_DAYS` 2 UTC days from the event's day (exact ISO since/until); registrations, signed
-  judgment pages and rule pages link the page + its history. A test checks each commit window holds a real commit
-  (full clone only; CI clones shallow and skips it). Read-only, no new source.
+  **Finding your way** (borst 2026-11-29): `?kind=` filters (`TIMELINE_FILTERS`: Everything · Stage moves · Locks ·
+  Failing · Signed pages; each kind in one at most), a month jump (`groupRows`, anchors `m-YYYY-MM`, shown when the view
+  spans 2+ months), and a receipt on EVERY row (`receiptsFor`): watcher-recorded rows + own paper wallets link GitHub's
+  date-filtered commits on their record file over `RECEIPT_DAYS` 2 UTC days from the event's day (exact ISO since/until);
+  signed judgment / rule pages link that page, the day before → the day after (`PAGE_RECEIPT_DAYS` 3); registrations link
+  "Committed by <day>", the page's commits up to the end of the day counting began; then the page + its history. A test
+  checks each commit window holds a real commit (full clone only; CI clones shallow and skips it); measured on the full
+  history, every one of the 82 links lands on a commit. Read-only, no new source.
   **Verify the rules were applied to the published numbers** (borst 2026-11-29, `public/verify/pipeline.mjs`, served at
   `/verify/pipeline.mjs`, offered on the timeline page; tests `app/lib/verifyPipeline.test.mjs`): no deps, public reads
   only (`/intel/axis-backtest` + raw GitHub: the freeze page, `pipelineHistory.mjs`, `promotionLocks.mjs`, the two .mjs
@@ -1080,17 +1069,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`sendOwner`); refused / too old / unconfirmed after 12 runs = one alert; blind for 6 runs = one alert. Failed sends are
   kept and retried. State LAB_STORE `onchain:regwatch:v1`. A call left out past `INDEX_MAX_AGE_MS` (6h) can never be indexed.
   Logs are read from secret `ARBITRUM_RPC_URL` or `ARB_LOGS_RPC` (either; /wallets/onchain reads both) first, then the public
-  endpoints (`PUBLIC_LOGS_RPCS`); a 429 backs off 0.5/1.5/4 s then tries the next endpoint (`makeLogsRpc`, 2026-11-16: the
-  public RPC 429'd 6 runs in a row from the shared Worker IP). An endpoint that refuses (token / archive / key, 401/403:
+  endpoints (`PUBLIC_LOGS_RPCS`); a 429 backs off 0.5/1.5/4 s then tries the next endpoint (`makeLogsRpc`). An endpoint that refuses (token / archive / key, 401/403:
   publicnode without its free Allnodes token refuses getLogs past ~10 blocks) or caps getLogs ≤ 2,000 blocks is skipped for
-  the next (`isProviderRefusal`, `PROVIDER_MIN_SPAN`). A range cap is read BEFORE the refusal words (2026-11-17: drpc's
-  "ranges over 10000 blocks are not supported on free plan" read as a refusal, so the cap could be lost behind another
-  endpoint's error and the scanner never halved); only 401/403 skips first. Since 2026-11-17 (evening, blind again after the
-  token URL went in): a range cap no longer stops the others, every endpoint is tried at that size before the scanner halves
+  the next (`isProviderRefusal`, `PROVIDER_MIN_SPAN`). A range cap is read BEFORE the refusal words; only 401/403 skips first. A range cap no longer stops the others, every endpoint is tried at that size before the scanner halves
   (`e.range`); any other odd reply moves on to the next endpoint; and a final failure names EVERY endpoint's reply (`e.tried`,
-  the token's path/query scrubbed), not just the last one (drpc always took the blame). The alert keeps 480 chars of it. When neither variable reaches the worker (unset, a dashboard TEXT variable a deploy wiped, or not an https:// URL),
+  the token's path/query scrubbed), not just the last one. The alert keeps 480 chars of it. When neither variable reaches the worker (unset, a dashboard TEXT variable a deploy wiped, or not an https:// URL),
   the failure starts with that line (`ownRpcNote`, never the value; quotes around a pasted URL are cut) and
-  `/wallets/onchain` carries `ownRpc: "in use" | "not in use"` (2026-11-17: the token URL was set yet never used). nexus-ledger-anchor also reads `ARBITRUM_RPC_URL` (anchor txs + gas
+  `/wallets/onchain` carries `ownRpc: "in use" | "not in use"`. nexus-ledger-anchor also reads `ARBITRUM_RPC_URL` (anchor txs + gas
   balance: latest state only, no archive). 10k blocks a call, halving on a range refusal; a run that
   made progress isn't counted blind. `/wallets/onchain` reads through the same `makeLogsRpc` (one 300 ms wait, it runs in a
   request). The daily digest prints the watchdog's line (`watchdogLine`: reading / blind + last read, calls indexed late in 7 days).
@@ -1257,9 +1242,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   → /proof's "Our engine callers" fold (losses included, "not a signal service"). Each engine row carries a plain
   line of what it trades (`ENGINE_NOTES` in proofCopy.mjs, keys pinned to `ENGINE_CALLER_ADDRESSES`). Public names (borst
   2026-11-06): `0x3b2c…bfe4` = "Ember", `0x493d…c086` = "Ember M" (Ember's breakout track). `0xd9f7…b449` was "Engine A"
-  (STOPPED mid-October 2026: its Bankr automation ran out of executions, the original instructions are unrecoverable; the
-  A/B comparison is CLOSED as not runnable, engine-ab-prereg.md Results 2026-11-07; Bankr's memory spec for it was
-  Ember's). Since 2026-11-08 it is "Apex Tape", discretionary manual calls (borst 2026-11-07): worker var
+  (STOPPED mid-October 2026; the A/B comparison is CLOSED as not runnable, engine-ab-prereg.md Results 2026-11-07). Since 2026-11-08 it is "Apex Tape", discretionary manual calls (borst 2026-11-07): worker var
   `PERSON_FROM_ADDRESSES` (`addr@ISO`) counts it as a PERSON only for calls with server `publishedAt` ≥ that date; its
   older bot calls count nowhere (`parsePersonFrom`, callPulse.mjs). No engine row for it on /proof. A
   name lives in the wallet's own profile (PUT /profile, its Lab signature), never set by us. Each row shows "last graded Nd
@@ -1510,14 +1493,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (the Spot strip's route: open positions + active public calls, each caller's graded record via `callerRecordLine`, rows
   → `/feed/trader/:w`) and `GET /takes/hot` filtered to takes whose `sym` names the coin (UNGRADED, labelled). A plain
   count, never a crowd side (test-pinned: no lean / long-short counts); an unread source says "unread", never 0.
-- **Desktop terminal: SUPERSEDED by the Lab's three modes below (2026-12-06; MarketDock.tsx deleted, no coin dock on first
-  paint, every coin tap opens the drawer; `setMarketDock` stays in marketDrawerEvent.mjs, nothing calls it).** Was: on a
-  Lab home ≥ 1280 px wide (`wide = !useIsMobile(1280)`), the Wire (sticky, left 300 px) · the market table + its deep board
-  (centre) · `MarketDock.tsx` (sticky, right 380 px). The dock IS the drawer's body (`MarketPanel`, exported from
-  `MarketDrawer.tsx`, `modal` = the overlay; docked = no close button); it opens on the first watched coin, else BTC, and
-  while it is mounted `setMarketDock` (app/lib/marketDrawerEvent.mjs, tested) routes every `openMarket()` tap into it
-  instead of the overlay. Narrower screens = the same pieces stacked; coins open the drawer. The panel prints the read's
-  age ("Read 40s ago", `builtAt`).
+- **Desktop terminal:** superseded by the Lab's three modes above; the old dock design is in docs/history.md.
 - **No lens strip (borst 2026-11-20, "fold the old lens strip into the table and the coin drawer"):** Lab home's chip
   strip is gone. `app/lib/intelLenses.mjs` is now the BOARD registry (ids kept so `/lab?lens=<id>` still opens one): each
   board has a `home` (`wire` = All headlines, The week ahead, World events; `table` = Funding / Venues / Positioning /
@@ -1581,8 +1557,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   slot over 20 days (≥ 10 days with volume); a market FIRES when RVOL ≥ its own 99th-percentile RVOL over the same 20 days
   (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
   ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
-  short slots, RVOLs): a missing line is explained by its counts on the route. First live runs (2026-12-04): NVDA's own
-  p99 RVOL = 54.7×; XAU / XAG / NAS100 / SPX500 drew no line (52–62% of their 15m bars at zero volume, per `diag`).
+  short slots, RVOLs): a missing line is explained by its counts on the route.
   **Two tracks** (borst 2026-12-04, option B; `TRACK_15M` / `TRACK_1H`, `SURGE_TRACK_IO` in surgeWatch.mjs): 15m = BTC / ETH
   / SOL / NVDA, rule, ids and keys exactly as shipped; 1h = XAU / XAG / NAS100 / SPX500, the same rule on Orderly's 1-hour
   bars (24 slots, line needs 250 of 480 RVOLs = the same share as 1,000 of 1,920, join within 60 min, ids
