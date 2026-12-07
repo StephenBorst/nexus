@@ -86,3 +86,5 @@ page), session_momentum (no run), and spot_lead_basis (its own page).
 ## Results
 
 (Append below. Never edit above this line.)
+
+Signed by borst on 2026-12-07 ("signed"), in session, after reviewing the draft in PR #583. No trade had closed.
