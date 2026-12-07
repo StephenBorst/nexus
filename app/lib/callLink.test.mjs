@@ -129,12 +129,13 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   assert.equal(parsePaperLink("tab=agent&paper=btc_lead_lag"), "btc_lead_lag");
   assert.equal(paperHref("../x"), null);
   assert.equal(parsePaperLink("paper=BTC%20LEAD"), null);
-  // Every registered read can be run on paper as the visitor's OWN run (the Shelf is open, borst 2026-11-22); the one
-  // read with no paper agent of its own (session_momentum, "NY open drive") has no run page, so no link to one.
+  // Every registered read can be run on paper as the visitor's OWN run (the Shelf is open, borst 2026-11-22); the reads
+  // with no paper agent of their own have no run page, so no link to one: session_momentum ("NY open drive") and the
+  // two batch-7 reads, whose house runs wait on their own judgment-page PRs.
   for (const r of REGISTERED_READS) assert.ok(shelfConfig({ kind: "read", id: r.axis }), `${r.axis} loads on paper`);
   const noRun = REGISTERED_READS.filter((r) => !paperRun(r.axis, null)).map((r) => r.axis);
   // btc_lead_lag_short's house run is wired by its signed judgment page's PR (#566, signed 2026-12-07)
-  assert.deepEqual(noRun, ["session_momentum"], "the reads with no run of their own");
+  assert.deepEqual(noRun, ["session_momentum", "spot_lead_basis", "spot_buys_crowded_perp"], "the reads with no run of their own");
   const prefill = code("../utils/agentPrefill.ts");
   assert.match(prefill, /const href = canRunOnPaper\(axis\) \? paperHref\(axis\) : null;\s*if \(!href\) return false;/);
   const lab = code("../pages/lab/index.tsx");

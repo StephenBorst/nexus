@@ -253,6 +253,27 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Batch 7, signed by borst in session 2026-12-07 (batch7-*-prereg.md): spot leads a flat perp on the basis,
+  // and spot CVD buying into a crowded perp. Both count only from their own date, each side against its own random
+  // entries. One bet with funding_basis_split (spot_lead_basis) and with spot_absorb + funding_basis_split
+  // (spot_buys_crowded_perp) through OVERLAP_PAIRS, never stacked.
+  Object.freeze({
+    axis: "spot_lead_basis",
+    side: "BOTH",
+    registeredAt: "2026-12-08T00:00:00Z",
+    doc: "docs/research/batch7-spot-lead-basis-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
+  Object.freeze({
+    axis: "spot_buys_crowded_perp",
+    side: "BOTH",
+    registeredAt: "2026-12-08T00:00:00Z",
+    doc: "docs/research/batch7-spot-buys-crowded-perp-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 

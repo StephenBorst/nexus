@@ -102,6 +102,16 @@
       "stage": "REGISTERED",
       "next": "30 more out-of-sample events",
       "events": 0
+    },
+    "spot_lead_basis": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
+    },
+    "spot_buys_crowded_perp": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
     }
   },
   "gradedExit": {

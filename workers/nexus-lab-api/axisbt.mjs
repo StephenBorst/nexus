@@ -1077,6 +1077,12 @@ export const OVERLAP_PAIRS = Object.freeze([
   ["oi_coil_break", "or_squeeze_break"],
   // btc_lead_lag_short (2026-12-06) is btc_lead_lag's own SHORT events: every one of its events is the parent's.
   ["btc_lead_lag", "btc_lead_lag_short"],
+  // Batch 7 (2026-12-07): spot_lead_basis reads the basis LEVEL change where funding_basis_split reads the basis LEVEL
+  // vs funding, and spot_buys_crowded_perp reads spot CVD where spot_absorb reads perp CVD; both spot reads fire on
+  // the same spot-led move as the basis/split reads, so each pair is one bet for the count.
+  ["funding_basis_split", "spot_lead_basis"],
+  ["spot_absorb", "spot_buys_crowded_perp"],
+  ["funding_basis_split", "spot_buys_crowded_perp"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
