@@ -385,7 +385,7 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
               desktop-oriented ones (balance summary, device-linking QR flows, the
               sub-account switcher) and keep the essentials — signals, messages,
               language (no hamburger alternative), network, wallet, identity. */}
-          <Flex itemAlign={"center"} className="oui-gap-2">
+          <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"}>
             {!isMobile && <WithWallet>{components.accountSummary}</WithWallet>}
             <SignalsNavButton />
             <WithWallet><MessagesNavButton /></WithWallet>
@@ -395,7 +395,9 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
             {!isMobile && components.subAccount}
             {components.chainMenu}
             {components.walletConnect}
-            <ProfileAvatar />
+            {/* PFP editor stays on desktop (borst 2026-12-07): at ~390px the six-item right group
+                overflows into the logo; the wallet pill already carries the identity on phone. */}
+            {!isMobile && <ProfileAvatar />}
           </Flex>
         </Flex>
       );

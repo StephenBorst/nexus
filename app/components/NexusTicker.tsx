@@ -162,6 +162,10 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
       style={{
         position: "relative", overflow: "hidden", height: thin ? 24 : 30, display: "flex", alignItems: "center",
         background: C.inset, borderBottom: `1px solid ${C.border}`,
+        // Edge fade (borst 2026-12-07): the marquee's end items are sliced mid-glyph at the container edge on
+        // phone; fade them out instead so nothing reads as cut off.
+        maskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
       }}
     >
       <style>{`

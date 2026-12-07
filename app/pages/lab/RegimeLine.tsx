@@ -33,8 +33,7 @@ export function RegimeText({ r }: { r: Regime | null | undefined }) {
   const line = regimeLine(r);
   return (
     <span role="status" aria-label={`${line}. ${REGIME_NOTE}`} title={regimeHover(r)} style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", minWidth: 0 }}>
-      <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
-      <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+      <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}{"\u00A0"}<span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em", whiteSpace: "nowrap" }}>NOT GRADED</span></span>
     </span>
   );
 }
@@ -51,8 +50,7 @@ export function RegimeLine() {
     }}>
       {/* The rule runs edge to edge; the words sit on the Lab's rails (1400 px, the header's inset). */}
       <div style={{ ...terminalStrip(isMobile, { top: 5, bottom: 5 }), display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px" }}>
-        <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}</span>
-        <span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em" }}>NOT GRADED</span>
+        <span style={{ color: r ? C.text.fog : C.text.muted }}>{line}{r?.stale ? " · stale" : ""}{"\u00A0"}<span style={{ color: C.text.muted, fontSize: 10, letterSpacing: "0.08em", whiteSpace: "nowrap" }}>NOT GRADED</span></span>
       </div>
     </div>
   );
