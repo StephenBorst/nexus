@@ -66,7 +66,8 @@ The gate reuses the regime and vol the scoreboard already computes (`regimeInput
 
 ## Sign-off
 
-Unsigned. Awaiting borst's signature.
+Signed: borst, in session, Dec 7, 2026 (about 19:50 MST). Counted start:
+2026-12-09T00:00:00Z.
 
 ## Results
 
