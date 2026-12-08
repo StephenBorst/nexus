@@ -216,6 +216,62 @@ export function fillActuals(record, valuesById, now) {
   return changed ? { ...record, items } : record;
 }
 
+// ── The FOMC actual (FRED DFEDTARU) ────────────────────────────────────────────────────────────────────────────────
+// The Fed's decision is the one print BLS can't give us: the new fed funds target rate. It comes from FRED's
+// DFEDTARU series (the upper bound of the target in force), read by the resolver after the meeting. DFEDTARU is a
+// daily series published every morning (~7:01 AM CST), so on the meeting day FRED already holds an observation dated
+// the meeting day itself — with the OLD rate, published hours before the 14:00 ET announcement. That same-date
+// observation is stale, not the actual: only an observation dated strictly AFTER the meeting day (the effective date
+// of the new target, the day after the decision) counts. While FRED hasn't published it, the item stays "actual not
+// read yet", never a wrong number. The resolver keeps polling until it lands (the 48h resolve window).
+
+export const FOMC_ACTUAL_TITLE = "Federal Funds Rate";
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const obsVal = (o) => { const d = String(o?.date ?? ""); const v = Number(o?.value); return DAY_RE.test(d) && Number.isFinite(v) ? { date: d, value: v } : null; };
+
+/**
+ * The FOMC actual from FRED DFEDTARU observations [{ date, value }] for a meeting on `meetingDate` ("YYYY-MM-DD"):
+ * { actual, value, period, prior } or null. The actual is the earliest observation dated strictly after the meeting
+ * day (the new target's effective date); a same-date observation is the pre-meeting rate and is rejected. `prior` is
+ * the latest observation before the meeting day (the rate in force before the decision).
+ */
+export function fedFundsActual(obs, meetingDate) {
+  if (!DAY_RE.test(String(meetingDate ?? "")) || !Array.isArray(obs)) return null;
+  const clean = obs.map(obsVal).filter(Boolean);
+  const after = clean.filter((o) => o.date > meetingDate).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const first = after[0];
+  if (!first) return null;
+  const before = clean.filter((o) => o.date < meetingDate).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  return {
+    actual: `${first.value.toFixed(2)}%`,
+    value: first.value,
+    period: meetingDate,
+    prior: before ? `${before.value.toFixed(2)}%` : null,
+  };
+}
+
+/** The FOMC meeting day (US Eastern date) for a release time: the decision is always 14:00 ET, so its UTC date is the meeting date. */
+export function meetingDateOf(at) {
+  if (at == null) return null;
+  const t = Number(at);
+  if (!Number.isFinite(t)) return null;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/** Does this record still need its FOMC actual (a "Federal Funds Rate" item unread, after the release, inside 48h)? */
+export function pendingFed(record, now) {
+  if (!record || !Number.isFinite(record.at) || now < record.at || now - record.at > RESOLVE_MAX_MS) return false;
+  return (record.items || []).some((i) => i && i.title === FOMC_ACTUAL_TITLE && i.actual == null);
+}
+
+/** Fill a record's FOMC actual from FRED DFEDTARU observations. A filled actual is never rewritten; nothing filled = the same record. */
+export function fillFedActual(record, obs, now) {
+  if (!record || !pendingFed(record, now)) return record;
+  const p = fedFundsActual(obs, meetingDateOf(record.at));
+  if (!p) return record;
+  return { ...record, items: record.items.map((i) => (i.title === FOMC_ACTUAL_TITLE && i.actual == null ? { ...i, ...p, readAt: now } : i)) };
+}
+
 /** BTC's move over the 15 minutes after the release, from 1-minute bars {t, o, c}: the last close before the release
  *  (else the release minute's open) → the close of the 15th minute. Null when either bar is missing. */
 export function btcMove(bars, at) {

@@ -1,7 +1,7 @@
 // Macro releases, recorded (macroResolve.mjs). Run: node --test workers/nexus-lab-api/macroResolve.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runMacroResolve, readReleases, MACRO_RECORD_KEY, MACRO_INDEX_KEY, MACRO_BLS_DAY_KEY, BLS_DAY_CAP_KEYLESS } from "./macroResolve.mjs";
+import { runMacroResolve, readReleases, MACRO_RECORD_KEY, MACRO_INDEX_KEY, MACRO_BLS_DAY_KEY, MACRO_FED_KEY, BLS_DAY_CAP_KEYLESS } from "./macroResolve.mjs";
 
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
@@ -109,6 +109,61 @@ test("a recorded release the calendar stops listing inside its 6h window is with
   const r2 = await runMacroResolve(env2, { dispatch: dispatch({ events: [], unread: ["macro"] }), fetchImpl: blsFetch([]), bars: bars([]), now: AT + 40 * M });
   assert.equal(r2.withdrawn, undefined);
   assert.equal(JSON.parse(env2.LAB_STORE.m.get(MACRO_INDEX_KEY)).length, 2);
+});
+
+test("FOMC actual: FRED DFEDTARU fills it the morning after, never the meeting day's own (stale) observation", async () => {
+  const KEY = "fred-test-key-0123456789";
+  const env = { LAB_STORE: kv(), FRED_API_KEY: KEY };
+  const FOMC_AT = Date.parse("2026-12-09T19:00:00Z"); // Dec 9 FOMC, 14:00 ET
+  const cal = { events: [{ kind: "MACRO", at: FOMC_AT, title: "Federal Funds Rate", impact: "High", forecast: "4.25%", previous: "4.00%" }] };
+  const dispatchF = async (p) => (p === "/intel/calendar" ? ok(cal) : new Response("x", { status: 404 }));
+  let fredObs = [
+    { date: "2026-12-08", value: "4.00" },
+    { date: "2026-12-09", value: "4.00" },
+  ];
+  const fredCalls = [];
+  const fetchMock = async (url) => {
+    if (String(url).includes("fred/series/observations")) {
+      fredCalls.push(String(url));
+      return ok({ observations: fredObs });
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  };
+  const barsF = async () => [
+    { t: FOMC_AT - M, o: 1, h: 1, l: 1, c: 98_000 },
+    { t: FOMC_AT, o: 98_000, h: 1, l: 1, c: 98_200 },
+    { t: FOMC_AT + 14 * M, o: 1, h: 1, l: 1, c: 98_500 },
+  ];
+
+  // Run 1: the meeting just happened; FRED only holds the morning's old rate (same date).
+  const r1 = await runMacroResolve(env, { dispatch: dispatchF, fetchImpl: fetchMock, bars: barsF, now: FOMC_AT + 5 * M });
+  assert.deepEqual(r1, { created: 1, actuals: 0, btc: 0, bls: null, fed: "read" });
+  assert.equal(fredCalls.length, 1, "one FRED read");
+  assert.match(fredCalls[0], /series_id=DFEDTARU/);
+  assert.ok(env.LAB_STORE.m.get(MACRO_FED_KEY), "the observations are cached");
+  const rec1 = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(FOMC_AT)));
+  assert.equal(rec1.items[0].actual, null, "Dec 9's own observation is stale, not the actual");
+  assert.equal(rec1.brief, undefined, "BTC's move isn't read yet");
+
+  // Run 2: BTC's window closed, the brief is written without the rate; FRED is cached, not re-read.
+  const r2 = await runMacroResolve(env, { dispatch: dispatchF, fetchImpl: fetchMock, bars: barsF, now: FOMC_AT + 20 * M });
+  assert.deepEqual(r2, { created: 0, actuals: 0, btc: 1, bls: null, fed: "read", briefs: 1 });
+  assert.equal(fredCalls.length, 1, "the hour-old cache serves, no second FRED call");
+  const rec2 = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(FOMC_AT)));
+  assert.equal(rec2.items[0].actual, null);
+  assert.match(rec2.brief.text, /Actual not read yet from the publisher: Federal Funds Rate/);
+
+  // Run 3: next morning, FRED published the Dec 10 observation (the new target's effective date). It fills, and the brief rewrites.
+  fredObs = [...fredObs, { date: "2026-12-10", value: "3.75" }];
+  const r3 = await runMacroResolve(env, { dispatch: dispatchF, fetchImpl: fetchMock, bars: barsF, now: FOMC_AT + 18 * H });
+  assert.deepEqual(r3, { created: 0, actuals: 1, btc: 0, bls: null, fed: "read", briefs: 1 });
+  assert.equal(fredCalls.length, 2, "the stale cache is re-read");
+  const rec3 = JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(FOMC_AT)));
+  assert.equal(rec3.items[0].actual, "3.75%");
+  assert.equal(rec3.items[0].prior, "4.00%");
+  assert.match(rec3.brief.text, /Federal Funds Rate printed 3\.75%, below forecast 4\.25% \(previous 4\.00%\)/);
+  for (const [k, v] of env.LAB_STORE.m) assert.ok(!String(v).includes(KEY) && !k.includes(KEY), `no key in ${k}`);
+  assert.ok(!JSON.stringify(r3).includes(KEY));
 });
 
 test("the brief is cached on the record and no key reaches any stored value, even when BLS echoes it back", async () => {

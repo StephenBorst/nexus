@@ -7,6 +7,7 @@ import {
   clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, btcMove, btcDue, btcLine, paperAround, paperLine,
   itemLine, releasedView, releasedRows, NOT_READ, MACRO_LINE, RELEASED_WINDOW_MS, RESOLVE_MAX_MS, VS_WORDS,
   briefText, briefReady, nextBrief, briefKey, revisionOf, BRIEF_ACTUAL_WAIT_MS, BTC_GIVEUP_MS,
+  FOMC_ACTUAL_TITLE, fedFundsActual, meetingDateOf, pendingFed, fillFedActual,
 } from "./macroPrints.mjs";
 
 const M = 60_000, H = 60 * M;
@@ -263,4 +264,63 @@ test("brief words: every sentence the template can write is neutral (no cause, n
     for (const actual of [null, "0.1%", "0.3%", "0.5%"])
       recs.push({ at: 1, btc, items: [{ title: "CPI m/m", actual, forecast: "0.3%", previous: "0.2%", prior: "0.1%" }, { title: "Other", actual: null, forecast: null, previous: null }] });
   for (const r of recs) for (const w of BANNED) assert.doesNotMatch(briefText(r), w, `${w} in: ${briefText(r)}`);
+});
+
+// ── The FOMC actual (FRED DFEDTARU) ──
+const FOMC_AT = Date.parse("2026-12-09T19:00:00Z"); // Dec 9 FOMC, 14:00 ET
+// DFEDTARU, as FRED's observations parse it: the morning of the meeting already holds the old rate.
+const FED_OBS = [
+  { date: "2026-12-08", value: 4.00 },
+  { date: "2026-12-09", value: 4.00 },
+  { date: "2026-12-10", value: 3.75 },
+];
+
+test("FOMC actual: only an observation strictly after the meeting day counts (the morning of the meeting holds the old rate)", () => {
+  assert.equal(FOMC_ACTUAL_TITLE, "Federal Funds Rate");
+  assert.deepEqual(fedFundsActual(FED_OBS, "2026-12-09"), { actual: "3.75%", value: 3.75, period: "2026-12-09", prior: "4.00%" });
+  assert.equal(fedFundsActual(FED_OBS.slice(0, 2), "2026-12-09"), null, "Dec 9's own observation is the pre-meeting rate, not the actual");
+  assert.equal(fedFundsActual(FED_OBS.slice(0, 1), "2026-12-09"), null, "nothing after the meeting day yet");
+  assert.equal(fedFundsActual([], "2026-12-09"), null);
+  assert.equal(fedFundsActual(null, "2026-12-09"), null);
+  assert.equal(fedFundsActual(FED_OBS, "bad-date"), null);
+  const twoAfter = [...FED_OBS, { date: "2026-12-11", value: 3.75 }];
+  assert.equal(fedFundsActual(twoAfter, "2026-12-09").actual, "3.75%", "the earliest post-meeting observation is the decision");
+  const hold = [{ date: "2026-12-08", value: 4.00 }, { date: "2026-12-10", value: 4.00 }];
+  assert.deepEqual(fedFundsActual(hold, "2026-12-09"), { actual: "4.00%", value: 4.00, period: "2026-12-09", prior: "4.00%" }, "a hold still prints the rate in force");
+  assert.equal(meetingDateOf(FOMC_AT), "2026-12-09", "14:00 ET shares its UTC date");
+  assert.equal(meetingDateOf(NFP_AT), "2026-12-04");
+  assert.equal(meetingDateOf(null), null);
+});
+
+test("FOMC actual: pending while FRED hasn't published the next day, filled once, never rewritten", () => {
+  const [c] = clusterReleases([
+    { kind: "MACRO", at: FOMC_AT, title: "Federal Funds Rate", impact: "High", forecast: "4.25%", previous: "4.00%" },
+    { kind: "MACRO", at: FOMC_AT, title: "FOMC Statement", impact: "High", forecast: null, previous: null },
+  ]);
+  const r0 = newRecord(c, FOMC_AT);
+  assert.equal(pendingFed(r0, FOMC_AT - M), false, "not before the release");
+  assert.equal(pendingFed(r0, FOMC_AT + 5 * M), true);
+  assert.equal(pendingFed(r0, FOMC_AT + RESOLVE_MAX_MS + M), false, "given up after 48h");
+  assert.equal(fillFedActual(r0, FED_OBS.slice(0, 2), FOMC_AT + 5 * M), r0, "same-date observation: still not read");
+  const r1 = fillFedActual(r0, FED_OBS, FOMC_AT + 5 * M);
+  assert.equal(r1.items[0].actual, "3.75%");
+  assert.equal(r1.items[0].prior, "4.00%");
+  assert.equal(r1.items[0].readAt, FOMC_AT + 5 * M);
+  assert.equal(r1.items[1].actual, null, "the statement stays unread");
+  assert.equal(pendingFed(r1, FOMC_AT + 6 * M), false, "filled: no longer pending");
+  assert.equal(fillFedActual(r1, [{ date: "2026-12-10", value: 9.99 }], FOMC_AT + H), r1, "a later read never rewrites a filled actual");
+  assert.equal(fillFedActual(r0, [], FOMC_AT + 5 * M), r0, "nothing read = the same record");
+});
+
+test("FOMC actual: the brief is written without it, then rewritten when it fills", () => {
+  const [c] = clusterReleases([{ kind: "MACRO", at: FOMC_AT, title: "Federal Funds Rate", impact: "High", forecast: "4.25%", previous: "4.00%" }]);
+  const rec = { ...newRecord(c, FOMC_AT), btc: { from: 98_120, to: 98_532, pct: 0.42 } };
+  const b1 = nextBrief(rec, FOMC_AT + 30 * M);
+  assert.match(b1.text, /Actual not read yet from the publisher: Federal Funds Rate \(forecast 4\.25%, previous 4\.00%\)/);
+  const filled = fillFedActual(rec, FED_OBS, FOMC_AT + 5 * M);
+  assert.notEqual(briefKey(filled), briefKey(rec), "the actual is part of the brief's key");
+  const b2 = nextBrief({ ...filled, brief: b1 }, FOMC_AT + 30 * M);
+  assert.notEqual(b2.text, b1.text);
+  assert.match(b2.text, /Federal Funds Rate printed 3\.75%, below forecast 4\.25% \(previous 4\.00%\)/);
+  assert.match(b2.text, /BTC \+0\.42% in the 15 min after/);
 });
