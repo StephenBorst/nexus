@@ -1,5 +1,5 @@
 // session_fade_up_normal's house-run judgment page
-// (docs/research/paper-judgment-house-run-session-fade-up-normal.md, DRAFTED 2026-12-08, UNSIGNED): the signed
+// (docs/research/paper-judgment-house-run-session-fade-up-normal.md, DRAFTED 2026-12-08, SIGNED 2026-12-08): the signed
 // batch-6 page's rules word for word except rule 3's cut-off date and rule 4's funding sentence (borst's 2026-12-06
 // ruling), the right house id, and no run wired before the wiring PR.
 // Run: node --test app/lib/paperJudgeSessionFadeUpNormal.test.mjs
@@ -31,10 +31,10 @@ test("draft: names session_fade_up_normal with its sha256 house id", () => {
   assert.deepEqual(rows, [[AXIS, id]]);
 });
 
-test("draft: unsigned, and the run is not wired yet", () => {
-  // The opening says "Signature: pending" and nothing is recorded under Results yet; borst signs in session.
+test("signed: the signature is recorded under Results and the run is not wired yet", () => {
+  // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
-  assert.doesNotMatch(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst/);
+  assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-08 \("signed"\)/);
   assert.ok(HOUSE_PAPER_SKIP[AXIS], "the house run stays skipped until the wiring PR");
   assert.equal(HOUSE_PAPER_IDS[AXIS], undefined);
   assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry before the wiring PR");
