@@ -1,6 +1,6 @@
 # `disbelief_squeeze_long` · pre-registration
 
-**SIGNED.** Signed by borst in session on 2026-12-08 (about 14:42 MST). Wave 1 (borst 2026-12-08: queue `disbelief_squeeze_long` first, patterned off `oi_trend_confirm`). This is a new read, not a split: a 24h-high breakout that fires while funding is low — the crowd does not believe the move, so the breakout squeezes the shorts. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
+**SIGNED.** Signed by borst in session on 2026-12-08 (about 14:42 MST); amended 2026-12-08 (~15:12 MST, Option 1: stamp at the deciding candle's close) and re-signed by borst in session. Wave 1 (borst 2026-12-08: queue `disbelief_squeeze_long` first, patterned off `oi_trend_confirm`). This is a new read, not a split: a 24h-high breakout that fires while funding is low — the crowd does not believe the move, so the breakout squeezes the shorts. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -24,7 +24,7 @@ The rule is deliberately two conditions, not four. The fuller version (breakout 
 Decided at an `oi:hist` row (hour h) that has a row exactly 24 hours earlier:
 - **Breakout.** The hourly close at h is above the highest high of the prior 24 hourly candles (from `candleHist`).
 - **Disbelief.** Funding at h ranks at or below the **50th percentile** of the coin's own prior 30 days of funding (mid-rank, at least 360 hourly samples) — the crowd is paying less than its own median to be long, leaning short. This is the relative version of "negative/dropping funding": the mirror of `oi_trend_confirm`'s funding rule, which for a LONG requires funding at or below the 70th percentile (not crowded).
-- **The trade.** LONG only. Stamped at the row's time. Cooldown 24h per coin.
+- **The trade.** LONG only. Stamped at the deciding candle's close (the close of the hourly candle at h, `c.t + 1h`) — the repo convention for candle-decided reads. The oi row's time (h:00 + 2 min) was the first draft's stamp; it left the live brain an hour behind the graded entry (the candle at h has not closed at the oi row's time), so the registration parity test caught it and borst re-signed the amended stamp in session Dec 8, 2026 (~15:12 MST, Option 1). Cooldown 24h per coin.
 
 ## Evidence · count-only power check · 2026-12-08
 
@@ -58,9 +58,11 @@ The generator is one sliding 30-day funding window per coin plus a 24h high look
 
 ## Sign-off
 
-Signed: borst, in session, Dec 8, 2026 (about 14:42 MST). Counted start:
+Signed: borst, in session, Dec 8, 2026 (about 14:42 MST). Amended: borst, in session, Dec 8, 2026 (~15:12 MST) — stamp moved to the deciding candle's close (Option 1), re-signed. Counted start:
 2026-12-09T00:00:00Z.
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-08 by the registration PR on branch register-wave1-disbelief-squeeze-long. Counted start: 2026-12-09T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 9 only if merged Dec 8). Amended before registration (Option 1, borst in session Dec 8 ~15:12 MST): stamp moved to the deciding candle's close; fingerprint recomputed, 69 events, sha256 1c686557798b974ac1e098a3e0783aa419f7c1d8e9215293672038ed20a9b18d (the pre-amendment fingerprint 23910a4989f816889bbe003d712b4cc00cdbe43842378fb121bbec782e2c6993 is superseded).

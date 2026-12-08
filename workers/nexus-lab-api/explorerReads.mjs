@@ -695,9 +695,14 @@ const sessionFadeUpNormalShared = (cs, pmap, ctx) => {
   if (!gate) return [];
   return sessionRun(cs, pmap, ctx).map(flip).filter((e) => gate(e.t));
 };
+// disbelief_squeeze_long (Wave 1, 2026-12-08): one run of the rule per coin, keyed by the deciding oi:hist series
+// (the candles are rebuilt with it per coin per build, so a new candle series is a new run). The gate is a lookup
+// per event — the funding rank is computed once per hour in the run, never per coin per build.
+const disbeliefRun = sharedRun(disbeliefSqueezeLongEvents, "oiHist");
+const disbeliefSqueezeLongShared = (cs, pmap, ctx) => disbeliefRun(cs, pmap, ctx);
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents], [disbeliefSqueezeLongShared, disbeliefSqueezeLongEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -754,6 +759,54 @@ export function oiTrendConfirmEvents(cs, _pmap, _ctx, p = OI_TREND) {
     const fr = rankIn(fd.vs, fdLo[j], j, fd.vs[j]);
     if (r > 0 ? !(fr <= p.fundMaxLong) : !(fr >= p.fundMinShort)) continue;
     ev.push({ t: Number(a.t), side: r > 0 ? "LONG" : "SHORT" });
+    last = h;
+  }
+  return ev;
+}
+
+// ── 22 · disbelief_squeeze_long — Wave 1, signed by borst 2026-12-08, counts from 2026-12-09T00:00Z ──
+// docs/research/wave1-disbelief-squeeze-long-prereg.md: at an oi:hist row (hour h) with a row exactly 24h earlier,
+// the hourly close at h is above the highest high of the prior 24 hourly candles (any of the 24 missing → no fire)
+// while funding at h ranks at or below the 50th percentile of the coin's own prior 30 days of funding (mid-rank,
+// ≥ 360 hourly samples). LONG only, stamped at the deciding candle's close (c.t + 1h, the repo convention for
+// candle-decided reads — the oi row's time would leave the live brain an hour behind the graded entry).
+// Cooldown 24h per coin. The claim: a 24h-high breakout made against a disbelieving crowd squeezes further than
+// one made with the crowd already long.
+// Patterned off oi_trend_confirm (same oi:hist rows, same 30-day percentile ranks against the coin's own history,
+// same 24h cooldown) — but a different bet: no OI-rise condition, no move-size rank, and the funding bar is the
+// median, not the 70th percentile. The fuller four-condition version (breakout + OI +3% + low funding + rising spot
+// CVD) was power-checked first and fires only ~9 times in 60 days on the main card — too sparse to grade — so the
+// OI and spot-CVD conditions are NOT part of this rule. Partial overlap with oi_trend_confirm (26% main) and
+// oi_coil_break (36% main), same coin and side within 24h, so it sits beside both in OVERLAP_PAIRS.
+export const DISBELIEF_SQUEEZE = Object.freeze({ fundMax: 0.5, lookbackH: MONTH_H, minHistory: 360, cooldownH: 24 });
+export function disbeliefSqueezeLongEvents(cs, _pmap, _ctx, p = DISBELIEF_SQUEEZE) {
+  const om = oiMap(cs.oiHist);
+  const cbh = candleMap(cs.candleHist);
+  if (!om.size || !cbh.size) return [];
+  const hours = [...om.keys()].sort((a, b) => a - b);
+  const fd = series(hours, (h) => { const f = Number(om.get(h).funding); return Number.isFinite(f) ? f : NaN; });
+  const fdIdx = new Map(fd.hs.map((h, i) => [h, i])), fdLo = windowStarts(fd.hs, p.lookbackH);
+  const ev = [];
+  let last = -Infinity;
+  for (const h of hours) {
+    if (h - last < p.cooldownH) continue;
+    const a = om.get(h), b = om.get(h - 24);
+    if (!a || !b) continue;
+    // Breakout: close(h) above the highest high of the prior 24 hourly candles; any missing candle → no fire.
+    const c = cbh.get(h);
+    if (!c) continue;
+    let hi = -Infinity, ok = true;
+    for (let k = h - 24; k < h; k++) { const cc = cbh.get(k); if (!cc) { ok = false; break; } if (cc.h > hi) hi = cc.h; }
+    if (!ok || !(c.c > hi)) continue;
+    // Disbelief: funding at h at or below its own prior-30-day median (≥ 360 hourly samples).
+    const j = fdIdx.get(h);
+    if (j == null || j - fdLo[j] < p.minHistory) continue;
+    const fr = rankIn(fd.vs, fdLo[j], j, fd.vs[j]);
+    if (fr == null || !(fr <= p.fundMax)) continue;
+    // Stamp at the deciding candle's close (c.t + H), the repo convention for candle-decided reads:
+    // the oi row's time (h:00 + 2 min) is before the candle at h has closed, so the live brain would
+    // see no event at the parity tick and enter ~an hour later than the graded entry.
+    ev.push({ t: Number(c.t) + H, side: "LONG" });
     last = h;
   }
   return ev;
@@ -922,5 +975,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "session_momentum_down_extreme", label: "NY open drive (13–15 UTC), followed, only in a BTC 4h downtrend with extreme vol", gen: sessionMomentumDownExtremeShared }),
   // batch 9, registered 2026-12-08 (batch9-session-fade-up-normal-prereg.md)
   Object.freeze({ name: "session_fade_up_normal", label: "NY open drive (13–15 UTC), faded, only in a BTC 4h uptrend with normal vol", gen: sessionFadeUpNormalShared }),
+  // wave 1, registered 2026-12-08 (wave1-disbelief-squeeze-long-prereg.md)
+  Object.freeze({ name: "disbelief_squeeze_long", label: "24h-high breakout while funding sits at or below its own 30-day median: long", gen: disbeliefSqueezeLongShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));
