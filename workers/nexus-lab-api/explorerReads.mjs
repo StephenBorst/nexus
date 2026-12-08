@@ -12,6 +12,11 @@
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { CONSENSUS_RATIO } from "../../app/lib/smartConsensus.mjs";
 import { levelReclaimEvents } from "../../app/lib/levelReclaim.mjs";
+// The Batch 8 gate reads the regime through regime.mjs / closeWrapVol.mjs (regimeAt, volAtFrom), the same helpers the
+// diagnostic and the close wrap use. Only ever called inside a generator, never at module top level, so the
+// regime → explorerReads import (hourMap, trend4hByHour) stays a deferred-use cycle.
+import { regimeInputs, regimeAt } from "./regime.mjs";
+import { volAtFrom } from "./closeWrapVol.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -577,6 +582,38 @@ export function btcLeadLagShortEvents(cs, pmap, ctx) {
   return btcLeadLagEvents(cs, pmap, ctx).filter((e) => e.side === "SHORT");
 }
 
+// ── 22 · session_momentum_down_extreme — Batch 8, signed by borst 2026-12-07, counts from 2026-12-09T00:00Z ──
+// docs/research/batch8-session-momentum-down-extreme-prereg.md: the parent session_momentum rule, gated to fire only
+// when BTC's 4h trend is DOWN and BTC's 4h ATR-14 vol bucket is EXTREME at the event's own time. Same coin, same
+// side, same time as the parent, so it goes in OVERLAP_PAIRS beside session_momentum, never stacked, and never beside
+// session_fade (the opposite side of the same window).
+// The gate reads the regime the way the diagnostic did (tools/explorers/failingReadsDiagnostic.mjs): the trend
+// through regimeInputs + regimeAt, the vol through volAtFrom (rule v2), both at the event's own time, never live,
+// never after. Either unread at t means the event does not fire. ctx.btcCandles is the scoreboard's hour → candle
+// Map (axisbt btcCtxOf); the fingerprint tapes and the diagnostic pass the candle array, so both shapes are read.
+// Built lazily per BTC series and memoised on it, as btcLeadLag's impulses are: the scoreboard runs this once per
+// coin per build, and rebuilding the regime each time would be 19× the work.
+const downExtremeMemo = new WeakMap(); // BTC candles (Map or array) → (t) => DOWN x EXTREME at t, or null (unread tape)
+function downExtremeAt(btcCandles) {
+  if (!btcCandles || typeof btcCandles !== "object") return null;
+  let gate = downExtremeMemo.get(btcCandles);
+  if (!gate) {
+    const rows = btcCandles instanceof Map ? [...btcCandles.values()] : btcCandles;
+    if (!Array.isArray(rows) || !rows.length) return null;
+    let inputs = null;
+    const trendAt = (t) => { inputs ||= regimeInputs(rows); return regimeAt(t, inputs, null).trend.state ?? null; };
+    const volAt = volAtFrom(rows) || (() => null);
+    gate = (t) => trendAt(t) === "DOWN" && volAt(t) === "EXTREME";
+    downExtremeMemo.set(btcCandles, gate);
+  }
+  return gate;
+}
+export function sessionMomentumDownExtremeEvents(cs, pmap, ctx) {
+  const gate = downExtremeAt(ctx?.btcCandles);
+  if (!gate) return [];
+  return sessionMomentumEvents(cs, pmap, ctx).filter((e) => gate(e.t));
+}
+
 // One run per input series for a parent and its one-sided read (2026-11-16, scoreboard CPU budget). Keyed by the
 // input array itself (session reads use only cs.candleHist, the OI fades only cs.oiHist), so a new or cut series is a
 // new run and the answer is always the generator's own. Callers get a copy; the stored events are never handed out.
@@ -610,9 +647,17 @@ const oiDiv4hLongShared = (cs, pmap, ctx) => oi4hRun(cs, pmap, ctx).filter((e) =
 // rule, events and registration are unchanged (its fingerprint, readFingerprints.mjs, proves it).
 const btcLeadLagShared = (cs, pmap, ctx) => leadLagRun(cs, pmap, ctx);
 const btcLeadLagShortShared = (cs, pmap, ctx) => leadLagRun(cs, pmap, ctx).filter((e) => e.side === "SHORT");
+// session_momentum_down_extreme (Batch 8, 2026-12-07): one run of the parent's rule per coin, then the DOWN x
+// EXTREME gate at each event's own time. The parent's run is shared, not recomputed; the gate is per call, so a run
+// against another BTC series is never handed back.
+const sessionMomentumDownExtremeShared = (cs, pmap, ctx) => {
+  const gate = downExtremeAt(ctx?.btcCandles);
+  if (!gate) return [];
+  return sessionRun(cs, pmap, ctx).filter((e) => gate(e.t));
+};
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -833,5 +878,7 @@ export const EXPLORER_READS = Object.freeze([
   // batch 7, registered 2026-12-07 (batch7-spot-lead-basis-prereg.md, batch7-spot-buys-crowded-perp-prereg.md)
   Object.freeze({ name: "spot_lead_basis", label: "Spot leads a flat perp (basis 4h change)", gen: spotLeadBasisEvents }),
   Object.freeze({ name: "spot_buys_crowded_perp", label: "Spot buying into a crowded perp", gen: spotBuysCrowdedPerpEvents }),
+  // batch 8, registered 2026-12-07 (batch8-session-momentum-down-extreme-prereg.md)
+  Object.freeze({ name: "session_momentum_down_extreme", label: "NY open drive (13–15 UTC), followed, only in a BTC 4h downtrend with extreme vol", gen: sessionMomentumDownExtremeShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

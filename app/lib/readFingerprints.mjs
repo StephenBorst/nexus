@@ -32,4 +32,6 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 7, registered 2026-12-07 (signed by borst in session): spot leads a flat perp, and spot CVD into a crowded perp
   spot_lead_basis: Object.freeze({ at: "2026-12-07", events: 207, sha256: "510581f07cc46b47c8260595c82e026fccb37c65b79575f2f2c5b8722ec5ee22" }),
   spot_buys_crowded_perp: Object.freeze({ at: "2026-12-07", events: 182, sha256: "c581e21430af52c7a065f5366ebee0cf3a110f2549d1e24fc098331ca22155f1" }),
+  // batch 8, registered 2026-12-07 (signed by borst in session): the parent session_momentum rule, gated to DOWN x EXTREME
+  session_momentum_down_extreme: Object.freeze({ at: "2026-12-07", events: 12, sha256: "43d07a48261e162408f0553cafe4b3281adc4650594208501d50265965e4e025" }),
 });

@@ -1,6 +1,6 @@
 # `session_momentum_down_extreme` · pre-registration
 
-**UNSIGNED.** Awaiting borst's signature. Batch 8 (borst 2026-12-07: promote the `session_momentum` `DOWN x EXTREME` split, drop the `oi_div_reversal` `UP x NORMAL` split as too fragile). Parent read: `session_momentum`, registered 2026-10-16 (`docs/research/explorers-prereg.md`). This is a split of that read, not a new signal: the parent rule, gated to fire only when the BTC 4h trend is DOWN and the BTC 4h ATR-14 vol bucket is EXTREME at the event's own time.
+**SIGNED.** Signed by borst in session on 2026-12-07 (about 19:50 MST). Batch 8 (borst 2026-12-07: promote the `session_momentum` `DOWN x EXTREME` split, drop the `oi_div_reversal` `UP x NORMAL` split as too fragile). Parent read: `session_momentum`, registered 2026-10-16 (`docs/research/explorers-prereg.md`). This is a split of that read, not a new signal: the parent rule, gated to fire only when the BTC 4h trend is DOWN and the BTC 4h ATR-14 vol bucket is EXTREME at the event's own time. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -72,3 +72,5 @@ Signed: borst, in session, Dec 7, 2026 (about 19:50 MST). Counted start:
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-07 by the registration PR on branch register-batch8-session-momentum-down-extreme. Counted start: 2026-12-09T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 9 only if merged Dec 8).
