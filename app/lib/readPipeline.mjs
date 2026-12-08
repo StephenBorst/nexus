@@ -286,6 +286,18 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Batch 9, signed by borst in session 2026-12-08 (batch9-session-fade-up-normal-prereg.md): the parent
+  // session_fade rule, gated to fire only when BTC's 4h trend is UP and BTC's 4h ATR-14 vol bucket is NORMAL
+  // at the event's own time. Counts only from its own date, each side against its own random entries. One bet with
+  // the parent (OVERLAP_PAIRS), never stacked, and never with session_momentum (the opposite side of the same window).
+  Object.freeze({
+    axis: "session_fade_up_normal",
+    side: "BOTH",
+    registeredAt: "2026-12-09T00:00:00Z",
+    doc: "docs/research/batch9-session-fade-up-normal-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 
