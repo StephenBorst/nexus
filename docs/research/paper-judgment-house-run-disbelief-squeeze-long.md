@@ -92,3 +92,5 @@ session_momentum_down_extreme (its own page), and session_fade_up_normal (its ow
 ## Results
 
 (Append below. Never edit above this line.)
+
+Signed by borst on 2026-12-08 ("signed"), in session, after reviewing the draft in PR #601. No trade had closed.
