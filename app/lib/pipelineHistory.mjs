@@ -639,5 +639,12 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-08T19:23:05.000Z",
+    "read": "session_fade_up_normal",
+    "kind": "first",
+    "to": "REGISTERED",
+    "events": 0
   }
 ]);

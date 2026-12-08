@@ -614,6 +614,38 @@ export function sessionMomentumDownExtremeEvents(cs, pmap, ctx) {
   return sessionMomentumEvents(cs, pmap, ctx).filter((e) => gate(e.t));
 }
 
+// ── 23 · session_fade_up_normal — Batch 9, signed by borst 2026-12-08, counts from 2026-12-09T00:00Z ──
+// docs/research/batch9-session-fade-up-normal-prereg.md: the parent session_fade rule, gated to fire only
+// when BTC's 4h trend is UP and BTC's 4h ATR-14 vol bucket is NORMAL at the event's own time. Same coin, same
+// side, same time as the parent, so it goes in OVERLAP_PAIRS beside session_fade, never stacked, and never beside
+// session_momentum (the opposite side of the same window).
+// The gate reads the regime the way the diagnostic did (tools/explorers/failingReadsDiagnostic.mjs): the trend
+// through regimeInputs + regimeAt, the vol through volAtFrom (rule v2), both at the event's own time, never live,
+// never after. Either unread at t means the event does not fire. ctx.btcCandles is the scoreboard's hour → candle
+// Map (axisbt btcCtxOf); the fingerprint tapes and the diagnostic pass the candle array, so both shapes are read.
+// Built lazily per BTC series and memoised on it, as btcLeadLag's impulses are: the scoreboard runs this once per
+// coin per build, and rebuilding the regime each time would be 19× the work.
+const upNormalMemo = new WeakMap(); // BTC candles (Map or array) → (t) => UP x NORMAL at t, or null (unread tape)
+function upNormalAt(btcCandles) {
+  if (!btcCandles || typeof btcCandles !== "object") return null;
+  let gate = upNormalMemo.get(btcCandles);
+  if (!gate) {
+    const rows = btcCandles instanceof Map ? [...btcCandles.values()] : btcCandles;
+    if (!Array.isArray(rows) || !rows.length) return null;
+    let inputs = null;
+    const trendAt = (t) => { inputs ||= regimeInputs(rows); return regimeAt(t, inputs, null).trend.state ?? null; };
+    const volAt = volAtFrom(rows) || (() => null);
+    gate = (t) => trendAt(t) === "UP" && volAt(t) === "NORMAL";
+    upNormalMemo.set(btcCandles, gate);
+  }
+  return gate;
+}
+export function sessionFadeUpNormalEvents(cs, pmap, ctx) {
+  const gate = upNormalAt(ctx?.btcCandles);
+  if (!gate) return [];
+  return sessionFadeEvents(cs, pmap, ctx).filter((e) => gate(e.t));
+}
+
 // One run per input series for a parent and its one-sided read (2026-11-16, scoreboard CPU budget). Keyed by the
 // input array itself (session reads use only cs.candleHist, the OI fades only cs.oiHist), so a new or cut series is a
 // new run and the answer is always the generator's own. Callers get a copy; the stored events are never handed out.
@@ -655,9 +687,17 @@ const sessionMomentumDownExtremeShared = (cs, pmap, ctx) => {
   if (!gate) return [];
   return sessionRun(cs, pmap, ctx).filter((e) => gate(e.t));
 };
+// session_fade_up_normal (Batch 9, 2026-12-08): one run of the parent's rule per coin, faded, then the UP x
+// NORMAL gate at each event's own time. The parent's run is shared, not recomputed; the gate is per call, so a run
+// against another BTC series is never handed back.
+const sessionFadeUpNormalShared = (cs, pmap, ctx) => {
+  const gate = upNormalAt(ctx?.btcCandles);
+  if (!gate) return [];
+  return sessionRun(cs, pmap, ctx).map(flip).filter((e) => gate(e.t));
+};
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -880,5 +920,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "spot_buys_crowded_perp", label: "Spot buying into a crowded perp", gen: spotBuysCrowdedPerpEvents }),
   // batch 8, registered 2026-12-07 (batch8-session-momentum-down-extreme-prereg.md)
   Object.freeze({ name: "session_momentum_down_extreme", label: "NY open drive (13–15 UTC), followed, only in a BTC 4h downtrend with extreme vol", gen: sessionMomentumDownExtremeShared }),
+  // batch 9, registered 2026-12-08 (batch9-session-fade-up-normal-prereg.md)
+  Object.freeze({ name: "session_fade_up_normal", label: "NY open drive (13–15 UTC), faded, only in a BTC 4h uptrend with normal vol", gen: sessionFadeUpNormalShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

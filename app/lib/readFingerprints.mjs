@@ -34,4 +34,6 @@ export const READ_FINGERPRINTS = Object.freeze({
   spot_buys_crowded_perp: Object.freeze({ at: "2026-12-07", events: 182, sha256: "c581e21430af52c7a065f5366ebee0cf3a110f2549d1e24fc098331ca22155f1" }),
   // batch 8, registered 2026-12-07 (signed by borst in session): the parent session_momentum rule, gated to DOWN x EXTREME
   session_momentum_down_extreme: Object.freeze({ at: "2026-12-07", events: 12, sha256: "43d07a48261e162408f0553cafe4b3281adc4650594208501d50265965e4e025" }),
+  // batch 9, registered 2026-12-08 (signed by borst in session): the parent session_fade rule, gated to UP x NORMAL
+  session_fade_up_normal: Object.freeze({ at: "2026-12-08", events: 55, sha256: "7c392d85004483479f0ea8bae4c45d37a8e9f9ed86d0984fc854c0502f7f0abe" }),
 });

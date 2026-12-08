@@ -1087,6 +1087,10 @@ export const OVERLAP_PAIRS = Object.freeze([
   // coin, same side, same time), so it is one bet with session_momentum. Not session_fade: the opposite side of the
   // same NY open window, and overlap is same coin and side within 24h.
   ["session_momentum", "session_momentum_down_extreme"],
+  // Batch 9 (2026-12-08): session_fade_up_normal is a subset of the parent's events by construction (same
+  // coin, same side, same time), so it is one bet with session_fade. Not session_momentum: the opposite side of the
+  // same NY open window, and overlap is same coin and side within 24h.
+  ["session_fade", "session_fade_up_normal"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
