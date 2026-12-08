@@ -1,6 +1,6 @@
 # `session_fade_up_normal` · pre-registration
 
-**UNSIGNED.** Draft for borst's signature. Batch 9 (borst 2026-12-08: promote the `session_fade` `UP x NORMAL` split, drop the `level_reclaim` `DOWN x LOW` and `bb_rsi_momentum` `DOWN x EXTREME` splits). Parent read: `session_fade`, registered 2026-11-06, Batch 3 (`docs/research/session-fade-prereg.md`). This is a split of that read, not a new signal: the parent rule, gated to fire only when the BTC 4h trend is UP and the BTC 4h ATR-14 vol bucket is NORMAL at the event's own time. **Out-of-sample events start at the next 00:00 UTC after the registration PR merges.** The registration PR will wire it (below).
+**SIGNED.** Signed by borst in session on 2026-12-08 (about 12:15 MST). Batch 9 (borst 2026-12-08: promote the `session_fade` `UP x NORMAL` split, drop the `level_reclaim` `DOWN x LOW` and `bb_rsi_momentum` `DOWN x EXTREME` splits). Parent read: `session_fade`, registered 2026-11-06, Batch 3 (`docs/research/session-fade-prereg.md`). This is a split of that read, not a new signal: the parent rule, gated to fire only when the BTC 4h trend is UP and the BTC 4h ATR-14 vol bucket is NORMAL at the event's own time. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -68,8 +68,11 @@ The gate reuses the regime and vol the scoreboard already computes (`regimeInput
 
 ## Sign-off
 
-UNSIGNED. Awaiting borst's signature in session. Counted start: the next 00:00 UTC after the registration PR merges.
+Signed: borst, in session, Dec 8, 2026 (about 12:15 MST). Counted start:
+2026-12-09T00:00:00Z.
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-08 by the registration PR on branch register-batch9-session-fade-up-normal. Counted start: 2026-12-09T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 9 only if merged Dec 8).
