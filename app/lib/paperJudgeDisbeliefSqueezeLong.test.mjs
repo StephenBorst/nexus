@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { HOUSE_PAPER_SKIP } from "./housePaper.mjs";
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP } from "./housePaper.mjs";
 import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -31,10 +31,16 @@ test("draft: names disbelief_squeeze_long with its sha256 house id", () => {
   assert.deepEqual(rows, [[AXIS, id]]);
 });
 
-test("signed: the signature is recorded under Results and the run is not wired yet", () => {
+test("signed: the signature is recorded under Results and the run is wired and judged", () => {
   // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
   assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-08 \("signed"\)/);
-  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", "the wiring PR removes the skip");
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the signed run until the wiring PR");
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined, "the signed page's PR removes the skip");
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0x0f03465533e1d0d492aa00306fb754508c86f333");
+  const rule = PAPER_JUDGMENTS[AXIS];
+  assert.ok(rule, "no code entry for the signed run");
+  assert.equal(rule.signature, "signed");
+  assert.equal(rule.doc, "docs/research/paper-judgment-house-run-disbelief-squeeze-long.md");
+  assert.equal(rule.signedAt, "2026-12-08T00:00:00Z", "the reset cut-off is the page's date, not the signature's");
+  assert.equal(rule.wallet, HOUSE_PAPER_IDS[AXIS]);
 });

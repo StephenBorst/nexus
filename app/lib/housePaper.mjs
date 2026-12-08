@@ -43,15 +43,13 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   spot_buys_crowded_perp: "0xdcb12515d8e8c68e697072876afbebbc2f3169ef",
   session_momentum_down_extreme: "0xbf32d2a47f4c8e101ac5ba44a22b28368983fd79",
   session_fade_up_normal: "0xa39054b3e06cab218b34986dfe1c32cc3f156d39",
+  disbelief_squeeze_long: "0x0f03465533e1d0d492aa00306fb754508c86f333",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({
   level_reclaim: "has its own paper wallet",
   oi_div_reversal_4h: "has its own paper wallet",
   session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
-  // borst 2026-12-08: the registration PR wires no house run; the run is its own PR, after its own signed judgment page
-  // (the signed house-runs pages name their runs and can't grow). That PR removes this line.
-  disbelief_squeeze_long: "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)",
 });
 
 const HOUSE_IDS = new Set(Object.values(HOUSE_PAPER_IDS));
