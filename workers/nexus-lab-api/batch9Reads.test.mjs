@@ -19,15 +19,15 @@ const AXIS = "session_fade_up_normal";
 const DOC = "docs/research/batch9-session-fade-up-normal-prereg.md";
 const PAGE = Object.freeze({ sha256: "47529d84670278c9aafb7d019a7146b4fd351c5639473201096e0ce7d1719e4d", events: 55, fp: "7c392d85004483479f0ea8bae4c45d37a8e9f9ed86d0984fc854c0502f7f0abe" });
 
-test("batch 9: registered from 2026-12-09 on both sides, graded, house run pending, a fingerprint, one bet, page pinned", () => {
+test("batch 9: registered from 2026-12-09 on both sides, graded, house run wired, a fingerprint, one bet, page pinned", () => {
   const reg = REGISTERED_READS.find((r) => r.axis === AXIS);
   assert.ok(reg, `${AXIS} is registered`);
   assert.equal(reg.registeredAt, "2026-12-09T00:00:00Z");
   assert.equal(reg.doc, DOC);
   assert.ok(reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
   assert.ok(AXES.some((a) => a.name === AXIS) && AXIS in EXPLORER_GENS && GRADED_EXIT_AXES.includes(AXIS), `${AXIS} is on the scoreboard`);
-  assert.equal(HOUSE_PAPER_IDS[AXIS], undefined, `${AXIS} has no house run yet`);
-  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", `${AXIS} is skipped until its own judgment-page PR`);
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0xa39054b3e06cab218b34986dfe1c32cc3f156d39", `${AXIS} has its house run`);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined, `${AXIS} is wired by its signed judgment page's PR`);
   assert.equal(READ_FINGERPRINTS[AXIS]?.at, "2026-12-08");
   assert.deepEqual({ events: READ_FINGERPRINTS[AXIS]?.events, sha256: READ_FINGERPRINTS[AXIS]?.sha256 }, { events: PAGE.events, sha256: PAGE.fp });
   assert.ok(OVERLAP_PAIRS.some((p) => p[0] === "session_fade" && p[1] === AXIS), `session_fade × ${AXIS} is one bet`);
