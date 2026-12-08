@@ -1,6 +1,6 @@
 # `disbelief_squeeze_long` · pre-registration
 
-**UNSIGNED.** Draft for borst's signature. Wave 1 (borst 2026-12-08: queue `disbelief_squeeze_long` first, patterned off `oi_trend_confirm`). This is a new read, not a split: a 24h-high breakout that fires while funding is low — the crowd does not believe the move, so the breakout squeezes the shorts. **Out-of-sample events start at the next 00:00 UTC after the registration PR merges.** The registration PR will wire it (below).
+**SIGNED.** Signed by borst in session on 2026-12-08 (about 14:42 MST). Wave 1 (borst 2026-12-08: queue `disbelief_squeeze_long` first, patterned off `oi_trend_confirm`). This is a new read, not a split: a 24h-high breakout that fires while funding is low — the crowd does not believe the move, so the breakout squeezes the shorts. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -58,7 +58,8 @@ The generator is one sliding 30-day funding window per coin plus a 24h high look
 
 ## Sign-off
 
-UNSIGNED. Awaiting borst's signature in session.
+Signed: borst, in session, Dec 8, 2026 (about 14:42 MST). Counted start:
+2026-12-09T00:00:00Z.
 
 ## Results
 
