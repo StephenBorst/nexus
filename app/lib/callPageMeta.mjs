@@ -38,6 +38,8 @@ const fmtR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
  * Image-URL version for a thesis share card: changes whenever the call's grade or
  * status does, so X / chat unfurls fetch a fresh card instead of the cached ACTIVE one.
  * Mirrors identityCardVersion (workers/nexus-lab-api/identity.mjs).
+ * @param {object} t the stored public call (status, gradedOutcome, gradedR)
+ * @param {{outcome:"WIN"|"LOSS", r:number}|null} [graded] a CURRENT grader stamp, else null
  */
 export function thesisCardVersion(t, graded = null) {
   const status = String(t?.status || "ACTIVE");
