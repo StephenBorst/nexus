@@ -5,15 +5,18 @@
 // is never rewritten. Then the brief (2–3 factual sentences, a template) is stored on the record for the Wire to serve. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
 
 import {
-  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, blsReply, btcDue, btcMove, nextBrief,
+  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, pendingFed, fillFedActual, blsReply, btcDue, btcMove, nextBrief,
   RELEASED_WINDOW_MS, RESOLVE_MAX_MS, RESOLVE_PICKUP_MS,
 } from "../../app/lib/macroPrints.mjs";
+import { fredObservations } from "../../app/lib/officialCalendar.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { readBars } from "./alertBars.mjs";
 
 export const MACRO_RECORD_KEY = (at) => `macro:release:${at}`;
 export const MACRO_INDEX_KEY = "macro:released:index";
 export const MACRO_BLS_DAY_KEY = (day) => `macro:bls:day:${day}`;
+export const MACRO_FED_KEY = "macro:fed:obs:v1"; // FRED DFEDTARU observations (cached an hour, see readFedFunds)
+export const FED_TTL_MS = 60 * 60_000;
 export const RECORD_TTL_S = 30 * 86400;
 export const INDEX_KEEP_MS = 7 * 86400_000;
 export const WITHDRAWN_MARGIN_MS = 10 * 60_000; // never at the edge of the calendar's 6h window
@@ -47,6 +50,36 @@ export async function readBls(ids, { key, fetchImpl = globalThis.fetch, year, ba
     const msg = String(e?.message ?? e);
     return { err: `fetch: ${(key ? msg.split(key).join("[key]") : msg).slice(0, 80)}` }; // redact before the cut
   }
+}
+
+const FRED_OBS = "https://api.stlouisfed.org/fred/series/observations";
+/**
+ * FRED DFEDTARU observations (newest first) for the FOMC actual, cached an hour in KV so a pending meeting doesn't
+ * call FRED every 5 minutes; a refused read is cached the same hour (the calendar's backoff discipline). { obs, err }.
+ * The key is redacted from any error before it is stored or returned.
+ */
+async function readFedFunds(env, fetchImpl, key, now) {
+  const kv = env.LAB_STORE;
+  let cached = null;
+  try { cached = JSON.parse((await kv.get(MACRO_FED_KEY)) || "null"); } catch { cached = null; }
+  if (cached && now - cached.at < FED_TTL_MS) {
+    if (Array.isArray(cached.obs)) return { obs: cached.obs, err: null };
+    if (cached.err) return { obs: null, err: cached.err };
+  }
+  const q = new URLSearchParams({ series_id: "DFEDTARU", api_key: key, file_type: "json", sort_order: "desc", limit: "40" });
+  let res;
+  try {
+    const r = await fetchImpl(`${FRED_OBS}?${q}`, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; calendar-reader)" } });
+    if (!r.ok) res = { obs: null, err: `http ${r.status}` };
+    else {
+      const obs = fredObservations(await r.json());
+      res = obs ? { obs, err: null } : { obs: null, err: "not a FRED reply" };
+    }
+  } catch (e) {
+    res = { obs: null, err: `fetch: ${String(e?.message ?? e).split(key).join("[key]").slice(0, 80)}` };
+  }
+  try { await kv.put(MACRO_FED_KEY, JSON.stringify({ at: now, ...(res.obs ? { obs: res.obs } : { err: res.err }) }), { expirationTtl: 8 * 86400 }); } catch { /* best-effort */ }
+  return res;
 }
 
 /**
@@ -111,6 +144,28 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
       if (res.values) {
         for (const [at, rec] of records) {
           const next = fillActuals(rec, res.values, now);
+          if (next !== rec) {
+            out.actuals += next.items.filter((i, k) => i.actual != null && rec.items[k].actual == null).length;
+            records.set(at, next); dirty.add(at);
+          }
+        }
+      }
+    }
+  }
+
+  // 2b. FOMC actuals: FRED DFEDTARU, one read an hour at most (KV cache). Only an observation dated strictly after
+  //     the meeting day counts (the morning of the meeting FRED already holds the old rate); a same-date observation
+  //     is stale, not the actual. The resolver keeps polling until FRED publishes the next day's observation.
+  const fedRecs = [...records.entries()].filter(([, r]) => pendingFed(r, now));
+  if (fedRecs.length) {
+    const fredKey = typeof env.FRED_API_KEY === "string" && env.FRED_API_KEY.trim() ? env.FRED_API_KEY.trim() : null;
+    if (!fredKey) out.fed = "no key";
+    else {
+      const res = await readFedFunds(env, fetchImpl, fredKey, now);
+      out.fed = res.err ?? "read";
+      if (res.obs) {
+        for (const [at, rec] of fedRecs) {
+          const next = fillFedActual(rec, res.obs, now);
           if (next !== rec) {
             out.actuals += next.items.filter((i, k) => i.actual != null && rec.items[k].actual == null).length;
             records.set(at, next); dirty.add(at);
