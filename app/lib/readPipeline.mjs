@@ -274,6 +274,18 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Batch 8, signed by borst in session 2026-12-07 (batch8-session-momentum-down-extreme-prereg.md): the parent
+  // session_momentum rule, gated to fire only when BTC's 4h trend is DOWN and BTC's 4h ATR-14 vol bucket is EXTREME
+  // at the event's own time. Counts only from its own date, each side against its own random entries. One bet with
+  // the parent (OVERLAP_PAIRS), never stacked, and never with session_fade (the opposite side of the same window).
+  Object.freeze({
+    axis: "session_momentum_down_extreme",
+    side: "BOTH",
+    registeredAt: "2026-12-09T00:00:00Z",
+    doc: "docs/research/batch8-session-momentum-down-extreme-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 
