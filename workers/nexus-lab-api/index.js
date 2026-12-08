@@ -19,9 +19,6 @@
 import { spotQuote } from "./spotQuote.mjs";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
-// Libre Baskerville for the hero-style share cards (thesis + Arena, 2026-11-23): bundled as a Data module
-// (wrangler.toml [[rules]] "**/*.ttf"), the app's own copy, so the card's serif can't drift from the site's.
-import serifTtf from "../../public/fonts/LibreBaskerville/LibreBaskerville-Variable.ttf";
 // Holders Room signature gate — EIP-191 ecrecover (verifies wallet ownership)
 import { hexToBytes } from "@noble/hashes/utils.js";
 import { gradeCall, callR, verifyErc20Payment, simCreditsFor, nexusMinUnits, resolveHostedModel, shapeHostedBody, hostedCacheBreakpoints, resolveAiUpstream, HOSTED_BODY_MAX_BYTES, questionId, takeHostedSlot, buildChallenge, verifyV2, AUTH_V2_ACTIONS, parseWebhookAlert, normalizeSymbol, percentileRank, oiStats, safeChartUrl, symbolToQuery, diffCopyLeaders, mispricedBoard, staleBoardFallback, fundingReversion, edgeQuality, EDGE_QUALITY_RANK, mergeFundingPrice, forecastDivergence, forecastBarCoins, quotientSignals, macroEvents, houseCallFromSignal, wargameScenario, catalystBoard, attachCatalystTheses, catalystHouseCall, CATALYST_MARKETS, boardCardRows, fundingStretched, readVerdict, creatorEarnings, CREATOR_FEE, validateOperatorConfig } from "./logic.mjs";
@@ -58,6 +55,7 @@ async function prevCopyLeaders(env, address) {
 
 import { backtestConfig, runSweep, runBasisSweep, walkForwardValidate, fetchCandles, evidenceAcrossMarkets, basisAtForConfig } from "./backtest.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
+import { thesisCardVersion } from "../../app/lib/callPageMeta.mjs";
 import { snapshotLiquidations } from "./liquidations.mjs";
 import { snapshotFlow } from "./flow.mjs";
 import { runScorecard, runHoldoutScorecard, withoutHoldoutFlow, OVERLAP_PAIRS } from "./axisbt.mjs";
@@ -289,14 +287,10 @@ async function getMonoFont() {
 
 
 
-// SVG → PNG for the hero-style cards (thesis + Arena): JetBrains Mono for the numbers + Libre Baskerville for
-// the headline (`class="serif"` in ogCards.mjs). Only the regular instance of each renders.
-let serifCache = null;
+// SVG → PNG for the hero-style cards (thesis + Arena). Mono-only since Dec 8, 2026 —
+// the serif headline was dropped, so this is the same path as renderMonoPng.
 async function renderHeroPng(svg) {
-  await ensureResvg();
-  const mono = await getMonoFont();
-  if (!serifCache) serifCache = new Uint8Array(serifTtf);
-  return new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [mono, serifCache], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
+  return renderMonoPng(svg);
 }
 
 // SVG → PNG with the shared mono font (the same path every OG card here uses).
@@ -1674,7 +1668,7 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
       const desc = resolved
         ? `Graded ${thesis.gradedOutcome}${rTxt ? " " + rTxt : ""} — first-touch vs public price, on-chain. The tape marked this, not the trader.`
         : `Entry $${(+thesis.entryPrice).toFixed(2)} · SL $${(+thesis.stopLoss).toFixed(2)} · TP $${(+thesis.takeProfit1).toFixed(2)} · R:R 1:${(callR(thesis) ?? 0).toFixed(2)} — graded from public price, on-chain.`;
-      const img = `https://og.nexustradinglabs.com/og/thesis/${wallet}/${thesisId}.png`;
+      const img = `https://og.nexustradinglabs.com/og/thesis/${wallet}/${thesisId}.png?v=${thesisCardVersion(thesis, resolved ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
       const shareUrl = `https://og.nexustradinglabs.com/share/thesis/${wallet}/${thesisId}`;
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

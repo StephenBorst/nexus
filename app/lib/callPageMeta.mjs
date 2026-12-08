@@ -33,6 +33,19 @@ export function fmtPx(v) {
 }
 
 const fmtR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
+
+/**
+ * Image-URL version for a thesis share card: changes whenever the call's grade or
+ * status does, so X / chat unfurls fetch a fresh card instead of the cached ACTIVE one.
+ * Mirrors identityCardVersion (workers/nexus-lab-api/identity.mjs).
+ */
+export function thesisCardVersion(t, graded = null) {
+  const status = String(t?.status || "ACTIVE");
+  const outcome = graded?.outcome || t?.gradedOutcome || "";
+  const r = Number.isFinite(Number(graded?.r)) ? Number(graded.r)
+    : Number.isFinite(Number(t?.gradedR)) ? Number(t.gradedR) : "";
+  return [status, outcome, r].join("-").replace(/[^0-9A-Za-z._-]/g, "");
+}
 const fmtDate = (ms) => {
   const d = new Date(Number(ms));
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
@@ -80,13 +93,14 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
     .filter(Boolean).join(" ");
 
   const w = String(wallet || "");
+  const v = thesisCardVersion(t, graded);
   return {
     title,
     description,
     headline,
     result,
     url: `${SITE}/feed/thesis/${encodeURIComponent(w)}/${encodeURIComponent(String(id || ""))}`,
-    image: `${OG_HOST}/og/thesis/${encodeURIComponent(w)}/${encodeURIComponent(String(id || ""))}.png`,
+    image: `${OG_HOST}/og/thesis/${encodeURIComponent(w)}/${encodeURIComponent(String(id || ""))}.png?v=${v}`,
     publishedAt: Number(t?.publishedAt || t?.createdAt) || null,
   };
 }

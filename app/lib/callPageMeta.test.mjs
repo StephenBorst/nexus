@@ -3,7 +3,7 @@
 // Run: node --test app/lib/callPageMeta.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { callPageMeta, injectCallMeta, fmtPx } from "./callPageMeta.mjs";
+import { callPageMeta, injectCallMeta, fmtPx, thesisCardVersion } from "./callPageMeta.mjs";
 
 const W = "0x9a3012988d60d61b34660be06a321f7bf7bccb28";
 const base = { id: "c1", symbol: "PERP_BTC_USDC", direction: "LONG", entryPrice: 64100, stopLoss: 63200, takeProfit1: 65450, riskReward: 9, createdAt: Date.UTC(2026, 9, 12, 14), isPublic: true };
@@ -14,7 +14,21 @@ test("graded call: title and description carry the grade; R:R from the levels, n
   assert.match(m.description, /^Posted Oct 12, 2026\. Entry \$64,100 · stop \$63,200 · target \$65,450 \(1:1\.50\)\. Graded WIN \+1\.50R\./);
   assert.doesNotMatch(m.description, /1:9/);
   assert.equal(m.url, `https://trade.nexustradinglabs.com/feed/thesis/${W}/c1`);
-  assert.equal(m.image, `https://og.nexustradinglabs.com/og/thesis/${W}/c1.png`);
+  assert.equal(m.image, `https://og.nexustradinglabs.com/og/thesis/${W}/c1.png?v=ACTIVE-WIN-1.5`);
+});
+
+test("thesis card version: changes when the grade or status does, stable otherwise", () => {
+  const active = thesisCardVersion({ status: "ACTIVE" }, null);
+  assert.equal(active, "ACTIVE--");
+  const loss = thesisCardVersion({ status: "STOPPED_OUT", gradedOutcome: "LOSS", gradedR: -1 }, null);
+  assert.equal(loss, "STOPPED_OUT-LOSS--1");
+  // A current grader stamp overrides the stored grade.
+  assert.equal(thesisCardVersion({ status: "ACTIVE" }, { outcome: "WIN", r: 1.5 }), "ACTIVE-WIN-1.5");
+  assert.notEqual(active, loss);
+  assert.equal(thesisCardVersion({ status: "ACTIVE" }, null), active);
+  // The version lands on the image URL, so a settled call unfurls fresh.
+  const m = callPageMeta({ ...base, status: "STOPPED_OUT", gradedOutcome: "LOSS", gradedR: -1 }, { wallet: W, id: "c1", graded: { outcome: "LOSS", r: -1 } });
+  assert.equal(m.image, `https://og.nexustradinglabs.com/og/thesis/${W}/c1.png?v=STOPPED_OUT-LOSS--1`);
 });
 
 test("a loss reads with a real minus sign", () => {

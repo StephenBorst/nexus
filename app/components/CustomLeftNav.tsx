@@ -61,10 +61,10 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
       >
         <div className="oui-relative oui-flex oui-h-full oui-flex-col oui-gap-3">
           {/* The Nexus lockup — transparent mark (blends seamlessly, no box/border) +
-              serif wordmark, congruent with the desktop/mobile header. */}
+              UI wordmark, congruent with the desktop/mobile header. */}
           <div className="oui-mt-[6px] oui-flex oui-h-[44px] oui-items-center" style={{ gap: 9 }}>
             <img src={withBasePath("/logo-mark.png")} alt="Nexus Trading Labs" className="oui-h-[30px]" style={{ width: "auto", flexShrink: 0 }} />
-            <span style={{ fontFamily: "var(--nx-font-serif, 'Libre Baskerville', Georgia, serif)", fontSize: 19, fontWeight: 700, color: "#f4f4f5", letterSpacing: "0.01em", lineHeight: 1 }}>Nexus</span>
+            <span style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 19, fontWeight: 700, color: "#f4f4f5", letterSpacing: "0.01em", lineHeight: 1 }}>Nexus</span>
           </div>
           
           <div className="oui-flex oui-h-[calc(100vh-120px)] oui-flex-col oui-items-start oui-overflow-y-auto">

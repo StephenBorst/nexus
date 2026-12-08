@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BRAND, moneyColor } from "../../app/lib/brand.mjs";
-import { buildBoardOgSvg, buildReadOgSvg, buildIdentitySvg, buildThesisOgSvg, buildArenaAgentSvg, quoteLines, cardPrice, serifSize } from "./ogCards.mjs";
+import { buildBoardOgSvg, buildReadOgSvg, buildIdentitySvg, buildThesisOgSvg, buildArenaAgentSvg, quoteLines, cardPrice, monoSize } from "./ogCards.mjs";
 import { MARK_PNG, MARK_W, MARK_H } from "./ogMark.mjs";
 import { buildXrayCardSvg } from "./routes-xrayshare.mjs";
 
@@ -131,12 +131,12 @@ const HERO = ["thesis · active long", "thesis · won", "thesis · lost, invalid
 const MONO_CARDS = ["board · rows", "board · empty", "read · FADE with smart money", "read · WATCH against", "identity · cold start", "identity · established", "xray · graded", "xray · accruing"];
 
 for (const name of HERO) {
-  test(`${name}: hero look (mark + wordmark, serif headline, streak, light from brand colours only)`, () => {
+  test(`${name}: hero look (mark + wordmark, mono headline, streak, light from brand colours only)`, () => {
     const svg = CARDS[name];
     assert.ok(svg.includes(`href="${MARK_PNG}"`), "no Nexus mark");
     assert.match(svg, />NEXUS TRADING LABS</);
-    assert.match(svg, /<text class="serif"[^>]*>/, "no serif headline");
-    assert.match(svg, /\.serif \{ font-family: 'Libre Baskerville'/);
+    assert.ok(!svg.includes("class=\"serif\""), "serif class still present");
+    assert.ok(!svg.includes("Libre Baskerville"), "serif font still referenced");
     for (const id of ["atmos", "sheen", "core", "edge"]) assert.match(svg, new RegExp(`fill="url\\(#${id}\\)"`), `streak layer ${id} missing`);
     // The light is bone at an opacity: never green/red, never a colour of its own.
     const stops = [...svg.matchAll(/<stop [^>]*stop-color="(#[0-9a-f]{6})"/gi)].map((m) => m[1].toLowerCase());
@@ -146,9 +146,12 @@ for (const name of HERO) {
   });
 }
 
-test("board, read, record and X-Ray cards stay mono (borst: not this pass)", () => {
-  for (const name of MONO_CARDS) {
+test("every share card stays mono (borst: not this pass)", () => {
+  for (const name of [...HERO, ...MONO_CARDS]) {
     assert.ok(!CARDS[name].includes("class=\"serif\""), `${name} went serif`);
+    assert.ok(!CARDS[name].includes("Libre Baskerville"), `${name} references serif`);
+  }
+  for (const name of MONO_CARDS) {
     assert.ok(!CARDS[name].includes(MARK_PNG), `${name} carries the mark`);
   }
 });
@@ -173,7 +176,7 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
   assert.match(down, /1 OF 2 WALLETS · OPERATOR SLOT: 22 TRADES · NET \+\$40\.00/);
   assert.match(down, /2 RESETS ON RECORD/);
   assert.match(up, />built by kai · 0x9a30…cb28</);
-  assert.match(up, /<text class="serif"[^>]*>Ada</);
+  assert.match(up, /<text[^>]*>Ada</);
 });
 
 test("thesis: green/red only on the graded outcome", () => {
@@ -183,7 +186,7 @@ test("thesis: green/red only on the graded outcome", () => {
     assert.match(coloured[0], /^(✓ WIN|✗ LOSS) [+-]?\d/);
   }
   // The headline is the plan: never coloured.
-  assert.match(CARDS["thesis · won"], new RegExp(`<text class="serif"[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.fog}">Short </tspan>BTC<`));
+  assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.fog}">Short </tspan>BTC<`));
 });
 
 test("thesis notes: two lines at most, broken between words, ending in “…” when cut", () => {
@@ -205,7 +208,7 @@ test("thesis notes: two lines at most, broken between words, ending in “…”
   // A word longer than a line is cut, not lost.
   assert.ok(quoteLines("x".repeat(80), 20, 2).join("").length <= 40);
   const card = CARDS["thesis · long notes"];
-  const quoteRows = [...card.matchAll(/<text class="serif"[^>]*font-size="20">([^<]*)</g)];
+  const quoteRows = [...card.matchAll(/<text[^>]*font-size="20">([^<]*)</g)];
   assert.equal(quoteRows.length, 2);
   assert.ok(quoteRows[1][1].endsWith("…”"));
 });
@@ -220,11 +223,11 @@ test("card prices: two decimals from $1, four significant figures under it", () 
   assert.equal(cardPrice("n/a"), "$—");
 });
 
-test("serif headline sizes shrink with the name and stay inside the card", () => {
-  assert.equal(serifSize("Ada", 1072, 84), 84);
-  const long = serifSize("Momentum Reversion Hunter v2", 1072, 84);
+test("mono headline sizes shrink with the name and stay inside the card", () => {
+  assert.equal(monoSize("Ada", 1072, 84), 84);
+  const long = monoSize("Momentum Reversion Hunter v2", 1072, 84);
   assert.ok(long < 84 && long >= 28);
-  assert.ok(serifSize("x".repeat(400), 1072, 84) === 28);
+  assert.ok(monoSize("x".repeat(400), 1072, 84) === 28);
 });
 
 test("thesis kicker: the address once when there's no display name", () => {

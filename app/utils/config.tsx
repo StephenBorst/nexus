@@ -444,7 +444,7 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
                   alt="Nexus Trading Labs"
                   style={{ height: "22px", width: "auto", flexShrink: 0 }}
                 />
-                <span style={{ fontFamily: "var(--nx-font-serif, 'Libre Baskerville', Georgia, serif)", fontSize: 20, fontWeight: 700, color: "#f4f4f5", letterSpacing: "0.01em", lineHeight: 1, whiteSpace: "nowrap" }}>Nexus</span>
+                <span style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 20, fontWeight: 700, color: "#f4f4f5", letterSpacing: "0.01em", lineHeight: 1, whiteSpace: "nowrap" }}>Nexus</span>
               </span>
             ),
           },

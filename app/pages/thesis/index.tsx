@@ -16,6 +16,7 @@ import { useLivePrices, calcUnrealizedPnl, distancePct } from "@/hooks/useLivePr
 import { showsLivePnl, callPollMs } from "@/lib/callLifecycle.mjs";
 import { isMinuteGraded } from "@/lib/minuteGrade.mjs";
 import { callRR, runnerRR, fmtRR, liveMove, fmtLiveMove, splitRunnerStopped, timeExitLabel, expiredLabel, runnerExitLabel } from "@/lib/callMath.mjs";
+import { thesisCardVersion } from "@/lib/callPageMeta.mjs";
 import { AwaitingFill, awaitingLabel } from "@/components/AwaitingFill";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { chartImageList, effectiveStatus } from "@/pages/lab/helpers";
@@ -227,8 +228,8 @@ export default function ThesisPage() {
     const name = thesis.displayName ?? `${thesis.wallet.slice(0, 6)}…${thesis.wallet.slice(-4)}`;
     const title = `${ticker} ${thesis.direction} by ${name}`;
     const desc = `Entry: $${thesis.entryPrice.toFixed(2)} | SL: $${thesis.stopLoss.toFixed(2)} | TP: $${thesis.takeProfit1.toFixed(2)} | R:R ${fmtRR(callRR(thesis))}`;
-    const ogImg = `${OG_BASE}/og/thesis/${wallet}/${id}`;
-    const ogImgPng = `${OG_BASE}/og/thesis/${wallet}/${id}.png`;
+    const ogImg = `${OG_BASE}/og/thesis/${wallet}/${id}?v=${thesisCardVersion(thesis, thesis.gradedOutcome ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
+    const ogImgPng = `${OG_BASE}/og/thesis/${wallet}/${id}.png?v=${thesisCardVersion(thesis, thesis.gradedOutcome ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
     const pageUrl = window.location.href;
 
     document.title = title;

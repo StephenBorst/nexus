@@ -165,14 +165,15 @@ export function buildIdentitySvg({ profile, record, wallet, displayName, fontFam
 </svg>`;
 }
 
-// ── The hero look (thesis + Arena cards, borst 2026-11-23) ────────────────────
+// ── The hero look (thesis + Arena cards, borst 2026-11-23; mono-only since Dec 8, 2026) ──
 // The two cards people share most now match the brand hero (public/embed-mini.png, tools/brand/previews.html):
 // black canvas, the silk-light streak top right drawn with SVG gradients only (no grain: it bloats the PNG),
-// the Nexus mark + "NEXUS TRADING LABS" on top, a serif headline (Libre Baskerville, bundled into the worker
-// and passed to resvg beside JetBrains Mono), numbers in mono. Every stop colour is a brand colour; light is
-// opacity only. Green/red stay on money: the graded WIN/LOSS and the Arena net P&L.
+// the Nexus mark + "NEXUS TRADING LABS" on top, headline and numbers all in mono (JetBrains Mono).
+// Every stop colour is a brand colour; light is opacity only. Green/red stay on money: the graded WIN/LOSS
+// and the Arena net P&L.
 // The board and record cards keep the mono data look (borst: "stay mono for now").
-const SERIF = "'Libre Baskerville', Georgia, serif";
+// (Dec 8, 2026: the serif headline + serif quote were dropped — Stephen called the mixed serif/mono
+// share card a mess. All og cards are mono-only now.)
 
 // The streak: a soft sheen, a brighter core and a thin hairline, rotated like the landing's ribbon, kept in
 // the top-right corner so no text sits on it, plus a faint low glow bottom left.
@@ -205,7 +206,7 @@ function heroBrandRow() {
 function heroSvg({ fontFamily, body }) {
   const light = heroLight();
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; } .serif { font-family: ${SERIF}; }</style>${light.defs}</defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BRAND.canvas}"/>
   ${light.body}
   ${cardTopRule()}
@@ -214,12 +215,11 @@ function heroSvg({ fontFamily, body }) {
 </svg>`;
 }
 
-// Size a serif headline to fit `width`. Libre Baskerville, measured in resvg: ~0.62em a lowercase glyph,
-// ~0.78em a capital or digit, ~0.3em a space; 4% kept spare so a wide name never runs off the card.
-export function serifSize(text, width, max) {
+// Size a mono headline to fit `width`. JetBrains Mono, measured in resvg: ~0.6em a glyph;
+// 4% kept spare so a wide name never runs off the card.
+export function monoSize(text, width, max) {
   const s = String(text);
-  const ems = [...s].reduce((a, ch) => a + (/[A-Z0-9]/.test(ch) ? 0.78 : /\s/.test(ch) ? 0.3 : 0.62), 0);
-  return Math.max(28, Math.min(max, Math.floor((width * 0.96) / Math.max(ems, 1))));
+  return Math.max(28, Math.min(max, Math.floor((width * 0.96) / Math.max(s.length * 0.6, 1))));
 }
 
 /**
@@ -287,7 +287,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   const dirArrow = direction === "LONG" ? "↑" : "↓";
 
   const headline = `${dirWord} ${ticker}`;
-  const hSize = serifSize(headline, 1072, 92);
+  const hSize = monoSize(headline, 1072, 92);
 
   // The outcome row under the headline. Resolved calls hero the graded R; open ones keep the calm status.
   const resolved = (status === "HIT_TP" || status === "STOPPED_OUT") && gradedR != null;
@@ -327,11 +327,12 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   <rect x="640" y="266" width="496" height="292" fill="${panel}" stroke="${border}" stroke-width="1" rx="6"/>
   <image x="648" y="274" width="480" height="276" href="${chartDataUri}" preserveAspectRatio="xMidYMid meet"/>` : "";
 
-  // Notes: up to 2 lines of serif, broken between words, "…" when they don't fit.
+  // Notes: up to 2 lines of mono, broken between words, "…" when they don't fit.
+  // Mono runs ~0.6em a glyph, so fewer chars fit than the old serif quote (94/54).
   const qSize = chart ? 18 : 20;
-  const qLines = quoteLines(notes, chart ? 54 : 94, 2);
+  const qLines = quoteLines(notes, chart ? 48 : 84, 2);
   const qTop = chart ? 530 : 478;
-  const quote = qLines.map((l, i) => `<text class="serif" x="64" y="${qTop + i * Math.round(qSize * 1.5)}" fill="${fog}" font-size="${qSize}">${esc(l)}</text>`).join("\n  ");
+  const quote = qLines.map((l, i) => `<text x="64" y="${qTop + i * Math.round(qSize * 1.5)}" fill="${fog}" font-size="${qSize}">${esc(l)}</text>`).join("\n  ");
 
   // No display name (or one that is just the address) = the address once, not twice.
   const nm = String(displayName || "").trim();
@@ -341,7 +342,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   return heroSvg({
     fontFamily,
     body: `<text x="64" y="150" fill="${muted}" font-size="13" letter-spacing="2.6">${esc(kicker)}</text>
-  <text class="serif" x="60" y="242" fill="${bright}" font-size="${hSize}" letter-spacing="-1"><tspan fill="${fog}">${esc(dirWord)} </tspan>${esc(ticker)}</text>
+  <text x="60" y="242" fill="${bright}" font-size="${hSize}" letter-spacing="-1"><tspan fill="${fog}">${esc(dirWord)} </tspan>${esc(ticker)}</text>
   <text x="1136" y="150" fill="${muted}" font-size="13" text-anchor="end" letter-spacing="2.6">${dirArrow} ${esc(direction)}</text>
   ${outcome}
   ${levels}
@@ -355,7 +356,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
 // ── Arena agent card (/og/arena) ──────────────────────────────────────────────
 // PAPER record only (the OG path never reads Supabase). Green/red = money (net P&L) only; trades, win rate,
 // qualify and resets stay monochrome. Built ONLY for an agent with at least one graded paper close; the route
-// 404s otherwise. Hero look since 2026-11-23: the agent's name in serif, every number in mono.
+// 404s otherwise. Mono-only since Dec 8, 2026 (was: agent's name in serif, every number in mono).
 export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator = null, fontFamily = "'JetBrains Mono'" }) {
   const { bone: BONE, bright: BRIGHT, muted: MUTED, faint: FAINT, fog: FOG, win: POS, loss: NEG } = BRAND;
   const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
@@ -387,7 +388,7 @@ export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator
   return heroSvg({
     fontFamily,
     body: `<text x="64" y="150" fill="${MUTED}" font-size="13" letter-spacing="2.6">NEXUS ARENA · AI TRADING AGENT · PAPER RECORD</text>
-  <text class="serif" x="60" y="236" fill="${BRIGHT}" font-size="${serifSize(name, 1072, 84)}" letter-spacing="-1">${esc(name)}</text>
+  <text x="60" y="236" fill="${BRIGHT}" font-size="${monoSize(name, 1072, 84)}" letter-spacing="-1">${esc(name)}</text>
   <text x="64" y="280" fill="${FOG}" font-size="18">${esc(builder ? `built by ${builder} · ${shortAddr}` : shortAddr)}</text>
   ${cellSvg}
   <text x="64" y="488" fill="${BONE}" font-size="19" letter-spacing="1">${esc(qualifyTxt)}</text>
