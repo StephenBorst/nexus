@@ -93,6 +93,11 @@ export const HOUSE_JUDGED_RUNS_SESSION_MOMENTUM_DOWN_EXTREME = Object.freeze(["s
 // Signed by borst 2026-12-08 ("signed"), recorded under the page's Results.
 export const HOUSE_JUDGMENT_DOC_SESSION_FADE_UP_NORMAL = "docs/research/paper-judgment-house-run-session-fade-up-normal.md";
 export const HOUSE_JUDGED_RUNS_SESSION_FADE_UP_NORMAL = Object.freeze(["session_fade_up_normal"]);
+// disbelief_squeeze_long (registered 2026-12-08, counting from 2026-12-09): its own page, the house-runs rules word for word
+// with rule 3's cut-off moved to the page's own date and rule 4's funding sentence stating borst's 2026-12-06 ruling.
+// Signed by borst 2026-12-08 ("signed"), recorded under the page's Results.
+export const HOUSE_JUDGMENT_DOC_DISBELIEF_SQUEEZE_LONG = "docs/research/paper-judgment-house-run-disbelief-squeeze-long.md";
+export const HOUSE_JUDGED_RUNS_DISBELIEF_SQUEEZE_LONG = Object.freeze(["disbelief_squeeze_long"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
@@ -101,6 +106,7 @@ const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS_SPOT_BUYS_CROWDED_PERP, doc: HOUSE_JUDGMENT_DOC_SPOT_BUYS_CROWDED_PERP, signedAt: "2026-12-07T00:00:00Z" }, // borst, 2026-12-07 ("signed")
   { runs: HOUSE_JUDGED_RUNS_SESSION_MOMENTUM_DOWN_EXTREME, doc: HOUSE_JUDGMENT_DOC_SESSION_MOMENTUM_DOWN_EXTREME, signedAt: "2026-12-07T00:00:00Z" }, // borst, 2026-12-07 ("signed")
   { runs: HOUSE_JUDGED_RUNS_SESSION_FADE_UP_NORMAL, doc: HOUSE_JUDGMENT_DOC_SESSION_FADE_UP_NORMAL, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_DISBELIEF_SQUEEZE_LONG, doc: HOUSE_JUDGMENT_DOC_DISBELIEF_SQUEEZE_LONG, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
 ]);
 const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
   doc: pg.doc,
