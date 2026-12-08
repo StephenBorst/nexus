@@ -1091,6 +1091,12 @@ export const OVERLAP_PAIRS = Object.freeze([
   // coin, same side, same time), so it is one bet with session_fade. Not session_momentum: the opposite side of the
   // same NY open window, and overlap is same coin and side within 24h.
   ["session_fade", "session_fade_up_normal"],
+  // Wave 1 (2026-12-08): disbelief_squeeze_long overlaps oi_trend_confirm (26% of its main-card events) and
+  // oi_coil_break (36%) — partial, same coin and side within 24h, not the same bet. Not session_momentum: 56% of
+  // its events land within 24h of a session_momentum event, but that read fires about 4 times a day, so most of
+  // that is its base rate.
+  ["oi_trend_confirm", "disbelief_squeeze_long"],
+  ["oi_coil_break", "disbelief_squeeze_long"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────

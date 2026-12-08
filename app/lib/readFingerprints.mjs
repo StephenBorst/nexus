@@ -36,4 +36,6 @@ export const READ_FINGERPRINTS = Object.freeze({
   session_momentum_down_extreme: Object.freeze({ at: "2026-12-07", events: 12, sha256: "43d07a48261e162408f0553cafe4b3281adc4650594208501d50265965e4e025" }),
   // batch 9, registered 2026-12-08 (signed by borst in session): the parent session_fade rule, gated to UP x NORMAL
   session_fade_up_normal: Object.freeze({ at: "2026-12-08", events: 55, sha256: "7c392d85004483479f0ea8bae4c45d37a8e9f9ed86d0984fc854c0502f7f0abe" }),
+  // wave 1, registered 2026-12-08 (signed by borst in session): 24h-high breakout while funding sits at or below its own 30-day median
+  disbelief_squeeze_long: Object.freeze({ at: "2026-12-08", events: 69, sha256: "1c686557798b974ac1e098a3e0783aa419f7c1d8e9215293672038ed20a9b18d" }),
 });

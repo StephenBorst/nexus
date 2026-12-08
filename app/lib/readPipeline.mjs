@@ -298,6 +298,18 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Wave 1, signed by borst in session 2026-12-08 (wave1-disbelief-squeeze-long-prereg.md): a 24h-high
+  // breakout that fires only while funding sits at or below the coin's own 30-day median. LONG only. Counts only
+  // from its own date, each side against its own random entries. Partial overlap with oi_trend_confirm and
+  // oi_coil_break (OVERLAP_PAIRS), never stacked with either.
+  Object.freeze({
+    axis: "disbelief_squeeze_long",
+    side: "LONG",
+    registeredAt: "2026-12-09T00:00:00Z",
+    doc: "docs/research/wave1-disbelief-squeeze-long-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 

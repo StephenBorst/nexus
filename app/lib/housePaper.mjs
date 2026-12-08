@@ -49,6 +49,9 @@ export const HOUSE_PAPER_SKIP = Object.freeze({
   level_reclaim: "has its own paper wallet",
   oi_div_reversal_4h: "has its own paper wallet",
   session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
+  // borst 2026-12-08: the registration PR wires no house run; the run is its own PR, after its own signed judgment page
+  // (the signed house-runs pages name their runs and can't grow). That PR removes this line.
+  disbelief_squeeze_long: "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)",
 });
 
 const HOUSE_IDS = new Set(Object.values(HOUSE_PAPER_IDS));
