@@ -13,8 +13,7 @@
 ### Hero headline (swap the current one)
 Primary:
 ```
-The trading terminal that makes you a better trader.
-Plan it. Automate it. Prove it on a record nobody can fake.
+Plan it. Run it. Prove it on a record nobody can fake.
 ```
 Alt (bolder, moat-forward):
 ```
@@ -48,7 +47,7 @@ PLAN IT
 Build the trade before you take it — size, R:R, funding cost, live P&L. Publish it
 on-chain, timestamped, un-backdateable.
 
-AUTOMATE IT
+RUN IT
 An autonomous agent with order-only keys that physically can't touch your funds.
 Hard risk caps, one-tap kill, paper mode. Or hand it YOUR exact directional trade.
 

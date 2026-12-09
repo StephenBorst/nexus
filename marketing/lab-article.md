@@ -15,7 +15,7 @@ There are a hundred places to get leverage. They all look the same: a chart, a b
 
 So we'll say it: **the exchange is not the product.** It's the rails.
 
-Nexus Trading Labs is built on one conviction — the edge was never in the venue, it's in the *layer on top of it.* That layer is **The Lab.** Plan it. Automate it. Prove it. Here's what that actually means, with nothing hand-waved.
+Nexus Trading Labs is built on one conviction — the edge was never in the venue, it's in the *layer on top of it.* That layer is **The Lab.** Plan it. Run it. Prove it. Here's what that actually means, with nothing hand-waved.
 
 #### Plan it.
 
@@ -23,11 +23,11 @@ Most people enter on a feeling and exit on a worse one. The Lab makes you build 
 
 Publish that thesis and it's registered **on-chain.** Timestamped. Un-backdateable. You don't get to quietly bury the losers later. That friction *is* the feature — a track record only means something when you can't edit it after the candle prints.
 
-#### Automate it.
+#### Run it.
 
 Or hand the trade to a machine that doesn't get scared or greedy.
 
-The Nexus Agent runs **your** strategy across 130+ markets, around the clock, inside limits you set. "Autonomous trading bot" usually means *give a stranger your keys and pray.* We built the inverse:
+The Nexus Agent runs **your** strategy across 140+ markets, around the clock, inside limits you set. "Autonomous trading bot" usually means *give a stranger your keys and pray.* We built the inverse:
 
 → **Order-only keys.** The agent can open and close. It physically **cannot withdraw or move your funds.** Enforced at the exchange, not promised in fine print.
 → **Keys encrypted at rest.** A leak of the database alone is worthless.
@@ -52,7 +52,7 @@ Every "track record" you've ever scrolled past is a number in someone's database
 
 #### The loop.
 
-Plan → automate → grade on a record nobody can forge → copy what's working (your own, a top caller's, or a winning agent's — one click, pre-filled with *your* risk) → and talk to the people behind the calls, wallet-to-wallet, encrypted over XMTP. No anonymous flexing.
+Plan → run → grade on a record nobody can forge → copy what's working (your own, a top caller's, or a winning agent's — one click, pre-filled with *your* risk) → and talk to the people behind the calls, wallet-to-wallet, encrypted over XMTP. No anonymous flexing.
 
 That's the loop a real trading desk runs. We put it in one non-custodial terminal on top of deep on-chain liquidity.
 
@@ -88,7 +88,7 @@ There are a hundred places to get leverage. They're all the same.
 
 The exchange was never the product. It's the rails.
 
-We built the layer on top — where you plan a trade, automate it, and prove it on a record nobody can fake.
+We built the layer on top — where you plan a trade, run it, and prove it on a record nobody can fake.
 
 Why Nexus is different 👇
 ```
@@ -130,13 +130,13 @@ Meet the Nexus Agent 👇
 
 - Under opening: **The exchange was never the product. It's the rails.**
 - End of Plan it.: **A track record only means something when you can't edit it after the candle prints.**
-- Inside Automate it.: **Order-only keys. The agent can open and close — it physically cannot move your funds.**
+- Inside Run it.: **Order-only keys. The agent can open and close — it physically cannot move your funds.**
 - Centerpiece of Prove it. (give it whitespace — most-screenshotted): **We literally cannot fake a number.**
 - End of Prove it.: **Every track record in crypto is a number in someone's database. Ours is anchored to Arbitrum hourly.**
 - Closer above CTA: **The DEX is a commodity. The Lab is the moat. The proof is on-chain.**
 
 ### Editor formatting notes
-- H2 the section headers (Plan it. / Automate it. / Prove it. / $NEXUS.) for rhythm + clickable outline.
+- H2 the section headers (Plan it. / Run it. / Prove it. / $NEXUS.) for rhythm + clickable outline.
 - Keep "We literally cannot fake a number." as its own standalone quote block with empty lines around it.
 - Bold the inline lead-ins (Order-only keys., Keys encrypted at rest.) so the guardrail list scans fast.
 - The → arrows render cleaner than default bullets in X Articles.

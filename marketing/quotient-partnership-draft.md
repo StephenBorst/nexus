@@ -25,7 +25,7 @@ Screenshots and backtests don't count; a live, independently-graded record does.
 the exact thing Nexus is built to do.
 
 1. **Execution, natively.** Quotient's "Trade on Hyperliquid" becomes "Trade on Nexus" —
-   deep Orderly liquidity, 130+ perps, one-click from the forecast. No reason to send
+   deep Orderly liquidity, 140+ perps, one-click from the forecast. No reason to send
    flow to a competitor's book when a white-label venue can carry it.
 2. **A track record nobody can fake.** Nexus already grades calls **objectively from
    public price** (first-touch TP vs SL, anchored on-chain — anyone can recompute the

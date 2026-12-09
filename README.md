@@ -1,8 +1,8 @@
 # Nexus Trading Labs
 
-**The trading terminal that makes you a better trader.**
+**Plan it. Run it. Prove it.**
 
-A non-custodial perpetuals trading terminal built on [Orderly Network](https://orderly.network), customized far beyond a stock DEX into a full **plan → automate → prove** workflow. The order book is the commodity; the edge on top is the product.
+A non-custodial perpetuals trading terminal built on [Orderly Network](https://orderly.network), customized far beyond a stock DEX into a full **plan → run → prove** workflow. The order book is the commodity; the edge on top is the product.
 
 🔗 **Live:** [trade.nexustradinglabs.com](https://trade.nexustradinglabs.com) · [landing](https://nexustradinglabs.com) · [𝕏 @nexustradinglab](https://x.com/nexustradinglab)
 

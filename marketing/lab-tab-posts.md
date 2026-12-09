@@ -18,14 +18,14 @@
 ```
 Before you take the trade, read the room.
 
-Market Intel scans 130+ perps live:
+Market Intel scans 140+ perps live:
 → funding-rate extremes (who's crowded, who pays)
 → open-interest divergence (is the move real or hollow)
 → market regime + fear/greed, one glance
 
 See a setup you like? One tap hands that market to your agent.
 
-Scout → plan → automate. It starts here.
+Scout → plan → run. It starts here.
 ```
 *Reply:* `No paid data feed, no black box — it's the same public funding/OI the agent trades on, laid out so you can see it. → trade.nexustradinglabs.com/lab`
 
@@ -33,7 +33,7 @@ Scout → plan → automate. It starts here.
 - 0:00 — Land on Market Intel. Caption: `// READ THE ROOM`
 - 0:05 — Slow scroll the funding/OI reads; hover a `[SHORTS]` extreme. Caption: `funding extreme = crowded side`
 - 0:14 — Tap the ⚡ button on a market. Cut to the Agent tab pre-filled with that symbol. Caption: `one tap → hand it to the agent`
-- 0:22 — End card: `Scout it. Then automate it.` + URL.
+- 0:22 — End card: `Plan it. Run it. Prove it.` + URL.
 
 ---
 
@@ -239,7 +239,7 @@ MARKET now, or a resting LIMIT at your price. One-shot. Then it stops.
 *Reply:* `Your conviction + our execution rigor + a graded, on-chain record. Signal mode watches funding/OI; this one runs YOUR exact call, direction honored. PAPER-first, of course. → trade.nexustradinglabs.com/lab?tab=agent`
 
 **DEMO (35s)**
-- 0:00 — A thesis card. Caption: `// AUTOMATE YOUR EXACT THESIS`
+- 0:00 — A thesis card. Caption: `// RUN YOUR EXACT THESIS`
 - 0:06 — Tap `▶ TRADE` → Agent tab review panel (direction, entry, stop, targets). Caption: `it enters YOUR direction`
 - 0:16 — Toggle MARKET / LIMIT; set a trigger price. Caption: `fill now, or wait for your price`
 - 0:26 — Show mode = PAPER + ARM. Caption: `one-shot. managed to your levels.` + URL.
@@ -296,12 +296,12 @@ You reason in R:R, not in raw prices. The math was always there — now it fills
 Post the Agent (Tab 4) main post as the pinned lead, then reply-chain one tab/day
 in lifecycle order so the thread reads as the whole loop:
 
-`Scout (Intel) → Follow (Smart Money) → Plan (Thesis) → Automate (Agent) → Copy →
+`Scout (Intel) → Follow (Smart Money) → Plan (Thesis) → Run (Agent) → Copy →
 Record (Trade Log) → Room (Holders) → Grade (Analytics)`
 
 Closer post for the thread:
 ```
-That's the loop a real trading desk runs — scout, plan, automate, prove, copy, review.
+That's the loop a real trading desk runs — scout, plan, run, prove, copy, review.
 
 We put it in one non-custodial terminal on deep on-chain liquidity.
 

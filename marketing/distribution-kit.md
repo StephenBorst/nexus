@@ -13,18 +13,18 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 ## 1. Blurbs (brand voice — proper casing, no hype)
 
 **One-liner (chat drop):**
-> Nexus Trading Labs — a non-custodial perp terminal that grades your track record on-chain. Plan it, automate it, prove it. 130+ markets, no login to look around → trade.nexustradinglabs.com
+> Nexus Trading Labs — a non-custodial perp terminal that grades your track record on-chain. Plan it, run it, prove it. 140+ markets, no login to look around → trade.nexustradinglabs.com
 
 **Short (2 sentences):**
-> Nexus turns every position into a process: plan it in the Thesis Engine, automate it with a non-custodial agent, and prove it on leaderboards graded from public data and kept in a hash-chained ledger. It's the trading terminal built on one idea — verify, don't trust.
+> Nexus turns every position into a process: plan it in the Thesis Engine, run it with a non-custodial agent, and prove it on leaderboards graded from public data and kept in a hash-chained ledger. It's the trading terminal built on one idea — verify, don't trust.
 
 **Medium (warm intro / partner DM):**
-> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, timestamped on-chain), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 130+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
+> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, timestamped on-chain), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
 
 ## 1b. Blurbs (founder voice — lowercase, direct, for personal drops)
 
 **One-liner:**
-> built a perp terminal that grades your track record on-chain. no self-reported pnl. plan it, automate it, prove it. non-custodial, 130+ markets → trade.nexustradinglabs.com
+> built a perp terminal that grades your track record on-chain. no self-reported pnl. plan it, run it, prove it. non-custodial, 140+ markets → trade.nexustradinglabs.com
 
 **Short:**
 > most trading apps just let you gamble and lie about it. nexus grades every call and every agent trade against public price and writes the receipt on-chain. a track record you can't fake. verify, don't trust.
@@ -39,7 +39,7 @@ voice for your personal account. Each is true.
 **Day 1 — the thesis (pin candidate)**
 > Most apps just let you trade. Nexus turns every position into a process:
 > → plan it in the Thesis Engine (sized by R:R, timestamped on-chain)
-> → automate it with a non-custodial agent
+> → run it with a non-custodial agent
 > → prove it on leaderboards graded from public data
 >
 > A track record you can't fake. Verify, don't trust. ⚡
@@ -81,10 +81,9 @@ voice for your personal account. Each is true.
 > A copilot that makes you better, not just faster.
 
 **Day 7 — CTA / recap**
-> The trading terminal that makes you a better trader.
 >
-> Plan it. Automate it. Prove it.
-> 130+ perp markets · non-custodial · on-chain-graded · no login to browse.
+> Plan it. Run it. Prove it.
+> 140+ perp markets · non-custodial · on-chain-graded · no login to browse.
 >
 > trade.nexustradinglabs.com
 
@@ -104,10 +103,10 @@ Keep the ask specific and small. A polished asset + a clear small ask beats a wa
 ## 4. Video / demo (the human part — Claude preps, you record)
 
 Script + kit exist: see `marketing/` (lab-article, build-in-public-series) and the
-video-kit. The 21-second Plan/Automate/Prove script is the fastest first video:
+video-kit. The 21-second Plan/Run/Prove script is the fastest first video:
 1. Open on the terminal (Market Regime + a thesis being sized).
 2. "Plan it" — draft a thesis, R:R snaps in.
-3. "Automate it" — hand it to the agent (paper mode).
+3. "Run it" — hand it to the agent (paper mode).
 4. "Prove it" — cut to the leaderboard / a graded call + the on-chain anchor.
 5. End card: "verify, don't trust — trade.nexustradinglabs.com"
 
