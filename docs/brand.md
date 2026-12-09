@@ -41,7 +41,8 @@ for the app, every share card and every link preview.
 | App UI (React) | `app/config/theme.ts` (`C`, incl. `C.brand` = bone; `SIGNAL.watch` = soft amber) |
 | Orderly SDK pages (Markets, Trade, Portfolio) | `app/styles/theme.css` (`--oui-color-*`) |
 | Share cards (thesis, identity, trader, Board, funding read, X-Ray) | `app/lib/brand.mjs` → `workers/nexus-lab-api/ogCards.mjs` + `routes-xrayshare.mjs` |
-| Link previews + PnL poster (`public/embed-mini.png`, `public/pnl/poster_bg_1.*`, landing `preview.png`) | `tools/brand/previews.html` (render steps in `tools/brand/README.md`) |
+| Hero link preview (`public/embed-mini.png`, 1200×630) | Grok-owned render — see "Changing a preview image" |
+| PnL poster (`public/pnl/poster_bg_1.*`) + landing `preview.png` | `tools/brand/previews.html` (render steps in `tools/brand/README.md`) |
 | Landing | `nexus-landing/index.html` `:root` |
 
 ## What enforces it
@@ -56,6 +57,11 @@ for the app, every share card and every link preview.
 
 ## Changing a preview image
 
-The PNGs are renders; edit `tools/brand/previews.html`, re-render, commit both, and bump the
+The poster and landing preview are renders; edit `tools/brand/previews.html`, re-render, commit both, and bump the
 `?v=` on the `og:image` / `twitter:image` URLs in `index.html` — X and Farcaster cache a preview
 by its URL, so a new image at the same URL can keep showing the old card for days.
+
+The hero (`public/embed-mini.png`, 1200×630) is Grok-owned, not a render of `previews.html`:
+drop in the Grok render Stephen supplies, crop to 1200×630, commit, and bump the `?v=`
+(currently `2026-12-08`). Everything is sans now — no serif left in any shipped visual — so
+do not re-render the hero from `previews.html`.
