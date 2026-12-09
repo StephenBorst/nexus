@@ -1,8 +1,7 @@
 // sfp_oi_trap's house-run judgment page
-// (docs/research/paper-judgment-house-run-sfp-oi-trap.md, DRAFTED 2026-12-09, UNSIGNED): the signed
+// (docs/research/paper-judgment-house-run-sfp-oi-trap.md, DRAFTED 2026-12-09, SIGNED 2026-12-09): the signed
 // batch-6 page's rules word for word except rule 3's cut-off date and rule 4's funding sentence (borst's 2026-12-06
 // ruling), the right house id, and the run wired by the signed page's own PR.
-// STOP: do not merge until borst signs it in session; the signed test comes with his signature.
 // Run: node --test app/lib/paperJudgeSfpOiTrap.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -33,4 +32,12 @@ test("draft: names sfp_oi_trap with its sha256 house id, and the run is not wire
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
   assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", "unsigned: the house run waits on the signed page's PR");
   assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the run until the wiring PR");
+});
+
+test("signed: the signature is recorded under Results and the run is not wired yet", () => {
+  // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
+  assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
+  assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-09 \("signed"\)/);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", "the wiring PR removes the skip");
+  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the signed run until the wiring PR");
 });
