@@ -2019,17 +2019,16 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   Don't re-open the accent. **Green/red = money and price only.** Amber `SIGNAL.watch` = caution; `C.warn` = danger.
   A new colour gets a named job in theme.ts or isn't used. Not neon green.
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
-- Type: IBM Plex Mono, Manrope, Libre Baskerville. Atmosphere = silk light (gradients only, transform/opacity motion,
+- Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).
 - Voice: a terminal that speaks. Short end-stopped lines, fact → rule → action, numbers over adjectives, no hype, no
   emoji in brand copy. Verifiability stated calmly, once. Never "proven" unless the scoreboard says so.
 - Share previews render from `tools/brand/previews.html`; bump the image `?v=` after a change (X caches by URL).
 - **Hero-look share cards** (borst 2026-11-23): the thesis card (`og/thesis/:wallet/:id.png`) and the Arena agent card
-  (`/og/arena/:wallet.png`) match the brand hero (`public/embed-mini.png`): the Nexus mark (`ogMark.mjs`, 60×72 PNG from
+  (`/og/arena/:wallet.png`) match the brand hero (`public/embed-mini.png`, a Grok-owned render, 1200x630): the Nexus mark (`ogMark.mjs`, 60×72 PNG from
   `public/logo-mark.png`) + "NEXUS TRADING LABS", the silk streak as SVG gradients (bone/bright at an opacity only, no
-  grain), a serif headline (Libre Baskerville, the app's own `public/fonts/` file imported into lab-api as a Data module via
-  wrangler.toml `[[rules]] **/*.ttf`; `renderHeroPng` passes it beside JetBrains Mono; only the regular instance renders),
-  numbers in mono. Green/red only on the graded WIN/LOSS and the Arena net P&L. Notes = ≤ 2 lines broken between words,
+  grain), a mono headline (JetBrains Mono; og cards are mono-only since PR #593 — the serif headline and the lab-api Data module
+  import of the `public/fonts/` file are gone), numbers in mono. Green/red only on the graded WIN/LOSS and the Arena net P&L. Notes = ≤ 2 lines broken between words,
   "…" when cut (`quoteLines`); levels under $1 print 4 significant figures (`cardPrice`). Same URLs, titles and
   descriptions; X keeps an already-shared card's old picture. Board, read, record and X-Ray cards stay mono
   (`ogCards.test.mjs` pins both).
