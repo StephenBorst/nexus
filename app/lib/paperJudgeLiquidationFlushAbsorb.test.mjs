@@ -1,14 +1,14 @@
 // liquidation_flush_absorb's house-run judgment page
-// (docs/research/paper-judgment-house-run-liquidation-flush-absorb.md, DRAFTED 2026-12-08, UNSIGNED): the signed
+// (docs/research/paper-judgment-house-run-liquidation-flush-absorb.md, DRAFTED 2026-12-08, SIGNED 2026-12-08): the signed
 // batch-6 page's rules word for word except rule 3's cut-off date and rule 4's funding sentence (borst's 2026-12-06
-// ruling), the right house id, and the run wired by the signed page's own PR. The "signed" test asserting the
-// signature gets added when borst signs it in session; until then the run stays unwired (HOUSE_PAPER_SKIP).
+// ruling), the right house id, and the run wired by the signed page's own PR.
 // Run: node --test app/lib/paperJudgeLiquidationFlushAbsorb.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { HOUSE_PAPER_SKIP } from "./housePaper.mjs";
+import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const PAGE = read("docs/research/paper-judgment-house-run-liquidation-flush-absorb.md");
@@ -31,4 +31,12 @@ test("draft: names liquidation_flush_absorb with its sha256 house id, and the ru
   assert.deepEqual(rows, [[AXIS, id]]);
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
   assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", "unsigned: the house run waits on the signed page's PR");
+});
+
+test("signed: the signature is recorded under Results and the run is not wired yet", () => {
+  // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
+  assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
+  assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-08 \("signed"\)/);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", "the wiring PR removes the skip");
+  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the signed run until the wiring PR");
 });
