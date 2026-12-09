@@ -29,7 +29,7 @@ test("every registered read has a house run or a stated reason, never both", () 
     if (skip && /old rule/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(RETIRED_UNDER_OLD_RULE[r.axis], `${r.axis} wasn't retired under the old rule`);
     if (skip) assert.match(HOUSE_PAPER_SKIP[r.axis], /own paper wallet|old rule|house run pending: its own PR after its own signed judgment page/, `${r.axis}: no other reason to skip a read`);
     // a pending house run is pending only for reads borst ordered that way (btc_lead_lag_short 2026-12-06; batch 7 2026-12-07; batch 8 2026-12-07; batch 9 2026-12-08; wave 1 2026-12-08)
-    if (skip && /house run pending/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(["btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb"].includes(r.axis));
+    if (skip && /house run pending/.test(HOUSE_PAPER_SKIP[r.axis])) assert.ok(["btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap"].includes(r.axis));
     // A read whose claimed wallet reached the code (btc_lead_lag, 2026-11-27) keeps its house run trading as data,
     // but the judgment follows its own wallet, never the house run (paperJudge.mjs judgmentsFor).
     if (has && r.paperWallet) {

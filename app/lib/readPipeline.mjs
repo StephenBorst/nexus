@@ -323,6 +323,18 @@ const CODED_READS = Object.freeze([
     holdout: false,
     gradedExit: true,
     paperWallet: null,
+  }),  // Wave 1, signed by borst in session 2026-12-09 (wave1-sfp-oi-trap-prereg.md):
+  // a 24h extreme swept on an OI jump, close back inside within 2 bars — the breakout failed, fade it.
+  // Two-sided. Counts only from its own date, each side against its own random entries. Holdout line included
+  // (every holdout coin has the oi + candle series). Partial overlap with level_reclaim (OVERLAP_PAIRS).
+  Object.freeze({
+    axis: "sfp_oi_trap",
+    side: "BOTH",
+    registeredAt: "2026-12-10T00:00:00Z",
+    doc: "docs/research/wave1-sfp-oi-trap-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 

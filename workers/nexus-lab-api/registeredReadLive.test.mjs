@@ -54,6 +54,21 @@ function tape(seed, drift = 0.5) {
     if (i >= 400 && i % 10 === 0) { if (burst++ % 2 === 0) longMag = 3 + zrnd() * 3; else shortMag = 3 + zrnd() * 3; }
     liqHist.push({ t: T0 + i * H + 1020000, longMag: Math.round(longMag * 100) / 100, shortMag: Math.round(shortMag * 100) / 100 });
   }
+  // Wicks + OI jumps on their own generator (sfp_oi_trap), so the older reads' tape is unchanged: every 37h a
+  // candle sweeps its 24h extreme and closes back inside (every third burst on the next bar), with OI +3% on the
+  // wick hour. The base tape's OI never jumps 2% in an hour, so nothing fires unengineered.
+  let sfpBurst = 0;
+  for (let i = 400; i < N - 2; i += 37) {
+    let hi = -Infinity, lo = Infinity;
+    for (let k = i - 24; k < i; k++) { const cc = candleHist[k]; if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    const up = sfpBurst % 2 === 0, nextBar = sfpBurst % 3 === 2;
+    sfpBurst++;
+    const c = candleHist[i];
+    if (up) { c.h = hi * 1.01; c.c = nextBar ? hi * 1.002 : hi * 0.999; }
+    else { c.l = lo * 0.99; c.c = nextBar ? lo * 0.998 : lo * 1.001; }
+    if (nextBar) candleHist[i + 1].c = up ? hi * 0.999 : lo * 1.001;
+    oiHist[i].oi = oiHist[i - 1].oi * 1.03;
+  }
   return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist, liqHist };
 }
 // A quiet falling tape (explorerReads.test.mjs's shelf tape, cut to N hours) for the shelf breakdown, which is rare by

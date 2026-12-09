@@ -1103,6 +1103,11 @@ export const OVERLAP_PAIRS = Object.freeze([
   // events land within 24h of a session_momentum event, but that read fires about 4 times a day, so most of that
   // is its base rate.
   ["basis_x_liqflush", "liquidation_flush_absorb"],
+  // Wave 1 (2026-12-09): sfp_oi_trap overlaps level_reclaim (41% of its main-card events vs 22% at chance) —
+  // partial, same coin and side within 24h, not the same bet: both fade a failed level break, but the SFP needs
+  // the OI jump and the 2-bar close-back, and 59% of its events have no level_reclaim event within 24h.
+  // Not session_momentum: 39% of its events land within 24h of one, but that is its base rate (39% placebo).
+  ["level_reclaim", "sfp_oi_trap"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
