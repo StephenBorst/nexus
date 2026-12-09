@@ -3,7 +3,7 @@
 // fixtures and fail any colour that isn't the brand's (brand.test.mjs). Colours come from
 // app/lib/brand.mjs — the rule is in docs/brand.md: black surfaces, bone type, a bone
 // accent mark, and green/red ONLY on money (P&L, WIN/LOSS, price moves, Buy/Sell).
-import { BRAND, cardTopRule } from "../../app/lib/brand.mjs";
+import { BRAND } from "../../app/lib/brand.mjs";
 import { identityCardModel } from "../../app/lib/identityCard.mjs";
 import { MARK_PNG, MARK_W, MARK_H } from "./ogMark.mjs";
 
@@ -235,8 +235,9 @@ function heroSvg({ fontFamily, body }) {
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
   <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BRAND.canvas}"/>
+  <rect x="16" y="16" width="1168" height="598" fill="${BRAND.panel}" stroke="${BRAND.border}" stroke-width="1" rx="10"/>
   ${light.body}
-  ${cardTopRule()}
+  <rect x="16" y="16" width="1168" height="3" fill="${BRAND.brand}" rx="1"/>
   ${heroBrandRow()}
   ${body}
 </svg>`;
@@ -311,7 +312,9 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   const dirWord = direction === "LONG" ? "Long" : direction === "SHORT" ? "Short" : String(direction || "");
   const dirArrow = direction === "LONG" ? "↑" : "↓";
 
-  // The outcome row under the headline. Resolved calls hero the graded R; open ones keep the calm status.
+  // The outcome row under the headline. Resolved calls hero WIN / LOSS here; the graded R
+  // lives only in the headline stat across from the title (Stephen, Dec 8: strip the
+  // duplicate out of the detail row). Open ones keep the calm status.
   const resolved = (status === "HIT_TP" || status === "STOPPED_OUT") && gradedR != null;
   const money = cardPrice;
   const rr = `1:${parseFloat(riskReward).toFixed(2)}`;
@@ -324,9 +327,9 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   let outcome;
   if (resolved) {
     // A split whose runner was stopped (callMath.mjs splitRunnerStopped): half at TP1, half on the stop. The
-    // result keeps its WIN / LOSS and R; the line beside it says how it closed.
+    // result keeps its WIN / LOSS; the line beside it says how it closed.
     const won = status === "HIT_TP";
-    const big = `${won ? "✓ WIN" : "✗ LOSS"} ${rTxt}`;
+    const big = `${won ? "✓ WIN" : "✗ LOSS"}`;
     const how = runnerStopped ? "GRADED · TP1 HIT, RUNNER STOPPED" : "GRADED · first-touch vs public price";
     // Full width: the line sits beside the result. With a chart the panel is on the right, so it goes under.
     outcome = `<text x="64" y="306" fill="${won ? win : loss}" font-size="40" font-weight="bold">${esc(big)}</text>
@@ -343,14 +346,15 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   <text x="${x}" y="${y}" fill="${faint}" font-size="12" letter-spacing="3">${label}</text>
   <text x="${x}" y="${y + size + 6}" fill="${bright}" font-size="${size}">${esc(value)}</text>`;
   // Columns sit ~266px apart: shrink the mono size so the longest value (0.6em a glyph) keeps a 24px gap,
-  // e.g. a $100k BTC level ("$104250.00").
-  const longest = Math.max(...[money(entryPrice), money(stopLoss), money(takeProfit1), rr].map((v) => v.length));
+  // e.g. a $100k BTC level ("$104250.00"). The R:R is the headline stat while open, so it
+  // never repeats in the levels row (Stephen, Dec 8).
+  const longest = Math.max(...[money(entryPrice), money(stopLoss), money(takeProfit1)].map((v) => v.length));
   const fit = (base) => Math.min(base, Math.floor(242 / (longest * 0.6)));
   const levels = chart
     ? lvl(64, 374, "ENTRY", money(entryPrice), fit(32)) + lvl(330, 374, "STOP", money(stopLoss), fit(32))
-      + lvl(64, 444, "TP1", money(takeProfit1), fit(32)) + lvl(330, 444, "R:R", rr, fit(32))
+      + lvl(64, 444, "TP1", money(takeProfit1), fit(32))
     : lvl(64, 360, "ENTRY", money(entryPrice), fit(44)) + lvl(332, 360, "STOP", money(stopLoss), fit(44))
-      + lvl(600, 360, "TP1", money(takeProfit1), fit(44)) + lvl(868, 360, "R:R", rr, fit(44));
+      + lvl(600, 360, "TP1", money(takeProfit1), fit(44));
 
   const chartPanel = chart ? `
   <rect x="640" y="266" width="496" height="292" fill="${panel}" stroke="${border}" stroke-width="1" rx="6"/>
@@ -416,10 +420,11 @@ export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator
     : "";
   const cells = [
     ["CLOSED TRADES", String(trades), `${paper.wins} wins`, BRIGHT],
-    ["WIN RATE", `${paper.winRate}%`, `profit factor ${paper.profitFactor}`, BRIGHT],
-    ["NET P&L (PAPER)", netTxt, `${paper.daysActive} active day${paper.daysActive === 1 ? "" : "s"}`, net >= 0 ? POS : NEG],
+    ["WIN RATE", `${paper.winRate}%`, `profit factor ${paper.profitFactor} · ${paper.daysActive} active day${paper.daysActive === 1 ? "" : "s"}`, BRIGHT],
   ];
-  const colX = [64, 468, 860];
+  // Two columns now: the net P&L is the headline stat across from the name, so it never
+  // repeats in the detail row (Stephen, Dec 8).
+  const colX = [64, 600];
   const cellSvg = cells.map(([lab, val, sub, col], i) => `
   <text x="${colX[i]}" y="356" fill="${FAINT}" font-size="13" letter-spacing="2.6">${esc(lab)}</text>
   <text x="${colX[i]}" y="404" fill="${col}" font-size="42">${esc(val)}</text>

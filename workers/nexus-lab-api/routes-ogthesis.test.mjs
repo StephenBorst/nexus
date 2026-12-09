@@ -96,7 +96,11 @@ test("a split whose runner was stopped says so on its card (2026-10-23)", async 
   const env3 = { LAB_STORE: { get: async (k) => (k === `lab:${W3}` ? JSON.stringify({ theses: calls }) : null) } };
   const { deps } = spyDeps();
   const stopped = await (await handleOgThesis(["og", "thesis", W3, "runner-stopped"], req(), env3, deps)).text();
-  assert.match(stopped, /✓ WIN \+0\.5R/);
+  // Outcome row says WIN without repeating the R (Stephen, Dec 8); the +0.5R lives only
+  // in the headline stat across from the title.
+  assert.match(stopped, />✓ WIN</);
+  assert.doesNotMatch(stopped, /✓ WIN \+0\.5R/);
+  assert.match(stopped, /<text[^>]*text-anchor="end"[^>]*>\+0\.5R</);
   assert.match(stopped, /TP1 HIT, RUNNER STOPPED/);
   const both = await (await handleOgThesis(["og", "thesis", W3, "both-hit"], req(), env3, deps)).text();
   assert.match(both, /first-touch vs public price/);

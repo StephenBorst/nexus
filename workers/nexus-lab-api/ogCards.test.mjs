@@ -170,12 +170,14 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
   const up = CARDS["arena · up"], down = CARDS["arena · down, operator slot"];
   assert.match(up, new RegExp(`fill="${BRAND.win}"[^>]*>\\+\\$12\\.50<`));
   assert.match(down, new RegExp(`fill="${BRAND.loss}"[^>]*>-\\$12\\.50<`));
-  // The net appears twice by design: the headline stat across from the name, and the
-  // NET P&L cell. Both are the same number; nothing else is coloured.
+  // The net appears once, in the headline stat across from the name (Stephen, Dec 8: the
+  // detail row never repeats the headline number). Nothing else is coloured.
   for (const [svg, net] of [[up, "+$12.50"], [down, "-$12.50"]]) {
     const greenRed = [...svg.matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => m[2]);
-    assert.deepEqual(greenRed, [net, net]);
+    assert.deepEqual(greenRed, [net]);
   }
+  // Framed like the other cards (Stephen, Dec 8).
+  assert.match(up, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
   // The qualify line keeps its meaning and its bone; the operator slot is named.
   assert.match(up, new RegExp(`fill="${BRAND.bone}"[^>]*>7 OF 10 TRADES TO QUALIFY<`));
   assert.match(down, /1 OF 2 WALLETS · OPERATOR SLOT: 22 TRADES · NET \+\$40\.00/);
@@ -187,9 +189,10 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
 test("thesis: green/red only on the graded outcome", () => {
   for (const [name, r] of [["thesis · won", "+2R"], ["thesis · lost, invalidated chart layout", "-1R"]]) {
     const coloured = [...CARDS[name].matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => m[2]);
-    // Two coloured texts, both the same graded R: the outcome row and the headline stat
-    // across from the title. The pill stays bone; nothing else is coloured.
-    assert.deepEqual(coloured, [r, (name.includes("won") ? "✓ WIN " : "✗ LOSS ") + r]);
+    // Two coloured texts: the headline stat (the graded R) and the outcome row (WIN/LOSS —
+    // the R itself lives only in the headline, Stephen Dec 8). The pill stays bone;
+    // nothing else is coloured.
+    assert.deepEqual(coloured, [r, (name.includes("won") ? "✓ WIN" : "✗ LOSS")]);
   }
   // The headline is the plan: never coloured.
   assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.fog}">Short </tspan>BTC<`));
@@ -295,6 +298,13 @@ test("thesis: headline stat across from the title; notes as the subhead; status 
   const won = CARDS["thesis · won"];
   assert.match(won, new RegExp(`<text[^>]*text-anchor="end"[^>]*>\\+2R<`), "settled call headlines its graded R");
   assert.match(won, />SETTLED · WON</);
+  // The outcome row says WIN/LOSS without repeating the R (Stephen, Dec 8); the R:R never
+  // repeats in the levels row either — both live only in the headline.
+  assert.match(won, />✓ WIN</);
+  assert.ok(!/>✓ WIN \+2R</.test(won), "graded R still repeated in the outcome row");
+  assert.ok(!/>R:R</.test(open), "R:R still repeated in the levels row");
+  // Framed like the other cards (Stephen, Dec 8).
+  assert.match(open, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
   const lost = CARDS["thesis · lost, invalidated chart layout"];
   assert.match(lost, />SETTLED · LOST</);
   assert.match(CARDS["thesis · invalidated"], />INVALIDATED</);
