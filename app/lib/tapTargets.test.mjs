@@ -41,10 +41,27 @@ test("the phone launcher is a draggable floating button, hidden on Trade and an 
   // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
   // off-screen and untappable. 44px round, inset 12px from the edge by default, draggable like the
   // desktop orb (borst 2026-12-07: he dragged it on his phone before the edge tab took the drag away).
-  assert.match(f, /pos \? \{ left: pos\.x, top: pos\.y \} : asTab \? \{ right: 12, bottom: 84 \}/, "a saved drag position wins on phone too");
+  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: 12, bottom: 84 \}/, "a saved drag position wins on phone too");
   assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");
   assert.ok((f.match(/onPointerDown=\{onLauncherDown\}/g) || []).length === 2, "phone button and desktop orb both drag");
   assert.doesNotMatch(f, /width: 12, height: 44/, "the 12px edge tab is gone");
   assert.doesNotMatch(f, /useHideOnScrollDown/);
   assert.doesNotMatch(f, /right: -14/);
+});
+
+test("copilot dot and panel share one anchor position (2026-12-09)", () => {
+  const f = src("../components/NexusAssistant.tsx");
+  // One persisted position, not two: the old keys are only read once, as a migration.
+  assert.match(f, /const ANCHOR_KEY = "nexus_ai_anchor";/);
+  assert.doesNotMatch(f, /const PANEL_POS_KEY/);
+  assert.doesNotMatch(f, /localStorage\.setItem\("nexus_ai_pos"/);
+  assert.doesNotMatch(f, /localStorage\.setItem\("nexus_ai_panel_pos"/);
+  assert.match(f, /read\(ANCHOR_KEY\) \?\? read\("nexus_ai_panel_pos"\) \?\? read\("nexus_ai_pos"\)/, "migration: panel position wins if set, else the dot's");
+  // The panel opens anchored to the dot: it grows up-left, its bottom-right corner on the dot.
+  assert.match(f, /a\.x \+ DOT - PANEL_W/);
+  assert.match(f, /a\.y \+ DOT - PANEL_H/);
+  // Dragging the panel writes the anchor back: the dot lands on the panel's bottom-right corner.
+  assert.match(f, /saveAnchor\(anchorFromPanel\(/);
+  assert.match(f, /p\.x \+ PANEL_W - DOT/);
+  assert.match(f, /p\.y \+ PANEL_H - DOT/);
 });
