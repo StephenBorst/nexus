@@ -45,4 +45,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // wave 1, registered 2026-12-08 (signed by borst in session, main-card-only): liquidation flush absorbed by spot,
   // funding reset, 0.5× 4h ATR move. Fingerprinted on tape set 2 (it needs liq:hist, which set 1 lacks).
   liquidation_flush_absorb: Object.freeze({ at: "2026-12-08", events: 8, sha256: "48f45eea4158c916945a998d8685fa42af4eeafa7556b0f4c9a3e4f48eeac452" }),
+  // wave 1, registered 2026-12-09 (signed by borst in session): 24h extreme swept on an OI jump, close back
+  // inside within 2 bars — fade the failed sweep. Fingerprinted on tape set 1 (oi + candles only).
+  sfp_oi_trap: Object.freeze({ at: "2026-12-09", events: 10, sha256: "b13846d2b2e04388bfa1d35eae7bd7024e41bf3880d4f0b82d0fa2206480b4a2" }),
 });

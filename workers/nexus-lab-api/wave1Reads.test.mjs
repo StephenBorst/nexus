@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { disbeliefSqueezeLongEvents, liquidationFlushAbsorbEvents, EXPLORER_GENS } from "./explorerReads.mjs";
+import { disbeliefSqueezeLongEvents, liquidationFlushAbsorbEvents, sfpOiTrapEvents, EXPLORER_GENS } from "./explorerReads.mjs";
 import { AXES, OVERLAP_PAIRS, GRADED_EXIT_AXES } from "./axisbt.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP } from "../../app/lib/housePaper.mjs";
@@ -344,5 +344,212 @@ test("parity: the stamp is the brain's decision time — the liq row lands after
     const at = (rows) => rows.filter((r) => r.t <= e.t);
     const part = liquidationFlushAbsorbEvents({ ...early, candleHist: at(early.candleHist), oiHist: at(early.oiHist), spotCvdHist: at(early.spotCvdHist), liqHist: at(early.liqHist) }, null, null);
     assert.ok(!part.some((x) => x.t === e.t), `at ${e.t} the brain cannot yet see the event (funding/spot not closed)`);
+  }
+});
+
+// ── sfp_oi_trap ─────────────────────────────────────────────────────────────────
+// Wave 1 registration (signed by borst 2026-12-09 in session, about 12:16 MST): a 24h extreme gets swept, OI
+// jumps 2% on the hour as positions pile into the breakout, and price closes back inside the range within two
+// bars — the breakout failed, fade it. Counting from 2026-12-10T00:00Z. Two-sided, 24h cooldown. Holdout line
+// included (every holdout coin has the oi + candle series).
+const SFP = "sfp_oi_trap";
+const SFP_DOC = "docs/research/wave1-sfp-oi-trap-prereg.md";
+const SFP_PAGE = Object.freeze({ sha256: "7cc08c973ee0685e6c822732e5c0bae937e4136b95d86814eb410ebd7bd1ddb3", events: 10, fp: "b13846d2b2e04388bfa1d35eae7bd7024e41bf3880d4f0b82d0fa2206480b4a2" });
+
+test("wave 1: sfp_oi_trap registered from 2026-12-10, two-sided, graded, house run pending, a fingerprint, partial overlap, page pinned, holdout line", () => {
+  const reg = REGISTERED_READS.find((r) => r.axis === SFP);
+  assert.ok(reg, `${SFP} is registered`);
+  assert.equal(reg.registeredAt, "2026-12-10T00:00:00Z");
+  assert.equal(reg.doc, SFP_DOC);
+  assert.ok(reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
+  assert.ok(AXES.some((a) => a.name === SFP) && SFP in EXPLORER_GENS && GRADED_EXIT_AXES.includes(SFP), `${SFP} is on the scoreboard`);
+  assert.equal(HOUSE_PAPER_IDS[SFP], undefined, `${SFP} has no house run yet`);
+  assert.equal(HOUSE_PAPER_SKIP[SFP], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", `${SFP} house run waits on its own judgment-page PR`);
+  assert.equal(READ_FINGERPRINTS[SFP]?.at, "2026-12-09");
+  assert.deepEqual({ events: READ_FINGERPRINTS[SFP]?.events, sha256: READ_FINGERPRINTS[SFP]?.sha256 }, { events: SFP_PAGE.events, sha256: SFP_PAGE.fp });
+  assert.ok(OVERLAP_PAIRS.some((p) => p[0] === "level_reclaim" && p[1] === SFP), `level_reclaim × ${SFP} is one bet`);
+  assert.ok(!OVERLAP_PAIRS.some((p) => p.includes(SFP) && p.includes("session_momentum")), `${SFP} is never one bet with session_momentum (its 39% overlap is that read's base rate)`);
+  const page = readFileSync(new URL(`../../${SFP_DOC}`, import.meta.url), "utf8");
+  const above = page.slice(0, page.indexOf("## Results"));
+  assert.equal(createHash("sha256").update(above).digest("hex"), SFP_PAGE.sha256, `${SFP_DOC} changed above Results`);
+  assert.match(above, /Signed by borst in session on 2026-12-09/);
+  assert.match(above, /Out-of-sample events start at 2026-12-10T00:00:00Z/);
+});
+
+// A seeded tape with every series the SFP rule reads, on production row-time conventions: oi rows at :01,
+// candles on the hour. Wicks + OI jumps are engineered every 37h on alternating sides, so the rule fires and
+// both sides are exercised; every third burst confirms on the NEXT bar instead of the wick bar, so the 2-bar
+// close-back is exercised too. The base tape's own OI never jumps 2% in an hour, so nothing fires unengineered.
+function sfpTape(coin, seed) {
+  const base = tape(coin, seed);
+  const candleHist = base.candleHist.map((c) => ({ ...c }));
+  const oiHist = base.oiHist.map((r) => ({ ...r }));
+  const n = candleHist.length;
+  let burst = 0;
+  for (let i = 400; i < n - 2; i += 37) {
+    let hi = -Infinity, lo = Infinity;
+    for (let k = i - 24; k < i; k++) { const cc = candleHist[k]; if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    const up = burst % 2 === 0, nextBar = burst % 3 === 2;
+    burst++;
+    const c = candleHist[i];
+    if (up) {
+      c.h = hi * 1.01;
+      c.c = nextBar ? hi * 1.002 : hi * 0.999;
+    } else {
+      c.l = lo * 0.99;
+      c.c = nextBar ? lo * 0.998 : lo * 1.001;
+    }
+    if (nextBar) {
+      const c2 = candleHist[i + 1];
+      c2.c = up ? hi * 0.999 : lo * 1.001;
+    }
+    // OI jumps +3% on the wick hour (oi row at h, :01).
+    oiHist[i].oi = oiHist[i - 1].oi * 1.03;
+  }
+  return { ...base, candleHist, oiHist };
+}
+const sfp = sfpTape("ETH", 11);
+
+// The rule, recomputed independently in the test from the raw tape (plain hour maps, no repo helpers): at an
+// hourly candle (hour h), the high exceeds the highest high of the prior 24 hourly candles (SHORT) or the low
+// goes below the lowest low of the prior 24 (LONG), all 24 prior candles present, OI at h at least 2% above OI
+// at h−1, and the close is back inside the range on candle h or on candle h+1 against the SAME level. Two-sided,
+// 24h cooldown. Stamped at the confirming candle's close. Deeper wick wins if both sides confirm one hour.
+function sfpRuleAlone(cs) {
+  const om = new Map(), cbh = new Map();
+  for (const r of cs.oiHist) if (Number.isFinite(r.price) && r.price > 0) om.set(hourBucket(r.t), r);
+  for (const c of cs.candleHist) if ([c.o, c.h, c.l, c.c].every(Number.isFinite) && c.c > 0) cbh.set(hourBucket(c.t), c);
+  const hours = [...cbh.keys()].sort((a, b) => a - b);
+  const ev = [];
+  let last = -Infinity;
+  for (const h of hours) {
+    if (h - last < 24) continue;
+    let hi = -Infinity, lo = Infinity, ok = true;
+    for (let k = h - 24; k < h; k++) { const cc = cbh.get(k); if (!cc) { ok = false; break; } if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    if (!ok) continue;
+    const c = cbh.get(h);
+    const wickUp = c.h > hi, wickDown = c.l < lo;
+    if (!wickUp && !wickDown) continue;
+    const a = om.get(h), b = om.get(h - 1);
+    if (!a || !b || !(Number(a.oi) > 0) || !(Number(b.oi) > 0)) continue;
+    if (!(Number(a.oi) / Number(b.oi) - 1 >= 0.02)) continue;
+    const back = (side, close) => (side === "SHORT" ? close < hi : close > lo);
+    const cands = [];
+    if (wickUp && back("SHORT", c.c)) cands.push({ side: "SHORT", t: Number(c.t) + 3600000, depth: (c.h - hi) / hi });
+    if (wickDown && back("LONG", c.c)) cands.push({ side: "LONG", t: Number(c.t) + 3600000, depth: (lo - c.l) / lo });
+    if (!cands.length) {
+      const c2 = cbh.get(h + 1);
+      if (c2) {
+        if (wickUp && back("SHORT", c2.c)) cands.push({ side: "SHORT", t: Number(c2.t) + 3600000, depth: (c.h - hi) / hi });
+        if (wickDown && back("LONG", c2.c)) cands.push({ side: "LONG", t: Number(c2.t) + 3600000, depth: (lo - c.l) / lo });
+      }
+    }
+    if (!cands.length) continue;
+    cands.sort((x, y) => y.depth - x.depth);
+    ev.push({ t: cands[0].t, side: cands[0].side });
+    last = h;
+  }
+  return ev;
+}
+
+test("the read is exactly the rule on a seeded tape: wick + OI +2% + close back inside within 2 bars, two-sided, cooldown binds", () => {
+  const got = sfpOiTrapEvents(sfp, null, null);
+  assert.ok(got.length > 0, "the rule fires on the seeded tape (it is not a dead rule)");
+  assert.deepEqual(got, sfpRuleAlone(sfp), "every event is a wick with an OI jump and a close-back, and no such hour is missed");
+  assert.ok(got.every((e) => (e.side === "LONG" || e.side === "SHORT") && Number.isFinite(e.t)), "two-sided, {t, side}");
+  assert.ok(got.some((e) => e.side === "LONG") && got.some((e) => e.side === "SHORT"), "both sides fire on the tape");
+  // Both close-back bars fire: most events stamp on the wick bar's close, some on the next bar's.
+  const isNextBar = (e) => {
+    const h = hourBucket(e.t) - 1;
+    const c = sfp.candleHist.find((x) => hourBucket(x.t) === h);
+    if (!c) return false;
+    let hi = -Infinity, lo = Infinity;
+    for (let k = h - 24; k < h; k++) { const cc = sfp.candleHist.find((x) => hourBucket(x.t) === k); if (!cc) continue; if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    return (c.h > hi && !(c.c < hi)) || (c.l < lo && !(c.c > lo));
+  };
+  assert.ok(got.some((e) => !isNextBar(e)), "same-bar close-backs fire");
+  assert.ok(got.some(isNextBar), "next-bar close-backs fire");
+  for (let i = 1; i < got.length; i++) assert.ok(hourBucket(got[i].t) - hourBucket(got[i - 1].t) >= 24, "cooldown binds between events");
+  assert.deepEqual(EXPLORER_GENS[SFP](sfp, null, null), got, "the scoreboard runs the exported rule");
+  assert.equal(EXPLORER_GENS[SFP].source, sfpOiTrapEvents, "the shared body names its rule");
+});
+
+test("the read does not fire when the OI jump is missing, the close never comes back, or a candle in the range window is missing", () => {
+  const base = sfpOiTrapEvents(sfp, null, null);
+  assert.ok(base.length > 0, "the base tape fires");
+  // OI flat: no hour jumps 2%, so the trap condition never holds even where the candles still sweep.
+  const flatOi = { ...sfp, oiHist: sfp.oiHist.map((r) => ({ ...r, oi: 1000 })) };
+  assert.deepEqual(sfpOiTrapEvents(flatOi, null, null), [], "flat OI: no fire");
+  // No close-back: every engineered wick bar and the bar after it close outside the range they swept
+  // (and neither bar wicks the other way either), so neither side can confirm.
+  const noBack = { ...sfp, candleHist: sfp.candleHist.map((c) => ({ ...c })) };
+  let burst = 0;
+  for (let i = 400; i < noBack.candleHist.length - 2; i += 37) {
+    let hi = -Infinity, lo = Infinity;
+    for (let k = i - 24; k < i; k++) { const cc = noBack.candleHist[k]; if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    const up = burst++ % 2 === 0;
+    const c = noBack.candleHist[i], c2 = noBack.candleHist[i + 1];
+    if (up) { c.c = hi * 1.002; c2.c = hi * 1.002; c.l = lo * 1.001; c2.l = lo * 1.001; }
+    else { c.c = lo * 0.998; c2.c = lo * 0.998; c.h = hi * 0.999; c2.h = hi * 0.999; }
+  }
+  assert.deepEqual(sfpOiTrapEvents(noBack, null, null), [], "no close-back within 2 bars: no fire");
+  // One candle missing in the middle: no event in the 24h after the gap, even though the full tape fires there.
+  // (The gap is 3h before the burst at 696, inside that burst's 24h range window, so the burst dies with it.)
+  const full = sfpOiTrapEvents(sfp, null, null);
+  const k = hourBucket(sfp.candleHist[693].t);
+  assert.ok(full.some((e) => { const h = hourBucket(e.t); return h > k && h <= k + 24; }), "the full tape fires in the 24h after the gap");
+  const gapped = { ...sfp, candleHist: sfp.candleHist.filter((c) => hourBucket(c.t) !== k) };
+  assert.deepEqual(sfpOiTrapEvents(gapped, null, null).filter((e) => { const h = hourBucket(e.t); return h > k && h <= k + 24; }), [],
+    "a missing candle in the range window: no fire");
+});
+
+test("the read decides each event on data up to its own time (no lookahead)", () => {
+  const full = sfpOiTrapEvents(sfp, null, null);
+  assert.ok(full.length > 0, "the tape must make it fire");
+  const cut = sfp.candleHist[Math.floor(sfp.candleHist.length * 2 / 3)].t;
+  const trim = (rows) => rows.filter((r) => r.t <= cut + 3600000);
+  const part = sfpOiTrapEvents(
+    { ...sfp, candleHist: trim(sfp.candleHist), oiHist: trim(sfp.oiHist), basisHist: trim(sfp.basisHist), spotCvdHist: trim(sfp.spotCvdHist), smHist: trim(sfp.smHist) },
+    null, null);
+  const before = (list) => JSON.stringify(list.filter((e) => e.t <= cut));
+  assert.equal(before(part), before(full), "decides on data up to its own time");
+});
+
+test("an unread series means no fire", () => {
+  assert.deepEqual(sfpOiTrapEvents({ ...sfp, oiHist: [] }, null, null), [], "no oi rows");
+  assert.deepEqual(sfpOiTrapEvents({ ...sfp, candleHist: [] }, null, null), [], "no candles");
+  assert.deepEqual(sfpOiTrapEvents({ coin: "ETH", oiHist: [], candleHist: [] }, null, null), [], "neither series");
+});
+
+// The parity test (the disbelief lesson): the stamp is the brain's decision time. The oi row at h lands at
+// h:00 + 2 min, before the wick candle closes, and the stamp is the confirming candle's close — so at the stamp,
+// the brain has every input closed and sees the same event. If the stamp were the wick candle's close, the brain
+// at that stamp would not yet have the next bar's close-back, and a 2-bar event would be missing.
+test("parity: the stamp is the brain's decision time — the confirming candle's close, after the OI row and the close-back", () => {
+  const full = sfpOiTrapEvents(sfp, null, null);
+  assert.ok(full.length > 0, "the tape must make it fire");
+  // Every event's stamp is exactly a candle's close (a candle's t + 1h).
+  const closes = new Set(sfp.candleHist.map((c) => Number(c.t) + 3600000));
+  for (const e of full) assert.ok(closes.has(e.t), `event at ${e.t} is a candle close`);
+  // The brain at the stamp: with only the rows closed by each event's own time, the same event still fires.
+  for (const e of full.slice(0, 3)) {
+    const at = (rows) => rows.filter((r) => r.t <= e.t);
+    const part = sfpOiTrapEvents({ ...sfp, candleHist: at(sfp.candleHist), oiHist: at(sfp.oiHist) }, null, null);
+    assert.ok(part.some((x) => x.t === e.t && x.side === e.side), `at ${e.t} the brain sees the same event`);
+  }
+  // The negative case: a 2-bar event stamped at the wick candle's close, before the next bar closed back in.
+  const nextBar = full.filter((e) => {
+    const h = hourBucket(e.t) - 1, c = sfp.candleHist.find((x) => hourBucket(x.t) === h);
+    if (!c) return false;
+    let hi = -Infinity, lo = Infinity;
+    for (let k = h - 24; k < h; k++) { const cc = sfp.candleHist.find((x) => hourBucket(x.t) === k); if (!cc) continue; if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    return (c.h > hi && !(c.c < hi)) || (c.l < lo && !(c.c > lo));
+  });
+  assert.ok(nextBar.length > 0, "the tape has 2-bar events to test the negative case");
+  for (const e of nextBar.slice(0, 3)) {
+    const wickClose = e.t - 3600000;
+    const at = (rows) => rows.filter((r) => r.t <= wickClose);
+    const part = sfpOiTrapEvents({ ...sfp, candleHist: at(sfp.candleHist), oiHist: at(sfp.oiHist) }, null, null);
+    assert.ok(!part.some((x) => x.t === e.t), `at the wick close ${wickClose} the brain cannot yet see the 2-bar event at ${e.t}`);
   }
 });

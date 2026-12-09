@@ -106,3 +106,5 @@ Gaps I could not resolve from the data:
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-09 by the registration PR on branch register-wave1-sfp-oi-trap. Counted start: 2026-12-10T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 10 only if merged Dec 9). Signed by borst in session Dec 9, 2026 (~12:16 MST): S3 as drafted — 2-bar close-back, OI +2% before, no wick-depth filter, holdout line included. Fingerprint: 10 events, sha256 b13846d2b2e04388bfa1d35eae7bd7024e41bf3880d4f0b82d0fa2206480b4a2 (on tape set 1, oi + candles only).

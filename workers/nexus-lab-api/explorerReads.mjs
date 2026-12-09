@@ -704,9 +704,14 @@ const disbeliefSqueezeLongShared = (cs, pmap, ctx) => disbeliefRun(cs, pmap, ctx
 // (the flush row is the trigger; the confirmations are lookups per event).
 const lfaRun = sharedRun(liquidationFlushAbsorbEvents, "liqHist");
 const liquidationFlushAbsorbShared = (cs, pmap, ctx) => lfaRun(cs, pmap, ctx);
+// sfp_oi_trap (Wave 1, 2026-12-09): one run of the rule per coin, keyed by the deciding candleHist series
+// (the wick is the trigger; the OI jump is a lookup per wick hour, and the oi series is rebuilt with the
+// candles per coin per build, so a new candle series is a new run).
+const sfpRun = sharedRun(sfpOiTrapEvents, "candleHist");
+const sfpOiTrapShared = (cs, pmap, ctx) => sfpRun(cs, pmap, ctx);
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents], [disbeliefSqueezeLongShared, disbeliefSqueezeLongEvents], [liquidationFlushAbsorbShared, liquidationFlushAbsorbEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents], [disbeliefSqueezeLongShared, disbeliefSqueezeLongEvents], [liquidationFlushAbsorbShared, liquidationFlushAbsorbEvents], [sfpOiTrapShared, sfpOiTrapEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -881,6 +886,63 @@ export function liquidationFlushAbsorbEvents(cs, _pmap, _ctx, p = LIQUIDATION_FL
   return ev;
 }
 
+// ── 24 · sfp_oi_trap — Wave 1, signed by borst 2026-12-09, counts from 2026-12-10T00:00Z ──
+// docs/research/wave1-sfp-oi-trap-prereg.md: at an hourly candle (hour h), the candle's high exceeds the highest
+// high of the prior 24 hourly candles (upside wick, SHORT fade) or its low goes below the lowest low of the prior
+// 24 (downside wick, LONG fade) — all 24 prior candles present, any missing → no fire — and OI at hour h is at
+// least 2% above OI at hour h−1 (both rows present, OI > 0), and the close is back inside the range on candle h
+// or, failing that, on candle h+1 against the SAME level (not recomputed). Stamped at the confirming candle's
+// close (c.t + 1h, the Option 1 convention). Two-sided, 24h cooldown. If one candle wicks both ways and both
+// sides confirm, the deeper wick (in % beyond its level) wins. The claim: a failed sweep with fresh money behind
+// it (OI up on the hour) reverses further than a bare wick — the OI filter does the selecting (421 wick-only
+// fires in 60 days on main, 134 with OI). Partial overlap with level_reclaim (41% main vs 22% at chance), so it
+// sits beside it in OVERLAP_PAIRS.
+export const SFP_OI_TRAP = Object.freeze({ oiRise: 0.02, lookbackH: 24, cooldownH: 24 });
+export function sfpOiTrapEvents(cs, _pmap, _ctx, p = SFP_OI_TRAP) {
+  const om = oiMap(cs.oiHist);
+  const cbh = candleMap(cs.candleHist);
+  if (!om.size || !cbh.size) return [];
+  const hours = [...cbh.keys()].sort((a, b) => a - b);
+  const ev = [];
+  let last = -Infinity;
+  for (const h of hours) {
+    if (h - last < p.cooldownH) continue;
+    // The 24h range: highest high / lowest low of the prior 24 hourly candles; any missing → no fire.
+    let hi = -Infinity, lo = Infinity, ok = true;
+    for (let k = h - p.lookbackH; k < h; k++) { const cc = cbh.get(k); if (!cc) { ok = false; break; } if (cc.h > hi) hi = cc.h; if (cc.l < lo) lo = cc.l; }
+    if (!ok) continue;
+    const c = cbh.get(h);
+    const wickUp = c.h > hi, wickDown = c.l < lo;
+    if (!wickUp && !wickDown) continue;
+    // The trap: OI at hour h at least 2% above OI at hour h−1 — positions piled in during the hour leading up
+    // to the wick. The oi row at h lands at h:00 + 2 min, so this is known before either confirming candle
+    // closes (clean parity, the disbelief convention).
+    const a = om.get(h), b = om.get(h - 1);
+    if (!a || !b || !(Number(a.oi) > 0) || !(Number(b.oi) > 0)) continue;
+    if (!(Number(a.oi) / Number(b.oi) - 1 >= p.oiRise)) continue;
+    // Close back inside: on the wick bar, or on the next bar against the SAME level (not recomputed).
+    const back = (side, close) => (side === "SHORT" ? close < hi : close > lo);
+    const depthUp = wickUp ? (c.h - hi) / hi : -Infinity;
+    const depthDown = wickDown ? (lo - c.l) / lo : -Infinity;
+    const cands = [];
+    if (wickUp && back("SHORT", c.c)) cands.push({ side: "SHORT", t: Number(c.t) + H, depth: depthUp });
+    if (wickDown && back("LONG", c.c)) cands.push({ side: "LONG", t: Number(c.t) + H, depth: depthDown });
+    if (!cands.length) {
+      const c2 = cbh.get(h + 1);
+      if (c2) {
+        if (wickUp && back("SHORT", c2.c)) cands.push({ side: "SHORT", t: Number(c2.t) + H, depth: depthUp });
+        if (wickDown && back("LONG", c2.c)) cands.push({ side: "LONG", t: Number(c2.t) + H, depth: depthDown });
+      }
+    }
+    if (!cands.length) continue;
+    // Both sides same hour: the deeper wick wins (a tiebreak only — zero such hours in the 60-day window).
+    cands.sort((x, y) => y.depth - x.depth);
+    ev.push({ t: cands[0].t, side: cands[0].side });
+    last = h;
+  }
+  return ev;
+}
+
 // ── 19 · or_squeeze_break — registered 2026-11-30, counts from 2026-12-01T00:00Z ─────────────────────────────────────────────────────────────────────────
 // The UTC day's opening range (the 00:00–03:59 bars' high and low) is tight: its width as a fraction of the 03:00 bar's
 // close ranks at or below the 30th percentile of the coin's own opening-range widths over the prior 30 days (≥ 20 days
@@ -1046,7 +1108,9 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "session_fade_up_normal", label: "NY open drive (13–15 UTC), faded, only in a BTC 4h uptrend with normal vol", gen: sessionFadeUpNormalShared }),
   // wave 1, registered 2026-12-08 (wave1-disbelief-squeeze-long-prereg.md)
   Object.freeze({ name: "disbelief_squeeze_long", label: "24h-high breakout while funding sits at or below its own 30-day median: long", gen: disbeliefSqueezeLongShared }),
-  // wave 1, registered 2026-12-08 (wave1-liquidation-flush-absorb-prereg.md, main-card-only: no holdout line)
+  // wave 1, registered 2026-12-09 (wave1-liquidation-flush-absorb-prereg.md, main-card-only: no holdout line)
   Object.freeze({ name: "liquidation_flush_absorb", label: "Liquidation flush absorbed by spot, funding reset, 0.5× 4h ATR move", gen: liquidationFlushAbsorbShared }),
+  // wave 1, registered 2026-12-09 (wave1-sfp-oi-trap-prereg.md)
+  Object.freeze({ name: "sfp_oi_trap", label: "24h extreme swept on an OI jump, close back inside within 2 bars: fade the failed sweep", gen: sfpOiTrapShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));
