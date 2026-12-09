@@ -33,7 +33,6 @@ const profit = "#3ecf8e";
 const green = accent;   // legacy alias for the CTA/interaction sites; value-coloring uses `profit`
 const red = "#f7525f";
 const mono = "var(--nx-font-mono)";
-const serif = "var(--nx-font-serif)";
 const ui = "var(--nx-font-ui)";
 const amber = "#fbbf24";
 const APP = "https://trade.nexustradinglabs.com";
@@ -665,13 +664,13 @@ export default function MiniApp() {
 
   return (
     <div style={shell}>
-      {/* Header — editorial lockup: mono wordmark → serif headline → amber hairline rule */}
+      {/* Header — mono wordmark → sans headline → amber hairline rule */}
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>          <span style={{ color: "#fff", fontWeight: "bold", letterSpacing: "0.2em", fontFamily: mono }}>NEXUS</span>
           <span style={{ fontSize: 8, color: "#52525b", letterSpacing: "0.18em", fontFamily: mono }}>TRADING&nbsp;LABS</span>
           <button onClick={saveApp} style={{ marginLeft: "auto", background: added ? "#1a1a1e" : "none", border: `1px solid ${added ? "#33333a" : "#232327"}`, borderRadius: 3, color: added ? profit : "#a1a1aa", fontFamily: mono, fontSize: 9, padding: "3px 9px", cursor: "pointer", letterSpacing: "0.06em" }}>{added ? "★ SAVED" : "★ SAVE"}</button>
         </div>
-        <div style={{ fontFamily: serif, fontSize: 19, color: "#fff", marginTop: 9, lineHeight: 1.15, letterSpacing: "-0.01em" }}>The terminal that<br />makes you better.</div>
+        <div style={{ fontFamily: ui, fontSize: 19, fontWeight: 700, color: "#fff", marginTop: 9, lineHeight: 1.15, letterSpacing: "-0.01em" }}>Plan it. Run it. Prove it.</div>
         <div style={{ height: 2, width: 40, background: amber, marginTop: 9, borderRadius: 1 }} />
         <div style={{ fontSize: 9, color: "#71717a", marginTop: 8, letterSpacing: "0.04em", fontFamily: ui }}>Verifiable track records · autonomous agents · one-tap perps.</div>
         {addErr && <div style={{ fontSize: 9, color: amber, marginTop: 6, lineHeight: 1.5, wordBreak: "break-word" }}>add failed: {addErr}</div>}

@@ -230,7 +230,7 @@ export function NexusBriefing({
                 <button onClick={() => onSelectTab("analytics")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", cursor: "pointer", padding: 0 }}>full profile →</button>
               </div>
               {operator.archetype && (
-                <div style={{ fontFamily: "var(--nx-font-serif)", fontSize: 17, color: "#f4f4f5", marginTop: 5, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{operator.archetype.label}</div>
+                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 700, color: "#f4f4f5", marginTop: 5, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{operator.archetype.label}</div>
               )}
               {operator.lead && (
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.55, marginTop: 5 }}>
