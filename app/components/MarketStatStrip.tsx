@@ -8,7 +8,7 @@ import { annualFundingPct } from "@/lib/funding.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const MONO = "var(--nx-font-mono)";
-const POS = "#3ecf8e", NEG = "#f7525f", BONE = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BORDER = "#232327";
+const POS = "#3ecf8e", NEG = "#f7525f", BONE = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a", BORDER = "#232327";
 
 const bare = (s: string) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 const fmtPx = (v: number) => (v >= 1000 ? `$${v.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toPrecision(4)}`);
@@ -53,7 +53,7 @@ export function MarketStatStrip({ symbol }: { symbol: string }) {
   }, [coin]);
 
   const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", padding: "9px 12px", background: "#0f0f11", border: `1px solid ${BORDER}`, borderRadius: 5, marginBottom: 10 };
-  if (!d) return <div style={{ ...row, color: FAINT, fontFamily: MONO, fontSize: 10 }}>loading {coin}…</div>;
+  if (!d) return <div style={{ ...row, color: MUTED, fontFamily: MONO, fontSize: 10 }}>loading {coin}…</div>;
 
   const up = d.changePct >= 0;
   // Funding: positive = longs pay shorts (crowd leaning long). Shown per-8h + annualized.

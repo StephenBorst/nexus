@@ -4,6 +4,7 @@
 // of a 2.4k-line file, and lifting them makes both independently readable.
 //
 // ⚠️ Mechanical move: markup and behavior are unchanged from what shipped.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Collapsible } from "./Collapsible";
 import type { AgentTrade } from "./types";
@@ -136,8 +137,8 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ ...agentLabelStyle, color: accent }}>{title}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {since && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>{lifetime ? `lifetime · since ${since}` : rolling ? `last 50 · since ${since}` : `since ${since}`}</span>}
-          {startsAt && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>record starts {startsAt}</span>}
+          {since && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{lifetime ? `lifetime · since ${since}` : rolling ? `last 50 · since ${since}` : `since ${since}`}</span>}
+          {startsAt && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>record starts {startsAt}</span>}
           {onReset && (tr > 0 || !resetAt) && (
             <button onClick={onReset} style={{ ...navBtnStyle, fontSize: 9, padding: "3px 10px", color: "#d4d4d8", borderColor: "#33333a" }}>RESET</button>
           )}
@@ -170,10 +171,10 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
           </div>
           {lifetime && (
             <div style={{ marginTop: 8, fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
-              last {trades.length} · rolling <span style={{ color: "#52525b" }}>— the window exec retains; totals above are lifetime</span>
+              last {trades.length} · rolling <span style={{ color: "#71717a" }}>— the window exec retains; totals above are lifetime</span>
             </div>
           )}
-          <div style={{ marginTop: 10, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#52525b", lineHeight: 1.5 }}>
+          <div style={{ marginTop: 10, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a", lineHeight: 1.5 }}>
             {paper
               ? (lifetime
                   ? "Simulated. LIFETIME totals, accrued once per close. Paper never touches the exchange. Not a guarantee."
@@ -262,7 +263,7 @@ export function PaperCostLine({ address, refreshKey }: { address?: string | null
         <span>gross <span style={{ color: c.grossUsd >= 0 ? "#3ecf8e" : "#f7525f" }}>{signed(c.grossUsd)}</span></span>
         <span>fees <span style={{ color: "#d4d4d8" }}>−{usd(c.feesUsd)}</span></span>
         <span>funding <span style={{ color: "#d4d4d8" }}>{c.fundingUsd > 0 ? "−" : c.fundingUsd < 0 ? "+" : ""}{usd(c.fundingUsd)}</span></span>
-        <span>→ net <span style={{ color: c.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{signed(c.netUsd)}</span></span>
+        <span><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> net <span style={{ color: c.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{signed(c.netUsd)}</span></span>
       </div>
       <div style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a", lineHeight: 1.5 }}>
         Fee {c.feeBps} bps per side on entry and exit, {c.feeSource === "account" ? "the account's rate" : "assumed (the grader's rate)"}.
@@ -288,10 +289,10 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
     <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
       <span style={{ ...agentLabelStyle, fontSize: 9, minWidth: 74 }}>{label}</span>
       {parts.length === 0
-        ? <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#52525b" }}>none yet</span>
+        ? <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>none yet</span>
         : parts.map((p) => (
             <span key={p.label} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
-              {p.label} <b style={{ color: tone }}>{p.pct}%</b> <span style={{ color: "#52525b" }}>({p.n})</span>
+              {p.label} <b style={{ color: tone }}>{p.pct}%</b> <span style={{ color: "#71717a" }}>({p.n})</span>
             </span>
           ))}
     </div>
@@ -332,13 +333,13 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
             // real measurement of trades that don't exist.
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#fbbf24" }}>
               no trades at {fmtUsdCompactAbs(b.atSize.notional)} notional yet
-              <span style={{ color: "#52525b" }}> — all {b.atSize.excluded} retained rows are at other sizes</span>
+              <span style={{ color: "#71717a" }}> — all {b.atSize.excluded} retained rows are at other sizes</span>
             </span>
           ) : (
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>
               {fmtUsdCompactAbs(b.atSize.notional)} notional · avg win <b style={{ color: "#3ecf8e" }}>{b.atSize.avgWin == null ? "—" : fmtUsdCompactAbs(b.atSize.avgWin)}</b>
               {" · "}avg loss <b style={{ color: "#f7525f" }}>{b.atSize.avgLoss == null ? "—" : fmtUsdLoss(b.atSize.avgLoss)}</b>
-              {" · "}<span style={{ color: "#52525b" }}>{b.atSize.n} trades{b.atSize.excluded ? `, ${b.atSize.excluded} at other sizes excluded` : ""}</span>
+              {" · "}<span style={{ color: "#71717a" }}>{b.atSize.n} trades{b.atSize.excluded ? `, ${b.atSize.excluded} at other sizes excluded` : ""}</span>
             </span>
           )}
         </div>
@@ -350,7 +351,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
           win <b style={{ color: "#ededf0" }}>{b.avgHoldWinH.toFixed(1)}h</b> · loss <b style={{ color: "#ededf0" }}>{b.avgHoldLossH.toFixed(1)}h</b>
           {b.overHold ? (
             <>
-              {" · "}<span style={{ color: "#52525b" }}>cap {b.overHold.cap}h</span>
+              {" · "}<span style={{ color: "#71717a" }}>cap {b.overHold.cap}h</span>
               {b.overHold.n > 0 && (
                 <span style={{ color: "#fbbf24" }}> · {b.overHold.n} outlived it (max {b.overHold.maxH.toFixed(1)}h)</span>
               )}
@@ -378,13 +379,13 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
                 <span style={{ color: isRedProfitExit(t) ? "#f7525f" : "#71717a" }} title={isRedProfitExit(t) ? "profit-labelled exit that closed red" : undefined}>
                   {isRedProfitExit(t) ? "⚠ " : ""}{lvl ?? t.reason}
                 </span>
-                <span style={{ textAlign: "right", color: "#52525b" }}>{h == null ? "—" : `${h.toFixed(1)}h`}</span>
+                <span style={{ textAlign: "right", color: "#71717a" }}>{h == null ? "—" : `${h.toFixed(1)}h`}</span>
               </div>
             );
           })}
         </div>
       </div>
-      <div style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#52525b", lineHeight: 1.5 }}>
+      <div style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a", lineHeight: 1.5 }}>
         Distribution over the retained window (not lifetime). Exit names are exec&apos;s own:
         stop / time / trail / breakeven / take-profit / scale-out, plus external-flip for a webhook close.
       </div>

@@ -44,7 +44,7 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
   }, [wire]);
 
   if (failed && !wire) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>The news wire is unread right now.</div>;
-  if (!wire) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "8px 0" }}>Reading the wire…</div>;
+  if (!wire) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading the wire…</div>;
 
   const shown = wire.items
     .filter((s) => cat === "ALL" || s.category === cat)

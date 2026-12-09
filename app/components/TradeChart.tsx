@@ -249,8 +249,8 @@ export function TradeChart({ symbol, height = 240, positionEntry, tfIndex, onTf,
   // ⚠️ ref={measureRef} on the placeholders TOO — so the width/height observer attaches
   // immediately and the SVG is sized to the real card from the very first paint (no 430px
   // default leaking through as right-side dead space).
-  if (failed) return <div ref={measureRef} style={{ ...box, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: FAINT }}>chart unavailable</div>;
-  if (!candles || !view) return <div ref={measureRef} style={{ ...box, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: FAINT }}>loading chart…</div>;
+  if (failed) return <div ref={measureRef} style={{ ...box, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUTED }}>chart unavailable</div>;
+  if (!candles || !view) return <div ref={measureRef} style={{ ...box, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUTED }}>loading chart…</div>;
 
   const { min, max, x, y, vy, bodyW, last } = view;
   const priceLevels = [0, 0.25, 0.5, 0.75, 1].map((f) => min + (max - min) * f);
@@ -461,7 +461,7 @@ export function TradeChart({ symbol, height = 240, positionEntry, tfIndex, onTf,
           MA legend (both are top-left). */}
       {hc && (
         <div style={{ position: "absolute", top: TOP + 4, left: 8, zIndex: 3, background: "#0f0f11ee", border: `1px solid ${BORDER}`, borderRadius: 4, padding: "5px 8px", fontFamily: MONO, fontSize: 9.5, color: MUTED, pointerEvents: "none", lineHeight: 1.5 }}>
-          <span style={{ color: FAINT }}>{new Date(hc.t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><br />
+          <span style={{ color: MUTED }}>{new Date(hc.t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><br />
           O <span style={{ color: BONE }}>{fmtPx(hc.o)}</span> H <span style={{ color: BONE }}>{fmtPx(hc.h)}</span> L <span style={{ color: BONE }}>{fmtPx(hc.l)}</span> C <span style={{ color: hc.c >= hc.o ? POS : NEG }}>{fmtPx(hc.c)}</span>
         </div>
       )}
@@ -470,7 +470,7 @@ export function TradeChart({ symbol, height = 240, positionEntry, tfIndex, onTf,
           ABOVE the time-axis band (with a pill background) so it never overprints the date
           labels — was bottom:2, landing right on top of "8/27 … 8/31". */}
       {(calls.length > 0 || (showLiq && liqRects.length > 0)) && (
-        <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 3, fontFamily: MONO, fontSize: 8, color: FAINT, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#0a0a0bd9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
+        <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 3, fontFamily: MONO, fontSize: 8, color: MUTED, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#0a0a0bd9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
           {showLiq && liqRects.length > 0 && <span>⚡ est. liq · <span style={{ color: NEG }}>long▼</span> <span style={{ color: POS }}>short▲</span></span>}
           {calls.length > 0 && <span>{calls.length} graded call{calls.length === 1 ? "" : "s"}</span>}
         </div>

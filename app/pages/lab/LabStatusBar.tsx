@@ -3,6 +3,7 @@
 // The PAPER OPEN chips left this bar (borst 2026-12-06, the Lab synthesis pass): open paper runs have ONE home, the Hero
 // Table. Both reads keep their own shared requests (sharedJson). Nothing graded, ink only. Renders nothing while both are
 // unread / reading.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
@@ -44,7 +45,7 @@ export function LabStatusBar() {
         <Link to="/proof" title="How each strategy is doing so far. Only the cleared ones are a claim."
           style={{ display: "inline-flex", alignItems: "baseline", gap: 8, minHeight: 32, alignContent: "center", textDecoration: "none", flexWrap: "wrap" }}>
           <span style={{ fontFamily: MONO, fontSize: 12, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" }}>{line}</span>
-          <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, whiteSpace: "nowrap" }}>Full record →</span>
+          <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, whiteSpace: "nowrap" }}>Full record <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
         </Link>
       </div>
     </div>

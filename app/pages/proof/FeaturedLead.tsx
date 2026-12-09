@@ -8,6 +8,7 @@
 // when one is, it names the read, its trades and the date (pipeline-if-then.md, Tradeable), and it falls back
 // on its own if the read drops under the bar. Loading, failed or stale scoreboard = the default, no claim.
 
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { useEffect, useState } from "react";
@@ -67,7 +68,7 @@ export default function FeaturedLead({ isMobile, onHowWeGrade, scorecard, shareH
           {paperLine(p)}{" "}
           <span style={{ color: FOG }}>{paperGateLine(p.paper?.target ?? 30)}</span>
           {p.paper && (
-            <>{" "}<Link to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ color: BRIGHT, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>Every trade, in R →</Link></>
+            <>{" "}<Link to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ color: BRIGHT, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>Every trade, in R <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link></>
           )}
         </div>
       ))}

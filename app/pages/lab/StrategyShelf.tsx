@@ -6,6 +6,7 @@
 // strategy (borst 2026-12-02): copy only. Rules + the config each row
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
 // (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "@/lib/strategyShelf.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -136,7 +137,7 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
         </Button>
         {isRead && runs[r.id] && (
           <Link to={`/proof/paper/${r.id}`} style={{ color: C.text.fog, fontFamily: UI, fontSize: 11.5, textDecoration: "none" }}>
-            {paperCountLine(runs[r.id])} →
+            {paperCountLine(runs[r.id])} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </Link>
         )}
       </div>

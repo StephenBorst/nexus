@@ -4,12 +4,13 @@
 // no ranking against other ideas (honesty pass 2026-11-28). Reads the nexus-carry-engine worker's /carry/record.
 // Fail-soft: renders nothing if the endpoint is unreachable; "accruing" while the curve is still forming. Colours:
 // green/red only on money (net, funding, price); the carry share is a ratio, in ink.
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 const CARRY_API = "https://nexus-carry-engine.stephenpatrick24.workers.dev";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b";
+const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a";
 const POS = "#3ecf8e", NEG = "#f7525f", WATCH = "#e0a458";
 const BORDER = "#232327", SURFACE_ALT = "#0f0f11", INSET = "#08080a";
 
@@ -88,9 +89,9 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
         <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: WATCH, border: `1px solid ${WATCH}55`, borderRadius: 3, padding: "2px 6px" }}>
           {(rec?.mode || "paper").toUpperCase()}
         </span>
-        <span style={{ fontFamily: MONO, fontSize: 9, color: FAINT }}>sector-neutral funding carry</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>sector-neutral funding carry</span>
         {started && s?.points ? (
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: FAINT }}>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: MUTED }}>
             day {daysSince(started).toFixed(1)} · {s.rebalances} rebalances
           </span>
         ) : null}
@@ -107,7 +108,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
           <EquityCurve points={curve} capital={capital} />
         </div>
       ) : (
-        <div style={{ fontFamily: MONO, fontSize: 10.5, color: FAINT, background: INSET, border: `1px solid ${BORDER}`, borderRadius: 6, padding: "14px 12px", marginBottom: 14 }}>
+        <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, background: INSET, border: `1px solid ${BORDER}`, borderRadius: 6, padding: "14px 12px", marginBottom: 14 }}>
           ◷ Just launched — accruing. The equity curve forms as the hourly ticks and 24h rebalances land.
         </div>
       )}
@@ -129,7 +130,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
         </span>
         <a href={`${CARRY_API}/carry/record`} target="_blank" rel="noopener noreferrer"
           style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: FOG, textDecoration: "none", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "3px 8px", background: "#1a1a1e" }}>
-          verify the record ↗
+          verify the record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
         </a>
       </div>
     </div>

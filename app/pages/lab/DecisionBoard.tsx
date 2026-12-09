@@ -15,6 +15,7 @@
 //
 // Sits between the Briefing (the narrative read) and Market Intel (the deep detail):
 // Briefing = "what matters now", Board = "scan the whole book", Intel = "go deep".
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { CoinLink } from "@/components/CoinLink";
@@ -448,7 +449,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
 
   const cols = "minmax(60px,0.85fr) minmax(76px,1fr) minmax(84px,1.05fr) 54px minmax(66px,0.8fr) minmax(140px,1.6fr) minmax(118px,1.25fr) 34px";
   const cell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, display: "flex", alignItems: "center", minWidth: 0 };
-  const head: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.faint, display: "flex", alignItems: "center" };
+  const head: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, display: "flex", alignItems: "center" };
   // Tighter grid on phones — less column gap + row padding so the dense table doesn't
   // waste vertical space (the two-line PLAY cell already adds height).
   const gridGap = isMobile ? 6 : 10;
@@ -475,10 +476,10 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
         <div style={{ marginTop: 4 }}>
           <span style={{ color: SIGNAL.watch }}>Not graded yet.</span>
           {fadeLine ? ` ${fadeLine}` : ""}{" "}
-          <Link to="/proof" style={{ color: C.text.fog, textDecoration: "underline", textUnderlineOffset: 2, whiteSpace: "nowrap" }}>Scoreboard →</Link>
+          <Link to="/proof" style={{ color: C.text.fog, textDecoration: "underline", textUnderlineOffset: 2, whiteSpace: "nowrap" }}>Scoreboard <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
         </div>
         {!isMobile && (
-          <div style={{ fontSize: 12, color: C.text.faint, marginTop: 4 }}>
+          <div style={{ fontSize: 12, color: C.text.muted, marginTop: 4 }}>
             Other reads: graded callers, smart money, catalysts and forecasts, each in its own words. None is graded, so they are listed, never counted.
             {hasLoop && <> · ● your live call · ▸ your open position</>}
           </div>
@@ -523,7 +524,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             </button>
           </div>
         ) : (
-          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.faint, padding: "18px 4px" }}>
+          <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "18px 4px" }}>
             {signalsFailed ? `Market data didn’t come back. Retrying (${signalsFails} of ${SIGNALS_MAX_QUICK_TRIES})…`
               : signalsSlow ? "Still waiting on market data. The first load can take up to 20 seconds…"
               : "Loading the board…"}
@@ -532,7 +533,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
       ) : rows.length === 0 ? (
         // Real empty state (never vanish): /signals RESPONDED with no rows — a live-but-quiet
         // tick, not a slow load (that stays "loading…" above). Refreshes on the 30s interval.
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "18px 4px" }}>no rows this tick. The read refreshes every 30s.</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "18px 4px" }}>no rows this tick. The read refreshes every 30s.</div>
       ) : isMobile ? (
         // Mobile — the 720px table hid THE PLAY behind a side-swipe. Instead, one 2-line card per
         // row so the DECISION is the first paint: line 1 = market · funding/yr · the play · → ;
@@ -547,7 +548,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             // trend's window. The desktop table keeps the compact columns.
             const tw = trendWords(r.trend, r.trendMove);
             const trendEl = <span style={{ color: tw.tone === "pos" ? C.pos : tw.tone === "neg" ? C.neg : C.text.faint }}>{tw.text}</span>;
-            const dot = <span style={{ color: C.text.faint }}>·</span>;
+            const dot = <span style={{ color: C.text.muted }}>·</span>;
             return (
               <div key={r.sym} ref={(el: HTMLDivElement | null) => { rowRefs.current[r.sym] = el; }}
                 style={{ display: "flex", flexDirection: "column", gap: 4, padding: "10px 8px 10px 11px", borderBottom: `1px solid ${C.surfaceAlt}`, borderLeft: deepHit ? `3px solid ${C.accent}` : "3px solid transparent", background: deepHit ? `${C.accent}1c` : undefined }}>
@@ -566,7 +567,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       ? <span style={{ fontSize: 12.5, fontWeight: 700, color: C.text.bright, letterSpacing: "0.03em", whiteSpace: "nowrap" }}>{r.play.label}</span>
                       : r.play.klass === "WATCH"
                       ? <span style={{ fontSize: 12, fontWeight: 600, color: C.text.muted, letterSpacing: "0.05em" }}>WATCH</span>
-                      : <span style={{ fontSize: 12, color: C.text.faint }}>—</span>}
+                      : <span style={{ fontSize: 12, color: C.text.muted }}>—</span>}
                   </div>
                   {r.play.strong && r.play.dir && (
                     <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
@@ -623,17 +624,17 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                     <span style={{ color: fundHot ? C.warn : C.text.muted }}>{fundLabel(r.fundingAnnual, "%")}</span>
                   </div>
                   {/* OI change — hidden when ~0 (a dead 0.0% column looked fake); "—" until it moves */}
-                  <div style={{ ...cell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{Math.abs(r.oiChange) < 0.05 ? <span style={{ color: C.text.faint }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>
+                  <div style={{ ...cell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{Math.abs(r.oiChange) < 0.05 ? <span style={{ color: C.text.muted }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>
                   {/* Trend */}
                   <div style={{ ...cell, fontSize: 10 }}>
                     {r.trend === "TREND_UP" ? <span style={{ color: C.pos }}>↑ up{r.trendMove != null ? ` ${r.trendMove.toFixed(1)}%` : ""}</span>
                     : r.trend === "TREND_DOWN" ? <span style={{ color: C.neg }}>↓ dn{r.trendMove != null ? ` ${Math.abs(r.trendMove).toFixed(1)}%` : ""}</span>
-                    : <span style={{ color: C.text.faint }}>chop</span>}
+                    : <span style={{ color: C.text.muted }}>chop</span>}
                   </div>
                   {/* OTHER READS — each lean in its own words (callers / smart money / catalysts / forecasts). Not graded,
                       so never counted (it used to print "2/4" and rank by it). */}
                   <div style={{ ...cell, gap: 6, flexWrap: "wrap", color: C.text.muted, fontSize: 10, lineHeight: 1.4 }}>
-                    {otherReadsLine(r.lens) ?? <span style={{ color: C.text.faint }}>—</span>}
+                    {otherReadsLine(r.lens) ?? <span style={{ color: C.text.muted }}>—</span>}
                   </div>
                   {/* THE PLAY — the ONE verdict word (Grok): FADE SHORT / FADE LONG / WATCH — the
                       SAME object as the ticket + share card. FADE in bone; when smart money is
@@ -648,13 +649,13 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                         </span>
                       : r.play.klass === "WATCH"
                       ? <span style={{ color: C.text.muted, fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>WATCH</span>
-                      : <span style={{ color: C.text.faint, fontSize: 11 }}>—</span>}
+                      : <span style={{ color: C.text.muted, fontSize: 11 }}>—</span>}
                     {r.mine ? (
                       <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.fog }}>{r.mine}</span>
                     ) : r.record ? (
-                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.faint, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <span style={{ fontSize: 8.5, letterSpacing: "0.02em", color: C.text.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
                         your record <b style={{ color: r.record.net >= 0 ? C.pos : C.neg }}>{r.record.net >= 0 ? "+" : "−"}${Math.abs(r.record.net) >= 1000 ? `${(Math.abs(r.record.net) / 1000).toFixed(1)}k` : Math.abs(r.record.net).toFixed(0)}</b>
-                        <span style={{ color: C.text.faint }}>· {r.record.n}t · {r.record.wr}%</span>
+                        <span style={{ color: C.text.muted }}>· {r.record.n}t · {r.record.wr}%</span>
                       </span>
                     ) : null}
                   </div>

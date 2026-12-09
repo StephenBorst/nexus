@@ -126,7 +126,7 @@ export function AgentBacktestCard({
               <TestedAs label={backtest.strategyLabel} />
               <GatesNote skipped={backtest.gatesSkipped ?? backtestGateSupport(config).skipped} />
               {backtest.portfolio && (
-                <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#52525b", marginBottom: 4 }}>EACH MARKET ON ITS OWN</div>
+                <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#71717a", marginBottom: 4 }}>EACH MARKET ON ITS OWN</div>
               )}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
                 {[
@@ -173,7 +173,7 @@ export function AgentBacktestCard({
                       const bl = p.baseline;
                       if (bl.verdict === "TOO_FEW_TRADES") {
                         return (
-                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#52525b", marginTop: 5, lineHeight: 1.5 }}>
+                          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 5, lineHeight: 1.5 }}>
                             vs random entries: too few trades to test ({bl.trades} — needs {bl.minTrades}).
                           </div>
                         );
@@ -187,9 +187,9 @@ export function AgentBacktestCard({
                         <div title={`${bl.runs} replays with the same markets, number of trades, long/short split and exits — only the entry times are random (seed ${bl.seed}). Random P&L: median $${bl.randomMedianUsd}, 5th–95th pct $${bl.randomP5Usd} to $${bl.randomP95Usd}.`}
                           style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 5, lineHeight: 1.5, cursor: "help" }}>
                           vs random entries: beat <b style={{ color: tone, fontFamily: "var(--nx-font-mono)" }}>{bl.pctBeaten}%</b> of {bl.runs} replays
-                          <span style={{ color: "#52525b" }}> (random median ${bl.randomMedianUsd})</span> — {read}.
+                          <span style={{ color: "#71717a" }}> (random median ${bl.randomMedianUsd})</span> — {read}.
                           {bl.verdict !== "BEATS_RANDOM" && bl.moreTradesNeeded != null && (
-                            <span style={{ color: "#52525b" }}> At this edge, ~{bl.moreTradesNeeded} more trade{bl.moreTradesNeeded === 1 ? "" : "s"} to separate from random (rough guide).</span>
+                            <span style={{ color: "#71717a" }}> At this edge, ~{bl.moreTradesNeeded} more trade{bl.moreTradesNeeded === 1 ? "" : "s"} to separate from random (rough guide).</span>
                           )}
                         </div>
                       );
@@ -205,7 +205,7 @@ export function AgentBacktestCard({
                   </div>
                 ))}
               </div>
-              <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
                 Past performance ≠ future results. Taker fees modeled (~3bps/side); funding RECEIVED while fading is not (a tailwind — live may run better). 60d hourly, ${(config.capitalPerTrade * config.leverage).toFixed(0)} notional/trade.
               </div>
             </div>
@@ -273,7 +273,7 @@ export function AgentBacktestCard({
                         </div>
                       );
                     })()}
-                    <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+                    <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
                       The honest test: an edge that only works on one market in one window is NOT robust. We hold our own presets to this — nothing wears &quot;proven&quot; until it passes. Past performance ≠ future results.
                     </div>
                   </>
@@ -314,7 +314,7 @@ export function AgentBacktestCard({
                   ))}
                 </div>
               </div>
-              <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
                 ↑ Click any row to apply that config to the editor. {sweep.note ? sweep.note : sweep.oiTested
                   ? `CONFLUENCE + OI-divergence are now in the sweep${sweep.oiCoverage && !Array.isArray(sweep.oiCoverage) && sweep.oiCoverage.minDays ? `, graded on ${sweep.oiCoverage.minDays}d of recorded OI history` : ""}.`
                   : "CONFLUENCE/OI aren't in the sweep yet. They fold in once recorded OI history is deep enough."} Every config here was graded on real price — apply a winner, then paper-test before going live.

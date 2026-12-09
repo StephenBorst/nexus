@@ -1,3 +1,4 @@
+import { ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { Link } from "react-router-dom";
@@ -311,7 +312,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
       {foldable ? (
         <button type="button" onClick={toggleOpen} aria-expanded={open} className="nx-press"
           style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, marginBottom: open ? 10 : 0, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", minHeight: 28 }}>
-          <span aria-hidden style={{ fontFamily: MONO, fontSize: 10, color: FOG, width: 10 }}>{open ? "▾" : "▸"}</span>
+          <span aria-hidden style={{ fontFamily: MONO, fontSize: 10, color: FOG, width: 10 }}>{open ? <LxChevronDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} /> : <LxChevronRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} />}</span>
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
           <span style={{ marginLeft: "auto", fontFamily: UI, fontSize: 11, color: MUTED, whiteSpace: "nowrap" }}>
             {open ? "inputs, not a verdict" : loading ? "reading…" : nothing ? "nothing on it now" : `${reads.length} ${reads.length === 1 ? "input" : "inputs"} · open before you post`}
@@ -321,12 +322,12 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: FAINT }} />
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: FAINT }}>live · inputs, not a verdict</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>live · inputs, not a verdict</span>
         </div>
       )}
 
       {!open ? null : loading ? (
-        <div style={{ fontFamily: MONO, fontSize: 10.5, color: FAINT }}>Reading {coin}…</div>
+        <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED }}>Reading {coin}…</div>
       ) : nothing ? (
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.5 }}>No inputs on {coin} right now. No funding stretch, no smart-money position, no record here yet.</div>
       ) : (
@@ -361,7 +362,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
                 <span style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5, flex: 1, minWidth: 180 }}>
                   <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>SETUP MOMENTUM · </span>
                   {momentum.headline}
-                  <span style={{ color: FAINT }}> {momentum.fundingChangePct >= 0 ? "+" : ""}{momentum.fundingChangePct}% funding / {momentum.oiChangePct >= 0 ? "+" : ""}{momentum.oiChangePct}% OI over {momentum.windowHours}h.</span>
+                  <span style={{ color: MUTED }}> {momentum.fundingChangePct >= 0 ? "+" : ""}{momentum.fundingChangePct}% funding / {momentum.oiChangePct >= 0 ? "+" : ""}{momentum.oiChangePct}% OI over {momentum.windowHours}h.</span>
                 </span>
               </div>
             );
@@ -386,9 +387,9 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           {magnets && (magnets.below.length > 0 || magnets.above.length > 0) && (
             <div style={{ marginTop: 8, fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.5 }}>
               <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", color: MUTED }}>LIQ MAGNETS · </span>
-              {magnets.below[0] && <>downside pull <b style={{ color: BONE }}>${magnets.below[0].price >= 1000 ? magnets.below[0].price.toLocaleString() : magnets.below[0].price}</b> <span style={{ color: FAINT }}>(long liqs)</span></>}
+              {magnets.below[0] && <>downside pull <b style={{ color: BONE }}>${magnets.below[0].price >= 1000 ? magnets.below[0].price.toLocaleString() : magnets.below[0].price}</b> <span style={{ color: MUTED }}>(long liqs)</span></>}
               {magnets.below[0] && magnets.above[0] ? " · " : ""}
-              {magnets.above[0] && <>upside pull <b style={{ color: BONE }}>${magnets.above[0].price >= 1000 ? magnets.above[0].price.toLocaleString() : magnets.above[0].price}</b> <span style={{ color: FAINT }}>(short liqs)</span></>}
+              {magnets.above[0] && <>upside pull <b style={{ color: BONE }}>${magnets.above[0].price >= 1000 ? magnets.above[0].price.toLocaleString() : magnets.above[0].price}</b> <span style={{ color: MUTED }}>(short liqs)</span></>}
               <span style={{ color: MUTED }}>. Estimated, where cascades sit.</span>
             </div>
           )}
@@ -438,7 +439,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
                 <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5 }}>
                   {(() => { const w = TREND_WORD[advice.regime.trend || ""] || (advice.regime.trend || "").toLowerCase(); return `${coin} is in ${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`; })()} · {VOL_WORD[advice.regime.vol || ""] || (advice.regime.vol || "").toLowerCase()} tape
                   {advice.alignment === "AGAINST_TREND" ? <span>. Against the trend</span> : advice.alignment === "WITH_TREND" ? <span>. With the trend</span> : null}
-                  {advice.yourRecord?.trend && advice.regime.trend ? <span style={{ color: FAINT }}> · your {TREND_WORD[advice.regime.trend] || ""} record {advice.yourRecord.trend.avgR >= 0 ? "+" : ""}{advice.yourRecord.trend.avgR}R/{advice.yourRecord.trend.calls}</span> : null}
+                  {advice.yourRecord?.trend && advice.regime.trend ? <span style={{ color: MUTED }}> · your {TREND_WORD[advice.regime.trend] || ""} record {advice.yourRecord.trend.avgR >= 0 ? "+" : ""}{advice.yourRecord.trend.avgR}R/{advice.yourRecord.trend.calls}</span> : null}
                 </div>
               )}
               {advice.warnings && advice.warnings.length > 0 ? (
@@ -478,7 +479,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
             })()}
           </div>
 
-          <div style={{ fontFamily: MONO, fontSize: 8, color: FAINT, marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: MONO, fontSize: 8, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>
             Inputs, not a verdict. None is graded as an edge in this form. Graded reads live on{" "}
             <Link to="/proof" style={{ fontFamily: UI, color: FOG }}>Proof</Link>.
           </div>

@@ -29,7 +29,7 @@ export function FundingVenues() {
   }, []);
 
   if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>Venue funding is unread right now.</div>;
-  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "8px 0" }}>Reading Orderly, Hyperliquid and OKX…</div>;
+  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading Orderly, Hyperliquid and OKX…</div>;
 
   const compared = board.rows.filter((r) => r.gap != null);
   const shown = all ? compared : compared.slice(0, 10);

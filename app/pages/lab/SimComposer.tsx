@@ -6,6 +6,7 @@
 // scenario body the /wargame endpoint understands and hands it to <Simulate> (the
 // credits-gated, poll-to-completion runner). Synthetic red-team — never a signal.
 // Placed in the highest-leverage decision spots: Quick Trade + the Thesis Engine.
+import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp } from "lucide-react";
 import { useState } from "react";
 import { C, SIGNAL } from "@/config/theme";
 import { Simulate } from "./Simulate";
@@ -23,7 +24,7 @@ const fieldStyle: React.CSSProperties = {
   background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.bright,
   fontFamily: MF, fontSize: 12, padding: "7px 9px", width: "100%", boxSizing: "border-box",
 };
-const miniLabel: React.CSSProperties = { fontFamily: MF, fontSize: 8.5, letterSpacing: "0.1em", color: C.text.faint, marginBottom: 4 };
+const miniLabel: React.CSSProperties = { fontFamily: MF, fontSize: 8.5, letterSpacing: "0.1em", color: C.text.muted, marginBottom: 4 };
 
 /**
  * @param wallet   connected address (for the credits-gated run)
@@ -86,7 +87,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
                     <button key={d} onClick={() => setDirection(d)} style={{
                       flex: 1, background: on ? `${col}1e` : "transparent", border: `1px solid ${on ? col : SIM.border}`,
                       borderRadius: 4, cursor: "pointer", color: on ? col : SIM.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: on ? 700 : 400, padding: "7px 0",
-                    }}>{d === "LONG" ? "↑ Long" : "↓ Short"}</button>
+                    }}>{d === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Long</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />Short</>}</button>
                   );
                 })}
               </div>
@@ -94,16 +95,16 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
             <div>
-              <div style={miniLabel}>ENTRY <span style={{ color: C.text.faint }}>(optional)</span></div>
+              <div style={miniLabel}>ENTRY <span style={{ color: C.text.muted }}>(optional)</span></div>
               <input value={entry} onChange={(e) => setEntry(e.target.value)} placeholder="entry price" spellCheck={false} style={fieldStyle} />
             </div>
             <div>
-              <div style={miniLabel}>TARGET <span style={{ color: C.text.faint }}>(optional)</span></div>
+              <div style={miniLabel}>TARGET <span style={{ color: C.text.muted }}>(optional)</span></div>
               <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="target price" spellCheck={false} style={fieldStyle} />
             </div>
           </div>
           <div>
-            <div style={miniLabel}>THESIS / CONTEXT <span style={{ color: C.text.faint }}>(optional · sharpens the sim)</span></div>
+            <div style={miniLabel}>THESIS / CONTEXT <span style={{ color: C.text.muted }}>(optional · sharpens the sim)</span></div>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 400))} rows={2} placeholder="Why this trade? Catalyst, level, timeframe…"
               style={{ ...fieldStyle, resize: "vertical", lineHeight: 1.4 }} />
           </div>
@@ -121,7 +122,7 @@ export function SimComposer({ wallet, seed, compact = false }: { wallet: string 
         <Simulate key={`${mode}:${mode === "trade" ? `${c}:${direction}` : "free"}`}
           label="◆ Run the sim →" wallet={wallet} body={body} />
       ) : (
-        <div style={{ fontFamily: MF, fontSize: 9.5, color: C.text.faint, lineHeight: 1.5 }}>
+        <div style={{ fontFamily: MF, fontSize: 9.5, color: C.text.muted, lineHeight: 1.5 }}>
           {mode === "trade" ? "Enter an asset to run the simulation." : "Describe the scenario (a sentence or two) to run the simulation."}
         </div>
       )}

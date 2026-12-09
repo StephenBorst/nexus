@@ -9,7 +9,7 @@ import { tradeRecord, moneyLeaks, sliceLine, signedUsd, RECORD_MIN_TRADES } from
 import { lensRecord, LENS_MIN } from "@/lib/lensRecord.mjs";
 import type { ThesisTrade } from "./types";
 
-const hint: React.CSSProperties = { fontSize: 10, color: C.text.faint, fontFamily: MONO, lineHeight: 1.6 };
+const hint: React.CSSProperties = { fontSize: 10, color: C.text.muted, fontFamily: MONO, lineHeight: 1.6 };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const day = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null);
 

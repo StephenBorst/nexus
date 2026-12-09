@@ -1,6 +1,7 @@
 // Wallet X-Ray panels: the time-window grade, the decay row, the copy gate, and the
 // open-positions panel. All grading rules live in @/lib/xrayGrade.mjs (tested) — this
 // file only renders them. The grade is shown as its parts; there is no single score.
+import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { XRAY_WINDOWS, GATE_WINDOW, WATCHED_MIN_DAYS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
@@ -127,9 +128,9 @@ export function WindowGradeCard({
           {w?.covered && w.net != null ? (
             <span style={{ color: w.net >= 0 ? POS : NEG, fontWeight: 700 }}>{signed(w.net)} realized</span>
           ) : w?.stale ? (
-            <span style={{ color: FAINT }}>— record stopped updating</span>
+            <span style={{ color: MUTED }}>— record stopped updating</span>
           ) : (
-            <span style={{ color: FAINT }}>— watched {Math.floor(w?.coveredDays ?? 0)}d, not enough to cover {active}</span>
+            <span style={{ color: MUTED }}>— watched {Math.floor(w?.coveredDays ?? 0)}d, not enough to cover {active}</span>
           )}
         </div>
       )}
@@ -139,12 +140,12 @@ export function WindowGradeCard({
           <span style={{ ...label, fontSize: 8 }}>EDGE DECAY · PF</span>
           {decay.map((d, i) => (
             <span key={d.key} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {i > 0 && <span style={{ color: FAINT }}>→</span>}
+              {i > 0 && <span style={{ color: MUTED }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>}
               <span title={d.status === "GRADED" ? `${d.trades} trades` : `${d.trades} trades · needs ${d.need} more`}>
                 <span style={{ color: MUTED }}>{d.key} </span>
                 {d.status === "GRADED"
                   ? <b style={{ color: (d.pf ?? 0) > 1 ? POS : NEG }}>{fmtPf(d.pf)}</b>
-                  : <span style={{ color: FAINT }}>accruing</span>}
+                  : <span style={{ color: MUTED }}>accruing</span>}
               </span>
             </span>
           ))}
@@ -257,7 +258,7 @@ export function PositionsPanel({
               <div key={r.key} style={{ display: "grid", gridTemplateColumns: COLS, gap: 8, minWidth: 794, alignItems: "center", padding: "7px 0", fontFamily: MONO, fontSize: 11, borderBottom: `1px solid ${SURFACE}` }}>
                 <span style={{ color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.venue}>{r.venue}</span>
                 <span style={{ color: BRIGHT }}>{r.sym}</span>
-                <span style={{ color: r.side === "LONG" ? POS : NEG }}>{r.side === "LONG" ? "↑ LONG" : "↓ SHORT"}</span>
+                <span style={{ color: r.side === "LONG" ? POS : NEG }}>{r.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
                 <span style={{ color: r.leverage ? FOG : FAINT }} title={r.leverage ? (r.isolated ? "isolated margin" : "cross margin") : undefined}>
                   {r.leverage ? `${r.leverage}x` : "—"}{r.leverage && r.isolated ? <span style={{ color: MUTED, fontSize: 9 }}> ISO</span> : null}
                 </span>
@@ -275,7 +276,7 @@ export function PositionsPanel({
                       style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
                   ) : (
                     <span title={!gatePass ? "Copy locked. The wallet's grade hasn't cleared the bar" : "Not listed on Orderly. Nothing to copy into"}
-                      style={{ color: FAINT, fontSize: 9, padding: "2px 4px", whiteSpace: "nowrap" }}>{!gatePass ? "🔒" : "not listed"}</span>
+                      style={{ color: MUTED, fontSize: 9, padding: "2px 4px", whiteSpace: "nowrap" }}>{!gatePass ? "🔒" : "not listed"}</span>
                   )}
                 </span>
               </div>
@@ -290,7 +291,7 @@ export function PositionsPanel({
         </div>
       )}
       {hasOrderly && (
-        <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 10, lineHeight: 1.6 }}>
+        <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginTop: 10, lineHeight: 1.6 }}>
           Orderly doesn&apos;t publish an account&apos;s leverage or liquidation price publicly. Shown as —, never estimated.
           Liq distance is how far the mark must move against the position to reach the venue-reported liquidation price.
         </div>
@@ -338,7 +339,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
           className="nx-btn"
           style={{ display: "inline-block", textDecoration: "none", padding: "6px 12px", fontSize: 12 }}
         >
-          Verify on Orderly ↗
+          Verify on Orderly <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
         </a>
       </div>
 
@@ -380,7 +381,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
           {book.positions.map((p) => (
             <div key={`${p.account_id}:${p.symbol}`} style={{ display: "grid", gridTemplateColumns: BOOK_COLS, gap: 8, minWidth: 560, alignItems: "center", padding: "7px 0", fontFamily: MONO, fontSize: 11, borderBottom: `1px solid ${SURFACE}` }}>
               <span style={{ color: BRIGHT }}>{p.coin}</span>
-              <span style={{ color: p.side === "LONG" ? POS : NEG }}>{p.side === "LONG" ? "↑ LONG" : "↓ SHORT"}</span>
+              <span style={{ color: p.side === "LONG" ? POS : NEG }}>{p.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               <span style={{ color: FOG, textAlign: "right" }}>{px(p.average_open_price)}</span>
               <span style={{ color: FOG, textAlign: "right" }}>{px(p.mark_price)}</span>
               <span style={{ color: p.unrealized_pnl >= 0 ? POS : NEG, textAlign: "right" }}>{signed(p.unrealized_pnl)}</span>
@@ -391,7 +392,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
           ))}
         </div>
       )}
-      <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 10, lineHeight: 1.6 }}>
+      <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginTop: 10, lineHeight: 1.6 }}>
         Live from Orderly&apos;s public API — values move with the market. Margin ratio is the highest across accounts; 100% is liquidation.
       </div>
     </div>

@@ -31,7 +31,7 @@ export function EventsCalendar() {
   }, []);
 
   if (failed) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>The calendar is unread right now.</div>;
-  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "8px 0" }}>Reading the calendar…</div>;
+  if (!board) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading the calendar…</div>;
 
   const days: Array<{ label: string; rows: Ev[] }> = [];
   for (const e of board.events) {

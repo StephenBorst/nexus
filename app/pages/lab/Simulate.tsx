@@ -6,6 +6,7 @@
 // The run is ASYNC → we poll /wargame/status, stream live progress, then link the report.
 // Synthetic — a thinking tool to pressure-test the trade, NEVER a signal. Two-step + gated.
 // A paid run outlives the card (app/lib/simRuns.mjs): reopening it resumes the poll.
+import { ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { C } from "@/config/theme";
@@ -121,13 +122,13 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
         title="Pressure-test this trade — 25 AI agents react across markets and communities over 10 rounds (1 credit)">{label}</button>
     );
     if (!saved || saved.done?.error) return idleBtn;
-    const small = { color: C.text.faint, background: "transparent", border: "none", padding: 0, fontFamily: MF, fontSize: 9.5, cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap" } as const;
+    const small = { color: C.text.muted, background: "transparent", border: "none", padding: 0, fontFamily: MF, fontSize: 9.5, cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap" } as const;
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {idleBtn}
         {!saved.done
           ? <button type="button" onClick={() => { setStatusUrl(saved.statusUrl); setProg(null); setDone(null); setState("running"); }} style={small}>sim running · resume</button>
-          : saved.done.shareUrl ? <a href={saved.done.shareUrl} target="_blank" rel="noopener noreferrer" style={small}>last report ↗</a> : null}
+          : saved.done.shareUrl ? <a href={saved.done.shareUrl} target="_blank" rel="noopener noreferrer" style={small}>last report <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a> : null}
       </span>
     );
   }
@@ -138,11 +139,11 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
     <div style={{ width: "100%", marginTop: 8, border: `1px solid ${C.border}`, borderRadius: 6, background: C.inset, padding: "10px 12px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
         <span style={{ color: C.text.fog, fontFamily: MF, fontSize: 9, letterSpacing: "0.14em" }}>◆ SIMULATION</span>
-        {credits != null && <span style={{ color: C.text.faint, fontFamily: MF, fontSize: 9 }}>{credits} credit{credits === 1 ? "" : "s"}</span>}
-        <button type="button" onClick={() => { setState("idle"); setStatusUrl(null); setNeedBuy(false); }} style={{ marginLeft: "auto", color: C.text.faint, background: "transparent", border: "none", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}>✕</button>
+        {credits != null && <span style={{ color: C.text.muted, fontFamily: MF, fontSize: 9 }}>{credits} credit{credits === 1 ? "" : "s"}</span>}
+        <button type="button" onClick={() => { setState("idle"); setStatusUrl(null); setNeedBuy(false); }} style={{ marginLeft: "auto", color: C.text.muted, background: "transparent", border: "none", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
       </div>
 
-      {state === "building" && <div style={{ color: C.text.faint, fontFamily: MF, fontSize: 10 }}>building scenario…</div>}
+      {state === "building" && <div style={{ color: C.text.muted, fontFamily: MF, fontSize: 10 }}>building scenario…</div>}
 
       {res?.scenario && state !== "building" && (
         <div style={{ color: C.text.bright, fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>{res.scenario}</div>
@@ -171,7 +172,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
 
       {state === "preview" && (res?.enabled
         ? <button type="button" onClick={runPaid} className="nx-press" style={{ ...linkBtn, cursor: "pointer" }}>▶ Run simulation{credits != null && credits > 0 ? " (1 credit)" : ""}</button>
-        : <div style={{ color: C.text.faint, fontFamily: MF, fontSize: 9.5, lineHeight: 1.5 }}>Live simulation is switching on shortly. Check back.</div>)}
+        : <div style={{ color: C.text.muted, fontFamily: MF, fontSize: 9.5, lineHeight: 1.5 }}>Live simulation is switching on shortly. Check back.</div>)}
 
       {state === "running" && (
         <div>
@@ -185,7 +186,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
               <div style={{ height: "100%", width: `${Math.max(3, prog.progress)}%`, background: C.pos, transition: "width 0.5s ease" }} />
             </div>
           )}
-          {prog?.message && <div style={{ color: C.text.faint, fontFamily: MF, fontSize: 9, lineHeight: 1.5 }}>{String(prog.message).slice(0, 140)}</div>}
+          {prog?.message && <div style={{ color: C.text.muted, fontFamily: MF, fontSize: 9, lineHeight: 1.5 }}>{String(prog.message).slice(0, 140)}</div>}
         </div>
       )}
 
@@ -197,11 +198,11 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
           <div>
             <div style={{ color: C.pos, fontFamily: MF, fontSize: 11, fontWeight: 700, marginBottom: 6 }}>✓ Simulation complete</div>
             {done?.message && done.message !== "completed" && <div style={{ color: C.text.bright, fontSize: 12, lineHeight: 1.55, marginBottom: 8 }}>{String(done.message)}</div>}
-            {done?.shareUrl && <a href={done.shareUrl} target="_blank" rel="noopener noreferrer" style={linkBtn}>View full report ↗</a>}
+            {done?.shareUrl && <a href={done.shareUrl} target="_blank" rel="noopener noreferrer" style={linkBtn}>View full report <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>}
           </div>
         ))}
 
-      <div style={{ color: C.text.faint, fontFamily: MF, fontSize: 8.5, lineHeight: 1.5, marginTop: 8 }}>{res?.disclaimer || "Synthetic simulation. A thinking tool to pressure-test the trade, not a signal."}</div>
+      <div style={{ color: C.text.muted, fontFamily: MF, fontSize: 8.5, lineHeight: 1.5, marginTop: 8 }}>{res?.disclaimer || "Synthetic simulation. A thinking tool to pressure-test the trade, not a signal."}</div>
     </div>
   );
 }

@@ -39,7 +39,7 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
   }, []);
 
   const { segments, title } = pulseLine(pulse);
-  const dot = <span style={{ color: C.text.faint }}>·</span>;
+  const dot = <span style={{ color: C.text.muted }}>·</span>;
 
   return (
     <div style={{ display: "flex", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, height: isMobile ? 26 : 28 }}>

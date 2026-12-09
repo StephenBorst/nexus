@@ -10,7 +10,7 @@ import Fold from "./Fold";
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
+const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
 type Side = { n: number; meanR: number | null; randomR: number | null; pct: number | null } | null;
 type Read = { axis: string; stage: string; stageWas: string | null; events: number; eventsWeek: number | null; meanR: number | null; sides: { LONG: Side; SHORT: Side } };
@@ -95,7 +95,7 @@ export default function WeeklyScorecard() {
 
           <p style={{ ...line, fontSize: 12, color: MUTED }}>{snap.note}</p>
           {entry && (
-            <div style={{ fontFamily: MONO, fontSize: 10.5, color: FAINT, lineHeight: 1.6, overflowWrap: "anywhere" }}>
+            <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.6, overflowWrap: "anywhere" }}>
               Built {snap.builtAt.slice(0, 16).replace("T", " ")} UTC · sha256 {entry.sha256}
               <br />Check it: curl -s {API}/proof/weekly/{entry.week} | sha256sum
             </div>

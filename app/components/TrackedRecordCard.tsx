@@ -40,7 +40,7 @@ export interface XrayTrack {
 }
 interface CopyRec { available: boolean; trades: number; net: number; winRatePct: number | null; copiers: number; }
 
-const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase" as const, marginBottom: 3 };
+const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" as const, marginBottom: 3 };
 const statVal = (n: number) => ({ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: isZeroUsd(n) ? "#ededf0" : n > 0 ? "#3ecf8e" : "#f7525f" });
 const card = { border: "1px solid #232327", borderRadius: 8, padding: 12, marginBottom: 16 } as const;
 
@@ -110,7 +110,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
       {/* Tracked Record — the accruing, self-grading monitor */}
       <div style={card}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase" }}>Tracked Record</span>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>Tracked Record</span>
           {track.tier && (
             <span title={`${track.tier.title}. Earned from ${track.gradedWindows} graded daily windows`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#3ecf8e", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>{track.tier.glyph} {track.tier.title.toUpperCase()}</span>
           )}
@@ -139,7 +139,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
                 Consistency score unlocks after ~4 days of daily snapshots{track.gapWindows ? ". Sparse gaps in watching don't count toward it" : ""}. The net total above is already real.
               </div>
             )}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
               Graded from the change in realized PnL between daily snapshots. The P&amp;L earned while watched, not lifetime history.{track.gapWindows ? " Long gaps between snapshots are excluded from the consistency read so a month can't pose as a green day." : " Score is earned from a track length, so a short streak can't inflate it."}
             </div>
           </>
@@ -156,7 +156,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
         return (
           <div style={card}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", marginBottom: 4 }}>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase" }}>You vs this wallet</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>You vs this wallet</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#ededf0", textAlign: "right" }}>YOU</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", textAlign: "right" }}>THEM</span>
             </div>
@@ -167,7 +167,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, textAlign: "right", color: r.meWin === false ? "#ededf0" : "#71717a" }}>{r.them}</span>
               </div>
             ))}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
               Both graded the same way. Realized-PnL consistency over the days each was tracked. A dash means not enough daily data yet.
             </div>
           </div>
@@ -177,14 +177,14 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
       {/* Copied on Nexus — did copying this wallet actually make money */}
       {copyRec && copyRec.available && copyRec.trades > 0 && (
         <div style={card}>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase", marginBottom: 8 }}>Copied on Nexus</div>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 8 }}>Copied on Nexus</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: 10 }}>
             <div><div style={label}>Net (copiers)</div><div style={statVal(copyRec.net)}>{fmtSigned(copyRec.net)}</div></div>
             <div><div style={label}>Graded Closes</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.trades}</div></div>
             <div><div style={label}>Win Rate</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.winRatePct == null ? "—" : `${copyRec.winRatePct}%`}</div></div>
             <div><div style={label}>Copiers</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color: "#ededf0" }}>{copyRec.copiers}</div></div>
           </div>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
             Realized P&amp;L of Nexus agent trades that copied this wallet. Graded from on-chain-auditable closes, not their self-reported number. The agent manages every exit.
           </div>
         </div>

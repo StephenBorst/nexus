@@ -6,6 +6,7 @@
 // paper has no fees and no funding, so a total would overstate. The 30-trade judgment is made after fees,
 // under the live plan, in its own PR. The link card comes from functions/proof/paper/[axis].js.
 
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
@@ -172,7 +173,7 @@ export default function PaperRunPage() {
               so the block prints the page's numbers, not a second copy. */}
           <div style={{ marginTop: 16, maxWidth: 720 }}>
             <ReadBlock read={axis} wallet={wallet} paper={{ count: run.count, target: run.target }} judgment={judgeRaw} size="full" />
-            <Link to={`/proof/timeline?read=${encodeURIComponent(axis)}`} style={{ display: "inline-block", marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>Its timeline: every dated change →</Link>
+            <Link to={`/proof/timeline?read=${encodeURIComponent(axis)}`} style={{ display: "inline-block", marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>Its timeline: every dated change <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
           </div>
           {/* Flat and waiting: why, from the brain's last check (app/lib/quietLine.mjs). Not a grade, not a forecast. */}
           {!run.open && !run.complete && run.quiet && (
@@ -234,13 +235,13 @@ export default function PaperRunPage() {
                         <td style={{ padding: "9px 10px 9px 0" }}>{run.open.side}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{fmtDay(run.open.openedAt)}</td>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.openedAt ? `${fmtHold((Date.now() - Date.parse(run.open.openedAt)) / 3600000)} so far` : "—"}</td>
-                        <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.entry ?? "—"} → open</td>
+                        <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{run.open.entry ?? "—"} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> open</td>
                         <td style={{ padding: "9px 10px 9px 0", whiteSpace: "nowrap" }}
                             title={run.open.tape ? `Entry: ${tapeMark(run.open.tape.entry).word}.` : undefined}>
                           {run.open.tape ? (
                             <>
                               <TapeCell v={run.open.tape.entry} source={run.open.tape.entrySource} label="Entry" />
-                              <span style={{ color: MUTED }}> → </span>
+                              <span style={{ color: MUTED }}> <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> </span>
                               <span style={{ color: FOG }}>—</span>
                             </>
                           ) : <span style={{ color: FOG }}>—</span>}
@@ -263,7 +264,7 @@ export default function PaperRunPage() {
                           {t.tape ? (
                             <>
                               <TapeCell v={t.tape.entry} source={t.tape.entrySource} label="Entry" />
-                              <span style={{ color: MUTED }}> → </span>
+                              <span style={{ color: MUTED }}> <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> </span>
                               <TapeCell v={t.tape.exit} source={t.tape.exitSource} label="Exit" />
                               {t.tape.trigger === "MARK_ONLY" && <span style={{ color: SIGNAL.watch }}> mark only</span>}
                             </>

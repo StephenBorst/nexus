@@ -18,6 +18,7 @@
  * confirm step; ≥ 10× or > $100 asks twice; Max keeps 5%; the result reads Orderly's `success`.
  */
 
+import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp } from "lucide-react";
 import { C } from "@/config/theme";
 import { useEffect, useMemo, useState } from "react";
 import { ThesisAdvisor } from "./ThesisAdvisor";
@@ -57,7 +58,7 @@ function PositionRow({ position }: { position: Record<string, unknown> }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", background: "#0a0a0b", border: "1px solid #232327", borderRadius: 4, flexWrap: "wrap" }}>
       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: "bold", color: "#fff", minWidth: 56 }}>{ticker}</span>
-      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0" }}>{isLong ? "↑ LONG" : "↓ SHORT"}</span>
+      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa" }}>{Math.abs(qty)} @ ${entry.toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: "bold", color: uPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{uPnl >= 0 ? "+" : ""}${uPnl.toFixed(2)}</span>
       <button onClick={close} disabled={isMutating} style={{
@@ -259,8 +260,8 @@ export function QuickTrade() {
         ]}
         footnote="No wallet yet? A call in the Thesis Engine is graded from public price with no capital at all."
       >
-        <a href="/" className="nx-btn" style={{ textDecoration: "none", display: "inline-block", padding: "9px 16px" }}>Open the trading page →</a>
-        <a href="/lab?tab=thesis" className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, textDecoration: "none" }}>Post a graded call →</a>
+        <a href="/" className="nx-btn" style={{ textDecoration: "none", display: "inline-block", padding: "9px 16px" }}>Open the trading page <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
+        <a href="/lab?tab=thesis" className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, textDecoration: "none" }}>Post a graded call <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
       </GuestPanel>
     );
   }
@@ -280,7 +281,7 @@ export function QuickTrade() {
   const header = (
     <div>
       <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 5 }}>Trade</div>
-      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Quick Trade <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 400, color: "#52525b" }}>· one-tap market order</span></div>
+      <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Quick Trade <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 400, color: "#71717a" }}>· one-tap market order</span></div>
     </div>
   );
 
@@ -301,7 +302,7 @@ export function QuickTrade() {
           </div>
         </div>
       )}
-      <div style={{ ...label, marginTop: favSymbols.length > 0 ? 10 : 8, marginBottom: 5, color: "#52525b" }}>POPULAR</div>
+      <div style={{ ...label, marginTop: favSymbols.length > 0 ? 10 : 8, marginBottom: 5, color: "#71717a" }}>POPULAR</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {(SYMBOLS.includes(symbol) ? SYMBOLS : [symbol, ...SYMBOLS]).map((s) => (
           <MktChip key={s} s={s} sel={s === symbol} onPick={() => { setSymbol(s); setMsg(null); }} />
@@ -338,7 +339,7 @@ export function QuickTrade() {
       <TradeChart symbol={symbol} height={isMobile ? 232 : 480} positionEntry={positionEntry} tfIndex={tfIdx} onTf={setTfIdx} fill={!isMobile} />
       <div style={{ marginTop: 8, textAlign: "right", flexShrink: 0 }}>
         <a href={`/perp/${symbol}`} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", textDecoration: "none" }}>
-          Open full chart →
+          Open full chart <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
         </a>
       </div>
     </div>

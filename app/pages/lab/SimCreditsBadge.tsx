@@ -53,7 +53,7 @@ export function SimCreditsBadge() {
         style={{ appearance: "none", WebkitAppearance: "none", display: "inline-flex", alignItems: "center", gap: 5, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 5, padding: "4px 9px", cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog }}>
         <span style={{ color: (credits ?? 0) > 0 ? C.pos : C.text.faint }}>◆</span>
         <span style={{ color: C.text.bright, fontWeight: 700 }}>{credits ?? "—"}</span>
-        <span style={{ color: C.text.faint }}>sim{credits === 1 ? "" : "s"}</span>
+        <span style={{ color: C.text.muted }}>sim{credits === 1 ? "" : "s"}</span>
       </button>
       {open && (
         <div className="nx-fade-in" style={{ position: "absolute", top: 32, right: 0, zIndex: 9000, width: "min(320px, calc(100vw - 24px))", background: C.surfaceAlt, border: `1px solid ${C.borderStrong}`, borderRadius: 8, boxShadow: "0 16px 50px rgba(0,0,0,0.6)", padding: "12px 13px" }}>

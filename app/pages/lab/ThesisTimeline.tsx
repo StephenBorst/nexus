@@ -49,7 +49,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
   return (
     <div style={{ borderTop: "1px solid #232327", paddingTop: 10, marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: state.count ? 8 : 0 }}>
-        <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em" }}>
+        <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em" }}>
           TIMELINE
           {state.count > 0 && <span> · {state.size}% still on{state.closed ? " · closed" : ""}</span>}
         </div>

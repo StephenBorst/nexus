@@ -4,6 +4,7 @@
 //    and what an X-Ray reads. Every row is one tap to run it.
 //  • XrayCompare: two wallets on the same grade, windows and copy gate (xrayCompare.mjs). The page hands in wallet A's
 //    already-read side; B is read here. No winner, no combined score.
+import { ArrowRight as LxArrowRight, X as LxX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
@@ -38,7 +39,7 @@ function Row({ onClick, left, right, sub }: { onClick: () => void; left: string;
         {sub && <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 3, lineHeight: 1.45 }}>{sub}</div>}
       </div>
       {right && <span style={{ fontFamily: UI, fontSize: 12, color: FOG, flexShrink: 0, whiteSpace: "nowrap" }}>{right}</span>}
-      <span aria-hidden style={{ color: FAINT, flexShrink: 0 }}>→</span>
+      <span aria-hidden style={{ color: MUTED, flexShrink: 0 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </div>
   );
 }
@@ -189,18 +190,18 @@ export function XrayCompare({ a, aLabel, b, bLabel, onClose, onOpen }: {
     <div className="nx-fade-in" style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 12px" : "16px 18px 14px", marginBottom: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={eyebrow}>Side by side · same grade, same windows</div>
-        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", padding: "6px 0", minHeight: 32 }}>Close compare ✕</button>
+        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", padding: "6px 0", minHeight: 32 }}>Close compare <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "160px minmax(0,1fr) minmax(0,1fr)", gap: "0 14px" }}>
         {!isMobile && <span />}
         <span style={{ fontFamily: MONO, fontSize: 11, color: BRIGHT, paddingBottom: 8, overflowWrap: "anywhere" }}>{aLabel}</span>
         <button type="button" onClick={() => onOpen(b)} title="Open this wallet’s full X-Ray"
-          style={{ textAlign: "left", background: "none", border: "none", padding: "0 0 8px", cursor: "pointer", fontFamily: UI, fontSize: 12, color: BRIGHT, overflowWrap: "anywhere" }}>{bLabel} →</button>
+          style={{ textAlign: "left", background: "none", border: "none", padding: "0 0 8px", cursor: "pointer", fontFamily: UI, fontSize: 12, color: BRIGHT, overflowWrap: "anywhere" }}>{bLabel} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
         {rows.map((r) => (
           <div key={r.key} style={{ display: "contents" }}>
             {isMobile
               ? <div style={{ gridColumn: "1 / -1", fontFamily: UI, fontSize: 11.5, color: MUTED, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>{r.label}{r.note ? ` · ${r.note}` : ""}</div>
-              : <span style={{ fontFamily: UI, fontSize: 12.5, color: FOG, padding: "9px 0", borderTop: `1px solid ${C.border}` }}>{r.label}{r.note && <span style={{ color: FAINT }}> · {r.note}</span>}</span>}
+              : <span style={{ fontFamily: UI, fontSize: 12.5, color: FOG, padding: "9px 0", borderTop: `1px solid ${C.border}` }}>{r.label}{r.note && <span style={{ color: MUTED }}> · {r.note}</span>}</span>}
             <span style={{ padding: isMobile ? "4px 0 6px" : "9px 0", borderTop: isMobile ? "none" : `1px solid ${C.border}` }}>{cell(r.a, false)}</span>
             <span style={{ padding: isMobile ? "4px 0 6px" : "9px 0", borderTop: isMobile ? "none" : `1px solid ${C.border}` }}>{cell(r.b, side === null)}</span>
           </div>

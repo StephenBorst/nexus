@@ -15,7 +15,7 @@ export function Stat({ label, value, color, size = "md", align = "left" }: {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, textAlign: align }}>
       <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: fs, fontWeight: 600, color: color || C.text.bright, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", letterSpacing: size === "lg" ? "-0.01em" : undefined }}>{value}</span>
-      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em", color: C.text.faint, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
+      <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
     </div>
   );
 }

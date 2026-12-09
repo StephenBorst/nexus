@@ -226,7 +226,7 @@ export default function SignalsNavButton() {
               </button>
             ))
           )}
-          {tab === "signals" && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", padding: "9px 14px", textAlign: "center" }}>Registered reads first. The rest are inputs, each with its grade. Grades live on Proof.</div>}
+          {tab === "signals" && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", padding: "9px 14px", textAlign: "center" }}>Registered reads first. The rest are inputs, each with its grade. Grades live on Proof.</div>}
           <PushAlertsPanel wallet={walletAddress} />
         </div>
       )}

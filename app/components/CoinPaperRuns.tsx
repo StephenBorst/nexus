@@ -11,6 +11,7 @@
 // borst 2026-11-30 (one small display PR): TradePaperStrip (since 2026-12-06 `TradePaperSegment`, a segment of the LAB bar) = the same line on the Trade page, once under the market read
 // line (MarketStripBar), opening the coin panel; CoinPaperHistory = "Paper history on ARB" in the coin panel, folded,
 // every read's closed paper trades on the coin (the Wire's `coinHistory`), each with its own R, never a sum.
+import { ArrowRight as LxArrowRight, ChevronDown as LxChevronDown, ChevronUp as LxChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
@@ -66,7 +67,7 @@ export function CoinPaperStrip({ coin, style, target = COIN_PAPER_ID, quiet = fa
     <button type="button" onClick={() => goToCard(target)} aria-controls={target}
       style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "7px 12px", cursor: "pointer", ...style }}>
       <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.bright, flex: 1, minWidth: 0, lineHeight: 1.45 }}>{line}</span>
-      <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>→</span>
+      <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </button>
   );
 }
@@ -118,7 +119,7 @@ export function TradePaperSegment() {
     <button type="button" onClick={() => openMarket(coin)} title={`Open ${coin}: paper runs, history and every lens`}
       style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, maxWidth: isMobile ? "46%" : "55%", padding: isMobile ? "0 10px" : "0 14px", background: "transparent", border: "none", borderLeft: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
       <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
-      <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>→</span>
+      <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </button>
   );
 }
@@ -141,7 +142,7 @@ export function CoinPaperHistory({ coin, style }: { coin: string; style?: React.
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
         style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
         <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog, flex: 1, minWidth: 0, lineHeight: 1.45 }}>{title}</span>
-        <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>{open ? "▴" : "▾"}</span>
+        <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}>{open ? <LxChevronUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} /> : <LxChevronDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} />}</span>
       </button>
       {open && (
         <div style={{ marginTop: 8 }}>

@@ -1,3 +1,4 @@
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { C, SIGNAL, LINE } from "@/config/theme";
@@ -54,7 +55,7 @@ export function LabTitleBar({ isMobile, sync }: { isMobile: boolean; sync: SyncS
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
         {!isMobile && <SimCreditsBadge />}
         {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
-        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
+        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
         <SyncStatus {...sync} isMobile={isMobile} />
         {!isMobile && (
           <button type="button" onClick={openPalette} aria-label="Open command palette" title="Command palette"

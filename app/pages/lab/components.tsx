@@ -1,5 +1,6 @@
 // Shared presentational primitives for The Lab.
 // Extracted from index.tsx (god-file split) — prop-driven presentational pieces.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent } from "@/lib/chartThin.mjs";
 import { C } from "@/config/theme";
@@ -344,8 +345,8 @@ export function EmptyState({ message, unlock, onAction, actionLabel }: {
       <div style={{ fontSize: 20, marginBottom: 8 }}>&#9632;</div>
       {message}
       {unlock && (
-        <div style={{ marginTop: 10, color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>
-          <span style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", marginRight: 6 }}>→</span>{unlock}
+        <div style={{ marginTop: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>
+          <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", marginRight: 6 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>{unlock}
         </div>
       )}
       {onAction && actionLabel && (

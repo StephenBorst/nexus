@@ -7,6 +7,7 @@
 // own status stayed "open" forever. Each copy now reads its ORIGINAL from the public feed (app/lib/copyMatch.mjs):
 // the grader's outcome on the caller's plan, what you changed from it, and how late you copied. The caller's risk in
 // R (/theses/process, the profile's own source) sits beside the record.
+import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { C, MONO, UI } from "@/config/theme";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -107,7 +108,7 @@ export function CopiesView() {
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => navigate(`/feed/trader/${l.wallet}`)} className="nx-text-action"
                   style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-                  {l.name ?? `${l.wallet.slice(0, 6)}…${l.wallet.slice(-4)}`} ↗
+                  {l.name ?? `${l.wallet.slice(0, 6)}…${l.wallet.slice(-4)}`} <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
                 {l.ranked && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: C.canvas, background: C.accent, borderRadius: 3, padding: "1px 6px" }}>RANKED</span>}
               </div>
@@ -135,7 +136,7 @@ export function CopiesView() {
                   <div key={t.id} style={{ padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : "nowrap" }}>
                     <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}><CoinLink coin={ticker}>{ticker}</CoinLink></span>
-                    <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}>{t.direction === "LONG" ? "↑ LONG" : "↓ SHORT"}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}>{t.direction === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
                     <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {px(t.entryPrice)} → {px(t.takeProfit1)} · stop {px(t.stopLoss)} · {fmtRR(rr)}
                     </span>
@@ -148,7 +149,7 @@ export function CopiesView() {
                     <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>
                       <span style={{ color: C.text.bright }}>{os.line}</span>
                       {orig?.id && <> <button type="button" className="nx-text-action" onClick={() => navigate(`/feed/thesis/${l.wallet}/${orig.id}`)}
-                        style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.text.fog, fontFamily: UI, fontSize: 12.5 }}>See it ↗</button></>}
+                        style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: C.text.fog, fontFamily: UI, fontSize: 12.5 }}>See it <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button></>}
                       {orig && <div style={{ color: drift.length ? C.text.fog : C.text.muted }}>{driftLine(drift)}{timing ? ` ${timing}` : ""}</div>}
                     </div>
                   )}

@@ -18,6 +18,7 @@
 //
 // ⚠️ This page deliberately uses NO Orderly private hooks — only public APIs and
 // our own worker proxy. Keep it that way (see the SWR-key-collision incident).
+import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -58,7 +59,7 @@ function SubHead({ title, note }: { title: string; note?: string }) {
     <>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED }}>{title}</div>
-        {note && <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>{note}</div>}
+        {note && <div style={{ fontFamily: MONO, fontSize: 9.5, color: MUTED }}>{note}</div>}
       </div>
       <div style={{ height: 1, background: BORDER, margin: "10px 0 14px" }} />
     </>
@@ -525,7 +526,7 @@ export default function AnalyzePage() {
             <input value={vsInput} onChange={(e) => setVsInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVs(); }}
               placeholder="Second wallet: 0x… or name.eth" spellCheck={false}
               style={{ flex: "1 1 280px", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 4, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
-            <button type="button" onClick={submitVs} className="nx-btn" style={{ padding: "9px 16px" }}>Compare →</button>
+            <button type="button" onClick={submitVs} className="nx-btn" style={{ padding: "9px 16px" }}>Compare <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
             <button type="button" onClick={() => { setCompareOpen(false); setVsError(null); }} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 36 }}>Cancel</button>
             {vsError && <div style={{ flexBasis: "100%", fontFamily: MONO, fontSize: 11.5, color: NEG }}>{vsError}</div>}
           </div>
@@ -580,7 +581,7 @@ export default function AnalyzePage() {
                   <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, color: wGood ? POS : NEG }}>{wNet >= 0 ? "+" : ""}{usd(wNet)}</span>
                   <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>the grade · {track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
                 </div>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: FAINT }}>lifetime {combined >= 0 ? "+" : ""}{usd(combined)} realized · {srcs} · all-time, context only</span>
+                <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>lifetime {combined >= 0 ? "+" : ""}{usd(combined)} realized · {srcs} · all-time, context only</span>
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
@@ -629,7 +630,7 @@ export default function AnalyzePage() {
                 <button onClick={() => copyRow(topCopy)} className="nx-btn nx-btn-primary"
                   title="Load this position into your agent as a directive. You review and arm it. Nothing executes from here."
                   style={{ padding: "10px 18px" }}>
-                  ⚡ Copy {topCopy.side.toLowerCase()} {topCopy.copySym} →
+                  ⚡ Copy {topCopy.side.toLowerCase()} {topCopy.copySym} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
               )}
               {gate.pass && !topCopy && (
@@ -678,7 +679,7 @@ export default function AnalyzePage() {
             )}
             {/* The stored tape keeps growing past HL's window from the day it was first seeded. */}
             {tape?.source === "stored" && tape.seededAt && (
-              <span style={{ color: FAINT }}> · tape collected since {sinceLabel(tape.seededAt)}</span>
+              <span style={{ color: MUTED }}> · tape collected since {sinceLabel(tape.seededAt)}</span>
             )}
           </div>
           {/* Same grading code, fills filtered to the window. Below the window's minimum
@@ -692,7 +693,7 @@ export default function AnalyzePage() {
           )}
           <div style={{ marginTop: 24, padding: "16px 18px", border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>Build your own graded record.</div>
-            <a href="/lab" className="nx-btn nx-btn-primary" style={{ textDecoration: "none", display: "inline-block", padding: "10px 20px" }}>Open the Lab →</a>
+            <a href="/lab" className="nx-btn nx-btn-primary" style={{ textDecoration: "none", display: "inline-block", padding: "10px 20px" }}>Open the Lab <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </div>
         </div>
       )}
@@ -727,7 +728,7 @@ export default function AnalyzePage() {
                 {v.isNexus && (
                   <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.1em", color: "#0a0a0b", background: BONE, borderRadius: 3, padding: "2px 6px", fontWeight: 700 }}>THIS IS NEXUS</span>
                 )}
-                <span title={v.accountId} style={{ fontFamily: MONO, fontSize: 9, color: FAINT, marginLeft: "auto" }}>
+                <span title={v.accountId} style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginLeft: "auto" }}>
                   acct {v.accountId.slice(0, 10)}…{v.accountId.slice(-6)}
                 </span>
                 <button
@@ -761,7 +762,7 @@ export default function AnalyzePage() {
                   <div key={s.sym} style={{ display: "flex", alignItems: "center", gap: 10, padding: "5px 0", fontFamily: MONO, fontSize: 11, minWidth: 474 }}>
                     <span style={{ color: BRIGHT, flex: "1 1 70px", minWidth: 70 }}>{s.sym}</span>
                     <span style={{ color: s.realized >= 0 ? POS : NEG, flex: "1 1 90px", minWidth: 90, textAlign: "right" }}>{usd(s.realized)}</span>
-                    <span style={{ color: FAINT, flex: "1 1 120px", minWidth: 120, textAlign: "right" }}>
+                    <span style={{ color: MUTED, flex: "1 1 120px", minWidth: 120, textAlign: "right" }}>
                       {s.open && s.side ? `${s.side === "LONG" ? "↑" : "↓"} ${usd(s.szUsd)} open` : ""}
                     </span>
                     <span style={{ color: s.open ? (s.unrealized >= 0 ? POS : NEG) : FAINT, flex: "1 1 90px", minWidth: 90, textAlign: "right" }}>
@@ -778,7 +779,7 @@ export default function AnalyzePage() {
                             <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit and grades it."
                               style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
                           ) : (
-                            <span title="Copy locked. This wallet's grade hasn't cleared the bar." style={{ color: FAINT, fontSize: 9, padding: "2px 4px" }}>🔒</span>
+                            <span title="Copy locked. This wallet's grade hasn't cleared the bar." style={{ color: MUTED, fontSize: 9, padding: "2px 4px" }}>🔒</span>
                           )}
                         </>
                       )}
@@ -786,7 +787,7 @@ export default function AnalyzePage() {
                   </div>
                 ))}
                 {v.bySymbol.length > 12 && (
-                  <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, paddingTop: 6 }}>+{v.bySymbol.length - 12} more markets</div>
+                  <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, paddingTop: 6 }}>+{v.bySymbol.length - 12} more markets</div>
                 )}
               </div>
             </div>
@@ -812,7 +813,7 @@ export default function AnalyzePage() {
             className="nx-btn"
             style={{ display: "inline-block", textDecoration: "none", padding: "10px 18px" }}
           >
-            Verify {address.slice(0, 6)}…{address.slice(-4)} on Orderly ↗
+            Verify {address.slice(0, 6)}…{address.slice(-4)} on Orderly <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </a>
         </div>
       )}

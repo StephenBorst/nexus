@@ -4,6 +4,7 @@
 // all" only reveals rows the server already sent, in its order. Tapping a row opens the Inspector (the coin drawer) with
 // that read pinned first: openMarket(coin, axis). Tone `watch` = a coin input past its stated line (amber), else ink.
 // Phone: each row is two lines (asset / engine + stage, then the read + the paper cell), no sideways scroll.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { sharedJson } from "@/lib/sharedJson.mjs";
@@ -116,7 +117,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
         <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
         {r.confluence && <div style={{ marginTop: 4, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
         <div style={{ marginTop: 4, display: "flex", justifyContent: "space-between", gap: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
-          <span>{r.paper}</span><span style={{ color: C.text.bright }}>{r.action} →</span>
+          <span>{r.paper}</span><span style={{ color: C.text.bright }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
         </div>
       </div>
     );
@@ -127,7 +128,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
       <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.stage}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
-      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, textAlign: "right" }}>{r.action} →</span>
+      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, textAlign: "right" }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
     </div>
   );
 }

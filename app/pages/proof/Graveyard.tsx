@@ -4,6 +4,7 @@
 // on recorded history only, the retired graded exit and the drafts dropped before registration. Facts in ink: no
 // score, no ranking of the dead, no green or red. An unread board lists nothing rather than a partial graveyard.
 
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -105,7 +106,7 @@ export default function GraveyardPage() {
         <>
           <p style={{ margin: "20px 0 0", fontFamily: MONO, fontSize: 13.5, lineHeight: 1.6, color: BRIGHT, maxWidth: 720 }}>{graveyardHeadline(g)}</p>
           {g.cleared.length > 0 && (
-            <p style={{ margin: "8px 0 0", fontSize: 13.5, color: FOG }}>Cleared: {g.cleared.join(", ")}. <Link to="/proof" style={{ color: FOG }}>On the board →</Link></p>
+            <p style={{ margin: "8px 0 0", fontSize: 13.5, color: FOG }}>Cleared: {g.cleared.join(", ")}. <Link to="/proof" style={{ color: FOG }}>On the board <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link></p>
           )}
           <Section title="Failing now" note="Registered reads the 100-event check flags today. A label, not a verdict: they keep running and come off this list if they recover." rows={failingRows} empty="No registered read is failing today." />
           <Section title="Fell back" note="Reads whose served stage dropped below the one recorded. Paper keeps running; nothing can be signed for them while locked." rows={fellRows} empty="No read has fallen back." />

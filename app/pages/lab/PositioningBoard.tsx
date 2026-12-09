@@ -1,3 +1,4 @@
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SectionHeader } from "./components";
@@ -134,12 +135,12 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
               }}>{label}</button>
             );
           })}
-          {mineOnly && <span style={{ fontFamily: UI, fontSize: 10.5, color: FAINT, alignSelf: "center" }}>markets where your own record is positive, whichever way the read leans</span>}
+          {mineOnly && <span style={{ fontFamily: UI, fontSize: 10.5, color: MUTED, alignSelf: "center" }}>markets where your own record is positive, whichever way the read leans</span>}
         </div>
       )}
 
       {loading ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: FAINT }}>Fusing the two boards…</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>Fusing the two boards…</div>
       ) : shown.length === 0 ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, lineHeight: 1.6, background: INSET, border: `1px solid ${BORDER}`, borderRadius: 6, padding: "12px 14px" }}>
           {mineOnly
@@ -160,7 +161,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
                     <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>crowd → fade <b style={{ color: dirColor(r.crowdFade) }}>{r.crowdFade}</b>{r.fundingAnnualPct != null ? ` · ${r.fundingAnnualPct}%/yr` : ""}</span>
                   )}
                   {r.smartSide && (
-                    <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>smart → <b style={{ color: dirColor(r.smartSide) }}>{r.smartSide}</b> · {r.smartTraders} sharp</span>
+                    <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>smart <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> <b style={{ color: dirColor(r.smartSide) }}>{r.smartSide}</b> · {r.smartTraders} sharp</span>
                   )}
                   {recordByCoin.has(r.coin) && (() => {
                     const rec = recordByCoin.get(r.coin)!; const mine = isMine(r);
@@ -168,7 +169,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
                   })()}
                   {actionable && (
                     <button type="button" onClick={() => draftFade(r)} className="nx-press"
-                      style={{ marginLeft: "auto", color: BONE, background: "transparent", border: "1px solid #33333a", borderRadius: 4, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}>Draft a call →</button>
+                      style={{ marginLeft: "auto", color: BONE, background: "transparent", border: "1px solid #33333a", borderRadius: 4, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}>Draft a call <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
                   )}
                 </div>
                 <div style={{ fontFamily: UI, fontSize: 12, color: r.verdict === "SPLIT" ? WATCH : FOG, lineHeight: 1.5, marginTop: 7 }}>{positioningRead(r)}</div>
@@ -178,7 +179,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
         </div>
       )}
 
-      <div style={{ marginTop: 12, color: FAINT, fontSize: 9, fontFamily: MONO, lineHeight: 1.6 }}>
+      <div style={{ marginTop: 12, color: MUTED, fontSize: 9, fontFamily: MONO, lineHeight: 1.6 }}>
         Crowd lean = annualized funding (the fade is the other side). Smart lean = the dominant side among tracked sharp wallets (≥2). Positioning inputs, not advice: agreement between them is not graded.
       </div>
       <div style={{ height: 1, background: BORDER, marginTop: 20 }} />

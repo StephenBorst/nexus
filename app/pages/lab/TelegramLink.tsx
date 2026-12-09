@@ -7,6 +7,7 @@
  * routes-telegram.mjs), and only then does the "Open Telegram" link appear: two taps, because a
  * link opened after an await is blocked by most phone browsers.
  */
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { sendSigned, useLabWallet } from "@/hooks/useLabAuth";
 import { AGENT_API, TG_BOT } from "./agentTypes";
@@ -45,10 +46,10 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
     <>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
         {linked && !ready && (
-          <a href={`https://t.me/${TG_BOT}`} target="_blank" rel="noopener noreferrer" style={btn}>Manage ↗</a>
+          <a href={`https://t.me/${TG_BOT}`} target="_blank" rel="noopener noreferrer" style={btn}>Manage <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         )}
         {ready ? (
-          <a href={ready.url} target="_blank" rel="noopener noreferrer" style={btn}>Open Telegram ↗</a>
+          <a href={ready.url} target="_blank" rel="noopener noreferrer" style={btn}>Open Telegram <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         ) : (
           <button type="button" onClick={start} disabled={busy} style={{ ...btn, opacity: busy ? 0.6 : 1 }}>
             {busy ? "Sign in wallet…" : linked ? "Link another chat" : "Link Telegram"}
@@ -85,7 +86,7 @@ export function TelegramLinkPanel({ wallet, linked }: { wallet: string; linked: 
 export function TelegramAlertsButton({ wallet }: { wallet: string }) {
   const { busy, ready, error, start } = useTelegramLink(wallet);
   const style = { ...navBtnStyle, fontSize: 10, color: "#6cb6ff", borderColor: "#1a1a1e", textDecoration: "none", display: "inline-block", textAlign: "center" as const, minHeight: 36, lineHeight: "22px", padding: "6px 12px" };
-  if (ready) return <a href={ready.url} target="_blank" rel="noopener noreferrer" style={style} title="Works once, for 10 minutes">OPEN TELEGRAM ↗</a>;
+  if (ready) return <a href={ready.url} target="_blank" rel="noopener noreferrer" style={style} title="Works once, for 10 minutes">OPEN TELEGRAM <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>;
   return (
     <button type="button" onClick={start} disabled={busy} title={error || "Telegram alerts for this wallet"} style={{ ...style, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>
       {busy ? "SIGN…" : error ? "ALERTS · RETRY" : "ALERTS"}

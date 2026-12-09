@@ -1,3 +1,4 @@
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWalletConnector } from "@orderly.network/hooks";
@@ -107,7 +108,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
         {link ? (
           <a href={link} target="_blank" rel="noreferrer noopener" className="nx-press"
             style={{ marginLeft: "auto", color: BONE, textDecoration: "none", border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12 }}
-          >open ↗</a>
+          >open <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         ) : null}
       </div>
       {s.perp ? (
@@ -280,7 +281,7 @@ export function QSignals({ address }: { address?: string | null }) {
                   style={{ display: "inline-flex", alignItems: "center", gap: 5, color: FAINT, fontSize: 12, fontFamily: "var(--nx-font-ui)", textDecoration: "none" }}
                 >
                   <span style={{ width: 5, height: 5, borderRadius: "50%", background: POS, display: "inline-block" }} />
-                  settled <span style={{ color: FOG }}>{shortTx(settlementTx)}</span> ↗
+                  settled <span style={{ color: FOG }}>{shortTx(settlementTx)}</span> <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />
                 </a>
               ) : null}
               {loading && status ? <span style={{ color: DIM, fontSize: 9.5, fontFamily: MF }}>{status}</span> : null}

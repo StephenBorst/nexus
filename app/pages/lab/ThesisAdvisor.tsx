@@ -91,7 +91,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
 
   return (
     <div style={{ background: C.inset, border: `1px solid ${high.length ? "#4a3a00" : C.border}`, borderRadius: RADIUS.sm, padding: "9px 11px", marginBottom: 8 }}>
-      <div style={{ fontSize: 8, color: C.text.faint, fontFamily: MONO, letterSpacing: "0.1em", marginBottom: 5 }}>
+      <div style={{ fontSize: 8, color: C.text.muted, fontFamily: MONO, letterSpacing: "0.1em", marginBottom: 5 }}>
         BEFORE YOU POST
       </div>
 
@@ -99,11 +99,11 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.55 }}>
         <strong style={{ color: C.text.bright }}>{symbol.toUpperCase()}</strong> is{" "}
         {TREND_WORD[regime.trend] ?? regime.trend.toLowerCase()}
-        <span style={{ color: C.text.faint }}> ({VOL_WORD[regime.vol] ?? regime.vol.toLowerCase()}, {regime.movePct > 0 ? "+" : ""}{regime.movePct}% over 2d)</span>.
+        <span style={{ color: C.text.muted }}> ({VOL_WORD[regime.vol] ?? regime.vol.toLowerCase()}, {regime.movePct > 0 ? "+" : ""}{regime.movePct}% over 2d)</span>.
         {rec ? (
           <> Your record here: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls} call{rec.calls === 1 ? "" : "s"}.</>
         ) : (
-          <span style={{ color: C.text.faint }}> No graded record in this market yet.</span>
+          <span style={{ color: C.text.muted }}> No graded record in this market yet.</span>
         )}
       </div>
 
@@ -113,7 +113,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
       {advice.eta && (
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.muted, marginTop: 5, lineHeight: 1.5 }}>
           Typically resolves in <strong style={{ color: C.text.fog }}>{advice.eta.label}</strong>
-          <span style={{ color: C.text.faint }}> — {advice.eta.basis}</span>
+          <span style={{ color: C.text.muted }}> — {advice.eta.basis}</span>
         </div>
       )}
 
@@ -133,7 +133,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
         </div>
       )}
 
-      <div style={{ fontSize: 8, color: C.text.faint, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 8, color: C.text.muted, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
         information, not a gate — scored by the same functions that will grade this call
       </div>
     </div>

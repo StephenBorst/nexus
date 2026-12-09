@@ -85,7 +85,7 @@ function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Ver
           {drafting ? "drafting…" : "Draft a call →"}
         </button>
       ) : (
-        <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.faint, whiteSpace: "nowrap" }} title="No funding verdict for this market — event stays a calendar chip until it can fill a frozen thesis">not a trade yet</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, whiteSpace: "nowrap" }} title="No funding verdict for this market — event stays a calendar chip until it can fill a frozen thesis">not a trade yet</span>
       )}
     </div>
   );
@@ -99,7 +99,7 @@ function CatalystCard({ c, verdicts }: { c: Catalyst; verdicts: Record<string, V
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{CAT_LABEL[c.category] || c.category}</span>
         <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: lensCol }}>{c.riskLens === "RISK_ON" ? "if yes: risk-on" : "if yes: risk-off"}</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.faint }}>{fmtVol(c.volumeUsd)} vol{ends ? ` · ends ${ends}` : ""}</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>{fmtVol(c.volumeUsd)} vol{ends ? ` · ends ${ends}` : ""}</span>
       </div>
 
       <div style={{ fontFamily: UI, fontSize: 13.5, color: C.text.bright, lineHeight: 1.45 }}>{c.question}</div>
@@ -159,15 +159,15 @@ export function CatalystBoard() {
       </div>
 
       {err || (board && board.catalysts.length === 0)
-        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "10px 2px" }}>No tradeable catalysts right now. Quiet event tape.</div>
+        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "10px 2px" }}>No tradeable catalysts right now. Quiet event tape.</div>
         : !board
-        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "10px 2px" }}>reading the event tape…</div>
+        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "10px 2px" }}>reading the event tape…</div>
         : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 12 }}>
             {board.catalysts.map((c, i) => <CatalystCard key={`${c.clobTokenId || c.question}-${i}`} c={c} verdicts={verdicts} />)}
           </div>
         )}
-      <div style={{ fontFamily: MONO, fontSize: 8, color: C.text.faint, marginTop: 12, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: MONO, fontSize: 8, color: C.text.muted, marginTop: 12, lineHeight: 1.5 }}>
         Event probabilities via Polymarket. The impact mapping is a fixed rule, not graded, not a fair value. Not advice.
       </div>
     </div>

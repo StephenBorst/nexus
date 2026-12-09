@@ -1,3 +1,4 @@
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
@@ -38,7 +39,7 @@ export function ConvictionScanner() {
     return () => { off = true; clearInterval(id); };
   }, []);
 
-  if (rows === null) return <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.faint, padding: "8px 0" }}>Reading the board…</div>;
+  if (rows === null) return <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, padding: "8px 0" }}>Reading the board…</div>;
   if (!rows.length) return null;
   const gradeLine = fadeFamilyLine(fadeGrade);
 
@@ -61,7 +62,7 @@ export function ConvictionScanner() {
               <span style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                 <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: C.text.bright, minWidth: 52 }}>{r.coin}</span>
                 <span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{f > 0 ? "Longs" : "Shorts"} pay {Math.abs(f).toFixed(1)}%/yr</span>
-                <span aria-hidden style={{ marginLeft: "auto", fontFamily: UI, fontSize: 12, color: C.text.muted }}>Read →</span>
+                <span aria-hidden style={{ marginLeft: "auto", fontFamily: UI, fontSize: 12, color: C.text.muted }}>Read <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
               </span>
               <span style={{ display: "block", fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 3, lineHeight: 1.5 }}>
                 {others.length ? others.map((rd) => leanWord(rd)).join(" · ") : "No smart-money or caller lean on it."}

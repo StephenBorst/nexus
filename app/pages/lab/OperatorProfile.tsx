@@ -8,6 +8,7 @@
 // can never disagree with the cards below it. At cold start it says what it does NOT
 // know and the specific next action that would change that (`unlocks`), because
 // "we don't know you yet" is a real product state here, not an error.
+import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ProcessedTrade, ThesisTrade } from "./types";
 import { cardStyle, labelStyle } from "./styles";
@@ -94,7 +95,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           )}
           {/* Confidence, stated. A profile drawn from 6 calls should not look like one
               drawn from 60 — the meter is the honesty signal. */}
-          <span title={`${profile.gradedCalls} graded calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.faint }}>
+          <span title={`${profile.gradedCalls} graded calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted }}>
             {TIER_COPY[profile.tier]}
           </span>
           <span style={{ display: "inline-block", width: 44, height: 4, background: C.border, borderRadius: 2, overflow: "hidden" }}>
@@ -109,7 +110,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "clamp(19px, 2.6vw, 25px)", color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
             {profile.archetype.label}
           </div>
-          <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.faint, marginTop: 4 }}>
+          <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, marginTop: 4 }}>
             {profile.archetype.why.join(" · ")}
           </div>
         </div>
@@ -124,11 +125,11 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(108px, 1fr))", gap: 14, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
         {profile.headline.map((h) => (
           <div key={h.key}>
-            <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.faint, fontFamily: MONO, textTransform: "uppercase" }}>{h.label}</div>
+            <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase" }}>{h.label}</div>
             <div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: toneColor(h.tone), fontVariantNumeric: "tabular-nums", marginTop: 2 }}>
               {h.value ?? "—"}
             </div>
-            <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 1 }}>{h.sub}</div>
+            <div style={{ fontSize: 9, color: C.text.muted, fontFamily: MONO, marginTop: 1 }}>{h.sub}</div>
           </div>
         ))}
       </div>
@@ -143,18 +144,18 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           style={{ marginTop: 12, width: "100%", background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.sm, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "9px 14px", cursor: "pointer" }}
           onMouseEnter={(e) => { e.currentTarget.style.color = C.text.bright; e.currentTarget.style.borderColor = C.text.muted; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
-        >↗ Share your trading identity</button>
+        ><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share your trading identity</button>
       )}
 
       {/* What would earn the next claim. The cold-start product, not an error state. */}
       {profile.unlocks.length > 0 && (
         <div style={{ marginTop: 12, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm }}>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.faint, fontFamily: MONO, textTransform: "uppercase", marginBottom: 6 }}>
+          <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase", marginBottom: 6 }}>
             To sharpen this
           </div>
           {profile.unlocks.map((u, i) => (
             <div key={i} style={{ display: "flex", gap: 7, alignItems: "flex-start", marginBottom: 3 }}>
-              <span style={{ flexShrink: 0, color: C.text.muted, fontFamily: MONO, fontSize: 10 }}>→</span>
+              <span style={{ flexShrink: 0, color: C.text.muted, fontFamily: MONO, fontSize: 10 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.5 }}>{u.text}</span>
             </div>
           ))}

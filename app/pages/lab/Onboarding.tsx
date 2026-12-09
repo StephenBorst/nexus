@@ -1,4 +1,5 @@
 // First-run welcome + onboarding checklist. Extracted from index.tsx.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { C } from "@/config/theme";
 import { useState } from "react";
 import { cardStyle, navBtnStyle } from "./styles";
@@ -41,7 +42,7 @@ export function LabWelcome() {
         ))}
       </div>
       <div style={{ textAlign: "center" }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", border: "1px solid #232327", borderRadius: 4, padding: "10px 18px", background: "#0a0a0b" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", border: "1px solid #232327", borderRadius: 4, padding: "10px 18px", background: "#0a0a0b" }}>
           <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#ededf0", boxShadow: "0 0 8px #ededf0", animation: "pulse 2s infinite" }} />
           Connect your wallet (top right) to load your trades and activate The Lab
         </div>
@@ -50,7 +51,7 @@ export function LabWelcome() {
         <div style={{ marginTop: 12, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>
           Nothing to connect yet?{" "}
           <a href="/analyze" style={{ color: "#ededf0", textDecoration: "none", borderBottom: "1px solid #33333a" }}>
-            X-ray any wallet free →
+            X-ray any wallet free <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </a>{" "}
           — read any trader&apos;s perp record on Hyperliquid and Orderly, no login.
         </div>
@@ -112,13 +113,13 @@ export function OnboardingChecklist({
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>{doneCount}/{steps.length} done</span>
           {!allDone && next && (
             next.action
-              ? <button type="button" onClick={next.action} style={{ all: "unset", cursor: "pointer", color: "#ededf0", fontSize: 12.5 }}>Next: {next.label} →</button>
+              ? <button type="button" onClick={next.action} style={{ all: "unset", cursor: "pointer", color: "#ededf0", fontSize: 12.5 }}>Next: {next.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
               : <span style={{ color: "#a1a1aa" }}>Next: {next.label}</span>
           )}
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
           {!allDone && <button type="button" onClick={toggle} aria-expanded={open} style={barBtn}>{open ? "COLLAPSE" : "EXPAND"}</button>}
-          <button type="button" onClick={dismiss} style={{ ...barBtn, color: "#52525b" }}>{allDone ? "DISMISS" : "SKIP"}</button>
+          <button type="button" onClick={dismiss} style={{ ...barBtn, color: "#71717a" }}>{allDone ? "DISMISS" : "SKIP"}</button>
         </div>
       </div>
       {/* Once every step is done the checklist has served its purpose: the one line above is all that is left (an
@@ -140,7 +141,7 @@ export function OnboardingChecklist({
             }}>{s.done ? "✓" : ""}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: s.done ? "#a1a1aa" : "#fff", textDecoration: s.done ? "line-through" : "none" }}>{s.label}</div>
-              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#52525b", marginTop: 1 }}>{s.hint}</div>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", marginTop: 1 }}>{s.hint}</div>
             </div>
             {!s.done && s.action && (
               <button onClick={s.action} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 12px", color: "#ededf0", borderColor: "#33333a", flexShrink: 0 }}>
