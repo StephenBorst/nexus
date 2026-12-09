@@ -6,6 +6,7 @@
 // opens its detail: the read block (stage, what it still needs, the one-liner), each side on its own, and the history
 // it was picked on, labelled as not counted. Rules: app/lib/readTable.mjs (tested). Display only. Every percentage here
 // is a WIN RATE and says so in full (borst 2026-12-02); a hit rate never appears in this table.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -46,7 +47,7 @@ function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
         display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: 32, padding: "0 12px", whiteSpace: "nowrap",
         fontFamily: UI, fontSize: 12.5, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6,
         width: full ? "100%" : undefined,
-      }}>Paper →</Link>
+      }}>Paper <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
   );
 }
 
@@ -78,9 +79,9 @@ function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontFamily: UI, fontSize: 13 }}>
         {/* Only a read with its own paper run has a run page (NY open drive has none: no dead link). Any read can still be
             run on paper as YOUR run (the Shelf's rule), so that link stands on canRunOnPaper. */}
-        {(paper || paperRun(row.axis, null)) && <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>Its paper run, trade by trade →</Link>}
-        {canRunOnPaper(row.axis) && paperHref(row.axis) && <Link to={paperHref(row.axis)!} style={{ color: FOG }}>Run this on paper →</Link>}
-        <Link to={`/proof/timeline?read=${encodeURIComponent(row.axis)}`} style={{ color: FOG }}>Every dated change →</Link>
+        {(paper || paperRun(row.axis, null)) && <Link to={`/proof/paper/${encodeURIComponent(row.axis)}`} style={{ color: BRIGHT }}>Its paper run, trade by trade <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
+        {canRunOnPaper(row.axis) && paperHref(row.axis) && <Link to={paperHref(row.axis)!} style={{ color: FOG }}>Run this on paper <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
+        <Link to={`/proof/timeline?read=${encodeURIComponent(row.axis)}`} style={{ color: FOG }}>Every dated change <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
       </div>
     </div>
   );
@@ -116,7 +117,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
       </div>
       <p style={{ margin: "8px 0 14px", fontFamily: UI, fontSize: 13.5, lineHeight: 1.55, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
-      {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: FAINT, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
+      {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
 
       {rows && (
         <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>

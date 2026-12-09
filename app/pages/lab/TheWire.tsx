@@ -27,6 +27,7 @@
 //    state share one label style; empty and could-not-load states are rows, in the rows' own type and spacing.
 //  - Fast: the cached copy paints first; with no cache, a skeleton in the final layout's shapes holds the space. Chips
 //    and Show all are 44px touch targets.
+import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { Link, useNavigate } from "react-router-dom";
@@ -244,7 +245,7 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
                 <span style={{ display: "block", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, ...pretty }}><Fit text={c.paperLine} /></span>
                 <span style={{ display: "flex", flexWrap: "wrap", gap: "0 12px", marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small }}>
                   {c.sources.map((src) => (
-                    <a key={src.url} href={src.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-text-action" style={{ ...wireAction, margin: 0 }}>{src.name} ↗</a>
+                    <a key={src.url} href={src.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-text-action" style={{ ...wireAction, margin: 0 }}>{src.name} <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
                   ))}
                 </span>
               </div>
@@ -267,7 +268,7 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
               </span>
             </div>
           ))}
-          {onOpenBoard && <CardFoot right={<button type="button" className="nx-text-action" style={wireAction} onClick={() => onOpenBoard("calendar")}>The week →</button>} />}
+          {onOpenBoard && <CardFoot right={<button type="button" className="nx-text-action" style={wireAction} onClick={() => onOpenBoard("calendar")}>The week <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>} />}
         </div>
       )}
 
@@ -308,7 +309,7 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
                 {allPeeks ? "Show fewer" : `Show all ${wire.runs.length}`}
               </button>
             )}
-            right={<Link to="/proof" className="nx-text-action" style={wireAction}>See the full record →</Link>} />
+            right={<Link to="/proof" className="nx-text-action" style={wireAction}>See the full record <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>} />
         </div>
       )}
       {!wire && !failed && (
@@ -414,7 +415,7 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
             <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, display: "flex", flexWrap: "wrap", gap: "0 14px", alignItems: "center" }}>
               <span style={wireLabel}>MORE DETAIL</span>
               {boardsAt("wire").map((b) => (
-                <button key={b.id} type="button" className="nx-text-action" style={{ ...wireAction, margin: 0 }} onClick={() => onOpenBoard(b.id)}>{WIRE_BOARD_WORDS[b.id] ?? b.label} →</button>
+                <button key={b.id} type="button" className="nx-text-action" style={{ ...wireAction, margin: 0 }} onClick={() => onOpenBoard(b.id)}>{WIRE_BOARD_WORDS[b.id] ?? b.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
               ))}
             </div>
           )}

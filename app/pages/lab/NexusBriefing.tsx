@@ -7,6 +7,7 @@
 //     when connected with trades).
 // Deterministic (no LLM, no key, instant), with a one-tap hand-off to Nexus to
 // go deeper. Renders nothing when there's genuinely nothing to say (cold-start safe).
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { Collapsible } from "./Collapsible";
@@ -53,7 +54,7 @@ function InsightRow({ ins, onSelectTab, rank }: { ins: Insight; onSelectTab: (t:
           onClick={() => onSelectTab(ins.action!.tab as TabId)}
           className="nx-btn"
           style={{ flexShrink: 0, fontSize: 12, padding: "5px 12px", color: "#ededf0", borderColor: "#33333a", whiteSpace: "nowrap" }}
-        >{ins.action.label} →</button>
+        >{ins.action.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
       )}
     </div>
   );
@@ -61,7 +62,7 @@ function InsightRow({ ins, onSelectTab, rank }: { ins: Insight; onSelectTab: (t:
 
 function GroupLabel({ text }: { text: string }) {
   return (
-    <div style={{ padding: "9px 14px 5px", fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: C.text.faint, textTransform: "uppercase", background: C.surfaceAlt }}>{text}</div>
+    <div style={{ padding: "9px 14px 5px", fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: C.text.muted, textTransform: "uppercase", background: C.surfaceAlt }}>{text}</div>
   );
 }
 
@@ -224,10 +225,10 @@ export function NexusBriefing({
             <div style={{ padding: "12px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: "#52525b", textTransform: "uppercase" }}>Your operator read</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.2em", color: "#71717a", textTransform: "uppercase" }}>Your operator read</span>
                   {operator.meritRank && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 2, padding: "0 4px" }}>{operator.meritRank.glyph} {operator.meritRank.title.toUpperCase()}</span>}
                 </span>
-                <button onClick={() => onSelectTab("analytics")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", cursor: "pointer", padding: 0 }}>full profile →</button>
+                <button onClick={() => onSelectTab("analytics")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "none", cursor: "pointer", padding: 0 }}>full profile <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
               </div>
               {operator.archetype && (
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 700, color: "#f4f4f5", marginTop: 5, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{operator.archetype.label}</div>
@@ -248,7 +249,7 @@ export function NexusBriefing({
               the tape). Kept as a quiet text action, no box, no glyph. */}
           <div style={{ display: "flex", justifyContent: "flex-end", padding: "8px 14px" }}>
             <button onClick={askAi} className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#a1a1aa", background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>
-              Ask Nexus about this →
+              Ask Nexus about this <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
             </button>
           </div>
         </div>

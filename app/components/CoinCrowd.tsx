@@ -33,7 +33,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
   }, [coin]);
 
   if (callers === undefined || takes === undefined) {
-    return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "4px 0" }}>Reading who’s on {coin}…</div>;
+    return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "4px 0" }}>Reading who’s on {coin}…</div>;
   }
   const rows = (callers?.callers ?? []).map(callerRow);
   const shown = all ? rows : rows.slice(0, CROWD_ROWS);

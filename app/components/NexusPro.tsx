@@ -6,6 +6,7 @@
  * USDC subscribe + pay-in-$NEXUS paths show "soon" until PAYMENTS_LIVE.
  */
 
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useNexusTier, TIER_META, TIER_THRESHOLDS } from "@/hooks/useNexusTier";
@@ -131,7 +132,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
           onClick={dismiss}
           style={{
             marginLeft: "auto", background: "none", border: "1px solid #232327", borderRadius: 3,
-            color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 10px",
+            color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 10px",
             cursor: "pointer", alignSelf: "center",
           }}
         >
@@ -169,7 +170,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
           <div style={{ fontFamily: mono, fontSize: 10, color: "#fff", fontWeight: "bold" }}>SUBSCRIBE</div>
           <div style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa" }}>
             <span style={{ color: "#fff", fontSize: 13, fontWeight: "bold" }}>${PRO_MONTHLY_USDC}</span>/mo in USDC.
-            Pay in $NEXUS → <span style={{ color: "#ededf0" }}>${nexusDiscountedPrice()}/mo ({NEXUS_PAY_DISCOUNT_PCT}% off)</span>.
+            Pay in $NEXUS <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> <span style={{ color: "#ededf0" }}>${nexusDiscountedPrice()}/mo ({NEXUS_PAY_DISCOUNT_PCT}% off)</span>.
           </div>
           {!PAYMENTS_LIVE ? (
             <div style={{ fontFamily: mono, fontSize: 9, color: "#71717a", border: "1px solid #232327", borderRadius: 3, padding: "5px 10px", textAlign: "center" }}>coming soon</div>

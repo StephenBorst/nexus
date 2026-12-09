@@ -8,6 +8,7 @@
 // and the week, folded → graded calls, led by the full record → verified callers → the other records, folded → the
 // ledger line → "How we grade".
 // Every board is fail-soft: sparse at cold-start by design, never broken.
+import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -84,11 +85,11 @@ const rowStyle = (clickable: boolean): React.CSSProperties => ({
   display: "flex", alignItems: "center", gap: 10, background: INSET, border: `1px solid ${BORDER}`,
   borderRadius: 5, padding: "8px 10px", overflowX: "auto", cursor: clickable ? "pointer" : "default",
 });
-const rankCell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, color: FAINT, flexShrink: 0, width: 22 };
+const rankCell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, color: MUTED, flexShrink: 0, width: 22 };
 const nameCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12, fontWeight: 700, color: "#fff", flexShrink: 0, whiteSpace: "nowrap" };
 const statCell: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, color: FOG, flexShrink: 0 };
 const scoreCell: React.CSSProperties = { marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 700, flexShrink: 0 };
-const empty = (t: string) => <div style={{ fontFamily: MONO, fontSize: 11, color: FAINT, padding: "6px 2px" }}>{t}</div>;
+const empty = (t: string) => <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "6px 2px" }}>{t}</div>;
 
 function Pfp({ src }: { src?: string }) {
   return src
@@ -124,7 +125,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
         <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: BONE }}>{c.coin}</span>
         <span style={chip}>{c.direction}</span>
         {c.regimeTrend && <span style={{ fontFamily: MONO, fontSize: 8, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px" }}>{c.regimeTrend.replace("TREND_", "").replace("_", " ")}</span>}
-        {c.gradedAt && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: FAINT }}>{fmtDate(c.createdAt)} → {fmtDate(c.gradedAt)}</span>}
+        {c.gradedAt && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>{fmtDate(c.createdAt)} → {fmtDate(c.gradedAt)}</span>}
       </div>
       {/* Thesis */}
       {c.thesis && (
@@ -141,7 +142,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
       )}
       {/* Levels — the claim that was graded */}
       {c.entryPrice != null && (
-        <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT, borderTop: `1px solid ${BORDER}`, paddingTop: 7 }}>
+        <div style={{ fontFamily: MONO, fontSize: 9.5, color: MUTED, borderTop: `1px solid ${BORDER}`, paddingTop: 7 }}>
           entry {c.entryPrice} · target {c.takeProfit1 ?? "—"} · stop {c.stopLoss ?? "—"}
         </div>
       )}
@@ -360,7 +361,7 @@ export default function ProofPage() {
         <Fold title="Arena · external AI agents" count={arena?.length}>
           {arena === null ? empty("loading…") : arena.length === 0 ? (
             <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "6px 2px" }}>
-              No agents registered yet. <span role="link" tabIndex={0} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} style={{ color: BONE, cursor: "pointer" }}>Enter the Arena →</span>
+              No agents registered yet. <span role="link" tabIndex={0} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} style={{ color: BONE, cursor: "pointer" }}>Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -373,7 +374,7 @@ export default function ProofPage() {
                     {a.builder && <span style={{ fontFamily: MONO, fontSize: 8, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px", flexShrink: 0 }}>{a.builder}</span>}
                     <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: a.live ? BONE : FAINT, flexShrink: 0 }}>{a.live ? "⛓ LIVE" : "PAPER"}</span>
                     {s ? <span style={{ ...scoreCell, fontSize: 9.5, color: FOG, ...statM }}>{s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? POS : NEG }}>{usd(s.netPnl)}</span></span>
-                       : <span style={{ ...scoreCell, fontSize: 9.5, color: FAINT, ...statM }}>no graded trades yet</span>}
+                       : <span style={{ ...scoreCell, fontSize: 9.5, color: MUTED, ...statM }}>no graded trades yet</span>}
                   </div>
                 );
               })}
@@ -405,14 +406,14 @@ export default function ProofPage() {
             <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }} title={`Ledger SHA-256: ${ledger.ledgerHash}`}>
               Ledger {ledger.ledgerHash.slice(0, 6)}…{ledger.ledgerHash.slice(-5)}{ledger.count != null ? ` · ${ledger.count} records` : ""}
             </span>
-            <a href={`${API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Recompute ↗</a>
+            <a href={`${API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Recompute <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </>
         )}
         {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): the Arbitrum link shows only on a verified anchor. */}
         {ledger?.onChain?.verified && (
-          <a href={ledger.onChain.explorer || ANCHOR_EXPLORER} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Anchored on Arbitrum ↗</a>
+          <a href={ledger.onChain.explorer || ANCHOR_EXPLORER} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Anchored on Arbitrum <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         )}
-        <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet →</span>
+        <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </footer>
 
       {/* 6 · HOW WE GRADE — the method, the tide and the Oct 15 receipts, one tap away. */}

@@ -3,6 +3,7 @@
 // the live price moved up into the top ticker. Keeps only the actionable bits:
 // the GeckoTerminal link-back (their request) + the BUY $NEXUS CTA. One thin row,
 // not a card — congruent with the ticker instead of duplicating it.
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { BuyNexusButton } from "@/components/BuyNexusButton";
 import { C, MONO } from "@/config/theme";
 
@@ -20,7 +21,7 @@ export function NexusBuyBar() {
         title="View $NEXUS on GeckoTerminal"
         style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, textDecoration: "none", border: `1px solid ${C.border}`, borderRadius: 15, padding: "4px 11px" }}
       >
-        GeckoTerminal ↗
+        GeckoTerminal <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
       </a>
       <div style={{ marginLeft: "auto" }}>
         <BuyNexusButton size="sm" />

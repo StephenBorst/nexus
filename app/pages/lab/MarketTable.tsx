@@ -21,6 +21,7 @@
 // a 76px floor (minWidth, not just width), Call never wraps, and on a phone the "All columns" table keeps a 560px floor
 // (above the ~480px the nine columns need): the sticky coin column + sideways scroll is the phone design. The floor is
 // phone-only: a narrow desktop box (the 1280px terminal's ~510px centre) fits its own natural width, as #503 intended.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
@@ -306,7 +307,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 {c.help}{INLINE_COLUMNS.includes(c.id) ? " Shown as a small tag on a row, only where there is one." : ""}
                 {onOpenBoard && boardForColumn(c.id) && (
                   <> <button type="button" className="nx-text-action" onClick={() => onOpenBoard(boardForColumn(c.id)!.id)}
-                    style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail →</button></>
+                    style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, background: "none", border: "none", padding: 0, cursor: "pointer" }}>More detail <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button></>
                 )}
               </dd>
             </div>
@@ -319,7 +320,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
 
       {failed && !table && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Couldn’t load the market table right now.</div>}
       {failed && table && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: showing the version from {wireWhen(table.builtAt, now)} ago.</div>}
-      {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>Loading…</div>}
+      {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
         <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
@@ -358,7 +359,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>MORE DETAIL</span>
           {boardsAt("table").map((b) => (
             <button key={b.id} type="button" className="nx-text-action" onClick={() => onOpenBoard(b.id)}
-              style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>{b.label} →</button>
+              style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>{b.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
           ))}
         </div>
       )}

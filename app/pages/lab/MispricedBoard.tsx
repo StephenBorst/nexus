@@ -17,6 +17,7 @@
 //
 // Two independent fail-soft fetches: /intel/mispriced (fast, KV-cached market data)
 // and /theses/consensus (the caller lean), merged by coin here on the client.
+import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -313,7 +314,7 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
         </>}
       </svg>
       {/* the read the chart is making, one line */}
-      <div style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.faint, marginTop: 8, lineHeight: 1.5 }}>
+      <div style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>
         {hasFunding
           ? (stretchedEnough
               ? "Funding has pierced its typical range. The crowd is stretched. Watch whether price gives it back."
@@ -379,25 +380,25 @@ function EdgeQualityChip({ q }: { q?: EdgeQuality }) {
     PROVEN:   { color: C.text.fog,   text: `Reverted ${q.revertedPct}% of past stretches · beats a coin flip` },
     TRAP:     { color: C.warn,       text: `⚠ Kept stretching here. Reverted only ${q.revertedPct}%` },
     MIXED:    { color: C.text.fog,   text: `Coin-flip so far. Reverted ${q.revertedPct}%` },
-    UNPROVEN: { color: C.text.faint, text: `Unproven. Not enough funding history yet` },
+    UNPROVEN: { color: C.text.muted, text: `Unproven. Not enough funding history yet` },
   };
   const s = map[q.tier];
   if (!s) return null;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9, fontFamily: MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: "0.03em", color: s.color, lineHeight: 1.35 }}>
-      {s.text}{q.samples > 0 && q.tier !== "UNPROVEN" ? <span style={{ color: C.text.faint, fontWeight: 400 }}>· {q.samples}×</span> : null}
+      {s.text}{q.samples > 0 && q.tier !== "UNPROVEN" ? <span style={{ color: C.text.muted, fontWeight: 400 }}>· {q.samples}×</span> : null}
     </div>
   );
 }
 
 // The sharp callers' second opinion (merit-weighted lean), phrased plainly.
 function Callers({ m, lean }: { m: Market; lean?: Lean }) {
-  if (!lean) return <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>— no one’s called it yet</span>;
+  if (!lean) return <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>— no one’s called it yet</span>;
   const diverges = lean.side !== "SPLIT" && m.direction !== "NONE" && lean.side !== m.direction;
   return (
     <>
       <span style={dirChip(lean.side)}>{lean.side === "SPLIT" ? "SPLIT" : `betting ${lean.side}`}</span>
-      <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.faint }}>{lean.participants}</span>
+      <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>{lean.participants}</span>
       {diverges
         ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: C.warn }}>⚡ they disagree</span>
         : lean.side !== "SPLIT" && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>✓ same side as the fade</span>}
@@ -414,7 +415,7 @@ function SmartMoneyChip({ m }: { m: Market }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: "0.03em", color: aligned ? C.accent : C.warn }}>
       {aligned ? "◆ Smart money is fading with you" : "⚡ Smart money is riding with the crowd"}
-      <span style={{ color: C.text.faint, fontWeight: 400 }}>· {sm.count} {sm.side}</span>
+      <span style={{ color: C.text.muted, fontWeight: 400 }}>· {sm.count} {sm.side}</span>
     </div>
   );
 }
@@ -425,7 +426,7 @@ function SmartMoneyChip({ m }: { m: Market }) {
 function LensRow({ label, value, tag, tagTone, first }: { label: string; value: React.ReactNode; tag?: string; tagTone?: string; first?: boolean }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "7px 0", borderTop: first ? "none" : `1px solid ${C.border}`, fontFamily: MONO, fontSize: 11 }}>
-      <span style={{ width: 58, flexShrink: 0, color: C.text.faint, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", paddingTop: 2 }}>{label}</span>
+      <span style={{ width: 58, flexShrink: 0, color: C.text.muted, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", paddingTop: 2 }}>{label}</span>
       <span style={{ color: C.text.bright, minWidth: 0, flex: 1, overflowWrap: "anywhere", lineHeight: 1.45 }}>{value}</span>
       {tag && <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 9, fontWeight: 700, letterSpacing: "0.04em", color: tagTone || C.text.muted }}>{tag}</span>}
     </div>
@@ -450,7 +451,7 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
     <div style={{ marginTop: 14, border: `1px solid ${C.border}`, borderRadius: RADIUS.md, padding: "9px 13px 11px", background: C.surfaceAlt }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 1 }}>
         <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted }}>◆ The read · three lenses</span>
-        {!active && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: C.text.faint }}>current positioning · no fade yet</span>}
+        {!active && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>current positioning · no fade yet</span>}
       </div>
       <LensRow first label="Crowd" value={<>{m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%/yr · paying to be {crowdSide}</>} tag={active ? `FADE ${fadeDir}` : "within range"} tagTone={active ? C.text.bright : C.text.faint} />
       <LensRow label="Smart $"
@@ -667,14 +668,14 @@ export function MispricedBoard() {
               flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
               color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
               padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
-            }}>Long / Short ↗</a>
+            }}>Long / Short <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         )}
         {spotOk && <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
           title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-press" style={{
             flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
             color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
             padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
-          }}>Trade on Spot ↗</a>}
+          }}>Trade on Spot <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>}
       </div>
     );
   };
@@ -720,8 +721,8 @@ export function MispricedBoard() {
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontFamily: MONO, fontSize: 10, marginBottom: 8 }}>
                 <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.14em", fontSize: 8.5 }}>Funding stretch</span>
                 <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 22, fontWeight: 600, color: C.text.bright }}>
-                  <span title="The raw rate paid each 8h funding period." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} →</span>
-                  {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.faint, marginLeft: 3 }}>/yr</span>
+                  <span title="The raw rate paid each 8h funding period." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+                  {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.muted, marginLeft: 3 }}>/yr</span>
                 </span>
                 {isThinOi(m) && <span title={THIN_TITLE} style={{ fontSize: 8.5, color: C.warn, letterSpacing: "0.08em" }}>THIN OI · LOW CONFIDENCE</span>}
               </div>
@@ -742,7 +743,7 @@ export function MispricedBoard() {
             {pos?.reversion && (
               <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
                 {reversionSentence(coinLabel(m.coin), pos.reversion)}
-                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.faint, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
               </p>
             )}
 
@@ -751,7 +752,7 @@ export function MispricedBoard() {
               ? <SynthesisRead m={m} lean={l} active={isFade} />
               : (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, fontFamily: MONO, fontSize: 10 }}>
-                  <span style={{ color: C.text.faint, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Second opinion</span>
+                  <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Second opinion</span>
                   <Callers m={m} lean={l} />
                 </div>
               )}
@@ -774,7 +775,7 @@ export function MispricedBoard() {
               </div>
             ))}
             {pos && pos.points.length < 8 && !pos.reversion && (
-              <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.faint, letterSpacing: "0.05em", marginTop: 4, lineHeight: 1.6 }}>
+              <div style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, letterSpacing: "0.05em", marginTop: 4, lineHeight: 1.6 }}>
                 Not enough funding history recorded for {coinLabel(m.coin)} yet. The story-line and reversion stat light up as it accumulates.
               </div>
             )}
@@ -787,7 +788,7 @@ export function MispricedBoard() {
             display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
             color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm,
             padding: "6px 11px", cursor: "pointer", flexShrink: 0,
-          }}>← Back to board</button>
+          }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to board</button>
           <button onClick={toggleLegend} aria-expanded={legendOpen} className="nx-card-interactive" style={{
             display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
             color: legendOpen ? C.text.bright : C.text.muted, background: "none", border: `1px solid ${legendOpen ? C.borderStrong : C.border}`, borderRadius: RADIUS.sm,
@@ -807,9 +808,9 @@ export function MispricedBoard() {
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em" }}>
                   <span style={{ color: verdictColor, flexShrink: 0 }}>{verdictLabel}</span>
-                  <span style={{ color: C.text.faint, flexShrink: 0 }}>·</span>
+                  <span style={{ color: C.text.muted, flexShrink: 0 }}>·</span>
                   <span style={{ color: C.text.bright, flexShrink: 0 }}>{fundingLabel}</span>
-                  {histTag && <><span style={{ color: C.text.faint, flexShrink: 0 }}>·</span><span style={{ color: C.text.muted, fontWeight: 400, flexShrink: 0 }}>{histTag}</span></>}
+                  {histTag && <><span style={{ color: C.text.muted, flexShrink: 0 }}>·</span><span style={{ color: C.text.muted, fontWeight: 400, flexShrink: 0 }}>{histTag}</span></>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                   <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} className="nx-card-interactive" style={{
@@ -821,11 +822,11 @@ export function MispricedBoard() {
                   <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-press" style={{
                     flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.muted,
                     background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "11px 13px", cursor: "pointer",
-                  }}>↗</button>
+                  }}><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
                   <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
-                  <span style={{ fontFamily: UI, fontSize: 12, color: C.text.faint }}>{coinLabel(m.coin)}</span>
+                  <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{coinLabel(m.coin)}</span>
                   {change != null && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
                 </div>
               </>
@@ -855,13 +856,13 @@ export function MispricedBoard() {
             {/* Desktop keeps the footer action row. On a phone the SAME verdict-gated buttons are
                 already in the head, and a second copy at the bottom is the essay this pass cuts. */}
             {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but the fade is historically unproven here" : "Watching · funding not stretched right now"}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but the fade is historically unproven here" : "Watching · funding not stretched right now"}</span>
               {/* Share the READ as a branded, verifiable card (verdict only — no fake R/stops).
                   A WATCH card shares as WATCH, a FADE as FADE; unfurls on X, links back. */}
               <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-press" style={{
                 marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted,
                 background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "8px 12px", cursor: "pointer",
-              }}>↗ Share</button>
+              }}><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share</button>
               {/* One primary action, and it answers the page's one question: is there a fade NOW?
                   FADE → greenlight Draft. WATCH/NONE → Draft disabled (Simulate stays below). */}
               <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} title={isFade ? "Draft this fade into the Thesis Engine" : draftAnyway ? "Funding is stretched but fading it has historically underperformed. Draft it anyway on your own read, not the base rate" : "Funding isn't stretched vs its range right now"} className="nx-card-interactive" style={{
@@ -898,7 +899,7 @@ export function MispricedBoard() {
       <SectionHeader
         eyebrow="MISPRICED BOARD"
         title="Where the crowd is overpaying"
-        note={scanned > 0 ? <span><span style={{ color: C.text.bright }}>{scanned}</span> scanned · <span style={{ color: C.accent }}>{mispricedCount}</span> mispriced{board?.stale && board.asOf ? <span style={{ color: C.text.faint }}> · delayed, as of {new Date(board.asOf).toISOString().slice(11, 16)} UTC</span> : null}</span> : "FUNDING LENS"}
+        note={scanned > 0 ? <span><span style={{ color: C.text.bright }}>{scanned}</span> scanned · <span style={{ color: C.accent }}>{mispricedCount}</span> mispriced{board?.stale && board.asOf ? <span style={{ color: C.text.muted }}> · delayed, as of {new Date(board.asOf).toISOString().slice(11, 16)} UTC</span> : null}</span> : "FUNDING LENS"}
       />
 
       {/* One explainer, said once (it was a paragraph + a "How to read this" box saying the same thing). */}
@@ -909,9 +910,9 @@ export function MispricedBoard() {
       </p>
 
       {markets === null ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "12px 2px" }}>loading board…</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "12px 2px" }}>loading board…</div>
       ) : markets.length === 0 ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "12px 2px" }}>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "12px 2px" }}>
           {err ? "Market data unavailable. Retrying." : "No liquid markets to price right now."}
         </div>
       ) : (
@@ -922,7 +923,7 @@ export function MispricedBoard() {
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "6px 0 12px" }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", color: C.accent }}>◆ MISPRICED</span>
-                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>{mispriced.length}</span>
+                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{mispriced.length}</span>
                 <span style={{ flex: 1, height: 1, background: C.border }} />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: isMobile || fair.length > 0 ? "1fr" : "repeat(2, 1fr)", gap: 14 }}>
@@ -939,7 +940,7 @@ export function MispricedBoard() {
                       style={{ position: "relative", border: `1px solid ${C.borderStrong}`, borderLeft: `2px solid ${isFade ? C.accent : draftAnyway ? C.warn : C.borderStrong}`, borderRadius: RADIUS.lg, padding: "13px 15px 12px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, cursor: "pointer", overflow: "hidden", scrollMarginTop: 80, boxShadow: markedCoin === m.coin ? `0 0 0 2px ${C.accent}` : undefined }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 11 }}>
                         <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{coinLabel(m.coin)}</span>
-                        <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.faint }}>{fmtUsd(m.oiUsd)} open interest</span>
+                        <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>{fmtUsd(m.oiUsd)} open interest</span>
                         {isThinOi(m) && <span title={THIN_TITLE} style={{ fontFamily: MONO, fontSize: 8, fontWeight: 700, letterSpacing: "0.08em", color: C.warn, border: `1px solid ${C.warn}55`, borderRadius: 2, padding: "0 4px" }}>THIN · LOW CONF</span>}
                         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: badgeColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
                       </div>
@@ -947,7 +948,7 @@ export function MispricedBoard() {
                         <div>
                           <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.muted, marginBottom: 3 }}>Funding stretch</div>
                           <div style={{ fontFamily: MONO, fontSize: 31, fontWeight: 600, color: C.text.bright, lineHeight: 0.9, letterSpacing: "-0.02em" }}>
-                            {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 13, color: C.text.faint, marginLeft: 4 }}>%/yr</span>
+                            {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 13, color: C.text.muted, marginLeft: 4 }}>%/yr</span>
                           </div>
                           <div title="The raw rate paid each 8h funding period. The annualized figure is this × 1095." style={{ fontFamily: MONO, fontSize: 10, color: C.text.muted, marginTop: 6 }}>{fmt8h(m.funding8hPct)} × {FUNDING_PERIODS_PER_YEAR}</div>
                         </div>
@@ -963,7 +964,7 @@ export function MispricedBoard() {
                         {m.change24hPct != null && <span style={{ color: m.change24hPct > 0 ? C.pos : m.change24hPct < 0 ? C.neg : C.text.muted }}>{m.change24hPct > 0 ? "+" : ""}{m.change24hPct}% today</span>}
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}`, fontFamily: MONO, fontSize: 10 }}>
-                        <span style={{ color: C.text.faint, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Top callers</span>
+                        <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Top callers</span>
                         <Callers m={m} lean={l} />
                       </div>
                       {/* Actions — the whole loop on one card, guest-safe. Row 1: FADE → Draft the
@@ -975,12 +976,12 @@ export function MispricedBoard() {
                           <button onClick={(e) => { e.stopPropagation(); draftFade(m); }} title="Draft this fade into the Thesis Engine. No wallet needed (wallet only on Publish)" style={{
                             width: "100%", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
                             color: C.accent, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: 8, background: "transparent", cursor: "pointer",
-                          }}>Draft this fade →</button>
+                          }}>Draft this fade <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
                         ) : (
                           <button onClick={(e) => { e.stopPropagation(); setOpenCoin(m.coin); }} style={{
                             width: "100%", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
                             color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: RADIUS.md, padding: 8, background: "transparent", cursor: "pointer",
-                          }}>→ Open &amp; size</button>
+                          }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Open &amp; size</button>
                         )}
                         {tradeRow(m)}
                       </div>
@@ -997,7 +998,7 @@ export function MispricedBoard() {
             <div style={{ minWidth: 0 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: isMobile && mispriced.length > 0 ? "26px 0 12px" : "6px 0 12px" }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", color: C.text.muted }}>PRICED FAIR</span>
-                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>{fair.length} · sorted by stretch</span>
+                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{fair.length} · sorted by stretch</span>
                 <span style={{ flex: 1, height: 1, background: C.border }} />
               </div>
               <div style={{ border: `1px solid ${C.border}`, borderRadius: RADIUS.md, overflow: "hidden", background: C.surfaceAlt }}>
@@ -1009,8 +1010,8 @@ export function MispricedBoard() {
                     {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
                       <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
                     </div>}
-                                        <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.faint }}>{fmt8h(m.funding8hPct)} → </span>{fmtYr(m.fundingAnnualPct)}</span>
-                    {!isMobile && <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.faint, textAlign: "right" }}>FAIR</span>}
+                                        <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.muted }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> </span>{fmtYr(m.fundingAnnualPct)}</span>
+                    {!isMobile && <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.muted, textAlign: "right" }}>FAIR</span>}
                   </div>
                 ))}
               </div>
@@ -1019,7 +1020,7 @@ export function MispricedBoard() {
         </div>
       )}
 
-      <p style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint, lineHeight: 1.6, marginTop: 18, letterSpacing: "0.02em" }}>
+      <p style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted, lineHeight: 1.6, marginTop: 18, letterSpacing: "0.02em" }}>
         Funding shown per 8h → annualized (× 1095, not clamped). |annualized funding| ≥ 12%/yr on a market with ≥ $50k open interest ⇒ Mispriced · Watching; else priced fair. Under $250k open interest is marked thin · low confidence.
         Caller lean is merit-weighted from open positions + active public calls. A read on positioning, not advice. A stretched market can stay stretched.
       </p>

@@ -1,6 +1,7 @@
 // The Trading Agent tab: config / status / history / leaderboard, the agent
 // track-record panels, and the Orderly delegated-key readers.
 // Extracted from index.tsx (god-file split).
+import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
@@ -759,7 +760,7 @@ export function AgentView() {
       {error && (
         <div style={{ ...agentCardStyle, borderColor: "#f7525f", background: "#241012", marginBottom: 12 }}>
           <span style={{ color: "#f7525f", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>⚠ {error}</span>
-          <span role="button" tabIndex={0} aria-label="Dismiss error" onClick={() => setError(null)} onKeyDown={pressKey(() => setError(null))} style={{ float: "right", cursor: "pointer", color: "#f7525f" }}>✕</span>
+          <span role="button" tabIndex={0} aria-label="Dismiss error" onClick={() => setError(null)} onKeyDown={pressKey(() => setError(null))} style={{ float: "right", cursor: "pointer", color: "#f7525f" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
         </div>
       )}
       {success && (
@@ -771,7 +772,7 @@ export function AgentView() {
         <div style={{ ...agentCardStyle, borderColor: "#fbbf24", background: "#2a1a00", marginBottom: 12, display: "flex", gap: 10, alignItems: "flex-start" }}>
           <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 13, flexShrink: 0 }}>⚠</span>
           <span style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5, flex: 1 }}>{prefillNotice}</span>
-          <span role="button" tabIndex={0} aria-label="Dismiss" onClick={() => setPrefillNotice(null)} onKeyDown={pressKey(() => setPrefillNotice(null))} title="Dismiss" style={{ cursor: "pointer", color: "#fbbf24", flexShrink: 0 }}>✕</span>
+          <span role="button" tabIndex={0} aria-label="Dismiss" onClick={() => setPrefillNotice(null)} onKeyDown={pressKey(() => setPrefillNotice(null))} title="Dismiss" style={{ cursor: "pointer", color: "#fbbf24", flexShrink: 0 }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
         </div>
       )}
 
@@ -839,7 +840,7 @@ export function AgentView() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 18, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 13, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? "↑ LONG" : "↓ SHORT"}</span>
+              <span style={{ fontSize: 13, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               {directiveDraft.leverage ? <span style={{ fontSize: 12, color: "#a1a1aa" }}>{directiveDraft.leverage}x</span> : null}
               <span style={{ fontSize: 12, color: rr >= 2 ? "#ededf0" : "#fbbf24" }}>R:R 1:{rr.toFixed(2)}</span>
             </div>
@@ -866,7 +867,7 @@ export function AgentView() {
             </div>
             {/* Entry type: fill now (MARKET) vs wait for a price (LIMIT) */}
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 6 }}>ENTRY</div>
+              <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em", marginBottom: 6 }}>ENTRY</div>
               <div style={{ display: "flex", gap: 6 }}>
                 {(["MARKET", "LIMIT"] as const).map((et) => (
                   <button key={et} onClick={() => setDirectiveEntry(et)} style={{
@@ -880,11 +881,11 @@ export function AgentView() {
               {directiveEntry === "LIMIT" && (
                 <div style={{ marginTop: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontSize: 10, color: "#52525b", fontFamily: "var(--nx-font-mono)", flexShrink: 0 }}>trigger&nbsp;$</span>
+                    <span style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", flexShrink: 0 }}>trigger&nbsp;$</span>
                     <input value={directiveLimitPrice} onChange={(e) => setDirectiveLimitPrice(e.target.value)} type="number"
                       style={{ flex: 1, minWidth: 0, background: "#0a0a0b", border: "1px solid #232327", borderRadius: 3, color: "#fff", fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 10px" }} />
                   </div>
-                  <div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginTop: 4, lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 4, lineHeight: 1.4 }}>
                     Waits until {tk} reaches this price (±0.15%), then enters + manages. Won&apos;t chase if it gaps &gt;1% through.
                   </div>
                 </div>
@@ -909,7 +910,7 @@ export function AgentView() {
             <div style={{ display: "flex", gap: 6 }}>
               <button onClick={() => setDirectiveDraft(null)} disabled={directiveBusy} style={{
                 flex: 1, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, cursor: "pointer", borderRadius: 3,
-                border: "1px solid #232327", background: "#0a0a0b", color: "#52525b",
+                border: "1px solid #232327", background: "#0a0a0b", color: "#71717a",
               }}>Dismiss</button>
               <button onClick={armDirective} disabled={directiveBusy} style={{
                 flex: 2, padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 11, fontWeight: "bold",
@@ -938,7 +939,7 @@ export function AgentView() {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
               <span style={{ fontSize: 16, color: "#fff", fontWeight: "bold" }}>{tk}</span>
-              <span style={{ fontSize: 12, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? "↑ LONG" : "↓ SHORT"}</span>
+              <span style={{ fontSize: 12, color: "#a1a1aa", fontWeight: "bold" }}>{isLong ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
               {activeDirective.leverage ? <span style={{ fontSize: 11, color: "#a1a1aa" }}>{activeDirective.leverage}x</span> : null}
               {activeDirective.filledPrice ? <span style={{ fontSize: 11, color: "#ededf0" }}>filled {num(activeDirective.filledPrice)}</span> : null}
             </div>
@@ -955,7 +956,7 @@ export function AgentView() {
               }}>{directiveBusy ? "…" : "Cancel directive"}</button>
             )}
             {!armed && (
-              <div style={{ fontSize: 10, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginTop: 8 }}>
+              <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 8 }}>
                 To stop early, use the KILL switch below (closes the position).
               </div>
             )}
@@ -981,7 +982,7 @@ export function AgentView() {
               ["DAILY STOP", config.maxDailyLossUsdc ? `$${config.maxDailyLossUsdc}` : "—"],
             ] as [string, string][]).map(([k, v]) => (
               <span key={k} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.12em", color: "#52525b" }}>{k}</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.12em", color: "#71717a" }}>{k}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200 }}>{v}</span>
               </span>
             ))}
@@ -1030,7 +1031,7 @@ export function AgentView() {
                 );
               })}
             </div>
-            <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
               The agent works day to swing. Scalping needs sub-minute data it doesn’t use. Position trading is buy-and-hold. Neither fits, so we don’t fake them.
             </div>
           </div>
@@ -1311,14 +1312,14 @@ export function AgentView() {
               background: active ? "#ededf015" : "#0a0a0b", border: `1px solid ${active ? "#ededf0" : "#232327"}`, color: active ? "#ededf0" : "#71717a",
             });
             const lbl: React.CSSProperties = { ...agentLabelStyle, fontSize: 8.5, color: "#71717a", letterSpacing: "0.1em" };
-            const hint: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#52525b", marginTop: 4, lineHeight: 1.4 };
+            const hint: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#71717a", marginTop: 4, lineHeight: 1.4 };
             const toggleSess = (s: "ASIA" | "EUROPE" | "US") => {
               const next = sess.includes(s) ? sess.filter((x) => x !== s) : [...sess, s];
               setConfig({ ...config, tradeSessions: next.length ? next : undefined });
             };
             return (
               <div style={agentCardStyle}>
-                <div style={agentLabelStyle}>REGIME CONDITIONING <span style={{ color: "#52525b", fontSize: 8 }}>· experimental, opt-in</span></div>
+                <div style={agentLabelStyle}>REGIME CONDITIONING <span style={{ color: "#71717a", fontSize: 8 }}>· experimental, opt-in</span></div>
                 <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 6, color: "#71717a", letterSpacing: 0 }}>
                   Limit entries to certain sessions or volatility. These filters are not graded: <b style={{ color: "#ededf0" }}>test the exact setup on Test / Sweep first</b>, and read the replay as a backtest, not a grade.
                 </div>
@@ -1739,7 +1740,7 @@ export function AgentView() {
                     The agent POSTs an HMAC-SHA256-signed JSON body (header <code>X-Nexus-Signature: sha256=…</code>) on ENTRY · DCA_ADD · PARTIAL_TP · CLOSE — within-tick, one retry. Verify the signature with your secret before trusting a payload.
                   </div>
                 </div>
-                <div style={{ color: "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 9, lineHeight: 1.5 }}>
+                <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, lineHeight: 1.5 }}>
                   Changes apply on SAVE CONFIG below.
                 </div>
               </div>
@@ -1879,7 +1880,7 @@ export function AgentView() {
                     <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
                       conf {t.confidence}% · funding {(t.funding * 100).toFixed(4)}%
                     </span>
-                    <span style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
+                    <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
                       {formatAgentTime(Date.now() - t.generatedAt)} ago
                     </span>
                   </div>
@@ -1896,12 +1897,12 @@ export function AgentView() {
                       color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, padding: "5px 12px",
                       cursor: "pointer",
                     }}>
-                      ✕ Dismiss
+                      <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Dismiss
                     </button>
                   </div>
                 </div>
               ))}
-              <div style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 8 }}>
+              <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 8 }}>
                 ASSISTED mode generates these for manual review — the agent does not execute them. Place the trade yourself if you agree, then mark Reviewed.
               </div>
             </div>
@@ -1977,7 +1978,7 @@ export function AgentView() {
                   </div>
                 ))}
               </div>
-              <div style={{ color: C.text.faint, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
+              <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
                 {standing.eligible
                   ? `Ranked — score ${standing.stats.score}/100 · ${standing.stats.winRate}% win · PF ${standing.stats.profitFactor} over ${standing.stats.trades} graded trades.`
                   : standing.criteria.find((c) => c.key === "profitable" && !c.met)
@@ -2007,7 +2008,7 @@ export function AgentView() {
                     <div style={{ height: 6, background: C.inset, borderRadius: 3, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${lossPct}%`, background: barColor(lossPct), transition: "width 0.3s" }} />
                     </div>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, marginTop: 4 }}>auto-halts trading at limit</div>
+                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.muted, marginTop: 4 }}>auto-halts trading at limit</div>
                   </div>
                   {/* Trades today */}
                   <div>
@@ -2018,7 +2019,7 @@ export function AgentView() {
                     <div style={{ height: 6, background: C.inset, borderRadius: 3, overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${tradesPct}%`, background: barColor(tradesPct), transition: "width 0.3s" }} />
                     </div>
-                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, marginTop: 4 }}>stops opening new trades at cap</div>
+                    <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.muted, marginTop: 4 }}>stops opening new trades at cap</div>
                   </div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 12, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
@@ -2204,7 +2205,7 @@ export function AgentView() {
                   const entryRef = (trade as unknown as { entry_order_id?: string }).entry_order_id;
                   const closeRef = (trade as unknown as { close_order_id?: string }).close_order_id;
                   const chip = (label: string, value: string, color = "#a1a1aa") => (
-                    <span><span style={{ color: "#52525b" }}>{label} </span><span style={{ color }}>{value}</span></span>
+                    <span><span style={{ color: "#71717a" }}>{label} </span><span style={{ color }}>{value}</span></span>
                   );
                   return (
                   <div
@@ -2293,10 +2294,10 @@ export function AgentView() {
                           </div>
                           {(entryRef || closeRef) && (
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontFamily: "var(--nx-font-mono)", fontSize: 9 }}>
-                              <span style={{ color: "#52525b" }}>ORDERLY REF</span>
+                              <span style={{ color: "#71717a" }}>ORDERLY REF</span>
                               {entryRef && chip("entry", String(entryRef), "#71717a")}
                               {closeRef && chip("close", String(closeRef), "#71717a")}
-                              <span style={{ color: "#52525b" }}>· independently exchange-auditable</span>
+                              <span style={{ color: "#71717a" }}>· independently exchange-auditable</span>
                             </div>
                           )}
                           <div>
@@ -2311,7 +2312,7 @@ export function AgentView() {
                                 });
                               }}
                               style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#a1a1aa", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: "4px 10px", cursor: "pointer" }}
-                            >↗ Share card</button>
+                            ><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share card</button>
                           </div>
                         </div>
                       </div>
@@ -2385,7 +2386,7 @@ export function AgentView() {
                 {lbLoading ? "…" : "↻ REFRESH"}
               </button>
             </div>
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#52525b", marginTop: 6, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
               Ranked by risk-adjusted score (win rate + profit factor, weighted by sample size) over <strong style={{ color: "#a1a1aa" }}>≥10 live trades spanning ≥3 days</strong>. Paper excluded.
               {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Trustless: their record is graded on-chain.
             </div>
@@ -2402,7 +2403,7 @@ export function AgentView() {
                 Building an AI agent elsewhere? Prove it on the same standard in the open <strong style={{ color: "#a1a1aa" }}>Arena</strong>.
               </span>
               <a href="/arena" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "3px 9px", background: "#1a1a1e", whiteSpace: "nowrap" }}>
-                Enter the Arena →
+                Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
               </a>
             </div>
             {ledgerInfo && (
@@ -2411,14 +2412,14 @@ export function AgentView() {
                 <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", background: "#0a0a0b", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px" }}>
                   {ledgerInfo.hash.slice(0, 10)}…{ledgerInfo.hash.slice(-8)}
                 </code>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>· {ledgerInfo.count} records ·</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>· {ledgerInfo.count} records ·</span>
                 <a href={`${AGENT_API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#d4d4d8", textDecoration: "none" }}>
-                  verify ↗
+                  verify <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </a>
                 {ledgerInfo.onChain?.verified && (
                   <a href={ledgerInfo.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer"
                     style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "2px 6px", background: "#1a1a1e" }}>
-                    ⛓ Anchored on-chain ↗
+                    ⛓ Anchored on-chain <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                   </a>
                 )}
               </div>
@@ -2478,7 +2479,7 @@ export function AgentView() {
                       <div key={label} style={{ textAlign: isMobile ? "left" : "right", flex: isMobile ? "1 1 20%" : undefined }}>
                         <div style={{ ...agentLabelStyle, fontSize: 8 }}>{label}</div>
                         <div style={{ color, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>{val}</div>
-                        {label === "SCORE" && <div style={{ fontSize: 8, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>{e.trades}t · {e.daysActive}d</div>}
+                        {label === "SCORE" && <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{e.trades}t · {e.daysActive}d</div>}
                       </div>
                     ))}
                     <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", gap: 6, flex: isMobile ? "1 1 100%" : undefined }}>

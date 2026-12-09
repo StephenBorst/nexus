@@ -2,6 +2,7 @@
 // "watchlist home"). Each row: price, 24h, the move since you last looked, and what changed since then, in the
 // alerts' own words (app/lib/watchlist.mjs → marketAlerts.mjs). One request: GET /intel/markets?coins=. Tapping a
 // row opens its drawer and marks it seen. Inputs, never a verdict. With nothing watched it's one quiet line.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
@@ -93,7 +94,7 @@ export function WatchlistPanel() {
               <b style={{ fontFamily: UI, fontSize: 14, fontWeight: 700, color: C.text.bright }}>{r.coin}</b>
               {r.price != null && <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.fog }}>{fmtPrice(r.price)}</span>}
               {r.change24hPct != null && <span style={{ fontFamily: MONO, fontSize: 12, color: r.change24hPct >= 0 ? C.pos : C.neg }}>{signed(r.change24hPct)} <span style={{ color: C.text.muted }}>24h</span></span>}
-              <span aria-hidden style={{ marginLeft: "auto", color: C.text.faint }}>→</span>
+              <span aria-hidden style={{ marginLeft: "auto", color: C.text.muted }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
             </div>
             <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 3, lineHeight: 1.5 }}>
               {r.unread ? "Unread right now."

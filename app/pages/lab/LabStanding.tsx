@@ -11,6 +11,7 @@
 // becomes the invitation.
 //
 // Fail-soft: renders nothing while loading or if the API is unreachable. Never blocks.
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -54,7 +55,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     ? { calls: rec.calls, callsToQualify: minCalls - rec.calls } : null;
   const unranked = rec && !rec.meritRank && rec.calls >= minCalls ? rec : null;
 
-  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.12em" };
+  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.12em" };
   const val = { fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600 } as const;
 
   // States, one line: ranked → emerging (<5) → net-negative-but-5+ → no record yet.
@@ -125,7 +126,7 @@ export function LabStanding({ address }: { address?: string | null }) {
           borderRadius: 15, padding: "4px 11px", whiteSpace: "nowrap",
         }}
       >
-        The board ↗
+        The board <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
       </Link>
     </div>
   );

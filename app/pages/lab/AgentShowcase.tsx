@@ -1,6 +1,7 @@
 // The Trading Agent tab before a wallet connects: live proof first (borst 2026-11-21). Rules app/lib/agentShowcase.mjs.
 // Every registered read runs its own paper agent in public; shown as COUNTS of 30, never a P&L. Plus whether live
 // entries are open platform-wide and how many live agents publish now. Each row opens the read's public paper page.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
@@ -9,7 +10,7 @@ import { paperRows, haltLine, liveLine, runsSummary, readLabels } from "@/lib/ag
 import { useIsMobile } from "./useIsMobile";
 
 const API = "https://og.nexustradinglabs.com";
-const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
+const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
 type Rows = ReturnType<typeof paperRows>;
 
@@ -34,7 +35,7 @@ export function AgentShowcase() {
     <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px", marginTop: 8 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", color: MUTED }}>RUNNING NOW · IN PUBLIC</div>
-        <Link to="/proof" style={{ fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none" }}>How they’re graded →</Link>
+        <Link to="/proof" style={{ fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none" }}>How they’re graded <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
       </div>
       <div style={{ fontFamily: UI, fontSize: 16, color: BRIGHT, fontWeight: 600, marginTop: 8, lineHeight: 1.35 }}>
         The same agent you’d run, trading every one of our reads on paper.
@@ -62,7 +63,7 @@ export function AgentShowcase() {
               <span style={{ fontFamily: MONO, fontSize: 12, color: r.unread ? MUTED : FOG, whiteSpace: "nowrap", minWidth: 74, textAlign: "right" }}>
                 {r.unread ? "unread" : `${r.count} of ${r.target}`}
               </span>
-              <span aria-hidden style={{ color: FAINT }}>→</span>
+              <span aria-hidden style={{ color: MUTED }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
             </span>
           </Link>
         ))}

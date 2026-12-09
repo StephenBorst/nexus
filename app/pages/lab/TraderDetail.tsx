@@ -2,6 +2,7 @@
 // Money. Orderly traders get a native x-ray from the public settlement indexer
 // (realized+unrealized PnL by market + live positions, via account_id). HL
 // traders link to the full wallet x-ray (/analyze), which reads their fills.
+import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
 import { SIGNAL } from "@/config/theme";
@@ -36,7 +37,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
     return () => { cancel = true; };
   }, [source, accountId]);
 
-  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase" as const, marginBottom: 3 };
+  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" as const, marginBottom: 3 };
 
   return (
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
@@ -57,7 +58,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.6 }}>
               This is a Hyperliquid trader. Open the full wallet x-ray for their record by window, risk-adjusted ratios, hold time, streaks and per-asset results.
               <div style={{ marginTop: 12 }}>
-                <a href={`/analyze?address=${address}`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 4, padding: "8px 14px", display: "inline-block" }}>X-ray this wallet ↗</a>
+                <a href={`/analyze?address=${address}`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 4, padding: "8px 14px", display: "inline-block" }}>X-ray this wallet <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
               </div>
             </div>
           )}
@@ -79,16 +80,16 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   graded window. One quiet strip, not a green hero; the three lifetime
                   clocks (realized · profitable-mkts · W/L) sit together here so they stop
                   competing with the watched grade above. */}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10, marginBottom: 16, padding: "10px 12px", border: "1px solid #232327", borderRadius: 8, background: "#0f0f11" }}>
                 <div><div style={label}>Realized (all-time)</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: d.totalRealized >= 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalRealized >= 0 ? "+" : ""}{usd(d.totalRealized)}</div></div>
                 <div><div style={label}>Unrealized</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: d.totalUnrealized === 0 ? "#52525b" : d.totalUnrealized > 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalUnrealized >= 0 ? "+" : ""}{usd(d.totalUnrealized)}</div></div>
                 <div><div style={label}>Profitable Mkts</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>{d.profitableMarketsPct}%</div></div>
-                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#52525b" }}>{d.wins}W/{d.losses}L</span></div></div>
+                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#71717a" }}>{d.wins}W/{d.losses}L</span></div></div>
               </div>
 
               {/* By market */}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase", marginBottom: 6 }}>Realized P&amp;L by market</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 6 }}>Realized P&amp;L by market</div>
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {d.bySymbol.slice(0, 18).map((s) => (
                   <div key={s.sym} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid #232327" }}>
@@ -100,7 +101,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   </div>
                 ))}
               </div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 10 }}>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 10 }}>
                 From the public Orderly settlement indexer. Realized PnL is cumulative; profitable-markets % is the share of markets they’re net-green on.
               </div>
             </>

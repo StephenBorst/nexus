@@ -10,6 +10,7 @@
 // "Clone to Paper" is the one primary action on every strategy (same words as the Shelf).
 // A clone always lands in PAPER, whatever mode the source was saved in: the mode is set
 // here, in the config handed to the editor, so a clone can never arrive live.
+import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
@@ -69,7 +70,7 @@ export function AgentStrategyLibrary({
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                   <button onClick={() => togglePublish(s)} title={s.public ? "Public — click to make private" : "Share to the community board"} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: s.public ? "#ededf0" : "#a1a1aa", borderColor: s.public ? "#ededf050" : "#232327" }}>{s.public ? "PUBLIC" : "SHARE"}</button>
                   <button onClick={() => loadStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 12px" }}>{CLONE_LABEL}</button>
-                  <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#f7525f", borderColor: "#f7525f50" }}>✕</button>
+                  <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#f7525f", borderColor: "#f7525f50" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
                 </div>
               </div>
             ))}
@@ -124,7 +125,7 @@ export function AgentStrategyLibrary({
                 <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
               </div>
             ))}
-            <div style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real graded record. Badge = our walk-forward verdict (net-positive across markets + time). ✅ is rare by design.</div>
+            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real graded record. Badge = our walk-forward verdict (net-positive across markets + time). ✅ is rare by design.</div>
           </div>
         )}
       </div>

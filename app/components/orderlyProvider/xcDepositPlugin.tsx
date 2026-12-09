@@ -26,7 +26,7 @@ function OtherChainsTab({ close }: { close?: () => void }) {
         style={{ alignSelf: "flex-start", background: C.accent, color: C.canvas, border: `1px solid ${C.accent}`, borderRadius: 10, fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, fontWeight: 600, padding: "10px 16px", cursor: "pointer" }}>
         Move funds in
       </button>
-      <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.faint }}>Via NEAR Intents. One transfer, no approval. Refunds go to your own wallet.</div>
+      <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.muted }}>Via NEAR Intents. One transfer, no approval. Refunds go to your own wallet.</div>
     </div>
   );
 }

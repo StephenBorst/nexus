@@ -7,6 +7,7 @@
 // the share of random entries beaten on NEW data (signalCard.mjs boardGroups). Rows: name · events so far · its stage line,
 // and the new-data share it is ordered by; its grade on old data opens on tap, labelled as such.
 // The tide and the method moved to "How we grade" (HowWeGrade.tsx).
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -60,7 +61,7 @@ const PILL: Record<string, { label: string; color: string; bg: string; border: s
   PREDICTIVE: { label: "PREDICTIVE", color: MARK, bg: "#1a1a1e", border: "transparent", tip: "Enough samples, positive and stable in both halves of the record. Graded in R: first touch of a 1.2×ATR stop vs a 1.5R target. A read, not yet a strategy." },
   PROMISING: { label: "PROMISING", color: BONE, bg: "transparent", border: C.borderStrong, tip: "Positive, but not stable across both halves of the record yet." },
   NOISE: { label: "NOISE", color: MUTED, bg: "transparent", border: C.border, tip: "Flat or negative. Kept on the board: we publish the misses." },
-  INSUFFICIENT: { label: "ACCRUING", color: FAINT, bg: "transparent", border: C.border, tip: "Not enough history to rate yet." },
+  INSUFFICIENT: { label: "ACCRUING", color: MUTED, bg: "transparent", border: C.border, tip: "Not enough history to rate yet." },
 };
 const HZ_WORD: Record<string, string> = { PREDICTIVE: "PREDICTIVE", PROMISING: "PROMISING", NOISE: "NOISE", INSUFFICIENT: "ACCRUING" };
 
@@ -102,9 +103,9 @@ function EvidenceLine({ axis }: { axis: string }) {
       style={{ marginTop: 10, fontFamily: MONO, fontSize: 10, color: FOG, lineHeight: 1.7, cursor: "help" }}>
       <span style={{ ...label, fontSize: 8.5 }}>Across {ev.markets} recorded markets</span>{" "}
       <span style={{ color: moneyTone(ev.netUsd) }}>{ev.netUsd >= 0 ? "+" : "-"}${Math.abs(ev.netUsd)}</span> · {ev.trades} trades · green on {ev.marketsGreen}/{ev.markets}
-      {bl && bl.verdict === "TOO_FEW_TRADES" && <span style={{ color: FAINT }}> · too few trades to test vs random</span>}
-      {bl && bl.verdict !== "TOO_FEW_TRADES" && <> · beat {bl.pctBeaten}% of random entries{bl.verdict !== "BEATS_RANDOM" && bl.moreTradesNeeded != null && <span style={{ color: FAINT }}> · ~{bl.moreTradesNeeded} more trades for a verdict</span>}</>}
-      <span style={{ color: FAINT }}> · markets move together, so pooled isn’t independent</span>
+      {bl && bl.verdict === "TOO_FEW_TRADES" && <span style={{ color: MUTED }}> · too few trades to test vs random</span>}
+      {bl && bl.verdict !== "TOO_FEW_TRADES" && <> · beat {bl.pctBeaten}% of random entries{bl.verdict !== "BEATS_RANDOM" && bl.moreTradesNeeded != null && <span style={{ color: MUTED }}> · ~{bl.moreTradesNeeded} more trades for a verdict</span>}</>}
+      <span style={{ color: MUTED }}> · markets move together, so pooled isn’t independent</span>
     </div>
   );
 }
@@ -173,8 +174,8 @@ function SideRow({ a, side }: { a: AxisRow; side: "LONG" | "SHORT" }) {
         {b.state === "tested" ? (
           <><span style={{ color: moneyTone(b.meanR ?? 0) }}>{sign(b.meanR ?? 0, 2)}R</span>{vsRandom} · beat {b.pct}%</>
         ) : b.state === "thin" && b.meanR != null ? (
-          <><span style={{ color: moneyTone(b.meanR) }}>{sign(b.meanR, 2)}R</span> · <span style={{ color: FAINT }}>{b.label}</span></>
-        ) : <span style={{ color: FAINT }}>{b.label}</span>}
+          <><span style={{ color: moneyTone(b.meanR) }}>{sign(b.meanR, 2)}R</span> · <span style={{ color: MUTED }}>{b.label}</span></>
+        ) : <span style={{ color: MUTED }}>{b.label}</span>}
       </span>
     </div>
   );
@@ -189,11 +190,11 @@ function GradedExitLine({ g, retired }: { g: ExitGrade; retired?: string }) {
     <div title="Stop = 1.2× the coin’s 4-hour ATR at entry, target = 1.5× the stop, held up to 168h. One position per market, net of a taker fee each side, a trade still open at 168h closed at the market. Paper only. Informational: it doesn’t change the read’s grade."
       style={{ marginTop: 12, fontFamily: MONO, fontSize: 10.5, color: FOG, lineHeight: 1.6, cursor: "help" }}>
       <span style={{ ...label, color: BRIGHT }}>Graded exit, as traded{retired ? " · retired" : ""}</span>
-      <span style={{ fontSize: 9.5, color: FAINT }}> · stop {g.atrMult ?? 1.2}× 4h ATR{g.avgSlPercent ? ` (avg ${g.avgSlPercent}%)` : ""} · target {g.rMultiple ?? 1.5}× · {g.maxHoldHours}h · paper only</span>
+      <span style={{ fontSize: 9.5, color: MUTED }}> · stop {g.atrMult ?? 1.2}× 4h ATR{g.avgSlPercent ? ` (avg ${g.avgSlPercent}%)` : ""} · target {g.rMultiple ?? 1.5}× · {g.maxHoldHours}h · paper only</span>
       <div style={{ marginTop: 4 }}>
         {graded
           ? <><span style={{ color: g.verdict === "PREDICTIVE" ? MARK : g.verdict === "PROMISING" ? BONE : MUTED, fontWeight: 700, letterSpacing: "0.06em" }}>{HZ_WORD[g.verdict] || g.verdict}</span> on all history · {g.exits.TIMEOUT || 0} timed out</>
-          : <span style={{ color: FAINT }}>Accruing on all history</span>}
+          : <span style={{ color: MUTED }}>Accruing on all history</span>}
       </div>
       {/* Every number names its measure and its data. New data sits beside all history at the same size. */}
       <div style={{ ...figGrid(isMobile), marginTop: 12 }}>
@@ -210,7 +211,7 @@ function GradedExitLine({ g, retired }: { g: ExitGrade; retired?: string }) {
       {g.funding && <FundingNet f={g.funding} since={g.oos?.since} />}
       {/* The paper wallet closes trades days before this line counts them: a trade is graded only once
           its whole hold window (168h) has passed, so a quick win and a slow loser are judged alike. */}
-      <div style={{ marginTop: 3, fontSize: 9.5, color: FAINT }}>
+      <div style={{ marginTop: 3, fontSize: 9.5, color: MUTED }}>
         A trade counts here {g.maxHoldHours % 24 === 0 ? `${g.maxHoldHours / 24} days` : `${g.maxHoldHours}h`} after its entry, once its full hold window has passed, even if it closed sooner.
       </div>
     </div>
@@ -226,9 +227,9 @@ function FundingNet({ f, since }: { f: FundingLine; since?: string }) {
       style={{ marginTop: 4, cursor: "help" }}>
       <span style={{ color: BONE }}>Net of funding too (est.)</span>
       {f.samples
-        ? <> · trades {paidWord(f.costBps)} each on average · on those {f.samples} trades {f.feesNetBps != null ? <>{sign(f.feesNetBps)} → </> : null}<span style={{ color: moneyTone(f.netBps) }}>{sign(f.netBps)} bps</span></>
-        : <span style={{ color: FAINT }}> · no trade with a full funding record yet</span>}
-      {f.missing > 0 && <span style={{ color: FAINT }}> · {f.missing} left out (gaps)</span>}
+        ? <> · trades {paidWord(f.costBps)} each on average · on those {f.samples} trades {f.feesNetBps != null ? <>{sign(f.feesNetBps)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> </> : null}<span style={{ color: moneyTone(f.netBps) }}>{sign(f.netBps)} bps</span></>
+        : <span style={{ color: MUTED }}> · no trade with a full funding record yet</span>}
+      {f.missing > 0 && <span style={{ color: MUTED }}> · {f.missing} left out (gaps)</span>}
       {since && <span style={{ color: FOG }}> · new data since {sinceDay(since)}: {f.oos.samples ? <>n{f.oos.samples} <span style={{ color: moneyTone(f.oos.netBps) }}>{sign(f.oos.netBps)}</span></> : "none yet"}</span>}
     </div>
   );
@@ -248,7 +249,7 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
           <>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
               <span style={{ ...label, color: BRIGHT }}>{head.shadowOf ? "With the Basis × CVD Stack’s exits" : "As the agent trades it"}</span>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>TP {head.tpPercent}% · SL {head.slPercent}%{head.shadowOf ? " · no preset trades this" : ""}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9.5, color: MUTED }}>TP {head.tpPercent}% · SL {head.slPercent}%{head.shadowOf ? " · no preset trades this" : ""}</span>
             </div>
             <div title="One position per market, first touch of stop or target on the logged hourly candles (a bar touching both counts as the stop), else closed at the max hold. Net of a taker fee each side. Informational: it doesn't change the read's grade."
               style={{ marginTop: 10, display: "grid", gridTemplateColumns: "44px 96px minmax(0, 1fr)", rowGap: 8, columnGap: 8, fontFamily: MONO, fontSize: 10.5, color: FOG, cursor: "help" }}>
@@ -268,16 +269,16 @@ function ExitBand({ a, preset, paused, isMobile }: { a: AxisRow; preset?: Return
         )}
         {a.exitGraded && <GradedExitLine g={a.exitGraded} retired={retiredLine(retiredGradedExit(a.name)) || undefined} />}
         {!preset && (paused || research) && (
-          <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 12 }}>{paused || "Research read · not an agent mode yet"}</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginTop: 12 }}>{paused || "Research read · not an agent mode yet"}</div>
         )}
       </div>
       {preset && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: isMobile ? "flex-start" : "flex-end", gap: 6 }}>
           <button type="button" onClick={load} className="nx-press"
             style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: C.inset, background: BONE, border: "none", borderRadius: 8, padding: "10px 16px", cursor: "pointer", whiteSpace: "nowrap" }}>
-            Load in agent →
+            Load in agent <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </button>
-          <span style={{ fontFamily: MONO, fontSize: 9, color: FAINT }}>Paper · the rule this board grades · review, then save</span>
+          <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>Paper · the rule this board grades · review, then save</span>
         </div>
       )}
     </div>
@@ -343,7 +344,7 @@ function SignalCard({ a, nd }: { a: AxisRow; nd?: NewData }) {
                   tip="Average forward move caught, in basis points (100 bps = 1%). Gross, close to close." />
               </div>
             )
-            : <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10, color: FAINT }}>accruing · not yet rated</div>}
+            : <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 10, color: MUTED }}>accruing · not yet rated</div>}
 
           {rated && hz.length > 0 && (
             <div style={{ marginTop: 20 }}>
@@ -384,7 +385,7 @@ type Reg = { stage: string; registeredAt?: string; next?: string; numbers?: { ev
 function RandomBar({ a }: { a: AxisRow }) {
   const b = randomBar(a);
   const tip = `Share of 300 random-hour replays (same markets, same sides, same window, same R contract) the read out-earned. ${RANDOM_CUTOFFS.beats}%+ beats random; ${RANDOM_CUTOFFS.worse}% or under is reliably worse.`;
-  if (b.state !== "tested") return <span title={tip} style={{ fontFamily: MONO, fontSize: 10, color: FAINT, cursor: "help" }}>{b.label}</span>;
+  if (b.state !== "tested") return <span title={tip} style={{ fontFamily: MONO, fontSize: 10, color: MUTED, cursor: "help" }}>{b.label}</span>;
   return (
     <span title={tip} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "help", minWidth: 0 }}>
       <RandomTrack pct={b.pct ?? 0} verdict={b.verdict} />
@@ -476,7 +477,7 @@ export type NewData = { events: number; meanR: number | null; sides: { LONG: New
 function NewDataSides({ nd }: { nd: NewData }) {
   const cell = (name: string, s: NewSide) => (
     <span style={{ fontFamily: MONO, fontSize: 11.5, color: MUTED }}>{name}{" "}
-      {s ? <><span style={{ color: s.meanR == null || s.meanR === 0 ? FOG : moneyTone(s.meanR) }}>{fmtR(s.meanR)}</span> vs {fmtR(s.randomR)} random · {s.pct == null ? "thin" : `beat ${Math.round(s.pct)}%`} · n{s.n}</> : <span style={{ color: FAINT }}>no new events</span>}
+      {s ? <><span style={{ color: s.meanR == null || s.meanR === 0 ? FOG : moneyTone(s.meanR) }}>{fmtR(s.meanR)}</span> vs {fmtR(s.randomR)} random · {s.pct == null ? "thin" : `beat ${Math.round(s.pct)}%`} · n{s.n}</> : <span style={{ color: MUTED }}>no new events</span>}
     </span>
   );
   return (
@@ -523,7 +524,7 @@ function TestRow({ a, reg, minEvents, cleared = false, paper, judgment, nd }: { 
         // The read's paper run as a count only (no R, no sums, no dollars): the record runs from registration, the
         // claim is earned at 30 trades after fees (paper-judgment pages). Its own line: a link can't sit in the button.
         <a href={`/proof/paper/${a.name}`} style={{ display: "block", padding: isMobile ? "0 4px 12px" : "0 10px 12px", marginTop: -6, fontFamily: UI, fontSize: 12.5, color: MUTED, textDecoration: "none", fontVariantNumeric: "tabular-nums" }}>
-          {paperLine} →
+          {paperLine} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
         </a>
       )}
       {open && (
@@ -584,7 +585,7 @@ export default function SignalBoard({ scorecard }: { scorecard: Scorecard | null
       <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: MUTED }}>
         Cleared first, then leads, then reads still testing. Inside each group: the furthest along, then the share of random entries beaten on new data{since ? ` (counting since ${since})` : ""}. Tap a read for its grade on old data.
       </p>
-      <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>{NO_RETIRE_LINE} <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard: every read that failed, fell back or was dropped →</Link> <Link to="/proof/timeline" style={{ color: FOG }}>The timeline: every dated change →</Link></p>
+      <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: FOG }}>{NO_RETIRE_LINE} <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard: every read that failed, fell back or was dropped <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link> <Link to="/proof/timeline" style={{ color: FOG }}>The timeline: every dated change <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link></p>
 
       {scorecard === null ? status("Loading…") : scorecard.failed ? (
         // A failed read is never shown as an empty board.

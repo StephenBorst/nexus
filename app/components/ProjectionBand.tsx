@@ -109,7 +109,7 @@ export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showL
   // fill = grow to the parent flex column's height (flex:1 resolves where height:100% doesn't);
   // else a fixed pixel height. Either way the SVG is drawn at the MEASURED height (vh).
   const box: React.CSSProperties = { width: "100%", background: "#0a0a0b", border: `1px solid ${BORDER}`, borderRadius: 6, position: "relative", overflow: "hidden", ...(fill ? { flex: 1, minHeight: height } : { height }) };
-  const centerMsg: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: FAINT };
+  const centerMsg: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUTED };
 
   // The measured wrapper ALWAYS mounts (even while loading / failed) so the
   // ResizeObserver attaches on the FIRST render and tracks the flex-grown height.

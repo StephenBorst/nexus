@@ -39,7 +39,7 @@ export function MarketTape(_props: { compact?: boolean }) {
   if (!tape) return null;
 
   const askAi = () => window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: tapeAskPrompt(tape) } }));
-  const div = <span style={{ color: "#52525b" }}>·</span>;
+  const div = <span style={{ color: "#71717a" }}>·</span>;
   const stat = (label: string, val: string, color = "#a1a1aa") => (
     <span style={{ color: "#71717a", whiteSpace: "nowrap" }}>{label} <span style={{ color }}>{val}</span></span>
   );

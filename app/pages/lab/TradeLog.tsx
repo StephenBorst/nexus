@@ -42,7 +42,7 @@ function CalendarView({ dayGroups, onDayClick, viewMonth, viewYear, onPrevMonth,
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 4 }}>
-        {days.map((d) => <div key={d} style={{ fontSize: 10, color: "#52525b", textAlign: "center", padding: "6px 0", fontFamily: "var(--nx-font-mono)" }}>{d}</div>)}
+        {days.map((d) => <div key={d} style={{ fontSize: 10, color: "#71717a", textAlign: "center", padding: "6px 0", fontFamily: "var(--nx-font-mono)" }}>{d}</div>)}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
         {cells.map((cellDay, i) => {
@@ -55,17 +55,17 @@ function CalendarView({ dayGroups, onDayClick, viewMonth, viewYear, onPrevMonth,
               onClick={() => data && onDayClick(key, cellDay)}
               onKeyDown={(e) => e.key === "Enter" && data && onDayClick(key, cellDay)}
               style={{ background: data ? "#141416" : "#0a0a0b", border: `1px solid ${isToday ? "#33333a" : data ? "#232327" : "#141416"}`, borderRadius: 4, height: cellH, padding: isMobile ? "3px 4px" : "6px 8px", cursor: data ? "pointer" : "default", fontFamily: "var(--nx-font-mono)", overflow: "hidden", boxSizing: "border-box" }}>
-              <div style={{ fontSize: isMobile ? 9 : 11, color: "#52525b" }}>{cellDay}</div>
+              <div style={{ fontSize: isMobile ? 9 : 11, color: "#71717a" }}>{cellDay}</div>
               {data && (isMobile ? (
                 <div>
                   <div style={{ fontSize: 10, color: data.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{formatPnl(data.pnl)}</div>
-                  <div style={{ fontSize: 8, color: "#52525b" }}>{data.trades}T · {data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
+                  <div style={{ fontSize: 8, color: "#71717a" }}>{data.trades}T · {data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
                 </div>
               ) : (
                 <div>
                   <div style={{ fontSize: 13, color: data.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: "bold" }}>{formatPnl(data.pnl)}</div>
-                  <div style={{ fontSize: 9, color: "#52525b" }}>{data.trades}T</div>
-                  <div style={{ fontSize: 9, color: "#52525b" }}>{data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
+                  <div style={{ fontSize: 9, color: "#71717a" }}>{data.trades}T</div>
+                  <div style={{ fontSize: 9, color: "#71717a" }}>{data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
                 </div>
               ))}
             </div>
@@ -243,7 +243,7 @@ export function TradeLogAllView({
               {/* date */}
               <div>
                 <div style={{ fontSize: 12, color: "#fff", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{formatKey(key)}</div>
-                {notes[key] && <div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)", marginTop: 2, fontStyle: "italic" }}>≡ note</div>}
+                {notes[key] && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 2, fontStyle: "italic" }}>≡ note</div>}
               </div>
               {/* symbols */}
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -253,18 +253,18 @@ export function TradeLogAllView({
               </div>
               {/* stats */}
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>PNL</div>
+                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>PNL</div>
                 <div style={{ fontSize: 14, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: g.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{g.pnl >= 0 ? "+" : "-"}${Math.abs(g.pnl).toFixed(2)}</div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>TRADES</div>
+                <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>TRADES</div>
                 <div style={{ fontSize: 14, fontFamily: "var(--nx-font-mono)", color: "#a1a1aa" }}>{g.trades}</div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>WON</div>
                 <div style={{ fontSize: 14, fontFamily: "var(--nx-font-mono)", color: "#a1a1aa" }}>{st.wins} of {st.trades}</div>
               </div>
-              <div style={{ fontSize: 14, color: "#52525b", fontFamily: "var(--nx-font-mono)", textAlign: "right" }}>›</div>
+              <div style={{ fontSize: 14, color: "#71717a", fontFamily: "var(--nx-font-mono)", textAlign: "right" }}>›</div>
             </div>
           );
         })}
@@ -322,7 +322,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
         <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 10 }}>Realized P&L as Orderly reports each closed position.</div>
       </div>
       <div style={{ ...cardStyle, marginBottom: 12 }}>
-        <div style={{ fontSize: 10, color: "#52525b", letterSpacing: "0.08em", marginBottom: 8, fontFamily: "var(--nx-font-mono)" }}>&#9632; NOTES</div>
+        <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.08em", marginBottom: 8, fontFamily: "var(--nx-font-mono)" }}>&#9632; NOTES</div>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add notes about this trading day..."
           style={{ width: "100%", background: "#0f0f11", border: "1px solid #232327", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: "10px 12px", resize: "none", height: 80, outline: "none" }} />
         <button onClick={saveNote} style={{ ...navBtnStyle, marginTop: 8, color: saved ? "#ededf0" : "#71717a" }}>
@@ -339,15 +339,15 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 9, color: "#52525b", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}>P&L</div>
+              <div style={{ fontSize: 9, color: "#71717a", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}>P&L</div>
               <div style={{ fontSize: 18, fontWeight: "bold", color: trade.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)" }}>{formatPnl(trade.pnl)}</div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 24, marginTop: 10, flexWrap: "wrap" }}>
-            <div><div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>ENTRY</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{fmtPrice(trade.entryPrice)}</div></div>
-            <div><div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>EXIT</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{fmtPrice(trade.price)}</div></div>
-            <div><div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>QTY</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{trade.qty}</div></div>
-            {holdText(trade.openTimestamp, trade.timestamp) && <div><div style={{ fontSize: 9, color: "#52525b", fontFamily: "var(--nx-font-mono)" }}>HELD</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{holdText(trade.openTimestamp, trade.timestamp)}</div></div>}
+            <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>ENTRY</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{fmtPrice(trade.entryPrice)}</div></div>
+            <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>EXIT</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{fmtPrice(trade.price)}</div></div>
+            <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>QTY</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{trade.qty}</div></div>
+            {holdText(trade.openTimestamp, trade.timestamp) && <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>HELD</div><div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>{holdText(trade.openTimestamp, trade.timestamp)}</div></div>}
           </div>
           <div style={{ fontSize: 9, color: "#71717a", marginTop: 8, fontFamily: "var(--nx-font-mono)" }}>Closed {new Date(trade.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
         </div>

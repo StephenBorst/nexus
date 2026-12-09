@@ -142,7 +142,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", borderBottom: "1px solid #232327" }}>
-          <span style={{ color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>&#8250;</span>
+          <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>&#8250;</span>
           <input
             ref={inputRef}
             value={query}
@@ -163,7 +163,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
             aria-label="Close command palette"
             title="Close (Esc)"
             style={{
-              fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#52525b",
+              fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a",
               background: "none", border: "1px solid #232327", borderRadius: 3,
               padding: "2px 6px", cursor: "pointer",
               transition: "color 170ms var(--nx-ease), border-color 170ms var(--nx-ease)",
@@ -176,7 +176,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
         </div>
         <div role="listbox" aria-label="Commands" style={{ maxHeight: 340, overflowY: "auto", padding: 6 }}>
           {results.length === 0 ? (
-            <div style={{ padding: "18px 12px", textAlign: "center", color: "#52525b", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+            <div style={{ padding: "18px 12px", textAlign: "center", color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
               no matches
             </div>
           ) : (
@@ -197,12 +197,12 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
                 }}
               >
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: i === active ? "#f4f4f5" : "#a1a1aa" }}>{c.label}</span>
-                {c.hint && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#52525b", textTransform: "uppercase" }}>{c.hint}</span>}
+                {c.hint && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>{c.hint}</span>}
               </div>
             ))
           )}
         </div>
-        <div style={{ display: "flex", gap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b" }}>
+        <div style={{ display: "flex", gap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
           <span>&#8593;&#8595; navigate</span>
           <span>&#8629; select</span>
           <span style={{ marginLeft: "auto" }}>&#8984;K / &nbsp;/&nbsp; toggle</span>

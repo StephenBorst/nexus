@@ -3,6 +3,7 @@
 // the read's /proof/paper page and on the Agent tab. Reads only what the board reads (the served scoreboard, the paper
 // counts, the recorded judgment, the gap route) through shared requests, so a card, a page and the board agree.
 // Ink only: marks are shapes (✓ ○ … ?), never a colour or a filling bar. CLEARED is the only passed state.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -125,7 +126,7 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
           ))}
           <span style={{ fontFamily: UI, fontSize: 11, lineHeight: 1.5, color: C.text.muted }}>
             {mine.noStage}{!compact && mine.note ? ` ${mine.note}` : ""}{!compact && mine.sign ? ` ${mine.sign}` : ""}{" "}
-            {!compact && <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: C.text.fog }}>{mine.house ? "The read’s house run" : "The read’s own run"} →</Link>}
+            {!compact && <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: C.text.fog }}>{mine.house ? "The read’s house run" : "The read’s own run"} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
           </span>
         </>
       )}

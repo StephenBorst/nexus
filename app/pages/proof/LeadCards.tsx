@@ -5,6 +5,7 @@
 // checklist of bars still in the way and the sides sit behind one Details tap; the paper run is a small line. One card
 // language with the Strategy Shelf (app/components/ReadCard.tsx). Rules in app/lib/proofLayout.mjs. Same numbers as
 // the board. Display only: not a grade (the stage is).
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { beatSentence, randomWord } from "@/lib/proofLayout.mjs";
@@ -39,7 +40,7 @@ function Check({ g }: { g: Line }) {
 function PaperLine({ axis, p }: { axis: string; p: Paper }) {
   const style = { fontFamily: UI, fontSize: 12, color: MUTED, textDecoration: "none" };
   if (p.state !== "running") return <span style={style}>{p.text}</span>;
-  return <Link to={`/proof/paper/${encodeURIComponent(axis)}`} style={style}>{p.text} →</Link>;
+  return <Link to={`/proof/paper/${encodeURIComponent(axis)}`} style={style}>{p.text} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>;
 }
 
 // One side in words: trades, its average beside a random trade's, how often it beat random.

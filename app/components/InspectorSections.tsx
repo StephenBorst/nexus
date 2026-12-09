@@ -12,6 +12,7 @@
 // its Rule line, only when that read has a paper config (canRunOnPaper). A tap is the same link every "Run this on paper"
 // opens (openPaperLink: /lab?tab=agent&paper=<read>), then the drawer closes. No start, signing or position logic here:
 // the Lab's own paper path does that (paper only, never inverted, never over an open position).
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
@@ -165,7 +166,7 @@ function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined;
       <button type="button" className="nx-text-action"
         onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "agent" } })); } catch { /* non-browser */ } navigate("/lab?tab=agent"); if (onLeave) onLeave(); }}
         style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
-        Tune your own agent’s sizing and caps in the Auto trader →
+        Tune your own agent’s sizing and caps in the Auto trader <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
       </button>
     </div>
   );

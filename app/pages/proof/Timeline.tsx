@@ -6,6 +6,7 @@
 // failing, signed pages). Months can be jumped to. Every row carries its receipt: that date’s git commits on the file
 // that recorded it (+ the page and its history for a signed page). Facts in ink: no grade, no ranking, no green or red.
 
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { C } from "@/config/theme";
@@ -96,7 +97,7 @@ export default function TimelinePage() {
           <option value="">Every read</option>
           {reads.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        {only && known && <Link to={`/proof/paper/${encodeURIComponent(only)}`} style={{ fontFamily: UI, fontSize: 13, color: FOG }}>Its paper run →</Link>}
+        {only && known && <Link to={`/proof/paper/${encodeURIComponent(only)}`} style={{ fontFamily: UI, fontSize: 13, color: FOG }}>Its paper run <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
       </div>
 
       <div role="group" aria-label="Show" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
@@ -140,7 +141,7 @@ export default function TimelinePage() {
                             {receipts.map((x, j) => (
                               <span key={x.href}>
                                 {j > 0 && " · "}
-                                <a href={x.href} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>{x.label} →</a>
+                                <a href={x.href} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>{x.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
                               </span>
                             ))}
                           </span>

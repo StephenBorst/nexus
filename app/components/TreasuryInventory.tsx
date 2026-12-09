@@ -117,7 +117,7 @@ function Line({ label, amount, sym, usd }: { label: string; amount: number; sym:
       <span style={{ fontSize: 10.5, color: C.text.muted }}>{label}</span>
       <span style={{ fontSize: 11, color: C.text.bright, whiteSpace: "nowrap" }}>
         {fmtTok(amount)} {sym}
-        {usd != null && <span style={{ color: C.text.faint, marginLeft: 6 }}>{fmtUsd(usd)}</span>}
+        {usd != null && <span style={{ color: C.text.muted, marginLeft: 6 }}>{fmtUsd(usd)}</span>}
       </span>
     </div>
   );
@@ -175,11 +175,11 @@ export function TreasuryInventory({ compact = false }: { compact?: boolean }) {
           {/* Sources shown as LABELS only — mixed/personal wallets we don't itemize live. */}
           <div style={{ height: 1, background: C.border, margin: "10px 0" }} />
           {eyebrow("Also feeding the treasury")}
-          <div style={{ fontSize: 9.5, color: C.text.faint, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 9.5, color: C.text.muted, lineHeight: 1.6 }}>
             broker fees → borst.eth · swept manually<br />
             x402 data revenue → Bankr wallet · shared/mixed
           </div>
-          <div style={{ fontSize: 8, color: C.text.faint, marginTop: 8, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 8, color: C.text.muted, marginTop: 8, lineHeight: 1.4 }}>
             Swept → accumulated as $NEXUS &amp; held. Live balances above are on-chain, verifiable. Not financial advice; $NEXUS is a community token with no revenue share.
           </div>
         </>

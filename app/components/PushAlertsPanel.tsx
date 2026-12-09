@@ -21,7 +21,7 @@ const TOPIC_ROWS: { key: keyof PushTopics; label: string }[] = [
   { key: "prices", label: "Price alerts you set (each alert has its own switch too)" },
 ];
 
-const label: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: C.text.faint };
+const label: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: C.text.muted };
 const line: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, lineHeight: 1.45 };
 const btn = (primary: boolean): React.CSSProperties => ({
   background: primary ? C.accent : "none",

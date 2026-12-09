@@ -3,6 +3,7 @@
 // boards server-side). Phone: a bottom sheet. Desktop: a right-hand panel. Inputs, not a verdict (house rule).
 // The body is MarketPanel (2026-11-20, terminal desktop layout): the same coin view docks beside the market table on a
 // wide Lab home (MarketDock.tsx), where openMarket() fills the dock instead of opening this overlay.
+import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
@@ -232,7 +233,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           )}
           <button type="button" className="nx-text-action" onClick={ask}
             style={{ display: "block", margin: "4px 0 calc(8px + env(safe-area-inset-bottom))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
-            Ask Nexus about {coin} →
+            Ask Nexus about {coin} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </button>
         </div>
       </section>

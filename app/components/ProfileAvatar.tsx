@@ -5,6 +5,7 @@
  * On click, shows a small popover to paste a PFP URL + set a display name.
  */
 
+import { X as LxX } from "lucide-react";
 import { useState, useRef, useEffect, useId } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { useProfile } from "@/hooks/useProfile";
@@ -120,7 +121,7 @@ export default function ProfileAvatar() {
           }}
         >
           {/* Header */}
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#52525b", marginBottom: 12 }}>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: "#71717a", marginBottom: 12 }}>
             ■ PROFILE
           </div>
 
@@ -132,7 +133,7 @@ export default function ProfileAvatar() {
               background: "#0f0f11",
               overflow: "hidden",
               display: "flex", alignItems: "center", justifyContent: "center",
-              color: "#52525b", flexShrink: 0,
+              color: "#71717a", flexShrink: 0,
             }}>
               {pfpInput && !imgError ? (
                 <img
@@ -149,12 +150,12 @@ export default function ProfileAvatar() {
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>
                 {nameInput || shortAddr}
               </div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 2 }}>{shortAddr}</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 2 }}>{shortAddr}</div>
             </div>
           </div>
 
           {/* Display name input */}
-          <label htmlFor={`${fid}-name`} style={{ display: "block", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.1em", marginBottom: 4 }}>
+          <label htmlFor={`${fid}-name`} style={{ display: "block", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.1em", marginBottom: 4 }}>
             DISPLAY NAME
           </label>
           <input
@@ -180,7 +181,7 @@ export default function ProfileAvatar() {
           />
 
           {/* PFP URL input */}
-          <label htmlFor={`${fid}-pfp`} style={{ display: "block", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", letterSpacing: "0.1em", marginBottom: 4 }}>
+          <label htmlFor={`${fid}-pfp`} style={{ display: "block", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.1em", marginBottom: 4 }}>
             PFP IMAGE URL
           </label>
           <input
@@ -238,7 +239,7 @@ export default function ProfileAvatar() {
                 borderRadius: 3,
               }}
             >
-              ✕
+              <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />
             </button>
           </div>
         </div>

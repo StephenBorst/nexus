@@ -21,7 +21,7 @@ import { leakProfile, needsPostmortem, lossReason } from "@/lib/postmortem.mjs";
 const AGENT_API = "https://og.nexustradinglabs.com";
 
 // ── shared bits ──────────────────────────────────────────────────────
-const hint: React.CSSProperties = { fontSize: 9, color: C.text.faint, fontFamily: MONO, lineHeight: 1.6 };
+const hint: React.CSSProperties = { fontSize: 9, color: C.text.muted, fontFamily: MONO, lineHeight: 1.6 };
 
 // Bucket keys → human labels. Trend/vol/alignment are the trader's language.
 const BUCKET_LABEL: Record<string, string> = {
@@ -69,7 +69,7 @@ function ScoreDial({ score }: { score: number }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
       <span style={{ fontFamily: MONO, fontSize: 28, fontWeight: 700, color: tone, fontVariantNumeric: "tabular-nums" }}>{score}</span>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint }}>/100</span>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>/100</span>
     </div>
   );
 }
@@ -82,8 +82,8 @@ function BucketRow({ b, best, worst }: { b: Bucket; best?: boolean; worst?: bool
       <div style={{ flex: "1 1 120px", minWidth: 0, fontFamily: MONO, fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {best ? "▲ " : worst ? "▼ " : ""}{bucketLabel(b.bucket)}
       </div>
-      <div style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, color: C.text.faint, width: 62, textAlign: "right" }}>{b.calls} calls</div>
-      <div style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, color: C.text.faint, width: 52, textAlign: "right" }}>{b.hitRate}%</div>
+      <div style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, color: C.text.muted, width: 62, textAlign: "right" }}>{b.calls} calls</div>
+      <div style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, color: C.text.muted, width: 52, textAlign: "right" }}>{b.hitRate}%</div>
       <div style={{ flexShrink: 0, fontFamily: MONO, fontSize: 12, color: tone, width: 62, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
         {b.avgR > 0 ? "+" : ""}{b.avgR}R
       </div>
@@ -197,7 +197,7 @@ export function PlanQualityCard({ discipline }: { discipline: ProcessData["disci
 function Stat({ label, value, tone, sub }: { label: string; value: string; tone?: string; sub?: string }) {
   return (
     <div>
-      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.faint, fontFamily: MONO, textTransform: "uppercase" }}>{label}</div>
+      <div style={{ fontSize: 9, letterSpacing: "0.12em", color: C.text.muted, fontFamily: MONO, textTransform: "uppercase" }}>{label}</div>
       <div style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, color: tone ?? C.text.bright, fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{value}</div>
       {sub && <div style={{ ...hint, marginTop: 1 }}>{sub}</div>}
     </div>
@@ -303,7 +303,7 @@ export function PlanAdherenceCard({ theses, orders }: { theses: ThesisTrade[]; o
                 return (
                   <div key={flag} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: `1px solid ${C.border}` }}>
                     <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, minWidth: 0 }}>{info?.label ?? flag}</span>
-                    <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>
+                    <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>
                       {count as number}× {cost ? <span style={{ color: C.neg }}>· −{money(cost)}</span> : null}
                     </span>
                   </div>
@@ -367,7 +367,7 @@ export function LeakProfileCard({ theses }: { theses: ThesisTrade[] }) {
             return (
               <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: `1px solid ${C.border}` }}>
                 <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, minWidth: 0 }}>{r?.label ?? key}</span>
-                <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.faint }}>
+                <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>
                   {count as number}× {cost ? <span style={{ color: C.neg }}>· −{money(cost)}</span> : null}
                 </span>
               </div>
