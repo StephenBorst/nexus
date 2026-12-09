@@ -32,6 +32,7 @@ import { teaserAllowed, TEASER_KEY, TEASER_MS } from "@/lib/teaser.mjs";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { regimeContextLine } from "@/lib/copilotLive.mjs";
 import { startersFor } from "@/lib/copilotStarters.mjs";
+import { Settings as LxSettings, X as LxX } from "lucide-react";
 
 function pickDefaultModel(provider: ProviderId, ids: string[]): string {
   if (provider === "anthropic") return ids.find((i) => /sonnet/.test(i)) || ids.find((i) => /opus/.test(i)) || ids[0];
@@ -754,12 +755,13 @@ export default function NexusAssistant() {
         <span style={{ fontFamily: mono, fontSize: 12, fontWeight: "bold", letterSpacing: "0.18em" }}>
           <span style={{ color: "#fff" }}>NEXUS</span>
         </span>
-        <span style={{ fontFamily: mono, fontSize: 8, color: "#71717a" }}>{hostedActive ? `Hosted · ${HOSTED_TIERS.find((t) => t.id === hostedModel)?.label ?? hostedModel}` : `${PROVIDERS[provider].label.split(" ")[0]} · ${model}`}</span>
+        <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 500, color: "#a1a1aa" }}>{hostedActive ? `Hosted · ${HOSTED_TIERS.find((t) => t.id === hostedModel)?.label ?? hostedModel}` : `${PROVIDERS[provider].label.split(" ")[0]} · ${model}`}</span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-          <button onClick={() => setView(view === "settings" ? "chat" : "settings")} title="Settings"
-            style={btn(view === "settings")}>⚙</button>
-          <button onClick={() => { setMessages([]); setError(null); }} title="New chat" style={btn(false)}>✎</button>
-          <button onClick={() => setOpen(false)} title="Close" style={btn(false)}>✕</button>
+          <button onClick={() => { setMessages([]); setError(null); }} title="New chat" aria-label="New chat"
+            style={{ ...btn(false), width: "auto", padding: "0 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, gap: 4 }}>+ New Chat</button>
+          <button onClick={() => setView(view === "settings" ? "chat" : "settings")} title="Settings" aria-label="Settings"
+            style={btn(view === "settings")}><LxSettings size={13} strokeWidth={2} aria-hidden /></button>
+          <button onClick={() => setOpen(false)} title="Close" aria-label="Close" style={btn(false)}><LxX size={13} strokeWidth={2} aria-hidden /></button>
         </div>
       </div>
 
@@ -781,7 +783,7 @@ export default function NexusAssistant() {
               <div style={{ fontFamily: mono, fontSize: 10, color: "#71717a", lineHeight: 1.7 }}>
                 {ready
                   ? "Ask about your theses, agent, the market, or a trade idea. I can see your live session context."
-                  : "Start with Nexus Hosted (PRO, no key needed) or bring your own API key. Tap ⚙ to set it up."}
+                  : "Start with Nexus Hosted (PRO, no key needed) or bring your own API key. Tap Settings to set it up."}
                 {personalInsight && (
                   <div role="button" tabIndex={0}
                     onClick={() => ready && setInput(personalInsight.prompt)} onKeyDown={pressKey(() => ready && setInput(personalInsight.prompt))}
@@ -798,7 +800,7 @@ export default function NexusAssistant() {
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                   {pageSuggestions.map((s) => (
                     <button key={s} onClick={() => setInput(s)} disabled={!ready}
-                      style={{ textAlign: "left", background: "#141416", border: "1px solid #232327", borderRadius: 4, color: ready ? "#a1a1aa" : "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 9px", cursor: ready ? "pointer" : "default" }}>
+                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: ready ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 9px", cursor: ready ? "pointer" : "default" }}>
                       → {s}
                     </button>
                   ))}
@@ -842,10 +844,10 @@ export default function NexusAssistant() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder={ready ? "Ask Nexus…" : "Enable hosted (PRO) or set a key in ⚙"}
+              placeholder={ready ? "Ask Nexus…" : "Enable hosted (PRO) or set a key in Settings"}
               rows={1}
               style={{
-                flex: 1, background: "#141416", border: "1px solid #232327", borderRadius: 4,
+                flex: 1, background: "#141416", border: "1px solid #33333a", borderRadius: 4,
                 color: GREEN, fontFamily: mono, fontSize: 11, padding: "8px 10px", outline: "none",
                 resize: "none", maxHeight: 100, minHeight: 36,
               }}
@@ -858,12 +860,12 @@ export default function NexusAssistant() {
                 style={{
                   background: input.trim() ? "#141416" : "#0f0f11",
                   border: `1px solid ${input.trim() ? GREEN : "#232327"}`,
-                  borderRadius: 4, color: input.trim() ? GREEN : "#52525b",
+                  borderRadius: 4, color: input.trim() ? GREEN : "#71717a",
                   fontFamily: "var(--nx-font-ui)", fontSize: 14, padding: "8px 12px", cursor: input.trim() ? "pointer" : "default",
                 }}>↑</button>
             )}
           </div>
-          <div style={{ fontFamily: mono, fontSize: 7.5, color: "#52525b", textAlign: "center", padding: "0 8px 6px" }}>
+          <div style={{ fontFamily: mono, fontSize: 8.5, color: "#71717a", textAlign: "center", padding: "0 8px 6px" }}>
             Analysis & education only. Not financial advice. Key stays on your device.
           </div>
         </>
@@ -877,7 +879,7 @@ function CopyBtn({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}
-      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#52525b", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "1px 0" }}
+      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "1px 0" }}
     >
       {copied ? "✓ copied" : "⧉ copy"}
     </button>
@@ -886,7 +888,7 @@ function CopyBtn({ text }: { text: string }) {
 
 function btn(active: boolean): React.CSSProperties {
   return {
-    background: active ? "#141416" : "none", border: `1px solid ${active ? "#ededf0" : "#232327"}`,
+    background: active ? "#141416" : "none", border: `1px solid ${active ? "#ededf0" : "#33333a"}`,
     borderRadius: 3, color: active ? "#ededf0" : "#a1a1aa", fontFamily: mono, fontSize: 11,
     width: 24, height: 24, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
   };
@@ -909,7 +911,7 @@ function SettingsView({
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Hosted (PRO) — no key needed; we inject ours server-side for PRO wallets. */}
-      <div style={{ border: `1px solid ${useHosted && isPro ? GREEN : "#232327"}`, borderRadius: 6, padding: 12, background: "#141416" }}>
+      <div style={{ border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`, borderRadius: 6, padding: 12, background: "#141416" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <div>
             <div style={{ fontFamily: mono, fontSize: 11, color: GREEN, fontWeight: "bold" }}>◆ NEXUS HOSTED <span style={{ color: "#a1a1aa", fontWeight: "normal" }}>· PRO</span></div>
@@ -925,8 +927,8 @@ function SettingsView({
               flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, borderRadius: 3, padding: "6px 14px",
               cursor: isPro ? "pointer" : "default",
               background: useHosted && isPro ? "#ededf015" : "#141416",
-              border: `1px solid ${useHosted && isPro ? GREEN : "#232327"}`,
-              color: !isPro ? "#52525b" : useHosted ? GREEN : "#a1a1aa",
+              border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`,
+              color: !isPro ? "#71717a" : useHosted ? GREEN : "#a1a1aa",
             }}>
             {useHosted && isPro ? "ON" : "Off"}
           </button>
@@ -971,7 +973,7 @@ function SettingsView({
             <button key={p} onClick={() => setProvider(p)}
               style={{
                 flex: 1, background: provider === p ? "#141416" : "#141416",
-                border: `1px solid ${provider === p ? GREEN : "#232327"}`, borderRadius: 4,
+                border: `1px solid ${provider === p ? GREEN : "#33333a"}`, borderRadius: 4,
                 color: provider === p ? GREEN : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "7px 6px", cursor: "pointer",
               }}>
               {PROVIDERS[p].label}
@@ -986,7 +988,7 @@ function SettingsView({
             <button key={mdl} onClick={() => setModel(mdl)}
               style={{
                 background: model === mdl ? "#141416" : "#141416",
-                border: `1px solid ${model === mdl ? GREEN : "#232327"}`, borderRadius: 4,
+                border: `1px solid ${model === mdl ? GREEN : "#33333a"}`, borderRadius: 4,
                 color: model === mdl ? GREEN : "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 9px", cursor: "pointer",
               }}>
               {mdl}
@@ -1014,7 +1016,7 @@ function SettingsView({
       </Field>
 
       <button onClick={onDone}
-        style={{ background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 4, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "9px", cursor: "pointer" }}>
+        style={{ background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 4, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, padding: "9px", cursor: "pointer" }}>
         {apiKey.trim() ? "Done →" : "Save key to continue"}
       </button>
     </div>
@@ -1024,13 +1026,13 @@ function SettingsView({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ fontFamily: mono, fontSize: 8, color: "#71717a", letterSpacing: "0.1em" }}>{label}</div>
+      <div style={{ fontFamily: mono, fontSize: 8.5, color: "#a1a1aa", letterSpacing: "0.1em", fontWeight: "bold" }}>{label}</div>
       {children}
     </div>
   );
 }
 
 const inputStyle: React.CSSProperties = {
-  background: "#141416", border: "1px solid #232327", borderRadius: 4,
-  color: "#ededf0", fontFamily: mono, fontSize: 10, padding: "8px 10px", outline: "none", width: "100%", boxSizing: "border-box",
+  background: "#141416", border: "1px solid #33333a", borderRadius: 4,
+  color: "#ededf0", fontFamily: mono, fontSize: 11, padding: "8px 10px", outline: "none", width: "100%", boxSizing: "border-box",
 };
