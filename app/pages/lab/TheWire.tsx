@@ -298,7 +298,7 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
               {/* Run this on paper (borst 2026-12-04): your own paper agent on this read, one tap + one signature. */}
               {canRunOnPaper(p.axis) && (
                 <button type="button" className="nx-text-action" onClick={() => openPaperLink(p.axis, navigate)}
-                  style={{ ...wireAction, margin: "-10px 0 -14px" }}>Run this on paper <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
+                  style={{ ...wireAction, margin: "-10px 0 -14px" }}>Run this on paper →</button>
               )}
             </div>
           ))}

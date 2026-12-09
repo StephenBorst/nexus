@@ -196,7 +196,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
                   {gate.reasons.map((r, i) => <div key={i} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.5 }}>Locked: {r}</div>)}
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginTop: 6 }}>
                     {source === "hl" ? "Its X-Ray grades its last 30 days of trades too, and may clear it. " : ""}
-                    <a href={`/analyze?address=${leader}`} style={{ color: "#ededf0" }}>Open its X-Ray <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
+                    <a href={`/analyze?address=${leader}`} style={{ color: "#ededf0" }}>Open its X-Ray →</a>
                   </div>
                 </>
               )}
