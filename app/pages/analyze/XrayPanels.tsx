@@ -298,3 +298,102 @@ export function PositionsPanel({
     </div>
   );
 }
+
+// ── LIVE ORDERLY BOOK ─────────────────────────────────────────────────────────
+// The wallet's live Orderly account, straight off Orderly's Public Info API:
+// what it's worth right now, what it made or lost in the last day, and what's
+// open. Main + sub accounts are added together, never mixed up. Never rendered
+// when the wallet has no Orderly account (found:false → null).
+export type OrderlyBookAccount = {
+  account_id: string; account_type: string; broker_id: string;
+  account_value: number; total_collateral_value: number; free_collateral: number;
+  margin_ratio: number; total_unrealized_pnl: number; total_pnl_24_h: number;
+};
+export type OrderlyBookPosition = {
+  account_id: string; account_type: string; symbol: string; coin: string;
+  side: "LONG" | "SHORT"; position_qty: number; notional: number;
+  average_open_price: number; mark_price: number; unrealized_pnl: number;
+  est_liq_price: number; leverage: number; margin_mode: string | null;
+};
+export type OrderlyBook = {
+  found: boolean; address: string; accounts: OrderlyBookAccount[];
+  positions: OrderlyBookPosition[]; totalAccountValue: number; totalPnl24h: number;
+  totalUnrealizedPnl: number; updatedAt: number;
+};
+
+const BOOK_COLS = "92px 62px 1fr 1fr 92px 92px";
+
+export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; address: string }) {
+  if (!book.found) return null;
+  // Margin ratio: the worst (highest) across accounts — 100% is liquidation.
+  const margins = book.accounts.map((a) => a.margin_ratio).filter((m) => Number.isFinite(m) && m > 0);
+  const margin = margins.length ? Math.max(...margins) : null;
+  return (
+    <div className="nx-fade-in" style={card}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+        <div style={label}>◆ LIVE ORDERLY BOOK</div>
+        <a
+          href={`https://orderly-dashboard.orderly.network/explorer?q=${address}`}
+          target="_blank" rel="noopener noreferrer"
+          className="nx-btn"
+          style={{ display: "inline-block", textDecoration: "none", padding: "6px 12px", fontSize: 12 }}
+        >
+          Verify on Orderly ↗
+        </a>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+        {[
+          { l: "WORTH NOW", v: usd(book.totalAccountValue), c: BRIGHT },
+          { l: "LAST 24H", v: signed(book.totalPnl24h), c: book.totalPnl24h >= 0 ? POS : NEG },
+          { l: "OPEN NOW", v: book.totalUnrealizedPnl ? signed(book.totalUnrealizedPnl) : "—", c: book.totalUnrealizedPnl === 0 ? FAINT : book.totalUnrealizedPnl > 0 ? POS : NEG },
+          { l: "MARGIN RATIO", v: margin == null ? "—" : `${(margin * 100).toFixed(0)}%`, c: margin == null ? FAINT : margin >= 0.9 ? NEG : margin >= 0.6 ? WARN : FOG },
+        ].map((s) => (
+          <div key={s.l}>
+            <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
+            <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: s.c, marginTop: 2 }}>{s.v}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Main + sub, broken out — the total above is the two added together. */}
+      <div style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 10 }}>
+        {book.accounts.map((a) => (
+          <span key={a.account_id} style={{ marginRight: 14 }}>
+            <span style={{ color: MUTED }}>{a.account_type === "main" ? "Main" : "Sub"} · </span>
+            {usd(a.account_value)}
+          </span>
+        ))}
+      </div>
+
+      {book.positions.length === 0 ? (
+        <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10 }}>
+          No open positions right now.
+        </div>
+      ) : (
+        <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10, overflowX: "auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: BOOK_COLS, gap: 8, minWidth: 560, ...label, fontSize: 8, paddingBottom: 6, borderBottom: `1px solid ${BORDER}` }}>
+            <span>MARKET</span><span>SIDE</span>
+            <span style={{ textAlign: "right" }}>ENTRY</span><span style={{ textAlign: "right" }}>MARK</span>
+            <span style={{ textAlign: "right" }}>OPEN P&amp;L</span><span style={{ textAlign: "right" }}>LIQ PRICE</span>
+          </div>
+          {book.positions.map((p) => (
+            <div key={`${p.account_id}:${p.symbol}`} style={{ display: "grid", gridTemplateColumns: BOOK_COLS, gap: 8, minWidth: 560, alignItems: "center", padding: "7px 0", fontFamily: MONO, fontSize: 11, borderBottom: `1px solid ${SURFACE}` }}>
+              <span style={{ color: BRIGHT }}>{p.coin}</span>
+              <span style={{ color: p.side === "LONG" ? POS : NEG }}>{p.side === "LONG" ? "↑ LONG" : "↓ SHORT"}</span>
+              <span style={{ color: FOG, textAlign: "right" }}>{px(p.average_open_price)}</span>
+              <span style={{ color: FOG, textAlign: "right" }}>{px(p.mark_price)}</span>
+              <span style={{ color: p.unrealized_pnl >= 0 ? POS : NEG, textAlign: "right" }}>{signed(p.unrealized_pnl)}</span>
+              <span style={{ color: FOG, textAlign: "right" }} title={p.leverage ? `${p.leverage}x ${p.margin_mode ?? ""}`.trim() : undefined}>
+                {p.est_liq_price > 0 ? px(p.est_liq_price) : "—"}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 10, lineHeight: 1.6 }}>
+        Live from Orderly&apos;s public API — values move with the market. Margin ratio is the highest across accounts; 100% is liquidation.
+      </div>
+    </div>
+  );
+}
