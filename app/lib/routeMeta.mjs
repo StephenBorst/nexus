@@ -12,7 +12,7 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 
 export const SITE_TITLE = "Nexus Trading Labs";
 const SUFFIX = ` | ${SITE_TITLE}`;
-export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-09-29b`;
+export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-12-08`;
 // /proof's card: the record's counts (routes-recordshare.mjs), the same card its share link unfurls into.
 const RECORD_IMAGE = "https://og.nexustradinglabs.com/og/record.png";
 const BOARD_IMAGE = "https://og.nexustradinglabs.com/og/board.png";

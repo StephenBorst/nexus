@@ -108,7 +108,7 @@ Nobody needs another perp DEX. So we didn't build one.
 
 The exchange is the rails. The Lab is the product:
 
-plan a trade → automate it → prove it on a record nobody can fake → copy what works → talk to the people behind the calls.
+plan a trade → run it → prove it on a record nobody can fake → copy what works → talk to the people behind the calls.
 
 The loop a real desk runs. In one non-custodial terminal.
 

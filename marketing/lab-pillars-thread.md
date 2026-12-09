@@ -1,6 +1,6 @@
 # "What's inside the Lab" — umbrella thread (𝕏)
 
-The stitch-it-all-together thread. Walks the Lab's loop (SEE → PLAN → AUTOMATE → PROVE)
+The stitch-it-all-together thread. Walks the Lab's loop (SEE → PLAN → RUN → PROVE)
 + the social layer, one clip per tweet. Voice = milestone/terminal register. Tag
 @OrderlyNetwork (closer) + @xmtp_ (messages). $NEXUS omitted. Attach the matching explainer
 clip to each tweet (artifact URLs in `video-kit-and-recording-workflow` memory).
@@ -11,7 +11,7 @@ clip to each tweet (artifact URLs in `video-kit-and-recording-workflow` memory).
 
 Most apps just let you place trades.
 
-The Lab turns every trade into a process — see it, plan it, automate it, prove it.
+The Lab turns every trade into a process — see it, plan it, run it, prove it.
 
 Here's everything inside 🧵
 
@@ -27,7 +27,7 @@ Size every trade like a desk: position size, R:R, funding cost, live P&L.
 
 Publish and it's stamped on-chain — a call you can't backdate.
 
-**4/ 🤖 AUTOMATE IT — The Agent**  [attach: agent clip]
+**4/ 🤖 RUN IT — The Agent**  [attach: agent clip]
 
 An autonomous operator that runs *your* strategy 24/7, inside *your* risk limits.
 
@@ -58,7 +58,7 @@ trade.nexustradinglabs.com/lab
 
 ## Hook variants (swap 1/)
 
-- **Loop-forward:** Plan it. Automate it. Prove it. Everything the Lab does, in one thread 🧵 (with clips)
+- **Loop-forward:** Plan it. Run it. Prove it. Everything the Lab does, in one thread 🧵 (with clips)
 - **Provocation:** Your favorite trading app shows you a chart and a buy button. That's it. The Lab is a whole desk in one terminal 🧵
 - **Proof-forward:** Screenshots are dead. The Lab grades every call and every agent from public data — and anchors it on-chain. Here's the whole thing 🧵
 
