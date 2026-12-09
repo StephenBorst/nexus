@@ -335,7 +335,8 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
         <a
           href={`https://orderly-dashboard.orderly.network/explorer?q=${address}`}
           target="_blank" rel="noopener noreferrer"
-          style={{ fontFamily: MONO, fontSize: 10, color: FOG, textDecoration: "none", borderBottom: `1px solid ${BORDER}`, paddingBottom: 1 }}
+          className="nx-btn"
+          style={{ display: "inline-block", textDecoration: "none", padding: "6px 12px", fontSize: 12 }}
         >
           Verify on Orderly ↗
         </a>
