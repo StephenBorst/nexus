@@ -6,7 +6,7 @@
   --line:#232327; --line2:#33333a;
   --bone:#f4f4f5; --mark:#ededf0; --fog:#a1a1aa; --muted:#71717a; --faint:#52525b;
   --pos:#3ecf8e; --neg:#f7525f; --amber:#e8b44a;
-  --display:"Libre Baskerville",Georgia,"Times New Roman",serif;
+  --display:Manrope,"Segoe UI",system-ui,sans-serif;
   --body:Manrope,"Segoe UI",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
