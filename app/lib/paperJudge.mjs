@@ -103,6 +103,11 @@ export const HOUSE_JUDGED_RUNS_DISBELIEF_SQUEEZE_LONG = Object.freeze(["disbelie
 // Signed by borst 2026-12-08 ("signed"), recorded under the page's Results.
 export const HOUSE_JUDGMENT_DOC_LIQUIDATION_FLUSH_ABSORB = "docs/research/paper-judgment-house-run-liquidation-flush-absorb.md";
 export const HOUSE_JUDGED_RUNS_LIQUIDATION_FLUSH_ABSORB = Object.freeze(["liquidation_flush_absorb"]);
+// sfp_oi_trap (registered 2026-12-09, counting from 2026-12-10): its own page, the house-runs rules word for word
+// with rule 3's cut-off moved to the page's own date and rule 4's funding sentence stating borst's 2026-12-06 ruling.
+// Signed by borst 2026-12-09 ("signed"), recorded under the page's Results.
+export const HOUSE_JUDGMENT_DOC_SFP_OI_TRAP = "docs/research/paper-judgment-house-run-sfp-oi-trap.md";
+export const HOUSE_JUDGED_RUNS_SFP_OI_TRAP = Object.freeze(["sfp_oi_trap"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
@@ -113,6 +118,7 @@ const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS_SESSION_FADE_UP_NORMAL, doc: HOUSE_JUDGMENT_DOC_SESSION_FADE_UP_NORMAL, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
   { runs: HOUSE_JUDGED_RUNS_DISBELIEF_SQUEEZE_LONG, doc: HOUSE_JUDGMENT_DOC_DISBELIEF_SQUEEZE_LONG, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
   { runs: HOUSE_JUDGED_RUNS_LIQUIDATION_FLUSH_ABSORB, doc: HOUSE_JUDGMENT_DOC_LIQUIDATION_FLUSH_ABSORB, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_SFP_OI_TRAP, doc: HOUSE_JUDGMENT_DOC_SFP_OI_TRAP, signedAt: "2026-12-09T00:00:00Z" }, // borst, 2026-12-09 ("signed")
 ]);
 const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
   doc: pg.doc,

@@ -356,15 +356,14 @@ const SFP = "sfp_oi_trap";
 const SFP_DOC = "docs/research/wave1-sfp-oi-trap-prereg.md";
 const SFP_PAGE = Object.freeze({ sha256: "7cc08c973ee0685e6c822732e5c0bae937e4136b95d86814eb410ebd7bd1ddb3", events: 10, fp: "b13846d2b2e04388bfa1d35eae7bd7024e41bf3880d4f0b82d0fa2206480b4a2" });
 
-test("wave 1: sfp_oi_trap registered from 2026-12-10, two-sided, graded, house run pending, a fingerprint, partial overlap, page pinned, holdout line", () => {
+test("wave 1: sfp_oi_trap registered from 2026-12-10, two-sided, graded, house run wired, a fingerprint, partial overlap, page pinned, holdout line", () => {
   const reg = REGISTERED_READS.find((r) => r.axis === SFP);
   assert.ok(reg, `${SFP} is registered`);
   assert.equal(reg.registeredAt, "2026-12-10T00:00:00Z");
   assert.equal(reg.doc, SFP_DOC);
   assert.ok(reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
   assert.ok(AXES.some((a) => a.name === SFP) && SFP in EXPLORER_GENS && GRADED_EXIT_AXES.includes(SFP), `${SFP} is on the scoreboard`);
-  assert.equal(HOUSE_PAPER_IDS[SFP], undefined, `${SFP} has no house run yet`);
-  assert.equal(HOUSE_PAPER_SKIP[SFP], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", `${SFP} house run waits on its own judgment-page PR`);
+  assert.equal(HOUSE_PAPER_IDS[SFP], "0x70c48c1c9b17dd800bd3a97a95262469ea41226d", `${SFP} has its house run`);
   assert.equal(READ_FINGERPRINTS[SFP]?.at, "2026-12-09");
   assert.deepEqual({ events: READ_FINGERPRINTS[SFP]?.events, sha256: READ_FINGERPRINTS[SFP]?.sha256 }, { events: SFP_PAGE.events, sha256: SFP_PAGE.fp });
   assert.ok(OVERLAP_PAIRS.some((p) => p[0] === "level_reclaim" && p[1] === SFP), `level_reclaim × ${SFP} is one bet`);
