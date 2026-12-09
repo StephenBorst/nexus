@@ -20,6 +20,10 @@ test("card: brand colours only, no green/red (counts, not money), bone top rule,
   }
   const svg = buildRecordCardSvg(recordCard(PULSE, NOW));
   assert.match(svg, /2 open/); assert.match(svg, /OUR ENGINES/); assert.match(svg, /On paper: 1 of 30\. Nothing armed\./);
+  // The read's name is plain English, Title Case, never its snake_case id; the paper run pills at the bottom.
+  assert.match(svg, /Level Reclaim cleared the bar/);
+  assert.ok(!/level_reclaim/.test(svg), "raw axis id on the card");
+  assert.match(svg, /RUNNING ON PAPER · 1\/30/);
   const down = buildRecordCardSvg(recordCard(null, NOW));
   assert.match(down, /Live counts are unavailable right now\./);
   assert.ok(!/proven|cleared/.test(down), "an unreadable pulse makes no claim about the signals");

@@ -78,3 +78,12 @@ test("normRecord rejects junk", () => {
   assert.deepEqual(normRecord({ calls: "x" }), { calls: 0, hitRate: null, avgR: null });
   assert.deepEqual(normRecord({ calls: 2, hitRate: "50", avgR: "nope" }), { calls: 2, hitRate: 50, avgR: null });
 });
+
+test("plan quality prints its /100 scale, never a bare number", () => {
+  const process = { calls: 28, hitRate: 35.7, avgR: 0.05, discipline: { score: 71 },
+    expectancy: { expectancy: 0.053, profitFactor: 1.08, tailRatio: 0.25, avgWinR: 1.95, avgLossR: 1 } };
+  const m = identityCardModel({ profile: buildOperatorProfile({ process }), record: process });
+  assert.equal(m.stats.find((s) => s.label === "PLAN QUALITY").value, "71 / 100");
+  const noScore = identityCardModel({ profile: buildOperatorProfile({ process: { calls: 28 } }), record: { calls: 28 } });
+  assert.equal(noScore.stats.find((s) => s.label === "PLAN QUALITY").value, "—");
+});

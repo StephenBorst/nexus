@@ -4,6 +4,12 @@
 // pulse = null (no post), never zeros.
 import { gradedText } from "./callPulse.mjs";
 import { clearedSignals } from "./signalProgress.mjs";
+import { readTitle } from "./agentShowcase.mjs";
+
+// A cleared read's public name: its board label's main part when the pulse carries one
+// (signalProgress.readName), else the id humanised (agentShowcase.readTitle: "level_reclaim"
+// → "Level reclaim"). A raw snake_case id never prints on the card or the post.
+const signalName = (sg) => sg.name || readTitle(sg.axis);
 
 const validBlock = (b) => !!b && Number.isFinite(b.open) && Number.isFinite(b.gradedWeek);
 const day = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -18,7 +24,7 @@ export function recordShareText(pulse, now = Date.now()) {
   if (sg) {
     lines.push("");
     const paper = sg.paper && Number.isFinite(sg.paper.trades) ? ` On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "";
-    lines.push(`${sg.name || sg.axis} cleared the bar (${sg.trades} graded-exit trades).${paper}`);
+    lines.push(`${signalName(sg)} cleared the bar (${sg.trades} graded-exit trades).${paper}`);
   }
   lines.push("", "Every call graded from public price. Losses stay up.");
   return lines.join("\n");
@@ -42,8 +48,11 @@ export function recordCard(pulse, now = Date.now()) {
   if (validBlock(pulse.engines)) cols.push(col("OUR ENGINES", pulse.engines));
   const sg = clearedSignals(pulse)[0] || null;
   const signal = sg ? {
-    title: `${sg.name || sg.axis} cleared the bar · ${sg.trades} graded-exit trades`,
+    title: `${signalName(sg)} cleared the bar · ${sg.trades} graded-exit trades`,
     sub: sg.paper && Number.isFinite(sg.paper.trades) ? `On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "Paper record next. Nothing armed.",
+    // Structured paper count for the card's bottom pill (RUNNING ON PAPER · X/30); null when
+    // the count is unread or there is no paper wallet, and the card shows no pill.
+    paper: sg.paper && Number.isFinite(sg.paper.trades) ? { trades: sg.paper.trades, target: sg.paper.target } : null,
   } : null;
   // "Nothing cleared" only when the board was READ and nothing cleared; an unread board makes no claim either way.
   const noneCleared = !signal && pulse.headline?.cleared === false;

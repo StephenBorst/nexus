@@ -6,11 +6,11 @@ import { readFileSync } from "node:fs";
 import { readTitle, paperRows, haltLine, liveLine, runsSummary } from "./agentShowcase.mjs";
 
 test("read titles", () => {
-  assert.equal(readTitle("oi_div_reversal_4h"), "OI div reversal 4h");
-  assert.equal(readTitle("level_reclaim"), "Level reclaim");
-  assert.equal(readTitle("rsi_reset_deep"), "RSI reset deep");
-  assert.equal(readTitle("smart_consensus_2x"), "Smart consensus 2x");
-  assert.equal(readTitle("bb_rsi_momentum"), "BB RSI momentum");
+  assert.equal(readTitle("oi_div_reversal_4h"), "OI Div Reversal 4h");
+  assert.equal(readTitle("level_reclaim"), "Level Reclaim");
+  assert.equal(readTitle("rsi_reset_deep"), "RSI Reset Deep");
+  assert.equal(readTitle("smart_consensus_2x"), "Smart Consensus 2x");
+  assert.equal(readTitle("bb_rsi_momentum"), "BB RSI Momentum");
 });
 
 test("paper rows: furthest first, unread last and never counted", () => {
@@ -46,8 +46,8 @@ test("no P&L words or money in the showcase", () => {
 
 test("18 of 19: a registered read with no paper agent is named, never a silent count (borst 2026-12-05)", () => {
   const r = paperRows({ runs: { a_read: { count: 3, target: 30 }, b_read: { count: 1, target: 30, open: true } } }, ["a_read", "b_read", "session_momentum"]);
-  assert.deepEqual(r.missing, ["Session momentum"]);
-  assert.equal(runsSummary(r), "2 of 3 registered reads run their own paper agent (Session momentum has none) · 4 trades so far · 1 open now. Each is judged at 30 trades, after fees.");
+  assert.deepEqual(r.missing, ["Session Momentum"]);
+  assert.equal(runsSummary(r), "2 of 3 registered reads run their own paper agent (Session Momentum has none) · 4 trades so far · 1 open now. Each is judged at 30 trades, after fees.");
   const all = paperRows({ runs: { a_read: { count: 3 } } }, ["a_read"]);
   assert.match(runsSummary(all), /^1 reads, each with its own paper agent/);
 });

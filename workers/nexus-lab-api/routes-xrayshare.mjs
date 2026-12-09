@@ -11,6 +11,7 @@
 // disagree with the page it links to. The image URL carries a version (newest fill +
 // counts) so a re-share after new fills gets a fresh image; X caches image URLs for days.
 import { BRAND } from "../../app/lib/brand.mjs";
+import { heroLight } from "./ogCards.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
 import { readTape, syncHlTape } from "./routes-hltape.mjs";
 import { readXrayHist } from "./routes-smart.mjs";
@@ -58,6 +59,7 @@ export async function loadCardInputs(env, address, { hlInfo, now = Date.now(), i
 // near-black, a bone top rule, green/red ONLY on numbers that mean profit/loss, JetBrains Mono.
 export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, win: POS, loss: NEG, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
+  const light = heroLight();
   const toneColor = (t) => (t === "pos" ? POS : t === "neg" ? NEG : BRIGHT);
   const badge = card.status === "GRADED" ? (card.kind === "WATCHED" ? "WATCHED RECORD" : "30D GRADE")
     : card.status === "ACCRUING" ? "ACCRUING" : "NO RECORD";
@@ -67,13 +69,17 @@ export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {})
   const stats = card.stats.map((s, i) => `
   <text x="${colX[i]}" y="420" fill="${FAINT}" font-size="15" letter-spacing="2">${esc(s.label)}</text>
   <text x="${colX[i]}" y="472" fill="${toneColor(s.tone)}" font-size="40" font-weight="bold">${esc(s.value)}</text>`).join("");
+  // Dividers between the stat columns, as on the Grok design.
+  const dividers = [314, 596, 878].slice(0, Math.max(0, card.stats.length - 1))
+    .map((x) => `<line x1="${x}" y1="404" x2="${x}" y2="492" stroke="${BORDER}" stroke-width="1"/>`).join("\n  ");
   const context = esc(String(card.context).slice(0, 96));
   const partial = card.partialNote
     ? `<text x="48" y="520" fill="${FOG}" font-size="15">${esc(card.partialNote)}</text>` : "";
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${CANVAS}"/>
   <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORDER}" stroke-width="1" rx="10"/>
+  ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
   <text x="48" y="86" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">WALLET X-RAY</text>
@@ -88,6 +94,7 @@ export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {})
 
   <line x1="48" y1="348" x2="1152" y2="348" stroke="${BORDER}" stroke-width="1"/>
   ${stats}
+  ${dividers}
   ${partial}
 
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>

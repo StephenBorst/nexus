@@ -14,6 +14,10 @@ export const BOARD_MIN_CALLS = 5; // the caller board's sample floor (lab-api MI
 
 const signedR = (r) => `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
 
+// Plan quality is scored out of 100 in the code (operatorProfile: "plan quality 71/100").
+// The card prints the scale with the number ("71 / 100"), never a bare 71.
+const planValue = (v) => (/^\d+$/.test(String(v ?? "")) ? `${v} / 100` : (v ?? "—"));
+
 /** The graded record from /theses/process (or the card route's copy of it), normalised. */
 export function normRecord(p) {
   const calls = Number(p?.calls);
@@ -65,7 +69,7 @@ export function identityCardModel({ profile, record } = {}) {
   let stats;
   if (sampled && (profile?.headline || []).length) {
     stats = (profile.headline || []).filter((h) => h.key !== "leak").map((h) => ({
-      label: String(h.label).toUpperCase(), value: h.value ?? "—", tone: h.tone ?? null, sub: toThirdPerson(h.sub || ""),
+      label: String(h.label).toUpperCase(), value: h.key === "plan" ? planValue(h.value) : (h.value ?? "—"), tone: h.tone ?? null, sub: toThirdPerson(h.sub || ""),
     }));
   } else {
     const plan = (profile?.headline || []).find((h) => h.key === "plan");
@@ -76,7 +80,7 @@ export function identityCardModel({ profile, record } = {}) {
         : { label: "AVG R", value: signedR(rec.avgR), tone: rec.avgR > 0 ? "pos" : rec.avgR < 0 ? "neg" : null, sub: "per graded call" },
       rec.calls < BOARD_MIN_CALLS
         ? { label: "TO QUALIFY", value: String(BOARD_MIN_CALLS - rec.calls), tone: null, sub: `graded calls to the caller board` }
-        : { label: "PLAN QUALITY", value: plan?.value ?? "—", tone: null, sub: "how well-formed the calls are" },
+        : { label: "PLAN QUALITY", value: planValue(plan?.value), tone: null, sub: "how well-formed the calls are" },
     ];
   }
 

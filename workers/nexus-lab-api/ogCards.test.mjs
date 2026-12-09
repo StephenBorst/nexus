@@ -44,7 +44,7 @@ const CARDS = {
   "arena · up": buildArenaAgentSvg({ name: "Ada", builder: "kai", wallet: W, paper: arenaPaper({}) }),
   "arena · down, operator slot": buildArenaAgentSvg({ name: "Ada", wallet: W, paper: arenaPaper({ netPnl: -12.5, resets: 2 }), operator: { walletCount: 2, paper: { trades: 22, netPnl: 40 } } }),
   "xray · graded": buildXrayCardSvg({ status: "GRADED", kind: "HL", who: "0x9a30…cb28", headline: "+$1,204 IN 30D", headlineTone: "pos", context: "Hyperliquid", stats: [
-    { label: "NET 30D", value: "+$1,204", tone: "pos" }, { label: "TRADES", value: "41", tone: null }, { label: "WIN RATE", value: "58%", tone: null }, { label: "PF", value: "1.4", tone: null },
+    { label: "TRADES", value: "41", tone: null }, { label: "WIN RATE", value: "58%", tone: null }, { label: "PROFIT FACTOR", value: "1.4", tone: null }, { label: "AVG PER TRADE", value: "+$29.37", tone: "pos" },
   ], partialNote: "tape partial before Aug 2", stamp: "Sep 28 · 18:41 UTC" }),
   "xray · accruing": buildXrayCardSvg({ status: "ACCRUING", kind: "WATCHED", who: "0x9a30…cb28", headline: "WATCHED · ACCRUING", headlineTone: null, context: "Orderly", stats: [
     { label: "NET REALIZED", value: "+$0.00", tone: null }, { label: "GRADED DAYS", value: "0/20", tone: null }, { label: "GREEN DAYS", value: "—", tone: null }, { label: "MAX DRAWDOWN", value: "$0.00", tone: null },
@@ -152,6 +152,9 @@ test("every share card stays mono (borst: not this pass)", () => {
     assert.ok(!CARDS[name].includes("Libre Baskerville"), `${name} references serif`);
   }
   for (const name of MONO_CARDS) {
+    // The board carries the Nexus mark top-left (grok2 settles the frame question: all
+    // six framed, board included). The other mono cards stay mark-less.
+    if (name.startsWith("board")) continue;
     assert.ok(!CARDS[name].includes(MARK_PNG), `${name} carries the mark`);
   }
 });
@@ -167,9 +170,11 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
   const up = CARDS["arena · up"], down = CARDS["arena · down, operator slot"];
   assert.match(up, new RegExp(`fill="${BRAND.win}"[^>]*>\\+\\$12\\.50<`));
   assert.match(down, new RegExp(`fill="${BRAND.loss}"[^>]*>-\\$12\\.50<`));
-  for (const svg of [up, down]) {
+  // The net appears twice by design: the headline stat across from the name, and the
+  // NET P&L cell. Both are the same number; nothing else is coloured.
+  for (const [svg, net] of [[up, "+$12.50"], [down, "-$12.50"]]) {
     const greenRed = [...svg.matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => m[2]);
-    assert.equal(greenRed.length, 1, `only the net P&L is coloured, got: ${greenRed.join(" | ")}`);
+    assert.deepEqual(greenRed, [net, net]);
   }
   // The qualify line keeps its meaning and its bone; the operator slot is named.
   assert.match(up, new RegExp(`fill="${BRAND.bone}"[^>]*>7 OF 10 TRADES TO QUALIFY<`));
@@ -180,10 +185,11 @@ test("arena: net P&L green when up, red when down; nothing else is green/red", (
 });
 
 test("thesis: green/red only on the graded outcome", () => {
-  for (const name of ["thesis · won", "thesis · lost, invalidated chart layout"]) {
+  for (const [name, r] of [["thesis · won", "+2R"], ["thesis · lost, invalidated chart layout", "-1R"]]) {
     const coloured = [...CARDS[name].matchAll(new RegExp(`fill="(${BRAND.win}|${BRAND.loss})"[^>]*>([^<]*)<`, "g"))].map((m) => m[2]);
-    assert.equal(coloured.length, 1, coloured.join(" | "));
-    assert.match(coloured[0], /^(✓ WIN|✗ LOSS) [+-]?\d/);
+    // Two coloured texts, both the same graded R: the outcome row and the headline stat
+    // across from the title. The pill stays bone; nothing else is coloured.
+    assert.deepEqual(coloured, [r, (name.includes("won") ? "✓ WIN " : "✗ LOSS ") + r]);
   }
   // The headline is the plan: never coloured.
   assert.match(CARDS["thesis · won"], new RegExp(`<text[^>]*fill="${BRAND.bright}"[^>]*><tspan fill="${BRAND.fog}">Short </tspan>BTC<`));
@@ -245,4 +251,72 @@ test("thesis levels: a $100k+ price shrinks to keep a gap between columns", () =
   assert.deepEqual(sizes(small), [44, 44, 44]);
   const big = buildThesisOgSvg({ displayName: "x", wallet: W, ticker: "BTC", direction: "SHORT", entryPrice: 104250, stopLoss: 105900, takeProfit1: 101800, riskReward: 1.56, status: "ACTIVE" });
   for (const s of sizes(big)) assert.ok(s < 44 && "$105900.00".length * 0.6 * s <= 242, String(s));
+});
+
+// ── Share-card hierarchy (Stephen, Dec 8, 2026): header title + one headline stat,
+// subhead in plain English, status pill at the bottom. No raw code names anywhere. ──
+
+test("board: lens headers in plain words; headline stat counts the fades", () => {
+  const svg = CARDS["board · rows"];
+  for (const h of ["SENTIMENT", "CATALYST", "FLOW"]) assert.ok(svg.includes(`>${h}<`), `missing lens header ${h}`);
+  assert.ok(!/>Sm</.test(svg) && !/>Ct</.test(svg) && !/>Fc</.test(svg), "cryptic lens abbreviations still on the card");
+  assert.match(svg, />2 FADES</, "headline stat is the fade count");
+  assert.match(CARDS["board · empty"], />0 FADES</);
+  // Framed like the other five, with the Nexus mark top-left (grok2 settles the frame question).
+  assert.match(svg, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
+  assert.match(svg, /<image x="64" y="52"[^>]*href="data:image\/png;base64/);
+});
+
+test("read: the reversion record in plain words, with its sample count", () => {
+  const svg = CARDS["read · FADE with smart money"];
+  assert.match(svg, />HISTORIC WIN RATE: 97% · n=400</);
+  assert.ok(!/HIST /.test(svg), "HIST says nothing to a stranger");
+  assert.match(svg, />SMART MONEY</);
+  assert.match(svg, />3 SHARP TRADERS SHORT</);
+  // Framed like the other five (grok3).
+  assert.match(svg, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
+});
+
+test("identity: plan quality carries its /100 scale", () => {
+  assert.match(CARDS["identity · established"], />71 \/ 100</);
+  // No display name in the footer (grok2): the card is the archetype, not a name tag.
+  assert.ok(!/mfer/.test(CARDS["identity · established"]), "display name still in the footer");
+  assert.match(CARDS["identity · established"], />verify → trade\.nexustradinglabs\.com</);
+  // Plain columns with dividers, no boxes (grok3).
+  assert.ok(!/<rect x="48" y="404" width="360" height="144"/.test(CARDS["identity · established"]), "boxed stat panels still on the card");
+  assert.match(CARDS["identity · established"], /<line x1="414" y1="436" x2="414" y2="540"/);
+});
+
+test("thesis: headline stat across from the title; notes as the subhead; status pill at the bottom", () => {
+  const open = CARDS["thesis · active long"];
+  assert.match(open, new RegExp(`<text[^>]*text-anchor="end"[^>]*>1:1\\.33<`), "open call headlines its R:R");
+  assert.match(open, />ACTIVE</, "open call pills ACTIVE at the bottom");
+  assert.ok(!/y="300"[^>]*>ACTIVE</.test(open), "status no longer floats under the headline");
+  const won = CARDS["thesis · won"];
+  assert.match(won, new RegExp(`<text[^>]*text-anchor="end"[^>]*>\\+2R<`), "settled call headlines its graded R");
+  assert.match(won, />SETTLED · WON</);
+  const lost = CARDS["thesis · lost, invalidated chart layout"];
+  assert.match(lost, />SETTLED · LOST</);
+  assert.match(CARDS["thesis · invalidated"], />INVALIDATED</);
+  // The subhead is the notes quote, up under the headline while the call is open.
+  const notes = CARDS["thesis · long notes"];
+  const quoteRows = [...notes.matchAll(/<text[^>]*font-size="20">([^<]*)</g)];
+  assert.equal(quoteRows.length, 2);
+  assert.ok(quoteRows.every(([, t]) => t.length > 0));
+});
+
+test("xray: the headline net never repeats in the stat row", () => {
+  const svg = CARDS["xray · graded"];
+  assert.match(svg, />\+\$1,204 IN 30D</, "headline is the net");
+  const statValues = [...svg.matchAll(/<text[^>]*font-size="40"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  assert.deepEqual(statValues, ["41", "58%", "1.4", "+$29.37"]);
+  assert.ok(!statValues.includes("+$1,204"), "net figure appears twice");
+});
+
+test("no snake_case id or variable name on any share card", () => {
+  for (const [name, svg] of Object.entries(CARDS)) {
+    assert.ok(!/[a-z]{2,}_[a-z]{2,}/.test(svg), `${name} prints a snake_case id`);
+  }
+  // (The read card keeps "n=400" as Grok3 drew it: the sample count, now under a
+  // spelled-out "HISTORIC WIN RATE" label — not a bare variable.)
 });

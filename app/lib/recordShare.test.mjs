@@ -15,7 +15,7 @@ test("a cleared read prints its paper COUNT only; no money number leaves", () =>
     ok: true, open: 1, gradedWeek: 2, last: null, engines: { open: 0, gradedWeek: 0, last: null },
     headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 42, netBps: 25.2, paper: { trades: 3, target: 30 } }],
   }, NOW);
-  assert.match(t, /level_reclaim cleared the bar \(42 graded-exit trades\)\. On paper: 3 of 30\. Nothing armed\./);
+  assert.match(t, /Level Reclaim cleared the bar \(42 graded-exit trades\)\. On paper: 3 of 30\. Nothing armed\./);
   assert.ok(!/25\.2|bps|\$|proven/i.test(t));
 });
 
@@ -47,7 +47,7 @@ test("record card: people and engines as columns, the cleared read's paper count
     { label: "PEOPLE", value: "0 open", sub: "last graded 63d ago" },
     { label: "OUR ENGINES", value: "1 open", sub: "10 graded this week" },
   ]);
-  assert.deepEqual(c.signal, { title: "level_reclaim cleared the bar · 48 graded-exit trades", sub: "On paper: 1 of 30. Nothing armed." });
+  assert.deepEqual(c.signal, { title: "Level Reclaim cleared the bar · 48 graded-exit trades", sub: "On paper: 1 of 30. Nothing armed.", paper: { trades: 1, target: 30 } });
   assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null, noneCleared: false });
   assert.equal(recordCard({ ...p, headline: { cleared: false }, signals: [] }, NOW).noneCleared, true);
   assert.equal(recordCard({ ...p, headline: null, signals: [] }, NOW).noneCleared, false, "an unread board claims nothing");

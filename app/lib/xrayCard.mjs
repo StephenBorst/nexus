@@ -6,7 +6,12 @@
 //
 // Rules (Ember + borst, 2026-09-25):
 //  • The card is always the 30D grade, shown as its PARTS (net, trades, win rate, PF),
-//    lifetime as a context line. Never a 0–100 score.
+//    lifetime as a context line. Never a 0–100 score. The net is the HEADLINE, so the
+//    stat row carries the other parts (trades, win rate, PF, avg per trade) — the net
+//    figure appears once, never twice on the same card.
+//    (Grok's revision puts "30D ROI" first. The stored tape has no capital base —
+//    fills only — so a true ROI is not computable here; avg per trade is the return
+//    figure the tape can honestly print. Wiring a capital source is a Stephen call.)
 //  • Below 30D's minimum the card says ACCRUING — no grade is invented for a preview.
 //  • Orderly-only wallets (no Hyperliquid tape) show their WATCHED record instead.
 //  • Every card is dated (it's a snapshot) and discloses a partial tape.
@@ -58,10 +63,10 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         headline: `30D · ${fmtUsdCompact(g.net)} net`,
         headlineTone: tone(g.net),
         stats: [
-          { label: "NET", value: fmtUsdCompact(g.net), tone: tone(g.net) },
           { label: "TRADES", value: String(g.trades), tone: "flat" },
           { label: "WIN RATE", value: `${g.winRate.toFixed(0)}%`, tone: "flat" },
           { label: "PROFIT FACTOR", value: fmtPf(g.pf), tone: g.pf > 1 ? "pos" : "neg" },
+          { label: "AVG PER TRADE", value: fmtUsdCompact(g.expectancy), tone: tone(g.expectancy) },
         ],
         context: lifetime, partialNote,
         title: `${who} · 30D PF ${fmtPf(g.pf)} · ${g.winRate.toFixed(0)}% win · ${g.trades} trades — Wallet X-Ray`,
@@ -96,7 +101,12 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
       headline: graded ? `WATCHED ${span}D · ${fmtUsdCompact(track.netRealized)} net` : "WATCHED · ACCRUING",
       headlineTone: graded ? tone(track.netRealized) : "flat",
       stats: [
-        { label: "NET REALIZED", value: fmtUsdCompact(track.netRealized), tone: tone(track.netRealized) },
+        // Net realized is the headline when graded, so the row carries the per-day average
+        // instead — the net figure appears once. Accruing cards have no headline number and
+        // keep the realised net in the row.
+        graded
+          ? { label: "AVG PER DAY", value: fmtUsdCompact(track.netRealized / (span || 1)), tone: tone(track.netRealized) }
+          : { label: "NET REALIZED", value: fmtUsdCompact(track.netRealized), tone: tone(track.netRealized) },
         { label: "GRADED DAYS", value: `${days}${graded ? "" : `/${WATCHED_MIN_DAYS}`}`, tone: "flat" },
         { label: "GREEN DAYS", value: green, tone: "flat" },
         { label: "MAX DRAWDOWN", value: dd, tone: "flat" },
