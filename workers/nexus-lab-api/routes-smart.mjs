@@ -550,6 +550,83 @@ export async function snapshotSmartConsensus(env) {
   return traders.length;
 }
 
+// ── Live Orderly account state (Public Info API) ─────────────────────────────
+// POST https://api.orderly.org/v1/public/query {type:"accountState"} — zero auth,
+// 5 weight per call against the 1200 weight/min anonymous pool. Live value,
+// margin, 24h PnL and open positions per account (main + sub).
+//
+// ⚠️ `portfolio` is NEVER called here: its account_value understates live equity
+// by 20%–99.5% across three top traders (checked live 2026-12-09 — see the
+// x-ray goal's orderly-api-check-2026-12-09.md), so it can't be a capital base
+// or a drawdown source. accountState is the only equity read.
+export const ORDERLY_PUBLIC_QUERY = "https://api.orderly.org/v1/public/query";
+const EVM_RE = /^0x[a-fA-F0-9]{40}$/;
+const SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+// EVM lowercases; Solana base58 is case-sensitive, so it passes through as given.
+export function normalizeOrderlyAddress(address) {
+  const a = String(address || "").trim();
+  if (EVM_RE.test(a)) return a.toLowerCase();
+  if (SOL_RE.test(a)) return a;
+  return null;
+}
+const ordNum = (v) => { const n = parseFloat(v ?? "0"); return Number.isFinite(n) ? n : 0; };
+
+// Raw accountState body → the numbers-only payload the X-Ray renders. A wallet
+// with no Orderly accounts is {found:false}, never an error. Exported for the test.
+export function orderlyAccountPayload(address, body) {
+  const accounts = (body?.data?.accounts ?? []).map((a) => ({
+    account_id: a.account_id, account_type: a.account_type, broker_id: a.broker_id,
+    account_value: ordNum(a.account_value), total_collateral_value: ordNum(a.total_collateral_value),
+    free_collateral: ordNum(a.free_collateral), margin_ratio: ordNum(a.margin_ratio),
+    total_unrealized_pnl: ordNum(a.total_unrealized_pnl), total_pnl_24_h: ordNum(a.total_pnl_24_h),
+  }));
+  if (!accounts.length) {
+    return { found: false, address, accounts: [], positions: [], totalAccountValue: 0, totalPnl24h: 0, totalUnrealizedPnl: 0, updatedAt: Date.now() };
+  }
+  const coin = (s) => String(s).replace("PERP_", "").replace("_USDC", "");
+  const positions = [];
+  for (const a of body.data.accounts) {
+    for (const p of a.positions ?? []) {
+      positions.push({
+        account_id: a.account_id, account_type: a.account_type,
+        symbol: p.symbol, coin: coin(p.symbol),
+        side: String(p.side || "").toUpperCase() === "SHORT" ? "SHORT" : "LONG",
+        position_qty: ordNum(p.position_qty), notional: ordNum(p.notional),
+        average_open_price: ordNum(p.average_open_price), mark_price: ordNum(p.mark_price),
+        unrealized_pnl: ordNum(p.unrealized_pnl), est_liq_price: ordNum(p.est_liq_price),
+        leverage: ordNum(p.leverage), margin_mode: p.margin_mode ?? null,
+      });
+    }
+  }
+  positions.sort((a, b) => Math.abs(b.notional) - Math.abs(a.notional));
+  const sum = (k) => accounts.reduce((s, a) => s + (a[k] || 0), 0);
+  return {
+    found: true, address, accounts, positions,
+    totalAccountValue: sum("account_value"),
+    totalPnl24h: sum("total_pnl_24_h"),
+    totalUnrealizedPnl: sum("total_unrealized_pnl"),
+    updatedAt: Date.now(),
+  };
+}
+
+// One Public Info API call. 404 / ADDRESS_NOT_FOUND → null (no Orderly account);
+// anything else non-OK throws so the route can answer 502, never a silent [].
+export async function fetchOrderlyAccountState(address, { fetchImpl = globalThis.fetch } = {}) {
+  const res = await fetchImpl(ORDERLY_PUBLIC_QUERY, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "accountState", address }),
+  });
+  if (res.status === 404) return null;
+  let body = null;
+  try { body = await res.json(); } catch { /* non-JSON → the throw below */ }
+  if (body && body.success === false && body.code === "ADDRESS_NOT_FOUND") return null;
+  if (!res.ok || !body || body.success === false) {
+    throw new Error(`orderly accountState ${res.status}${body?.code ? ` ${body.code}` : ""}`);
+  }
+  return body;
+}
+
 // ── Route dispatcher ──────────────────────────────────────────────────────────
 // ⚠️ `ctx` is required, not optional: /smart/board schedules background work via
 // ctx.waitUntil (feed diff + consensus store). Dropping it here would ReferenceError
@@ -721,6 +798,29 @@ export async function handleSmart(parts, request, env, ctx) {
     await env.LAB_STORE.put(CACHE, JSON.stringify(payload), { expirationTtl: 300 });
     // Seed/extend the accruing record off the aggregate we already fetched.
     ctx.waitUntil(snapshotXray(env, address, payload));
+    return json(payload, request);
+  }
+
+  // ── GET /smart/orderly-account?address= — live Orderly account state ───────
+  // The live half of Wallet X-Ray: account value (main + sub), margin, 24h PnL,
+  // open positions — straight off Orderly's Public Info API, no auth. KV-cached
+  // 30s (5 weight a call; the anonymous pool is 1200/min). A wallet with no
+  // Orderly account answers {found:false} with HTTP 200, so the page renders
+  // cleanly instead of erroring. Never calls `portfolio` (see above).
+  if (parts[0] === "smart" && parts[1] === "orderly-account" && request.method === "GET") {
+    const address = normalizeOrderlyAddress(url.searchParams.get("address") || "");
+    if (!address) return json({ error: "valid EVM (0x…) or Solana address required" }, request, 400);
+    const CACHE = `sm:ordacct:${address}`;
+    const cached = await env.LAB_STORE.get(CACHE);
+    if (cached) return json(JSON.parse(cached), request);
+    let body;
+    try {
+      body = await fetchOrderlyAccountState(address);
+    } catch (e) {
+      return json({ error: String(e?.message || e) }, request, 502);
+    }
+    const payload = orderlyAccountPayload(address, body);
+    await env.LAB_STORE.put(CACHE, JSON.stringify(payload), { expirationTtl: 30 });
     return json(payload, request);
   }
 

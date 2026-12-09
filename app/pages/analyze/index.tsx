@@ -38,7 +38,7 @@ import {
 import { XrayHome, XrayCompare, type CompareSide } from "./XrayExtras";
 import { parseWalletInput, pushRecent, readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
 import { resolveEnsName, primaryEnsName } from "./ens";
-import { WindowGradeCard, EdgeGateCard, PositionsPanel, type WindowKey, type WindowGrade, type WatchedWin, type DecayCell, type Gate, type PosRow, WINDOW_KEYS, ShareXrayButton } from "./XrayPanels";
+import { WindowGradeCard, EdgeGateCard, PositionsPanel, LiveOrderlyBookPanel, type OrderlyBook, type WindowKey, type WindowGrade, type WatchedWin, type DecayCell, type Gate, type PosRow, WINDOW_KEYS, ShareXrayButton } from "./XrayPanels";
 
 // Shared design tokens — same set the Arena uses, so the two pages read as one system.
 const MONO = "var(--nx-font-mono)";
@@ -106,6 +106,14 @@ async function fetchOrderlyXray(address: string): Promise<XrayResult> {
   return res.json();
 }
 
+// Live Orderly account: what it's worth now, last-24h PnL, open positions.
+// Fail-soft — a wallet with no Orderly account (or a failed read) is null, never a page error.
+async function fetchOrderlyBook(address: string): Promise<OrderlyBook | null> {
+  const res = await fetch(`${AGENT_API}/smart/orderly-account?address=${encodeURIComponent(address)}`);
+  if (!res.ok) throw new Error(`Orderly account ${res.status}`);
+  return res.json();
+}
+
 // Public mark prices for every Orderly perp (PERP_<COIN>_USDC → mark). Doubles as the
 // LISTED set: a Hyperliquid position is only copyable if its market exists here.
 async function fetchOrderlyMarks(): Promise<Record<string, number>> {
@@ -134,6 +142,7 @@ export default function AnalyzePage() {
   const [address, setAddress] = useState<string | null>(isAddress(params.get("address") ?? "") ? params.get("address") : null);
   const [trades, setTrades] = useState<ProcessedTrade[] | null>(null);
   const [orderly, setOrderly] = useState<XrayResult | null>(null);
+  const [orderlyBook, setOrderlyBook] = useState<OrderlyBook | null>(null); // live Orderly account (value, 24h PnL, open book)
   const [track, setTrack] = useState<XrayTrack | null>(null); // the graded, WATCHED record (settlement deltas over time)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(() => {
@@ -212,9 +221,9 @@ export default function AnalyzePage() {
     if (!isAddress(addr)) { setError("Enter a valid 0x… wallet address"); return; }
     const id = ++runRef.current;
     const live = () => id === runRef.current;
-    setLoading(true); setError(null); setTrades(null); setOrderly(null); setTrack(null); setPartialTape(false); setTape(null); setHlDexFailed([]);
+    setLoading(true); setError(null); setTrades(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setPartialTape(false); setTape(null); setHlDexFailed([]);
     setHlPos([]); setHlPosFailed(false); setSeries(null); setWin(null); setLoadedAt(Date.now());
-    const [hl, ord, pf] = await Promise.allSettled([fetchHLTape(addr), fetchOrderlyXray(addr), fetchHLPortfolio(addr)]);
+    const [hl, ord, pf, ob] = await Promise.allSettled([fetchHLTape(addr), fetchOrderlyXray(addr), fetchHLPortfolio(addr), fetchOrderlyBook(addr)]);
     // Live positions + marks are context, never a blocker — fail-soft, off the critical path.
     if (!live()) return;
     fetchHLPositions(addr)
@@ -231,6 +240,10 @@ export default function AnalyzePage() {
       : null);
     const ox = ord.status === "fulfilled" ? ord.value : null;
     setOrderly(ox);
+    // Live book: only when Orderly actually has the account — found:false (or a
+    // failed read) leaves the panel off, never an error state.
+    const book = ob.status === "fulfilled" ? ob.value : null;
+    setOrderlyBook(book && book.found ? book : null);
 
     // The graded WATCHED record — realized-PnL deltas over the days we've tracked this
     // wallet. It's the HEADLINE (Grok): lifetime totals flatter; the watched number is the
@@ -244,7 +257,7 @@ export default function AnalyzePage() {
       .catch(() => { /* no tracked record — lifetime verdict stands */ });
 
     const hasHL = t.length > 0;
-    const hasOrderly = !!ox && ox.venues.length > 0;
+    const hasOrderly = (!!ox && ox.venues.length > 0) || !!book?.found;
     if (hasHL || hasOrderly) {
       // Remember it on this device (the empty page's "Your recent X-rays").
       try { localStorage.setItem(RECENT_KEY, JSON.stringify(pushRecent(readRecent(localStorage.getItem(RECENT_KEY)), { address: addr, name: nameRef.current || undefined, at: Date.now() }))); } catch { /* storage off */ }
@@ -289,7 +302,7 @@ export default function AnalyzePage() {
       setEnsName(params.get("name"));
       setInput(params.get("name") || a || "");
       setAddress(a);
-      if (!a) { runRef.current++; setTrades(null); setOrderly(null); setTrack(null); setLoading(false); }
+      if (!a) { runRef.current++; setTrades(null); setOrderly(null); setOrderlyBook(null); setTrack(null); setLoading(false); }
     }
     const v = urlVs && isAddress(urlVs) ? urlVs : null;
     if ((v ?? "") !== (vs ?? "")) { setVs(v); setVsName(params.get("vsName")); }
@@ -641,6 +654,13 @@ export default function AnalyzePage() {
             hasOrderly={posRows.some((r) => !r.liqReported)}
           />
         </>
+      )}
+
+      {/* ── LIVE ORDERLY BOOK — the wallet's live account, read just now ───────
+          Shows only when Orderly has the account. A wallet with no live book
+          (or a failed read) simply doesn't get the panel. */}
+      {!loading && address && orderlyBook && orderlyBook.found && (
+        <LiveOrderlyBookPanel book={orderlyBook} address={address} />
       )}
 
       {trades && trades.length > 0 && (
