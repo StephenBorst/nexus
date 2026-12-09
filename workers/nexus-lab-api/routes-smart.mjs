@@ -804,7 +804,8 @@ export async function handleSmart(parts, request, env, ctx) {
   // ── GET /smart/orderly-account?address= — live Orderly account state ───────
   // The live half of Wallet X-Ray: account value (main + sub), margin, 24h PnL,
   // open positions — straight off Orderly's Public Info API, no auth. KV-cached
-  // 30s (5 weight a call; the anonymous pool is 1200/min). A wallet with no
+  // 60s — the KV minimum (a 30s TTL 500s live: expiration_ttl must be >= 60).
+  // 5 weight a call; the anonymous pool is 1200/min. A wallet with no
   // Orderly account answers {found:false} with HTTP 200, so the page renders
   // cleanly instead of erroring. Never calls `portfolio` (see above).
   if (parts[0] === "smart" && parts[1] === "orderly-account" && request.method === "GET") {
@@ -820,7 +821,7 @@ export async function handleSmart(parts, request, env, ctx) {
       return json({ error: String(e?.message || e) }, request, 502);
     }
     const payload = orderlyAccountPayload(address, body);
-    await env.LAB_STORE.put(CACHE, JSON.stringify(payload), { expirationTtl: 30 });
+    await env.LAB_STORE.put(CACHE, JSON.stringify(payload), { expirationTtl: 60 });
     return json(payload, request);
   }
 
