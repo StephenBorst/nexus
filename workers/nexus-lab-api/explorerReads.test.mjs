@@ -27,7 +27,7 @@ test("an explorer is on the scoreboard only once registered, and every registrat
   const registered = new Set(REGISTERED_READS.map((r) => r.axis));
   for (const n of Object.keys(EXPLORER_GENS)) assert.ok(!graded.has(n) || registered.has(n), `${n} is graded but not registered`);
   for (const n of registered) assert.ok(graded.has(n), `${n} is registered but not on the scoreboard`);
-  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long").sort());
+  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb").sort());
   assert.ok(!("vol_breakout" in EXPLORER_GENS), "dropped for v1");
 });
 
@@ -154,7 +154,17 @@ function tape(n, seed = 7) {
     const long = Math.floor(qrnd() * 8), short = Math.floor(qrnd() * 8);
     if (Math.max(long, short) >= 2) smHist.push({ t: T0 + i * H + 600000, side: long >= short ? "LONG" : "SHORT", long, short });
   }
-  return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist };
+  // liq rows on their own generator too (liquidation_flush_absorb), so the older reads' tape is unchanged;
+  // hourly at :17, the production cron's minute, with a seeded burst every ~23h on a random side at 3–6×.
+  let z = (seed * 40503) >>> 0;
+  const zrnd = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 2 ** 32; };
+  const liqHist = [];
+  for (let i = 0; i < n; i++) {
+    let longMag = 0.7 + zrnd() * 0.6, shortMag = 0.7 + zrnd() * 0.6;
+    if (i >= 400 && i % 23 === 0) { if (zrnd() < 0.5) longMag = 3 + zrnd() * 3; else shortMag = 3 + zrnd() * 3; }
+    liqHist.push({ t: T0 + i * H + 1020000, longMag: Math.round(longMag * 100) / 100, shortMag: Math.round(shortMag * 100) / 100 });
+  }
+  return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist, liqHist };
 }
 
 test("no lookahead: for every read, the future never changes past events", () => {
@@ -181,6 +191,7 @@ test("no lookahead: for every read, the future never changes past events", () =>
         spotCvdHist: full.spotCvdHist.map((r) => (r.t > cut ? { ...r, buy: r.sell, sell: r.buy * 9 } : r)),
         basisHist: full.basisHist.map((r) => (r.t > cut ? { ...r, basisPct: -r.basisPct * 9 } : r)),
         smHist: full.smHist.map((r) => (r.t > cut ? { ...r, long: r.short * 5 + 2, short: r.long, side: "LONG" } : r)),
+        liqHist: full.liqHist.map((r) => (r.t > cut ? { ...r, longMag: r.shortMag * 9, shortMag: r.longMag * 9 } : r)),
       };
       const before = (evs) => evs.filter((e) => e.t <= cut).map((e) => `${e.t}|${e.side}`);
       const pctx = ctxOf(btcTape.candleHist.map((c) => (c.t + H > cut ? { ...c, o: c.o * 3, h: c.h * 3, l: c.l * 0.2, c: c.c * 0.3 } : c)));

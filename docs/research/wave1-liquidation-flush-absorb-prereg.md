@@ -80,3 +80,5 @@ Decisions for borst (decided in session Dec 8, 2026, about 18:00 MST):
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-08 by the registration PR on branch register-wave1-liquidation-flush-absorb. Counted start: 2026-12-09T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 9 only if merged Dec 8). Signed main-card-only by borst in session Dec 8, 2026 (~18:00 MST): the 108-fire power check is enough to run, no holdout line — no holdout coin has a liq:hist series. Fingerprint: 8 events, sha256 48f45eea4158c916945a998d8685fa42af4eeafa7556b0f4c9a3e4f48eeac452 (on tape set 2, which carries the seeded liq:hist series set 1 lacks).

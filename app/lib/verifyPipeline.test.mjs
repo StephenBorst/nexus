@@ -30,10 +30,16 @@ test("the script's copies equal the app's: bars, lock rule, stage ranks and name
   assert.deepEqual({ ...RANK }, { ...STAGE_RANK });
   assert.deepEqual({ ...NAME }, { ...STAGE_NAME });
   assert.equal(FREEZE_SHA256, PIPELINE_BARS_FREEZE_SHA256);
+  // Each read's lines are its own, served on the board (index.js) and read by the script — not every read has a
+  // holdout line (liquidation_flush_absorb, 2026-12-08: no holdout coin has a liq:hist series), and a read with
+  // no holdout line stays at Lead needing one. The fallback (REGISTRATION) is only for boards served before
+  // the flags existed, when every read had both lines.
   for (const r of REGISTERED_READS) {
-    assert.equal(r.holdout, REGISTRATION.holdout, `${r.axis}: the script assumes every registration has a holdout line`);
-    assert.equal(r.gradedExit, REGISTRATION.gradedExit, `${r.axis}: … and a graded-exit line`);
+    assert.equal(REGISTRATION.holdout, true, "the fallback is the old world: every read then had a holdout line");
+    assert.equal(REGISTRATION.gradedExit, true, "… and a graded-exit line");
   }
+  assert.deepEqual(REGISTERED_READS.filter((r) => !r.holdout).map((r) => r.axis), ["liquidation_flush_absorb"], "one read has no holdout line");
+  assert.deepEqual(REGISTERED_READS.filter((r) => !r.gradedExit).map((r) => r.axis), [], "every read has a graded-exit line");
   assert.ok(!PIPELINE_HISTORY.some((e) => e.kind === "lock" && Date.parse(e.at) < Date.parse(LOCK_RULE_FROM)), "no lock before the lock rule");
 });
 
@@ -81,7 +87,7 @@ test("2. the stage: the script's copy gives what the app's pipelineStage gives, 
   const rand = rng(20261129);
   for (let i = 0; i < 600; i++) {
     const side = ["BOTH", "LONG", "SHORT"][i % 3];
-    const reg = { axis: `r${i}`, side, holdout: true, gradedExit: true, paperWallet: rand() < 0.5 ? "0xabc" : null };
+    const reg = { axis: `r${i}`, side, holdout: i % 4 !== 0, gradedExit: i % 5 !== 0, paperWallet: rand() < 0.5 ? "0xabc" : null };
     const oos = rand() < 0.05 ? null : randomRow(rand);
     const hold = rand() < 0.1 ? null : randomRow(rand);
     assert.deepEqual(stageOf(reg, oos, hold), pipelineStage(reg, oos, hold), `row ${i}`);
@@ -95,7 +101,7 @@ function board(seed = 7) {
   for (const r of REGISTERED_READS) {
     const oos = randomRow(rand), h = randomRow(rand);
     axes.push({ name: r.axis, oos }); hold.push({ name: r.axis, oos: h });
-    reads.push({ axis: r.axis, side: r.side, registeredAt: r.registeredAt, doc: r.doc, paperWallet: r.paperWallet || null, ...pipelineStage(r, oos, h) });
+    reads.push({ axis: r.axis, side: r.side, registeredAt: r.registeredAt, doc: r.doc, paperWallet: r.paperWallet || null, holdout: r.holdout, gradedExit: r.gradedExit, ...pipelineStage(r, oos, h) });
   }
   return { asOf: "2026-11-29T04:53:40Z", axes, holdout: { axes: hold }, pipeline: { rules: PIPELINE_RULES, reads } };
 }
@@ -114,6 +120,26 @@ test("2. the stage: a board built by the app re-runs clean; a changed stage, lab
   assert.equal(checkStages(t).find((c) => c.read === t.axes[0].name).ok, false, "the rows moved, the served stage didn't");
   assert.equal(checkStages(sc, "no_such_read")[0].ok, false);
   assert.equal(checkStages({}).at(0).ok, false, "no reads served = a disagreement, never a pass");
+});
+
+test("2. the stage: a read with no holdout line stays at Lead needing one, and a board that claims it has one is caught", () => {
+  const sc = board();
+  const lfa = sc.pipeline.reads.find((r) => r.axis === "liquidation_flush_absorb");
+  assert.equal(lfa.holdout, false, "the board serves the read's own lines");
+  // Put the read at Lead with the main gates passed, so the holdout line is the only thing it needs.
+  const t = clone(sc);
+  const row = t.axes.find((a) => a.name === "liquidation_flush_absorb").oos;
+  row.r = { samples: 60, meanR: 0.5, stable: true };
+  row.random = { pooled: { n: 60, pctBeaten: 99, verdict: "BEATS_RANDOM" }, bySide: { LONG: { n: 40, pctBeaten: 99, verdict: "BEATS_RANDOM" }, SHORT: { n: 20, pctBeaten: 99, verdict: "BEATS_RANDOM" } } };
+  const reg = REGISTERED_READS.find((r) => r.axis === "liquidation_flush_absorb");
+  const h = t.holdout.axes.find((a) => a.name === "liquidation_flush_absorb").oos;
+  const served = t.pipeline.reads.find((r) => r.axis === "liquidation_flush_absorb");
+  Object.assign(served, { holdout: reg.holdout, gradedExit: reg.gradedExit, ...pipelineStage(reg, row, h) });
+  assert.equal(served.stage, "LEAD", "main gates passed, holdout line missing: Lead");
+  assert.match(served.next, /a holdout line/, "what it needs is the line itself");
+  assert.ok(checkStages(t).every((c) => c.ok), "the board with no holdout line re-runs clean");
+  const lie = clone(t); lie.pipeline.reads.find((r) => r.axis === "liquidation_flush_absorb").holdout = true;
+  assert.equal(checkStages(lie).find((c) => c.read === "liquidation_flush_absorb").ok, false, "a board claiming a holdout line it has no record of");
 });
 
 test("3. locks: the real record replays clean and matches the locks file", () => {

@@ -43,6 +43,17 @@ function tape(seed, drift = 0.5) {
     const long = Math.floor(rnd() * 8), short = Math.floor(rnd() * 8);
     if (Math.max(long, short) >= 2) smHist.push({ t: T0 + i * H + 600000, side: long >= short ? "LONG" : "SHORT", long, short });
   }
+  // liq rows on their own generator (liquidation_flush_absorb), so the older reads' tape is unchanged; hourly at
+  // :17, the production cron's minute, with a seeded burst every ~10h on alternating sides at 3–6×, so the flush
+  // detector fires and the confirmations can pass.
+  let z = (seed * 40503) >>> 0;
+  const zrnd = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 2 ** 32; };
+  let burst = 0;
+  for (let i = 0; i < N; i++) {
+    let longMag = 0.7 + zrnd() * 0.6, shortMag = 0.7 + zrnd() * 0.6;
+    if (i >= 400 && i % 10 === 0) { if (burst++ % 2 === 0) longMag = 3 + zrnd() * 3; else shortMag = 3 + zrnd() * 3; }
+    liqHist.push({ t: T0 + i * H + 1020000, longMag: Math.round(longMag * 100) / 100, shortMag: Math.round(shortMag * 100) / 100 });
+  }
   return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist, liqHist };
 }
 // A quiet falling tape (explorerReads.test.mjs's shelf tape, cut to N hours) for the shelf breakdown, which is rare by

@@ -310,6 +310,19 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
+  }),  // Wave 1, signed by borst in session 2026-12-08 (wave1-liquidation-flush-absorb-prereg.md, main-card-only):
+  // a liquidation flush that gets absorbed — spot CVD on the flush side, funding reset to its 30-day middle,
+  // and a 0.5× 4h ATR move. Two-sided. Counts only from its own date, each side against its own random entries.
+  // NO holdout line: no holdout coin has a liq:hist series (the holdout line is absent by data, not by design).
+  // Partial overlap with basis_x_liqflush (OVERLAP_PAIRS), never stacked with it.
+  Object.freeze({
+    axis: "liquidation_flush_absorb",
+    side: "BOTH",
+    registeredAt: "2026-12-09T00:00:00Z",
+    doc: "docs/research/wave1-liquidation-flush-absorb-prereg.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
   }),
 ]);
 

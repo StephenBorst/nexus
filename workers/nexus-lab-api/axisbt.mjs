@@ -1097,6 +1097,12 @@ export const OVERLAP_PAIRS = Object.freeze([
   // that is its base rate.
   ["oi_trend_confirm", "disbelief_squeeze_long"],
   ["oi_coil_break", "disbelief_squeeze_long"],
+  // Wave 1 (2026-12-08): liquidation_flush_absorb overlaps basis_x_liqflush (59% of its main-card events) — partial,
+  // same coin and side within 24h, not the same bet: basis_x_liqflush fired 577 times in the window, this read's 108
+  // are the flush subset with funding reset, spot absorb, and a 0.5× ATR move. Not session_momentum: 50% of its
+  // events land within 24h of a session_momentum event, but that read fires about 4 times a day, so most of that
+  // is its base rate.
+  ["basis_x_liqflush", "liquidation_flush_absorb"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
