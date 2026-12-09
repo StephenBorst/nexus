@@ -192,6 +192,16 @@ export default function NexusAssistant() {
   // inset from the edge everywhere else (launcherRules.mjs). The one thing that still hides it: a focused text field,
   // because the phone keyboard lifts fixed controls onto the field being typed in.
   const placement = launcherPlacement({ pathname: location.pathname, isMobile });
+  // A phone in "Desktop site" mode reports a desktop innerWidth, so useIsMobile()
+  // is false and we'd render the fixed-height desktop panel — which overflows the
+  // small visible viewport and hides the input. screen.width is the PHYSICAL device
+  // width (unaffected by desktop-site zoom), so it detects a real phone regardless.
+  // Lives up here (not beside the panel) because the panel-drag hooks below run
+  // before the `if (!open)` early return and need `compact`.
+  const isPhone = typeof window !== "undefined" && Math.min(window.screen?.width ?? 9999, window.screen?.height ?? 9999) < 768;
+  const compact = isMobile || isPhone;
+  const panelW = compact ? "100vw" : 400;
+  const panelH = compact ? "80dvh" : 560;
   const typing = useTypingFocus(isMobile && !open);
   const orbHidden = typing;
   const reduceMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -303,6 +313,80 @@ export default function NexusAssistant() {
     window.addEventListener("resize", clamp);
     return () => window.removeEventListener("resize", clamp);
   }, [pos]);
+
+  // ── Draggable chat panel (desktop only) ──
+  // The open panel drags by its header bar; a saved position persists across
+  // open/close and reloads (localStorage). Phones/narrow screens stay docked
+  // as-is, so this never interferes with touch scrolling.
+  const PANEL_POS_KEY = "nexus_ai_panel_pos";
+  const loadPanelPos = (): { x: number; y: number } | null => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(PANEL_POS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p?.x === "number" && typeof p?.y === "number") {
+          // Clamp a position saved on a wider screen back into the current
+          // viewport — otherwise a desktop-dragged panel loads off-screen.
+          const w = 400, h = 560;
+          return {
+            x: Math.min(Math.max(0, p.x), Math.max(0, window.innerWidth - w)),
+            y: Math.min(Math.max(0, p.y), Math.max(0, window.innerHeight - h)),
+          };
+        }
+      }
+    } catch { /* ignore */ }
+    return null;
+  };
+  const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(loadPanelPos);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelDragRef = useRef({ sx: 0, sy: 0, ox: 0, oy: 0, moved: false, active: false, lx: 0, ly: 0 });
+
+  const onPanelHeaderDown = (e: React.PointerEvent) => {
+    if (compact) return;
+    // Header buttons (settings, new chat, close) keep their clicks — a drag
+    // only starts on the bare header bar.
+    if ((e.target as HTMLElement).closest("button")) return;
+    const el = panelRef.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    panelDragRef.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, active: true, lx: r.left, ly: r.top };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onPanelHeaderMove = (e: React.PointerEvent) => {
+    const d = panelDragRef.current; if (!d.active) return;
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 4) return; // below this it's a click, not a drag
+    d.moved = true;
+    const el = panelRef.current;
+    const w = el?.offsetWidth ?? 400, h = el?.offsetHeight ?? 560;
+    const nx = Math.min(Math.max(0, d.ox + dx), window.innerWidth - w);
+    const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h);
+    d.lx = nx; d.ly = ny;
+    setPanelPos({ x: nx, y: ny });
+  };
+  const onPanelHeaderUp = (e: React.PointerEvent) => {
+    const d = panelDragRef.current; if (!d.active) return;
+    d.active = false;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (d.moved) { try { window.localStorage.setItem(PANEL_POS_KEY, JSON.stringify({ x: d.lx, y: d.ly })); } catch { /* ignore */ } }
+  };
+  // Keep a saved panel position on-screen if the window shrinks.
+  useEffect(() => {
+    if (!open || !panelPos || compact) return;
+    const clamp = () => {
+      const el = panelRef.current;
+      const w = el?.offsetWidth ?? 400, h = el?.offsetHeight ?? 560;
+      setPanelPos((p) => {
+        if (!p) return p;
+        const nx = Math.min(Math.max(0, p.x), window.innerWidth - w);
+        const ny = Math.min(Math.max(0, p.y), window.innerHeight - h);
+        return nx === p.x && ny === p.y ? p : { x: nx, y: ny };
+      });
+    };
+    clamp(); // clamp immediately too. Mount fires no resize event
+    window.addEventListener("resize", clamp);
+    return () => window.removeEventListener("resize", clamp);
+  }, [open, panelPos, compact]);
 
   // BYOK settings (persisted client-side).
   const [provider, setProvider] = useState<ProviderId>(
@@ -604,19 +688,15 @@ export default function NexusAssistant() {
     );
   }
 
-  // A phone in "Desktop site" mode reports a desktop innerWidth, so useIsMobile()
-  // is false and we'd render the fixed-height desktop panel — which overflows the
-  // small visible viewport and hides the input. screen.width is the PHYSICAL device
-  // width (unaffected by desktop-site zoom), so it detects a real phone regardless.
-  const isPhone = typeof window !== "undefined" && Math.min(window.screen?.width ?? 9999, window.screen?.height ?? 9999) < 768;
-  const compact = isMobile || isPhone;
-  const panelW = compact ? "100vw" : 400;
-  const panelH = compact ? "80dvh" : 560;
-
   return (
     <div
+      ref={panelRef}
       style={{
-        position: "fixed", right: compact ? 0 : 16, bottom: compact ? 0 : 16, zIndex: 99999,
+        position: "fixed",
+        // A dragged position wins on desktop; otherwise the panel keeps its
+        // bottom-right corner. Compact stays docked as-is.
+        ...(compact || !panelPos ? { right: compact ? 0 : 16, bottom: compact ? 0 : 16 } : { left: panelPos.x, top: panelPos.y }),
+        zIndex: 99999,
         // Never taller than the viewport, so the footer/input is always reachable and
         // the message list (flex:1, overflowY:auto) scrolls within the panel.
         width: panelW, height: panelH, maxWidth: "100vw", maxHeight: "calc(100dvh - 32px)",
@@ -626,8 +706,13 @@ export default function NexusAssistant() {
         boxShadow: "0 0 24px rgba(0,0,0,0.6)",
       }}
     >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: "1px solid #232327", background: "#141416" }}>
+      {/* Header — the drag handle on desktop */}
+      <div
+        onPointerDown={onPanelHeaderDown}
+        onPointerMove={onPanelHeaderMove}
+        onPointerUp={onPanelHeaderUp}
+        title={compact ? undefined : "Drag to move"}
+        style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderBottom: "1px solid #232327", background: "#141416", cursor: compact ? "default" : "grab", touchAction: compact ? undefined : "none", userSelect: compact ? undefined : "none" }}>
         <span style={{ fontFamily: mono, fontSize: 12, fontWeight: "bold", letterSpacing: "0.18em" }}>
           <span style={{ color: "#fff" }}>NEXUS</span>
         </span>
