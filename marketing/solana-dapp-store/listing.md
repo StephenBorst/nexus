@@ -28,7 +28,7 @@ Trade perpetuals onchain. Plan it. Run it. Prove it.
 ## Full description
 
 Nexus is a non-custodial perpetuals trading terminal built on Orderly Network. Connect a Solana or EVM
-wallet and trade BTC, ETH, SOL and 90+ markets. Your keys never leave your wallet.
+wallet and trade BTC, ETH, SOL and 140+ markets. Your keys never leave your wallet.
 
 Plan it. Run it. Prove it.
 
