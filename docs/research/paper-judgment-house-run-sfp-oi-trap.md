@@ -93,3 +93,7 @@ session_momentum_down_extreme (its own page), session_fade_up_normal (its own pa
 (Append below. Never edit above this line.)
 
 Signed by borst on 2026-12-09 ("signed"), in session, after reviewing the draft in PR #621. No trade had closed.
+
+### 2026-12-09 · record start stamped
+
+The house setup job's first run after the wiring PR (#623, merged 2026-12-09 ~13:31 MST) stamped the record start: `started_at` 2026-12-09T21:17:21.436Z (14:17:21 MST), read live from GET /signals/paper-run/sfp_oi_trap. The run counts from that start: the first 30 paper trades closed after it, 0 closed so far, no open position. The judge reads ACCRUING, 0 of 30.
