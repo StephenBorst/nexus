@@ -94,3 +94,7 @@ session_momentum_down_extreme (its own page), and session_fade_up_normal (its ow
 (Append below. Never edit above this line.)
 
 Signed by borst on 2026-12-08 ("signed"), in session, after reviewing the draft in PR #601. No trade had closed.
+
+### 2026-12-08 · record start stamped
+
+The house setup job's first run after the wiring PR (#602, merged 2026-12-08 ~16:11 MST) stamped the record start: `started_at` 2026-12-09T00:00:37.618Z (17:00:37 MST), read live from GET /signals/paper-run/disbelief_squeeze_long. The run counts from that start: the first 30 paper trades closed after it, 0 closed so far, no open position. The judge reads ACCRUING, 0 of 30.
