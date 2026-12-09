@@ -93,7 +93,7 @@ test("payload: no accounts → found:false, never an error shape", () => {
   assert.equal(p2.found, false);
 });
 
-test("route: live body served, then cached 30s — second hit makes no fetch", async () => {
+test("route: live body served, then cached 60s — second hit makes no fetch", async () => {
   let calls = 0;
   const restore = withFetch(async (url, opts) => {
     calls++;
@@ -111,7 +111,25 @@ test("route: live body served, then cached 30s — second hit makes no fetch", a
     assert.ok(Math.abs(pa.totalAccountValue - 5492874.606168) < 0.001);
     const b = await handleSmart(["smart", "orderly-account"], req(`/smart/orderly-account?address=${W}`), e, {});
     assert.equal((await b.json()).found, true);
-    assert.equal(calls, 1, "second hit served from the 30s KV cache");
+    assert.equal(calls, 1, "second hit served from the 60s KV cache");
+  } finally { restore(); }
+});
+
+test("route: KV cache TTL respects the Cloudflare 60s minimum", async () => {
+  // A 30s TTL shipped in #617 and 500d live: KV requires expiration_ttl >= 60.
+  const puts = [];
+  const store = {
+    m: new Map(),
+    async get(k) { return this.m.has(k) ? this.m.get(k) : null; },
+    async put(k, v, opts) { puts.push(opts); this.m.set(k, v); },
+    async list() { return { keys: [] }; },
+  };
+  const restore = withFetch(async () => ({ status: 200, ok: true, json: async () => LIVE_BODY }));
+  try {
+    const r = await handleSmart(["smart", "orderly-account"], req(`/smart/orderly-account?address=${W}`), { LAB_STORE: store }, {});
+    assert.equal(r.status, 200);
+    assert.equal(puts.length, 1);
+    assert.ok((puts[0]?.expirationTtl ?? 0) >= 60, "KV expirationTtl must be at least 60");
   } finally { restore(); }
 });
 
