@@ -127,6 +127,11 @@
       "stage": "REGISTERED",
       "next": "30 more out-of-sample events",
       "events": 0
+    },
+    "liquidation_flush_absorb": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
     }
   },
   "gradedExit": {

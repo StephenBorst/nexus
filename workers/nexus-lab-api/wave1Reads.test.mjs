@@ -8,12 +8,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { disbeliefSqueezeLongEvents, EXPLORER_GENS } from "./explorerReads.mjs";
+import { disbeliefSqueezeLongEvents, liquidationFlushAbsorbEvents, EXPLORER_GENS } from "./explorerReads.mjs";
 import { AXES, OVERLAP_PAIRS, GRADED_EXIT_AXES } from "./axisbt.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP } from "../../app/lib/housePaper.mjs";
 import { READ_FINGERPRINTS } from "../../app/lib/readFingerprints.mjs";
-import { hourBucket } from "../../app/lib/basisStack.mjs";
+import { hourBucket, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
 
 const AXIS = "disbelief_squeeze_long";
 const DOC = "docs/research/wave1-disbelief-squeeze-long-prereg.md";
@@ -140,4 +140,210 @@ test("an unread series means no fire", () => {
   assert.deepEqual(disbeliefSqueezeLongEvents({ ...eth, oiHist: [] }, null, null), [], "no oi rows");
   assert.deepEqual(disbeliefSqueezeLongEvents({ ...eth, candleHist: [] }, null, null), [], "no candles");
   assert.deepEqual(disbeliefSqueezeLongEvents({ coin: "ETH", oiHist: [], candleHist: [] }, null, null), [], "neither series");
+});
+
+// ── liquidation_flush_absorb ──────────────────────────────────────────────────
+// Wave 1 registration (signed by borst 2026-12-08 in session, about 18:00 MST, main-card-only): a liquidation flush
+// that gets absorbed — spot CVD on the flush side, funding reset to its 30-day middle, a 0.5× 4h ATR move.
+// Counting from 2026-12-09T00:00Z. Two-sided, 24h cooldown. No holdout line: no holdout coin has a liq:hist series.
+const LFA = "liquidation_flush_absorb";
+const LFA_DOC = "docs/research/wave1-liquidation-flush-absorb-prereg.md";
+const LFA_PAGE = Object.freeze({ sha256: "68c9c674eb2d4b932b0f5a7778cea81b2919dde11eca42dc246176425b736dd0", events: 8, fp: "48f45eea4158c916945a998d8685fa42af4eeafa7556b0f4c9a3e4f48eeac452" });
+
+test("wave 1: liquidation_flush_absorb registered from 2026-12-09, two-sided, graded, house run pending, a fingerprint, partial overlap, page pinned, no holdout line", () => {
+  const reg = REGISTERED_READS.find((r) => r.axis === LFA);
+  assert.ok(reg, `${LFA} is registered`);
+  assert.equal(reg.registeredAt, "2026-12-09T00:00:00Z");
+  assert.equal(reg.doc, LFA_DOC);
+  assert.ok(!reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
+  assert.ok(AXES.some((a) => a.name === LFA) && LFA in EXPLORER_GENS && GRADED_EXIT_AXES.includes(LFA), `${LFA} is on the scoreboard`);
+  assert.equal(HOUSE_PAPER_IDS[LFA], undefined, `${LFA} has no house run yet`);
+  assert.equal(HOUSE_PAPER_SKIP[LFA], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", `${LFA} house run waits on its own judgment-page PR`);
+  assert.equal(READ_FINGERPRINTS[LFA]?.at, "2026-12-08");
+  assert.deepEqual({ events: READ_FINGERPRINTS[LFA]?.events, sha256: READ_FINGERPRINTS[LFA]?.sha256 }, { events: LFA_PAGE.events, sha256: LFA_PAGE.fp });
+  assert.ok(OVERLAP_PAIRS.some((p) => p[0] === "basis_x_liqflush" && p[1] === LFA), `basis_x_liqflush × ${LFA} is one bet`);
+  assert.ok(!OVERLAP_PAIRS.some((p) => p.includes(LFA) && p.includes("session_momentum")), `${LFA} is never one bet with session_momentum (its 50% overlap is that read's base rate)`);
+  const page = readFileSync(new URL(`../../${LFA_DOC}`, import.meta.url), "utf8");
+  const above = page.slice(0, page.indexOf("## Results"));
+  assert.equal(createHash("sha256").update(above).digest("hex"), LFA_PAGE.sha256, `${LFA_DOC} changed above Results`);
+  assert.match(above, /Signed by borst in session on 2026-12-08/);
+  assert.match(above, /Out-of-sample events start at 2026-12-09T00:00:00Z/);
+  assert.match(above, /Main-card-only/);
+});
+
+// A seeded tape with every series the LFA rule reads, on production row-time conventions: oi rows at :01,
+// spot CVD rows at :03, candles on the hour, liq rows at :17 (the hourly cron's minute). Bursts every ~10h on
+// a random side at 3–6× the quiet baseline, so the flush detector fires and the confirmations can pass.
+function lfaTape(coin, seed) {
+  const base = tape(coin, seed);
+  const cbh = new Map();
+  for (const c of base.candleHist) if ([c.o, c.h, c.l, c.c].every(Number.isFinite) && c.c > 0) cbh.set(hourBucket(c.t), c);
+  let z = (seed * 40503) >>> 0;
+  const zrnd = () => { z = (z * 1664525 + 1013904223) >>> 0; return z / 2 ** 32; };
+  const liqHist = [];
+  const n = base.candleHist.length;
+  let burst = 0;
+  for (let i = 0; i < n; i++) {
+    let longMag = 0.7 + zrnd() * 0.6, shortMag = 0.7 + zrnd() * 0.6;
+    const h = hourBucket(base.candleHist[i].t);
+    // Bursts land where a flush would really land: the flush hour's candle already moved ≥ 0.5× ATR, so the
+    // violence gate can pass and the tape exercises the rule instead of starving it (real flushes coincide
+    // with big moves; random hours almost never move half an ATR). Bursts alternate sides, so the tape
+    // exercises both: a LONG after a DOWN flush, a SHORT after an UP flush.
+    if (i >= 400) {
+      const c1 = cbh.get(h - 1), c2 = cbh.get(h - 2), atr = atrFrac(cbh, h - 1);
+      if (c1 && c2 && atr > 0 && Math.abs(c1.c - c2.c) / c1.c >= 0.5 * atr) {
+        if (burst++ % 2 === 0) longMag = 3 + zrnd() * 3; else shortMag = 3 + zrnd() * 3;
+      }
+    }
+    liqHist.push({ t: base.candleHist[i].t + 17 * 60000, longMag: Math.round(longMag * 100) / 100, shortMag: Math.round(shortMag * 100) / 100 });
+  }
+  return { ...base, liqHist };
+}
+const lfa = lfaTape("ETH", 11);
+
+// The rule, recomputed independently in the test from the raw tape (plain hour maps, no repo helpers): at a liq:hist
+// row (time t) whose magnitude on a side is ≥ 2.5× the trailing median of that side over all prior rows, with funding
+// at the oi row at h = hourBucket(t) in the middle 60% of its own prior 30 days (≥ 360 samples), spot CVD imbalance
+// over h−3 … h on the flush side (≥ 3 of 4 hours), and the flush hour's candle (h−1) close-to-close move ≥ 0.5×
+// H4 ATR-14 as a fraction of price. Two-sided, 24h cooldown. Stamped at the liq row time t.
+function lfaRuleAlone(cs) {
+  const liq = [...(cs.liqHist || [])].filter((p) => p && Number.isFinite(p.longMag) && Number.isFinite(p.shortMag)).sort((a, b) => a.t - b.t);
+  const om = new Map(), cbh = new Map(), spot = new Map();
+  for (const r of cs.oiHist) if (Number.isFinite(r.price) && r.price > 0) om.set(hourBucket(r.t), r);
+  for (const c of cs.candleHist) if ([c.o, c.h, c.l, c.c].every(Number.isFinite) && c.c > 0) cbh.set(hourBucket(c.t), c);
+  for (const r of cs.spotCvdHist) if (Number.isFinite(Number(r.buy)) && Number.isFinite(Number(r.sell))) spot.set(hourBucket(r.t), r);
+  const med = (arr) => { const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)] || 0; };
+  const ev = [];
+  let last = -Infinity;
+  for (let i = 12; i < liq.length; i++) {
+    const row = liq[i], h = hourBucket(row.t);
+    if (h - last < 24) continue;
+    const prev = liq.slice(0, i);
+    const lMed = med(prev.map((p) => p.longMag)), sMed = med(prev.map((p) => p.shortMag));
+    const lR = lMed > 0 ? row.longMag / lMed : (row.longMag > 0 ? 99 : 0);
+    const sR = sMed > 0 ? row.shortMag / sMed : (row.shortMag > 0 ? 99 : 0);
+    if (lR < 2.5 && sR < 2.5) continue;
+    const side = lR >= sR ? "LONG" : "SHORT";
+    // Funding mid-rank: the funding at the oi row at h against its own prior 30 days (≥ 360 samples).
+    const fHours = [...om.keys()].filter((x) => x >= h - 720 && x < h).sort((a, b) => a - b);
+    if (fHours.length < 360) continue;
+    const f = Number(om.get(h)?.funding);
+    if (!Number.isFinite(f)) continue;
+    const fv = fHours.map((x) => Number(om.get(x).funding));
+    const below = fv.filter((v) => v < f).length, equal = fv.filter((v) => v === f).length;
+    const fr = (below + equal / 2) / fv.length;
+    if (!(fr >= 0.2 && fr <= 0.8)) continue;
+    // Spot absorb: the spot imbalance over h−3 … h on the flush side (≥ 3 of 4 hours present).
+    let b = 0, s2 = 0, n = 0;
+    for (let k = h - 3; k <= h; k++) { const r = spot.get(k); if (!r) continue; b += Number(r.buy); s2 += Number(r.sell); n++; }
+    if (n < 3 || b + s2 <= 0) continue;
+    const si = (b - s2) / (b + s2);
+    if (side === "LONG" && !(si > 0)) continue;
+    if (side === "SHORT" && !(si < 0)) continue;
+    // Violence: the flush hour's candle (h−1) close-to-close move ≥ 0.5× H4 ATR-14 as a fraction of price.
+    const atr = atrFrac(cbh, h - 1);
+    const c1 = cbh.get(h - 1), c2 = cbh.get(h - 2);
+    if (!c1 || !c2 || !(atr > 0)) continue;
+    if (!(Math.abs(c1.c - c2.c) / c1.c >= 0.5 * atr)) continue;
+    ev.push({ t: row.t, side });
+    last = h;
+  }
+  return ev;
+}
+// H4 ATR-14 as a fraction of price at `hour`, plainly: 4h buckets over the prior 80 hours, true range per bucket,
+// mean of the last 14, over the last bucket's close (h4AtrAtHour's exact arithmetic, re-derived here).
+function atrFrac(cbh, hour) {
+  const hours = [...cbh.keys()].filter((x) => x >= hour - 80 && x <= hour).sort((a, b) => a - b);
+  if (hours.length < 15) return null;
+  const bars = [];
+  let key = NaN;
+  for (const h of hours) {
+    const c = cbh.get(h), b = Math.floor((Number(c.t) / 1000) / (4 * 3600));
+    if (b !== key) { bars.push({ h: c.h, l: c.l, c: c.c }); key = b; }
+    else { const i = bars.length - 1; bars[i].h = Math.max(bars[i].h, c.h); bars[i].l = Math.min(bars[i].l, c.l); bars[i].c = c.c; }
+  }
+  if (bars.length < 15) return null;
+  let trSum = 0;
+  for (let i = bars.length - 14; i < bars.length; i++) trSum += Math.max(bars[i].h - bars[i].l, Math.abs(bars[i].h - bars[i - 1].c), Math.abs(bars[i].l - bars[i - 1].c));
+  const atr = trSum / 14, px = bars[bars.length - 1].c;
+  return px > 0 && Number.isFinite(atr) ? atr / px : null;
+}
+
+test("the read is exactly the rule on a seeded tape: flush + funding reset + spot absorb + 0.5× ATR, two-sided, cooldown binds", () => {
+  const got = liquidationFlushAbsorbEvents(lfa, null, null);
+  assert.ok(got.length > 0, "the rule fires on the seeded tape (it is not a dead rule)");
+  assert.deepEqual(got, lfaRuleAlone(lfa), "every event is a flush with all three confirmations, and no such row is missed");
+  assert.ok(got.every((e) => (e.side === "LONG" || e.side === "SHORT") && Number.isFinite(e.t)), "two-sided, {t, side}");
+  assert.ok(got.some((e) => e.side === "LONG") && got.some((e) => e.side === "SHORT"), "both sides fire on the tape");
+  for (let i = 1; i < got.length; i++) assert.ok(hourBucket(got[i].t) - hourBucket(got[i - 1].t) >= 24, "cooldown binds between events");
+  assert.deepEqual(EXPLORER_GENS[LFA](lfa, null, null), got, "the scoreboard runs the exported rule");
+  assert.equal(EXPLORER_GENS[LFA].source, liquidationFlushAbsorbEvents, "the shared body names its rule");
+});
+
+test("the read does not fire when a confirmation is missing: funding crowded, spot balanced, a flat flush hour, or no liq series", () => {
+  const base = liquidationFlushAbsorbEvents(lfa, null, null);
+  assert.ok(base.length > 0, "the base tape fires");
+  // Funding pinned at the top of its range: its rank against its own prior 30 days is ~1.0 at every hour.
+  const crowded = { ...lfa, oiHist: lfa.oiHist.map((r, i) => ({ ...r, funding: 0.0001 + i * 0.000001 })) };
+  assert.deepEqual(liquidationFlushAbsorbEvents(crowded, null, null), [], "crowded funding: no fire");
+  // Spot flow balanced: the imbalance over h−3 … h is zero, on neither side.
+  const balanced = { ...lfa, spotCvdHist: lfa.spotCvdHist.map((r) => ({ ...r, buy: 50, sell: 50 })) };
+  assert.deepEqual(liquidationFlushAbsorbEvents(balanced, null, null), [], "balanced spot: no fire");
+  // Flat candles: the flush hour never moves 0.5× ATR (the ATR is zero too).
+  const flat = { ...lfa, candleHist: lfa.candleHist.map((c) => ({ ...c, o: 100, h: 100, l: 100, c: 100 })) };
+  assert.deepEqual(liquidationFlushAbsorbEvents(flat, null, null), [], "no move: no fire");
+  // No liq series: no flush, no fire.
+  assert.deepEqual(liquidationFlushAbsorbEvents({ ...lfa, liqHist: [] }, null, null), [], "no liq series: no fire");
+});
+
+test("the read decides each event on data up to its own time (no lookahead)", () => {
+  const full = liquidationFlushAbsorbEvents(lfa, null, null);
+  assert.ok(full.length > 0, "the tape must make it fire");
+  const cut = lfa.candleHist[Math.floor(lfa.candleHist.length * 2 / 3)].t;
+  const trim = (rows) => rows.filter((r) => r.t <= cut + 3600000);
+  const part = liquidationFlushAbsorbEvents(
+    { ...lfa, candleHist: trim(lfa.candleHist), oiHist: trim(lfa.oiHist), spotCvdHist: trim(lfa.spotCvdHist), liqHist: trim(lfa.liqHist) },
+    null, null);
+  const before = (list) => JSON.stringify(list.filter((e) => e.t <= cut));
+  assert.equal(before(part), before(full), "decides on data up to its own time");
+});
+
+test("an unread series means no fire", () => {
+  assert.deepEqual(liquidationFlushAbsorbEvents({ ...lfa, liqHist: [] }, null, null), [], "no liq rows");
+  assert.deepEqual(liquidationFlushAbsorbEvents({ ...lfa, oiHist: [] }, null, null), [], "no oi rows");
+  assert.deepEqual(liquidationFlushAbsorbEvents({ ...lfa, candleHist: [] }, null, null), [], "no candles");
+  assert.deepEqual(liquidationFlushAbsorbEvents({ ...lfa, spotCvdHist: [] }, null, null), [], "no spot rows");
+});
+
+// The parity test (the disbelief lesson): the stamp is the brain's decision time. The liq row lands at :17, after
+// the oi row at h (:01), the spot row at h (:03) and the close of candle (h−1) — so at the stamp, the brain has
+// every confirmation closed and sees the same event. If the liq rows landed on the hour, before the oi and spot
+// rows at h, the brain at the stamp would not yet have the funding or the spot read, and the event would be missing.
+test("parity: the stamp is the brain's decision time — the liq row lands after every confirmation is closed", () => {
+  const full = liquidationFlushAbsorbEvents(lfa, null, null);
+  assert.ok(full.length > 0, "the tape must make it fire");
+  // Every event's stamp is exactly a liq row's time, on the flush side that row classifies.
+  const flushes = liqFlushEventsFromHist(lfa.liqHist);
+  for (const e of full) {
+    const hit = flushes.find((f) => f.t === e.t);
+    assert.ok(hit, `event at ${e.t} is a liq row's time`);
+    assert.equal(hit.side, e.side, "the event takes the flush row's side");
+  }
+  // The brain at the stamp: with only the rows closed by each event's own time, the same event still fires.
+  // (First three events: each is a full generator run, so the whole tape is not re-run per event.)
+  for (const e of full.slice(0, 3)) {
+    const at = (rows) => rows.filter((r) => r.t <= e.t);
+    const part = liquidationFlushAbsorbEvents({ ...lfa, candleHist: at(lfa.candleHist), oiHist: at(lfa.oiHist), spotCvdHist: at(lfa.spotCvdHist), liqHist: at(lfa.liqHist) }, null, null);
+    assert.ok(part.some((x) => x.t === e.t && x.side === e.side), `at ${e.t} the brain sees the same event`);
+  }
+  // The negative case: liq rows on the hour, before the oi row at h (:01) and the spot row at h (:03).
+  const early = { ...lfa, liqHist: lfa.liqHist.map((r) => ({ ...r, t: r.t - 17 * 60000 })) };
+  const earlyFull = liquidationFlushAbsorbEvents(early, null, null);
+  assert.ok(earlyFull.length > 0, "the early-row tape still fires on full data");
+  for (const e of earlyFull.slice(0, 3)) {
+    const at = (rows) => rows.filter((r) => r.t <= e.t);
+    const part = liquidationFlushAbsorbEvents({ ...early, candleHist: at(early.candleHist), oiHist: at(early.oiHist), spotCvdHist: at(early.spotCvdHist), liqHist: at(early.liqHist) }, null, null);
+    assert.ok(!part.some((x) => x.t === e.t), `at ${e.t} the brain cannot yet see the event (funding/spot not closed)`);
+  }
 });

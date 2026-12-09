@@ -53,7 +53,9 @@ export const LOCK = Object.freeze({ passes: 2, minDaysApart: 7, newEvents: 15 })
 export const CLEAR = Object.freeze({ stages: Object.freeze(["TRADEABLE", "PAPER"]), trades: 30, runs: 300, beatPct: 90, minUsable: 250 });
 /** The lock rule's start (pipeline-if-then.md § "Backwards moves", borst 2026-11-15): earlier falls opened no lock. */
 export const LOCK_RULE_FROM = "2026-11-15T00:00:00Z";
-/** Every registered read has a holdout line and a graded-exit line (app/lib/readPipeline.mjs; a test fails otherwise). */
+/** The lines a read is registered with when the served board doesn't say (boards served before 2026-12-08 carry no
+ * holdout/gradedExit per read, and every read then had both lines). The live board serves each read's own lines,
+ * and checkStages reads those — a read with no holdout line stays at Lead needing one, never Edge. */
 export const REGISTRATION = Object.freeze({ holdout: true, gradedExit: true });
 export const RANK = Object.freeze({ REGISTERED: 0, LEAD: 1, EDGE: 2, TRADEABLE: 3, PAPER: 4 });
 export const NAME = Object.freeze({ REGISTERED: "Still testing", LEAD: "Lead", EDGE: "Edge", TRADEABLE: "Tradeable", PAPER: "Paper" });
@@ -181,7 +183,7 @@ export function checkStages(sc, only = null) {
   const hold = new Map((sc.holdout?.axes || []).map((a) => [a?.name, a]));
   for (const served of reads) {
     if (only && served.axis !== only) continue;
-    const reg = { side: served.side, paperWallet: served.paperWallet || null, ...REGISTRATION };
+    const reg = { side: served.side, paperWallet: served.paperWallet || null, holdout: served.holdout ?? REGISTRATION.holdout, gradedExit: served.gradedExit ?? REGISTRATION.gradedExit };
     const again = stageOf(reg, axes.get(served.axis)?.oos || null, hold.get(served.axis)?.oos || null, sc.pipeline.rules || BARS);
     const diffs = [];
     if (again.stage !== served.stage) diffs.push(`stage: served ${NAME[served.stage] || served.stage}, re-run ${NAME[again.stage]}`);

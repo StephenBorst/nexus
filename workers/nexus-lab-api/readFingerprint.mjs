@@ -87,6 +87,41 @@ export function fingerprintTapes() {
   return cached;
 }
 
+// Tape set 2 (2026-12-08, liquidation_flush_absorb): the same three tapes, plus a seeded liq:hist series.
+// Set 1's tapes lack liq:hist, and the test forbids editing them — so a read that needs liq:hist gets its
+// fingerprint on this second set, recorded beside set 1 (TAPES2_SHA256 in app/lib/readFingerprints.mjs), never
+// by editing set 1. Rows land at :17, the production hourly cron's minute; a seeded burst every ~15h on a
+// random side at 3–6× the quiet baseline, so the flush detector fires and the confirmations can pass.
+function liqHistFor(seed, n) {
+  let s = (seed * 40503) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    let longMag = 0.7 + rnd() * 0.6, shortMag = 0.7 + rnd() * 0.6;
+    if (i >= 400 && i % 15 === 0) { if (rnd() < 0.5) longMag = 3 + rnd() * 3; else shortMag = 3 + rnd() * 3; }
+    rows.push({ t: T0 + i * H + 17 * 60000, longMag: Math.round(longMag * 100) / 100, shortMag: Math.round(shortMag * 100) / 100 });
+  }
+  return rows;
+}
+
+let cached2 = null;
+/** Tape set 2: set 1's tapes with a seeded liq:hist series attached (same ids, same ctx). */
+export function fingerprintTapes2() {
+  if (cached2) return cached2;
+  cached2 = fingerprintTapes().map((t) => ({ ...t, cs: { ...t.cs, liqHist: liqHistFor(Number(t.id.slice(1)), 3000) } }));
+  return cached2;
+}
+
+// Reads whose fingerprint runs on tape set 2 (they need a series set 1 lacks).
+const TAPE_SET_2 = new Set(["liquidation_flush_absorb"]);
+
+/** sha256 over the tape set 2 tapes themselves: pinned, so a fingerprint can't move because its inputs did. */
+export function tape2Sha256() {
+  const h = createHash("sha256");
+  for (const t of fingerprintTapes2()) h.update(`${t.id}\n${JSON.stringify(t.cs)}\n`);
+  return h.digest("hex");
+}
+
 /** sha256 over the tapes themselves: pinned, so a fingerprint can't move because its inputs did. */
 export function tapeSha256() {
   const h = createHash("sha256");
@@ -94,12 +129,14 @@ export function tapeSha256() {
   return h.digest("hex");
 }
 
-/** The events a read fires on the fixed tapes, as `tape|t|side` lines, and their sha256. */
+/** The events a read fires on the fixed tapes, as `tape|t|side` lines, and their sha256. Reads in TAPE_SET_2
+ * run on tape set 2 (they need liq:hist, which set 1 lacks); every other read runs on set 1. */
 export function readFingerprint(name) {
   const axis = AXES.find((a) => a.name === name);
   if (!axis) throw new Error(`${name} is not on the scoreboard`);
+  const tapes = TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
   const lines = [];
-  for (const t of fingerprintTapes()) {
+  for (const t of tapes) {
     for (const e of axis.gen(t.cs, priceByHour(t.cs.oiHist), t.ctx) || []) if (e) lines.push(`${t.id}|${e.t}|${e.side}`);
   }
   return { events: lines.length, sha256: createHash("sha256").update(`${name}\n${lines.join("\n")}`).digest("hex") };

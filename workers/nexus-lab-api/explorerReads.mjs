@@ -9,7 +9,7 @@
 //   - candle reads stamp the event at the deciding bar's CLOSE (candle t = bar open, + 1h);
 //   - oi:hist reads stamp it at the row's own time.
 // Inputs: cs.oiHist [{t, price, oi, funding}] (hourly, brain) · cs.candleHist [{t,o,h,l,c,v}] (hourly).
-import { hourBucket } from "../../app/lib/basisStack.mjs";
+import { hourBucket, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
 import { CONSENSUS_RATIO } from "../../app/lib/smartConsensus.mjs";
 import { levelReclaimEvents } from "../../app/lib/levelReclaim.mjs";
 // The Batch 8 gate reads the regime through regime.mjs / closeWrapVol.mjs (regimeAt, volAtFrom), the same helpers the
@@ -700,9 +700,13 @@ const sessionFadeUpNormalShared = (cs, pmap, ctx) => {
 // per event — the funding rank is computed once per hour in the run, never per coin per build.
 const disbeliefRun = sharedRun(disbeliefSqueezeLongEvents, "oiHist");
 const disbeliefSqueezeLongShared = (cs, pmap, ctx) => disbeliefRun(cs, pmap, ctx);
+// liquidation_flush_absorb (Wave 1, 2026-12-08): one run of the rule per coin, keyed by the deciding liq:hist series
+// (the flush row is the trigger; the confirmations are lookups per event).
+const lfaRun = sharedRun(liquidationFlushAbsorbEvents, "liqHist");
+const liquidationFlushAbsorbShared = (cs, pmap, ctx) => lfaRun(cs, pmap, ctx);
 // Each shared body names the exported rule it runs (`source`), so a test can check the grader still calls the shared
 // rule itself (moved, not copied), e.g. oiDivReversal.test.mjs for the brain's live gate.
-for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents], [disbeliefSqueezeLongShared, disbeliefSqueezeLongEvents]]) Object.defineProperty(g, "source", { value: src });
+for (const [g, src] of [[sessionMomentumShared, sessionMomentumEvents], [sessionFadeShared, sessionFadeEvents], [sessionFadeShortShared, sessionFadeShortEvents], [oiDiv4hShared, oiDivReversal4hEvents], [oiDiv4hLongShared, oiDivReversal4hLongEvents], [btcLeadLagShared, btcLeadLagEvents], [btcLeadLagShortShared, btcLeadLagShortEvents], [sessionMomentumDownExtremeShared, sessionMomentumDownExtremeEvents], [sessionFadeUpNormalShared, sessionFadeUpNormalEvents], [disbeliefSqueezeLongShared, disbeliefSqueezeLongEvents], [liquidationFlushAbsorbShared, liquidationFlushAbsorbEvents]]) Object.defineProperty(g, "source", { value: src });
 
 // ── Batch 6 (docs/research/explorer-drafts-6.md), signed by borst 2026-11-30 ("Register the two signed reads") ──────
 // The two bodies and their helpers moved UNCHANGED from the batch-6 drafts file. A changed rule = a new name.
@@ -807,6 +811,71 @@ export function disbeliefSqueezeLongEvents(cs, _pmap, _ctx, p = DISBELIEF_SQUEEZ
     // the oi row's time (h:00 + 2 min) is before the candle at h has closed, so the live brain would
     // see no event at the parity tick and enter ~an hour later than the graded entry.
     ev.push({ t: Number(c.t) + H, side: "LONG" });
+    last = h;
+  }
+  return ev;
+}
+
+// ── 23 · liquidation_flush_absorb — Wave 1, signed by borst 2026-12-08 (main-card-only), counts from 2026-12-09T00:00Z ──
+// docs/research/wave1-liquidation-flush-absorb-prereg.md: decided at a liq:hist row (time t) that classifies as a
+// flush — the row's liquidation magnitude on a side is ≥ 2.5× the trailing median of that side (liqFlushEventsFromHist).
+// LONG after a DOWN flush (longs liquidated), SHORT after an UP flush (shorts squeezed). Three confirmations, all read
+// on data closed by t: funding at the oi:hist row at h = hourBucket(t) ranks p20–p80 of the coin's own prior 30 days
+// (mid-rank, ≥ 360 hourly samples); spot CVD imbalance Σ(buy − sell) ÷ Σ(buy + sell) over h−3 … h is on the flush side
+// (≥ 3 of the 4 hours present), the spot_absorb fold; and the flush hour's candle (h−1) close-to-close move is at
+// least 0.5× H4 ATR-14 as a fraction of price (h4AtrAtHour). Stamped at the liq row time t — the brain's decision
+// time: the liq row lands on the :17 hourly cron, after the oi row at h (+2 min), the spot row at h (+3 min) and the
+// close of candle (h−1), so the live brain sees the event at t and enters at the graded entry (the disbelief lesson:
+// stamp at the decision time, never a later row time). Cooldown 24h per coin.
+// Main-card-only by data, not by design: no holdout coin has a liq:hist series, so there is no holdout line.
+// Partial overlap with basis_x_liqflush (59% main), same coin and side within 24h, so it sits beside it in OVERLAP_PAIRS.
+export const LIQUIDATION_FLUSH_ABSORB = Object.freeze({ fundLo: 0.2, fundHi: 0.8, lookbackH: MONTH_H, minHistory: 360, windowH: 4, minRows: 3, atrMult: 0.5, cooldownH: 24 });
+export function liquidationFlushAbsorbEvents(cs, _pmap, _ctx, p = LIQUIDATION_FLUSH_ABSORB) {
+  const flushes = liqFlushEventsFromHist(cs.liqHist);
+  if (!flushes.length) return [];
+  const om = oiMap(cs.oiHist);
+  const cbh = candleMap(cs.candleHist);
+  const spot = byHour(cs.spotCvdHist, (r) => Number.isFinite(Number(r.buy)) && Number.isFinite(Number(r.sell)));
+  if (!om.size || !cbh.size || !spot.size) return [];
+  const hours = [...om.keys()].sort((a, b) => a - b);
+  const fd = series(hours, (h) => { const f = Number(om.get(h).funding); return Number.isFinite(f) ? f : NaN; });
+  const fdIdx = new Map(fd.hs.map((h, i) => [h, i])), fdLo = windowStarts(fd.hs, p.lookbackH);
+  const imb = (h) => {
+    let b = 0, s = 0, n = 0;
+    for (let k = h - p.windowH + 1; k <= h; k++) { const r = spot.get(k); if (!r) continue; b += Number(r.buy); s += Number(r.sell); n++; }
+    return n >= p.minRows && b + s > 0 ? (b - s) / (b + s) : null;
+  };
+  const dh = denseHours(cbh);
+  const memo = new Map();
+  const atrAt = (hour) => {
+    let v = memo.get(hour);
+    if (v === undefined) { v = h4AtrAtHour(dh, hour); memo.set(hour, v); }
+    return v;
+  };
+  const ev = [];
+  let last = -Infinity;
+  for (const f of flushes) {
+    const h = hourBucket(f.t);
+    if (h - last < p.cooldownH) continue;
+    // Funding reset: funding at the oi row at h in the middle of its own prior 30 days (≥ 360 samples).
+    const j = fdIdx.get(h);
+    if (j == null || j - fdLo[j] < p.minHistory) continue;
+    const fr = rankIn(fd.vs, fdLo[j], j, fd.vs[j]);
+    if (fr == null || !(fr >= p.fundLo && fr <= p.fundHi)) continue;
+    // Spot absorb: the spot imbalance over h−3 … h is on the flush side.
+    const si = imb(h);
+    if (si == null) continue;
+    if (f.side === "LONG" && !(si > 0)) continue;
+    if (f.side === "SHORT" && !(si < 0)) continue;
+    // Violence: the flush hour's candle (h−1) moved at least 0.5× H4 ATR-14, close to close.
+    const c1 = cbh.get(h - 1), c2 = cbh.get(h - 2);
+    if (!c1 || !c2 || !(c1.c > 0)) continue;
+    const move = Math.abs(c1.c - c2.c) / c1.c;
+    const atr = atrAt(h - 1);
+    if (!(atr > 0) || !(move >= p.atrMult * atr)) continue;
+    // Stamp at the liq row time t, the decision time (see header): every confirmation above reads data
+    // closed by t, so the live brain decides this event at t, not an hour later.
+    ev.push({ t: f.t, side: f.side });
     last = h;
   }
   return ev;
@@ -977,5 +1046,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "session_fade_up_normal", label: "NY open drive (13–15 UTC), faded, only in a BTC 4h uptrend with normal vol", gen: sessionFadeUpNormalShared }),
   // wave 1, registered 2026-12-08 (wave1-disbelief-squeeze-long-prereg.md)
   Object.freeze({ name: "disbelief_squeeze_long", label: "24h-high breakout while funding sits at or below its own 30-day median: long", gen: disbeliefSqueezeLongShared }),
+  // wave 1, registered 2026-12-08 (wave1-liquidation-flush-absorb-prereg.md, main-card-only: no holdout line)
+  Object.freeze({ name: "liquidation_flush_absorb", label: "Liquidation flush absorbed by spot, funding reset, 0.5× 4h ATR move", gen: liquidationFlushAbsorbShared }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

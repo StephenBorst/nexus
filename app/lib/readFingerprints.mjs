@@ -7,6 +7,10 @@
 // on its own page, and these are the rules as they run today.
 export const TAPES_SHA256 = "8b452c55974a11794127a4b31426cd251e5288e5cbf2decdb5d6873846a5a39e";
 
+// Tape set 2 (workers/nexus-lab-api/readFingerprint.mjs fingerprintTapes2): set 1's tapes plus a seeded liq:hist
+// series. Set 1 lacks liq:hist and must never be edited, so a read that needs liq:hist is fingerprinted on set 2.
+export const TAPES2_SHA256 = "31e0de9338f6317eee8d94afbf6bc475161d33f37c3bc18817c7c19f57eae7dd";
+
 export const READ_FINGERPRINTS = Object.freeze({
   rsi_reset_deep: Object.freeze({ at: "2026-11-20", events: 48, sha256: "d683ee0b625b1a642f65853960ee425b18716fffd7310b7e0ee1f472e5e1ffb3" }),
   level_reclaim: Object.freeze({ at: "2026-11-20", events: 85, sha256: "4ee72442a922259aac81cf3bd394ef78901637d8a4b5b1df0dc900891400678b" }),
@@ -38,4 +42,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   session_fade_up_normal: Object.freeze({ at: "2026-12-08", events: 55, sha256: "7c392d85004483479f0ea8bae4c45d37a8e9f9ed86d0984fc854c0502f7f0abe" }),
   // wave 1, registered 2026-12-08 (signed by borst in session): 24h-high breakout while funding sits at or below its own 30-day median
   disbelief_squeeze_long: Object.freeze({ at: "2026-12-08", events: 69, sha256: "1c686557798b974ac1e098a3e0783aa419f7c1d8e9215293672038ed20a9b18d" }),
+  // wave 1, registered 2026-12-08 (signed by borst in session, main-card-only): liquidation flush absorbed by spot,
+  // funding reset, 0.5× 4h ATR move. Fingerprinted on tape set 2 (it needs liq:hist, which set 1 lacks).
+  liquidation_flush_absorb: Object.freeze({ at: "2026-12-08", events: 8, sha256: "48f45eea4158c916945a998d8685fa42af4eeafa7556b0f4c9a3e4f48eeac452" }),
 });
