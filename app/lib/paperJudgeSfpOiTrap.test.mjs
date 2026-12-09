@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { HOUSE_PAPER_SKIP } from "./housePaper.mjs";
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP } from "./housePaper.mjs";
 import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -25,19 +25,22 @@ test("draft: the batch-6 rules word for word, only rule 3's date and rule 4's fu
   assert.equal(rulesOf(PAGE), want);
 });
 
-test("draft: names sfp_oi_trap with its sha256 house id, and the run is not wired yet", () => {
+test("draft: names sfp_oi_trap with its sha256 house id", () => {
   const id = "0x" + createHash("sha256").update(`nexus/house-paper/v1/${AXIS}`).digest("hex").slice(0, 40);
   const rows = [...PAGE.matchAll(/^\| ([a-z0-9_]+) \| `(0x[0-9a-f]{40})` \|/gm)].map((m) => [m[1], m[2]]);
   assert.deepEqual(rows, [[AXIS, id]]);
-  assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
-  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", "unsigned: the house run waits on the signed page's PR");
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the run until the wiring PR");
 });
 
-test("signed: the signature is recorded under Results and the run is not wired yet", () => {
+test("signed: the signature is recorded under Results and the run is wired and judged", () => {
   // The opening still says "Signature: pending" — it is frozen at drafting; the signature lives under Results.
   assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
   assert.match(PAGE.slice(PAGE.indexOf("## Results")), /Signed by borst on 2026-12-09 \("signed"\)/);
-  assert.equal(HOUSE_PAPER_SKIP[AXIS], "house run pending: its own PR after its own signed judgment page (borst 2026-12-09)", "the wiring PR removes the skip");
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry for the signed run until the wiring PR");
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined, "the signed page's PR removes the skip");
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0x70c48c1c9b17dd800bd3a97a95262469ea41226d");
+  const rule = PAPER_JUDGMENTS[AXIS];
+  assert.ok(rule, "no code entry for the signed run");
+  assert.equal(rule.signature, "signed");
+  assert.equal(rule.doc, "docs/research/paper-judgment-house-run-sfp-oi-trap.md");
+  assert.equal(rule.signedAt, "2026-12-09T00:00:00Z", "the reset cut-off is the page's date, not the signature's");
+  assert.equal(rule.wallet, HOUSE_PAPER_IDS[AXIS]);
 });
