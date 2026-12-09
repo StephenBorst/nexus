@@ -8,6 +8,7 @@
 // cleared read's paper count. Counts only: no green/red (brand: money only). Public, read-only, writes only
 // the pulse's own cache. The image URL carries a version (day + numbers) so a new week never shows last week's.
 import { BRAND } from "../../app/lib/brand.mjs";
+import { heroLight, statusPill } from "./ogCards.mjs";
 import { recordCard, recordCardVersion } from "../../app/lib/recordShare.mjs";
 import { readPulse } from "./routes-pulse.mjs";
 
@@ -18,6 +19,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 // 1200×630, the X-Ray card's grammar: bone on near-black, a bone top rule, mono type.
 export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
+  const light = heroLight();
   const badge = card.stamp.toUpperCase();
   const badgeW = badge.length * 13 + 40;
   const colX = [48, 612];
@@ -33,10 +35,14 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   <text x="48" y="420" fill="${BRIGHT}" font-size="24" font-weight="bold">${esc(card.signal.title.slice(0, 72))}</text>
   <text x="48" y="458" fill="${FOG}" font-size="19">${esc(card.signal.sub)}</text>` : card.noneCleared ? `
   <text x="48" y="420" fill="${FOG}" font-size="21">Nothing has proven itself yet. The misses stay up.</text>` : "";
+  // The cleared read's paper run, as a status pill at the bottom — only when the count reads.
+  const paperPill = card.signal?.paper
+    ? statusPill(48, 496, `RUNNING ON PAPER · ${card.signal.paper.trades}/${card.signal.paper.target}`, BONE) : "";
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${CANVAS}"/>
   <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORDER}" stroke-width="1" rx="10"/>
+  ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
   <text x="48" y="86" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">THE RECORD</text>
@@ -48,6 +54,7 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   ${cols}
   <line x1="48" y1="370" x2="1152" y2="370" stroke="${BORDER}" stroke-width="1"/>
   ${signal}
+  ${paperPill}
 
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
   <text x="48" y="590" fill="${MUTED}" font-size="15">Every call graded from public price. Losses stay up.</text>

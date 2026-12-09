@@ -1518,13 +1518,13 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
       const isPng = parts[2].endsWith(".png");
       const wallet = normalizeAddress(isPng ? parts[2].slice(0, -4) : parts[2]);
-      const { profile, record, displayName } = await loadIdentity(env, wallet);
+      const { profile, record } = await loadIdentity(env, wallet);
 
       if (isPng) {
         try {
           await ensureResvg();
           const font = await getMonoFont();
-          const svg = buildIdentitySvg({ profile, record, wallet, displayName, fontFamily: "'JetBrains Mono'" });
+          const svg = buildIdentitySvg({ profile, record, fontFamily: "'JetBrains Mono'" });
           const resvg = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } });
           const png = resvg.render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
@@ -1532,7 +1532,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
           console.error("[og identity PNG] failed, falling back to SVG:", String(e));
         }
       }
-      const svg = buildIdentitySvg({ profile, record, wallet, displayName });
+      const svg = buildIdentitySvg({ profile, record });
       return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
     }
 

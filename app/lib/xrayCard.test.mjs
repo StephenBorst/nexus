@@ -14,9 +14,10 @@ test("graded 30D card shows its parts, lifetime as context, dated", () => {
   const c = xrayCard({ address: W, trades, now: NOW });
   assert.equal(c.kind, "HL");
   assert.equal(c.status, "GRADED");
-  assert.deepEqual(c.stats.map((s) => s.label), ["NET", "TRADES", "WIN RATE", "PROFIT FACTOR"]);
-  assert.deepEqual(c.stats.map((s) => s.value), ["+$300.00", "22", "64%", "3.50"]);
+  assert.deepEqual(c.stats.map((s) => s.label), ["TRADES", "WIN RATE", "PROFIT FACTOR", "AVG PER TRADE"]);
+  assert.deepEqual(c.stats.map((s) => s.value), ["22", "64%", "3.50", "+$13.64"]);
   assert.equal(c.headline, "30D · +$300.00 net");
+  assert.ok(!c.stats.map((s) => s.value).includes("+$300.00"), "the headline net never repeats in the stat row");
   assert.equal(c.context, "lifetime +$2300.00 · 62 trades");
   assert.equal(c.title, "0xDa74…987d · 30D PF 3.50 · 64% win · 22 trades — Wallet X-Ray");
   assert.equal(c.stamp, "Sep 25 · 14:00 UTC");
@@ -49,7 +50,8 @@ test("Orderly-only wallet shows its watched record", () => {
   assert.equal(c.kind, "WATCHED");
   assert.equal(c.status, "GRADED");
   assert.equal(c.headline, "WATCHED 27D · +$4200.00 net");
-  assert.deepEqual(c.stats.map((s) => s.value), ["+$4200.00", "26", "62%", "-$800.00"]);
+  assert.deepEqual(c.stats.map((s) => s.value), ["+$155.56", "26", "62%", "-$800.00"]);
+  assert.ok(!c.stats.map((s) => s.value).includes("+$4200.00"), "the headline net never repeats in the stat row");
   const young = xrayCard({ address: W, trades: [], track: { ...track, gradedWindows: 6, daysTracked: 6 }, now: NOW });
   assert.equal(young.status, "ACCRUING");
   assert.equal(young.stats[1].value, "6/20");

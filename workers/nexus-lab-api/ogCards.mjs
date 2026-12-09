@@ -3,7 +3,7 @@
 // fixtures and fail any colour that isn't the brand's (brand.test.mjs). Colours come from
 // app/lib/brand.mjs — the rule is in docs/brand.md: black surfaces, bone type, a bone
 // accent mark, and green/red ONLY on money (P&L, WIN/LOSS, price moves, Buy/Sell).
-import { BRAND, cardTopRule } from "../../app/lib/brand.mjs";
+import { BRAND } from "../../app/lib/brand.mjs";
 import { identityCardModel } from "../../app/lib/identityCard.mjs";
 import { MARK_PNG, MARK_W, MARK_H } from "./ogMark.mjs";
 
@@ -16,7 +16,12 @@ function esc(str) {
 }
 
 export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
-  const { bone: BONE, bright: BRIGHT, muted: MUT, faint: FAINT, canvas: BG, border: BORD, borderStrong: BORD2, brand: MARK } = BRAND;
+  const { bone: BONE, bright: BRIGHT, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, borderStrong: BORD2, brand: MARK, panel: PANEL } = BRAND;
+  const light = heroLight();
+  const shown = (rows || []).slice(0, 6);
+  // Headline stat: how many of the shown rows are live FADE plays.
+  const fades = shown.filter((r) => r.play?.klass === "FADE").length;
+  const fadesTxt = `${fades} FADE${fades === 1 ? "" : "S"}`;
   // A play is a direction, not money, so it reads monochrome: a real FADE in bone, anything
   // else muted (a WATCH row must LOOK like WATCH). The direction is in the words ("FADE LONG").
   const playCol = (play) => (play.klass === "FADE" ? BRIGHT : MUT);
@@ -25,7 +30,11 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
     ? `<rect x="${x}" y="${y - 17}" width="22" height="22" rx="4" fill="${BORD2}"/><text x="${x + 11}" y="${y}" fill="${BONE}" font-size="14" font-weight="bold" text-anchor="middle">${v === "LONG" ? "L" : "S"}</text>`
     : `<rect x="${x + 0.5}" y="${y - 16.5}" width="21" height="21" rx="4" fill="none" stroke="${BORD}"/>`;
   const lensCols = [{ k: "smart", x: 636 }, { k: "catalyst", x: 706 }, { k: "forecast", x: 776 }];
-  const body = (rows || []).slice(0, 6).map((r, i) => {
+  // Lens headers in plain words, as on the Grok design: SENTIMENT / CATALYST / FLOW.
+  // (The route reads three lenses per coin: smart-money consensus, the catalyst board,
+  // prediction-market forecasts.) "Sm / Ct / Fc" said nothing to a stranger.
+  const lensHeads = [{ x: 647, t: "SENTIMENT" }, { x: 717, t: "CATALYST" }, { x: 787, t: "FLOW" }];
+  const body = shown.map((r, i) => {
     const y = 306 + i * 46;
     const dc = playCol(r.play);
     const strong = r.play.strong && r.agree >= 2;
@@ -39,25 +48,26 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
     <text x="1044" y="${y}" fill="${strong ? BRIGHT : r.agree >= 1 ? BONE : FAINT}" font-size="23" font-weight="bold">${r.play.dir ? `${r.agree}/3` : "—"}</text>`;
   }).join("");
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BG}"/>
-  ${cardTopRule()}
-  <text x="60" y="54" fill="${FAINT}" font-size="15" letter-spacing="4">NEXUS TRADING LABS</text>
-  <text x="1140" y="54" fill="${FAINT}" font-size="15" text-anchor="end">trade.nexustradinglabs.com/lab</text>
+  <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORD}" stroke-width="1" rx="10"/>
+  ${light.body}
+  <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
+  ${heroBrandRow()}
+  <text x="1140" y="72" fill="${FOG}" font-size="15" text-anchor="end">trade.nexustradinglabs.com/lab</text>
   <text x="60" y="126" fill="${MUT}" font-size="16" letter-spacing="6">THE BOARD · LIVE READ</text>
   <text x="60" y="174" fill="${BONE}" font-size="44" font-weight="bold">Every market, one read</text>
+  <text x="1140" y="174" fill="${BONE}" font-size="24" font-weight="bold" text-anchor="end">${fadesTxt}</text>
   <text x="60" y="210" fill="${MUT}" font-size="16">FADE only when funding is stretched vs its own range — and how many independent reads confirm it.</text>
   <text x="60" y="266" fill="${FAINT}" font-size="13" letter-spacing="2">MARKET</text>
   <text x="250" y="266" fill="${FAINT}" font-size="13" letter-spacing="2">THE PLAY</text>
-  <text x="647" y="266" fill="${FAINT}" font-size="12" text-anchor="middle">Sm</text>
-  <text x="717" y="266" fill="${FAINT}" font-size="12" text-anchor="middle">Ct</text>
-  <text x="787" y="266" fill="${FAINT}" font-size="12" text-anchor="middle">Fc</text>
+  ${lensHeads.map(({ x, t }) => `<text x="${x}" y="266" fill="${FAINT}" font-size="12" text-anchor="middle">${t}</text>`).join("\n  ")}
   <text x="1044" y="266" fill="${FAINT}" font-size="13" letter-spacing="2">CONFIRM</text>
   <line x1="60" y1="278" x2="1140" y2="278" stroke="${BORD}" stroke-width="1"/>
   ${body}
-  <line x1="60" y1="584" x2="1140" y2="584" stroke="${BORD}" stroke-width="1"/>
-  <text x="60" y="610" fill="${FAINT}" font-size="14">Public facts. The play is a mechanical rule, not graded yet. Not advice.</text>
-  <text x="1140" y="610" fill="${FAINT}" font-size="14" text-anchor="end">${esc(asOf || "")}</text>
+  <line x1="60" y1="568" x2="1140" y2="568" stroke="${BORD}" stroke-width="1"/>
+  <text x="60" y="594" fill="${FAINT}" font-size="14">Public facts. The play is a mechanical rule, not graded yet. Not advice.</text>
+  <text x="1140" y="594" fill="${FAINT}" font-size="14" text-anchor="end">${esc(asOf || "")}</text>
 </svg>`;
 }
 
@@ -68,7 +78,8 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
 // FADE accent is BONE, not green. Server-computed from the same p25–p75 pierce test as the
 // ticket → the card can't drift from what the user sees.
 export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monospace" } = {}) {
-  const { bone: BONE, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, surface: SURF } = BRAND;
+  const { bone: BONE, muted: MUT, faint: FAINT, fog: FOG, canvas: BG, border: BORD, surface: SURF, panel: PANEL, brand: MARK } = BRAND;
+  const light = heroLight();
   const isFade = p.verdict === "FADE";
   const accent = isFade ? BONE : MUT;                 // FADE = bone, WATCH = muted (looks like WATCH)
   const fadeDir = p.direction === "SHORT" ? "SHORT" : p.direction === "LONG" ? "LONG" : null;
@@ -90,11 +101,13 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
     <text x="${x + 22}" y="474" fill="${BONE}" font-size="24" font-weight="bold">${esc(val)}</text>
     ${tag ? `<text x="${x + 488}" y="438" fill="${tagCol}" font-size="14" font-weight="bold" text-anchor="end">${esc(tag)}</text>` : ""}`;
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BG}"/>
-  ${cardTopRule()}
+  <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORD}" stroke-width="1" rx="10"/>
+  ${light.body}
+  <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
   <text x="60" y="54" fill="${FAINT}" font-size="15" letter-spacing="4">NEXUS TRADING LABS · FUNDING EDGE</text>
-  <text x="1140" y="54" fill="${FAINT}" font-size="15" text-anchor="end">trade.nexustradinglabs.com/lab</text>
+  <text x="1140" y="54" fill="${FOG}" font-size="15" text-anchor="end">trade.nexustradinglabs.com/lab</text>
   <text x="60" y="150" fill="${BONE}" font-size="64" font-weight="bold">${esc(p.coin)}</text>
   <text x="${60 + String(p.coin).length * 42 + 20}" y="150" fill="${FOG}" font-size="30">$${esc(p.markPrice)}</text>
   <rect x="60" y="188" width="${16 + verdictLabel.length * 20}" height="46" rx="8" fill="${SURF}" stroke="${accent}" stroke-opacity="0.5"/>
@@ -102,10 +115,10 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
   <text x="${96 + verdictLabel.length * 20}" y="219" fill="${MUT}" font-size="20">${esc(stanceLabel)}</text>
   <text x="60" y="290" fill="${MUT}" font-size="16" letter-spacing="4">FUNDING EDGE</text>
   <text x="60" y="340" fill="${BONE}" font-size="44" font-weight="bold">${esc(fundingTxt)}</text>
-  ${p.hist ? `<text x="1140" y="340" fill="${FOG}" font-size="24" text-anchor="end">HIST ${esc(String(p.hist.pct))}% · n=${esc(String(p.hist.n))}</text>` : ""}
+  ${p.hist ? `<text x="1140" y="340" fill="${FOG}" font-size="24" text-anchor="end">HISTORIC WIN RATE: ${esc(String(p.hist.pct))}% · n=${esc(String(p.hist.n))}</text>` : ""}
   <text x="60" y="376" fill="${FOG}" font-size="17">${esc(stretchSub)}</text>
   ${lensCell(60, "CROWD (FUNDING)", `paying to be ${crowdSide || "balanced"}`, isFade && fadeDir ? `FADE ${fadeDir}` : "", accent)}
-  ${lensCell(630, "SMART $", smSide ? `${p.smartMoney.count} sharp${p.smartMoney.count === 1 ? "" : "s"} ${smSide}` : "no read", smWith == null ? "" : (smWith ? "WITH THE FADE" : "AGAINST"), smWith ? BONE : MUT)}
+  ${lensCell(630, "SMART MONEY", smSide ? `${p.smartMoney.count} SHARP TRADER${p.smartMoney.count === 1 ? "" : "S"} ${smSide}` : "no read", smWith == null ? "" : (smWith ? "WITH THE FADE" : "AGAINST"), smWith ? BONE : MUT)}
   <line x1="60" y1="560" x2="1140" y2="560" stroke="${BORD}" stroke-width="1"/>
   <text x="60" y="590" fill="${FAINT}" font-size="15">A positioning read from public funding, not graded yet. A stretched market can stay stretched. Not advice.</text>
 </svg>`;
@@ -117,10 +130,9 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
 // "Post on X" use, so the three can't disagree.
 // ⚠️ No placeholder rank chip: the chip shows only when the grader gave a merit rank. A cold-start
 // card says plainly how many graded calls there are and how many the caller board needs.
-export function buildIdentitySvg({ profile, record, wallet, displayName, fontFamily = "'JetBrains Mono'" }) {
+export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mono'" }) {
   const { bone: BONE, bright: BRIGHT, muted: MUTED, faint: FAINT, fog: FOG, win: POS, loss: NEG, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
-  const shortAddr = `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
-  const name = esc(displayName || shortAddr);
+  const light = heroLight();
   const m = identityCardModel({ profile, record });
 
   const rankW = m.rank ? m.rank.length * 15 + 40 : 0;
@@ -131,16 +143,19 @@ export function buildIdentitySvg({ profile, record, wallet, displayName, fontFam
   // Scale the headline down if long so it never overruns the 1104px content width.
   const hSize = Math.min(58, Math.floor(1090 / (Math.max(m.headline.length, 1) * 0.6)));
   const toneColor = (t) => (t === "pos" ? POS : t === "neg" ? NEG : BRIGHT);
-  const colX = [96, 500, 872];
+  // Three plain columns with vertical dividers, as on the Grok design (no boxes).
+  const colX = [96, 468, 840];
+  const dividers = [414, 786].map((x) => `<line x1="${x}" y1="436" x2="${x}" y2="540" stroke="${BORDER}" stroke-width="1"/>`).join("\n  ");
   const statSvg = m.stats.slice(0, 3).map((st, i) => `
   <text x="${colX[i]}" y="452" fill="${FAINT}" font-size="15" letter-spacing="2">${esc(st.label)}</text>
   <text x="${colX[i]}" y="500" fill="${st.value === "—" ? FAINT : toneColor(st.tone)}" font-size="40" font-weight="bold">${esc(st.value)}</text>
   <text x="${colX[i]}" y="524" fill="${MUTED}" font-size="14">${esc(st.sub)}</text>`).join("");
 
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${CANVAS}"/>
   <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORDER}" stroke-width="1" rx="10"/>
+  ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
   <!-- header -->
@@ -156,11 +171,14 @@ export function buildIdentitySvg({ profile, record, wallet, displayName, fontFam
 
   <line x1="48" y1="372" x2="1152" y2="372" stroke="${BORDER}" stroke-width="1"/>
 
-  <!-- stats -->${statSvg}
+  <!-- stats -->
+  ${dividers}
+  ${statSvg}
 
-  <!-- footer -->
+  <!-- footer: no display name — the card is the archetype, and the name is the trader's
+       own label, not part of the graded record. -->
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
-  <text x="48" y="590" fill="${MUTED}" font-size="15">${name} · verify → trade.nexustradinglabs.com</text>
+  <text x="48" y="590" fill="${MUTED}" font-size="15">verify → trade.nexustradinglabs.com</text>
   <text x="1152" y="590" fill="${FAINT}" font-size="14" text-anchor="end">graded from public price, not self-reported</text>
 </svg>`;
 }
@@ -177,7 +195,7 @@ export function buildIdentitySvg({ profile, record, wallet, displayName, fontFam
 
 // The streak: a soft sheen, a brighter core and a thin hairline, rotated like the landing's ribbon, kept in
 // the top-right corner so no text sits on it, plus a faint low glow bottom left.
-function heroLight() {
+export function heroLight() {
   const { bright, bone } = BRAND;
   const glow = (id, stops) => `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</radialGradient>`;
   return {
@@ -203,13 +221,23 @@ function heroBrandRow() {
   <text x="${64 + w + 14}" y="72" fill="${BRAND.fog}" font-size="14" letter-spacing="3.4">NEXUS TRADING LABS</text>`;
 }
 
+// A status pill: an outlined rounded rect with a centred label. Bone (or muted) only — never
+// green/red — so the pill never competes with the graded outcome, which carries the colour.
+export function statusPill(x, y, label, color, fontSize = 15) {
+  const w = Math.ceil(label.length * (fontSize * 0.6 + 1)) + 40;
+  const h = 38;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="none" stroke="${color}" stroke-width="1.5"/>
+  <text x="${x + w / 2}" y="${y + (h + fontSize * 0.7) / 2}" fill="${color}" font-size="${fontSize}" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(label)}</text>`;
+}
+
 function heroSvg({ fontFamily, body }) {
   const light = heroLight();
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
   <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${BRAND.canvas}"/>
+  <rect x="16" y="16" width="1168" height="598" fill="${BRAND.panel}" stroke="${BRAND.border}" stroke-width="1" rx="10"/>
   ${light.body}
-  ${cardTopRule()}
+  <rect x="16" y="16" width="1168" height="3" fill="${BRAND.brand}" rx="1"/>
   ${heroBrandRow()}
   ${body}
 </svg>`;
@@ -279,25 +307,29 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   const { panel, border, bright, bone, fog, muted, faint, win, loss } = BRAND;
   // NOT_GRADED = the grader can never grade this call (callMath.mjs callInvalidReason): no money, monochrome.
   const statusMap = { HIT_TP: "HIT TP ✓", STOPPED_OUT: "STOPPED OUT", ACTIVE: "ACTIVE", INVALIDATED: "INVALIDATED", NOT_GRADED: "NOT GRADED" };
-  const statusColorMap = { HIT_TP: win, STOPPED_OUT: loss, ACTIVE: bone, INVALIDATED: muted, NOT_GRADED: muted };
   const statusLabel = statusMap[status] || status;
-  const statusColor = statusColorMap[status] || fog;
   const chart = !!chartDataUri;
   const dirWord = direction === "LONG" ? "Long" : direction === "SHORT" ? "Short" : String(direction || "");
   const dirArrow = direction === "LONG" ? "↑" : "↓";
 
-  const headline = `${dirWord} ${ticker}`;
-  const hSize = monoSize(headline, 1072, 92);
-
-  // The outcome row under the headline. Resolved calls hero the graded R; open ones keep the calm status.
+  // The outcome row under the headline. Resolved calls hero WIN / LOSS here; the graded R
+  // lives only in the headline stat across from the title (Stephen, Dec 8: strip the
+  // duplicate out of the detail row). Open ones keep the calm status.
   const resolved = (status === "HIT_TP" || status === "STOPPED_OUT") && gradedR != null;
+  const money = cardPrice;
+  const rr = `1:${parseFloat(riskReward).toFixed(2)}`;
+  // Headline stat across from the title: the graded R once settled, the plan's R:R while open.
+  const rTxt = resolved ? `${gradedR >= 0 ? "+" : ""}${Math.round(gradedR * 100) / 100}R` : rr;
+  const headStatColor = resolved ? (status === "HIT_TP" ? win : loss) : bone;
+  const headline = `${dirWord} ${ticker}`;
+  const hSize = monoSize(headline, 1072 - Math.ceil(rTxt.length * 0.6 * 44) - 48, 92);
+
   let outcome;
   if (resolved) {
     // A split whose runner was stopped (callMath.mjs splitRunnerStopped): half at TP1, half on the stop. The
-    // result keeps its WIN / LOSS and R; the line beside it says how it closed.
+    // result keeps its WIN / LOSS; the line beside it says how it closed.
     const won = status === "HIT_TP";
-    const rTxt = `${gradedR >= 0 ? "+" : ""}${Math.round(gradedR * 100) / 100}R`;
-    const big = `${won ? "✓ WIN" : "✗ LOSS"} ${rTxt}`;
+    const big = `${won ? "✓ WIN" : "✗ LOSS"}`;
     const how = runnerStopped ? "GRADED · TP1 HIT, RUNNER STOPPED" : "GRADED · first-touch vs public price";
     // Full width: the line sits beside the result. With a chart the panel is on the right, so it goes under.
     outcome = `<text x="64" y="306" fill="${won ? win : loss}" font-size="40" font-weight="bold">${esc(big)}</text>
@@ -305,23 +337,24 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
     ? `<text x="64" y="332" fill="${muted}" font-size="13" letter-spacing="1.3">${how}</text>`
     : `<text x="${64 + Math.ceil(big.length * 24) + 22}" y="300" fill="${muted}" font-size="14" letter-spacing="1.4">${how}</text>`}`;
   } else {
-    outcome = `<text x="64" y="300" fill="${statusColor}" font-size="22" font-weight="bold" letter-spacing="2.2">${esc(statusLabel)}</text>`;
+    // Open calls carry no outcome row: the status lives in the pill at the bottom, and the
+    // notes quote takes the subhead slot under the headline instead.
+    outcome = "";
   }
 
-  const money = cardPrice;
-  const rr = `1:${parseFloat(riskReward).toFixed(2)}`;
   const lvl = (x, y, label, value, size) => `
   <text x="${x}" y="${y}" fill="${faint}" font-size="12" letter-spacing="3">${label}</text>
   <text x="${x}" y="${y + size + 6}" fill="${bright}" font-size="${size}">${esc(value)}</text>`;
   // Columns sit ~266px apart: shrink the mono size so the longest value (0.6em a glyph) keeps a 24px gap,
-  // e.g. a $100k BTC level ("$104250.00").
-  const longest = Math.max(...[money(entryPrice), money(stopLoss), money(takeProfit1), rr].map((v) => v.length));
+  // e.g. a $100k BTC level ("$104250.00"). The R:R is the headline stat while open, so it
+  // never repeats in the levels row (Stephen, Dec 8).
+  const longest = Math.max(...[money(entryPrice), money(stopLoss), money(takeProfit1)].map((v) => v.length));
   const fit = (base) => Math.min(base, Math.floor(242 / (longest * 0.6)));
   const levels = chart
     ? lvl(64, 374, "ENTRY", money(entryPrice), fit(32)) + lvl(330, 374, "STOP", money(stopLoss), fit(32))
-      + lvl(64, 444, "TP1", money(takeProfit1), fit(32)) + lvl(330, 444, "R:R", rr, fit(32))
+      + lvl(64, 444, "TP1", money(takeProfit1), fit(32))
     : lvl(64, 360, "ENTRY", money(entryPrice), fit(44)) + lvl(332, 360, "STOP", money(stopLoss), fit(44))
-      + lvl(600, 360, "TP1", money(takeProfit1), fit(44)) + lvl(868, 360, "R:R", rr, fit(44));
+      + lvl(600, 360, "TP1", money(takeProfit1), fit(44));
 
   const chartPanel = chart ? `
   <rect x="640" y="266" width="496" height="292" fill="${panel}" stroke="${border}" stroke-width="1" rx="6"/>
@@ -329,10 +362,18 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
 
   // Notes: up to 2 lines of mono, broken between words, "…" when they don't fit.
   // Mono runs ~0.6em a glyph, so fewer chars fit than the old serif quote (94/54).
+  // While the call is open the notes ARE the subhead: they sit under the headline. Once
+  // resolved, the outcome row takes that slot and the notes stay low, as before.
   const qSize = chart ? 18 : 20;
   const qLines = quoteLines(notes, chart ? 48 : 84, 2);
-  const qTop = chart ? 530 : 478;
+  const qTop = resolved ? (chart ? 530 : 478) : 300;
   const quote = qLines.map((l, i) => `<text x="64" y="${qTop + i * Math.round(qSize * 1.5)}" fill="${fog}" font-size="${qSize}">${esc(l)}</text>`).join("\n  ");
+
+  // Status pill at the bottom. Monochrome by design: the graded outcome above it already
+  // carries the green/red, and an open call has no money to colour.
+  const pillLabel = status === "HIT_TP" ? "SETTLED · WON" : status === "STOPPED_OUT" ? "SETTLED · LOST" : statusLabel;
+  const pillColor = status === "INVALIDATED" || status === "NOT_GRADED" ? muted : bone;
+  const pill = statusPill(64, 536, pillLabel, pillColor);
 
   // No display name (or one that is just the address) = the address once, not twice.
   const nm = String(displayName || "").trim();
@@ -343,11 +384,13 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
     fontFamily,
     body: `<text x="64" y="150" fill="${muted}" font-size="13" letter-spacing="2.6">${esc(kicker)}</text>
   <text x="60" y="242" fill="${bright}" font-size="${hSize}" letter-spacing="-1"><tspan fill="${fog}">${esc(dirWord)} </tspan>${esc(ticker)}</text>
+  <text x="1136" y="242" fill="${headStatColor}" font-size="44" font-weight="bold" text-anchor="end">${esc(rTxt)}</text>
   <text x="1136" y="150" fill="${muted}" font-size="13" text-anchor="end" letter-spacing="2.6">${dirArrow} ${esc(direction)}</text>
   ${outcome}
   ${levels}
   ${chartPanel}
   ${quote}
+  ${pill}
   <text x="64" y="594" fill="${faint}" font-size="14" letter-spacing="0.6">Graded from public price · hash-chained ledger</text>
   <text x="1136" y="594" fill="${faint}" font-size="14" text-anchor="end">trade.nexustradinglabs.com</text>`,
   });
@@ -377,23 +420,27 @@ export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator
     : "";
   const cells = [
     ["CLOSED TRADES", String(trades), `${paper.wins} wins`, BRIGHT],
-    ["WIN RATE", `${paper.winRate}%`, `profit factor ${paper.profitFactor}`, BRIGHT],
-    ["NET P&L (PAPER)", netTxt, `${paper.daysActive} active day${paper.daysActive === 1 ? "" : "s"}`, net >= 0 ? POS : NEG],
+    ["WIN RATE", `${paper.winRate}%`, `profit factor ${paper.profitFactor} · ${paper.daysActive} active day${paper.daysActive === 1 ? "" : "s"}`, BRIGHT],
   ];
-  const colX = [64, 468, 860];
+  // Two columns now: the net P&L is the headline stat across from the name, so it never
+  // repeats in the detail row (Stephen, Dec 8).
+  const colX = [64, 600];
   const cellSvg = cells.map(([lab, val, sub, col], i) => `
   <text x="${colX[i]}" y="356" fill="${FAINT}" font-size="13" letter-spacing="2.6">${esc(lab)}</text>
   <text x="${colX[i]}" y="404" fill="${col}" font-size="42">${esc(val)}</text>
   <text x="${colX[i]}" y="432" fill="${MUTED}" font-size="15">${esc(sub)}</text>`).join("");
+  // The qualify line is the card's status: it lives in the pill at the bottom now.
+  const pill = statusPill(64, 528, qualifyTxt, BONE);
   return heroSvg({
     fontFamily,
     body: `<text x="64" y="150" fill="${MUTED}" font-size="13" letter-spacing="2.6">NEXUS ARENA · AI TRADING AGENT · PAPER RECORD</text>
-  <text x="60" y="236" fill="${BRIGHT}" font-size="${monoSize(name, 1072, 84)}" letter-spacing="-1">${esc(name)}</text>
+  <text x="60" y="236" fill="${BRIGHT}" font-size="${monoSize(name, 1072 - Math.ceil(netTxt.length * 0.6 * 42) - 48, 84)}" letter-spacing="-1">${esc(name)}</text>
+  <text x="1136" y="236" fill="${net >= 0 ? POS : NEG}" font-size="42" font-weight="bold" text-anchor="end">${esc(netTxt)}</text>
   <text x="64" y="280" fill="${FOG}" font-size="18">${esc(builder ? `built by ${builder} · ${shortAddr}` : shortAddr)}</text>
   ${cellSvg}
-  <text x="64" y="488" fill="${BONE}" font-size="19" letter-spacing="1">${esc(qualifyTxt)}</text>
-  <text x="64" y="516" fill="${MUTED}" font-size="15">${esc(resets)}</text>
-  ${opLine ? `<text x="64" y="544" fill="${FOG}" font-size="15">${esc(opLine)}</text>` : ""}
+  <text x="64" y="478" fill="${MUTED}" font-size="15">${esc(resets)}</text>
+  ${opLine ? `<text x="64" y="506" fill="${FOG}" font-size="15">${esc(opLine)}</text>` : ""}
+  ${pill}
   <text x="64" y="594" fill="${FAINT}" font-size="13">${esc(name)} · verify → trade.nexustradinglabs.com/arena</text>
   <text x="1136" y="594" fill="${FAINT}" font-size="13" text-anchor="end">fills graded by the exec engine, not self-reported</text>`,
   });

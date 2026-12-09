@@ -7,6 +7,8 @@
 // the crossing minute as a dot. Bone on black, no green/red (a level is not money). A verified result is immutable,
 // so it's kept in KV (`palert:share:*`) and the PNG in the edge cache. Public, read-only.
 import { BRAND } from "../../app/lib/brand.mjs";
+import { heroLight } from "./ogCards.mjs";
+import { MARK_PNG, MARK_W, MARK_H } from "./ogMark.mjs";
 import { parseShare, verifyCross } from "../../app/lib/priceAlerts.mjs";
 import { readBars } from "./alertBars.mjs";
 
@@ -41,6 +43,7 @@ export function alertCard(share, check, series) {
 
 export function buildAlertCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}) {
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
+  const light = heroLight();
   const X0 = 48, X1 = 1152, Y0 = 200, Y1 = 500;
   let chart = "";
   const pts = (card.series || []).filter((p) => Number.isFinite(p.t) && p.c > 0);
@@ -66,12 +69,15 @@ export function buildAlertCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {}
   }
   const badge = card.ok ? "ON THE TAPE" : "NOT VERIFIED";
   const badgeW = badge.length * 13 + 40;
+  const markH = 26, markW = Math.round((markH * MARK_W) / MARK_H);
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs><style>text { font-family: ${fontFamily}; }</style></defs>
+  <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${CANVAS}"/>
   <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORDER}" stroke-width="1" rx="10"/>
+  ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
-  <text x="48" y="80" fill="${MUTED}" font-size="15" letter-spacing="3">PRICE ALERT · NEXUS</text>
+  <image x="48" y="54" width="${markW}" height="${markH}" href="${MARK_PNG}"/>
+  <text x="${48 + markW + 14}" y="80" fill="${MUTED}" font-size="15" letter-spacing="3">PRICE ALERT · NEXUS</text>
   <rect x="${1152 - badgeW}" y="54" width="${badgeW}" height="38" fill="none" stroke="${card.ok ? BONE : FAINT}" stroke-width="1.5" rx="6"/>
   <text x="${1152 - badgeW / 2}" y="79" fill="${card.ok ? BONE : FOG}" font-size="15" font-weight="bold" letter-spacing="1" text-anchor="middle">${badge}</text>
   <text x="48" y="136" fill="${BRIGHT}" font-size="40" font-weight="bold">${esc(card.title.slice(0, 48))}</text>

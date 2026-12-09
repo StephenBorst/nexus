@@ -13,10 +13,12 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 export const PAPER_TARGET = 30;
 const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h"]);
 
-/** "oi_div_reversal_4h" → "OI div reversal 4h". */
+/** "oi_div_reversal_4h" → "OI Div Reversal 4h". A read's name is a proper name: every word
+ *  capitalised (acronyms uppercased), so the record card reads "Level Reclaim", not
+ *  "Level reclaim". */
 export function readTitle(id) {
   const words = String(id || "").split("_").filter(Boolean);
-  return words.map((w, i) => (ACRONYMS.has(w) ? w.toUpperCase().replace(/^(\d+)([A-Z])$/, (_, n, u) => n + u.toLowerCase()) : i === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
+  return words.map((w) => (ACRONYMS.has(w) ? w.toUpperCase().replace(/^(\d+)([A-Z])$/, (_, n, u) => n + u.toLowerCase()) : w[0].toUpperCase() + w.slice(1))).join(" ");
 }
 
 /**
