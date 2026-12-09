@@ -231,36 +231,66 @@ export default function NexusAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Draggable launcher ──
-  // The bubble can be press-and-dragged anywhere; a tap (no real movement) still
-  // opens the panel. Position (top-left px) is persisted so it stays put.
-  const loadPos = (): { x: number; y: number } | null => {
+  // ── One shared anchor for the launcher dot and the open panel ──
+  // The dot and the panel used to track separate positions (nexus_ai_pos for
+  // the dot, nexus_ai_panel_pos for the panel) and drifted apart, so they
+  // opened/closed in different spots. Now there is one anchor: the dot's
+  // top-left px, persisted under nexus_ai_anchor. The panel opens anchored
+  // to it (its bottom-right corner sits on the dot) and dragging the panel
+  // writes it back, so closing leaves the dot where the panel was.
+  // Migration: adopt the panel position if one was saved, else the dot's,
+  // then never read the old keys again.
+  const ANCHOR_KEY = "nexus_ai_anchor";
+  const loadAnchor = (): { x: number; y: number } | null => {
     if (typeof window === "undefined") return null;
     try {
-      const raw = window.localStorage.getItem("nexus_ai_pos");
-      if (raw) {
+      const read = (key: string) => {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return null;
         const p = JSON.parse(raw);
-        if (typeof p?.x === "number" && typeof p?.y === "number") {
-          // Clamp a position saved on a wider screen back into the current
-          // viewport — otherwise a desktop-dragged bubble loads off-screen on mobile.
-          const w = 52, h = 52;
-          return {
-            x: Math.min(Math.max(0, p.x), Math.max(0, window.innerWidth - w)),
-            y: Math.min(Math.max(0, p.y), Math.max(0, window.innerHeight - h)),
-          };
-        }
+        return typeof p?.x === "number" && typeof p?.y === "number" ? { x: p.x, y: p.y } : null;
+      };
+      const saved = read(ANCHOR_KEY) ?? read("nexus_ai_panel_pos") ?? read("nexus_ai_pos");
+      if (saved) {
+        // Clamp a position saved on a wider screen back into the current
+        // viewport — otherwise a desktop-dragged dot loads off-screen on mobile.
+        const w = 52, h = 52;
+        return {
+          x: Math.min(Math.max(0, saved.x), Math.max(0, window.innerWidth - w)),
+          y: Math.min(Math.max(0, saved.y), Math.max(0, window.innerHeight - h)),
+        };
       }
     } catch { /* ignore */ }
     return null;
   };
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(loadPos);
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(loadAnchor);
+  const saveAnchor = (a: { x: number; y: number }) => {
+    setAnchor(a);
+    try { window.localStorage.setItem(ANCHOR_KEY, JSON.stringify(a)); } catch { /* ignore */ }
+  };
+  // Persist a migrated anchor once so the old keys are never read again.
+  const anchorRef = useRef(anchor);
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem(ANCHOR_KEY) && anchorRef.current) {
+        window.localStorage.setItem(ANCHOR_KEY, JSON.stringify(anchorRef.current));
+      }
+    } catch { /* ignore */ }
+  }, []);
+  // The viewport the anchor math derives from, kept fresh by the resize
+  // effects below (a render alone cannot see a window shrink).
+  const [viewport, setViewport] = useState(() => typeof window === "undefined" ? { w: 0, h: 0 } : { w: window.innerWidth, h: window.innerHeight });
+  const setViewportFresh = () => setViewport((v) => {
+    const w = window.innerWidth, h = window.innerHeight;
+    return v.w === w && v.h === h ? v : { w, h };
+  });
   // The "✦ Meet Nexus" teaser (borst 2026-12-05: it covered the bottom-right column on /proof, Intel, Smart Money and the
   // Feed on a phone). Never on a phone: the viewport check misses a phone in "Desktop site" mode (or a wide phone), so the
   // PHYSICAL screen decides too (`teaserAllowed`, app/lib/teaser.mjs). And once per device: it shows on one page load for
   // at most TEASER_MS, then never again, opened or not.
   const [teased] = useState(() => { try { return window.localStorage.getItem(TEASER_KEY) === "1"; } catch { return false; } });
   const [teaseOver, setTeaseOver] = useState(false);
-  const showTeaser = teaserAllowed({ seen, teased, teaseOver, dragged: !!pos, isMobile,
+  const showTeaser = teaserAllowed({ seen, teased, teaseOver, dragged: !!anchor, isMobile,
     screenW: typeof window !== "undefined" ? window.screen?.width : undefined, screenH: typeof window !== "undefined" ? window.screen?.height : undefined });
   useEffect(() => {
     if (!showTeaser) return;
@@ -287,22 +317,24 @@ export default function NexusAssistant() {
     const nx = Math.min(Math.max(0, d.ox + dx), window.innerWidth - w);
     const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h);
     d.lx = nx; d.ly = ny;
-    setPos({ x: nx, y: ny });
+    setAnchor({ x: nx, y: ny });
   };
   const onLauncherUp = (e: React.PointerEvent) => {
     const d = dragRef.current; if (!d.active) return;
     d.active = false;
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
-    if (d.moved) { try { window.localStorage.setItem("nexus_ai_pos", JSON.stringify({ x: d.lx, y: d.ly })); } catch { /* ignore */ } }
+    if (d.moved) { saveAnchor({ x: d.lx, y: d.ly }); }
     else { openPanel(); } // it was a tap, not a drag
   };
-  // Keep a saved position on-screen if the window shrinks.
+  // Keep the shared anchor on-screen if the window shrinks (the dot and the
+  // panel both derive from it, so one clamp covers both).
   useEffect(() => {
-    if (!pos) return;
+    if (!anchor) return;
     const clamp = () => {
+      setViewportFresh();
       const el = launcherRef.current;
       const w = el?.offsetWidth ?? 52, h = el?.offsetHeight ?? 52;
-      setPos((p) => {
+      setAnchor((p) => {
         if (!p) return p;
         const nx = Math.min(Math.max(0, p.x), window.innerWidth - w);
         const ny = Math.min(Math.max(0, p.y), window.innerHeight - h);
@@ -312,33 +344,37 @@ export default function NexusAssistant() {
     clamp(); // clamp immediately too. Mount/orientation change fires no resize event
     window.addEventListener("resize", clamp);
     return () => window.removeEventListener("resize", clamp);
-  }, [pos]);
+  }, [anchor]);
 
   // ── Draggable chat panel (desktop only) ──
-  // The open panel drags by its header bar; a saved position persists across
-  // open/close and reloads (localStorage). Phones/narrow screens stay docked
-  // as-is, so this never interferes with touch scrolling.
-  const PANEL_POS_KEY = "nexus_ai_panel_pos";
-  const loadPanelPos = (): { x: number; y: number } | null => {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = window.localStorage.getItem(PANEL_POS_KEY);
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (typeof p?.x === "number" && typeof p?.y === "number") {
-          // Clamp a position saved on a wider screen back into the current
-          // viewport — otherwise a desktop-dragged panel loads off-screen.
-          const w = 400, h = 560;
-          return {
-            x: Math.min(Math.max(0, p.x), Math.max(0, window.innerWidth - w)),
-            y: Math.min(Math.max(0, p.y), Math.max(0, window.innerHeight - h)),
-          };
-        }
-      }
-    } catch { /* ignore */ }
-    return null;
+  // The open panel drags by its header bar and shares the launcher's anchor:
+  // it opens with its bottom-right corner sitting on the dot (clamped into
+  // the viewport), and dragging it writes the anchor back, so closing leaves
+  // the dot where the panel was. The dragged position is in-memory only —
+  // the anchor is the single persisted position. Phones/narrow screens stay
+  // docked as-is, so this never interferes with touch scrolling.
+  const PANEL_W = 400, PANEL_H = 560, DOT = 52;
+  // Panel top-left for a dot anchor: the panel grows up-left from the dot,
+  // its bottom-right corner on the dot's bottom-right corner.
+  const panelPosFromAnchor = (a: { x: number; y: number } | null): { x: number; y: number } | null => {
+    if (!a || viewport.w === 0) return null;
+    return {
+      x: Math.min(Math.max(0, a.x + DOT - PANEL_W), Math.max(0, viewport.w - PANEL_W)),
+      y: Math.min(Math.max(0, a.y + DOT - PANEL_H), Math.max(0, viewport.h - PANEL_H)),
+    };
   };
-  const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(loadPanelPos);
+  // Inverse: the dot lands on the panel's bottom-right corner, so reopening
+  // puts the panel back exactly where it was dragged to.
+  const anchorFromPanel = (p: { x: number; y: number }): { x: number; y: number } => ({
+    x: Math.min(Math.max(0, p.x + PANEL_W - DOT), Math.max(0, viewport.w - DOT)),
+    y: Math.min(Math.max(0, p.y + PANEL_H - DOT), Math.max(0, viewport.h - DOT)),
+  });
+  const [panelDragPos, setPanelDragPos] = useState<{ x: number; y: number } | null>(null);
+  // The rendered panel position: a live drag wins, else the anchor-derived
+  // spot. Memoized so the resize effect below only re-runs when it moves.
+  const panelPos = useMemo(() => panelDragPos ?? panelPosFromAnchor(anchor), [panelDragPos, anchor, viewport]);
+  // Cleared on close so the next open re-derives from the (possibly moved) anchor.
+  useEffect(() => { if (!open) setPanelDragPos(null); }, [open]);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelDragRef = useRef({ sx: 0, sy: 0, ox: 0, oy: 0, moved: false, active: false, lx: 0, ly: 0 });
 
@@ -362,24 +398,26 @@ export default function NexusAssistant() {
     const nx = Math.min(Math.max(0, d.ox + dx), window.innerWidth - w);
     const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h);
     d.lx = nx; d.ly = ny;
-    setPanelPos({ x: nx, y: ny });
+    setPanelDragPos({ x: nx, y: ny });
   };
   const onPanelHeaderUp = (e: React.PointerEvent) => {
     const d = panelDragRef.current; if (!d.active) return;
     d.active = false;
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-    if (d.moved) { try { window.localStorage.setItem(PANEL_POS_KEY, JSON.stringify({ x: d.lx, y: d.ly })); } catch { /* ignore */ } }
+    // A drag writes the shared anchor back (dot lands on the panel's
+    // bottom-right corner), so closing leaves the dot where the panel was.
+    if (d.moved) { saveAnchor(anchorFromPanel({ x: d.lx, y: d.ly })); }
   };
-  // Keep a saved panel position on-screen if the window shrinks.
+  // Keep the open panel on-screen if the window shrinks: re-derive the
+  // anchor position (fresh viewport) and clamp a live drag position.
   useEffect(() => {
     if (!open || !panelPos || compact) return;
     const clamp = () => {
-      const el = panelRef.current;
-      const w = el?.offsetWidth ?? 400, h = el?.offsetHeight ?? 560;
-      setPanelPos((p) => {
+      setViewportFresh();
+      setPanelDragPos((p) => {
         if (!p) return p;
-        const nx = Math.min(Math.max(0, p.x), window.innerWidth - w);
-        const ny = Math.min(Math.max(0, p.y), window.innerHeight - h);
+        const nx = Math.min(Math.max(0, p.x), Math.max(0, window.innerWidth - PANEL_W));
+        const ny = Math.min(Math.max(0, p.y), Math.max(0, window.innerHeight - PANEL_H));
         return nx === p.x && ny === p.y ? p : { x: nx, y: ny };
       });
     };
@@ -608,10 +646,10 @@ export default function NexusAssistant() {
         ref={launcherRef}
         style={{
           position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
-          // A dragged position (pos) wins on phone and desktop alike (borst 2026-12-07: the phone button
+          // The shared anchor wins on phone and desktop alike (borst 2026-12-07: the phone button
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner.
-          ...(pos ? { left: pos.x, top: pos.y } : asTab ? { right: 12, bottom: 84 } : { right: 16, bottom: 16 }),
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: 12, bottom: 84 } : { right: 16, bottom: 16 }),
           // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -693,8 +731,8 @@ export default function NexusAssistant() {
       ref={panelRef}
       style={{
         position: "fixed",
-        // A dragged position wins on desktop; otherwise the panel keeps its
-        // bottom-right corner. Compact stays docked as-is.
+        // The shared anchor (or a live drag) positions the panel on desktop;
+        // otherwise the panel keeps its bottom-right corner. Compact stays docked as-is.
         ...(compact || !panelPos ? { right: compact ? 0 : 16, bottom: compact ? 0 : 16 } : { left: panelPos.x, top: panelPos.y }),
         zIndex: 99999,
         // Never taller than the viewport, so the footer/input is always reachable and
