@@ -150,15 +150,14 @@ const LFA = "liquidation_flush_absorb";
 const LFA_DOC = "docs/research/wave1-liquidation-flush-absorb-prereg.md";
 const LFA_PAGE = Object.freeze({ sha256: "68c9c674eb2d4b932b0f5a7778cea81b2919dde11eca42dc246176425b736dd0", events: 8, fp: "48f45eea4158c916945a998d8685fa42af4eeafa7556b0f4c9a3e4f48eeac452" });
 
-test("wave 1: liquidation_flush_absorb registered from 2026-12-09, two-sided, graded, house run pending, a fingerprint, partial overlap, page pinned, no holdout line", () => {
+test("wave 1: liquidation_flush_absorb registered from 2026-12-09, two-sided, graded, house run wired, a fingerprint, partial overlap, page pinned, no holdout line", () => {
   const reg = REGISTERED_READS.find((r) => r.axis === LFA);
   assert.ok(reg, `${LFA} is registered`);
   assert.equal(reg.registeredAt, "2026-12-09T00:00:00Z");
   assert.equal(reg.doc, LFA_DOC);
   assert.ok(!reg.holdout && reg.gradedExit && !reg.paperWallet && reg.side === "BOTH");
   assert.ok(AXES.some((a) => a.name === LFA) && LFA in EXPLORER_GENS && GRADED_EXIT_AXES.includes(LFA), `${LFA} is on the scoreboard`);
-  assert.equal(HOUSE_PAPER_IDS[LFA], undefined, `${LFA} has no house run yet`);
-  assert.equal(HOUSE_PAPER_SKIP[LFA], "house run pending: its own PR after its own signed judgment page (borst 2026-12-08)", `${LFA} house run waits on its own judgment-page PR`);
+  assert.equal(HOUSE_PAPER_IDS[LFA], "0xd4c02135875fa7db1ee46edf0b7ce3b53ec0b9e2", `${LFA} has its house run`);
   assert.equal(READ_FINGERPRINTS[LFA]?.at, "2026-12-08");
   assert.deepEqual({ events: READ_FINGERPRINTS[LFA]?.events, sha256: READ_FINGERPRINTS[LFA]?.sha256 }, { events: LFA_PAGE.events, sha256: LFA_PAGE.fp });
   assert.ok(OVERLAP_PAIRS.some((p) => p[0] === "basis_x_liqflush" && p[1] === LFA), `basis_x_liqflush × ${LFA} is one bet`);
