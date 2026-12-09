@@ -1,6 +1,6 @@
 # `liquidation_flush_absorb` · pre-registration
 
-**UNSIGNED.** Draft for borst's sanity check and signature in session. Wave 1 (borst 2026-12-08: queue `liquidation_flush_absorb` second, after `disbelief_squeeze_long`, which stamped its record start Dec 8, 2026 17:00:37 MST, PR #604). This is a new read, not a split: a liquidation flush that gets absorbed — spot buyers step in, funding resets, and the flush move was large against 4h ATR. **Out-of-sample events start at the next 00:00 UTC after the registration PR merges** (to be fixed at signing). The registration PR will wire it (below).
+**SIGNED.** Signed by borst in session on 2026-12-08 (about 18:00 MST). Main-card-only: the 108-fire power check is enough to run; no holdout line for now — no holdout coin has a liq:hist series, so the holdout line is absent by data, not by design. Wave 1 (borst 2026-12-08: queue `liquidation_flush_absorb` second, after `disbelief_squeeze_long`, which stamped its record start Dec 8, 2026 17:00:37 MST, PR #604). This is a new read, not a split: a liquidation flush that gets absorbed — spot buyers step in, funding resets, and the flush move was large against 4h ATR. **Out-of-sample events start at 2026-12-09T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The registration PR wired it (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -15,7 +15,7 @@ The rule uses 4h ATR, per borst's explicit constraint (2026-12-08): no new 15m A
 - **Code.** The rule is `liquidationFlushAbsorbEvents` in `workers/nexus-lab-api/explorerReads.mjs`, patterned off `spotAbsorbEvents` (same 4h spot-imbalance fold, same 30-day funding percentile ranks as `disbelief_squeeze_long`, same `liqFlushEventsFromHist` as the `liq_flush` axis). On signing it is registered as a new read under this name. A changed rule is a new name.
 - **Grading.** The frozen R contract: stop 1.2× H4 ATR-14, target 1.5× the stop, 168h. Plus the as-traded graded-exit line (fees in), counted from registration.
 - **Out of sample only.** Events count from the next 00:00 UTC after the registration PR merges. The power-check counts below are counts only, not grades: they say how often the rule would have fired, not whether it wins. No return, hit rate or R of this rule was computed for this page. The verdict is the 30-trade paper run.
-- **Holdout. NONE — and this is the prereg's main caveat.** The liquidation series (`liq:hist`) is recorded only for the 9 coins on the flow cron's list (BTC ETH SOL BNB XRP LINK DOGE AVAX HYPE, `workers/nexus-lab-api/index.js` hourly `[liq]` snapshot). All 8 holdout coins (ZEC NEAR SUI PUMP ENA ONDO INJ ZRO) have NO liquidation series at all — zero rows — so the rule cannot fire on holdout and no holdout count or grade is possible. ARB and WLD (main card) have no liquidation series either and never fire. Extending the cron list is a one-line change, but a holdout series started now would need ~30 days of accumulation before a holdout power check is meaningful (the detector's trailing median needs real history). Signing this read as main-card-only, or extending the recording first and re-counting, is borst's call — it is NOT decided here. If signed main-only, the prereg records that the holdout line is absent by data, not by design, and the pipeline's holdout bar cannot be applied.
+- **Holdout. NONE — and this is the prereg's main caveat.** The liquidation series (`liq:hist`) is recorded only for the 9 coins on the flow cron's list (BTC ETH SOL BNB XRP LINK DOGE AVAX HYPE, `workers/nexus-lab-api/index.js` hourly `[liq]` snapshot). All 8 holdout coins (ZEC NEAR SUI PUMP ENA ONDO INJ ZRO) have NO liquidation series at all — zero rows — so the rule cannot fire on holdout and no holdout count or grade is possible. ARB and WLD (main card) have no liquidation series either and never fire. Extending the cron list is a one-line change, but a holdout series started now would need ~30 days of accumulation before a holdout power check is meaningful (the detector's trailing median needs real history). borst decided in session Dec 8, 2026 (about 18:00 MST): sign main-card-only. The holdout line is absent by data, not by design, and the pipeline's holdout bar cannot be applied.
 - **Bars.** The frozen bars (`docs/research/pipeline-bars-freeze.md`, `PIPELINE_RULES`), each side against its own random entries. Nothing here loosens any of them.
 - **Brain + house run.** On signing it joins `REGISTERED_READ` (paper only) and gets a keyless house paper run in the same PR, which needs its own signed judgment page (the signed house-runs pages can't grow). No preset, live mode or wallet.
 
@@ -70,12 +70,12 @@ The generator is one `liqFlushEventsFromHist` pass (the scoreboard already runs 
 
 ## Sign-off
 
-UNSIGNED. Draft for borst's sanity check and signature in session. Counted start: the next 00:00 UTC after the registration PR merges (to be fixed at signing).
+Signed: borst, in session, Dec 8, 2026 (about 18:00 MST) — main-card-only (decision 1 below); the 108-fire power check is enough to run, no holdout line for now. Counted start: 2026-12-09T00:00:00Z.
 
-Decisions for borst (not made here):
-1. Sign the rule as drafted (main-card only), accepting the absent holdout line as recorded above?
-2. Extend the hourly liq snapshot to the 8 holdout coins (+ ARB/WLD) first, let the series accumulate ~30 days, and re-count before signing?
-3. Drop it?
+Decisions for borst (decided in session Dec 8, 2026, about 18:00 MST):
+1. Sign the rule as drafted (main-card only), accepting the absent holdout line as recorded above — DECIDED: yes, signed main-card-only.
+2. Extend the hourly liq snapshot to the 8 holdout coins (+ ARB/WLD) first, let the series accumulate ~30 days, and re-count before signing? — Not now; deferred.
+3. Drop it? — No.
 
 ## Results
 
