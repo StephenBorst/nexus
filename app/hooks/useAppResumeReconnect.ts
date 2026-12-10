@@ -37,7 +37,8 @@ export function useAppResumeReconnect() {
 
   useEffect(() => {
     // Record ticks whenever WS emits messages
-    if (ws && typeof ws.on === "function") {
+    const anyWs = ws as any;
+    if (anyWs && typeof anyWs.on === "function") {
       const handleMessage = () => {
         recordWsTick();
         if (isReconnecting) {
@@ -49,10 +50,10 @@ export function useAppResumeReconnect() {
           }
         }
       };
-      ws.on("message", handleMessage);
+      anyWs.on("message", handleMessage);
       return () => {
-        if (typeof ws.off === "function") {
-          ws.off("message", handleMessage);
+        if (typeof anyWs.off === "function") {
+          anyWs.off("message", handleMessage);
         }
       };
     }
@@ -65,8 +66,9 @@ export function useAppResumeReconnect() {
       
       // Check if WS is disconnected, closed, or stale
       let needsReconnect = isStale;
-      if (ws && typeof ws.getState === "function") {
-        const state = ws.getState();
+      const anyWs = ws as any;
+      if (anyWs && typeof anyWs.getState === "function") {
+        const state = anyWs.getState();
         // 0: CONNECTING, 1: OPEN, 2: CLOSING, 3: CLOSED
         if (state !== 1) {
           needsReconnect = true;
@@ -101,7 +103,7 @@ export function useAppResumeReconnect() {
         }
 
         // Clean reconnect with exponential backoff + jitter
-        if (ws && typeof ws.reconnect === "function") {
+        if (anyWs && typeof anyWs.reconnect === "function") {
           const attempt = reconnectAttempts.current;
           const baseDelay = Math.min(500 * Math.pow(2, attempt), 15_000);
           const jitter = Math.random() * 250;
@@ -109,7 +111,7 @@ export function useAppResumeReconnect() {
 
           window.setTimeout(() => {
             try {
-              ws.reconnect();
+              anyWs.reconnect();
               reconnectAttempts.current = Math.min(reconnectAttempts.current + 1, 10);
             } catch {
               // ignore
