@@ -872,6 +872,13 @@ product is what sits on top:
   grading pass), no verdict words. Closes at the 60th kept event or start + 120 days; once every event in the window
   finished its 168h it is frozen ONCE in LAB_STORE `shadow:final:{id}` (NexusLock `shadowFinal`) and served from there.
   An unread list = `error`, an unread frozen record = that candidate `final_unread` (never recounted); never fails the board.
+  **On /proof + the autopsy page** (A4, 2026-12-10, rules `app/lib/shadowLane.mjs`, tested `shadowLane.test.mjs`): the
+  "In shadow" lane (`ShadowLane.tsx`, under the read table, `#in-shadow`) = one card per candidate from the scoreboard's
+  `shadow` block: plain name, "Found in the autopsy of <read>" → its autopsy, start date, kept vs left out side by side
+  (events · average R · beat random runs, "too few" under 5), `SHADOW_LINE` word for word; loading / unread / empty each
+  say so. `/proof/paper/:axis/autopsy` (`Autopsy.tsx`) renders `GET /autopsy/:read` as cards (how they ended, the money,
+  the path, the five checks, what moved to shadow); 404 = "No autopsy yet", 503 = unread. The paper run's verdict block
+  links it on PASS / FAIL. Components format nothing (no Math / toFixed, test-pinned); no snake_case or verdict word.
 - **Clear-day fire drill** (borst 2026-11-30, `workers/nexus-lab-api/clearDay.test.mjs`): a made-up CLEARED board (btc_lead_lag
   given a recorded PASS that beat random, beside another PAPER read) runs through every surface's real code: /proof
   headline + status + table, Lab bar, pulse, share text + card, /proof boot snapshot, paid feed gate, house caller dry run,

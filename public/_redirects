@@ -19,6 +19,8 @@
 /proof/                   / 200
 /proof/paper/:axis        / 200
 /proof/paper/:axis/       / 200
+/proof/paper/:axis/autopsy  / 200
+/proof/paper/:axis/autopsy/ / 200
 /proof/graveyard          / 200
 /proof/graveyard/         / 200
 /proof/timeline           / 200
