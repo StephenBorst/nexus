@@ -1,0 +1,85 @@
+// Orderly's announcements card (System Maintenance, etc.) is a fixed bottom
+// popover rendered by the SDK's Scaffold, outside our components. On phones it
+// goes full-width and covers the bottom of the viewport, so page content and
+// the Copilot launcher need to know how much room it takes. One shared observer
+// publishes that clearance as --nx-banner-height on :root (0 when the card is
+// hidden) and as React state for components that position in JS.
+//
+// The card itself carries no stable id, so the hook finds it through its
+// controls (.oui-notification-* buttons, verified live) and walks up to the
+// fixed container; it only counts when data-state="open" and visible. The
+// container toggles data-state rather than unmounting, so a close resets the
+// value to 0 through the same measure path (never a stale height).
+import { useEffect, useState } from "react";
+
+let height = 0;
+const listeners = new Set<(h: number) => void>();
+let started = false;
+
+// 8px bottom gap + 8px buffer.
+const BANNER_CLEARANCE = 16;
+
+function findBanner(): HTMLElement | null {
+  const btn = document.querySelector(
+    ".oui-notification-previous-btn, .oui-notification-next-btn, .oui-notification-close-all-btn, .oui-notification-expand-btn",
+  );
+  if (!btn) return null;
+  return (btn as HTMLElement).closest("div.oui-fixed") as HTMLElement | null;
+}
+
+function measure(el: HTMLElement | null): number {
+  if (!el) return 0;
+  if (el.dataset.state !== "open") return 0;
+  if (getComputedStyle(el).visibility === "hidden") return 0;
+  // The card floats 8px above the viewport bottom (SDK: bottom:
+  // calc(env(safe-area-inset-bottom) + 8px)), so the clearance is the card's
+  // height plus that gap plus an 8px buffer — otherwise content and the
+  // launcher kiss the card's top border.
+  return Math.ceil(el.getBoundingClientRect().height) + BANNER_CLEARANCE;
+}
+
+function start() {
+  if (started) return;
+  started = true;
+  let current: HTMLElement | null = null;
+  let ro: ResizeObserver | null = null;
+  const publish = (h: number) => {
+    if (h === height) return;
+    height = h;
+    document.documentElement.style.setProperty("--nx-banner-height", `${h}px`);
+    listeners.forEach((fn) => fn(h));
+  };
+  const apply = () => {
+    const el = findBanner();
+    if (el !== current) {
+      ro?.disconnect();
+      current = el;
+      if (el) {
+        ro = new ResizeObserver(() => publish(measure(el)));
+        ro.observe(el);
+      }
+    }
+    publish(measure(current));
+  };
+  apply();
+  const mo = new MutationObserver(apply);
+  mo.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-state", "class", "style"],
+  });
+}
+
+export function useBannerHeight(): number {
+  const [h, setH] = useState(height);
+  useEffect(() => {
+    start();
+    listeners.add(setH);
+    setH(height);
+    return () => {
+      listeners.delete(setH);
+    };
+  }, []);
+  return h;
+}
