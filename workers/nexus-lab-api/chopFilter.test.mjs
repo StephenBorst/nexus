@@ -87,6 +87,8 @@ test("evaluateShadowChop: reason outputs ('low_er', 'low_atr', null)", () => {
     l: 100 + (i % 2 === 0 ? 2 : -2) - 1,
     c: 100 + (i % 2 === 0 ? 2 : -2),
   }));
+  // Ensure close[0] === close[9] across 10-bar window so net change = 0 (erEntry = 0)
+  choppyBars[119] = { h: 103, l: 101, c: choppyBars[110].c };
   const resChop = evaluateShadowChop(choppyBars, [], { minAtrPct: 25, minEr: 0.25 });
   assert.equal(resChop.erEntry, 0);
   assert.equal(resChop.wouldSkip, true);
