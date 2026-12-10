@@ -8,7 +8,7 @@ describe("TWA Edge-to-Edge Safe-Area Inset Pass", () => {
     const html = fs.readFileSync(path.resolve("index.html"), "utf8");
     assert.match(
       html,
-      /<metas+name=["']viewport["']s+content=["'][^"']*viewport-fit=cover[^"']*["']/i,
+      /<meta\s+name=["']viewport["']\s+content=["'][^"']*viewport-fit=cover[^"']*["']/i,
       "index.html must specify viewport-fit=cover"
     );
   });
