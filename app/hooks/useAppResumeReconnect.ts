@@ -28,6 +28,13 @@ export function getLastWsTickTime(): number {
   return lastWsMessageTime;
 }
 
+interface WsLike {
+  on?: (event: string, callback: (...args: unknown[]) => void) => void;
+  off?: (event: string, callback: (...args: unknown[]) => void) => void;
+  getState?: () => number;
+  reconnect?: () => void;
+}
+
 export function useAppResumeReconnect() {
   const ws = useWS();
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -37,8 +44,8 @@ export function useAppResumeReconnect() {
 
   useEffect(() => {
     // Record ticks whenever WS emits messages
-    const anyWs = ws as any;
-    if (anyWs && typeof anyWs.on === "function") {
+    const wsClient = ws as unknown as WsLike;
+    if (wsClient && typeof wsClient.on === "function") {
       const handleMessage = () => {
         recordWsTick();
         if (isReconnecting) {
@@ -50,10 +57,10 @@ export function useAppResumeReconnect() {
           }
         }
       };
-      anyWs.on("message", handleMessage);
+      wsClient.on("message", handleMessage);
       return () => {
-        if (typeof anyWs.off === "function") {
-          anyWs.off("message", handleMessage);
+        if (typeof wsClient.off === "function") {
+          wsClient.off("message", handleMessage);
         }
       };
     }
@@ -66,9 +73,9 @@ export function useAppResumeReconnect() {
       
       // Check if WS is disconnected, closed, or stale
       let needsReconnect = isStale;
-      const anyWs = ws as any;
-      if (anyWs && typeof anyWs.getState === "function") {
-        const state = anyWs.getState();
+      const wsClient = ws as unknown as WsLike;
+      if (wsClient && typeof wsClient.getState === "function") {
+        const state = wsClient.getState();
         // 0: CONNECTING, 1: OPEN, 2: CLOSING, 3: CLOSED
         if (state !== 1) {
           needsReconnect = true;
@@ -85,7 +92,7 @@ export function useAppResumeReconnect() {
         // Revalidate Orderly SWR keys (positions, balances, orders)
         try {
           mutate(
-            (key: any) => {
+            (key: unknown) => {
               if (typeof key === "string") {
                 return (
                   key.includes("/v1/positions") ||
@@ -103,7 +110,7 @@ export function useAppResumeReconnect() {
         }
 
         // Clean reconnect with exponential backoff + jitter
-        if (anyWs && typeof anyWs.reconnect === "function") {
+        if (wsClient && typeof wsClient.reconnect === "function") {
           const attempt = reconnectAttempts.current;
           const baseDelay = Math.min(500 * Math.pow(2, attempt), 15_000);
           const jitter = Math.random() * 250;
@@ -111,7 +118,7 @@ export function useAppResumeReconnect() {
 
           window.setTimeout(() => {
             try {
-              anyWs.reconnect();
+              wsClient.reconnect?.();
               reconnectAttempts.current = Math.min(reconnectAttempts.current + 1, 10);
             } catch {
               // ignore
@@ -135,13 +142,13 @@ export function useAppResumeReconnect() {
     // 1. visibilitychange
     document.addEventListener("visibilitychange", handleLifecycleEvent);
     // 2. Chrome Android Page Lifecycle "resume" event
-    document.addEventListener("resume" as any, handleLifecycleEvent);
+    document.addEventListener("resume" as keyof DocumentEventMap, handleLifecycleEvent as EventListener);
     // 3. window online
     window.addEventListener("online", handleLifecycleEvent);
 
     return () => {
       document.removeEventListener("visibilitychange", handleLifecycleEvent);
-      document.removeEventListener("resume" as any, handleLifecycleEvent);
+      document.removeEventListener("resume" as keyof DocumentEventMap, handleLifecycleEvent as EventListener);
       window.removeEventListener("online", handleLifecycleEvent);
       if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
       if (pillTimer.current) window.clearTimeout(pillTimer.current);
