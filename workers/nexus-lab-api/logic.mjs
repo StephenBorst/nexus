@@ -1373,7 +1373,7 @@ export async function takeHostedSlot(store, { usageKey, qKey, cap, dayTtl }) {
   }
   const used = Number(await store.get(usageKey)) || 0;
   if (used >= cap) return { ok: false, reason: "daily_limit", used };
-  await store.put(usageKey, String(used + 1), { expirationTtl: dayTtl });
+  await store.put(usageKey, String(used + 1), { expirationTtl: Math.max(60, dayTtl) });
   if (qKey) await store.put(qKey, "1", { expirationTtl: HOSTED_QUESTION_TTL_S });
   return { ok: true, used: used + 1, rounds: 1 };
 }

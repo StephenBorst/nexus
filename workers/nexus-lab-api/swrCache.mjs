@@ -25,7 +25,7 @@ const markKey = (key) => `${key}:refreshing`;
 export async function swrServe({ kv, key, compose, now = Date.now(), freshMs = SWR_FRESH_MS, ttlS = SWR_TTL_S, keep = () => true, waitUntil = null }) {
   let hit = null;
   try { hit = JSON.parse((await kv.get(key)) || "null"); } catch { hit = null; }
-  const store = async (out) => { if (keep(out)) { try { await kv.put(key, JSON.stringify(out), { expirationTtl: ttlS }); } catch { /* best-effort */ } } return out; };
+  const store = async (out) => { if (keep(out)) { try { await kv.put(key, JSON.stringify(out), { expirationTtl: Math.max(60, ttlS) }); } catch { /* best-effort */ } } return out; };
   if (hit && Number.isFinite(hit.builtAt) && now - hit.builtAt < freshMs) return { body: hit, served: "fresh" };
   if (hit && waitUntil) {
     let busy = false;

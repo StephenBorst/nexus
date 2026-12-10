@@ -132,7 +132,7 @@ export async function takeCapSlot(store, key, cap, ttl, lock = unlocked, lockKey
   return lock(lockKey, async () => {
     const used = Number(await store.get(key)) || 0;
     if (used >= cap) return { ok: false, used };
-    await store.put(key, String(used + 1), { expirationTtl: ttl });
+    await store.put(key, String(used + 1), { expirationTtl: Math.max(60, ttl) });
     return { ok: true, used: used + 1 };
   });
 }
@@ -140,6 +140,6 @@ export async function takeCapSlot(store, key, cap, ttl, lock = unlocked, lockKey
 export async function releaseCapSlot(store, key, ttl, lock = unlocked) {
   return lock(LOCK_KEYS.simCap(key), async () => {
     const used = Number(await store.get(key)) || 0;
-    await store.put(key, String(Math.max(0, used - 1)), { expirationTtl: ttl });
+    await store.put(key, String(Math.max(0, used - 1)), { expirationTtl: Math.max(60, ttl) });
   });
 }
