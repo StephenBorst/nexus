@@ -66,12 +66,17 @@ test("evaluateShadowChop: closed-bar er1h stability across forming bar mutations
 });
 
 test("evaluateShadowChop: reason outputs ('low_er', 'low_atr', null)", () => {
-  // 1. Clean trend with warm history and moderate volatility -> null
-  const warmBars = Array.from({ length: 120 }, (_, i) => ({
-    h: 100 + i * 2 + 1,
-    l: 100 + i * 2 - 1,
-    c: 100 + i * 2,
-  }));
+  // 1. Clean trend with warm history and expanding volatility -> null
+  const warmBars = [];
+  for (let i = 0; i < 120; i++) {
+    // Volatility expanding from tight to wide so recent normalized ATR ranks high (near p100)
+    const span = 0.5 + (i / 120) * 3;
+    warmBars.push({
+      h: 100 + i * 2 + span,
+      l: 100 + i * 2 - span,
+      c: 100 + i * 2,
+    });
+  }
   const resPass = evaluateShadowChop(warmBars, [], { minAtrPct: 25, minEr: 0.25 });
   assert.equal(resPass.wouldSkip, false);
   assert.equal(resPass.skipReason, null);
