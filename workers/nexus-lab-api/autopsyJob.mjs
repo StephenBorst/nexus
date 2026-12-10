@@ -57,6 +57,23 @@ export function rowForExcursion(t) {
     reason: t.reason, sl_percent: sl, tp_percent: t.reason === "TP" ? sl * 1.5 : undefined };
 }
 
+/** BTC's regime inputs from its hourly tape, or null when the tape is empty / unread. One copy for the autopsy and the
+ *  shadow counter (shadowCount.mjs), so a check labels a judged trade and a forward event by the same rule. */
+export function contextInputs(btcCandles) {
+  return Array.isArray(btcCandles) && btcCandles.length ? regimeInputs(btcCandles) : null;
+}
+
+/** The context at one entry time: BTC's 4h trend and volatility rank (regime rules), the funding rate the hour carried. */
+export function contextAt(openedMs, inputs, fmap) {
+  let trend = null, volPct = null;
+  if (inputs && openedMs != null) {
+    const rg = regimeAt(openedMs, inputs, null);
+    trend = rg.trend.state ?? null;
+    volPct = Number.isFinite(rg.vol.pct) ? rg.vol.pct : null;
+  }
+  return { trend, volPct, fundingRate: fundingAtEntry(fmap, openedMs) };
+}
+
 /**
  * Each judged trade's context, from the series as read. `series` = { btc, oi: {COIN: rows}, candles: {COIN: rows} }; a
  * value of null = that read failed (unread, named); [] = recorded nothing (unread, named).
@@ -65,22 +82,16 @@ export function contextFor(trades, series) {
   const unread = new Set();
   const btcOk = Array.isArray(series.btc) && series.btc.length > 0;
   if (!btcOk) unread.add("BTC's hourly tape");
-  const inputs = btcOk ? regimeInputs(series.btc) : null;
+  const inputs = btcOk ? contextInputs(series.btc) : null;
   const fmaps = {};
   const ctx = {};
   for (const t of trades) {
     const coin = coinOf(t.symbol);
     const opened = ms(t.openedAt);
-    let trend = null, volPct = null;
-    if (inputs && opened != null) {
-      const rg = regimeAt(opened, inputs, null);
-      trend = rg.trend.state ?? null;
-      volPct = Number.isFinite(rg.vol.pct) ? rg.vol.pct : null;
-    }
     const oi = series.oi?.[coin];
     if (!Array.isArray(oi) || !oi.length) unread.add(`${coin} funding series`);
     if (!(coin in fmaps)) fmaps[coin] = Array.isArray(oi) && oi.length ? fundingByHour(oi) : null;
-    const fr = fundingAtEntry(fmaps[coin], opened);
+    const { trend, volPct, fundingRate: fr } = contextAt(opened, inputs, fmaps[coin]);
     const candles = series.candles?.[coin];
     if (!Array.isArray(candles) || !candles.length) unread.add(`${coin} hourly tape`);
     const row = rowForExcursion(t);
