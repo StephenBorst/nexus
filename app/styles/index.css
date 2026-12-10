@@ -378,3 +378,30 @@ html.nx-lab-route .oui-scaffold-root::-webkit-scrollbar { display: none !importa
   .oui-notification-close-all-btn { min-height: 40px !important; display: inline-flex !important; align-items: center !important; }
   svg.oui-absolute.oui-start-6.oui-text-base-contrast-54 { min-width: 40px !important; min-height: 40px !important; }
 }
+
+
+/* ── TWA Edge-to-Edge Safe-Area Inset Rules ───────────────────────────────────
+ * Mobile cutouts (notch, status bar, camera, gesture navigation bar).
+ * Top and horizontal safe-area insets applied to fixed/sticky headers and full-bleed rails.
+ * Fixed bottom bars use bottom: calc(<offset> + env(safe-area-inset-bottom, 0px)) rather
+ * than padding-bottom to prevent layout thrashing in Android Chrome edge-to-edge.
+ */
+:root {
+  --nx-safe-top: env(safe-area-inset-top, 0px);
+  --nx-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nx-safe-left: env(safe-area-inset-left, 0px);
+  --nx-safe-right: env(safe-area-inset-right, 0px);
+}
+
+.nx-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.nx-safe-horizontal {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.nx-scroll-container-bottom {
+  padding-bottom: calc(var(--nx-banner-height, 0px) + env(safe-area-inset-bottom, 0px) + 24px);
+}
