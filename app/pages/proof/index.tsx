@@ -207,7 +207,7 @@ export default function ProofPage() {
 
   return (
     <div className="nx-sheen">
-    <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 60 } : { top: 40, bottom: 80 })}>
+    <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 40, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
 
