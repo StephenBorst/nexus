@@ -35,7 +35,7 @@ test("evaluateShadowChop: >= 114 bars computes rolling 100-bar atrPct", () => {
 
 test("evaluateShadowChop: closed-bar er1h stability across forming bar mutations", () => {
   // 1h bars where index 0 is live forming candle and indices 1..10 are closed completed candles
-  const bars1h = [\
+  const bars1h = [
     { c: 999 }, // index 0 (forming)
     { c: 109 }, // index 1 (last closed)
     { c: 108 },
