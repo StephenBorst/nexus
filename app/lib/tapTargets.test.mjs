@@ -87,3 +87,8 @@ test("copilot dot and panel share one anchor position (2026-12-09)", () => {
   assert.match(f, /p\.x \+ PANEL_W - DOT/);
   assert.match(f, /p\.y \+ PANEL_H - DOT/);
 });
+
+test("/proof bottom padding clears floating copilot diamond on phones", () => {
+  const f = src("../pages/proof/index.tsx");
+  assert.match(f, /readingShell\(isMobile,\s*isMobile\s*\?\s*\{[^}]*bottom:\s*144[^}]*\}/, "readingShell bottom padding is 144px on phone to clear 84px nav + 52px diamond + 8px margin");
+});
