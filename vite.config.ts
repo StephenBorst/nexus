@@ -54,8 +54,8 @@ function htmlTitlePlugin(): Plugin {
   return {
     name: "html-title-transform",
     transformIndexHtml(html) {
-      // Only sync the <title> from config.js. OG/Twitter/Farcaster meta is
-      // authoritative in index.html (embed-mini.png + Farcaster embed) — do NOT
+      // Only sync the <title> from config.js. OG/Twitter meta is
+      // authoritative in index.html (embed-mini.png) — do NOT
       // inject a second og:image/twitter:image here or crawlers get two
       // conflicting cards (this used to point at the stale preview.png).
       return html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);

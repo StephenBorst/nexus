@@ -84,9 +84,6 @@ const IntelLayout = lazy(() => import('./pages/intel/Layout'));
 const MessagesPage   = lazy(() => import('./pages/messages'));
 const MessagesLayout = lazy(() => import('./pages/messages/Layout'));
 
-// Farcaster Mini App — standalone, lightweight (no app chrome / OrderlyProvider)
-const MiniApp = lazy(() => import('./pages/mini'));
-
 async function loadRuntimeConfig() {
   return new Promise<void>((resolve) => {
     const script = document.createElement('script');
@@ -296,12 +293,6 @@ const router = createBrowserRouter([
       // Anything else → a calm 404 inside the app shell (was: the router's crash screen).
       { path: '*', element: <NotFoundPage /> },
     ],
-  },
-  // Farcaster Mini App route — outside <App /> so it loads light, no Orderly chrome.
-  {
-    path: '/mini',
-    element: <React.Suspense fallback={null}><MiniApp /></React.Suspense>,
-    errorElement: <ErrorBoundary />,
   },
 ], { basename: basePath });
 

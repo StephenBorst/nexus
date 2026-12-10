@@ -1218,7 +1218,7 @@ const worker = {
     // ── /og/board(.png)? → shareable card of THE BOARD's live confluence read ─────
     // The distribution flywheel (borst's ask). Assembles the SAME inputs as the live Board
     // WITHOUT a Worker self-fetch: computeSignalRows(env) for the play + KV for the lenses
-    // (smart / catalyst / forecast). PNG for X/Farcaster, SVG for other crawlers. Fail-soft:
+    // (smart / catalyst / forecast). PNG for X, SVG for other crawlers. Fail-soft:
     // any missing lens just reads dim. Cached 5 min.
     if (parts[0] === "og" && (parts[1] === "board" || parts[1] === "board.png")) {
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
@@ -1513,7 +1513,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
 
     // ── /og/identity/:wallet(.png)? — the graded caller record card ─────────────
     // GRADED data only (loadIdentity = the /theses/process record), words from identityCardModel.
-    // SVG for most crawlers; .png for X/Farcaster (raster).
+    // SVG for most crawlers; .png for X (raster).
     if (parts[0] === "og" && parts[1] === "identity" && parts[2]) {
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
       const isPng = parts[2].endsWith(".png");
@@ -1640,7 +1640,7 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
 
     // ── GET /share/thesis/:w/:id — crawler-friendly OG proxy ────────────────────
     // The app is a SPA: its per-thesis OG tags are injected by JS AFTER load, but
-    // X/Farcaster/Telegram crawlers DON'T run JS — they read static index.html and got
+    // X/Telegram crawlers DON'T run JS — they read static index.html and got
     // the generic site card. This route returns real per-thesis OG meta a crawler can
     // read, and redirects humans to the actual app page. Share links point here.
     if (parts[0] === "share" && parts[1] === "thesis" && parts[2] && parts[3]) {
@@ -4287,8 +4287,8 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       }
     }
 
-    // ── /withdraw/prepare + /withdraw/submit — miniapp withdrawal (frame wallet signs) ──
-    // Same Orderly flow as /proxy/bankr-withdraw, but the frame EOA signs the Withdraw
+    // ── /withdraw/prepare + /withdraw/submit — client-side EOA withdrawal (wallet signs) ──
+    // Same Orderly flow as /proxy/bankr-withdraw, but the EOA signs the Withdraw
     // EIP-712 CLIENT-SIDE (we never hold its key). prepare → returns typedData to sign;
     // submit → relays {message,signature} to Orderly. settle:true settles PnL first
     // (code-78 fix) and recomputes a safe amount from free_collateral.
@@ -4312,7 +4312,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const VC_W     = "0x6F7a338F2aA472838dEFD3283eB360d4Dff5D203"; // Orderly mainnet verifyingContract (Withdraw)
         const HDR_W    = new Uint8Array([0x30,0x2e,0x02,0x01,0x00,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x04,0x22,0x04,0x20]);
 
-        // Derive the ed25519 trading key from the frame wallet's personal_sig (Orderly REST auth).
+        // Derive the ed25519 trading key from the wallet's personal_sig (Orderly REST auth).
         const sHex = walletSig.startsWith("0x") ? walletSig.slice(2) : walletSig;
         const seed = new Uint8Array(await crypto.subtle.digest("SHA-256",
           new Uint8Array(sHex.match(/.{2}/g).map(b => parseInt(b, 16)))));

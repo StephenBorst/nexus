@@ -327,7 +327,7 @@ export default function ThesisPage() {
     ...(thesis.positionSize > 0 ? [{ label: "SIZE", val: `$${thesis.positionSize.toFixed(0)}`, color: "#a1a1aa" }] : []),
   ];
 
-  // Outbound share — pre-filled X / Farcaster posts that pull external eyes back
+  // Outbound share — pre-filled X posts that pull external eyes back
   // Share via the worker OG proxy — crawlers can't see the SPA's JS-injected OG tags,
   // so a raw app link unfurls as the generic site card. The proxy serves per-thesis
   // meta and redirects humans back here.
@@ -341,7 +341,6 @@ export default function ThesisPage() {
         `Entry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
         `Graded against public price on Nexus Trading Labs.`;
   const shareX = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
-  const shareFc = `https://warpcast.com/~/compose?text=${encodeURIComponent(shareText + "\n\n" + shareUrl)}&embeds[]=${encodeURIComponent(shareUrl)}`;
 
   return (
     <div style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
@@ -359,9 +358,8 @@ export default function ThesisPage() {
           className="nx-text-action"
           style={TEXT_ACTION}
         />
-        {/* Outbound share — X / Farcaster / copy link */}
+        {/* Outbound share — X / copy link */}
         <a href={shareX} target="_blank" rel="noopener noreferrer" title="Share on X" className="nx-text-action" style={TEXT_ACTION}>𝕏 Share</a>
-        <a href={shareFc} target="_blank" rel="noopener noreferrer" title="Share on Farcaster" className="nx-text-action" style={TEXT_ACTION}>✦ Cast</a>
         <button onClick={handleShare} title="Copy link" className="nx-text-action" style={{ ...TEXT_ACTION, color: copied ? "#ededf0" : TEXT_ACTION.color }}>
           {copied ? "✓ Copied" : "⧉ Link"}
         </button>
