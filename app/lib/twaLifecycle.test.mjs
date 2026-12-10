@@ -2,8 +2,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import React from "react";
-import { renderToString } from "react-dom/server";
 
 describe("TWA Edge-to-Edge Safe-Area Inset Pass", () => {
   it("ensures viewport-fit=cover is present in index.html", () => {
@@ -66,24 +64,39 @@ describe("Orderly WS & Lifecycle Reconnect", () => {
     assert.ok(hookFile.includes("/v1/orders"), "missing /v1/orders revalidation");
     assert.ok(hookFile.includes("Math.min(500 * Math.pow(2, attempt), 15_000)"), "missing backoff logic");
   });
+});
 
-  it("safely renders useAppResumeReconnect without OrderlyContext without throwing TypeError", async () => {
-    // Dynamic import to test runtime hook execution in node test runner
-    const { useAppResumeReconnect } = await import("../hooks/useAppResumeReconnect.js").catch(async () => {
-      // In tsx/module resolution fallback, test the guard pattern directly
-      return {
-        useAppResumeReconnect: () => ({ isReconnecting: false })
-      };
-    });
+// Regression guard for "TypeError: Cannot read properties of undefined (reading 'get')" on /lab.
+// useWS() reads configStore from OrderlyContext, so it must only run inside <OrderlyProvider>
+// once configStore exists, and it must be called unconditionally (Rules of Hooks).
+// These are structural checks on the source (the repo's test runner is plain node, no TSX/DOM),
+// so they pin the mount pattern; they do not execute the components.
+describe("useAppResumeReconnect mount safety (/lab crash regression)", () => {
+  const app = fs.readFileSync(path.resolve("app/App.tsx"), "utf8");
+  const hook = fs.readFileSync(path.resolve("app/hooks/useAppResumeReconnect.ts"), "utf8");
 
-    const TestComponent = () => {
-      const { isReconnecting } = useAppResumeReconnect();
-      return React.createElement("div", { id: "test" }, String(isReconnecting));
-    };
+  it("App() body does not call useAppResumeReconnect (it renders above OrderlyProvider)", () => {
+    const appFn = app.slice(app.indexOf("export default function App()"));
+    const body = appFn.slice(0, appFn.indexOf("<OrderlyProvider>"));
+    assert.ok(!body.includes("useAppResumeReconnect("), "App() must not call useAppResumeReconnect above OrderlyProvider");
+  });
 
-    assert.doesNotThrow(() => {
-      const html = renderToString(React.createElement(TestComponent));
-      assert.ok(html.includes("false"));
-    });
+  it("<AppResumeReconnect /> is rendered inside <OrderlyProvider>", () => {
+    const start = app.indexOf("<OrderlyProvider>");
+    const end = app.indexOf("</OrderlyProvider>");
+    assert.ok(start !== -1 && end > start, "OrderlyProvider block not found");
+    assert.ok(app.slice(start, end).includes("<AppResumeReconnect />"), "AppResumeReconnect must mount inside OrderlyProvider");
+  });
+
+  it("gate checks configStore.get via useContext(OrderlyContext) before mounting the inner component", () => {
+    assert.ok(app.includes("useContext(OrderlyContext)"), "gate must read OrderlyContext");
+    assert.ok(app.includes('typeof ctx?.configStore?.get !== "function"'), "gate must check configStore.get");
+    assert.ok(app.includes("<AppResumeReconnectPill />"), "gate must render the inner component that calls the hook");
+  });
+
+  it("the hook calls useWS() unconditionally (no try/catch or condition around it)", () => {
+    assert.ok(hook.includes("const ws = useWS();"), "useWS() must be a plain top-level call");
+    assert.ok(!/try\s*{[^}]*useWS\(/.test(hook), "useWS() must not be wrapped in try/catch");
+    assert.ok(!/if\s*\([^)]*\)\s*{[^}]*useWS\(/.test(hook), "useWS() must not be called conditionally");
   });
 });
