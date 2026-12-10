@@ -51,8 +51,8 @@ describe("Orderly WS & Lifecycle Reconnect", () => {
   it("listens to visibilitychange, resume, and online events with debounce", () => {
     const hookFile = fs.readFileSync(path.resolve("app/hooks/useAppResumeReconnect.ts"), "utf8");
     assert.ok(hookFile.includes("visibilitychange"), "missing visibilitychange listener");
-    assert.ok(hookFile.includes(""resume""), "missing resume listener");
-    assert.ok(hookFile.includes(""online""), "missing online listener");
+    assert.ok(hookFile.includes("resume"), "missing resume listener");
+    assert.ok(hookFile.includes("online"), "missing online listener");
     assert.ok(hookFile.includes("DEBOUNCE_MS"), "missing debounce timing");
     assert.ok(hookFile.includes("STALE_THRESHOLD_MS"), "missing stale threshold");
   });
