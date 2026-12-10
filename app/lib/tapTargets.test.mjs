@@ -41,7 +41,7 @@ test("the phone launcher is a draggable floating button, hidden on Trade and an 
   // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
   // off-screen and untappable. 44px round, inset 12px from the edge by default, draggable like the
   // desktop orb (borst 2026-12-07: he dragged it on his phone before the edge tab took the drag away).
-  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: 12, bottom: 84 \+ bannerH \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
+  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: "calc\(var\(--nx-safe-right, 0px\) \+ 12px\)", bottom: `calc\(\$\{84 \+ bannerH\}px \+ var\(--nx-safe-bottom, 0px\)\)` \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
   assert.match(f, /const bannerH = useBannerHeight\(\);/, "the launcher reads the live banner height");
   assert.match(f, /window\.innerHeight - h - \(isMobile \? bannerH : 0\)/, "a dragged or clamped anchor stays above the banner on phones");
   assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");

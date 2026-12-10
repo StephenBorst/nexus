@@ -656,7 +656,7 @@ export default function NexusAssistant() {
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
           // bottom also clears Orderly's announcements banner while it's visible.
-          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: 12, bottom: 84 + bannerH } : { right: 16, bottom: 16 }),
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${84 + bannerH}px + var(--nx-safe-bottom, 0px))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 16px)" }),
           // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -740,7 +740,7 @@ export default function NexusAssistant() {
         position: "fixed",
         // The shared anchor (or a live drag) positions the panel on desktop;
         // otherwise the panel keeps its bottom-right corner. Compact stays docked as-is.
-        ...(compact || !panelPos ? { right: compact ? 0 : 16, bottom: compact ? bannerH : 16 } : { left: panelPos.x, top: panelPos.y }),
+        ...(compact || !panelPos ? { right: compact ? 0 : "calc(var(--nx-safe-right, 0px) + 16px)", bottom: compact ? `calc(${bannerH}px + var(--nx-safe-bottom, 0px))` : "calc(var(--nx-safe-bottom, 0px) + 16px)" } : { left: panelPos.x, top: panelPos.y }),
         zIndex: 99999,
         // Never taller than the viewport, so the footer/input is always reachable and
         // the message list (flex:1, overflowY:auto) scrolls within the panel.
