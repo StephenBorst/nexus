@@ -58,7 +58,7 @@ async function boardView(env, scorecardKey, now, locks = PROMOTION_LOCKS) {
   if (sc) {
     const signals = signalProgress(sc, await paperCounts(env, paperWalletsFor(sc)));
     const view = { headline: proofHeadline(sc, now, { judgments: await recordedJudgments(env, sc), locks }), signals, boardAsOf: sc.asOf || null };
-    try { await env.LAB_STORE.put(PULSE_BOARD_KEY, JSON.stringify(view), { expirationTtl: Math.ceil(HEADLINE_MAX_AGE_MS / 1000) }); } catch { /* serve without saving */ }
+    try { await env.LAB_STORE.put(PULSE_BOARD_KEY, JSON.stringify(view), { expirationTtl: Math.max(60, Math.ceil(HEADLINE_MAX_AGE_MS / 1000)) }); } catch { /* serve without saving */ }
     return view;
   }
   try {
