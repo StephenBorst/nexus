@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import OrderlyProvider from "@/components/orderlyProvider";
+import { useAppResumeReconnect } from "./hooks/useAppResumeReconnect";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import LiveAlerts from "@/components/LiveAlerts";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
@@ -77,6 +78,7 @@ const isOnboarded = () => {
 };
 
 export default function App() {
+  const { isReconnecting } = useAppResumeReconnect();
   const seoConfig = getSEOConfig();
   const defaultLanguage = getUserLanguage();
   // Honor the guest/onboarded flags BEFORE the onboarding modal mounts.
@@ -125,6 +127,52 @@ export default function App() {
         </Suspense>
       )}
       <OrderlyProvider>
+        {isReconnecting && (
+          <div
+            className="nx-tap"
+            role="status"
+            aria-live="polite"
+            style={{
+              position: "fixed",
+              top: "calc(var(--nx-safe-top, 0px) + 12px)",
+              right: "calc(var(--nx-safe-right, 0px) + 16px)",
+              zIndex: 99999,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 14px",
+              borderRadius: 20,
+              background: "rgba(20, 20, 24, 0.92)",
+              border: "1px solid rgba(255, 255, 255, 0.15)",
+              boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+              pointerEvents: "none",
+            }}
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                background: "#eab308",
+                boxShadow: "0 0 8px #eab308",
+                animation: "nx-pulse 1.5s ease-in-out infinite",
+              }}
+            />
+            <span
+              style={{
+                fontFamily: "var(--nx-font-mono)",
+                fontSize: 11,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                color: "#ededf0",
+              }}
+            >
+              Reconnecting…
+            </span>
+          </div>
+        )}
         <Outlet />
         {idle && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {idle && <Suspense fallback={null}><MarketDrawer /></Suspense>}
