@@ -50,6 +50,9 @@ export const LOCK_KEYS = {
   macroResolve: () => "macro:resolve",
   // Market regime stamps (regime.mjs): one stamper at a time, so a stamp is written once.
   regimeStamps: () => "regime:stamps",
+  // Autopsies (autopsyJob.mjs): one read's autopsy is written once; the shadow candidate list is one KV value that only grows.
+  autopsy: (axis) => `autopsy:${axis}`,
+  shadowCandidates: () => "shadow:candidates",
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;

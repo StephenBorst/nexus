@@ -13,7 +13,8 @@ shadow, counted forward, and touches no trade, stage or grade.
 
 ## 1. When an autopsy runs
 
-1. Once, after a read's 30-trade verdict is recorded as PASS or FAIL (`pjudge:{read}`). A RESET run gets none.
+1. Once, after a read's 30-trade verdict is recorded as PASS or FAIL (`pjudge:{read}`). A RESET run gets none. A
+   verdict recorded before this page was signed gets its autopsy at the first hourly run after signing.
 2. Its input is the recorded verdict's 30 trades and nothing else from that run: the same prices, exits and after-cost
    numbers the judge used.
 3. The market context of each trade is re-computed from public, recorded data by rules that already exist:
@@ -21,6 +22,8 @@ shadow, counted forward, and touches no trade, stage or grade.
    funding at the entry hour (the coin's recorded funding series), and how far the trade went for and against it
    (`paperExcursion`, the coin's recorded hourly tape). Context that can't be read is named as unread, never guessed.
 4. It is written once and never rewritten.
+5. A recorded series that fails to read (not one that is empty) is retried every hour for up to 6 hours from the
+   first failure. Still unread after that, the autopsy is recorded with that source named as unread.
 
 ## 2. What it reports (descriptions, not results)
 
@@ -40,7 +43,8 @@ shadow, counted forward, and touches no trade, stage or grade.
 | Time of day | Entered 13:00–20:59 UTC (US hours) | Entered outside those hours |
 
    Each check prints both groups side by side: trades and the average after-cost result in bps. A trade whose
-   context is unread sits in neither group and is counted as unread.
+   context is unread sits in neither group and is counted as unread. Ties: a volatility rank of exactly the 50th
+   percentile is the bottom half; a funding rate of exactly 0 puts the trade in neither funding group.
 5. **The chance line:** for each check, how often a gap at least that wide appears when the same 30 results are
    reshuffled between the two groups at random (2,000 reshuffles, a fixed seed, mulberry32 20261210). The page also
    states, once, that five checks were run on 30 trades, so one wide gap can appear by chance.
@@ -54,7 +58,8 @@ A check becomes a candidate only if all of these hold:
 3. The group that would be kept averaged above 0 bps after costs.
 
 At most 3 candidates per autopsy, widest gap first. A candidate is the parent read with one entry condition added:
-"<read>, only <kept group>". It changes nothing about the read itself: same events, same exit, same costs.
+"<read>, only <kept group>". It changes nothing about the read itself: same events, same exit, same costs. A
+candidate and its parent are one bet: never counted or shown as two.
 
 ## 4. How a candidate is counted (forward only)
 

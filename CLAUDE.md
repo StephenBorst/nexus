@@ -856,6 +856,13 @@ product is what sits on top:
   in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21; `tideLine` stays in signalCard.mjs, and each
   side in a tapped card shows its random entry's R (`sideBar.randomR`).
   Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
+- **Autopsy + shadow candidates** (borst 2026-12-10, `docs/research/autopsy-rules.md`, DRAFT until signed; engine
+  `app/lib/autopsy.mjs`, job + routes `workers/nexus-lab-api/autopsyJob.mjs`): after a recorded PASS / FAIL, five fixed
+  checks on the 30 judged trades (BTC 4h trend, side, BTC vol half, funding side, US hours), template words + a reshuffle
+  line; a check clearing 8 a group / 100 bps gap / kept group > 0 becomes a shadow candidate counted FORWARD only. Job at
+  :51 writes `autopsy:{read}` once + `shadow:candidates:v1` (only grows); strict reads, a failed read retried 6h then
+  named unread. `AUTOPSY_SIGNATURE` "pending" = nothing written (test-pinned to the page). Public `GET /autopsy/:read`,
+  `GET /shadow/candidates`. A candidate never trades, never moves a stage; a read from it needs its own registration.
 - **Clear-day fire drill** (borst 2026-11-30, `workers/nexus-lab-api/clearDay.test.mjs`): a made-up CLEARED board (btc_lead_lag
   given a recorded PASS that beat random, beside another PAPER read) runs through every surface's real code: /proof
   headline + status + table, Lab bar, pulse, share text + card, /proof boot snapshot, paid feed gate, house caller dry run,
