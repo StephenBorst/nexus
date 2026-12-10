@@ -1,7 +1,8 @@
 # Autopsy rules: what a judged paper run teaches, and how a lesson is tested
 
-**Status: DRAFT, unsigned.** Nothing is recorded, shown or counted under these rules until borst signs below.
-Drafted 2026-12-10, before any autopsy was run and without reading the per-trade record of any run near its
+**SIGNED by borst in session 2026-12-10** (with the under-20% reshuffle gate, §3.4). The text above Results is
+pinned by `app/lib/autopsy.test.mjs`; a change to any check, threshold, seed or window is a new dated page, signed on
+its own, never an edit to this one. Drafted 2026-12-10, before any autopsy was run and without reading the per-trade record of any run near its
 verdict. The checks below were chosen blind, so they can't be fitted to the first run they are applied to.
 
 ## Why
@@ -56,6 +57,8 @@ A check becomes a candidate only if all of these hold:
 1. Both groups hold at least 8 trades.
 2. The gap between the two groups' averages is at least 100 bps.
 3. The group that would be kept averaged above 0 bps after costs.
+4. A gap that wide showed up in under 20% of the 2,000 reshuffles (§2.5). Candidates are public on `/proof`; a gap
+   that random splits produce this often is left out of the In shadow lane as noise.
 
 At most 3 candidates per autopsy, widest gap first. A candidate is the parent read with one entry condition added:
 "<read>, only <kept group>". It changes nothing about the read itself: same events, same exit, same costs. A
@@ -86,6 +89,7 @@ by a test once signed.
 
 ## Sign-off
 
-_Unsigned._
+Signed by borst in session 2026-12-10: "Once that `< 20%` gate is in, sign the autopsy rules and merge #638 when CI is
+green."
 
 ## Results

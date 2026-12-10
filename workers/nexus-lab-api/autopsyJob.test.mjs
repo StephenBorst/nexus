@@ -50,7 +50,7 @@ const run = (e, o = {}) => runAutopsies(e, { now: NOW, scorecardKey: SC, signatu
 
 test("unsigned page = nothing read, nothing written", async () => {
   const e = env();
-  assert.deepEqual(await runAutopsies(e, { now: NOW, scorecardKey: SC, lock: noLock }), { skipped: "unsigned" });
+  assert.deepEqual(await runAutopsies(e, { now: NOW, scorecardKey: SC, lock: noLock, signature: "pending" }), { skipped: "unsigned" });
   assert.equal(e.LAB_STORE.puts(), 0);
   assert.equal(e.NEXUS_AGENT.puts(), 0);
 });
@@ -158,7 +158,7 @@ test("routes: the autopsy, the candidates, a bad name, an unread store", async (
   await run(e);
   const a = await (await get("autopsy/made_up_read")).json();
   assert.equal(a.autopsy.name, "Made Up Read");
-  assert.equal(a.signature, "pending");
+  assert.equal(a.signature, "signed");
   const c = await (await get("shadow/candidates")).json();
   assert.equal(c.candidates.length, 1);
   assert.equal(c.line, "Counted forward only. Not live, not traded, not graded.");
