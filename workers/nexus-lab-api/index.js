@@ -138,6 +138,7 @@ import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
 import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
+import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -198,7 +199,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v34:min${min}`; // v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v35:min${min}`; // v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -719,7 +720,8 @@ async function buildAxisScorecard(env, min) {
   // Registered tests of a read that isn't a pipeline read: the Basis × CVD regime window (signed
   // 2026-10-26), graded from its own date on both lines. Measurement only.
   const tests = [{ axis: REGIME_WINDOW.axis, key: "regimeWindow", fromMs: regimeFromMs() }];
-  const scorecard = runScorecard(coinSets, { horizons: [4, 12, 24], minSamples: min, registered, oosExclude: isHoldoutCoin, tests, overlapPairs: OVERLAP_PAIRS });
+  let randomPools = null; // the scorecard's own random pools, reused by the shadow counter (no second grading pass)
+  const scorecard = runScorecard(coinSets, { horizons: [4, 12, 24], minSamples: min, registered, oosExclude: isHoldoutCoin, tests, onPools: (p) => { randomPools = p; }, overlapPairs: OVERLAP_PAIRS });
   // Holdout line: the signed-off eight on their own — the basis reads (holdout prereg) + every
   // pipeline read registered with a holdout line (its own registration doc).
   const holdoutSets = await loadSets(HOLDOUT_COINS);
@@ -762,6 +764,15 @@ async function buildAxisScorecard(env, min) {
       registeredAt: Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.registeredAt])),
     });
   } catch (e) { trendGate = { name: "trend_gate", doc: TREND_DOC, error: whyFailed(e) }; }
+  // Shadow candidates (autopsy-rules.md §4, signed 2026-12-10): each counted forward from its own start on the parent's
+  // main-coin events, kept vs removed by its check, R on the frozen contract, vs random entries. A closed one with every
+  // event finished is frozen once (shadow:final:{id}). An unread list / frozen record is named, never blank; a failure
+  // here never fails the board.
+  let shadow;
+  try {
+    shadow = shadowBlock(await readShadowInputs(env), { mainSets: studyMain, pools: randomPools });
+    await freezeClosed(env, shadow, { lock: lockFor(env) });
+  } catch (e) { shadow = { error: whyFailed(e), candidates: null }; }
   // The regime window's BTC day counts, from Orderly daily candles (one read). A failed read is
   // reported as an error, never as zero days.
   let regime;
@@ -785,6 +796,7 @@ async function buildAxisScorecard(env, min) {
     holdout,
     stressStudy,
     trendGate,
+    shadow,
     pipeline: {
       rules: PIPELINE_RULES,
       // A signed paper-wallet claim (routes-paperclaim.mjs) fills `paperWallet` until the watcher writes it into the code.

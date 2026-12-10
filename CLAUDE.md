@@ -865,6 +865,13 @@ product is what sits on top:
   :51 writes `autopsy:{read}` once + `shadow:candidates:v1` (only grows); strict reads, a failed read retried 6h then
   named unread. `AUTOPSY_SIGNATURE` "signed" (a "pending" page = nothing written, test-pinned). Public `GET /autopsy/:read`,
   `GET /shadow/candidates`. A candidate never trades, never moves a stage; a read from it needs its own registration.
+  **Forward counter** (A3, 2026-12-10, `workers/nexus-lab-api/shadowCount.mjs`, tested): the scoreboard build serves
+  `shadow` (cache `axisbt:v35`): each candidate from its `startsAt` on the parent's main-coin events (`eventsWithR`, frozen
+  contract), kept vs removed by the SAME check (`AUTOPSY_SPLITS`, context `autopsyJob.contextAt`, one copy), per group
+  events / average R / % of the scorecard's own random runs beaten (pools via `runScorecard` `onPools`, no second
+  grading pass), no verdict words. Closes at the 60th kept event or start + 120 days; once every event in the window
+  finished its 168h it is frozen ONCE in LAB_STORE `shadow:final:{id}` (NexusLock `shadowFinal`) and served from there.
+  An unread list = `error`, an unread frozen record = that candidate `final_unread` (never recounted); never fails the board.
 - **Clear-day fire drill** (borst 2026-11-30, `workers/nexus-lab-api/clearDay.test.mjs`): a made-up CLEARED board (btc_lead_lag
   given a recorded PASS that beat random, beside another PAPER read) runs through every surface's real code: /proof
   headline + status + table, Lab bar, pulse, share text + card, /proof boot snapshot, paid feed gate, house caller dry run,

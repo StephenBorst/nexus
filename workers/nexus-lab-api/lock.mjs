@@ -53,6 +53,7 @@ export const LOCK_KEYS = {
   // Autopsies (autopsyJob.mjs): one read's autopsy is written once; the shadow candidate list is one KV value that only grows.
   autopsy: (axis) => `autopsy:${axis}`,
   shadowCandidates: () => "shadow:candidates",
+  shadowFinal: (id) => `shadow:final:${id}`, // a closed candidate's numbers, frozen once (shadowCount.mjs)
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;

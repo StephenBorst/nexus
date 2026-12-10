@@ -1008,6 +1008,9 @@ export function rsQuartiles(universe) {
 
 export function runScorecard(coinSets, cfg = {}) {
   const randomPools = buildRandomPools(coinSets); // every (market, side, hour) graded ONCE, shared by all reads
+  // `onPools` (optional): hands the same pools to a caller that compares with random entries after the build (the shadow
+  // counter, shadowCount.mjs), so nothing grades the universe twice. The payload is unchanged.
+  if (typeof cfg.onPools === "function") cfg.onPools(randomPools);
   const tide = windowTide(randomPools);
   const only = Array.isArray(cfg.axes) ? new Set(cfg.axes) : null; // the holdout line grades a subset
   const axes = AXES.filter((a) => !only || only.has(a.name)).map((a) => {
