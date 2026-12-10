@@ -12,7 +12,8 @@ export const DEFAULT_CHOP_CONFIG = Object.freeze({
 
 /**
  * Kaufman Efficiency Ratio over N steps.
- * @param {number[]} closes - Chronological close prices (closes[0] oldest, closes[n-1] newest).
+ * Handles both chronological (oldest-first) and reverse-chronological (newest-first).
+ * @param {number[]} closes
  * @returns {number} ER between 0 and 1.
  */
 export function efficiencyRatio(closes) {
@@ -72,10 +73,23 @@ export function percentileRank(arr, x) {
 }
 
 /**
+ * Normalizes candle list to chronological order (oldest to newest) if passed reverse-chronological.
+ */
+function ensureChronological(bars) {
+  if (!Array.isArray(bars) || bars.length < 2) return Array.isArray(bars) ? [...bars] : [];
+  const t0 = Number(bars[0]?.t ?? bars[0]?.time ?? 0);
+  const t1 = Number(bars[1]?.t ?? bars[1]?.time ?? 0);
+  if (t0 > t1 && t0 > 0 && t1 > 0) {
+    return [...bars].reverse();
+  }
+  return [...bars];
+}
+
+/**
  * Evaluates the shadow chop filter.
  * 
- * @param {Array<{h?:number, l?:number, c?:number, high?:number, low?:number, close?:number}>} barsEntry - Entry timeframe closed bars in chronological order (excludes forming candle).
- * @param {Array<{h?:number, l?:number, c?:number, high?:number, low?:number, close?:number}>} bars1h - 1h candles where index 0 is live forming bar and indices 1..10 are last 10 completed candles.
+ * @param {Array<{h?:number, l?:number, c?:number, high?:number, low?:number, close?:number}>} barsEntry - Entry timeframe closed bars (excludes forming candle).
+ * @param {Array<{h?:number, l?:number, c?:number, high?:number, low?:number, close?:number}>} bars1h - 1h candles where index 0 is live forming bar and indices 1..10 are last 10 completed candles (newest-first).
  * @param {object} [config] - Optional configuration overrides.
  * @returns {{ wouldSkip: boolean, skipReason: 'low_er'|'low_atr'|null, erEntry: number, er1h: number, atrPct: number|null }}
  */
@@ -85,28 +99,26 @@ export function evaluateShadowChop(barsEntry, bars1h, config = {}) {
   const minEr = cfg.minEr ?? 0.25;
   const minAtrPct = cfg.minAtrPct ?? 25;
 
-  // 1. Entry-timeframe ER(10) (last 10 closed bars, chronological)
+  // 1. Entry-timeframe ER(10) (last 10 closed bars)
   let erEntry = 0;
   if (Array.isArray(barsEntry) && barsEntry.length >= erPeriod) {
-    const recentCloses = barsEntry.slice(-erPeriod).map((b) => Number(b?.c ?? b?.close ?? b));
+    const chronoEntry = ensureChronological(barsEntry);
+    const recentCloses = chronoEntry.slice(-erPeriod).map((b) => Number(b?.c ?? b?.close ?? b));
     erEntry = efficiencyRatio(recentCloses);
   }
 
-  // 2. Higher-timeframe ER(10) (1h, last 10 completed 1h candles starting at index 1)
+  // 2. Higher-timeframe ER(10) (1h, last 10 completed 1h candles: indices 1..10 when newest-first)
   let er1h = 0;
   if (Array.isArray(bars1h) && bars1h.length >= erPeriod + 1) {
-    const c1 = Number(bars1h[1]?.c ?? bars1h[1]?.close ?? bars1h[1]);
-    const c10 = Number(bars1h[erPeriod]?.c ?? bars1h[erPeriod]?.close ?? bars1h[erPeriod]);
-    const change = Math.abs(c1 - c10);
-    let path = 0;
-    for (let i = 1; i < erPeriod; i++) {
-      const a = Number(bars1h[i]?.c ?? bars1h[i]?.close ?? bars1h[i]);
-      const b = Number(bars1h[i + 1]?.c ?? bars1h[i + 1]?.close ?? bars1h[i + 1]);
-      path += Math.abs(a - b);
-    }
-    er1h = path === 0 ? 0 : change / path;
+    // If bars1h[0] is newer than bars1h[1], index 0 is forming, 1..10 are last 10 closed candles
+    const isNewestFirst = Number(bars1h[0]?.t ?? bars1h[0]?.time ?? 1) >= Number(bars1h[1]?.t ?? bars1h[1]?.time ?? 0);
+    const completed1h = isNewestFirst
+      ? bars1h.slice(1, erPeriod + 1)
+      : bars1h.slice(-erPeriod - 1, -1);
+    const closes1h = completed1h.map((b) => Number(b?.c ?? b?.close ?? b));
+    er1h = efficiencyRatio(closes1h);
   } else if (Array.isArray(bars1h) && bars1h.length >= erPeriod) {
-    const recentCloses = bars1h.slice(-erPeriod).map((b) => Number(b?.c ?? b?.close ?? b));
+    const recentCloses = bars1h.slice(0, erPeriod).map((b) => Number(b?.c ?? b?.close ?? b));
     er1h = efficiencyRatio(recentCloses);
   }
 
@@ -114,16 +126,17 @@ export function evaluateShadowChop(barsEntry, bars1h, config = {}) {
   // Requires at least 114 closed bars (100 rolling window + 14 ATR warm-up).
   let atrPct = null;
   if (Array.isArray(barsEntry) && barsEntry.length >= 114) {
-    const atrs = computeAtr14Series(barsEntry);
-    const n = barsEntry.length;
+    const chronoEntry = ensureChronological(barsEntry);
+    const atrs = computeAtr14Series(chronoEntry);
+    const n = chronoEntry.length;
     const currentAtr = atrs[n - 1];
-    const currentClose = Number(barsEntry[n - 1]?.c ?? barsEntry[n - 1]?.close ?? barsEntry[n - 1]);
+    const currentClose = Number(chronoEntry[n - 1]?.c ?? chronoEntry[n - 1]?.close ?? chronoEntry[n - 1]);
     if (currentAtr != null && currentClose > 0) {
       const currentNormAtr = currentAtr / currentClose;
       const histNormAtr = [];
       for (let i = n - 100; i < n; i++) {
         const a = atrs[i];
-        const c = Number(barsEntry[i]?.c ?? barsEntry[i]?.close ?? barsEntry[i]);
+        const c = Number(chronoEntry[i]?.c ?? chronoEntry[i]?.close ?? chronoEntry[i]);
         if (a != null && c > 0) {
           histNormAtr.push(a / c);
         }
