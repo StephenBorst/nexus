@@ -1,6 +1,7 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useContext, lazy, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { OrderlyContext } from "@orderly.network/hooks";
 import OrderlyProvider from "@/components/orderlyProvider";
 import { useAppResumeReconnect } from "./hooks/useAppResumeReconnect";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
@@ -77,8 +78,76 @@ const isOnboarded = () => {
   catch { return false; }
 };
 
-export default function App() {
+// ── WS resume / reconnect (Android TWA) ─────────────────────────────────────
+// useAppResumeReconnect() calls Orderly's useWS(), which reads configStore from
+// OrderlyContext and throws if it is missing. App() renders <OrderlyProvider>, so a hook
+// called in App's own body runs ABOVE the provider on every route (this crashed /lab).
+// Gate at the COMPONENT level instead: the gate always runs the same single hook
+// (useContext), and only mounts the inner component — the one that calls useWS() — once
+// configStore is present. The hook order never changes within either component, even if
+// configStore hydrates after the first render. Must be rendered inside <OrderlyProvider>.
+function AppResumeReconnectPill() {
   const { isReconnecting } = useAppResumeReconnect();
+  if (!isReconnecting) return null;
+  return (
+    <div
+      className="nx-tap"
+      role="status"
+      aria-live="polite"
+      style={{
+        position: "fixed",
+        top: "calc(var(--nx-safe-top, 0px) + 12px)",
+        right: "calc(var(--nx-safe-right, 0px) + 16px)",
+        zIndex: 99999,
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "6px 14px",
+        borderRadius: 20,
+        background: "rgba(20, 20, 24, 0.92)",
+        border: "1px solid rgba(255, 255, 255, 0.15)",
+        boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        pointerEvents: "none",
+      }}
+    >
+      <span
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: "50%",
+          background: "#fbbf24",
+          boxShadow: "0 0 8px #fbbf24",
+          animation: "nx-pulse 1.5s ease-in-out infinite",
+        }}
+      />
+      <span
+        style={{
+          fontFamily: "var(--nx-font-mono)",
+          fontSize: 11,
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+          color: "#ededf0",
+        }}
+      >
+        Reconnecting…
+      </span>
+    </div>
+  );
+}
+
+interface OrderlyContextShape {
+  configStore?: { get?: unknown };
+}
+
+function AppResumeReconnect() {
+  const ctx = useContext(OrderlyContext) as OrderlyContextShape | undefined;
+  if (typeof ctx?.configStore?.get !== "function") return null;
+  return <AppResumeReconnectPill />;
+}
+
+export default function App() {
   const seoConfig = getSEOConfig();
   const defaultLanguage = getUserLanguage();
   // Honor the guest/onboarded flags BEFORE the onboarding modal mounts.
@@ -127,52 +196,7 @@ export default function App() {
         </Suspense>
       )}
       <OrderlyProvider>
-        {isReconnecting && (
-          <div
-            className="nx-tap"
-            role="status"
-            aria-live="polite"
-            style={{
-              position: "fixed",
-              top: "calc(var(--nx-safe-top, 0px) + 12px)",
-              right: "calc(var(--nx-safe-right, 0px) + 16px)",
-              zIndex: 99999,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 14px",
-              borderRadius: 20,
-              background: "rgba(20, 20, 24, 0.92)",
-              border: "1px solid rgba(255, 255, 255, 0.15)",
-              boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
-              pointerEvents: "none",
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: "#fbbf24",
-                boxShadow: "0 0 8px #fbbf24",
-                animation: "nx-pulse 1.5s ease-in-out infinite",
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "var(--nx-font-mono)",
-                fontSize: 11,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                color: "#ededf0",
-              }}
-            >
-              Reconnecting…
-            </span>
-          </div>
-        )}
+        <AppResumeReconnect />
         <Outlet />
         {idle && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {idle && <Suspense fallback={null}><MarketDrawer /></Suspense>}
