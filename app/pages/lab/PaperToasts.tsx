@@ -1,11 +1,11 @@
 // Paper fills as toasts (borst 2026-12-06, the Lab synthesis pass): a new paper open or close on any registered read shows
 // a small toast that leaves by itself (6 s), instead of a band that stays on screen. Read from the Wire's `paperRecent`
-// (the same shared request the Wire makes; no new fetch); the first read is the baseline, so nothing bursts on arrival.
+// (the Lab feed's one request for the Wire; no new fetch); the first read is the baseline, so nothing bursts on arrival.
 // Each toast is one trade's line (its own R on a close), and a tap opens that coin in the Inspector with the read pinned.
 // The full list lives in the drawer's Recent fills. Rules: app/lib/paperToasts.mjs (tested).
 import { useEffect, useRef, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { useFeed } from "@/hooks/useLabFeed";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { newToasts, toastKey, TOAST_MS, TOAST_MAX } from "@/lib/paperToasts.mjs";
@@ -16,18 +16,15 @@ type Ev = { axis: string; name: string; kind: "open" | "close"; coin: string; si
 export function PaperToasts() {
   const seen = useRef<Set<string> | null>(null);
   const [toasts, setToasts] = useState<Ev[]>([]);
+  // the Wire's own shared read; a saved copy is never a new event (only a live read moves the baseline forward)
+  const feed = useFeed<{ paperRecent?: Ev[] }>(WIRE_URL, { everyMs: 60_000 });
+  const recent = feed.entry?.source === "live" ? feed.entry.data?.paperRecent : undefined;
   useEffect(() => {
-    let alive = true;
-    const load = () => sharedJson(WIRE_URL).then((w: { paperRecent?: Ev[] } | null) => {
-      if (!alive || !w || !Array.isArray(w.paperRecent)) return;
-      const { fresh, next } = newToasts(w.paperRecent, seen.current);
-      seen.current = next;
-      if (fresh.length) setToasts((cur) => [...fresh, ...cur].slice(0, TOAST_MAX));
-    }).catch(() => { /* a missed poll shows nothing; the Wire names what is unread */ });
-    load();
-    const iv = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
+    if (!Array.isArray(recent)) return;
+    const { fresh, next } = newToasts(recent, seen.current);
+    seen.current = next;
+    if (fresh.length) setToasts((cur) => [...fresh, ...cur].slice(0, TOAST_MAX));
+  }, [recent]);
   useEffect(() => {
     if (!toasts.length) return;
     const t = setTimeout(() => setToasts((cur) => cur.slice(0, -1)), TOAST_MS);
