@@ -8,7 +8,7 @@ import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
-import { pipelineStatus, paperPeeks, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
+import { pipelineStatus, coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { withCloseWrapsWire } from "../../app/lib/paperCloseWrap.mjs";
 import { readVolAt } from "./closeWrapVol.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
@@ -17,7 +17,7 @@ import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
 import { readReleases } from "./macroResolve.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v6"; // v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v7"; // v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -68,7 +68,6 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
     pipeline = pipelineStatus(sc, { judgments, locks: PROMOTION_LOCKS });
   }
   const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
-  const runs = sc ? paperPeeks(sc, paperRuns) : [];
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
   // Close post-mortem wraps (borst 2026-12-07, synthesis pass step 4): one finished string on each closed trade here.
   const closes = withCloseWrapsWire(sc ? coinHistory(sc, paperRuns) : null, { paperRuns, volAt: sc ? await readVolAt(env) : null });
@@ -100,7 +99,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
     .filter(([, v]) => !v).map(([k]) => k);
   for (const u of closes.unread) unread.push(u);
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 6, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, runs, coins, coinHistory: coinHist, paperRecent };
+  return { v: 7, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { slimJudgment, judgmentAxes, pipelineStatus, paperPeeks, peekLine, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
+import { slimJudgment, judgmentAxes, pipelineStatus, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
 import { boardGroups } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
@@ -41,22 +41,8 @@ test("one verdict rule: the badge's reads and the slim shape are shared with use
   assert.match(hook, /\/signals\/paper-verdicts/, "and reads every recorded verdict in one request, any stage (FAIL-day drill)");
 });
 
-test("a peek = a read holding an open paper trade: count of 30, the open trade, the last close with ITS R", () => {
-  const runs = {
-    own: { ok: true, count: 17, target: 30, open: { coin: "BTC", side: "LONG", openedAt: "2026-11-27T16:01:44Z" },
-      trades: [{ coin: "ETH", side: "LONG", reason: "TP", r: 1.5, closedAt: "2026-11-20T00:00:00Z" }, { coin: "BTC", side: "SHORT", reason: "SL", r: -1.1, closedAt: "2026-11-27T05:30:40Z" }, { coin: "BTC", side: "LONG", openedAt: "2026-11-27T16:01:44Z" }] },
-    lead: { ok: true, count: 5, target: 30, open: { coin: "ARB", side: "SHORT", openedAt: "2026-11-28T10:00:00Z" }, trades: [] },
-    testing: { ok: true, count: 3, target: 30, open: null, trades: [{ coin: "SOL", side: "LONG", reason: "SL", r: -1, closedAt: "2026-11-28T00:00:00Z" }] },
-    gone: { ok: false },
-  };
-  const peeks = paperPeeks(sc, runs);
-  assert.deepEqual(peeks.map((p) => p.axis), ["lead", "own"], "only open runs, newest open first");
-  assert.equal(peeks[1].name, "own label");
-  assert.equal(peekLine(peeks[1]), "Paper run (separate, judged at 30): 17 of 30 · open BTC long · last BTC short, stop −1.10R");
-  assert.equal(peekLine(peeks[0]), "Paper run (separate, judged at 30): 5 of 30 · open ARB short");
-  assert.equal(peekLine({ ...peeks[1], exits: { target: 6, stop: 11, time: 0, other: 0 } }),
-    "Paper run (separate, judged at 30): 17 of 30 · 6 target · 11 stop · open BTC long · last BTC short, stop −1.10R", "counts, never an R total");
-  for (const p of peeks) assert.doesNotMatch(peekLine(p), /\$|total|sum|avg|average/i, "one trade's R, never a sum or a dollar");
+// borst 2026-12-10: the Wire's paper peeks are gone (open runs live on the Hero Table); the coin card's line stays.
+test("the paper lines the coin card + the status bar still say", () => {
   assert.match(PEEKS_LINE, /Judged once, at 30 closed trades/);
   assert.match(BAR_LINE, /Only CLEARED is a claim/);
 });
@@ -72,12 +58,12 @@ test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper
   assert.match(bar, /unread right now/);
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
   assert.match(wire, /WIRE_DEFAULT_FILTER/);
-  // borst 2026-12-03: plain-language pass, "Paper runs now · N open" is now "Paper trades open now · N".
-  assert.match(wire, /PAPER TRADES OPEN NOW/);
-  assert.match(wire, /peekLine\(p\)/);
-  // ...but on Runs the Hero Table is the one home for open runs, so the Wire there leaves that card out (2026-12-06).
-  assert.match(wire, /!hideRuns && wire && Array\.isArray\(wire\.runs\) && wire\.runs\.length > 0/);
-  assert.match(lab, /<TheWire onOpenBoard=\{openBoard\} hideRuns \/>/);
+  // borst 2026-12-10: the Hero Table is the ONE home for open paper runs. The Wire has no open-runs card, no prop to
+  // hide one, and reads no `runs`; its quiet state still shows the last paper events.
+  assert.doesNotMatch(wire, /PAPER TRADES OPEN NOW|peekLine|hideRuns|wire\.runs/);
+  assert.match(wire, /paperEventLine\(e\)/);
+  assert.doesNotMatch(lab, /hideRuns/);
+  assert.equal((lab.match(/<TheWire onOpenBoard=\{openBoard\} \/>/g) || []).length, 2);
 });
 
 test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {
@@ -146,13 +132,12 @@ test("the Wire's quiet state: the newest 3 paper opens and closes across every r
   assert.deepEqual(lastPaperEvents(sc, {}), []);
 });
 
-// borst 2026-11-29: the paper block is pinned on every Wire filter; the coin panel reads price → paper strip → action row
-// (Trade · Post a call · Watch) → the paper card → the lenses.
-test("the Wire pins its paper block on every filter, and the coin panel leads with the paper strip and one action row", () => {
+// borst 2026-11-29: the coin panel reads price → paper strip → action row (Trade · Post a call · Watch) → the paper card →
+// the lenses. The Wire's pinned paper block left 2026-12-10 (open runs live on the Hero Table); its quiet state stays.
+test("the Wire keeps only its quiet-state paper events, and the coin panel leads with the paper strip and one action row", () => {
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
-  assert.doesNotMatch(wire, /PEEK_FILTERS/, "no filter hides the paper block");
-  // borst 2026-12-03: plain-language pass, the empty state is now "No strategy has a paper trade open right now."
-  assert.match(wire, /No strategy has a paper trade open right now\./, "nothing open says so, with the latest event");
+  assert.doesNotMatch(wire, /PEEK_FILTERS|No strategy has a paper trade open right now/, "no paper block on the Wire");
+  assert.match(wire, /wire\.paperRecent/, "the quiet state still shows the last paper events");
   const panel = readFileSync(root("app/components/MarketDrawer.tsx"), "utf8");
   const at = (t) => panel.indexOf(t);
   const order = ["<CoinPaperStrip", ">Trade</button>", "{postCallLabel(callers)}", "★ Watching", "<CoinPaperRuns", "<CoinPaperHistory", "data?.lenses.map"].map(at);

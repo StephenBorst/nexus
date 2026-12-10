@@ -70,8 +70,13 @@ test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAP
   const lab = src("pages/lab/index.tsx");
   assert.match(lab, /tabFromParams\(searchParams\)/, "Runs by default");
   const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{showSplash && <LabWelcome />}{runs}"));
-  assert.ok(runs.indexOf("<TheWire") >= 0 && runs.indexOf("<TheWire") < runs.indexOf("<HeroTable"), "the Wire, then the Hero Table");
+  // Wide: the Wire's rail left, the Hero Table right. Phone (borst 2026-12-10): the Hero Table first, then the Wire.
+  const [wideLayout, phoneLayout] = runs.split(") : ");
+  assert.ok(phoneLayout, "both layouts present");
+  assert.ok(wideLayout.indexOf("<TheWire") >= 0 && wideLayout.indexOf("<TheWire") < wideLayout.indexOf("<HeroTable"), "wide: the Wire, then the Hero Table");
+  assert.ok(phoneLayout.indexOf("<HeroTable") >= 0 && phoneLayout.indexOf("<HeroTable") < phoneLayout.indexOf("<TheWire"), "phone: the Hero Table, then the Wire");
   assert.equal((runs.match(/<TheWire /g) || []).length, 2, "both layouts render the Wire");
+  assert.doesNotMatch(runs, /hideRuns/, "the Wire has no open-runs card to hide");
   assert.doesNotMatch(runs, /Collapsible/, "never behind a fold");
   assert.doesNotMatch(lab, /<MarketDock|PaperCoinChips|<LabPipelineBar/);
   assert.doesNotMatch(src("pages/lab/MarketTable.tsx"), /TABLE_TABS\.map/);
