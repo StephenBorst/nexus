@@ -155,8 +155,8 @@ export default function App() {
                 width: 6,
                 height: 6,
                 borderRadius: "50%",
-                background: "#eab308",
-                boxShadow: "0 0 8px #eab308",
+                background: "#fbbf24",
+                boxShadow: "0 0 8px #fbbf24",
                 animation: "nx-pulse 1.5s ease-in-out infinite",
               }}
             />
