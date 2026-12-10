@@ -1,14 +1,13 @@
 // ONE status bar under the Lab header: the market regime on the left, the strategies' summary on the right
 // ("0 cleared · 2 leads · 15 still testing", the line /proof prints, served by /intel/wire `pipeline`), on a single rule.
 // The PAPER OPEN chips left this bar (borst 2026-12-06, the Lab synthesis pass): open paper runs have ONE home, the Hero
-// Table. Both reads keep their own shared requests (sharedJson). Nothing graded, ink only. Renders nothing while both are
+// Table. Both reads come from the Lab feed (useFeed): one request per URL. Nothing graded, ink only. Renders nothing while both are
 // unread / reading.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { terminalStrip } from "@/lib/pageShell.mjs";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { useFeed } from "@/hooks/useLabFeed";
 import { useIsMobile } from "./useIsMobile";
 import { useRegime, RegimeText } from "./RegimeLine";
 
@@ -16,17 +15,9 @@ const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 type Pipeline = { line: string } | null;
 
 export function usePipelineLine() {
-  const [p, setP] = useState<Pipeline | undefined>(undefined); // undefined = reading, null = unread
-  useEffect(() => {
-    let alive = true;
-    const load = () => sharedJson(WIRE_URL)
-      .then((j: { pipeline?: Pipeline } | null) => { if (alive) setP(j && j.pipeline ? j.pipeline : null); })
-      .catch(() => { if (alive) setP(null); });
-    load();
-    const iv = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
-  return p;
+  // the Wire's own shared read (one request with the Wire and the paper toasts)
+  const d = useFeed<{ pipeline?: Pipeline }>(WIRE_URL, { everyMs: 60_000 }).data;
+  return d === undefined ? undefined : d && d.pipeline ? d.pipeline : null; // undefined = reading, null = unread
 }
 
 export function LabStatusBar() {

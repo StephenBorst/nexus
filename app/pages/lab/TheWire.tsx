@@ -34,18 +34,18 @@ import { Link, useNavigate } from "react-router-dom";
 import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { peekLine, PEEKS_LINE, paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
-import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
+import { useFeed } from "@/hooks/useLabFeed";
 
 const API = "https://og.nexustradinglabs.com";
 const WIRE_URL = `${API}/intel/wire`;
 const REFRESH_MS = 60_000;
 const LAST_KEY = "nx_wire_last_v1"; // the last Wire this device read: drawn at once on the next visit, with its own age
 const wireOk = (b: { rows?: unknown }) => Array.isArray(b?.rows);
+const statusOk = (b: { calls?: unknown }) => Array.isArray(b?.calls);
 const FIRST = 8;
 
 // ── The system (shared with LabPipelineBar) ──
@@ -136,8 +136,11 @@ const startFilter = () => {
  */
 export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: string) => void; hideRuns?: boolean }) {
   const isMobile = useIsMobile();
-  const [wire, setWire] = useState<Wire | null>(() => readLastCopy(LAST_KEY, { valid: wireOk }) as Wire | null);
-  const [failed, setFailed] = useState(false);
+  // One shared read (useFeed, app/lib/labFeed.mjs): the saved copy at once, nothing in a hidden tab, a refresh on return.
+  const wireFeed = useFeed<Wire>(WIRE_URL, { everyMs: REFRESH_MS, copyKey: LAST_KEY, valid: wireOk });
+  const wire = wireFeed.data ?? null;
+  const we = wireFeed.entry;
+  const failed = !!we && we.failedAt != null && (we.source !== "live" || we.failedAt > (we.receivedAt ?? 0));
   // Opens on the reads' paper trades + calls (borst 2026-11-29); this device remembers the last filter picked.
   const [filter, setFilterRaw] = useState<string>(startFilter);
   const setFilter = (f: string) => { setFilterRaw(f); try { localStorage.setItem(WIRE_FILTER_KEY, f); } catch { /* storage blocked */ } };
@@ -146,32 +149,24 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
   const [now, setNow] = useState(() => Date.now());
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address ?? null;
-  const [mine, setMine] = useState<Row[] | null | undefined>(undefined); // undefined = no wallet / reading, null = unread
+  // your own calls: undefined = no wallet / reading, null = unread
+  const mineFeed = useFeed<{ calls?: unknown[] }>(wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null, { everyMs: REFRESH_MS, valid: statusOk });
+  const mine: Row[] | null | undefined = mineFeed.data === undefined ? undefined : mineFeed.data === null ? null : (myCallRows(mineFeed.data, now) as Row[]);
   const [lastLook] = useState<number | null>(() => { try { const v = Number(localStorage.getItem(WIRE_SEEN_KEY)); return v > 0 ? v : null; } catch { return null; } });
   useEffect(() => {
     if (!wire) return;
     try { localStorage.setItem(WIRE_SEEN_KEY, String(Date.now())); } catch { /* private mode: no baseline, no divider */ }
   }, [wire]);
 
+  // the clock the rows' ages read: moved on each new read and every minute while the page is visible
+  useEffect(() => { setNow(Date.now()); }, [wire, mineFeed.data]);
   useEffect(() => {
-    let alive = true;
-    const load = () => sharedJson(WIRE_URL)
-      .then((j) => { if (!alive) return; if (Array.isArray(j?.rows)) { setWire(j as Wire); setFailed(false); writeLastCopy(LAST_KEY, j, { valid: wireOk }); } else setFailed(true); })
-      .catch(() => { if (alive) setFailed(true); });
-    load();
-    const iv = setInterval(() => { load(); setNow(Date.now()); }, REFRESH_MS);
-    return () => { alive = false; clearInterval(iv); };
+    const iv = setInterval(() => { if (document.visibilityState !== "hidden") setNow(Date.now()); }, REFRESH_MS);
+    return () => clearInterval(iv);
   }, []);
 
   useEffect(() => {
-    let alive = true;
-    if (!wallet) { setMine(undefined); if (filter === "mine") setFilter(WIRE_DEFAULT_FILTER); return; }
-    const load = () => sharedJson(`${API}/theses/status/${encodeURIComponent(wallet)}`)
-      .then((j) => { if (alive) setMine(Array.isArray(j?.calls) ? (myCallRows(j, Date.now()) as Row[]) : null); })
-      .catch(() => { if (alive) setMine(null); });
-    load();
-    const iv = setInterval(load, REFRESH_MS);
-    return () => { alive = false; clearInterval(iv); };
+    if (!wallet && filter === "mine") setFilter(WIRE_DEFAULT_FILTER);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wallet]);
 

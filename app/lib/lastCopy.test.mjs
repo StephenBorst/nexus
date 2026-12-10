@@ -28,9 +28,17 @@ test("broken storage = no copy, never a throw", () => {
 });
 
 test("the Wire and the market table draw their last copy on mount and keep each good read", () => {
-  for (const f of ["../pages/lab/TheWire.tsx", "../pages/lab/MarketTable.tsx"]) {
+  // the market table still reads its copy itself
+  const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.match(table, /readLastCopy\(/);
+  assert.match(table, /writeLastCopy\(/);
+  // the Wire and the Hero Table hand their copy key to the Lab feed, which draws it on watch and keeps each good read
+  // (labFeed.mjs; the draw / keep / copy-marking are tested in labFeed.test.mjs)
+  for (const f of ["../pages/lab/TheWire.tsx", "../pages/lab/HeroTable.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
-    assert.match(src, /readLastCopy\(/, f);
-    assert.match(src, /writeLastCopy\(/, f);
+    assert.match(src, /useFeed<[^>]*>\([A-Z_]+_URL, \{[^}]*copyKey: LAST_KEY/, f);
   }
+  const feed = readFileSync(new URL("./labFeed.mjs", import.meta.url), "utf8");
+  assert.match(feed, /readLastCopy\(/);
+  assert.match(feed, /writeLastCopy\(/);
 });

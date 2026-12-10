@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { useWS } from "@orderly.network/hooks";
+import { wakeLabFeed } from "@/hooks/useLabFeed";
 
 /**
  * useAppResumeReconnect
@@ -18,6 +19,7 @@ import { useWS } from "@orderly.network/hooks";
  * 3. Tracks last WS tick / message timestamp. If closed, disconnected, or stale (>15s),
  *    triggers exponential backoff reconnect + SWR revalidation of Orderly account/positions.
  * 4. Surfaces isReconnecting if recovery takes >3s, clearing when live ticks resume.
+ * 5. Wakes the Lab feed (useLabFeed.ts) on every resume, so the Lab's public boards refresh with the socket.
  */
 
 const STALE_THRESHOLD_MS = 15_000;
@@ -74,6 +76,8 @@ export function useAppResumeReconnect() {
 
   useEffect(() => {
     const triggerRecovery = () => {
+      // the Lab's boards come back with the socket (labFeed.mjs: refreshes only what wasn't just read)
+      wakeLabFeed();
       const now = Date.now();
       const isStale = now - lastWsMessageTime > STALE_THRESHOLD_MS;
 

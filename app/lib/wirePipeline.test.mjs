@@ -68,7 +68,7 @@ test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
   const bar = readFileSync(root("app/pages/lab/LabStatusBar.tsx"), "utf8");
-  assert.match(bar, /sharedJson\(WIRE_URL\)/, "the Wire's own request");
+  assert.match(bar, /useFeed<[^>]*>\(WIRE_URL,/, "the Wire's own request, shared through the Lab feed (labFeed.mjs)");
   assert.match(bar, /unread right now/);
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
   assert.match(wire, /WIRE_DEFAULT_FILTER/);
