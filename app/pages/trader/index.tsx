@@ -484,8 +484,8 @@ export default function TraderPage() {
   // "REP" score built from planned R:R and the on-chain Rep Score, which counts outcomes callers
   // close themselves; Feed RANKS stopped ranking on either, so the profile doesn't show them.
   const [merit, setMerit] = useState<{ glyph: string; title: string } | null>(null);
-  // The same record the share card prints. null until /theses/process answers: the X / Farcaster
-  // share actions wait for it, so a failed read never posts "no graded calls" for a real record.
+  // The same record the share card prints. null until /theses/process answers: the X
+  // share action waits for it, so a failed read never posts "no graded calls" for a real record.
   const [record, setRecord] = useState<{ calls: number; hitRate: number | null; avgR: number | null } | null>(null);
   const [agentRec, setAgentRec] = useState<{ netPnl: number; winRate: number; trades: number; score: number } | null>(null);
   const [pubStrats, setPubStrats] = useState<SavedStrategy[]>([]);
@@ -715,7 +715,6 @@ export default function TraderPage() {
           return (
             <>
               <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" title="Share on X" className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>𝕏 Share</a>
-              <a href={`https://warpcast.com/~/compose?text=${encodeURIComponent(`${text}\n\n${url}`)}&embeds[]=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" title="Share on Farcaster" className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>✦ Cast</a>
             </>
           );
         })()}

@@ -1,5 +1,5 @@
 // ── GET /og/thesis/:wallet/:id(.png) — the share card for ONE call ─────────────────────────────────
-// SVG for most crawlers; .png for X/Farcaster (raster). The card shows the call's levels and notes,
+// SVG for most crawlers; .png for X (raster). The card shows the call's levels and notes,
 // so it answers ONLY for calls the feed shows (isPublicCall: public, not holders-only, not a duplicate
 // copy). It used to render whichever thesis matched the id, so a private or ◆ HOLDERS call's levels
 // and notes were one guessed id away. Same rule as /verify (routes-verify.mjs).

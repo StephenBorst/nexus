@@ -22,11 +22,11 @@ await b.close();
 
 | `card` | Writes | Size |
 |---|---|---|
-| `embed` | `public/embed-mini.png` (trade.* unfurl + Farcaster embed) — Grok-owned, not rendered from here | 1200×630 |
+| `embed` | `public/embed-mini.png` (trade.* unfurl) — Grok-owned, not rendered from here | 1200×630 |
 | `poster` | `public/pnl/poster_bg_1.png` and `.webp` (the PnL share poster) | 1104×620 |
 | `landing` | `nexus-landing/preview.png` | 1200×630 |
 
 The poster's left half stays dark and empty: Orderly draws its own title, %, stats and QR there.
 The live poster is the `.webp` (`VITE_CUSTOM_PNL_POSTER_COUNT` = 1); encode it from the PNG
 (e.g. a canvas `toDataURL("image/webp", 0.92)` in the same Chromium). After changing a preview,
-bump the `?v=` on its URL in `index.html` so X and Farcaster re-fetch it.
+bump the `?v=` on its URL in `index.html` so X re-fetches it.

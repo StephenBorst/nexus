@@ -38,7 +38,7 @@ export function isUpdateKind(x) { return typeof x === "string" && BY_KEY.has(x);
 export function updateKind(key) { return BY_KEY.get(key) ?? null; }
 
 export const MAX_UPDATES = 50;      // a thesis is a story, not a chat log
-export const MAX_NOTE_LEN = 280;    // one cast's worth — forces the point
+export const MAX_NOTE_LEN = 280;    // one post's worth — forces the point
 
 /**
  * Append one update to a thesis's timeline, immutably.

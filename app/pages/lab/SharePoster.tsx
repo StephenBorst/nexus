@@ -2,7 +2,7 @@
 // (a call: setup, R:R, levels, author) and a TRADE card (a closed position:
 // entry→exit, P&L, leverage). Rendered as a real 1200×630 SVG node, previewed in
 // a modal, and exported to PNG entirely client-side (SVG → canvas → blob, no
-// deps). Share buttons deep-link X / Farcaster. Brand register: terminal-black,
+// deps). Share buttons deep-link X. Brand register: terminal-black,
 // monospace, rationed green, "verify — don't trust".
 import { useRef, useState, useEffect } from "react";
 import { bareTicker } from "@/utils/utils";
@@ -215,10 +215,9 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
   };
 
   const shareX = () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
-  const shareFc = () => window.open(`https://warpcast.com/~/compose?text=${encodeURIComponent(shareText + " " + shareUrl)}`, "_blank", "noopener");
 
-  // Copy the PNG to the clipboard so it can be pasted straight into the X /
-  // Farcaster composer — closes the "download then re-attach" gap. Falls back to
+  // Copy the PNG to the clipboard so it can be pasted straight into the X
+  // composer — closes the "download then re-attach" gap. Falls back to
   // a plain download where the async Clipboard image API isn't available.
   const copyImage = async () => {
     if (!svgRef.current) return;
@@ -262,7 +261,6 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
           <button onClick={download} disabled={busy} style={{ ...btn, color: "#ededf0", borderColor: "#ededf0" }}>{busy ? "RENDERING…" : "↓ DOWNLOAD PNG"}</button>
           <button onClick={copyImage} disabled={busy} style={btn}>{copied ? "✓ COPIED" : "⧉ COPY IMAGE"}</button>
           <button onClick={shareX} style={btn}>SHARE TO 𝕏</button>
-          <button onClick={shareFc} style={btn}>SHARE TO FARCASTER</button>
           <button onClick={onClose} style={{ ...btn, marginLeft: "auto", color: "#71717a" }}>CLOSE</button>
         </div>
       </div>

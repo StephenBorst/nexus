@@ -77,7 +77,7 @@ test("inject: replaces the site title + og/twitter tags once, adds description, 
     <meta name="twitter:title" content="Nexus Trading Labs" />
     <meta name="twitter:description" content="site" />
     <meta name="twitter:image" content="https://site.png" />
-    <meta name="fc:miniapp" content='{"x":1}' />
+    <meta name="theme-color" content="#0a0e0a" />
   </head><body><div id="root"></div></body></html>`;
   const m = callPageMeta({ ...base, symbol: "PERP_<b>_USDC" }, { wallet: W, id: "c1", displayName: 'a"b<c>' });
   const out = injectCallMeta(html, m);
@@ -86,7 +86,7 @@ test("inject: replaces the site title + og/twitter tags once, adds description, 
   assert.equal((out.match(/<title>/g) || []).length, 1);
   assert.match(out, /<meta name="description" content="Posted Oct 12, 2026/);
   assert.match(out, new RegExp(`<link rel="canonical" href="https://trade.nexustradinglabs.com/feed/thesis/${W}/c1" />`));
-  assert.match(out, /fc:miniapp/, "unrelated tags stay");
+  assert.match(out, /theme-color/, "unrelated tags stay");
   assert.match(out, /<body><noscript><h1>|<body>\s*<noscript><h1>/);
   assert.doesNotMatch(out, /<b>|a"b/, "user text is escaped");
   assert.match(out, /a&quot;b&lt;c&gt;/);
