@@ -54,6 +54,7 @@ const FeedLayout = lazy(() => import('./pages/feed/Layout'));
 
 // ✅ ANALYZE PAGE (public Hyperliquid wallet x-ray)
 const AnalyzePage = lazy(() => import('./pages/analyze'));
+const AnalyzeAddressRedirect = lazy(() => import('./pages/analyze/AddressRedirect'));
 const AnalyzeLayout = lazy(() => import('./pages/analyze/Layout'));
 
 // ✅ ARENA PAGE (open proving ground for AI trading agents)
@@ -149,6 +150,7 @@ const router = createBrowserRouter([
         element: <><PageMeta route="/analyze" /><AnalyzeLayout /></>,
         children: [
           { index: true, element: <AnalyzePage /> },
+          { path: ':address', element: <AnalyzeAddressRedirect /> },
         ],
       },
 

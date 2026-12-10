@@ -77,6 +77,12 @@ html, body {
     height: auto !important;
     min-height: 100dvh !important;
   }
+  /* Orderly's announcements card is a fixed bottom popover on phones and covers
+     page content; the scroller gets matching bottom padding so the last card can
+     scroll up above it. Height comes from --nx-banner-height (BannerHeightProbe). */
+  .oui-scaffold-root {
+    padding-bottom: var(--nx-banner-height, 0px) !important;
+  }
   .oui-scaffold-footer {
     display: none !important;
   }
@@ -118,6 +124,9 @@ html, body {
   --nx-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   /* Phase C: reading/UI font (de-codify). Mono stays for numbers/tickers/addresses. */
   --nx-font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Orderly's announcements card height + clearance, published live by BannerHeightProbe
+     (app/hooks/useBannerHeight.ts); 0 when the card is hidden. */
+  --nx-banner-height: 0px;
 }
 
 .nx-card {
@@ -356,4 +365,16 @@ html.nx-lab-route .oui-scaffold-root::-webkit-scrollbar { display: none !importa
 /* Phone tap targets: controls tagged .nx-tap reach a 40px hit area below 768px. Desktop is untouched. */
 @media (max-width: 767px) {
   .nx-tap { min-height: 40px; min-width: 40px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+}
+
+/* Orderly's own chrome is 18-24px on phones: the announcements popover's Prev/Next
+   circles + Close-all, and the scaffold top bar's back chevron. Same 40px floor as
+   .nx-tap (below 768px, desktop untouched). "Verify on Orderly" already carries
+   .nx-tap (XrayPanels.tsx); the book back chevron IS the scaffold chevron below. */
+@media (max-width: 767px) {
+  .oui-notification-previous-btn,
+  .oui-notification-next-btn,
+  .oui-notification-expand-btn { min-width: 40px !important; min-height: 40px !important; }
+  .oui-notification-close-all-btn { min-height: 40px !important; display: inline-flex !important; align-items: center !important; }
+  svg.oui-absolute.oui-start-6.oui-text-base-contrast-54 { min-width: 40px !important; min-height: 40px !important; }
 }

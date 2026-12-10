@@ -41,12 +41,34 @@ test("the phone launcher is a draggable floating button, hidden on Trade and an 
   // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
   // off-screen and untappable. 44px round, inset 12px from the edge by default, draggable like the
   // desktop orb (borst 2026-12-07: he dragged it on his phone before the edge tab took the drag away).
-  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: 12, bottom: 84 \}/, "a saved drag position wins on phone too");
+  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: 12, bottom: 84 \+ bannerH \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
+  assert.match(f, /const bannerH = useBannerHeight\(\);/, "the launcher reads the live banner height");
+  assert.match(f, /window\.innerHeight - h - \(isMobile \? bannerH : 0\)/, "a dragged or clamped anchor stays above the banner on phones");
   assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");
   assert.ok((f.match(/onPointerDown=\{onLauncherDown\}/g) || []).length === 2, "phone button and desktop orb both drag");
   assert.doesNotMatch(f, /width: 12, height: 44/, "the 12px edge tab is gone");
   assert.doesNotMatch(f, /useHideOnScrollDown/);
   assert.doesNotMatch(f, /right: -14/);
+});
+
+test("Orderly announcements banner: live height pads phone content and lifts the launcher (2026-12-09)", () => {
+  const probe = src("../components/BannerHeightProbe.tsx");
+  assert.match(probe, /useBannerHeight\(\)/);
+  const hook = src("../hooks/useBannerHeight.ts");
+  assert.match(hook, /\.oui-notification-previous-btn/, "finds the card through its controls");
+  assert.match(hook, /closest\("div\.oui-fixed"\)/, "the card is Orderly's fixed bottom popover");
+  assert.match(hook, /dataset\.state !== "open"/, "a closed card measures 0");
+  assert.match(hook, /attributeFilter: \["data-state", "class", "style"\]/, "a data-state flip re-measures, so closing resets the height to 0");
+  assert.match(hook, /\+ BANNER_CLEARANCE/, "clearance is the card height plus its 8px bottom gap + 8px buffer, so nothing kisses its top border");
+  assert.match(hook, /--nx-banner-height/);
+  const app = src("../App.tsx");
+  assert.match(app, /<BannerHeightProbe \/>/, "mounted once in the app shell, every page");
+  const css = src("../styles/index.css");
+  assert.match(css, /--nx-banner-height: 0px;/);
+  assert.match(css, /\.oui-scaffold-root \{\s*padding-bottom: var\(--nx-banner-height, 0px\) !important;/, "phone content scrolls clear of the banner");
+  assert.match(css, /\.oui-notification-previous-btn,\s*\.oui-notification-next-btn/, "Prev/Next circles get the 40px floor");
+  assert.match(css, /\.oui-notification-close-all-btn \{ min-height: 40px/, "Close-all gets the 40px floor");
+  assert.match(css, /svg\.oui-absolute\.oui-start-6\.oui-text-base-contrast-54/, "scaffold back chevron gets the 40px floor");
 });
 
 test("copilot dot and panel share one anchor position (2026-12-09)", () => {

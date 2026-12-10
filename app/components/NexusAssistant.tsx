@@ -18,6 +18,7 @@ import { computeEdge } from "@/config/edge";
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { useBannerHeight } from "@/hooks/useBannerHeight";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
 import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -186,6 +187,9 @@ export default function NexusAssistant() {
   }, [histData]);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  // Orderly's announcements card height (0 when hidden). On phones the card is a
+  // fixed bottom banner; the launcher and the compact panel sit above it.
+  const bannerH = useBannerHeight();
 
   const [open, setOpen] = useState(false);
   // Phones (borst 2026-12-06, revised 2026-12-07): the launcher is STATIC. No scroll-hide (it jittered on Orderly's nested scroll
@@ -316,7 +320,7 @@ export default function NexusAssistant() {
     const el = launcherRef.current;
     const w = el?.offsetWidth ?? 52, h = el?.offsetHeight ?? 52;
     const nx = Math.min(Math.max(0, d.ox + dx), window.innerWidth - w);
-    const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h);
+    const ny = Math.min(Math.max(0, d.oy + dy), window.innerHeight - h - (isMobile ? bannerH : 0));
     d.lx = nx; d.ly = ny;
     setAnchor({ x: nx, y: ny });
   };
@@ -328,7 +332,8 @@ export default function NexusAssistant() {
     else { openPanel(); } // it was a tap, not a drag
   };
   // Keep the shared anchor on-screen if the window shrinks (the dot and the
-  // panel both derive from it, so one clamp covers both).
+  // panel both derive from it, so one clamp covers both). On phones the clamp
+  // also keeps the dot above Orderly's announcements banner while it's visible.
   useEffect(() => {
     if (!anchor) return;
     const clamp = () => {
@@ -338,14 +343,14 @@ export default function NexusAssistant() {
       setAnchor((p) => {
         if (!p) return p;
         const nx = Math.min(Math.max(0, p.x), window.innerWidth - w);
-        const ny = Math.min(Math.max(0, p.y), window.innerHeight - h);
+        const ny = Math.min(Math.max(0, p.y), window.innerHeight - h - (isMobile ? bannerH : 0));
         return nx === p.x && ny === p.y ? p : { x: nx, y: ny };
       });
     };
     clamp(); // clamp immediately too. Mount/orientation change fires no resize event
     window.addEventListener("resize", clamp);
     return () => window.removeEventListener("resize", clamp);
-  }, [anchor]);
+  }, [anchor, bannerH, isMobile]);
 
   // ── Draggable chat panel (desktop only) ──
   // The open panel drags by its header bar and shares the launcher's anchor:
@@ -649,8 +654,9 @@ export default function NexusAssistant() {
           position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
           // The shared anchor wins on phone and desktop alike (borst 2026-12-07: the phone button
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
-          // from the edge and the desktop orb keeps its tight corner.
-          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: 12, bottom: 84 } : { right: 16, bottom: 16 }),
+          // from the edge and the desktop orb keeps its tight corner. On phones the default
+          // bottom also clears Orderly's announcements banner while it's visible.
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: 12, bottom: 84 + bannerH } : { right: 16, bottom: 16 }),
           // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
@@ -734,7 +740,7 @@ export default function NexusAssistant() {
         position: "fixed",
         // The shared anchor (or a live drag) positions the panel on desktop;
         // otherwise the panel keeps its bottom-right corner. Compact stays docked as-is.
-        ...(compact || !panelPos ? { right: compact ? 0 : 16, bottom: compact ? 0 : 16 } : { left: panelPos.x, top: panelPos.y }),
+        ...(compact || !panelPos ? { right: compact ? 0 : 16, bottom: compact ? bannerH : 16 } : { left: panelPos.x, top: panelPos.y }),
         zIndex: 99999,
         // Never taller than the viewport, so the footer/input is always reachable and
         // the message list (flex:1, overflowY:auto) scrolls within the panel.

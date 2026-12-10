@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import OrderlyProvider from "@/components/orderlyProvider";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import LiveAlerts from "@/components/LiveAlerts";
+import BannerHeightProbe from "@/components/BannerHeightProbe";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
 import { getSEOConfig, getUserLanguage } from "./utils/seo";
@@ -127,6 +128,7 @@ export default function App() {
         <Outlet />
         {idle && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {idle && <Suspense fallback={null}><MarketDrawer /></Suspense>}
+        <BannerHeightProbe />
         <LiveAlerts />
       </OrderlyProvider>
     </>

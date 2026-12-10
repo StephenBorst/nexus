@@ -11,6 +11,8 @@
 /lab/                     / 200
 /analyze                  / 200
 /analyze/                 / 200
+/analyze/:address         / 200
+/analyze/:address/        / 200
 /arena                    / 200
 /arena/                   / 200
 /proof                    / 200
