@@ -4,6 +4,7 @@
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { XRAY_WINDOWS, GATE_WINDOW, WATCHED_MIN_DAYS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
 
 const MONO = "var(--nx-font-mono)";
@@ -325,6 +326,7 @@ export type OrderlyBook = {
 const BOOK_COLS = "92px 62px 1fr 1fr 92px 92px";
 
 export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; address: string }) {
+  const isMobile = useIsMobile();
   if (!book.found) return null;
   // Margin ratio: the worst (highest) across accounts — 100% is liquidation.
   const margins = book.accounts.map((a) => a.margin_ratio).filter((m) => Number.isFinite(m) && m > 0);
@@ -336,7 +338,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
         <a
           href={`https://orderly-dashboard.orderly.network/explorer?q=${address}`}
           target="_blank" rel="noopener noreferrer"
-          className="nx-btn"
+          className="nx-btn nx-tap"
           style={{ display: "inline-block", textDecoration: "none", padding: "6px 12px", fontSize: 12 }}
         >
           Verify on Orderly <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
@@ -370,6 +372,27 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
       {book.positions.length === 0 ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10 }}>
           No open positions right now.
+        </div>
+      ) : isMobile ? (
+        // Phones (<768px): each position stacks as a card, so nothing sits behind a sideways scroll.
+        <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 2 }}>
+          {book.positions.map((p) => (
+            <div key={`${p.account_id}:${p.symbol}`} style={{ padding: "10px 0", fontFamily: MONO, fontSize: 11, borderBottom: `1px solid ${SURFACE}` }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+                <span style={{ color: BRIGHT, fontSize: 12 }}>{p.coin}</span>
+                <span style={{ color: p.side === "LONG" ? POS : NEG }}>{p.side}{p.leverage ? ` ${p.leverage}x` : ""}</span>
+                <span style={{ color: p.unrealized_pnl >= 0 ? POS : NEG, marginLeft: "auto" }}>{signed(p.unrealized_pnl)}</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+                {[["ENTRY", px(p.average_open_price)], ["MARK", px(p.mark_price)], ["LIQ PRICE", p.est_liq_price > 0 ? px(p.est_liq_price) : "—"]].map(([l, v]) => (
+                  <div key={l} style={{ minWidth: 0 }}>
+                    <div style={{ ...label, fontSize: 8 }}>{l}</div>
+                    <div style={{ color: FOG, marginTop: 2, overflowWrap: "anywhere" }}>{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 10, overflowX: "auto" }}>

@@ -497,7 +497,7 @@ export default function AnalyzePage() {
         <button
           onClick={submit}
           disabled={loading || resolving}
-          className="nx-btn nx-btn-primary"
+          className="nx-btn nx-btn-primary nx-tap"
           style={{ padding: "10px 20px" }}
         >
           {resolving ? "Looking up…" : loading ? "Analyzing…" : "Analyze →"}
@@ -526,7 +526,7 @@ export default function AnalyzePage() {
             <input value={vsInput} onChange={(e) => setVsInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVs(); }}
               placeholder="Second wallet: 0x… or name.eth" spellCheck={false}
               style={{ flex: "1 1 280px", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 4, padding: "9px 12px", color: BRIGHT, fontFamily: MONO, fontSize: 12, outline: "none" }} />
-            <button type="button" onClick={submitVs} className="nx-btn" style={{ padding: "9px 16px" }}>Compare <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
+            <button type="button" onClick={submitVs} className="nx-btn nx-tap" style={{ padding: "9px 16px" }}>Compare <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
             <button type="button" onClick={() => { setCompareOpen(false); setVsError(null); }} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", minHeight: 36 }}>Cancel</button>
             {vsError && <div style={{ flexBasis: "100%", fontFamily: MONO, fontSize: 11.5, color: NEG }}>{vsError}</div>}
           </div>
@@ -627,7 +627,7 @@ export default function AnalyzePage() {
           <EdgeGateCard gate={gate}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               {gate.pass && topCopy && (
-                <button onClick={() => copyRow(topCopy)} className="nx-btn nx-btn-primary"
+                <button onClick={() => copyRow(topCopy)} className="nx-btn nx-btn-primary nx-tap"
                   title="Load this position into your agent as a directive. You review and arm it. Nothing executes from here."
                   style={{ padding: "10px 18px" }}>
                   ⚡ Copy {topCopy.side.toLowerCase()} {topCopy.copySym} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
@@ -638,6 +638,7 @@ export default function AnalyzePage() {
               )}
               <button
                 onClick={() => toggleWatch(address)}
+                className="nx-tap"
                 title={watch.includes(address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money. Its record keeps accruing."}
                 style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 4, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BONE : MUTED }}
               >
@@ -772,11 +773,11 @@ export default function AnalyzePage() {
                     <span style={{ display: "flex", gap: 5, flexShrink: 0, minWidth: 104, justifyContent: "flex-end" }}>
                       {s.open && s.side && (
                         <>
-                          <button onClick={() => draftThesis(s, orderly.address)} title="Draft a thesis from this position"
+                          <button className="nx-tap" onClick={() => draftThesis(s, orderly.address)} title="Draft a thesis from this position"
                             style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
                           {/* Gated: never one-tap copy a wallet whose grade hasn't cleared the bar. */}
                           {gate.pass ? (
-                            <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit and grades it."
+                            <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon nx-tap" title="Copy this position. The agent enters your direction, manages the exit and grades it."
                               style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
                           ) : (
                             <span title="Copy locked. This wallet's grade hasn't cleared the bar." style={{ color: MUTED, fontSize: 9, padding: "2px 4px" }}>🔒</span>

@@ -217,7 +217,7 @@ export default function PaperRunPage() {
           <section style={{ marginTop: 28 }}>
             <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 10 }}>Every trade</div>
             {run.trades.length === 0 && !run.open ? <p style={{ color: FOG, fontSize: 14 }}>No trade yet.</p> : (
-              <div style={{ overflowX: "auto" }}>
+              <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
                 <table style={{ minWidth: 700, width: "100%", borderCollapse: "collapse", fontFamily: MONO, fontSize: 12.5 }}>
                   <thead>
                     <tr style={{ color: FOG, textAlign: "left" }}>
