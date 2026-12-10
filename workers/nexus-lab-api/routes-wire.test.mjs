@@ -67,13 +67,14 @@ test("wired into the worker", () => {
   assert.match(src, /await handleWire\(parts, request, env, \{/);
 });
 
-// borst 2026-11-29 ("make the Lab Wire the home"): the board's own counts + a peek per open paper run, in the payload.
-test("the pipeline line and the paper peeks ride on the Wire, built with /proof's own rules", async () => {
+// borst 2026-11-29 ("make the Lab Wire the home"): the board's own counts, in the payload. The paper peeks (`runs`) left
+// the Wire 2026-12-10 (borst): open runs live on the Hero Table.
+test("the pipeline line rides on the Wire, built with /proof's own rules; no paper peeks", async () => {
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
-  assert.equal(w.v, 6);
+  assert.equal(w.v, 7);
   assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
-  assert.deepEqual(w.runs.map((p) => [p.axis, p.count, p.open.coin, p.open.side]), [["spot_absorb", 1, "SOL", "SHORT"]]);
+  assert.equal("runs" in w, false, "no paper peeks: the Hero Table is the one home for open runs");
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
   assert.deepEqual(w.coins.SOL.map((e) => [e.axis, e.open.side]), [["spot_absorb", "SHORT"]], "paper on one coin rides on the same reads");
   // A cleared read only on a RECORDED PASS that beat random, read through the verdicts route like /proof reads it.
@@ -89,13 +90,14 @@ test("the pipeline line and the paper peeks ride on the Wire, built with /proof'
   const { "/intel/axis-backtest": _s, ...noBoard } = BOARDS;
   const unread = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noBoard), news, now: NOW });
   assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");
-  assert.deepEqual(unread.runs, []);
+  assert.equal("runs" in unread, false);
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
   assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
   assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v6", "the payload changed: the cache key moved with it");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v7", "the payload changed: the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
   assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
+  assert.doesNotMatch(src, /paperPeeks/);
 });
 
 test("macro prints out in the last 18h: the stored record + the calendar's not-yet-recorded release, one row a minute, in place", async () => {

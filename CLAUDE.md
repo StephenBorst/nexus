@@ -887,7 +887,7 @@ product is what sits on top:
   ProofStatus. **Two samples, named apart** (borst 2026-12-04: +63.36R / 198 signals beside "11 of 30" read as one
   number): the record carries its sample on the row (`recordSample`: "198 signals since Nov 8") and the paper run its own
   line (`paperCountLine`: "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop", counts only, no R total
-  before 30). The same label on the Shelf link, the Wire's paper card (`peekLine`) and the Wire / bell READ rows
+  before 30). The same label on the Shelf link and the Wire / bell READ rows
   (`readStageLine`: "… · paper run (separate, judged at 30): 10 of 30 · record since Nov 8: 198 signals, …").
   Tap a row = the compact read block, each side on its own, the picked-on line, paper + timeline links. The
   lead cards, vs-random chart, paper wallets and the full board sit in the "Behind the table" fold; words, the timeline,
@@ -1354,10 +1354,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `boardGroups` + `statusCounts` + `statusLine`, the recorded paper verdicts (`slimJudgment` / `judgmentAxes`, ONE copy,
   usePaperJudgments imports them) and `PROMOTION_LOCKS`; unread says so; on a phone the whole bar is the link. (2) The
   Wire opens on "Reads, paper & calls" (`WIRE_DEFAULT_FILTER`, READ + CALL + MINE); All / News / Wallets stay one tap
-  away; the choice is kept on the device (`nx_wire_filter_v1`). (3) "PAPER RUNS NOW" (`runs` on the wire, `paperPeeks`
-  / `peekLine`): each read holding an open paper trade, n of 30, the open trade, the last close with ITS OWN R (never a
-  sum), newest open first, 3 then "Show all"; pinned on EVERY filter (2026-11-29, test-pinned), and 0 open = "No read
-  holds a paper trade right now." + the last paper event. (4) The market tape sits under the Lab header, 24 px, dismissible (×,
+  away; the choice is kept on the device (`nx_wire_filter_v1`). (3) The Wire's open-paper-runs card (`runs`,
+  `paperPeeks` / `peekLine`) is GONE (borst 2026-12-10, cache `intel:wire:v7`): open runs live only on the Hero Table;
+  the Wire keeps its quiet-state last paper events (`paperRecent`). (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
   **One system** (borst 2026-12-04, the Wire design pass; layout + type only, tokens exported from TheWire.tsx and worn by
   LabPipelineBar): one 12px inset (`WIRE_INSET`) down the bar and the section, one 44px time gutter (`WIRE_GUTTER`, mono
@@ -1472,10 +1471,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **The Lab's three modes (borst 2026-12-06, Lab synthesis pass PR 2; rules `app/lib/labModes.mjs`, tests
   `labModes.test.mjs` + `paperToasts.test.mjs`):** Runs · Shelf · Tools, one tab row (`LabTabs`), the tab ids unchanged so
   every link lands (`tabFromParams`: `?tab=` (mispriced / gaps → smart) → `?mode=` → `?lens=` = Tools · Market boards →
-  `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; `hideRuns` leaves out its PAPER TRADES OPEN
-  NOW card so the open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
+  `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; no open-runs card since 2026-12-10, so the
+  open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
   `hero`: no sort / filter / Math, test-pinned; "Show all" only reveals served rows) on `TERMINAL_COLUMNS` (two columns,
-  the Wire on a sticky left rail; stacked on a phone, Wire first), then risk, Watching and the More fold. A row tap =
+  the Wire on a sticky left rail; stacked on a phone, the Hero Table first (borst 2026-12-10), then the Wire), then risk, Watching and the More fold. A row tap =
   `openMarket(coin, axis)`: the drawer (440 px + scrim, a bottom sheet on a phone) pins that read first (`pinnedRead`,
   `takePendingRead`). The drawer adds `InspectorSections.tsx` under the paper card: Raw numbers (`inspect[COIN].raw`) →
   PRO presets (non-PRO = `ProLockNote`, PRO = `deployToAgent` on PAPER) → **Advanced, collapsed by default** (each read's
@@ -1548,7 +1547,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   direction, no rule (banned-word test). The resolver stores it on the record (`brief` {text, v, by:"template", key, at})
   once the actuals + the BTC move are in (`briefReady`: BTC read or past 6h; mapped actuals read or past
   `BRIEF_ACTUAL_WAIT_MS` 2h) and rewrites it only when its inputs' `briefKey` changes; the Wire serves it as `summary`
-  (v6, cache `intel:wire:v6`) and never builds one per request; the stream row's detail becomes the brief in place.
+  (v6, cache `intel:wire:v6`; now v7) and never builds one per request; the stream row's detail becomes the brief in place.
   Paper line: "Paper entries in the 30 min around release: X · open paper trades: Y".
 - **Volume surges, SHADOW (borst 2026-12-04, Wire evolution step 1; rules `app/lib/volumeSurge.mjs`, runner + route
   `workers/nexus-lab-api/surgeWatch.mjs`, tested):** fixed groups Metals (XAU, XAG) · US equity (NVDA, NAS100, SPX500) ·

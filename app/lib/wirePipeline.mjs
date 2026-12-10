@@ -1,14 +1,13 @@
-// ── The Lab's pipeline bar + the Wire's paper peeks (borst 2026-11-29, "make the Lab Wire the home") ────────────────
+// ── The Lab's pipeline bar + paper on one coin (borst 2026-11-29, "make the Lab Wire the home") ─────────────────────
 // Pure, tested (wirePipeline.test.mjs). Built from what the Wire already reads (the scoreboard and every registered
 // read's paper run) plus each clearable read's recorded paper verdict, through the SAME rules /proof uses:
 //   - the status line = statusCounts(boardGroups(axes, reads, archived, { judgments, locks })) → readTable statusLine,
 //     so the Lab's "0 cleared · 2 leads · 15 still testing" can never differ from /proof's;
 //   - a verdict counts only as usePaperJudgments reads it (`slimJudgment`, ONE copy, the hook imports it);
-//   - a peek = a read whose paper run holds an open trade right now: its count of 30, the open trade, and the last
-//     closed trade with its own R (one trade's R, never a sum or an average: the paper-run rule).
+//   - the Wire's "PAPER TRADES OPEN NOW" peeks were cut 2026-12-10 (borst): open paper runs have ONE home, the Lab's
+//     Hero Table. One trade's R, never a sum or an average, still holds for every paper line below.
 // Display only: nothing here grades, and no stage moves.
 
-import { PAPER_RUN_LABEL, paperExitsText, ofTarget } from "./paperRun.mjs";
 import { boardGroups, splitLabel, archivedAxes } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
@@ -41,53 +40,13 @@ const sideWord = (s) => String(s || "").toLowerCase();
 const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
 const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R` : null);
 
-/**
- * One peek per read whose paper run holds an open trade, newest open first.
- * @param {any} sc the scorecard (for each read's name)
- * @param {Record<string, any>} paperRuns GET /signals/paper-run/:axis replies by axis (as the Wire reads them)
- */
-export function paperPeeks(sc, paperRuns) {
-  const labels = new Map((Array.isArray(sc?.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
-  const out = [];
-  for (const [axis, run] of Object.entries(paperRuns || {})) {
-    if (!run || run.ok === false || run.unread) continue;
-    const o = run.open;
-    if (!o || !o.coin || !o.side) continue;
-    const closed = (Array.isArray(run.trades) ? run.trades : []).filter((t) => t && t.closedAt);
-    const last = closed.length ? closed[closed.length - 1] : null;
-    out.push({
-      axis, name: splitLabel(labels.get(axis) || axis).main || axis, house: !!run.house,
-      count: Number.isFinite(Number(run.count)) ? Number(run.count) : null, target: Number(run.target) || 30,
-      exits: run.exits && typeof run.exits === "object" ? { target: run.exits.target ?? 0, stop: run.exits.stop ?? 0, time: run.exits.time ?? 0, other: run.exits.other ?? 0 } : null,
-      open: { coin: o.coin, side: o.side, openedAt: o.openedAt || null },
-      last: last ? { coin: last.coin, side: last.side, exit: EXIT_WORD[last.reason] || String(last.reason || last.outcome || "").toLowerCase(), r: typeof last.r === "number" ? last.r : null, closedAt: last.closedAt } : null,
-    });
-  }
-  return out.sort((a, b) => (Date.parse(b.open.openedAt) || 0) - (Date.parse(a.open.openedAt) || 0));
-}
-
-/**
- * "Paper run (separate, judged at 30): 17 of 30 · 6 target · 11 stop · open BTC long · last BTC short, stop −1.10R".
- * The run names itself, as on /proof (borst 2026-12-04); how its trades ended in counts; one trade's R, never a sum.
- */
-export function peekLine(p) {
-  const parts = [];
-  if (p.count != null) {
-    const ex = paperExitsText(p.exits);
-    parts.push(`${PAPER_RUN_LABEL}: ${ofTarget(p.count, p.target)}${ex ? ` · ${ex}` : ""}`);
-  }
-  parts.push(`open ${p.open.coin} ${sideWord(p.open.side)}`);
-  if (p.last) parts.push(`last ${p.last.coin} ${sideWord(p.last.side)}, ${p.last.exit}${signedR(p.last.r) ? ` ${signedR(p.last.r)}` : ""}`);
-  return parts.join(" · ");
-}
-
-/** Said once under the peeks: what a paper run is, and that it isn't a grade yet. */
+/** Said once under a coin's paper card: what a paper run is, and that it isn't a grade yet. */
 export const PEEKS_LINE = "Each read trades its own paper wallet. Judged once, at 30 closed trades; until then a count, not a grade.";
 /** Said once on the Lab bar. */
 export const BAR_LINE = "Where the registered reads stand. Only CLEARED is a claim.";
 
 // ── Paper on one coin (borst 2026-11-29, "move it up"): the token page's strip + card, and the drawer. ─────────────────
-// Served as `coins` on the Wire (built from the same paper-run reads as `runs`): per coin, every read that holds a paper
+// Served as `coins` on the Wire (built from every registered read's paper run): per coin, every read that holds a paper
 // trade on it now OR closed one on it in the last 24h, with ITS LAST TRADE ON THIS COIN (never the read's last trade
 // elsewhere). One trade's R, never a sum. Display only.
 export const RECENT_CLOSE_MS = 24 * 3600_000;

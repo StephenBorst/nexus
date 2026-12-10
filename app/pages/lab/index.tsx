@@ -407,15 +407,16 @@ export default function TheLabPage() {
           const showSplash = !connected && !guestPreview;
           // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
           // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
-          // RUNS (borst 2026-12-06): the live Wire (chronological changes; its open-runs card is left out here, hideRuns) and
+          // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
-          // side by side, the Wire on a sticky left rail. Narrower: stacked, the Wire first, never folded.
+          // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
+          // the Wire, never folded.
           const runs = wide ? (
             <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
-              <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} hideRuns /></div>
+              <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
               <div style={{ minWidth: 0 }}><HeroTable /></div>
             </div>
-          ) : <><TheWire onOpenBoard={openBoard} hideRuns /><div style={{ marginTop: 14 }}><HeroTable /></div></>;
+          ) : <><HeroTable /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
           return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />

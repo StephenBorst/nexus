@@ -30,13 +30,12 @@
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
-import { Link, useNavigate } from "react-router-dom";
-import { openPaperLink, canRunOnPaper } from "@/utils/agentPrefill";
+import { Link } from "react-router-dom";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
-import { peekLine, PEEKS_LINE, paperEventLine } from "@/lib/wirePipeline.mjs";
+import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
@@ -76,7 +75,7 @@ export function CardHead({ label }: { label: React.ReactNode }) {
 }
 
 /** A card's foot: its actions, on one line under its rows (Show all on the left, where it goes on the right). Measured:
- *  "PAPER TRADES OPEN NOW · 10" and "See the full record →" don't fit one line at 360px or in the 300px desktop column,
+ *  a card's label + count and its "See all →" action don't fit one line at 360px or in the 300px desktop column,
  *  so every card keeps its actions here, the same on every screen. */
 export function CardFoot({ left, right }: { left?: React.ReactNode; right?: React.ReactNode }) {
   return (
@@ -115,33 +114,24 @@ const bar = (w: string, h: number, mt = 0): React.ReactElement => <span aria-hid
 
 type Row = { id: string; kind: string; t: number; coin: string | null; title: string; detail?: string | null; source?: string; graded?: string | null; path?: string | null; link?: string | null };
 type Soon = { id: string; kind: "MACRO" | "MARKET"; t: number; title: string; impact?: string | null; detail?: string | null; coins?: string[] };
-// A paper peek (borst 2026-11-29): a registered read whose paper run holds an open trade (app/lib/wirePipeline.mjs).
-type Peek = { axis: string; name: string; count: number | null; target: number; open: { coin: string; side: string; openedAt: string | null }; last: { coin: string; side: string; exit: string; r: number | null } | null };
 type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
 // A macro print that came out in the last 18h (borst 2026-12-04, rules app/lib/macroPrints.mjs): every line built by
 // lab-api, drawn as is. Above / below forecast in ink, never green or red.
 type ReleasedItem = { title: string; impact: string | null; actual: string | null; forecast: string | null; vs: string | null; line: string };
 type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string; summary?: string | null };
-type Wire = { rows: Row[]; upcoming: Soon[]; released?: Released[]; unread: string[]; builtAt: number; runs?: Peek[]; paperRecent?: PaperEvent[] };
-const PEEKS_FIRST = 3;
-/** Filters the paper peeks show under: the reads' own views. */
+type Wire = { rows: Row[]; upcoming: Soon[]; released?: Released[]; unread: string[]; builtAt: number; paperRecent?: PaperEvent[] };
 const startFilter = () => {
   try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && (WIRE_CHIPS as readonly string[]).includes(v)) return v; } catch { /* storage blocked */ }
   return WIRE_DEFAULT_FILTER;
 };
 
-/**
- * `hideRuns` (borst 2026-12-06, the Lab synthesis pass): in the Lab's Runs mode the Hero Table is the one home for open
- * paper runs, so the Wire beside it leaves out its "PAPER TRADES OPEN NOW" card and stays the chronological stream.
- */
-export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: string) => void; hideRuns?: boolean }) {
+export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void }) {
   const isMobile = useIsMobile();
   const [wire, setWire] = useState<Wire | null>(() => readLastCopy(LAST_KEY, { valid: wireOk }) as Wire | null);
   const [failed, setFailed] = useState(false);
   // Opens on the reads' paper trades + calls (borst 2026-11-29); this device remembers the last filter picked.
   const [filter, setFilterRaw] = useState<string>(startFilter);
   const setFilter = (f: string) => { setFilterRaw(f); try { localStorage.setItem(WIRE_FILTER_KEY, f); } catch { /* storage blocked */ } };
-  const [allPeeks, setAllPeeks] = useState(false);
   const [all, setAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const { state: acct } = useAccount();
@@ -181,7 +171,6 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
   const split = wireSeenSplit(rows, lastLook) as { newCount: number; at: number } | null;
   // Short, so its last word never wraps alone in the column; the summary above says it in full.
   const quietNow = !!split && split.newCount === 0;
-  const navigate = useNavigate();
   const newLine = split ? `${split.newCount === 0 ? "Nothing new" : `${split.newCount} new`} · last look ${wireWhen(split.at, now)}${wireWhen(split.at, now) === "now" ? "" : " ago"}` : null;
   // Show all only when rows are hidden (the collapsed view already holds the new rows + 1).
   const collapsedCount = Math.max(FIRST, split && split.newCount < 20 ? split.newCount + 1 : 0);
@@ -197,7 +186,6 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
   const WIRE_BOARD_WORDS: Record<string, string> = { news: "All headlines", calendar: "The week ahead", catalysts: "World events" };
   const titleStyle: React.CSSProperties = { display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, textDecoration: "none", marginTop: 4, ...pretty };
-  const ago = (t: number) => `${wireWhen(t, now)}${wireWhen(t, now) === "now" ? "" : " ago"}`;
   const blockGap = { marginTop: GAP };
 
   // ── The quiet state: the last paper events, when nothing is new or nothing is on this filter. ──
@@ -272,46 +260,8 @@ export function TheWire({ onOpenBoard, hideRuns = false }: { onOpenBoard?: (id: 
         </div>
       )}
 
-      {/* What is open. Paper runs now (borst 2026-11-29): each registered read holding an open paper trade, newest first.
-          A count of 30 and one trade's R each, never a sum; the row opens the read's paper run. Pinned on every filter
-          (borst 2026-11-29). Nothing open = says so, with the last paper event. */}
-      {!hideRuns && wire && Array.isArray(wire.runs) && wire.runs.length === 0 && (
-        <div style={{ ...wireCard, ...blockGap }}>
-          <CardHead label="PAPER TRADES OPEN NOW · 0" />
-          <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>No strategy has a paper trade open right now.</div>
-          {Array.isArray(wire.paperRecent) && wire.paperRecent[0] && (() => { const e = wire.paperRecent[0]; return (
-            <Link to={`/proof/paper/${encodeURIComponent(e.axis)}`} style={{ display: "block", textDecoration: "none", marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, lineHeight: 1.4 }}>
-              <Fit text={`Latest: ${e.name}`} /><span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}><Fit text={`${paperEventLine(e)} · ${ago(Date.parse(e.t))}`} /></span>
-            </Link>
-          ); })()}
-        </div>
-      )}
-      {!hideRuns && wire && Array.isArray(wire.runs) && wire.runs.length > 0 && (
-        <div style={{ ...wireCard, ...blockGap }}>
-          <CardHead label={`PAPER TRADES OPEN NOW · ${wire.runs.length}`} />
-          {(allPeeks ? wire.runs : wire.runs.slice(0, PEEKS_FIRST)).map((p) => (
-            <div key={p.axis} style={{ marginTop: INNER }}>
-              <Link to={`/proof/paper/${encodeURIComponent(p.axis)}`} style={{ display: "block", textDecoration: "none" }}>
-                <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright, lineHeight: 1.35, ...pretty }}><Fit text={p.name} /></span>
-                <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2, lineHeight: 1.45, ...pretty }}><Fit text={peekLine(p)} /></span>
-              </Link>
-              {/* Run this on paper (borst 2026-12-04): your own paper agent on this read, one tap + one signature. */}
-              {canRunOnPaper(p.axis) && (
-                <button type="button" className="nx-text-action" onClick={() => openPaperLink(p.axis, navigate)}
-                  style={{ ...wireAction, margin: "-10px 0 -14px" }}>Run this on paper →</button>
-              )}
-            </div>
-          ))}
-          <div style={{ marginTop: INNER, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{PEEKS_LINE}</div>
-          <CardFoot
-            left={wire.runs.length > PEEKS_FIRST && (
-              <button type="button" onClick={() => setAllPeeks(!allPeeks)} className="nx-text-action" style={wireAction}>
-                {allPeeks ? "Show fewer" : `Show all ${wire.runs.length}`}
-              </button>
-            )}
-            right={<Link to="/proof" className="nx-text-action" style={wireAction}>See the full record <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>} />
-        </div>
-      )}
+      {/* No open-paper-runs card (cut 2026-12-10, borst): open paper runs have ONE home, the Lab's Hero Table.
+          The Wire stays the chronological stream; the quiet state below still shows the last paper events. */}
       {!wire && !failed && (
         <div aria-hidden style={{ ...wireCard, ...blockGap }}>
           {bar("46%", 10)}{bar("64%", 13, INNER + 2)}{bar("88%", 12, 4)}{bar("58%", 13, INNER + 2)}{bar("80%", 12, 4)}

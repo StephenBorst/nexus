@@ -144,5 +144,7 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   const table = code("../pages/proof/ReadTable.tsx");
   assert.match(table, /\{canRunOnPaper\(row\.axis\) && paperHref\(row\.axis\) && <Link to=\{paperHref\(row\.axis\)!\}/);
   assert.match(table, /\{\(paper \|\| paperRun\(row\.axis, null\)\) && <Link to=\{`\/proof\/paper\//, "no run page link for a read without one");
-  for (const f of ["../pages/lab/TheWire.tsx", "../pages/proof/PaperRun.tsx"]) assert.match(code(f), /openPaperLink\(/, f);
+  // The Wire's open-runs card (and its Run this on paper) left 2026-12-10; the drawer's pinned read card carries it now.
+  for (const f of ["../components/InspectorSections.tsx", "../pages/proof/PaperRun.tsx"]) assert.match(code(f), /openPaperLink\(/, f);
+  assert.doesNotMatch(code("../pages/lab/TheWire.tsx"), /openPaperLink\(/, "no paper card on the Wire");
 });
