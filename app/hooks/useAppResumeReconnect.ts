@@ -5,7 +5,13 @@ import { useWS } from "@orderly.network/hooks";
 /**
  * useAppResumeReconnect
  *
- * Lifecycle recovery hook mounted once at the app root for Android TWA / mobile environments.
+ * Lifecycle recovery hook for Android TWA / mobile environments.
+ *
+ * MUST only be called from a component that is rendered inside OrderlyProvider AFTER its
+ * configStore is ready (see <AppResumeReconnect /> in App.tsx, which gates the mount). The
+ * hook calls useWS() unconditionally so the hook order is identical on every render. Do not
+ * wrap useWS() in a condition or try/catch here: that is a Rules of Hooks violation.
+ *
  * 1. Listens to document visibilitychange (when !document.hidden), document resume (Page Lifecycle API),
  *    and window online.
  * 2. Debounces rapid duplicate events (500ms) to avoid reconnect storms on app switches.
@@ -70,7 +76,7 @@ export function useAppResumeReconnect() {
     const triggerRecovery = () => {
       const now = Date.now();
       const isStale = now - lastWsMessageTime > STALE_THRESHOLD_MS;
-      
+
       // Check if WS is disconnected, closed, or stale
       let needsReconnect = isStale;
       const wsClient = ws as unknown as WsLike;
