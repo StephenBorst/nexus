@@ -1,7 +1,8 @@
 # Autopsy rules: what a judged paper run teaches, and how a lesson is tested
 
-**Status: DRAFT, unsigned.** Nothing is recorded, shown or counted under these rules until borst signs below.
-Drafted 2026-12-10, before any autopsy was run and without reading the per-trade record of any run near its
+**SIGNED by borst in session 2026-12-10** (with the under-20% reshuffle gate, §3.4). The text above Results is
+pinned by `app/lib/autopsy.test.mjs`; a change to any check, threshold, seed or window is a new dated page, signed on
+its own, never an edit to this one. Drafted 2026-12-10, before any autopsy was run and without reading the per-trade record of any run near its
 verdict. The checks below were chosen blind, so they can't be fitted to the first run they are applied to.
 
 ## Why
@@ -13,7 +14,8 @@ shadow, counted forward, and touches no trade, stage or grade.
 
 ## 1. When an autopsy runs
 
-1. Once, after a read's 30-trade verdict is recorded as PASS or FAIL (`pjudge:{read}`). A RESET run gets none.
+1. Once, after a read's 30-trade verdict is recorded as PASS or FAIL (`pjudge:{read}`). A RESET run gets none. A
+   verdict recorded before this page was signed gets its autopsy at the first hourly run after signing.
 2. Its input is the recorded verdict's 30 trades and nothing else from that run: the same prices, exits and after-cost
    numbers the judge used.
 3. The market context of each trade is re-computed from public, recorded data by rules that already exist:
@@ -21,6 +23,8 @@ shadow, counted forward, and touches no trade, stage or grade.
    funding at the entry hour (the coin's recorded funding series), and how far the trade went for and against it
    (`paperExcursion`, the coin's recorded hourly tape). Context that can't be read is named as unread, never guessed.
 4. It is written once and never rewritten.
+5. A recorded series that fails to read (not one that is empty) is retried every hour for up to 6 hours from the
+   first failure. Still unread after that, the autopsy is recorded with that source named as unread.
 
 ## 2. What it reports (descriptions, not results)
 
@@ -40,7 +44,8 @@ shadow, counted forward, and touches no trade, stage or grade.
 | Time of day | Entered 13:00–20:59 UTC (US hours) | Entered outside those hours |
 
    Each check prints both groups side by side: trades and the average after-cost result in bps. A trade whose
-   context is unread sits in neither group and is counted as unread.
+   context is unread sits in neither group and is counted as unread. Ties: a volatility rank of exactly the 50th
+   percentile is the bottom half; a funding rate of exactly 0 puts the trade in neither funding group.
 5. **The chance line:** for each check, how often a gap at least that wide appears when the same 30 results are
    reshuffled between the two groups at random (2,000 reshuffles, a fixed seed, mulberry32 20261210). The page also
    states, once, that five checks were run on 30 trades, so one wide gap can appear by chance.
@@ -52,9 +57,12 @@ A check becomes a candidate only if all of these hold:
 1. Both groups hold at least 8 trades.
 2. The gap between the two groups' averages is at least 100 bps.
 3. The group that would be kept averaged above 0 bps after costs.
+4. A gap that wide showed up in under 20% of the 2,000 reshuffles (§2.5). Candidates are public on `/proof`; a gap
+   that random splits produce this often is left out of the In shadow lane as noise.
 
 At most 3 candidates per autopsy, widest gap first. A candidate is the parent read with one entry condition added:
-"<read>, only <kept group>". It changes nothing about the read itself: same events, same exit, same costs.
+"<read>, only <kept group>". It changes nothing about the read itself: same events, same exit, same costs. A
+candidate and its parent are one bet: never counted or shown as two.
 
 ## 4. How a candidate is counted (forward only)
 
@@ -81,6 +89,7 @@ by a test once signed.
 
 ## Sign-off
 
-_Unsigned._
+Signed by borst in session 2026-12-10: "Once that `< 20%` gate is in, sign the autopsy rules and merge #638 when CI is
+green."
 
 ## Results

@@ -137,6 +137,7 @@ import { handlePaperRun } from "./routes-paperrun.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
+import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -835,6 +836,15 @@ const worker = {
           catch (e) { console.error("[judge] run failed:", String(e?.message || e)); }
         })());
       }
+      // Once an hour, after the judge and the digest: the autopsy of each newly judged paper run (autopsyJob.mjs, rules
+      // docs/research/autopsy-rules.md). Writes nothing while that page is unsigned; then each autopsy once to autopsy:*
+      // and its shadow candidates to shadow:candidates:v1 (forward-only; never traded, never a stage).
+      if (minute === AUTOPSY_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try { const r = await runAutopsies(env, { scorecardKey: axisbtCacheKey(20) }); if (r.skipped !== "unsigned") console.log(`[autopsy] ${JSON.stringify(r)}`); }
+          catch (e) { console.error("[autopsy] run failed:", String(e?.message || e)); }
+        })());
+      }
       // Once an hour: the weekly scorecard for /proof (weeklyScorecard.mjs). Builds the last complete week once, if it
       // isn't stored yet; a written week is never rewritten. Reads only, writes proof:weekly:* in LAB_STORE.
       if (minute === WEEKLY_RUN_MINUTE) {
@@ -1453,6 +1463,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const verdictsRes = await handlePaperVerdicts(parts, request, env);
       if (verdictsRes) return verdictsRes;
+    }
+    // ── /autopsy/:read + /shadow/candidates → a judged run's autopsy and the shadow candidates (autopsyJob.mjs) ─
+    {
+      const autopsyRes = await handleAutopsy(parts, request, env);
+      if (autopsyRes) return autopsyRes;
     }
     // ── /share/record + /og/record(.png) → the week's record as a share card (routes-recordshare.mjs) ─
     {

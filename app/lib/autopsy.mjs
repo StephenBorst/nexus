@@ -1,4 +1,4 @@
-// ── The autopsy of a judged paper run (borst 2026-12-10; rules docs/research/autopsy-rules.md, DRAFT until signed) ──
+// ── The autopsy of a judged paper run (borst 2026-12-10; rules docs/research/autopsy-rules.md, SIGNED 2026-12-10) ───
 // A 30-trade verdict says pass or fail; this says what the 30 trades looked like, by a FIXED set of checks written in
 // plain words by template. A pattern it finds is a question, never a result: it becomes a shadow candidate counted
 // forward only (autopsy-rules.md §3–4). Pure: the recorded verdict + each trade's context in, a finished autopsy out.
@@ -11,6 +11,7 @@ export const AUTOPSY_RULES = Object.freeze({
   minBucket: 8,          // §3.1 both groups hold at least 8 trades
   gapMinBps: 100,        // §3.2 the gap between the groups' averages is at least 100 bps
   keptAboveBps: 0,       // §3.3 the kept group averaged above 0 bps after costs
+  maxShufflePct: 20,     // §3.4 a gap that wide showed up in under 20% of the reshuffles (borst 2026-12-10)
   maxCandidates: 3,      // §3 at most 3, widest gap first
   shuffles: 2000,        // §2.5
   seed: 20261210,        // §2.5 mulberry32
@@ -20,8 +21,10 @@ export const AUTOPSY_RULES = Object.freeze({
   shadow: Object.freeze({ keptEventsMax: 60, maxDays: 120 }), // §4.4
 });
 
-// "pending" until borst signs the page; the hourly job records no autopsy while pending (test-pinned to the page's Sign-off).
-export const AUTOPSY_SIGNATURE = "pending";
+// Signed by borst in session 2026-12-10 (autopsy-rules.md Sign-off). "pending" = the hourly job records nothing
+// (test-pinned to the page's Sign-off). The page's text above Results is pinned by its sha256 below.
+export const AUTOPSY_SIGNATURE = "signed";
+export const AUTOPSY_RULES_SHA256 = "3b39c33260ed9ce1bfbb566c7fa6fa12960c7db79cba08648518a0df18a5a69e";
 
 export const AUTOPSY_NOTE = "A description of 30 trades, not a result. Patterns here are tested forward, in shadow.";
 export const SHADOW_LINE = "Counted forward only. Not live, not traded, not graded.";
@@ -145,7 +148,8 @@ export function runSplit(split, trades, ctxOf, rules = AUTOPSY_RULES, splitIndex
   const qualifies = gapExact != null
     && A.length >= rules.minBucket && B.length >= rules.minBucket
     && gapExact >= rules.gapMinBps
-    && mean(hi === 0 ? A : B) > rules.keptAboveBps;
+    && mean(hi === 0 ? A : B) > rules.keptAboveBps
+    && share != null && share < rules.maxShufflePct;
   const text = [
     `${split.title} · ${groups.map((g) => `${g.label}: ${plural(g.trades, "trade")}${g.avgNetBps == null ? "" : `, ${bps(g.avgNetBps)} average`}`).join(" · ")} (after costs).`,
     unread ? `${plural(unread, "trade")} unread for this check.` : null,

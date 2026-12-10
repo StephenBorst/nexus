@@ -2,8 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import {
-  AUTOPSY_RULES, AUTOPSY_SPLITS, AUTOPSY_SIGNATURE, SHADOW_LINE, autopsy, autopsyText, runSplit, shuffleShare, mulberry32,
+  AUTOPSY_RULES, AUTOPSY_SPLITS, AUTOPSY_SIGNATURE, AUTOPSY_RULES_SHA256, SHADOW_LINE, autopsy, autopsyText, runSplit, shuffleShare, mulberry32,
 } from "./autopsy.mjs";
 import { mulberry32 as backtestMulberry } from "../../workers/nexus-lab-api/stressGrading.mjs";
 
@@ -34,12 +35,13 @@ function trendRun() {
 
 test("the page states every number the engine uses", () => {
   for (const s of ["at least 8 trades", "at least 100 bps", "above 0 bps", "At most 3 candidates", "2,000 reshuffles",
-    "mulberry32 20261210", "60 kept events or 120 days", "13:00–20:59 UTC", "+0.5R", "top half"]) {
+    "mulberry32 20261210", "under 20% of the 2,000 reshuffles", "60 kept events or 120 days", "13:00–20:59 UTC", "+0.5R", "top half"]) {
     assert.ok(PAGE.includes(s), `page says "${s}"`);
   }
   assert.equal(AUTOPSY_RULES.minBucket, 8);
   assert.equal(AUTOPSY_RULES.gapMinBps, 100);
   assert.equal(AUTOPSY_RULES.keptAboveBps, 0);
+  assert.equal(AUTOPSY_RULES.maxShufflePct, 20);
   assert.equal(AUTOPSY_RULES.maxCandidates, 3);
   assert.equal(AUTOPSY_RULES.shuffles, 2000);
   assert.equal(AUTOPSY_RULES.seed, 20261210);
@@ -51,6 +53,14 @@ test("the page states every number the engine uses", () => {
 test("nothing records while the page is unsigned", () => {
   const unsigned = /## Sign-off\s+_Unsigned\._/.test(PAGE);
   assert.equal(AUTOPSY_SIGNATURE === "pending", unsigned, "AUTOPSY_SIGNATURE follows the page's Sign-off");
+});
+
+test("the signed page is unchanged above Results", () => {
+  assert.equal(AUTOPSY_SIGNATURE, "signed");
+  assert.match(PAGE, /## Sign-off\s+Signed by borst in session 2026-12-10/);
+  const above = PAGE.slice(0, PAGE.indexOf("## Results"));
+  assert.equal(createHash("sha256").update(above).digest("hex"), AUTOPSY_RULES_SHA256,
+    "the signed autopsy rules changed above Results: a new check or bar is a new dated page, signed on its own");
 });
 
 test("its mulberry32 is the scoreboard's", () => {
@@ -97,6 +107,25 @@ test("the candidate bar: 8 a group, a 100 bps gap, the kept group above 0", () =
   assert.equal(make(7, 60, 23, -60).qualifies, false, "7 in a group is too few");
   assert.equal(make(15, 40, 15, -50).qualifies, false, "gap 90 bps is under 100");
   assert.equal(make(15, -10, 15, -150).qualifies, false, "the kept group lost money: nothing to keep");
+});
+
+test("a wide gap that reshuffles produce often stays out of the shadow lane (under 20% only)", () => {
+  const split = AUTOPSY_SPLITS.find((s) => s.id === "btc_trend");
+  // 15 a group, averages +120 / −30 (gap 150 bps, kept group above 0), but each trade swings ±1,000 bps: noise
+  const ts = [], ctx = new Map();
+  for (let i = 0; i < 30; i++) {
+    const w = i < 15;
+    const k = i % 15; // per group: 7 at +1,000, 7 at −1,000, 1 flat, so the noise sums to 0
+    const t = trade(i, { net: (w ? 120 : -30) + (k < 7 ? 1000 : k < 14 ? -1000 : 0) });
+    ts.push(t); ctx.set(t, { trend: w ? "UP" : "DOWN" });
+  }
+  const gated = runSplit(split, ts, (t) => ctx.get(t));
+  assert.ok(gated.gapBps >= 100, `gap ${gated.gapBps}`);
+  assert.ok(gated.groups.every((g) => g.trades >= 8));
+  assert.ok(gated.shuffleSharePct >= 20, `reshuffles reach it ${gated.shuffleSharePct}% of the time`);
+  assert.equal(gated.qualifies, false, "the reshuffle gate alone keeps it out");
+  const ungated = runSplit(split, ts, (t) => ctx.get(t), { ...AUTOPSY_RULES, maxShufflePct: 101 });
+  assert.equal(ungated.qualifies, true, "every other bar is met");
 });
 
 test("unread context sits in neither group and is counted", () => {
