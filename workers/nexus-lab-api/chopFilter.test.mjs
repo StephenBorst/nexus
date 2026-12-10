@@ -2,13 +2,7 @@
 // Run: node --test workers/nexus-lab-api/chopFilter.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  evaluateShadowChop,
-  DEFAULT_CHOP_CONFIG,
-  efficiencyRatio,
-  computeAtr14Series,
-  percentileRank,
-} from "./chopFilter.mjs";
+import { evaluateShadowChop } from "./chopFilter.mjs";
 
 test("evaluateShadowChop: flat-bar zero-denominator returns erEntry = 0, wouldSkip = true, skipReason = 'low_er'", () => {
   const flatBars = Array.from({ length: 15 }, () => ({ h: 100, l: 100, c: 100 }));
@@ -41,7 +35,7 @@ test("evaluateShadowChop: >= 114 bars computes rolling 100-bar atrPct", () => {
 
 test("evaluateShadowChop: closed-bar er1h stability across forming bar mutations", () => {
   // 1h bars where index 0 is live forming candle and indices 1..10 are closed completed candles
-  const bars1h = [
+  const bars1h = [\
     { c: 999 }, // index 0 (forming)
     { c: 109 }, // index 1 (last closed)
     { c: 108 },
