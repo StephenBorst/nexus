@@ -36,3 +36,10 @@ test("a tap retries now; it hides itself after 10 s; it is a real button in them
   assert.match(hook, /return \{ isReconnecting, retry, dismiss \};/);
   assert.match(hook, /pillTimer\.current = null;\s*showPill\(\);/, "a fired timer clears itself, so a later resume can show the pill again");
 });
+
+test("on a phone the pill is in flow, so it pushes content down and never covers the Tools sub-tabs; desktop keeps the fixed pill", () => {
+  assert.match(pill, /const inFlow = useIsMobile\(\);/);
+  assert.match(pill, /inFlow\s*\? \{ position: "relative" as const \}\s*: \{ position: "fixed" as const, top: PRICE_PILL_TOP/, "desktop keeps the fixed, centred pill");
+  assert.match(pill, /return inFlow \? <div style=\{\{ display: "flex", justifyContent: "center"/, "phone: its own row");
+  assert.equal(PRICE_PILL_MAX_MS, 10_000, "the 10 s auto-hide is unchanged");
+});
