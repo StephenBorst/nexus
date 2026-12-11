@@ -33,7 +33,6 @@ import { riskSizingRefusal, RISK_PER_TRADE_MAX_USD } from "@/lib/riskSizing.mjs"
 import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
-import { StrategyShelf } from "./StrategyShelf";
 import { TelegramLinkPanel } from "./TelegramLink";
 import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, formatAgentTime } from "./agentKeys";
 import { bareTicker } from "@/utils/utils";
@@ -987,21 +986,13 @@ export function AgentView() {
               </span>
             ))}
           </div>
-          {/* Strategy shelf: every strategy, by its served stage + grade. Every row loads ON PAPER
-              (app/lib/strategyShelf.mjs, borst 2026-11-22). Never over a live position: switching a live
-              agent to paper would leave that position unmanaged by its own config. */}
-          <StrategyShelf mine={{ wallet: walletAddress, read: config.mode === "PAPER" ? axisForConfig(config as unknown as Record<string, unknown>) : null, gap: gapRead }} onLoad={({ name, stageWord, config: cfg }) => {
-            if (hasPosition && config.mode !== "PAPER") {
-              setError(`Your agent holds a live position. Close it first, then load "${name}" on paper.`);
-              return;
-            }
-            setError(null);
-            const merged = { ...config, ...EXPERIMENTAL_FILTERS_OFF, ...(cfg as Partial<AgentConfig>), mode: "PAPER", invertSignal: false } as AgentConfig;
-            setConfig(merged);
-            setSuccess(`Loaded "${name}" on paper, at its exact rule. Stage: ${stageWord}. Starting it…`);
-            // One tap (borst 2026-12-04): Clone to Paper loads AND starts the agent on paper, one signature.
-            void startPaper(merged, name, hasPosition);
-          }} />
+          {/* Proof lives in the Lab's Proof tab now (borst 2026-12-11, #660): its `Paper →` is the one-tap paper run the Shelf's
+              Clone made (/lab?tab=agent&paper=<read> → startPaper). So the Shelf block is gone from here, one link stays. */}
+          <button type="button" className="nx-text-action"
+            onClick={() => { try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "proof" } })); } catch { /* non-browser */ } }}
+            style={{ display: "flex", alignItems: "center", minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, textAlign: "left" }}>
+            Browse every strategy and run one on paper in Proof <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+          </button>
           {/* Quick-start (style + presets) is the ONBOARDING on-ramp — collapsed once the
               user has configured (has symbols), so the config opens on the essentials, not
               the onboarding. Open by default for a fresh, unconfigured agent. */}
