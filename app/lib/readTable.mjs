@@ -21,7 +21,7 @@
 // "win rate" in full wherever it prints one (the column, its tip, each side, the picked-on line). Copy only.
 
 import { boardReadOrder, boardGroupOf, splitLabel } from "./signalCard.mjs";
-import { stageWordOf, hasFailingLabel, STAGE_NAME } from "./readPipeline.mjs";
+import { stageWordOf, hasFailingLabel, STAGE_NAME, REGISTERED_READS } from "./readPipeline.mjs";
 import { RANDOM_CUTOFFS } from "./proofLayout.mjs";
 
 /** Below this many trades a win rate or an average is noise: the cell shows "—" (the vs-random ladder's own floor). */
@@ -150,6 +150,25 @@ export function sortRows(rows, key = "status", dir = "desc") {
     return s * (a - b) || x.i - y.i;
   });
   return list.map((x) => x.r);
+}
+
+/**
+ * Direction filter (borst 2026-12-11): which side a read trades, from its registration (`REGISTERED_READS` side). One
+ * copy: the Strategy Shelf's filter reads these too. "Both" is its own pill, so a two-sided read never hides under Long
+ * or Short; with the filter on All nothing is dropped.
+ */
+export const DIRECTION_FILTERS = Object.freeze([
+  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "LONG", label: "Long" }),
+  Object.freeze({ id: "SHORT", label: "Short" }), Object.freeze({ id: "BOTH", label: "Both" }),
+]);
+const SIDE_BY_READ = Object.freeze(Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.side])));
+/** "LONG" | "SHORT" | "BOTH" for a registered read, null for anything else. */
+export const readDirection = (axis) => SIDE_BY_READ[axis] || null;
+/** Keeps only the reads on that side, in the order given (a filter never re-sorts). "all" / unknown = every row. */
+export function filterByDirection(rows, direction = "all") {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!DIRECTION_FILTERS.some((d) => d.id === direction) || direction === "all") return list;
+  return list.filter((r) => readDirection(r?.axis) === direction);
 }
 
 /** The read's sides, each on its own (since registration), for the row's detail. */

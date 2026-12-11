@@ -1499,7 +1499,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Axes = ± a nice cap ≥ the 90th-percentile move (an outlier sits on the edge, hollow, labelled). The server finishes
   every string and places every point on [-1, 1]; the page does pixel layout only (labels placed so no two overlap; a
   name with no room stays in the quadrant list). White at an opacity for every mark.
-  **Its own tab + polish (borst 2026-12-11):** Lab modes Runs · Flow · Shelf · Tools (`?tab=flow` / `?mode=flow`); one line
+  **Its own tab + polish (borst 2026-12-11):** Lab modes Runs · Flow · Proof · Tools (`?tab=flow` / `?mode=flow`); one line
   over the plot (`FLOW_HEAD` "4h price vs. OI · A description, not a signal."); quadrant names in bands OUTSIDE the plot
   box; a trail only for the TAPPED coin (one tap selects: trail + its `detail` line + "Open X →"; tapping again clears);
   smaller marks; the 2×2 of tappable pills laid out like the plot's corners (`grid`, + `flat`); `Legend ▾` (FLOW_SUB,
@@ -1512,6 +1512,18 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   page picks `view.idx.map(...)` and never sorts or filters (test-pinned). A card is the tap target (no Inspect button),
   `Bracket` a right-aligned pill; a phone card = coin · read name + Bracket, the read line, then `cardLine` (stage ·
   `paperShort`, the paper cell minus what the read line already says; none on a quiet coin), all finished server-side.
+- **Proof tab (borst 2026-12-11, replaced the Shelf tab; `app/lib/proofTab.test.mjs`, `labModes.test.mjs`):** the Lab's third
+  mode renders `/proof`'s OWN page (`ProofPage embedded`, lazy-loaded from `pages/proof`), not a copy: one table, one
+  order, `Paper →` on each row (`/lab?tab=agent&paper=<read>`, the same one-tap paper run the Shelf's Clone made).
+  `embedded` leaves out only what the Lab already says above it: the headline + share row (`FeaturedLead`) and the
+  table's own status line (the Lab's status bar prints "0 cleared · 3 leads · …"); the embedded page adds no second
+  sheen. /proof stays the public URL whole (link cards, boot snapshot, sitemap untouched). Old `?tab=shelf` / `?mode=shelf`
+  links land on the Proof tab (`ALIAS`). The status bar's "Full record →" switches to the Proof tab (a real link to
+  `/lab?tab=proof` too) and is gone while the tab is open. **Direction pills** (All · Long · Short · Both,
+  `DIRECTION_FILTERS` / `filterByDirection` / `readDirection` in readTable.mjs, one copy the Shelf reads too) sit in the
+  table's toolbar on /proof and in the Lab: they only drop rows, the board's / the sort's order stays; "Both" is its own
+  pill so a two-sided read never hides. `StrategyShelf` itself STAYS on the Agent tab (Agent → Config, with "your run vs the
+  read's" and the Execution gap); only the Lab tab went.
 - **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
   `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
   Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a
@@ -1524,7 +1536,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (stage, `coinEntryLine`, the rule blurb), `fills` (newest 12, each its own R, `excursionLine`, tape words), `contract`.
   An empty paper-run reply = unread, never "no trades". The browser does no sorting or math on it.
 - **The Lab's modes (borst 2026-12-06, Lab synthesis pass PR 2; Flow added 2026-12-11 as its own tab; rules `app/lib/labModes.mjs`, tests
-  `labModes.test.mjs` + `paperToasts.test.mjs`):** Runs · Shelf · Tools, one tab row (`LabTabs`), the tab ids unchanged so
+  `labModes.test.mjs` + `paperToasts.test.mjs`):** Runs · Flow · Proof · Tools (Proof replaced Shelf 2026-12-11, below), one tab row (`LabTabs`), the tab ids unchanged so
   every link lands (`tabFromParams`: `?tab=` (mispriced / gaps → smart) → `?mode=` → `?lens=` = Tools · Market boards →
   `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; no open-runs card since 2026-12-10, so the
   open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
@@ -1534,8 +1546,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `takePendingRead`). The drawer adds `InspectorSections.tsx` under the paper card: Raw numbers (`inspect[COIN].raw`) →
   PRO presets (non-PRO = `ProLockNote`, PRO = `deployToAgent` on PAPER) → **Advanced, collapsed by default** (each read's
   rule + the graded exit read-only, "frozen by fingerprint"; tuning = the agent's own sizing / caps, a link) → Recent
-  paper fills (each its own R, MAE/MFE, tape). **Shelf** = `StrategyShelf` full width; Clone to Paper = `deployToAgent`
-  (PAPER, no invert, `start` + `replaceFilters`). **Tools** = Smart Money · Thesis Engine · Auto trader · Quick Trade,
+  paper fills (each its own R, MAE/MFE, tape). **Proof** (was Shelf) = /proof's own page, see "Proof tab" below. **Tools** = Smart Money · Thesis Engine · Auto trader · Quick Trade,
   More = Market boards (every deep board + the raw market table) · Copy Trades · Holders · Trading Log · Analytics. The
   status bar (`LabStatusBar`) = the regime + the strategies' line ("0 cleared · 1 lead · 15 still testing", the Wire's
   `pipeline`); LabPipelineBar.tsx and PaperCoinChips.tsx are deleted. The raw table lost its column pills and its "Paper

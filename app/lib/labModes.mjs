@@ -1,7 +1,8 @@
 // ── The Lab's three modes (borst 2026-12-06, the Lab synthesis pass) ──────────────────────────────────────────────────
 // Runs  = the Hero Table + the live Wire (the home; the old "intel" tab id, so every ?tab=intel link lands here).
 // Flow  = the Flow Map (borst 2026-12-11): every market by 4h price vs 4h open interest, one tap from anywhere.
-// Shelf = the Strategy Shelf grid (every registered read, Clone to Paper).
+// Proof = /proof's own page inside the Lab (borst 2026-12-11; it replaced the Shelf tab): every read, sortable, filterable by
+//         direction, `Paper →` on each row. /proof stays the public URL.
 // Tools = one switcher for the working tabs: Smart Money · Thesis Engine · Auto trader · Quick Trade, and under More the
 //         Market boards (the deep boards that used to open under the market table), Copy Trades, Holders Room, the
 //         Trading Log and Analytics.
@@ -11,7 +12,7 @@
 export const LAB_MODES = Object.freeze([
   Object.freeze({ id: "runs", label: "Runs", tab: "intel", hint: "Open paper runs and the live Wire" }),
   Object.freeze({ id: "flow", label: "Flow", tab: "flow", hint: "Every market by 4h price vs 4h open interest" }),
-  Object.freeze({ id: "shelf", label: "Shelf", tab: "shelf", hint: "Every strategy, clone one to paper" }),
+  Object.freeze({ id: "proof", label: "Proof", tab: "proof", hint: "Every read, its record and its stage, run one on paper" }),
   Object.freeze({ id: "tools", label: "Tools", tab: "smart", hint: "Smart Money, Thesis Engine, Auto trader, Quick Trade" }),
 ]);
 
@@ -29,9 +30,10 @@ export const TOOL_TABS = Object.freeze([
   Object.freeze({ id: "analytics", label: "Analytics", short: "Stats", more: true }),
 ]);
 
-const KNOWN = new Set(["intel", "flow", "shelf", ...TOOL_TABS.map((t) => t.id)]);
+const KNOWN = new Set(["intel", "flow", "proof", ...TOOL_TABS.map((t) => t.id)]);
 // Older names that still arrive by link: the folded MISPRICED / GAPS tab, the mode words themselves.
-const ALIAS = Object.freeze({ mispriced: "smart", gaps: "smart", runs: "intel", home: "intel", tools: "smart" });
+// "shelf" = the old Shelf tab (replaced by Proof 2026-12-11): its links keep landing, on the Proof tab.
+const ALIAS = Object.freeze({ mispriced: "smart", gaps: "smart", runs: "intel", home: "intel", tools: "smart", shelf: "proof" });
 
 /** A tab id from any value a link or an event carries; null = not one of ours. */
 export function normTab(t) {
@@ -43,7 +45,7 @@ export function normTab(t) {
 /** The mode a tab belongs to. */
 export function modeOfTab(tab) {
   if (tab === "intel") return "runs";
-  if (tab === "shelf") return "shelf";
+  if (tab === "proof") return "proof";
   if (tab === "flow") return "flow";
   return "tools";
 }
@@ -58,7 +60,7 @@ export function tabFromParams(params) {
   const t = normTab(params?.get?.("tab"));
   if (t) return t;
   const m = params?.get?.("mode");
-  const mode = LAB_MODES.find((x) => x.id === m);
+  const mode = LAB_MODES.find((x) => x.id === (m === "shelf" ? "proof" : m));
   if (mode) return mode.tab;
   if (params?.get?.("lens")) return "boards";
   if (params?.get?.("paper")) return "agent";

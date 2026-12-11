@@ -15,7 +15,7 @@ import { ReadBlock } from "@/components/ReadBlock";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
   readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine, recordSample,
-  COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE,
+  COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE, DIRECTION_FILTERS, filterByDirection,
 } from "@/lib/readTable.mjs";
 import type { Scorecard, AxisRow } from "./SignalBoard";
 import type { Judgment } from "@/hooks/usePaperJudgments";
@@ -87,14 +87,18 @@ function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null
   );
 }
 
-export default function ReadTable({ scorecard, judgments, paperCounts, counts, isMobile, onWords }: {
+export default function ReadTable({ scorecard, judgments, paperCounts, counts, isMobile, onWords, embedded }: {
   scorecard: Scorecard | null; judgments: Record<string, Judgment>; paperCounts: Record<string, PaperCount>;
   counts: { cleared: number; lead: number; testing: number } | null; isMobile: boolean; onWords?: () => void;
+  /** Inside the Lab's Proof tab (borst 2026-12-11): the Lab's status bar already prints the status line, so it isn't said twice. */
+  embedded?: boolean;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "status", dir: "desc" });
   const [open, setOpen] = useState<string | null>(null);
+  // Direction filter (borst 2026-12-11): which side a read trades. It only drops rows; the order stays the board's (or the sort's).
+  const [direction, setDirection] = useState("all");
   const base = useMemo(() => (scorecard && !scorecard.failed ? readTableRows(scorecard, { judgments, locks: PROMOTION_LOCKS }) as Row[] | null : null), [scorecard, judgments]);
-  const rows = useMemo(() => (base ? sortRows(base, sort.key, sort.dir) as Row[] : null), [base, sort]);
+  const rows = useMemo(() => (base ? filterByDirection(sortRows(base, sort.key, sort.dir), direction) as Row[] : null), [base, sort, direction]);
   const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
   const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
   const grid = "minmax(0, 1fr) 76px 150px 150px 92px"; // read · win rate · net record (+ its sample, one line) · status · paper action
@@ -109,11 +113,21 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
     );
   };
 
+  const dirPills = (
+    <div role="group" aria-label="Direction" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>Direction</span>
+      {DIRECTION_FILTERS.map((d) => (
+        <button key={d.id} type="button" onClick={() => setDirection(d.id)} aria-pressed={direction === d.id} className="nx-btn"
+          style={{ fontFamily: UI, fontSize: 12, color: direction === d.id ? BRIGHT : FOG, background: "transparent", border: `1px solid ${direction === d.id ? C.borderStrong : C.border}`, borderRadius: 999, padding: "4px 10px", minHeight: 28, cursor: "pointer" }}>{d.label}</button>
+      ))}
+    </div>
+  );
+
   return (
     <section id="proof-reads-table" style={{ marginTop: 28, scrollMarginTop: 96 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "6px 16px" }}>
         <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
-        <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>
+        {!embedded && <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>}
       </div>
       <p style={{ margin: "8px 0 14px", fontFamily: UI, fontSize: 13.5, lineHeight: 1.55, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
@@ -121,6 +135,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
 
       {rows && (
         <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>
+          {!isMobile && <div style={{ padding: "8px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>{dirPills}</div>}
           {!isMobile && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "10px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
               {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}<span aria-hidden="true" />
@@ -135,8 +150,10 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                   {c.key === "status" ? "Stage" : c.label}{sort.key === c.key && c.key !== "status" ? (sort.dir === "desc" ? " ↓" : " ↑") : ""}
                 </button>
               ))}
+              <div style={{ flexBasis: "100%" }}>{dirPills}</div>
             </div>
           )}
+          {rows.length === 0 && <div style={{ padding: "14px", fontFamily: UI, fontSize: 13, color: MUTED }}>No read trades that side.</div>}
           {rows.map((r) => {
             const isOpen = open === r.axis;
             const toggle = () => setOpen(isOpen ? null : r.axis);

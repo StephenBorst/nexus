@@ -25,7 +25,7 @@ import { REGIME_WINDOW, REGIME_RESULT, judgeRegimeWindow, regimeFromMs } from ".
 import { readPaperConfig } from "./housePaper.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
 import { REGISTERED_READS, stageWordOf, hasFailingLabel, PAPER_MIN_TRADES } from "./readPipeline.mjs";
-import { BREAK_EVEN_PCT } from "./readTable.mjs";
+import { BREAK_EVEN_PCT, DIRECTION_FILTERS, readDirection } from "./readTable.mjs";
 import { AXIS_BLURB, boardReadOrder, boardGroupOf } from "./signalCard.mjs";
 import { PROMOTION_LOCKS } from "./promotionLocks.mjs";
 
@@ -238,21 +238,17 @@ export const SHELF_SORTS = Object.freeze([
   Object.freeze({ id: "board", label: "Proof order" }),
   Object.freeze({ id: "win", label: "Win rate" }),
 ]);
-export const DIRECTION_FILTERS = Object.freeze([
-  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "LONG", label: "Long" }),
-  Object.freeze({ id: "SHORT", label: "Short" }), Object.freeze({ id: "BOTH", label: "Both" }),
-]);
+export { DIRECTION_FILTERS };
 export const STAGE_FILTERS = Object.freeze([
   Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "leads", label: "Leads" }), Object.freeze({ id: "testing", label: "Still testing" }),
 ]);
 export const SORT_WIN_NOTE = `Highest paper win rate first, closed trades shown on each card. Under ${WIN_RATE_MIN_TRADES} closed trades or unread sits at the bottom. About ${BREAK_EVEN_PCT}% breaks even; the grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
 export const SHELF_EMPTY = "No strategy matches these filters.";
 
-const SIDE_BY_READ = Object.freeze(Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.side])));
 /** LONG / SHORT / BOTH: a read's registered side; the Basis × CVD rows are long-only (rsi-reset-deep-prereg.md, signed). */
 export function shelfDirection(row) {
   if (!row) return null;
-  if (row.kind === "read") return SIDE_BY_READ[row.id] || null;
+  if (row.kind === "read") return readDirection(row.id);
   return row.kind === "exit" || row.kind === "test" ? "LONG" : null;
 }
 /** "cleared" / "lead" / "testing" (the board's group); a test row by its own stage; a retired one has none. */

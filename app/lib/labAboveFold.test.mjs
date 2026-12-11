@@ -15,7 +15,7 @@ test("the Lab's ticker is the first thing under the site nav, before the header"
 
 test("one status bar: the regime + the strategies' summary, no paper chips (2026-12-06)", () => {
   const s = src("app/pages/lab/index.tsx");
-  assert.match(s, /<LabStatusBar \/>/);
+  assert.match(s, /<LabStatusBar\b/);
   assert.doesNotMatch(s, /<RegimeLine \/>|<PaperCoinChips|<LabPipelineBar/);
   const b = src("app/pages/lab/LabStatusBar.tsx");
   assert.match(b, /useRegime\(\)/);

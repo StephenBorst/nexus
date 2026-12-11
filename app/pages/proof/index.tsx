@@ -167,7 +167,12 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
   );
 }
 
-export default function ProofPage() {
+/**
+ * `embedded` = rendered inside the Lab's Proof tab (borst 2026-12-11): the same page, minus what the Lab already says
+ * above it: the headline + its share row (the Lab's status bar prints the same stage counts) and the table's own status
+ * line. /proof itself (the public URL, its link cards and boot snapshot) renders it whole.
+ */
+export default function ProofPage({ embedded = false }: { embedded?: boolean } = {}) {
   const isMobile = useIsMobile();
   // Phone: a ranks row wraps instead of scrolling sideways — rank · name stay on line 1, the stats drop to line 2.
   // No composite score is printed (callerScore / agentScore are 0–100 blends, not grades): the rows show the record's
@@ -231,12 +236,11 @@ export default function ProofPage() {
   const shownCards = allCalls ? cards.slice(0, 12) : cards.slice(0, 6);
   const record = callsRecordLine(proof?.summary);
 
-  return (
-    <div className="nx-sheen">
-    <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 40, bottom: 80 })}>
+  const page = (
+    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 40, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
-      <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
-      <div style={{ marginTop: 10 }}>
+      {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
+      <div style={{ marginTop: embedded ? 0 : 10 }}>
         <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>
@@ -244,7 +248,7 @@ export default function ProofPage() {
       {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
           avg R · status. One set of numbers (since each read was registered); the status line is the board's own counts.
           The misses and the reads still testing stay on it. */}
-      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} counts={counts} isMobile={isMobile} onWords={openWords} />
+      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} counts={counts} isMobile={isMobile} onWords={openWords} embedded={embedded} />
 
       {/* 2b · IN SHADOW (borst 2026-12-10, autopsy-rules.md §4–§5) — patterns an autopsy found in a read's 30 judged
           paper trades, counted forward beside what they leave out. Not live, not traded, not graded. */}
@@ -466,8 +470,9 @@ export default function ProofPage() {
         </Fold>
       </div>
     </div>
-    </div>
   );
+  // The Lab wears its own sheen: the embedded page doesn't add a second.
+  return embedded ? page : <div className="nx-sheen">{page}</div>;
 }
 
 // ── The words, in plain English (PLAIN_WORDS, app/lib/proofCopy.mjs) ──
