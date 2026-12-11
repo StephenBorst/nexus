@@ -1,0 +1,156 @@
+// The Flow Map's rules (app/lib/flowMap.mjs) and the page that draws them (app/pages/lab/FlowMap.tsx).
+// Run: node --test app/lib/flowMap.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  flowMap, coinFlow, changeAt, rowsByHour, quadrantOf, axisCap, fundingRing,
+  FLOW_NOTE, QUADRANTS, FLOW_STALE_MS, FLOW_TRAIL_H,
+} from "./flowMap.mjs";
+
+const H = 3_600_000;
+const NOW = Date.parse("2026-12-11T14:10:00Z");
+const TOP = Date.parse("2026-12-11T14:00:00Z");
+// hourly rows ending at 14:00: price and OI from functions of the hour offset (k = 0 now, k = 1 an hour ago, …)
+const series = (price, oi, hours = 8, end = TOP) => Array.from({ length: hours }, (_, i) => {
+  const k = hours - 1 - i;
+  return { t: end - k * H + 60_000, price: price(k), oi: oi(k), funding: 0.0001 };
+});
+const row = (coin, extra = {}) => ({ coin, funding8hPct: 0.01, reads: [], ...extra });
+
+test("four quadrants, plain words, and a zero sits on an axis", () => {
+  assert.deepEqual(QUADRANTS.map((q) => q.label), ["New longs", "Short covering", "New shorts", "Long liquidation"]);
+  assert.equal(quadrantOf(1, 1), "NEW_LONGS");
+  assert.equal(quadrantOf(1, -1), "SHORT_COVERING");
+  assert.equal(quadrantOf(-1, 1), "NEW_SHORTS");
+  assert.equal(quadrantOf(-1, -1), "LONG_LIQUIDATION");
+  assert.equal(quadrantOf(0, 1), null);
+  assert.equal(quadrantOf(1, 0), null);
+  assert.equal(FLOW_NOTE, "A description, not a signal.");
+});
+
+test("the 4h change reads both ends; the FIRST row in an hour wins; OI ≤ 0 is unread, never flat", () => {
+  const m = rowsByHour([
+    { t: TOP, price: 110, oi: 1100 }, { t: TOP + 20 * 60_000, price: 999, oi: 9 }, // a second row in the same hour loses
+    { t: TOP - 4 * H, price: 100, oi: 1000 },
+    { t: TOP - 5 * H, price: 100, oi: 0 }, // the brain stores an unread OI as 0
+  ]);
+  const c = changeAt(m, Math.round(TOP / H));
+  assert.ok(Math.abs(c.x - 10) < 1e-9 && Math.abs(c.y - 10) < 1e-9);
+  assert.equal(m.get(Math.round((TOP - 5 * H) / H)).oi, null);
+  assert.equal(changeAt(m, Math.round((TOP - H) / H)), null, "an end with OI 0 is no change at all");
+});
+
+test("a coin: drawn with its trail, or LISTED with why — never at zero", () => {
+  const up = coinFlow(series((k) => 100 - k, (k) => 1000 - 10 * k), NOW);
+  assert.ok(up.now.x > 0 && up.now.y > 0);
+  assert.equal(up.trail.length, FLOW_TRAIL_H, "three earlier points, oldest first");
+  assert.equal(up.at, TOP);
+  assert.deepEqual(coinFlow(null, NOW), { unread: "OI history unread" });
+  assert.deepEqual(coinFlow([], NOW), { notRecorded: true });
+  assert.deepEqual(coinFlow(undefined, NOW), { notRecorded: true });
+  assert.match(coinFlow(series(() => 100, () => 1000, 8, TOP - 5 * H), NOW).unread, /last OI row 5h old/);
+  assert.ok(NOW - (TOP - 3 * H) > FLOW_STALE_MS);
+  assert.deepEqual(coinFlow(series(() => 100, () => 1000, 3), NOW), { unread: "no row 4h earlier" });
+  assert.deepEqual(coinFlow(series(() => 100, (k) => (k === 0 ? 0 : 1000)), NOW), { unread: "open interest not read" });
+});
+
+test("the scale: one outlier can't squash the rest, and it's drawn on the edge, hollow, labelled", () => {
+  assert.equal(axisCap([0.1, 0.2]), 0.5, "never narrower than ± 0.5%");
+  const hists = {};
+  const rows = [];
+  for (let i = 0; i < 10; i++) { const c = `C${i}`; rows.push(row(c)); hists[c] = series((k) => 100 * (1 + 0.0025 * (4 - k)), (k) => 1000 * (1 + 0.004 * (4 - k))); }
+  rows.push(row("WILD")); hists.WILD = series((k) => 100 * (1 + 0.1 * (4 - k)), (k) => 1000 * (1 + 0.004 * (4 - k)));
+  const m = flowMap({ table: { rows, unread: [] }, regime: null, hists, now: NOW });
+  const wild = m.points.find((p) => p.coin === "WILD");
+  assert.equal(wild.pos.x, 1);
+  assert.equal(wild.offScale, true);
+  assert.match(wild.label, /off the scale, drawn at the edge/);
+  assert.match(wild.line, /^WILD · price \+\d+\.\d{2}% · open interest \+\d+\.\d{2}% · 4h to 14:00 UTC$/);
+  assert.ok(m.points.filter((p) => p.coin !== "WILD").every((p) => Math.abs(p.pos.x) < 1), "the rest keep their spread");
+});
+
+test("the funding ring: from the table's own column; amber only past the stated line; unread = no ring, listed", () => {
+  assert.equal(fundingRing(row("A", { funding8hPct: null })), null);
+  assert.deepEqual(fundingRing(row("A", { funding8hPct: 0.01 })), { state: "in", sign: 1, text: "Funding +0.0100% / 8h · longs pay" });
+  assert.equal(fundingRing(row("A", { funding8hPct: 0.12 })).state, "past");
+  const s = fundingRing(row("A", { funding8hPct: -0.05 }));
+  assert.equal(s.state, "past");
+  assert.equal(s.sign, -1);
+  assert.match(s.text, /shorts pay · past the stated line/);
+
+  const m = flowMap({ table: { rows: [row("BTC", { funding8hPct: null })], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 + k) }, now: NOW });
+  assert.equal(m.points[0].funding, null, "drawn without a ring");
+  assert.deepEqual(m.unreadCoins, [{ coin: "BTC", what: "Funding", why: "funding unread, drawn without a ring" }]);
+});
+
+test("the whole map: quadrant groups, the paper diamond, the regime backdrop, and every unread coin named", () => {
+  const rows = [
+    row("BTC", { reads: [{ axis: "btc_lead_lag", side: "LONG" }] }),
+    row("ETH"), row("SOL"), row("XRP"), row("ZEC"), row("TAO"), row("NEAR"),
+  ];
+  const hists = {
+    BTC: series((k) => 100 - k, (k) => 1000 - 10 * k),          // price ↑ OI ↑
+    ETH: series((k) => 100 - k, (k) => 1000 + 10 * k),          // price ↑ OI ↓
+    SOL: series((k) => 100 + k, (k) => 1000 - 10 * k),          // price ↓ OI ↑
+    XRP: series((k) => 100 + k, (k) => 1000 + 10 * k),          // price ↓ OI ↓
+    ZEC: null,                                                   // the read failed
+    TAO: [],                                                     // never recorded
+    NEAR: series(() => 100, () => 1000, 8, TOP - 6 * H),         // stale
+  };
+  const regime = { trend: { state: "DOWN" }, vol: { state: "EXTREME" }, macro: { state: "CLEAR" }, builtAt: NOW };
+  const m = flowMap({ table: { rows, unread: [] }, regime, hists, now: NOW });
+  assert.equal(m.note, FLOW_NOTE);
+  assert.equal(m.plotted, 4);
+  assert.equal(m.total, 7);
+  assert.deepEqual(m.groups.map((g) => [g.label, g.coins]), [["New longs", ["BTC"]], ["Short covering", ["ETH"]], ["New shorts", ["SOL"]], ["Long liquidation", ["XRP"]]]);
+  const btc = m.points.find((p) => p.coin === "BTC");
+  assert.equal(btc.paper, 1);
+  assert.equal(btc.paperLine, "A read holds an open paper trade here");
+  assert.equal(m.points.find((p) => p.coin === "ETH").paperLine, null);
+  assert.deepEqual(m.unreadCoins, [{ coin: "ZEC", what: "Open interest", why: "OI history unread" }, { coin: "NEAR", what: "Open interest", why: "last OI row 6h old" }]);
+  assert.deepEqual(m.notRecorded.coins, ["TAO"]);
+  assert.match(m.notRecorded.line, /No open-interest history recorded for 1 market on the table: TAO/);
+  assert.equal(m.regime.line, "Regime · BTC 4h DOWN · Vol EXTREME · Macro CLEAR");
+  assert.equal(m.regime.vol, "EXTREME");
+  assert.deepEqual(m.unread, []);
+  for (const p of m.points) for (const u of [p.pos, ...p.trail]) assert.ok(Math.abs(u.x) <= 1 && Math.abs(u.y) <= 1, "positions are units on [-1, 1]");
+});
+
+test("unread sources are named; paper unread = no diamond claim either way; no table = nothing drawn", () => {
+  const m = flowMap({ table: { rows: [row("BTC", { reads: null })], unread: ["reads"] }, regime: { ok: false }, hists: { BTC: series((k) => 100 - k, (k) => 1000 - k) }, now: NOW });
+  assert.deepEqual(m.unread, ["regime", "paper runs"]);
+  assert.equal(m.points[0].paper, null);
+  assert.equal(m.regime.line, "Regime · unread");
+  const none = flowMap({ table: null, regime: null, hists: {}, now: NOW });
+  assert.deepEqual(none.points, []);
+  assert.deepEqual(none.unread, ["markets", "regime"]);
+});
+
+test("words: a description, never a call, a grade or advice", () => {
+  const m = flowMap({ table: { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - k) }, now: NOW });
+  const text = JSON.stringify(m).replace(FLOW_NOTE, "").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
+  assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded)\b/i);
+  assert.match(m.sub, /Not graded\./);
+});
+
+test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the drawer, unread listed", () => {
+  const src = readFileSync(new URL("../pages/lab/FlowMap.tsx", import.meta.url), "utf8");
+  const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.match(code, /import \{[^}]*FLOW_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/);
+  assert.match(code, /copyKey: FLOW_COPY/);
+  assert.doesNotMatch(code, /toFixed|toLocaleString|\.sort\(|\.filter\(\(p\) =>|signedPct|\* 100\b/, "no number formatting, sorting or picking: the server did it (pixel layout only)");
+  assert.doesNotMatch(code, /#[0-9a-fA-F]{3,8}\b/, "no hex: white at an opacity, theme tokens, amber for its one job");
+  assert.doesNotMatch(code, /C\.pos|C\.neg|green|red/i, "no green / red: nothing here is money or price action");
+  assert.match(code, /openMarket\(p\.coin\)/);
+  assert.match(code, /openMarket\(c\)/);
+  assert.match(code, /role="button" tabIndex=\{0\}/);
+  assert.match(code, /pressKey\(/);
+  assert.match(code, /flow\.note/);
+  assert.match(code, /flow\.unreadCoins\.map/);
+  assert.match(code, /flow\.notRecorded\.line/);
+  assert.match(code, /Unread: \{flow\.unread\.join/);
+  assert.match(code, /SIGNAL\.watch/);
+  const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
+  assert.equal((lab.match(/<FlowMap \/>/g) || []).length, 2, "under the Hero Table, wide and phone");
+});

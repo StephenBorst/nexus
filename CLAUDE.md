@@ -1480,6 +1480,19 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **Since your look** (2026-11-21, `sinceLook` / `sinceLookCell`): a watched row prints "−2.07% since your look 45m ago",
   the table's price vs the Watching panel's baseline (`seen[COIN].price` / `.at`, this device). READ only: the panel's tap
   moves the baseline, the table never does (test-pinned: no markSeen / writeWatch in MarketTable.tsx). No baseline = no line.
+- **Flow Map (borst 2026-12-11, rules `app/lib/flowMap.mjs`, route `GET /intel/flow` `routes-flow.mjs`, 60 s cache
+  `intel:flow:v1`, UI `app/pages/lab/FlowMap.tsx` under the Hero Table on Runs, tested `flowMap.test.mjs` +
+  `routes-flow.test.mjs`):** every market on `/intel/table` placed by its 4h price change (across) vs its 4h
+  open-interest change (up), both from `oi:hist` (first row in an hour wins, the rows at h and h − 4). $0: no new source.
+  Quadrants New longs / Short covering / New shorts / Long liquidation; "A description, not a signal." printed every time
+  (`FLOW_NOTE`), no verdict words (test-pinned). Layers: a trail (the same 4h change 1, 2, 3 h earlier), a funding ring
+  from the table's column (amber only past the Intel tape's lines, dashed when shorts pay), the regime as the backdrop
+  (vol shades, macro ACTIVE dashes the edge), a diamond where a read holds an open paper trade. **OI ≤ 0 = unread** (the
+  brain stores an unread OI as 0); a failed get, a newest row > 2h old or no row 4h back = the coin LISTED with why, never
+  drawn at zero; no recording = "No open-interest history recorded for N markets"; funding unread = no ring + listed.
+  Axes = ± a nice cap ≥ the 90th-percentile move (an outlier sits on the edge, hollow, labelled). The server finishes
+  every string and places every point on [-1, 1]; the page does pixel layout only (labels placed so no two overlap; a
+  name with no room stays in the quadrant list). White at an opacity for every mark; a tap opens the drawer.
 - **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
   `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
   Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a

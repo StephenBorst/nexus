@@ -30,6 +30,7 @@
     "if (!(parts[0] === \"intel\" && parts[1] === \"bell\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"calendar\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"fade-grade\" && request.method === \"GET\")) return null;": 1,
+    "if (!(parts[0] === \"intel\" && parts[1] === \"flow\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"funding-venues\" && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"market\" && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"markets\" && !parts[2] && request.method === \"GET\")) return null;": 1,

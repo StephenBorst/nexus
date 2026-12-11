@@ -33,3 +33,8 @@ export const statusOk = (b) => Array.isArray(b?.calls);
  *  2 minutes while the tab shows; an unchanged snapshot costs a bodiless 304. */
 export const SNAPSHOT_URL = `${API}/lab/snapshot`;
 export const SNAPSHOT_EVERY_MS = 2 * 60_000;
+
+/** The Flow Map (GET /intel/flow): every table market by 4h price vs 4h open interest (app/lib/flowMap.mjs). */
+export const FLOW_URL = `${API}/intel/flow`;
+export const FLOW_COPY = "nx_flow_last_v1";
+export const flowOk = (b) => Array.isArray(b?.points) && !(b?.unread || []).includes("markets");
