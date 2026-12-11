@@ -20,6 +20,18 @@ export const INTEL_LENSES = [
   { id: "tape", label: "Market snapshot", sub: "movers, open interest and long/short, per market", home: "table" },
 ];
 
+// The pill row on Tools > Market boards, top-down trader flow (borst 2026-12-11): overview -> positioning -> catalysts.
+// Pills only: INTEL_LENSES above keeps its own order and every id, so `?lens=<id>` links and the openers don't move.
+// "table" is the raw market table (the first pill, so the active pill is in view on a phone without swiping).
+export const BOARD_PILL_ORDER = Object.freeze(["table", "tape", "funding", "positioning", "venues", "qsignals", "news", "catalysts", "calendar", "forecast"]);
+export const BOARD_PILL_DEFAULT = "table";
+const TABLE_PILL = Object.freeze({ id: "table", label: "Every market" });
+
+/** The pills in order: { id, label }. Labels come from the registry; "table" is the extra raw-table pill. */
+export function boardPills() {
+  return BOARD_PILL_ORDER.map((id) => (id === "table" ? TABLE_PILL : { id, label: boardById(id).label }));
+}
+
 const IDS = new Set(INTEL_LENSES.map((l) => l.id));
 
 /** A valid board id from a query value (case-insensitive), else null. */

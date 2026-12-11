@@ -43,7 +43,7 @@ import { CatalystBoard } from "./CatalystBoard";
 import { ForecastDivergence } from "./ForecastDivergence";
 import { QSignals } from "./QSignals";
 import { DeepBoard } from "./DeepBoard";
-import { initialBoard, INTEL_LENSES } from "@/lib/intelLenses.mjs";
+import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { PositioningBoard } from "./PositioningBoard";
 import { Collapsible } from "./Collapsible";
@@ -439,7 +439,7 @@ export default function TheLabPage() {
         {activeTab === "boards" && (() => {
           // TOOLS · MARKET BOARDS (borst 2026-12-06): every deep board one tap away, and the raw market table (every
           // column, sorted by its headers). The Runs screen carries the read; these carry the raw inputs.
-          const pick = deepBoard || "funding";
+          const pick = deepBoard || BOARD_PILL_DEFAULT;
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
             if (id === "funding") return <MispricedBoard />;
@@ -454,7 +454,7 @@ export default function TheLabPage() {
           return (
             <>
               <div role="group" aria-label="Market boards" style={{ display: "flex", gap: 8, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", paddingBottom: 10 }}>
-                {[...INTEL_LENSES.map((b) => ({ id: b.id, label: b.label })), { id: "table", label: "Every market, raw" }].map((b) => {
+                {boardPills().map((b: { id: string; label: string }) => {
                   const on = pick === b.id;
                   return (
                     <button key={b.id} type="button" aria-pressed={on} onClick={() => setDeepBoard(b.id)}
