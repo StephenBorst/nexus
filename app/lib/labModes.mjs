@@ -4,7 +4,8 @@
 // Shelf = the Strategy Shelf grid (every registered read, Clone to Paper).
 // Tools = one switcher for the working tabs, in the trader's workflow order (borst 2026-12-11, "Plan it. Run it. Prove it."):
 //         Market boards · Smart Money · Thesis Engine · Quick Trade · Auto trader · Copy Trades · Trading Log · Analytics ·
-//         Holders Room. Four sit on the bar (Smart Money, Thesis Engine, Quick Trade, Auto trader); the rest are under More.
+//         Holders Room. Four sit on the bar (Market boards, Smart Money, Thesis Engine, Quick Trade); the rest, Auto trader
+//         first, are under More. Tools opens on Market boards (borst 2026-12-11).
 // The tab ids stay (deep links, the `nexus:lab-tab` event, the copilot's navigation); a mode is derived from the tab, so
 // no old link breaks. Pure and tested (labModes.test.mjs).
 
@@ -12,17 +13,17 @@ export const LAB_MODES = Object.freeze([
   Object.freeze({ id: "runs", label: "Runs", tab: "intel", hint: "Open paper runs and the live Wire" }),
   Object.freeze({ id: "flow", label: "Flow", tab: "flow", hint: "Every market by 4h price vs 4h open interest" }),
   Object.freeze({ id: "shelf", label: "Shelf", tab: "shelf", hint: "Every strategy, clone one to paper" }),
-  Object.freeze({ id: "tools", label: "Tools", tab: "smart", hint: "Smart Money, Thesis Engine, Quick Trade, Auto trader" }),
+  Object.freeze({ id: "tools", label: "Tools", tab: "boards", hint: "Market boards, Smart Money, Thesis Engine, Quick Trade, Auto trader" }),
 ]);
 
 /** The Tools switcher: the four on the bar, the rest behind More. Labels are the tabs' own words. */
 /** @type {ReadonlyArray<{ id: string, label: string, short: string, more?: boolean }>} */
 export const TOOL_TABS = Object.freeze([
-  Object.freeze({ id: "boards", label: "Market boards", short: "Boards", more: true }),
+  Object.freeze({ id: "boards", label: "Market boards", short: "Boards" }),
   Object.freeze({ id: "smart", label: "Smart Money", short: "Smart" }),
   Object.freeze({ id: "thesis", label: "Thesis Engine", short: "Thesis" }),
   Object.freeze({ id: "quicktrade", label: "Quick Trade", short: "Trade" }),
-  Object.freeze({ id: "agent", label: "Auto trader", short: "Auto" }),
+  Object.freeze({ id: "agent", label: "Auto trader", short: "Auto", more: true }),
   Object.freeze({ id: "copies", label: "Copy Trades", short: "Copy", more: true }),
   Object.freeze({ id: "tradelog", label: "Trading Log", short: "Log", more: true }),
   Object.freeze({ id: "analytics", label: "Analytics", short: "Stats", more: true }),
@@ -31,7 +32,7 @@ export const TOOL_TABS = Object.freeze([
 
 const KNOWN = new Set(["intel", "flow", "shelf", ...TOOL_TABS.map((t) => t.id)]);
 // Older names that still arrive by link: the folded MISPRICED / GAPS tab, the mode words themselves.
-const ALIAS = Object.freeze({ mispriced: "smart", gaps: "smart", runs: "intel", home: "intel", tools: "smart" });
+const ALIAS = Object.freeze({ mispriced: "smart", gaps: "smart", runs: "intel", home: "intel", tools: "boards" });
 
 /** A tab id from any value a link or an event carries; null = not one of ours. */
 export function normTab(t) {
