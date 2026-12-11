@@ -12,7 +12,8 @@
 // serves the page exactly as before (no injected tags).
 
 import { injectCallMeta } from "./callPageMeta.mjs";
-import { routeMetaFor, SITE_TITLE } from "./routeMeta.mjs";
+import { routeMetaFor, SITE_TITLE, dailyImage } from "./routeMeta.mjs";
+import { autopsyView } from "./shadowLane.mjs";
 import { paperRunLine, paperRunSnapshotHtml } from "./paperRun.mjs";
 import { proofSnapshotHtml } from "./proofSnapshot.mjs";
 import { xraySnapshotHtml, xrayAddressFrom } from "./xraySnapshot.mjs";
@@ -135,7 +136,7 @@ export async function gateAnalyzePage({ pathname, search = "", loadApp }) {
 // A cleared read's paper run (/proof/paper/:axis): the live count in the head, so a shared link reads
 // "level_reclaim on paper: 5 of 30 trades. 2 TP · 3 SL." A read with no paper wallet = a real 404 (lab-api
 // answers 404). Anything else unexpected serves the page as before (fail open).
-export function paperRunMeta(axis, run) {
+export function paperRunMeta(axis, run, now = Date.now()) {
   const line = paperRunLine(run);
   if (!line) return null;
   const a = encodeURIComponent(String(axis));
@@ -144,7 +145,7 @@ export function paperRunMeta(axis, run) {
     headline: line,
     description: `${line} Every trade in R, graded on public price. No dollar P&L until the sample is complete.`,
     url: `${SITE}/proof/paper/${a}`,
-    image: "https://og.nexustradinglabs.com/og/record.png",
+    image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
     type: "website",
     publishedAt: null,
   };
@@ -170,6 +171,47 @@ export async function gatePaperRunPage({ axis, loadApp, fetchImpl = fetch, timeo
   headers.delete("Content-Length");
   headers.delete("ETag");
   return new Response(withSnapshot(injectCallMeta(html, meta), paperRunSnapshotHtml(run)), { status: 200, headers });
+}
+
+// A read's autopsy (/proof/paper/:axis/autopsy, autopsy-rules.md §5): what its 30 judged paper trades looked like. The
+// head says only what the page's own first line says (the words come from autopsyView, one source): the recorded
+// verdict as a fact, never a prediction, plus "a description, not a result". No autopsy yet = a real 404 + noindex
+// (the people-facing page still shows its "No autopsy yet" line: same app body). Fail open on anything else.
+export function autopsyMeta(axis, reply, now = Date.now()) {
+  const v = autopsyView(reply);
+  if (v.state !== "ok") return null;
+  const a = encodeURIComponent(String(axis));
+  const description = `${v.name}: ${v.kicker ? `${v.kicker}. ` : ""}${v.note}`;
+  return {
+    title: `${v.title} | ${SITE_TITLE}`,
+    headline: v.title,
+    description,
+    url: `${SITE}/proof/paper/${a}/autopsy`,
+    image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
+    type: "website",
+    publishedAt: null,
+  };
+}
+
+export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS, now = Date.now() }) {
+  const page = await loadApp();
+  const a = String(axis || "").trim();
+  if (!a || a.length > 64) return withStatus(page, 404, { noindex: true });
+  let meta = null;
+  try {
+    const r = await fetchImpl(`${LAB_API}/autopsy/${encodeURIComponent(a)}`, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
+    if (r.status === 404 || r.status === 400) return withStatus(page, 404, { noindex: true });
+    if (r.status >= 200 && r.status < 300) meta = autopsyMeta(a, { status: r.status, body: await r.json() }, now);
+  } catch { /* fail open */ }
+  if (!meta || !page || page.status !== 200) return withStatus(page, page?.status === 200 ? 200 : page.status);
+  let html;
+  try { html = await page.text(); } catch { return withStatus(page, 200); }
+  const headers = new Headers(page.headers);
+  headers.set("Cache-Control", "no-cache");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  return new Response(injectCallMeta(html, meta), { status: 200, headers });
 }
 
 // The boot screen inside #root (index.html: `<div id="root"><div class="nx-boot" …>…</div></div>`) swapped for

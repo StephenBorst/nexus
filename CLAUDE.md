@@ -2154,6 +2154,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   /analyze's Function swaps it for the X-Ray frame (`gateAnalyzePage` → `app/lib/xraySnapshot.mjs`, no fetch): the header
   (`XRAY_TITLE` etc., one copy with the page) + for `?address=0x…` that wallet and an "Analyzing…" block over empty
   placeholders. It claims nothing about the wallet (no grade, no money); only a well-formed 0x address is echoed.
+  **Share previews hardened (borst 2026-12-11, `app/lib/shareMeta.test.mjs`):** index.html carries ONE set of og / twitter tags and
+  never says "anchored on Arbitrum" (anchoring is OFF); `/proof`'s card URL carries the UTC day (`dailyImage`, `?v=YYYY-MM-DD`: the
+  record card shows that day's counts and X keeps a card by its URL), as does the paper run's. A read's autopsy has its own Function
+  (`functions/proof/paper/[axis]/autopsy.js`, `gateAutopsyPage` / `autopsyMeta`): the page's own title, the recorded verdict as a fact
+  + `AUTOPSY_NOTE` ("a description, not a result"), a real 404 + noindex with no autopsy yet, fail open. In route mode `PageMeta` adds only
+  the tab title (the Function already wrote description + og; Helmet appends, so a second og:title would duplicate / conflict
+  under /proof/paper/*). App.tsx's Helmet emits no og / twitter.
 - **lab-api route inventory** (borst 2026-12-06, before index.js is split one area per PR, read-only public routes first,
   money + auth last): `tools/routes/routeInventory.mjs` pins every route condition line (`parts[N] === "…"`) across the
   worker's source files in `tools/routes/routeInventory.json` and checks every exported `handle*` is called from another

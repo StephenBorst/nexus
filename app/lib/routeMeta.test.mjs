@@ -36,7 +36,7 @@ test("meta shape: title with the site suffix, canonical url, card, website type;
   assert.equal(m.title, `Proof: the public record | ${SITE_TITLE}`);
   assert.equal(m.url, "https://trade.nexustradinglabs.com/proof");
   assert.equal(m.type, "website");
-  assert.match(m.image, /og\/record\.png$/);
+  assert.match(m.image, /og\/record\.png\?v=\d{4}-\d{2}-\d{2}$/, "the record card carries its day, so X never keeps last week's counts");
   assert.equal(routeMetaFor("/lab?tab=agent").url, "https://trade.nexustradinglabs.com/lab");
   assert.match(routeMetaFor("/lab").image, /og\/board\.png$/);
   assert.equal(routeMetaFor("/feed").image, DEFAULT_IMAGE);
