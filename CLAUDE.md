@@ -1572,6 +1572,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `BRIEF_ACTUAL_WAIT_MS` 2h) and rewrites it only when its inputs' `briefKey` changes; the Wire serves it as `summary`
   (v6, cache `intel:wire:v6`; now v7) and never builds one per request; the stream row's detail becomes the brief in place.
   Paper line: "Paper entries in the 30 min around release: X · open paper trades: Y".
+  **The Lab card, each fact once** (borst 2026-12-11, "readable in 3 seconds at 360 px"; `releaseCard` in macroPrints.mjs,
+  tested): per release a header `US CPI · In line` (`releaseName` + `releaseTone`: In line / Above / Below / Mixed vs
+  forecast / No forecast / Not read yet, + "N not read"; strictly actual vs forecast, never hot / cool) with the age
+  right-aligned, ONE table Metric · Actual · Est · Prev (tabular figures, ↑ / ↓ beside an actual off its forecast, an
+  unread actual "not read", an unlisted figure "—"), then `BTC 15m after: …` and `1 paper entry around release · 17 open
+  · BLS ↗`. The stored brief is NOT drawn in the card (it stays the stream row's detail + Ask Nexus's `brief`).
 - **Volume surges, SHADOW (borst 2026-12-04, Wire evolution step 1; rules `app/lib/volumeSurge.mjs`, runner + route
   `workers/nexus-lab-api/surgeWatch.mjs`, tested):** fixed groups Metals (XAU, XAG) · US equity (NVDA, NAS100, SPX500) ·
   Crypto majors (BTC, ETH, SOL), each checked against Orderly's live market list (one it doesn't list = named in

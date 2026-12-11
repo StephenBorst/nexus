@@ -324,3 +324,56 @@ test("FOMC actual: the brief is written without it, then rewritten when it fills
   assert.match(b2.text, /Federal Funds Rate printed 3\.75%, below forecast 4\.25% \(previous 4\.00%\)/);
   assert.match(b2.text, /BTC \+0\.42% in the 15 min after/);
 });
+
+// borst 2026-12-11: the Lab card reads in 3 seconds at 360 px. Each fact once; tone strictly actual vs forecast.
+test("the Lab card: a name + tone header, one table of prints, one BTC line, one paper + publisher line", async () => {
+  const { releaseCard, releaseName, releaseTone, btcCardLine, paperCardLine, sourceShort } = await import("./macroPrints.mjs");
+  const AT = Date.parse("2026-12-10T13:30:00Z"), NOW = AT + 9 * H;
+  const cpi = (a, f, p) => ({ actual: a, forecast: f, previous: p });
+  const served = {
+    id: `macro-${AT}`, at: AT,
+    items: [
+      { title: "CPI m/m", ...cpi("-0.1%", "-0.1%", "0.4%") }, { title: "Core CPI m/m", ...cpi("0.2%", "0.2%", "0.3%") },
+      { title: "CPI y/y", ...cpi("3.7%", "3.7%", "3.7%") }, { title: "Core CPI y/y", ...cpi("2.9%", "2.9%", "2.6%") },
+    ].map((i) => ({ ...i, vs: versusForecast(i.actual, i.forecast) })),
+    btc: { from: 48_478, to: 48_036, pct: -0.91 }, paper: { entries: 1, openAt: 17 },
+    sources: [{ name: "BLS Consumer Price Index", url: "https://www.bls.gov/news.release/cpi.toc.htm" }],
+    summary: "the stored brief",
+  };
+  const card = releaseCard(served, NOW);
+  assert.equal(card.title, "US CPI · In line");
+  assert.deepEqual(card.columns, ["Metric", "Actual", "Est", "Prev"]);
+  assert.deepEqual(card.rows.map((r) => [r.metric, r.actual, r.est, r.prev]),
+    [["CPI m/m", "-0.1%", "-0.1%", "0.4%"], ["Core CPI m/m", "0.2%", "0.2%", "0.3%"], ["CPI y/y", "3.7%", "3.7%", "3.7%"], ["Core CPI y/y", "2.9%", "2.9%", "2.6%"]]);
+  assert.equal(card.btcLine, "BTC 15m after: -0.91% (48,478 → 48,036)");
+  assert.equal(card.paperLine, "1 paper entry around release · 17 open");
+  assert.deepEqual(card.sources.map((s) => s.name), ["BLS"]);
+  assert.ok(!JSON.stringify(card).includes("the stored brief"), "the brief is never repeated in the card");
+
+  // Tone: strictly actual vs forecast, never an economic adjective.
+  const tone = (pairs) => releaseTone(pairs.map(([a, f]) => ({ actual: a, forecast: f })));
+  assert.equal(tone([["0.4%", "0.2%"], ["3.9%", "3.7%"]]), "Above forecast");
+  assert.equal(tone([["0.1%", "0.2%"]]), "Below forecast");
+  assert.equal(tone([["0.4%", "0.2%"], ["0.2%", "0.2%"]]), "Mixed vs forecast");
+  assert.equal(tone([["0.4%", null]]), "No forecast");
+  assert.equal(tone([[null, "0.2%"]]), "Not read yet");
+  assert.equal(tone([["0.2%", "0.2%"], [null, "0.3%"]]), "In line · 1 not read");
+  for (const t of ["Above forecast", "Below forecast", "Mixed vs forecast", "In line", "No forecast", "Not read yet"]) {
+    assert.doesNotMatch(t, /hot|cool|strong|weak|bull|bear|good|bad/i, t);
+  }
+
+  // Unread stays unread: an actual not read is said, never filled; an unlisted forecast / previous is "—".
+  const half = releaseCard({ ...served, items: [{ title: "Unemployment Rate", actual: null, forecast: "4.4%", previous: null }], btc: null, paper: null }, AT + 5 * M);
+  assert.equal(half.title, "US jobs report · Not read yet");
+  assert.deepEqual([half.rows[0].actual, half.rows[0].est, half.rows[0].prev, half.rows[0].read], ["not read", "4.4%", "—", false]);
+  assert.equal(half.btcLine, "BTC 15m after: read once the 15 min close");
+  assert.equal(btcCardLine(null, AT, AT + 7 * H), "BTC 15m after: not read");
+  assert.equal(half.paperLine, "Paper runs unread");
+  assert.equal(paperCardLine({ entries: 3, openAt: 0 }), "3 paper entries around release · 0 open");
+
+  assert.equal(releaseName([{ title: "Non-Farm Employment Change" }, { title: "Average Hourly Earnings m/m" }]), "US jobs report");
+  assert.equal(releaseName([{ title: "Something Else" }]), "Something Else");
+  assert.equal(releaseCard({ items: [{ title: "Non-Farm Employment Change", actual: "119K", forecast: "50K" }] }, NOW).rows[0].metric, "Payrolls");
+  assert.deepEqual(["BLS Employment Situation", "BEA", "Federal Reserve", "US Department of Labor", "ForexFactory calendar"].map(sourceShort), ["BLS", "BEA", "Fed", "DOL", "ForexFactory"]);
+  assert.equal(releaseCard({ ...served, sources: [{ name: "x", url: "javascript:alert(1)" }] }, NOW).sources.length, 0, "only http(s) links");
+});
