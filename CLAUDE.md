@@ -472,7 +472,7 @@ product is what sits on top:
 - **Parity** (`GET /agent/:a/parity`, `app/lib/paperParity.mjs`): pairs paper entries with the graded events, explains
   misses (busy incl. the OPEN position, daily caps on the wallet's own day via `lastReset`, another market won).
   Leftovers = DRIFT. The window starts where the record began (`parityWindowStart`: the later of `started_at`,
-  stamped when activation creates the state, and `paper_reset_at`; a full 50-row ledger starts at its oldest row). A second entry on one read opened before exec's one-entry-per-read fix went live
+  stamped when activation creates the state, and `paper_reset_at`; a full 50-row ledger starts at its oldest row). An entry may pair with a same-market same-side event up to 3h BEFORE the window start (`PARITY_PRESTART_MS`, measurement change 2026-12-11: the house runs' first ticks at 01:21 took 01:00 events and read DRIFT); such an event is never counted or listed as a miss. A second entry on one read opened before exec's one-entry-per-read fix went live
   (`ONE_ENTRY_PER_READ_LIVE_MS`, 2026-10-30T17:14:41Z) is listed as explained (`PRE_FIX_REENTRY`); after it = DRIFT.
   Before calling DRIFT a brain bug, check the open position. **Known DRIFT cause (2026-10-29,
   `docs/research/price-spine-drift-2026-10-29.md`):** `priceByHour` rounds `oi:hist` rows to the nearest hour and the
