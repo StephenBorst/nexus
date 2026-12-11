@@ -1,4 +1,4 @@
-// ── The Bracket Ticket on screen (borst 2026-12-11, proposal #4; PR 2 of 4: reads + preview, NO orders) ────────────────
+// ── The Bracket Ticket on screen (borst 2026-12-11, proposal #4; PR 2 reads + preview, PR 3 the place button) ──────────
 // What the ticket shows, as finished strings, from what it read. The rules (levels, size, book impact, readiness, the
 // read's name) are bracketTicket.mjs; this file only reads Orderly's replies, says what's unread and words the result,
 // so the component (app/components/BracketTicket.tsx) formats nothing. Tested by bracketView.test.mjs.
@@ -9,7 +9,8 @@
 //   • the rules   = Orderly's /v1/public/info/{symbol} (price step, size step, minimums, max leverage);
 //   • the balance = your free collateral (the SDK, only once Orderly says trading is enabled AND holdings loaded);
 //   • positions   = your open positions (the SDK's position stream, once loaded).
-// Submit is OFF in this PR whatever the reads say: placing orders is PR 3.
+// The place button (PR 3) is on only when every source reads AND is fresh (bracketExec.mjs staleSources), a side is
+// picked, nothing blocks and no run has started; the run itself and its words are bracketExec.mjs.
 
 import {
   ticketLevels, ticketSize, bookImpact, ticketReadiness, unreadLine, ticketFrame, timeStopLine,
@@ -20,6 +21,7 @@ import { GRADED_EXIT_LOOKBACK_H } from "./gradedExit.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
+import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -29,8 +31,7 @@ export const DEFAULT_RISK_USD = 10; // the house rules' fixed risk a trade
 export const LEVERAGE_CHOICES = Object.freeze([1, 2, 3, 5, 10]);
 export const DEFAULT_LEVERAGE = 3; // the house rules' leverage
 export const TRADING_ENABLED = 5; // Orderly's AccountStatusEnum.EnableTrading
-export const PREVIEW_LINE = "Preview only. Placing the orders comes in the next update: nothing on this ticket sends an order yet.";
-export const BUTTON_LABEL = "Place bracket · not live yet";
+export const LIVE_LINE = "Real orders on your Orderly account. Nothing is sent until you confirm the next step.";
 export const SIDE_PROMPT = "Pick a side. The ticket never picks one for you.";
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -140,12 +141,13 @@ export function ticketHeading(fr) {
 }
 
 /**
- * Everything the ticket shows, as finished strings. The button is always off in this PR.
+ * Everything the ticket shows, as finished strings, and the plan the place button runs (bracketExec.runBracket).
  * @param {{ coin: string, symbol: string, side: "LONG"|"SHORT"|null, riskUsd: unknown, leverage: number,
  *   hourly: object[]|null|undefined, mark: number|null, rules: object|null|undefined, freeCollateral: unknown,
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
- *   loading?: { atr?: boolean, rules?: boolean }, now?: number }} o
+ *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number,
+ *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean }} o
  *   `loading` = sources still being read (said as "Reading …", not as unread).
  */
 export function ticketView(o) {
@@ -185,6 +187,14 @@ export function ticketView(o) {
   const loading = { ...(o.loading || {}), ...(o.account?.loading || {}) };
   const loadingWords = Object.keys(TICKET_SOURCES).filter((k) => loading[k] === true && !reads[k]).map((k) => TICKET_SOURCES[k]);
   const unreadNow = readiness.unread.filter((w) => !loadingWords.includes(w));
+  // a stale source counts only once it read at all (an unread one is said by the unread line)
+  const stale = (Array.isArray(o.stale) ? o.stale : []).filter((k) => reads[k] && STALE_WORDS[k]);
+  const ready = readiness.ready && stale.length === 0;
+  const button = submitGate({ ready, side, stale, inFlight: !!o.inFlight, started: !!o.started, confirming: !!o.confirming });
+  const plan = ready ? {
+    coin: o.coin, symbol: o.symbol, side, qty: size.qty, stop: levels.stop, target: levels.target, leverage: o.leverage,
+    entryText: tickPrice(levels.entry, tick), stopText: tickPrice(levels.stop, tick), targetText: tickPrice(levels.target, tick),
+  } : null;
   return {
     coin,
     heading,
@@ -196,12 +206,14 @@ export function ticketView(o) {
     riskCap: `Risk is capped at ${usd(TICKET_RISK_MAX_USD)} a trade.`,
     reading: loadingWords.length ? `Reading ${loadingWords.join(", ")}…` : null,
     unread: unreadLine(unreadNow),
+    stale: staleLine(stale),
     accountNote: o.account?.note ?? null,
     blockers: readiness.blockers,
     timeStop: levels?.ok ? timeStopLine(o.now ?? Date.now()) : null,
-    readyWhenLive: readiness.ready,
-    button: { disabled: true, label: BUTTON_LABEL },
-    preview: PREVIEW_LINE,
+    ready,
+    button,
+    plan,
+    live: LIVE_LINE,
     sources: TICKET_SOURCES,
   };
 }
