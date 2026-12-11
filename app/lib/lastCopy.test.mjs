@@ -28,10 +28,9 @@ test("broken storage = no copy, never a throw", () => {
 });
 
 test("the Wire and the market table draw their last copy on mount and keep each good read", () => {
-  // the market table still reads its copy itself
+  // the market table hands the ONE saved table key to the feed too (Spine S2, 2026-12-11; the Hero Table shares it)
   const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(table, /readLastCopy\(/);
-  assert.match(table, /writeLastCopy\(/);
+  assert.match(table, /useFeed<Table>\(TABLE_URL, \{[^}]*copyKey: TABLE_COPY/);
   // the Wire and the Hero Table hand their copy key to the Lab feed, which draws it on watch and keeps each good read
   // (labFeed.mjs; the draw / keep / copy-marking are tested in labFeed.test.mjs)
   for (const f of ["../pages/lab/TheWire.tsx", "../pages/lab/HeroTable.tsx"]) {

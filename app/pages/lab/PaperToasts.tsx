@@ -6,18 +6,18 @@
 import { useEffect, useRef, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
+import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { newToasts, toastKey, TOAST_MS, TOAST_MAX } from "@/lib/paperToasts.mjs";
 
-const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 type Ev = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
 
 export function PaperToasts() {
   const seen = useRef<Set<string> | null>(null);
   const [toasts, setToasts] = useState<Ev[]>([]);
   // the Wire's own shared read; a saved copy is never a new event (only a live read moves the baseline forward)
-  const feed = useFeed<{ paperRecent?: Ev[] }>(WIRE_URL, { everyMs: 60_000 });
+  const feed = useFeed<{ paperRecent?: Ev[] }>(WIRE_URL, { everyMs: 60_000, copyKey: WIRE_COPY, valid: wireOk });
   const recent = feed.entry?.source === "live" ? feed.entry.data?.paperRecent : undefined;
   useEffect(() => {
     if (!Array.isArray(recent)) return;

@@ -8,14 +8,15 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed, useFeedAge } from "@/hooks/useLabFeed";
+import { TABLE_URL, TABLE_COPY } from "@/lib/feedSources.mjs";
 import { pressKey } from "@/utils/a11y";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 import { CoinLogo } from "@/components/CoinLogo";
 
-const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
-const LAST_KEY = "nx_hero_last_v1";
+// The one saved table (Spine S2): the raw market table and the Inspector draw the same copy.
+const LAST_KEY = TABLE_COPY;
 const REFRESH_MS = 60_000;
 
 export type HeroRow = {
@@ -45,7 +46,7 @@ export function HeroTable() {
     <section aria-label="Open paper runs and every market" style={{ ...wireCard, padding: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "12px 12px 8px", flexWrap: "wrap" }}>
         <span style={wireLabel}>Runs and markets{hero ? ` · ${hero.total}` : ""}</span>
-        {body && <span role="status" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, color: age.state === "live" ? C.text.muted : C.text.fog }}>{age.text}</span>}
+        {body && <span role="status" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, color: age.state === "live" ? C.text.muted : age.state === "stale" ? SIGNAL.watch : C.text.fog }}>{age.text}</span>}
       </div>
       {!hero && !failed && <div style={{ padding: "8px 12px 14px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
       {!hero && failed && <div style={{ padding: "8px 12px 14px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>Couldn’t read the table right now. Try again in a moment.</div>}

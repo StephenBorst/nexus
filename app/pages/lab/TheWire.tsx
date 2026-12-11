@@ -38,13 +38,10 @@ import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { useFeed } from "@/hooks/useLabFeed";
+import { WIRE_URL, WIRE_COPY, wireOk, statusUrl, statusOk } from "@/lib/feedSources.mjs";
 
-const API = "https://og.nexustradinglabs.com";
-const WIRE_URL = `${API}/intel/wire`;
 const REFRESH_MS = 60_000;
-const LAST_KEY = "nx_wire_last_v1"; // the last Wire this device read: drawn at once on the next visit, with its own age
-const wireOk = (b: { rows?: unknown }) => Array.isArray(b?.rows);
-const statusOk = (b: { calls?: unknown }) => Array.isArray(b?.calls);
+const LAST_KEY = WIRE_COPY; // the last Wire this device read: drawn at once on the next visit, with its own age
 const FIRST = 8;
 
 // ── The system (shared with LabPipelineBar) ──
@@ -140,7 +137,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address ?? null;
   // your own calls: undefined = no wallet / reading, null = unread
-  const mineFeed = useFeed<{ calls?: unknown[] }>(wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null, { everyMs: REFRESH_MS, valid: statusOk });
+  const mineFeed = useFeed<{ calls?: unknown[] }>(statusUrl(wallet), { everyMs: REFRESH_MS, valid: statusOk });
   const mine: Row[] | null | undefined = mineFeed.data === undefined ? undefined : mineFeed.data === null ? null : (myCallRows(mineFeed.data, now) as Row[]);
   const [lastLook] = useState<number | null>(() => { try { const v = Number(localStorage.getItem(WIRE_SEEN_KEY)); return v > 0 ? v : null; } catch { return null; } });
   useEffect(() => {

@@ -26,6 +26,70 @@ test("saved copies go through the feed, which marks them as copies", () => {
   }
 });
 
+// ── Spine S2 (borst 2026-12-11): the coin paper card, the drawer's Inspector, the raw market table and /proof ──────────
+const S2 = ["app/components/CoinPaperRuns.tsx", "app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx",
+  "app/pages/proof/index.tsx", "app/pages/proof/Graveyard.tsx", "app/pages/proof/CarrySleeve.tsx",
+  "app/hooks/usePaperJudgments.ts", "app/hooks/usePaperCounts.ts"];
+
+test("S2: the moved surfaces read through the feed: no private read, no timer of their own", () => {
+  for (const f of S2) {
+    const src = read(f);
+    assert.match(src, /from "@\/hooks\/useLabFeed"/, `${f} imports the feed`);
+    assert.doesNotMatch(src, /sharedJson/, `${f} has no private sharedJson read`);
+    assert.doesNotMatch(src, /setInterval\(/, `${f} runs no timer of its own (the feed's timer pauses in a hidden tab)`);
+    assert.doesNotMatch(src, /readLastCopy|writeLastCopy/, `${f} draws no copy behind the feed's back`);
+  }
+  // /proof's eight boards used to be eight bare fetches in one load()
+  const proof = read("app/pages/proof/index.tsx");
+  assert.doesNotMatch(proof, /const load = useCallback/);
+  for (const path of ["theses/leaderboard", "agents/leaderboard", "arena/agents", "desks", "calls/pulse", "agents/ledger", "theses/proof-of-edge"]) {
+    assert.match(proof, new RegExp(`useFeed<[^>]*>\\(\`\\$\\{API\\}/${path}\``), `/proof reads ${path} through the feed`);
+  }
+  assert.match(proof, /useFeed<Scorecard>\(BOARD_URL, \{[^}]*copyKey: BOARD_COPY[^}]*stamp: boardStamp/, "the scoreboard draws its saved copy, aged by its own asOf");
+});
+
+test("S2: one URL, one saved copy and one check per board, from feedSources", () => {
+  for (const f of ["app/components/CoinPaperRuns.tsx", "app/pages/lab/TheWire.tsx", "app/pages/lab/LabStatusBar.tsx", "app/pages/lab/PaperToasts.tsx"]) {
+    assert.match(read(f), /import \{[^}]*WIRE_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/, `${f} reads the Wire from feedSources`);
+  }
+  for (const f of ["app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx", "app/pages/lab/HeroTable.tsx"]) {
+    const src = read(f);
+    assert.match(src, /import \{[^}]*TABLE_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/, `${f} reads the table from feedSources`);
+    assert.doesNotMatch(src, /"https:\/\/og\.nexustradinglabs\.com\/intel\/table"/, `${f} has no private copy of the URL`);
+  }
+  assert.match(read("app/pages/lab/MarketTable.tsx"), /copyKey: TABLE_COPY/);
+  assert.match(read("app/components/InspectorSections.tsx"), /copyKey: TABLE_COPY/);
+  assert.match(read("app/pages/lab/HeroTable.tsx"), /const LAST_KEY = TABLE_COPY;/, "the Hero Table and the raw table keep ONE saved table");
+  assert.match(read("app/pages/proof/Graveyard.tsx"), /useFeed<Board>\(BOARD_URL/);
+});
+
+test("S2: every moved surface says its age and its unread state in words", () => {
+  for (const f of ["app/components/CoinPaperRuns.tsx", "app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx",
+    "app/pages/proof/index.tsx", "app/pages/proof/Graveyard.tsx", "app/pages/proof/CarrySleeve.tsx"]) {
+    assert.match(read(f), /<FeedAgeLine /, `${f} shows the data's age`);
+  }
+  const proof = read("app/pages/proof/index.tsx");
+  for (const name of ["callers", "engineRecs", "agents", "arena", "desks"]) {
+    assert.match(proof, new RegExp(`${name} === undefined \\? empty\\("loading…"\\) : ${name} === null \\? empty\\(UNREAD_LINE\\)`),
+      `/proof's ${name}: an unread board is said, never shown as "none yet"`);
+  }
+  assert.match(proof, /proofUnread && empty\(UNREAD_LINE\)/);
+  assert.match(read("app/pages/proof/CarrySleeve.tsx"), /Couldn’t read the carry record right now/, "the carry sleeve says it's unread instead of vanishing");
+  assert.match(read("app/pages/lab/MarketTable.tsx"), /Couldn’t load the market table right now/);
+  assert.match(read("app/components/InspectorSections.tsx"), /Couldn’t read the market table right now/, "the Inspector tells an unread table from a coin that isn't on it");
+  const line = read("app/components/FeedAgeLine.tsx");
+  assert.match(line, /feedAge|useFeedAge/);
+  assert.match(line, /role="status"/);
+});
+
+test("S2: the age clock fetches nothing and stops in a hidden tab", () => {
+  const src = read("app/hooks/useLabFeed.ts");
+  const clock = src.slice(src.indexOf("export function useNow"), src.indexOf("export function useFeedAge"));
+  assert.ok(clock.length > 0, "useNow exists");
+  assert.doesNotMatch(clock, /fetch\(|refresh\(|watch\(/, "the clock moves words, never data");
+  assert.match(clock, /visibilityState !== "hidden"/);
+});
+
 test("the app's resume reconnect wakes the feed", () => {
   const src = read("app/hooks/useAppResumeReconnect.ts");
   assert.match(src, /import \{ wakeLabFeed \} from "@\/hooks\/useLabFeed"/);

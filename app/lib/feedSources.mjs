@@ -1,0 +1,29 @@
+// The Lab feed's shared sources (Spine S2, borst 2026-12-11): ONE url, saved-copy key and check per board, so every
+// component that reads the Wire, the table or the scoreboard watches the same entry in the one feed (app/lib/labFeed.mjs)
+// and draws the same saved copy. Before, the Hero Table and the raw market table kept two copies of one reply under two
+// keys, and the coin card, the Inspector and /proof each read on their own. Constants only; tested (labFeed.test.mjs).
+
+export const API = "https://og.nexustradinglabs.com";
+
+/** The Wire (GET /intel/wire): the Wire, the status bar, the paper toasts, the coin paper card + history. */
+export const WIRE_URL = `${API}/intel/wire`;
+export const WIRE_COPY = "nx_wire_last_v1";
+export const wireOk = (b) => Array.isArray(b?.rows);
+
+/** Every market (GET /intel/table): the Hero Table, the raw market table and the drawer's Inspector sections. */
+export const TABLE_URL = `${API}/intel/table`;
+export const TABLE_COPY = "nx_table_last_v1";
+export const tableOk = (b) => Array.isArray(b?.rows) && b.rows.length > 0;
+
+/** The scoreboard (GET /intel/axis-backtest): /proof and the graveyard. It stamps its build as an ISO `asOf`. */
+export const BOARD_URL = `${API}/intel/axis-backtest`;
+export const BOARD_COPY = "nx_proof_board_last_v1";
+export const boardOk = (b) => Array.isArray(b?.axes);
+export const boardStamp = (b) => Date.parse(b?.asOf ?? "");
+
+/** /proof's boards change at most hourly (the scoreboard is rebuilt at :53): read every 5 minutes while the tab shows. */
+export const PROOF_EVERY_MS = 5 * 60_000;
+
+/** A wallet's own calls (GET /theses/status/:wallet): the Wire's "Your call" rows and the table's ● dots. */
+export const statusUrl = (wallet) => (wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null);
+export const statusOk = (b) => Array.isArray(b?.calls);

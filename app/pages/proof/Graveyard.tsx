@@ -5,12 +5,14 @@
 // score, no ranking of the dead, no green or red. An unread board lists nothing rather than a partial graveyard.
 
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { useFeed } from "@/hooks/useLabFeed";
+import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { FAILING_READS } from "@/lib/failingReads.mjs";
@@ -22,7 +24,6 @@ import { PAPER_MIN_TRADES, STAGE_NAME } from "@/lib/readPipeline.mjs";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
-const API = "https://og.nexustradinglabs.com";
 const stageWord = (s: string | null | undefined) => (s ? (STAGE_NAME as Record<string, string>)[s] || s : "unread");
 const fmtR = (r: number | null) => (r == null ? "unread" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
 
@@ -55,16 +56,11 @@ function Section({ title, note, rows, empty }: { title: string; note: string; ro
 
 export default function GraveyardPage() {
   const isMobile = useIsMobile();
-  const [scorecard, setScorecard] = useState<{ axes: unknown[]; pipeline?: { reads?: { axis: string; stage: string; paperWallet?: string | null }[] } } | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
-
-  useEffect(() => {
-    let alive = true;
-    sharedJson(`${API}/intel/axis-backtest`)
-      .then((d) => { if (!alive) return; const sc = d as { axes?: unknown[] } | null; if (Array.isArray(sc?.axes)) { setScorecard(sc as { axes: unknown[] }); setState("ok"); } else setState("failed"); })
-      .catch(() => { if (alive) setState("failed"); });
-    return () => { alive = false; };
-  }, []);
+  // The scoreboard through the Lab feed (Spine S2): /proof's own read and saved copy, nothing read in a hidden tab.
+  type Board = { axes: unknown[]; pipeline?: { reads?: { axis: string; stage: string; paperWallet?: string | null }[] } };
+  const boardF = useFeed<Board>(BOARD_URL, { everyMs: PROOF_EVERY_MS, copyKey: BOARD_COPY, valid: boardOk, stamp: boardStamp });
+  const scorecard = boardF.data ?? null;
+  const state: "loading" | "ok" | "failed" = boardF.data === undefined ? "loading" : boardF.data === null ? "failed" : "ok";
 
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
   const g = useMemo(() => graveyard({ scorecard, failingReads: FAILING_READS, seeds: FAILING_SEEDS, locks: PROMOTION_LOCKS, judgments }), [scorecard, judgments]);
@@ -102,6 +98,7 @@ export default function GraveyardPage() {
 
       {state === "loading" && <p style={{ marginTop: 24, color: FOG, fontSize: 15 }}>Reading the board…</p>}
       {state === "failed" && <p style={{ marginTop: 24, color: FOG, fontSize: 15 }}>{graveyardHeadline(null)}</p>}
+      {state === "ok" && <div style={{ marginTop: 12 }}><FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard" /></div>}
       {state === "ok" && (
         <>
           <p style={{ margin: "20px 0 0", fontFamily: MONO, fontSize: 13.5, lineHeight: 1.6, color: BRIGHT, maxWidth: 720 }}>{graveyardHeadline(g)}</p>

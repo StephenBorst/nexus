@@ -28,7 +28,6 @@ import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { handOffCall } from "@/lib/callHandoff";
 import { C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { pressKey } from "@/utils/a11y";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
@@ -40,14 +39,15 @@ import {
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
-import { readLastCopy, writeLastCopy } from "@/lib/lastCopy.mjs";
+import { useFeed, useNow } from "@/hooks/useLabFeed";
+import { TABLE_URL, TABLE_COPY, tableOk, statusUrl, statusOk } from "@/lib/feedSources.mjs";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
 import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 
-const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
-const LAST_KEY = "nx_table_last_v1"; // the last table this device read: drawn at once on the next visit, with its own age
-const tableOk = (b: { rows?: unknown[] }) => Array.isArray(b?.rows) && b.rows.length > 0;
+// Read through the Lab feed (Spine S2, 2026-12-11): the Hero Table's one request and its saved copy (TABLE_COPY), drawn
+// at once; nothing read in a hidden tab; a refresh the moment the tab shows again; the age and any failed refresh said.
 const REFRESH_MS = 60_000;
 const FIRST = 15;
 // Below this box width the full desktop table (760px minimum, roomy cells) would scroll sideways and cut its last headers.
@@ -122,8 +122,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     return () => ro.disconnect();
   }, [box]);
   const tight = isMobile || (boxW > 0 && boxW < TIGHT_BELOW);
-  const [table, setTable] = useState<Table | null>(() => readLastCopy(LAST_KEY, { valid: tableOk }) as Table | null);
-  const [failed, setFailed] = useState(false);
+  const feed = useFeed<Table>(TABLE_URL, { everyMs: REFRESH_MS, copyKey: TABLE_COPY, valid: tableOk });
+  const table = feed.data ?? null;
+  const unread = feed.data === null; // no good read yet and the last one failed
   const [sort, setSort] = useState<{ col: string; dir: string }>({ ...DEFAULT_SORT });
   const [all, setAll] = useState(false);
   const tab = "all"; // one view: every column (the column pills left 2026-12-06)
@@ -141,18 +142,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address ?? null;
   const [{ rows: positionRows }] = usePositionStream();
-  const [openCalls, setOpenCalls] = useState<Set<string> | null>(null);
-  useEffect(() => {
-    if (!wallet) { setOpenCalls(null); return; }
-    let alive = true;
-    sharedJson(`https://og.nexustradinglabs.com/theses/status/${encodeURIComponent(wallet)}`)
-      .then((j) => { if (alive) setOpenCalls(openCallCoins(j) as Set<string> | null); })
-      .catch(() => { if (alive) setOpenCalls(null); });
-    return () => { alive = false; };
-  }, [wallet]);
+  // the Wire's own read of your calls (one request in the feed); unread = no ● dot, never a guess
+  const status = useFeed<unknown>(statusUrl(wallet), { everyMs: REFRESH_MS, valid: statusOk }).data;
+  const openCalls = useMemo(() => (wallet && status ? (openCallCoins(status) as Set<string> | null) : null), [wallet, status]);
   const marks = useMemo(() => yourMarks(watched, { openCalls, positions: (positionRows ?? null) as Array<{ symbol: string; position_qty?: number }> | null }) as Record<string, { call: boolean; position: boolean }>,
     [watched, openCalls, positionRows]);
-  const [now, setNow] = useState(() => Date.now());
+  const now = useNow(30_000); // "since your look 45m ago" and the build's age move on their own, without a read
 
   // the device watchlist: the drawer's ☆, the Watching panel and this table stay in step (WATCH_EVENT)
   useEffect(() => {
@@ -162,16 +157,6 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     return () => { window.removeEventListener(WATCH_EVENT, sync); window.removeEventListener("storage", sync); };
   }, []);
   const star = (coin: string) => { const r = toggleWatchCoin(coin); setFull(r.full); };
-
-  useEffect(() => {
-    let alive = true;
-    const load = () => sharedJson(TABLE_URL)
-      .then((j) => { if (!alive) return; if (Array.isArray(j?.rows)) { setTable(j as Table); setFailed(false); writeLastCopy(LAST_KEY, j, { valid: tableOk }); } else setFailed(true); })
-      .catch(() => { if (alive) setFailed(true); });
-    load();
-    const iv = setInterval(() => { load(); setNow(Date.now()); }, REFRESH_MS);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
 
   // One price for every Lab surface (borst 2026-12-04): each row's price is the shared live mark (useLivePrices.ts, the
   // tape's and the coin panel's feed), else the table build's own copy.
@@ -318,9 +303,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       {/* No column pills (borst 2026-12-06, the Lab synthesis pass): this raw table lives under Tools · Market boards, every
           column at once, sorted by its headers. The Hero Table on Runs is the read; the drawer carries each coin's raw numbers. */}
 
-      {failed && !table && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.muted }}>Couldn’t load the market table right now.</div>}
-      {failed && table && <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: C.text.muted }}>Couldn’t refresh: showing the version from {wireWhen(table.builtAt, now)} ago.</div>}
-      {!table && !failed && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
+      {unread && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
+      {table && <div style={{ marginTop: 10 }}><FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" /></div>}
+      {feed.data === undefined && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
         <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>

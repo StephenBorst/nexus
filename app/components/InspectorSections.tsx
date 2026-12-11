@@ -1,8 +1,8 @@
 // The Inspector's own sections (borst 2026-12-06, the Lab synthesis pass), under the coin panel in the drawer:
 //   Raw numbers → PRO presets → Advanced (collapsed) → Recent fills.
 // Every line is served (GET /intel/table v2 `inspect[COIN]`, app/lib/heroTable.mjs): the raw inputs as label / value pairs,
-// the reads on this coin, the newest fills each with its own R (never a sum). Read through sharedJson, so it shares the
-// Hero Table's request. A `pinned` read (the Hero Table row that was tapped) sits first in Advanced and Recent fills and
+// the reads on this coin, the newest fills each with its own R (never a sum). Read through the Lab feed (Spine S2,
+// 2026-12-11), so it shares the Hero Table's request and saved copy, reads nothing in a hidden tab and says its age. A `pinned` read (the Hero Table row that was tapped) sits first in Advanced and Recent fills and
 // is opened by default there; nothing else changes order here.
 // PRO presets: a non-PRO wallet's tap shows the PRO note (ProLockNote), never a dead button. A PRO wallet's tap hands
 // the preset to the Auto trader on PAPER (deployToAgent, filters replaced), to review and save there.
@@ -14,16 +14,17 @@
 // the Lab's own paper path does that (paper only, never inverted, never over an open position).
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useFeed, type FeedEntry } from "@/hooks/useLabFeed";
+import { TABLE_URL, TABLE_COPY, tableOk } from "@/lib/feedSources.mjs";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
 import { useSubscription } from "@/hooks/useSubscription";
 import { ProLockNote } from "@/pages/lab/ProLockNote";
 import { deployToAgent, EXPERIMENTAL_FILTERS_OFF, canRunOnPaper, openPaperLink } from "@/utils/agentPrefill";
 
-const TABLE_URL = "https://og.nexustradinglabs.com/intel/table";
 
 type Raw = { label: string; value: string; past: boolean };
 type Run = { axis: string; name: string; stage: string; line: string; open: boolean; rule: string | null };
@@ -39,26 +40,22 @@ function pinFirst<T extends { axis: string }>(list: T[], pinned: string | null):
   return [...list.filter((x) => x.axis === pinned), ...list.filter((x) => x.axis !== pinned)];
 }
 
-export function useInspect(coin: string) {
-  const [data, setData] = useState<Inspect | null | undefined>(undefined); // undefined = reading, null = unread
-  useEffect(() => {
-    let alive = true;
-    setData(undefined);
-    sharedJson(TABLE_URL)
-      .then((b: { inspect?: Record<string, Inspect> } | null) => { if (alive) setData(b?.inspect?.[coin] ?? null); })
-      .catch(() => { if (alive) setData(null); });
-    return () => { alive = false; };
-  }, [coin]);
-  return data;
+/** This coin's Inspector block from the shared table read. undefined = reading, null = the table is unread or the coin
+ *  isn't on it (the line under Raw numbers says which). */
+export function useInspect(coin: string): { data: Inspect | null | undefined; entry: FeedEntry<unknown> | undefined; tableRead: boolean } {
+  const feed = useFeed<{ inspect?: Record<string, Inspect> }>(TABLE_URL, { everyMs: 60_000, copyKey: TABLE_COPY, valid: tableOk });
+  const body = feed.data;
+  const data = body === undefined ? undefined : body === null ? null : (body.inspect?.[coin] ?? null);
+  return { data, entry: feed.entry as FeedEntry<unknown> | undefined, tableRead: !!body };
 }
 
 export function InspectorSections({ coin, pinned = null, onLeave }: { coin: string; pinned?: string | null; onLeave?: () => void }) {
-  const data = useInspect(coin);
+  const { data, entry, tableRead } = useInspect(coin);
   const [advancedOpen, setAdvancedOpen] = useState(false); // Advanced starts collapsed (borst 2026-12-06, test-pinned)
   return (
     <>
       <PinnedRead data={data} pinned={pinned} onLeave={onLeave} />
-      <RawNumbers coin={coin} data={data} />
+      <RawNumbers coin={coin} data={data} entry={entry} tableRead={tableRead} />
       <ProPresets onLeave={onLeave} />
       <section style={block}>
         <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)}
@@ -94,12 +91,16 @@ function PinnedRead({ data, pinned, onLeave }: { data: Inspect | null | undefine
   );
 }
 
-function RawNumbers({ coin, data }: { coin: string; data: Inspect | null | undefined }) {
+function RawNumbers({ coin, data, entry, tableRead }: { coin: string; data: Inspect | null | undefined; entry: FeedEntry<unknown> | undefined; tableRead: boolean }) {
   return (
     <section style={block} aria-label={`Raw numbers on ${coin}`}>
-      <div style={head}>Raw numbers · {coin}</div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+        <div style={head}>Raw numbers · {coin}</div>
+        {tableRead && <FeedAgeLine entry={entry} style={{ fontSize: 10.5, marginBottom: 6 }} />}
+      </div>
       {data === undefined && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted }}>Reading…</div>}
-      {data === null && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Not on the table right now (thin, unlisted or unread).</div>}
+      {data === null && !tableRead && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t read the market table right now. It retries every minute and when you come back to this tab.</div>}
+      {data === null && tableRead && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>{coin} isn’t on the table right now (too thin or not listed).</div>}
       {data && (
         <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "6px 12px" }}>
           {data.raw.map((x) => (

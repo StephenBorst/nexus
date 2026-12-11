@@ -1510,6 +1510,20 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   open" chip. **Paper toasts** (`PaperToasts.tsx`, rules `paperToasts.mjs`): a new paper open / close from the Wire's
   `paperRecent` (first read = baseline, ≤ 3, 6 s, a tap opens the drawer on that read). The Thesis Engine's grading band
   stays (borst). No grade, verdict, exit or data moved.
+- **Live Spine: ONE client feed (borst 2026-12-10 phase 1, 2026-12-11 S2; $0, no new infra; rules `app/lib/labFeed.mjs`,
+  hook `app/hooks/useLabFeed.ts`, sources `app/lib/feedSources.mjs`, tests `labFeed.test.mjs` + `labFeedWiring.test.mjs`):**
+  every public board the Lab and /proof show is read with `useFeed(url, {everyMs, copyKey, valid, stamp})`: one request +
+  one timer per URL per page (the shortest interval asked), NOTHING fetched in a hidden tab, every watched URL refreshed
+  at once on visibilitychange / `resume` / `pageshow` / `online` / the app's resume reconnect (`wakeLabFeed`). A saved copy
+  (lastCopy.mjs) draws at once, marked "saved copy from N ago"; a failed read never replaces data. `FeedAgeLine.tsx` says
+  the age: "updated 2m ago", "… · couldn’t refresh, retrying" (the last read failed), "… · couldn’t refresh" after 3
+  intervals (amber), and an unread board says so in words, never "none yet" / 0. ONE url + copy key + check per board in
+  feedSources (Wire `nx_wire_last_v1`; table `nx_table_last_v1`, shared by the Hero Table, raw table and Inspector;
+  scoreboard `nx_proof_board_last_v1`, aged by its own `asOf` via `stamp`). On it: the Wire, Hero Table, status bar,
+  regime line, paper toasts, the coin paper card + history, the drawer's Inspector, the raw market table, /proof (its
+  eight boards every 5 min, `PROOF_EVERY_MS`), the graveyard, the carry sleeve, `usePaperJudgments`, `usePaperCounts`. A
+  moved file has no `sharedJson`, `setInterval` or lastCopy call of its own (test-pinned). Not yet moved: ReadBlock, the
+  Shelf, AgentShowcase (one-shot reads). Next: S3, one `/lab/snapshot` with ETag.
 - **Callers on the coin (borst 2026-11-20, rules `app/lib/coinCrowd.mjs`, `app/components/CoinCrowd.tsx`):** every coin
   panel (drawer + dock) shows "Callers on X · N positioned · M open calls · K takes this week": `GET /theses/symbol/:coin`
   (the Spot strip's route: open positions + active public calls, each caller's graded record via `callerRecordLine`, rows

@@ -1,5 +1,6 @@
 // Paper on one coin (borst 2026-11-29: "the card exists but sits too low. Move it up."). From the Wire's own `coins`
-// (GET /intel/wire, read through sharedJson so the strip, the card and the Wire share one request; no new source):
+// (GET /intel/wire, read through the Lab feed so the strip, the card and the Wire share one request; no new source;
+// Spine S2 2026-12-11: the saved Wire draws at once, nothing is read in a hidden tab, the card says its age):
 //   - CoinPaperStrip: ONE line right under the price header, "PAPER · 4 reads trading ARB now →"; nothing on this coin =
 //     no strip. A tap scrolls to the card (the card stays where it is).
 //   - CoinPaperRuns: the card. Each read holding a paper trade on this coin now, or that closed one here in the last
@@ -15,29 +16,24 @@ import { ArrowRight as LxArrowRight, ChevronDown as LxChevronDown, ChevronUp as 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { useFeed, useNow, type FeedEntry } from "@/hooks/useLabFeed";
+import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { coinView, coinStripLine, coinHeadline, coinEntryLine, PEEKS_LINE, coinHistoryTitle, historyRowLine, HISTORY_LINE } from "@/lib/wirePipeline.mjs";
 import { marketCoin } from "@/lib/marketRead.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 
-const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 export const COIN_PAPER_ID = "coin-paper-runs";
 
 type Entry = { axis: string; name: string; count: number | null; target: number; open: { side: string; openedAt: string | null } | null; lastHere: unknown; closedRecently: boolean };
 type View = { state: "unread" | "none" | "here"; coin: string; entries: Entry[]; open: number; closed: number };
 
-/** The Wire reply, shared with every other reader of it; undefined while reading, null when it couldn't be read. */
-function useWire(): unknown | null | undefined {
-  const [wire, setWire] = useState<unknown | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    const load = () => sharedJson(WIRE_URL).then((j: unknown) => { if (alive) setWire(j ?? null); }).catch(() => { if (alive) setWire(null); });
-    load();
-    const iv = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
-  return wire;
+/** The Wire reply from the Lab feed, shared with every other reader of it (one request, its saved copy drawn at once,
+ *  nothing read in a hidden tab); `wire` undefined while reading, null when it couldn't be read. */
+function useWire(): { wire: unknown | null | undefined; entry: FeedEntry<unknown> | undefined } {
+  const { data, entry } = useFeed<unknown>(WIRE_URL, { everyMs: 60_000, copyKey: WIRE_COPY, valid: wireOk });
+  return { wire: data, entry: entry as FeedEntry<unknown> | undefined };
 }
 
 function goToCard(id: string) {
@@ -51,7 +47,7 @@ function goToCard(id: string) {
 /** The one line under the price header. Renders nothing while reading or when unread; nothing on this coin = no strip,
  *  or (`quiet`, the coin panel) the quiet line "No active read on ARB." in muted ink, not a button. */
 export function CoinPaperStrip({ coin, style, target = COIN_PAPER_ID, quiet = false }: { coin: string; style?: React.CSSProperties; target?: string; quiet?: boolean }) {
-  const wire = useWire();
+  const { wire } = useWire();
   if (!wire) return null;
   const v = coinView(wire, coin) as View;
   const line = coinStripLine(v);
@@ -73,12 +69,12 @@ export function CoinPaperStrip({ coin, style, target = COIN_PAPER_ID, quiet = fa
 }
 
 export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = false }: { coin: string; style?: React.CSSProperties; id?: string; hideQuiet?: boolean }) {
-  const wire = useWire();
+  const { wire, entry } = useWire();
+  const now = useNow(30_000); // "opened 12m ago" moves on its own, without a read
   if (wire === undefined) return null; // reading: no flash of "No active read"
   const v = coinView(wire, coin) as View;
   if (hideQuiet && v.state !== "here") return null;
   const quiet = v.state !== "here";
-  const now = Date.now();
 
   return (
     <section id={id} aria-label={`Paper runs on ${v.coin}`} style={{
@@ -87,6 +83,7 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
     }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, flex: 1 }}>PAPER RUNS</span>
+        <FeedAgeLine entry={entry} unreadText="unread right now" style={{ fontSize: 10.5 }} />
       </div>
       <div style={{ fontFamily: UI, fontSize: 12.5, color: quiet ? C.text.muted : C.text.fog, marginTop: 4, lineHeight: 1.5 }}>{coinHeadline(v)}</div>
       {v.state === "here" && (
@@ -111,7 +108,7 @@ export function TradePaperSegment() {
   const { symbol } = useParams();
   const coin = marketCoin(symbol ?? "");
   const isMobile = useIsMobile();
-  const wire = useWire();
+  const { wire } = useWire();
   if (!coin || !wire) return null;
   const line = coinStripLine(coinView(wire, coin) as View);
   if (!line) return null;
@@ -128,7 +125,7 @@ type HistRow = { axis: string; name: string; side: string; exit: string; r: numb
 
 /** "Paper history on ARB · 14 closed trades across 5 reads", folded. Nothing closed on the coin = nothing rendered. */
 export function CoinPaperHistory({ coin, style }: { coin: string; style?: React.CSSProperties }) {
-  const wire = useWire();
+  const { wire } = useWire();
   const [open, setOpen] = useState(false);
   useEffect(() => { setOpen(false); }, [coin]);
   if (!wire) return null;
