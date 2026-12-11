@@ -1,0 +1,38 @@
+// The price-connection pill (app/lib/pricePill.mjs, App.tsx, hooks/useAppResumeReconnect.ts). Source-pinned: the runner
+// is plain node, no DOM. Run: node --test app/lib/pricePill.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PRICE_PILL_TEXT, PRICE_PILL_MAX_MS, PRICE_PILL_TOP } from "./pricePill.mjs";
+
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const app = read("App.tsx");
+const pill = app.slice(app.indexOf("function AppResumeReconnectPill"), app.indexOf("interface OrderlyContextShape"));
+const hook = read("hooks/useAppResumeReconnect.ts");
+
+test("it names the price feed in plain words, never the wallet, and never says Connect", () => {
+  assert.equal(PRICE_PILL_TEXT, "Live prices paused · tap to retry");
+  assert.match(pill, /\{PRICE_PILL_TEXT\}/);
+  const code = pill.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.doesNotMatch(code, /Reconnecting…|\bConnect\b|wallet/, "the wallet's Connect button is its own thing");
+});
+
+test("it sits under the header, centred: never over the bell or Connect", () => {
+  assert.match(PRICE_PILL_TOP, /\+ 72px\)$/);
+  assert.match(pill, /top: PRICE_PILL_TOP/);
+  assert.match(pill, /left: "50%"/);
+  assert.doesNotMatch(pill, /right: "calc/, "no longer pinned in the top-right corner");
+});
+
+test("a tap retries now; it hides itself after 10 s; it is a real button in theme colours", () => {
+  assert.equal(PRICE_PILL_MAX_MS, 10_000);
+  assert.match(pill, /<button\s+type="button"/);
+  assert.match(pill, /onClick=\{retry\}/);
+  assert.doesNotMatch(pill, /pointerEvents: "none"/, "tappable");
+  assert.match(pill, /background: SIGNAL\.watch/, "the caution amber from the theme");
+  assert.doesNotMatch(pill, /#[0-9a-fA-F]{3,8}\b/, "no hard-coded colours");
+  assert.match(hook, /setTimeout\(\(\) => \{ setIsReconnecting\(false\); hideTimer\.current = null; \}, PRICE_PILL_MAX_MS\)/);
+  assert.match(hook, /const retry = \(\) => \{[\s\S]*reconnect\?\.\(\)[\s\S]*wakeLabFeed\(\);/);
+  assert.match(hook, /return \{ isReconnecting, retry, dismiss \};/);
+  assert.match(hook, /pillTimer\.current = null;\s*showPill\(\);/, "a fired timer clears itself, so a later resume can show the pill again");
+});

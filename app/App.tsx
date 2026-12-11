@@ -4,6 +4,8 @@ import { Helmet } from "react-helmet-async";
 import { OrderlyContext } from "@orderly.network/hooks";
 import OrderlyProvider from "@/components/orderlyProvider";
 import { useAppResumeReconnect } from "./hooks/useAppResumeReconnect";
+import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePill.mjs";
+import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import LiveAlerts from "@/components/LiveAlerts";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
@@ -87,53 +89,41 @@ const isOnboarded = () => {
 // configStore is present. The hook order never changes within either component, even if
 // configStore hydrates after the first render. Must be rendered inside <OrderlyProvider>.
 function AppResumeReconnectPill() {
-  const { isReconnecting } = useAppResumeReconnect();
+  // The LIVE PRICE socket, never the wallet (app/lib/pricePill.mjs): centred under the header so it never covers the
+  // bell or Connect; a tap reconnects now; it hides itself after PRICE_PILL_MAX_MS.
+  const { isReconnecting, retry } = useAppResumeReconnect();
   if (!isReconnecting) return null;
   return (
-    <div
+    <button
+      type="button"
       className="nx-tap"
-      role="status"
-      aria-live="polite"
+      aria-label={PRICE_PILL_LABEL}
+      onClick={retry}
       style={{
         position: "fixed",
-        top: "calc(var(--nx-safe-top, 0px) + 12px)",
-        right: "calc(var(--nx-safe-right, 0px) + 16px)",
+        top: PRICE_PILL_TOP,
+        left: "50%",
+        transform: "translateX(-50%)",
         zIndex: 99999,
         display: "inline-flex",
         alignItems: "center",
         gap: 8,
+        minHeight: 36,
+        maxWidth: "calc(100vw - 32px)",
         padding: "6px 14px",
         borderRadius: 20,
-        background: "rgba(20, 20, 24, 0.92)",
+        background: "rgba(20, 20, 20, 0.92)",
         border: "1px solid rgba(255, 255, 255, 0.15)",
         boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
-        pointerEvents: "none",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
       }}
     >
-      <span
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: "#fbbf24",
-          boxShadow: "0 0 8px #fbbf24",
-          animation: "nx-pulse 1.5s ease-in-out infinite",
-        }}
-      />
-      <span
-        style={{
-          fontFamily: "var(--nx-font-mono)",
-          fontSize: 11,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          color: "#ededf0",
-        }}
-      >
-        Reconnecting…
-      </span>
-    </div>
+      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: SIGNAL.watch, flexShrink: 0, animation: "nx-pulse 1.5s ease-in-out infinite" }} />
+      <span style={{ fontFamily: UI, fontSize: 12, color: C.text.bright }}>{PRICE_PILL_TEXT}</span>
+    </button>
   );
 }
 
