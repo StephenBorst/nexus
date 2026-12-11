@@ -129,6 +129,7 @@ import { runRegime, handleRegime } from "./regime.mjs";
 import { handleNews } from "./routes-news.mjs";
 import { handleWire } from "./routes-wire.mjs";
 import { handleTable } from "./routes-table.mjs";
+import { handleFlow } from "./routes-flow.mjs";
 import { snapshotForecasts, FORECAST_HIST_PREFIX } from "./forecastHist.mjs";
 import { snapshotStable, STABLE_HIST_KEY } from "./stableHist.mjs";
 import { ensureHousePaper } from "./housePaperSetup.mjs";
@@ -1449,6 +1450,12 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         waitUntil: (p) => ctx.waitUntil(p),
       });
       if (tableRes) return tableRes;
+      // ── GET /intel/flow — the Flow Map: 4h price vs 4h open interest per market, from oi:hist (routes-flow.mjs) ──
+      const flowRes = await handleFlow(parts, request, env, {
+        dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: request.headers }), env, ctx),
+        waitUntil: (p) => ctx.waitUntil(p),
+      });
+      if (flowRes) return flowRes;
     }
     {
       const fadeRes = await handleFadeGrade(parts, request, {

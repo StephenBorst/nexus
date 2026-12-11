@@ -31,6 +31,7 @@ import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
 import { HeroTable } from "./HeroTable";
+import { FlowMap } from "./FlowMap";
 import { PaperToasts } from "./PaperToasts";
 import { StrategyShelf } from "./StrategyShelf";
 import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
@@ -410,13 +411,13 @@ export default function TheLabPage() {
           // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
           // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
-          // the Wire, never folded.
+          // the Wire, never folded. The Flow Map (borst 2026-12-11) sits under the Hero Table in both: 4h price vs 4h OI.
           const runs = wide ? (
             <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
               <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
-              <div style={{ minWidth: 0 }}><HeroTable /></div>
+              <div style={{ minWidth: 0 }}><HeroTable /><FlowMap /></div>
             </div>
-          ) : <><HeroTable /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
+          ) : <><HeroTable /><FlowMap /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
           return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
