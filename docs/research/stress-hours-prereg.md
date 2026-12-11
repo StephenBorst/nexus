@@ -170,3 +170,7 @@ oi_div_reversal_4h · **NO_DIFFERENCE** · d = −0.02R (STRESS −0.08R − CAL
 35 STRESS / 107 CALM · judged at 2026-12-03T21:00:13.797Z (30/30 cutoff 2026-11-26T21:00:13.797Z + 168h). Recorded by
 the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-04T13:53:37.514Z). No automatic breaker for this
 read; nothing else changes. Holdout (display only): d +0.02R, p 0.956, 16 STRESS / 60 CALM.
+
+confluence_follow · **NO_DIFFERENCE** · d = −0.36R (STRESS −0.50R − CALM −0.14R) · p = 0.123 · Holm threshold 0.0125 ·
+43 STRESS / 102 CALM · judged at 2026-12-07T09:00:10.792Z. Recorded by the daily pipeline watcher from
+`/intel/axis-backtest` (asOf 2026-12-11T14:15:32.767Z). No automatic breaker for this read; nothing else changes.

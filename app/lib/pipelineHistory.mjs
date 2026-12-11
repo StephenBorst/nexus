@@ -667,5 +667,110 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "btc_lead_lag",
+    "kind": "lock",
+    "from": "PAPER",
+    "events": 273
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "btc_lead_lag",
+    "kind": "stage",
+    "from": "PAPER",
+    "to": "REGISTERED",
+    "events": 273
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "confluence_follow",
+    "kind": "study",
+    "study": "stress",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "level_reclaim_tight",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 30
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "oi_coil_break",
+    "kind": "lock",
+    "from": "LEAD",
+    "events": 122
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "oi_coil_break",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "REGISTERED",
+    "events": 122
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "failing_off"
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "or_squeeze_break",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 30
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "session_fade",
+    "kind": "failing_off"
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "session_fade_short",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 73
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "TRADEABLE",
+    "events": 73
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "smart_consensus_2x",
+    "kind": "unlock",
+    "events": 260
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "spot_absorb",
+    "kind": "failing",
+    "note": "holdout: 111 events, mean R -0.35, worse than random"
+  },
+  {
+    "at": "2026-12-11T14:15:32.767Z",
+    "read": "spot_lead_basis",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 31
   }
 ]);

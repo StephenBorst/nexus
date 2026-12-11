@@ -78,9 +78,9 @@ test("the pipeline line rides on the Wire, built with /proof's own rules; no pap
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
   assert.deepEqual(w.coins.SOL.map((e) => [e.axis, e.open.side]), [["spot_absorb", "SHORT"]], "paper on one coin rides on the same reads");
   // A cleared read only on a RECORDED PASS that beat random, read through the verdicts route like /proof reads it.
-  const paperSc = { axes: [{ name: "btc_lead_lag", label: "BTC impulse" }], pipeline: { reads: [{ axis: "btc_lead_lag", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } }] } };
+  const paperSc = { axes: [{ name: "funding_basis_split", label: "BTC impulse" }], pipeline: { reads: [{ axis: "funding_basis_split", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } }] } };
   const judged = { ...BOARDS, "/intel/axis-backtest": paperSc,
-    "/signals/paper-verdicts": { ok: true, verdicts: { btc_lead_lag: { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 93, target: 30 } } } };
+    "/signals/paper-verdicts": { ok: true, verdicts: { funding_basis_split: { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 93, target: 30 } } } };
   const cleared = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(judged), news, now: NOW });
   assert.equal(cleared.pipeline.line, "1 cleared · 0 leads · 0 still testing");
   const { "/signals/paper-verdicts": _j, ...noVerdict } = judged;
