@@ -7,8 +7,8 @@
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
 // (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useMemo } from "react";
-import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "@/lib/strategyShelf.mjs";
+import { useMemo, useState } from "react";
+import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, shelfView, SHELF_SORTS, DIRECTION_FILTERS, STAGE_FILTERS, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "@/lib/strategyShelf.mjs";
 import { paperCountLine } from "@/lib/paperRun.mjs";
 import { Link } from "react-router-dom";
 import { agentCardStyle, agentLabelStyle } from "./styles";
@@ -55,6 +55,13 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
   // the strategy's own paper record before you clone it (2026-11-22). null = the counts are unread (each card says so).
   const runs: Runs | null = counts === undefined ? {} : counts?.runs ?? null;
   const isMobile = useIsMobile();
+  // Sort + filters (borst 2026-12-11): /proof's order by default, Win rate one tap away; Direction + Stage filters.
+  // The rules (and why there is no Style / Market filter) live in strategyShelf.mjs shelfView; this file only picks.
+  const [sort, setSort] = useState("board");
+  const [direction, setDirection] = useState("all");
+  const [stage, setStage] = useState("all");
+  const [howOpen, setHowOpen] = useState(false);
+  const view = useMemo(() => (rows ? shelfView(rows, runs, { sort, direction, stage }) : null), [rows, runs, sort, direction, stage]);
   const coverage = useMemo(() => {
     const reads = (sc?.pipeline?.reads || []).map((r) => r.axis);
     if (!sc || counts === undefined || !reads.length) return null;
@@ -65,13 +72,21 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
     <div style={agentCardStyle}>
       <div style={agentLabelStyle}>STRATEGY SHELF <span style={{ color: C.text.muted }}>· every strategy loads on paper</span></div>
       <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 12, lineHeight: 1.55, marginTop: 4 }}>
-        Clone any strategy to Paper, at its exact rule: simulated fills, no orders, no key. Each one’s stage
-        and grade stay beside it (Still testing → Lead → Edge → Tradeable → Paper), in the same order as /proof. Only a strategy marked CLEARED on /proof has
-        passed its bar; everything else is still being tested. Your paper run moves no stage.
+        Clone any strategy to paper at its exact rule: simulated fills, no orders, no key. Only a strategy marked CLEARED on /proof has passed its bar.
       </div>
-      {/* How many reads run their own paper agent, the one without named (borst 2026-12-05: "18 of 19 … so it matches the
-          shelf"). The same rule as the Agent tab before a wallet connects (agentShowcase.mjs runsSummary). */}
-      {coverage && <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: 6 }}>{coverage}</div>}
+      <button type="button" aria-expanded={howOpen} onClick={() => setHowOpen(!howOpen)}
+        style={{ display: "flex", alignItems: "center", minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 12, color: C.text.muted }}>
+        How it works {howOpen ? "▴" : "▾"}
+      </button>
+      {howOpen && (
+        <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 12, lineHeight: 1.55 }}>
+          Each strategy’s stage and grade stay beside it (Still testing → Lead → Edge → Tradeable → Paper), in the same order as
+          /proof. Everything not marked CLEARED is still being tested. Your paper run moves no stage.
+          {/* How many reads run their own paper agent, the one without named (borst 2026-12-05: "18 of 19 … so it matches the
+              shelf"). The same rule as the Agent tab before a wallet connects (agentShowcase.mjs runsSummary). */}
+          {coverage && <div style={{ marginTop: 6 }}>{coverage}</div>}
+        </div>
+      )}
       {failed && (
         <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, marginTop: 12 }}>Couldn’t read the scoreboard right now. It retries every 2 minutes and when you come back to this tab.</div>
       )}
@@ -85,11 +100,41 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
       {!rows && !failed && (
         <div style={{ color: C.text.muted, fontFamily: MONO, fontSize: 11, marginTop: 12 }}>Reading the scoreboard…</div>
       )}
-      {rows && (
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(260px, 1fr))", gap: 10, marginTop: 12 }}>
-          {rows.map((r) => <ShelfCard key={r.id} r={r} runs={runs} mine={mine} onLoad={onLoad} />)}
+      {rows && view && (
+        <div style={{ display: "grid", gap: 6, marginTop: 10 }}>
+          <ChipRow label="Sort" items={SHELF_SORTS} value={sort} onPick={setSort} />
+          <ChipRow label="Direction" items={DIRECTION_FILTERS} value={direction} onPick={setDirection} />
+          <ChipRow label="Stage" items={STAGE_FILTERS} value={stage} onPick={setStage} />
+          <div role="status" style={{ color: C.text.muted, fontFamily: UI, fontSize: 12, lineHeight: 1.5 }}>
+            {view.line}{view.note ? ` · ${view.note}` : ""}
+          </div>
         </div>
       )}
+      {view && view.empty && <div style={{ color: C.text.fog, fontFamily: UI, fontSize: 13, marginTop: 12 }}>{view.empty}</div>}
+      {view && view.rows.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(260px, 1fr))", gap: 10, marginTop: 10 }}>
+          {view.rows.map((r) => <ShelfCard key={r.id} r={r} runs={runs} mine={mine} onLoad={onLoad} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// One filter row: its name, then pills (360 px: the row scrolls sideways rather than wrap into a wall).
+function ChipRow({ label, items, value, onPick }: { label: string; items: ReadonlyArray<{ id: string; label: string }>; value: string; onPick: (id: string) => void }) {
+  return (
+    <div role="group" aria-label={label} style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", paddingBottom: 2 }}>
+      <span style={{ flexShrink: 0, minWidth: 64, color: C.text.muted, fontFamily: UI, fontSize: 11 }}>{label}</span>
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <button key={it.id} type="button" aria-pressed={on} onClick={() => onPick(it.id)}
+            style={{ flexShrink: 0, minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: 12, fontWeight: 600,
+              background: on ? C.text.bright : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.text.bright : C.borderStrong}` }}>
+            {it.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

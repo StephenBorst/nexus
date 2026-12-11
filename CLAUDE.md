@@ -285,6 +285,11 @@ product is what sits on top:
   `EXPERIMENTAL_FILTERS_OFF`, and refuses over a live position. Safe by construction: the brain refuses REGISTERED_READ
   off paper, lab-api 409s the graded exit live. A user's run moves no stage and is never a read's `paperWallet`. Brain
   cost is per READ (shared), not per wallet; a user adding coins beyond the 11 adds series reads.
+  **Sort + filters** (borst 2026-12-11, `shelfView` in strategyShelf.mjs, tested): default = /proof's order (the
+  congruency pin); "Win rate" is opt-in (highest first, < 5 closed or unread at the bottom in board order, its note says
+  ~40% breaks even and the grade comes at 30). Filters: Direction (from `REGISTERED_READS` side; the Basis × CVD rows =
+  LONG) + Stage (All · Leads (lead + cleared) · Still testing). No Style / Market filter while every read shares the
+  168h exit and the 11 coins. Intro = two lines + "How it works ▾". The screen sorts nothing itself (test-pinned).
 - **Execution gap** (borst 2026-11-26, the moat list; rules `app/lib/executionGap.mjs`, route `GET /agent/:a/gap`
   `routes-gap.mjs`, shown inside the read block below; hook `app/hooks/useExecutionGap.ts`): a PAPER agent on a registered read vs that read's own run
   (paper wallet, claim, else house id, as `paperRun` resolves it), from the later record start. Pairs = same coin + side
@@ -2079,6 +2084,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   file (`routeInventory.test.mjs`). A pure move passes; a dropped or rewritten route fails until
   `node tools/routes/routeInventory.mjs --write` on purpose.
 - `git add` new files and check `git status` before trusting a local build (CI builds a clean checkout).
+- **Price-feed pill** (borst 2026-12-11, `app/lib/pricePill.mjs`, hook `useAppResumeReconnect.ts`, tested): when
+  Orderly's price socket goes quiet after a resume, a button under the header (`PRICE_PILL_TOP`) reads "Live prices
+  paused · tap to retry" (it is the PRICE socket, never the wallet: no "Reconnecting…" / "Connect"); a tap reconnects the
+  socket + wakes the Lab feed; it hides itself after 10 s or on the first message. Amber dot = `SIGNAL.watch`.
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.

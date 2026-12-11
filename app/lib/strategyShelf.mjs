@@ -90,6 +90,7 @@ function readRow(reg, labels, now, { judgments, locks }) {
   const reason = canLoad ? LOAD_REASON : "Not a registered read in this build. Reload the page.";
   return {
     id: reg.axis, kind: "read", name: labels[reg.axis] || reg.axis, stage, failing: hasFailingLabel(reg),
+    group: boardGroupOf(reg, judgments?.[reg.axis], locks),
     stageWord: stageWordOf(reg, cleared) || stage, need, note: "", eta, canLoad, presetId: null, reason,
     grade: readGrade(n), rule: AXIS_BLURB[reg.axis] || "",
   };
@@ -223,4 +224,69 @@ export function shelfRows(sc, now = Date.now(), { judgments = {}, locks = PROMOT
 /** The button's label: "Clone to Paper" (2026-12-02), the main action on every row. Every row clones on paper (2026-11-22, the shelf opened); the stage sits beside it as a chip. */
 export function shelfButtonLabel(row) {
   return row && row.canLoad ? "Clone to Paper" : "Can’t clone";
+}
+
+
+// ── Sort + filters (borst 2026-12-11, "Strategy Shelf filtering & win-rate sorting") ──────────────────────────────────
+// The default order stays /proof's (the congruency test pins it): ranking by a paper win rate on 3–20 trades would put
+// the luckiest first, and about 40% already breaks even at 1.5R. Win rate is one tap away, with every card's closed-trade
+// count beside it and every run under WIN_RATE_MIN_TRADES closed (or unread) at the bottom, in /proof's order.
+// Filters: Direction = the side each read is REGISTERED to trade (readPipeline.mjs `side`, one source), and Stage = the
+// board's own group (boardGroupOf). No Style / Market filter: every shelf strategy loads the same graded exit (168h) on
+// the same 11 coins, so both would show one list (borst agreed 2026-12-11; add them when strategies diverge).
+export const SHELF_SORTS = Object.freeze([
+  Object.freeze({ id: "board", label: "Proof order" }),
+  Object.freeze({ id: "win", label: "Win rate" }),
+]);
+export const DIRECTION_FILTERS = Object.freeze([
+  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "LONG", label: "Long" }),
+  Object.freeze({ id: "SHORT", label: "Short" }), Object.freeze({ id: "BOTH", label: "Both" }),
+]);
+export const STAGE_FILTERS = Object.freeze([
+  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "leads", label: "Leads" }), Object.freeze({ id: "testing", label: "Still testing" }),
+]);
+export const SORT_WIN_NOTE = `Highest paper win rate first, closed trades shown on each card. Under ${WIN_RATE_MIN_TRADES} closed trades or unread sits at the bottom. About ${BREAK_EVEN_PCT}% breaks even; the grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
+export const SHELF_EMPTY = "No strategy matches these filters.";
+
+const SIDE_BY_READ = Object.freeze(Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.side])));
+/** LONG / SHORT / BOTH: a read's registered side; the Basis × CVD rows are long-only (rsi-reset-deep-prereg.md, signed). */
+export function shelfDirection(row) {
+  if (!row) return null;
+  if (row.kind === "read") return SIDE_BY_READ[row.id] || null;
+  return row.kind === "exit" || row.kind === "test" ? "LONG" : null;
+}
+/** "cleared" / "lead" / "testing" (the board's group); a test row by its own stage; a retired one has none. */
+export function shelfGroup(row) {
+  if (!row) return null;
+  if (row.kind === "read") return row.group ?? null;
+  if (row.stage === "RETIRED") return null;
+  return LADDER.indexOf(row.stage) >= 1 ? "lead" : "testing";
+}
+
+/**
+ * The rows the Shelf shows, in order. `runs` = /signals/paper-counts' runs (null = unread: every win rate unread).
+ * @returns {{ rows: any[], shown: number, total: number, line: string, empty: string|null, note: string|null }}
+ */
+export function shelfView(rows, runs, { sort = "board", direction = "all", stage = "all" } = {}) {
+  const all = Array.isArray(rows) ? rows : [];
+  const kept = all.filter((r) => {
+    if (direction !== "all" && shelfDirection(r) !== direction) return false;
+    if (stage === "leads") return ["lead", "cleared"].includes(shelfGroup(r));
+    if (stage === "testing") return shelfGroup(r) === "testing";
+    return true;
+  });
+  let out = kept;
+  if (sort === "win") {
+    const rated = kept.map((r, i) => ({ r, i, w: shelfWinRate(runs === null ? { unread: true } : runs?.[r.id]) }));
+    const graded = rated.filter((x) => x.w.pct != null).sort((a, b) => b.w.pct - a.w.pct || b.w.closed - a.w.closed || a.i - b.i);
+    const rest = rated.filter((x) => x.w.pct == null);
+    out = [...graded, ...rest].map((x) => x.r);
+  }
+  const filtered = direction !== "all" || stage !== "all";
+  return {
+    rows: out, shown: out.length, total: all.length,
+    line: filtered ? `${out.length} of ${all.length} strategies` : `${all.length} strategies`,
+    empty: out.length ? null : SHELF_EMPTY,
+    note: sort === "win" ? SORT_WIN_NOTE : null,
+  };
 }

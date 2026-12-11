@@ -232,3 +232,63 @@ test("the count tile is SIGNALS FIRED, said apart from paper trades (borst 2026-
   assert.match(SIGNALS_FIRED_WHY, /Not paper trades/);
   assert.doesNotMatch(SIGNALS_FIRED_WHY, /random/i);
 });
+
+test("sort + filters (borst 2026-12-11): /proof order by default, Win rate one tap away, Direction + Stage", async () => {
+  const { shelfView, shelfDirection, shelfGroup, SHELF_SORTS, DIRECTION_FILTERS, STAGE_FILTERS, SORT_WIN_NOTE, SHELF_EMPTY } = await import("./strategyShelf.mjs");
+  const { REGISTERED_READS } = await import("./readPipeline.mjs");
+  assert.deepEqual(SHELF_SORTS.map((x) => x.label), ["Proof order", "Win rate"]);
+  assert.deepEqual(DIRECTION_FILTERS.map((x) => x.label), ["All", "Long", "Short", "Both"]);
+  assert.deepEqual(STAGE_FILTERS.map((x) => x.label), ["All", "Leads", "Still testing"]);
+  // Direction is each read's REGISTERED side, one source; every read has one
+  for (const r of REGISTERED_READS) assert.equal(shelfDirection({ kind: "read", id: r.axis }), r.side, r.axis);
+  assert.equal(shelfDirection({ kind: "read", id: "shelf_breakdown_short" }), "SHORT");
+  assert.equal(shelfDirection({ kind: "read", id: "disbelief_squeeze_long" }), "LONG");
+  assert.equal(shelfDirection({ kind: "exit", id: "x" }), "LONG", "Basis × CVD is long-only (its signed page)");
+  assert.equal(shelfGroup({ kind: "test", stage: "RETIRED" }), null);
+
+  const rows = [
+    { id: "btc_lead_lag", kind: "read", group: "lead" },          // Both, Lead
+    { id: "shelf_breakdown_short", kind: "read", group: "testing" }, // Short
+    { id: "level_reclaim", kind: "read", group: "testing" },       // Both
+    { id: "disbelief_squeeze_long", kind: "read", group: "cleared" }, // Long, Cleared
+    { id: "oi_coil_break", kind: "read", group: "testing" },
+  ];
+  const runs = {
+    btc_lead_lag: { count: 12, wins: 4 },        // 33%
+    shelf_breakdown_short: { count: 3, wins: 3 }, // too few: bottom, never "100%" on top
+    level_reclaim: { count: 10, wins: 6 },       // 60%
+    disbelief_squeeze_long: { unread: true },    // unread: bottom
+    oi_coil_break: { count: 20, wins: 12 },      // 60%, more closed than level_reclaim
+  };
+  const ids = (v) => v.rows.map((r) => r.id);
+  const def = shelfView(rows, runs);
+  assert.deepEqual(ids(def), rows.map((r) => r.id), "the default keeps /proof's order exactly");
+  assert.equal(def.note, null);
+  assert.equal(def.line, "5 strategies");
+  const win = shelfView(rows, runs, { sort: "win" });
+  assert.deepEqual(ids(win), ["oi_coil_break", "level_reclaim", "btc_lead_lag", "shelf_breakdown_short", "disbelief_squeeze_long"],
+    "highest win rate first, ties by more closed trades, under-5 and unread at the bottom in /proof's order");
+  assert.equal(win.note, SORT_WIN_NOTE);
+  assert.match(SORT_WIN_NOTE, /closed trades shown on each card/);
+  assert.match(SORT_WIN_NOTE, /breaks even/);
+  assert.deepEqual(ids(shelfView(rows, null, { sort: "win" })), rows.map((r) => r.id), "unread counts = no ranking, /proof's order");
+  assert.deepEqual(ids(shelfView(rows, runs, { direction: "SHORT" })), ["shelf_breakdown_short"]);
+  assert.deepEqual(ids(shelfView(rows, runs, { direction: "LONG" })), ["disbelief_squeeze_long"]);
+  assert.deepEqual(ids(shelfView(rows, runs, { direction: "BOTH" })), ["btc_lead_lag", "level_reclaim", "oi_coil_break"]);
+  assert.deepEqual(ids(shelfView(rows, runs, { stage: "leads" })), ["btc_lead_lag", "disbelief_squeeze_long"], "Leads includes a CLEARED read");
+  assert.deepEqual(ids(shelfView(rows, runs, { stage: "testing" })), ["shelf_breakdown_short", "level_reclaim", "oi_coil_break"]);
+  const none = shelfView(rows, runs, { direction: "SHORT", stage: "leads" });
+  assert.equal(none.empty, SHELF_EMPTY);
+  assert.equal(none.line, "0 of 5 strategies");
+});
+
+test("the Shelf screen: two-line intro + How it works fold, the filter bar, the rows from shelfView", () => {
+  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const \[sort, setSort\] = useState\("board"\)/, "/proof's order by default");
+  assert.match(ui, /const \[howOpen, setHowOpen\] = useState\(false\)/, "How it works starts folded");
+  assert.match(ui, /How it works \{howOpen \? "▴" : "▾"\}/);
+  for (const k of ["SHELF_SORTS", "DIRECTION_FILTERS", "STAGE_FILTERS"]) assert.match(ui, new RegExp(`items=\\{${k}\\}`), k);
+  assert.match(ui, /view\.rows\.map\(\(r\) => <ShelfCard/);
+  assert.doesNotMatch(ui, /\.sort\(/, "the screen never sorts: shelfView does");
+  assert.doesNotMatch(ui, /Intraday|Swing|All markets/, "no Style / Market filter while every strategy shares one exit and one coin list");
+});

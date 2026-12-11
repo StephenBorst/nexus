@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { useWS } from "@orderly.network/hooks";
 import { wakeLabFeed } from "@/hooks/useLabFeed";
+import { PRICE_PILL_MAX_MS } from "@/lib/pricePill.mjs";
 
 /**
  * useAppResumeReconnect
@@ -18,7 +19,9 @@ import { wakeLabFeed } from "@/hooks/useLabFeed";
  * 2. Debounces rapid duplicate events (500ms) to avoid reconnect storms on app switches.
  * 3. Tracks last WS tick / message timestamp. If closed, disconnected, or stale (>15s),
  *    triggers exponential backoff reconnect + SWR revalidation of Orderly account/positions.
- * 4. Surfaces isReconnecting if recovery takes >3s, clearing when live ticks resume.
+ * 4. Surfaces isReconnecting if recovery takes >3s, clearing when live ticks resume, and on its own after
+ *    PRICE_PILL_MAX_MS (borst 2026-12-11: it used to stay forever when no tick came back). retry() reconnects now;
+ *    dismiss() hides it. It is the PRICE socket, never the wallet (app/lib/pricePill.mjs).
  * 5. Wakes the Lab feed (useLabFeed.ts) on every resume, so the Lab's public boards refresh with the socket.
  */
 
@@ -49,6 +52,18 @@ export function useAppResumeReconnect() {
   const reconnectAttempts = useRef(0);
   const debounceTimer = useRef<number | null>(null);
   const pillTimer = useRef<number | null>(null);
+  const hideTimer = useRef<number | null>(null);
+
+  const clearTimers = () => {
+    if (pillTimer.current) { window.clearTimeout(pillTimer.current); pillTimer.current = null; }
+    if (hideTimer.current) { window.clearTimeout(hideTimer.current); hideTimer.current = null; }
+  };
+  const showPill = () => {
+    setIsReconnecting(true);
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => { setIsReconnecting(false); hideTimer.current = null; }, PRICE_PILL_MAX_MS);
+  };
+  const dismiss = () => { clearTimers(); setIsReconnecting(false); };
 
   useEffect(() => {
     // Record ticks whenever WS emits messages
@@ -57,12 +72,8 @@ export function useAppResumeReconnect() {
       const handleMessage = () => {
         recordWsTick();
         if (isReconnecting) {
-          setIsReconnecting(false);
           reconnectAttempts.current = 0;
-          if (pillTimer.current) {
-            window.clearTimeout(pillTimer.current);
-            pillTimer.current = null;
-          }
+          dismiss();
         }
       };
       wsClient.on("message", handleMessage);
@@ -95,7 +106,8 @@ export function useAppResumeReconnect() {
       if (needsReconnect) {
         if (!pillTimer.current) {
           pillTimer.current = window.setTimeout(() => {
-            setIsReconnecting(true);
+            pillTimer.current = null;
+            showPill();
           }, RECONNECT_PILL_DELAY_MS);
         }
 
@@ -162,8 +174,17 @@ export function useAppResumeReconnect() {
       window.removeEventListener("online", handleLifecycleEvent);
       if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
       if (pillTimer.current) window.clearTimeout(pillTimer.current);
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
   }, [ws]);
 
-  return { isReconnecting };
+  // A tap on the pill: reconnect the price socket now (no backoff wait) and refresh the Lab's boards.
+  const retry = () => {
+    dismiss();
+    reconnectAttempts.current = 0;
+    try { (ws as unknown as WsLike)?.reconnect?.(); } catch { /* the next resume tries again */ }
+    wakeLabFeed();
+  };
+
+  return { isReconnecting, retry, dismiss };
 }
