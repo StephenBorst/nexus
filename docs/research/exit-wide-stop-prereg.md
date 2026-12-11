@@ -177,3 +177,12 @@ no house-contract run (it was retired before house runs existed), so its wide ru
 
 ## Results
 
+### 2026-12-11 · signed
+
+Signed by borst on 2026-12-11, in session, after reviewing the draft in PR #673: "sign #673. Keeping $50 margin at 3× is
+fine—since it's judged against 300 random entries on the exact same 2.0× stop, it stays a clean single-variable test."
+The text above Results is unchanged from the draft borst reviewed (sha256
+c4fa7d34176fdf87f5a093b62db288364f05661791442d2a1756d531a56065a4, pinned by `app/lib/exitWideStop.test.mjs`), including
+the "Signature: pending." line, which this entry answers. Signed before 2026-12-13T00:00:00Z, so Part 1's start date
+stands as written. 27 reads registered at signing, all 27 named above. Nothing is built yet: the four build steps
+follow, each its own PR, none arming anything.
