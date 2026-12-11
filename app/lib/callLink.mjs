@@ -199,7 +199,11 @@ export function parsePaperLink(search) {
 // number rides: the ticket re-reads mark, ATR, rules and the account, and refuses stale data.
 const READ_RE = /^[a-z][a-z0-9_]{1,63}$/;
 
-/** The link that opens the ticket. null for a bad market or source. */
+/**
+ * The link that opens the ticket. null for a bad market or source.
+ * @param {{ market: string, side?: string | null, chosen?: boolean, source: string, read?: string | null }} a
+ * @returns {string | null}
+ */
 export function bracketHref({ market, side = null, chosen = false, source, read = null }) {
   const m = linkMarket(market);
   if (!m || !CALL_SOURCES[source]) return null;
