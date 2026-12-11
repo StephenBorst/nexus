@@ -65,3 +65,40 @@ export function takePendingMarket(w = typeof window !== "undefined" ? window : n
 export function clearPendingMarket(w = typeof window !== "undefined" ? window : null) {
   if (w) { w[PENDING] = undefined; w[PENDING_READ] = undefined; }
 }
+
+// ── The Bracket Ticket's one tap (borst 2026-12-11, proposal #4 PR 2) ──────────────────────────────────────────────────
+// A Hero Table row's "Bracket" (or the coin panel's own button) opens the coin panel with the ticket already open. The
+// coin is parked first, then the drawer opens on it: a panel already on that coin hears BRACKET_EVENT, a panel that
+// mounts or switches coin takes the parked one. Only the coin is parked: the ticket reads everything else itself.
+export const BRACKET_EVENT = "nexus:bracket";
+const PENDING_TICKET = "__nxPendingTicket";
+
+/**
+ * Open the coin panel with the Bracket Ticket open. `read` = the read whose row was tapped (pinned, as openMarket).
+ * @param {unknown} coin
+ * @param {string | null} [read]
+ * @param {any} [w]
+ * @returns {string} the coin, or "" when refused
+ */
+export function openBracket(coin, read = null, w = typeof window !== "undefined" ? window : null) {
+  const c = marketCoin(coin);
+  if (!c || !w) return "";
+  w[PENDING_TICKET] = c;
+  const out = openMarket(c, read, w);
+  w.dispatchEvent(new w.CustomEvent(BRACKET_EVENT, { detail: { coin: c } }));
+  return out;
+}
+
+/**
+ * True (once) when a ticket was asked for on this coin; the parked request is cleared.
+ * @param {unknown} coin
+ * @param {any} [w]
+ * @returns {boolean}
+ */
+export function takePendingTicket(coin, w = typeof window !== "undefined" ? window : null) {
+  if (!w) return false;
+  const c = marketCoin(coin);
+  const hit = !!c && w[PENDING_TICKET] === c;
+  if (hit) w[PENDING_TICKET] = undefined;
+  return hit;
+}
