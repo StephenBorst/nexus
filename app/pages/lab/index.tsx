@@ -244,11 +244,11 @@ export default function TheLabPage() {
   // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader · Quick Trade, the rest
   // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
   const mode = modeOfTab(activeTab);
-  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "smart"));
+  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
   useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
-  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: (m.id === "tools" ? "smart" : m.tab) as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "shelf" ? "shelf" : "smart";
-  const selectMode = (t: TabId) => setActiveTab(t === "smart" ? (mode === "tools" ? activeTab : lastTool) : t);
+  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
+  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "shelf" ? "shelf" : "boards";
+  const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
 

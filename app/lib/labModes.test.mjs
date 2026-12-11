@@ -10,9 +10,13 @@ const q = (s) => new URLSearchParams(s);
 
 test("three modes: Runs · Shelf · Tools; the four tools on the bar, the rest under More", () => {
   assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Shelf", "Tools"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Smart Money", "Thesis Engine", "Quick Trade", "Auto trader"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["boards", "copies", "tradelog", "analytics", "holders"]);
-  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["smart", "thesis", "quicktrade", "agent"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["agent", "copies", "tradelog", "analytics", "holders"]);
+  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["boards", "smart", "thesis", "quicktrade"]);
+  // the phone's collapsed bar: Boards · Smart · Thesis · Trade · More + (Auto moved under More)
+  assert.deepEqual(toolTabs("boards", false).map((t) => t.short), ["Boards", "Smart", "Thesis", "Trade"]);
+  assert.deepEqual(toolTabs("boards", true).map((t) => t.id), TOOL_TABS.map((t) => t.id), "More + shows the whole row, Auto trader first among the extras");
+  assert.equal(toolTabs("agent", false).length, TOOL_TABS.length, "Auto trader open = the full row");
   // the trader workflow, Plan it → Run it → Prove it (borst 2026-12-11), the full row in this order
   assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
   assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
@@ -33,7 +37,13 @@ test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?mark
   assert.equal(tabFromParams(q("tab=flow")), "flow", "the Flow Map has its own link");
   assert.equal(tabFromParams(q("mode=flow")), "flow");
   assert.equal(modeOfTab("flow"), "flow");
-  assert.equal(tabFromParams(q("mode=tools")), "smart");
+  assert.equal(tabFromParams(q("mode=tools")), "boards", "the Tools mode opens Market boards");
+  assert.equal(tabFromParams(q("tab=tools")), "boards");
+  assert.equal(LAB_MODES.find((m) => m.id === "tools").tab, "boards", "tapping Tools lands on Market boards");
+  assert.equal(modeOfTab("boards"), "tools");
+  const lab = src("pages/lab/index.tsx");
+  assert.match(lab, /useState<TabId>\(\(\) => \(mode === "tools" \? activeTab : "boards"\)\)/, "the remembered tool starts as Market boards");
+  assert.match(lab, /setActiveTab\(t === "boards" \? \(mode === "tools"/, "the Tools pill returns to the last tool, Boards first time");
   assert.equal(normTab("<script>"), null);
   assert.equal(modeOfTab("thesis"), "tools");
 });
