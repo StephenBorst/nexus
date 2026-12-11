@@ -474,3 +474,98 @@ export function releasedRows(view) {
     };
   });
 }
+
+// ── The Lab card (borst 2026-12-11, "readable in 3 seconds at 360 px") ─────────────────────────────────────────────
+// One release cluster as the Wire's RELEASED card draws it: a header (the release's name + how the prints sat against
+// the forecast, in words from versusForecast only), one table row a print (metric · actual · est · prev), then one
+// line for BTC's 15-minute move and one for the paper counts + the publisher. Each fact once: the brief (`summary`)
+// stays the stream row's detail and Ask Nexus's, never repeated in the card. No colour, no cause, no direction.
+
+const RELEASE_NAMES = Object.freeze([
+  [/\bCPI\b/i, "US CPI"], [/\bPPI\b/i, "US PPI"], [/\bPCE\b/i, "US PCE"], [/\bGDP\b/i, "US GDP"],
+  [/Non-Farm|Unemployment Rate|Average Hourly Earnings|Payroll/i, "US jobs report"],
+  [/Federal Funds|FOMC/i, "FOMC"], [/Jobless Claims/i, "US jobless claims"], [/Retail Sales/i, "US retail sales"],
+  [/JOLTS/i, "US JOLTS"], [/ISM/i, "US ISM"],
+]);
+const SHORT_METRIC = Object.freeze({
+  "Non-Farm Employment Change": "Payrolls", "Average Hourly Earnings m/m": "Avg hourly earnings m/m",
+});
+
+/** "US CPI" for a CPI cluster; two different families = both names; nothing known = the first title. */
+export function releaseName(items) {
+  const names = [];
+  for (const i of items || []) {
+    const hit = RELEASE_NAMES.find(([re]) => re.test(String(i?.title ?? "")));
+    const n = hit ? hit[1] : null;
+    if (n && !names.includes(n)) names.push(n);
+  }
+  if (names.length === 0) return String(items?.[0]?.title ?? "US release");
+  return names.length > 2 ? `${names.slice(0, 2).join(" · ")} +${names.length - 2}` : names.join(" · ");
+}
+
+/**
+ * How the read prints sat against the forecast, in plain words: "In line" (every one), "Above forecast" / "Below
+ * forecast" (every one the same way), "Mixed vs forecast", "No forecast" (read, but nothing to compare), "Not read yet".
+ * Prints not read yet are named as a count after it. Strictly actual vs forecast: never hot / cool / strong / weak.
+ */
+export function releaseTone(items) {
+  const list = (items || []).filter(Boolean);
+  const read = list.filter((i) => i.actual != null);
+  const unread = list.length - read.length;
+  if (read.length === 0) return "Not read yet";
+  const vs = [...new Set(read.map((i) => i.vs ?? versusForecast(i.actual, i.forecast)).filter(Boolean))];
+  const word = vs.length === 0 ? "No forecast"
+    : vs.length > 1 ? "Mixed vs forecast"
+    : vs[0] === "in_line" ? "In line" : vs[0] === "above" ? "Above forecast" : "Below forecast";
+  return unread ? `${word} · ${unread} not read` : word;
+}
+
+/** The short name of a publisher for the footer link ("BLS", "BEA", "Fed", "DOL", "ForexFactory"). */
+export function sourceShort(name) {
+  const s = String(name ?? "");
+  if (/^BLS\b/.test(s)) return "BLS";
+  if (/^BEA\b/.test(s)) return "BEA";
+  if (/Federal Reserve/i.test(s)) return "Fed";
+  if (/Department of Labor/i.test(s)) return "DOL";
+  if (/ForexFactory/i.test(s)) return "ForexFactory";
+  return s;
+}
+
+/** "BTC 15m after: -0.91% (48,478 → 48,036)"; before the window closes / never read, says which. */
+export function btcCardLine(btc, at, now) {
+  if (btc && Number.isFinite(btc.pct)) {
+    return `BTC 15m after: ${btc.pct > 0 ? "+" : ""}${btc.pct.toFixed(2)}% (${price(btc.from)} → ${price(btc.to)})`;
+  }
+  return now < at + (BTC_MOVE_MIN + 1) * MIN ? "BTC 15m after: read once the 15 min close" : "BTC 15m after: not read";
+}
+
+/** "1 paper entry around release · 17 open", or "Paper runs unread". Counts only. */
+export function paperCardLine(p) {
+  if (!p || !Number.isFinite(p.entries) || !Number.isFinite(p.openAt)) return "Paper runs unread";
+  return `${p.entries} paper ${p.entries === 1 ? "entry" : "entries"} around release · ${p.openAt} open`;
+}
+
+/**
+ * The card's view of one served released cluster (releasedView's shape, as the Wire serves it). Every cell a finished
+ * string; an actual not read is "not read", a forecast or previous the calendar didn't list is "—".
+ */
+export function releaseCard(c, now = Date.now()) {
+  const items = Array.isArray(c?.items) ? c.items.filter((i) => i && i.title) : [];
+  return {
+    id: c?.id ?? null, at: c?.at ?? null,
+    title: `${releaseName(items)} · ${releaseTone(items)}`,
+    columns: ["Metric", "Actual", "Est", "Prev"],
+    rows: items.map((i) => {
+      const vs = i.actual != null ? (i.vs ?? versusForecast(i.actual, i.forecast)) : null;
+      return {
+        metric: SHORT_METRIC[i.title] ?? i.title, read: i.actual != null,
+        actual: i.actual != null ? String(i.actual) : "not read",
+        est: i.forecast ? String(i.forecast) : "—", prev: i.previous ? String(i.previous) : "—",
+        vs, vsWords: vs ? VS_WORDS[vs] : null,
+      };
+    }),
+    btcLine: btcCardLine(c?.btc ?? null, Number(c?.at), now),
+    paperLine: paperCardLine(c?.paper ?? null),
+    sources: (Array.isArray(c?.sources) ? c.sources : []).filter((s) => s && /^https?:\/\//.test(String(s.url))).map((s) => ({ name: sourceShort(s.name), full: s.name, url: s.url })),
+  };
+}

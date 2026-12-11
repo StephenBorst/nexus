@@ -35,6 +35,7 @@ import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
+import { releaseCard } from "@/lib/macroPrints.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { useFeed } from "@/hooks/useLabFeed";
@@ -115,7 +116,10 @@ type PaperEvent = { axis: string; name: string; kind: "open" | "close"; coin: st
 // A macro print that came out in the last 18h (borst 2026-12-04, rules app/lib/macroPrints.mjs): every line built by
 // lab-api, drawn as is. Above / below forecast in ink, never green or red.
 type ReleasedItem = { title: string; impact: string | null; actual: string | null; forecast: string | null; vs: string | null; line: string };
-type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string; summary?: string | null };
+type Released = { id: string; at: number; impact: string | null; items: ReleasedItem[]; sources: { name: string; url: string }[]; btcLine: string; paperLine: string; summary?: string | null; btc?: { from: number; to: number; pct: number } | null; paper?: { entries: number; openAt: number } | null };
+// The card's own view (macroPrints.mjs releaseCard): each fact once, every cell a finished string.
+type CardRow = { metric: string; read: boolean; actual: string; est: string; prev: string; vs: string | null; vsWords: string | null };
+type ReleaseCardView = { id: string; at: number; title: string; columns: string[]; rows: CardRow[]; btcLine: string; paperLine: string; sources: { name: string; full: string; url: string }[] };
 type Wire = { rows: Row[]; upcoming: Soon[]; released?: Released[]; unread: string[]; builtAt: number; paperRecent?: PaperEvent[] };
 const startFilter = () => {
   try { const v = localStorage.getItem(WIRE_FILTER_KEY); if (v && (WIRE_CHIPS as readonly string[]).includes(v)) return v; } catch { /* storage blocked */ }
@@ -204,31 +208,50 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         </p>
       </div>
 
-      {/* What just came out (borst 2026-12-04): a release stays 18h with its actual from the publisher, the forecast in
-          neutral words, BTC's own 15-minute move after it (no cause claimed) and the paper engine around it as counts. */}
+      {/* What just came out (borst 2026-12-04; card redrawn 2026-12-11 to read in 3 seconds at 360 px): per release a
+          header (its name + how the prints sat against the forecast, from versusForecast only) with the age on the
+          right, ONE table of the prints (metric · actual · est · prev, tabular figures), then BTC's own 15-minute move
+          (no cause claimed) and the paper counts + the publisher on one line each. Each fact once: the stored brief
+          stays the stream row's detail. Ink only, never a money colour. Rules: macroPrints.mjs releaseCard. */}
       {wire && Array.isArray(wire.released) && wire.released.length > 0 && (
         <div style={{ ...wireCard, ...blockGap }}>
           <CardHead label="RELEASED · LAST 18 HOURS" />
-          {wire.released.map((c) => (
-            <div key={c.id} style={{ ...timedRow, marginTop: INNER }}>
-              <span style={timeStyle}>{wireWhen(c.at, now)}</span>
-              <div style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.4, color: C.text.bright, ...pretty }}>
-                {/* The brief (stored by lab-api once the actuals and BTC's move are in): 2–3 factual sentences, ink. */}
-                {c.summary && <p style={{ margin: "0 0 6px", fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.45, color: C.text.bright, ...pretty }}><Fit text={c.summary} /></p>}
-                {c.items.map((i) => (
-                  <div key={i.title} style={{ marginTop: i === c.items[0] ? 0 : 6 }}>
-                    <Fit text={i.title} />
-                    <span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: i.actual ? C.text.fog : C.text.muted, ...pretty }}><Fit text={i.line} /></span>
-                  </div>
-                ))}
-                <span style={{ display: "block", marginTop: 6, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, ...pretty }}><Fit text={c.btcLine} /></span>
-                <span style={{ display: "block", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, ...pretty }}><Fit text={c.paperLine} /></span>
-                <span style={{ display: "flex", flexWrap: "wrap", gap: "0 12px", marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.small }}>
-                  {c.sources.map((src) => (
-                    <a key={src.url} href={src.url} target="_blank" rel="noopener noreferrer nofollow" className="nx-text-action" style={{ ...wireAction, margin: 0 }}>{src.name} <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
-                  ))}
-                </span>
+          {wire.released.map((r) => releaseCard(r, now) as ReleaseCardView).map((c, k) => (
+            <div key={c.id} style={{ marginTop: INNER, ...(k > 0 ? { paddingTop: INNER, borderTop: `1px solid ${C.border}` } : {}) }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, lineHeight: 1.35, color: C.text.bright, ...pretty }}><Fit text={c.title} /></span>
+                <span style={{ ...timeStyle, flexShrink: 0 }}>{wireWhen(c.at, now)}{wireWhen(c.at, now) === "now" ? "" : " ago"}</span>
               </div>
+              {c.rows.length > 0 && (
+                <div role="table" aria-label="Prints against the forecast" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto auto", columnGap: 14, rowGap: 4, marginTop: 8, alignItems: "baseline" }}>
+                  <div role="row" style={{ display: "contents" }}>
+                    {c.columns.map((h, j) => (
+                      <span key={h} role="columnheader" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.08em", textTransform: "uppercase", color: C.text.muted, textAlign: j === 0 ? "left" : "right" }}>{h}</span>
+                    ))}
+                  </div>
+                  {c.rows.map((row) => (
+                    <div key={row.metric} role="row" style={{ display: "contents" }}>
+                      <span role="cell" style={{ minWidth: 0, fontFamily: UI, fontSize: WIRE_TYPE.body, lineHeight: 1.35, color: C.text.bright, ...pretty }}>{row.metric}</span>
+                      <span role="cell" title={row.vsWords ?? undefined} aria-label={row.vsWords ? `${row.actual}, ${row.vsWords}` : row.actual}
+                        style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: row.read ? C.text.bright : C.text.muted }}>
+                        {row.actual}{row.vs === "above" ? " ↑" : row.vs === "below" ? " ↓" : ""}
+                      </span>
+                      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: C.text.fog }}>{row.est}</span>
+                      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.body, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "right", color: C.text.muted }}>{row.prev}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <span style={{ display: "block", marginTop: 8, fontFamily: MONO, fontSize: WIRE_TYPE.small, fontVariantNumeric: "tabular-nums", color: C.text.fog, ...pretty }}><Fit text={c.btcLine} /></span>
+              <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0 6px", marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
+                <span><Fit text={c.paperLine} /></span>
+                {c.sources.map((src) => (
+                  <Fragment key={src.url}>
+                    <span aria-hidden="true">·</span>
+                    <a href={src.url} target="_blank" rel="noopener noreferrer nofollow" title={src.full} className="nx-text-action" style={wireAction}>{src.name} <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2, flexShrink: 0 }} /></a>
+                  </Fragment>
+                ))}
+              </span>
             </div>
           ))}
         </div>

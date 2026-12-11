@@ -340,7 +340,13 @@ test("released: above / below / in line are words in ink; the Lab card never col
   assert.equal(view("4.4%").line, "4.4% · in line with forecast 4.4% · previous 4.3%");
   const tsx = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
   const card = tsx.slice(tsx.indexOf("RELEASED · LAST 18 HOURS"), tsx.indexOf("COMING UP · NEXT 12 HOURS"));
-  assert.ok(card.includes("c.summary"), "the card draws the stored brief");
+  // borst 2026-12-11: each fact once. The card draws releaseCard (header + one table + two lines); the stored brief stays
+  // the stream row's detail, never repeated in the card, and no print is drawn twice.
+  assert.ok(card.includes("releaseCard(r, now)"), "the card draws the card view");
+  assert.doesNotMatch(card, /c\.summary|i\.line|c\.items\.map/, "no brief paragraph, no second list of the same prints");
+  assert.equal((card.match(/btcLine/g) || []).length, 1, "BTC's move once");
+  assert.match(card, /fontVariantNumeric: "tabular-nums"/, "figures line up");
+  assert.match(card, /gridTemplateColumns: "minmax\(0, 1fr\) auto auto auto"/, "metric · actual · est · prev");
   assert.doesNotMatch(card, /C\.(up|down|green|red|profit|loss)\b|PNL|#(16a34a|dc2626|22c55e|ef4444)/i, "no money colours on a print");
 });
 
