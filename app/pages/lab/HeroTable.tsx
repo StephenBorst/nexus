@@ -4,13 +4,15 @@
 // all" only reveals rows the server already sent, in its order. Tapping a row opens the Inspector (the coin drawer) with
 // that read pinned first: openMarket(coin, axis). Tone `watch` = a coin input past its stated line (amber), else ink.
 // Phone: each row is two lines (asset / engine + stage, then the read + the paper cell), no sideways scroll.
+// "Bracket" (borst 2026-12-11, proposal #4) opens the same panel with the Bracket Ticket already open: one tap from a row
+// to the house contract's levels and size. It stops the row's own tap (and Enter) so the two never both fire.
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed, useFeedAge } from "@/hooks/useLabFeed";
 import { TABLE_URL, TABLE_COPY } from "@/lib/feedSources.mjs";
 import { pressKey } from "@/utils/a11y";
-import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 import { CoinLogo } from "@/components/CoinLogo";
@@ -79,7 +81,22 @@ export function HeroTable() {
   );
 }
 
-const GRID = "minmax(120px, 1.1fr) minmax(0, 2.4fr) minmax(90px, 0.9fr) minmax(120px, 1.1fr) 72px";
+const GRID = "minmax(120px, 1.1fr) minmax(0, 2.4fr) minmax(90px, 0.9fr) minmax(120px, 1.1fr) minmax(150px, auto)";
+
+const bracketBtn: React.CSSProperties = {
+  minHeight: 36, padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+  background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}`, flexShrink: 0,
+};
+
+function BracketButton({ r, tall = false }: { r: HeroRow; tall?: boolean }) {
+  return (
+    <button type="button" aria-label={`Open a bracket ticket on ${r.coin}`} style={tall ? { ...bracketBtn, minHeight: 44 } : bracketBtn}
+      onClick={(e) => { e.stopPropagation(); openBracket(r.coin, r.axis); }}
+      onKeyDown={(e) => e.stopPropagation()}>
+      Bracket
+    </button>
+  );
+}
 
 function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
   const open = () => openMarket(r.coin, r.axis);
@@ -106,8 +123,12 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
         </div>
         <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
         {r.confluence && <div style={{ marginTop: 4, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
-        <div style={{ marginTop: 4, display: "flex", justifyContent: "space-between", gap: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
-          <span>{r.paper}</span><span style={{ color: C.text.bright }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+        <div style={{ marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
+          <span>{r.paper}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, marginLeft: "auto" }}>
+            <BracketButton r={r} tall />
+            <span style={{ color: C.text.bright }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+          </span>
         </div>
       </div>
     );
@@ -118,7 +139,10 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
       <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.stage}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
-      <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, textAlign: "right" }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+      <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
+        <BracketButton r={r} />
+        <span>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+      </span>
     </div>
   );
 }

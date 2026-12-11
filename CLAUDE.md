@@ -1578,7 +1578,17 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `nexus_bracket` + ONE reduce-only POSITIONAL_TP_SL (TP + SL children, CLOSE_POSITION, mark trigger; the SL child is
   exec's `backstopOrder` field for field, test-pinned). The call (`ticketCall`): the traded levels, `timeStopH: 168`,
   `startedFrom: "bracket-ticket"` (in `CALL_SOURCES`). Orderly has no time-stop order: `timeStopLine` says so.
-  Next: PR 2 the ticket on screen (reads, no orders) → PR 3 execution + call post → PR 4 the 168h reminder.
+  **PR 2, on screen (borst 2026-12-11; words `app/lib/bracketView.mjs`, reads `app/hooks/useBracketTicket.ts`, UI
+  `app/components/BracketTicket.tsx`, tested `bracketView.test.mjs`):** a Hero Table row's "Bracket" (`openBracket(coin,
+  axis)`, marketDrawerEvent.mjs: parks the coin, opens the panel, `takePendingTicket`) or the coin panel's own button opens
+  the ticket first in the panel's scroll. Reads: hourly bars (`/tv/history`, 120h, t in SECONDS for the ruler), the
+  market's rules (`/v1/public/info/{symbol}`, max leverage = 1 ÷ base_imr), the mark of exactly that symbol from the live
+  feed, the account from the SDK (a balance counts only once trading is enabled AND holdings loaded: the SDK reports 0
+  before that; positions once the stream loaded). Loading = "Reading …", failed = `unreadLine`. Side picked by the trader
+  (never by the ticket), risk $10 default + chips, leverage 3× default (chips ≤ the market's max). The place button is
+  ALWAYS disabled ("Place bracket · not live yet", test-pinned) and nothing in the ticket or its hook posts. Ink only, the
+  component formats nothing (test-pinned).
+  Next: PR 3 execution + call post → PR 4 the 168h reminder.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly

@@ -4,7 +4,7 @@
 // The body is MarketPanel (2026-11-20, terminal desktop layout): the same coin view docks beside the market table on a
 // wide Lab home (MarketDock.tsx), where openMarket() fills the dock instead of opening this overlay.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
 import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/CoinPaperRuns";
@@ -15,7 +15,8 @@ import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { handOffCall } from "@/lib/callHandoff";
-import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead } from "@/lib/marketDrawerEvent.mjs";
+import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead, BRACKET_EVENT, takePendingTicket } from "@/lib/marketDrawerEvent.mjs";
+import { BracketTicket } from "@/components/BracketTicket";
 import { InspectorSections } from "@/components/InspectorSections";
 import { MARKET_READ_FOOTER, marketCoin } from "@/lib/marketRead.mjs";
 import { wireWhen } from "@/lib/wire.mjs";
@@ -110,6 +111,17 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
     return () => window.removeEventListener(WATCH_EVENT, on);
   }, []);
   const [pickSide, setPickSide] = useState(false); // "Post a call" asks the side here; the drawer never picks one
+  // The Bracket Ticket (borst 2026-12-11, proposal #4): open on a Hero Table row's "Bracket" (a parked request for this
+  // coin) or this panel's own button; it sits first in the scroll so it is on screen at once.
+  const [ticket, setTicket] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { setTicket(takePendingTicket(coin)); }, [coin]);
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail?.coin === coin && takePendingTicket(coin)) setTicket(true); };
+    window.addEventListener(BRACKET_EVENT, on);
+    return () => window.removeEventListener(BRACKET_EVENT, on);
+  }, [coin]);
+  useEffect(() => { if (ticket && scrollRef.current) scrollRef.current.scrollTop = 0; }, [ticket]);
   // Open public calls on this coin (the callers section's own request, shared): "first" only when it reads 0.
   const [callers, setCallers] = useState<unknown>(null);
   useEffect(() => {
@@ -174,6 +186,10 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               {watchList.includes(coin) ? "★ Watching" : "☆ Watch"}
             </button>
           </div>
+          <button type="button" aria-expanded={ticket} onClick={() => setTicket((v) => !v)}
+            style={{ ...btn, display: "block", width: "100%", marginTop: 8, color: ticket ? C.text.muted : C.text.bright }}>
+            {ticket ? "Hide the bracket ticket" : "Bracket ticket · stop, target, size"}
+          </button>
           {pickSide && (
             <div className="nx-fade-in" style={{ marginTop: 10 }}>
               <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginBottom: 8 }}>Your call on {coin}. Which way? Levels build from live price; you post it.</div>
@@ -184,7 +200,8 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
             </div>
           )}
         </div>
-        <div style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
+        <div ref={scrollRef} style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
+          {ticket && <BracketTicket coin={coin} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
           <InspectorSections coin={coin} pinned={read} onLeave={close} />
