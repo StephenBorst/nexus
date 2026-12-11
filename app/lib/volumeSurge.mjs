@@ -16,7 +16,12 @@
 // ONE TRACK (borst 2026-12-11): XAU / XAG / NAS100 / SPX500 were too thin on 15m (52–62% of bars at zero volume) and
 // moved to a 1-hour track on 2026-12-04 (option B). Its week: 0 events, 20–39% of its hourly bars still at zero volume,
 // so its own 99th-percentile line sat at 966× to 8,352× normal. Retired, not wired. The track parameter stays so a
-// future bar size is one entry, not a rewrite; the 15m track (BTC / ETH / SOL / NVDA) is unchanged.
+// future bar size is one entry, not a rewrite.
+// GRADUATED to the Wire (borst 2026-12-11, after the shadow week: 3 events in 7 days, at most 2 a day, under the ≤ 3 target):
+// the 15m track is BTC / ETH / SOL only. NVDA left it (about a quarter of its 15-minute bars carry no volume, so its
+// line sits far above what a real bar reaches; 2 of the week's 3 events were NVDA). `surgeWireRows` below turns the
+// stored events into Wire rows: plain words, no direction, at most 3 a UTC day. Still out of the bell, push and Telegram
+// until the rule is pre-registered.
 
 import { usDst } from "./officialCalendar.mjs";
 
@@ -35,11 +40,15 @@ export const SURGE_KEEP_MS = 8 * DAY;
 export const SHADOW_DAYS = 7;
 export const SHADOW_TARGET_PER_DAY = 3;
 export const SURGE_LINE = "A measured surge, not a read.";
+/** The Wire shows at most this many surge rows for one UTC day (the shadow week's target, now a cap; earliest first). */
+export const SURGE_WIRE_MAX_PER_DAY = SHADOW_TARGET_PER_DAY;
+export const SURGE_WIRE_LINE = `${SURGE_LINE} Measured against the same time of day over the last 20 days.`;
+export const SURGE_WIRE_SOURCE = "Orderly 15-minute bars";
 
 /** A track = one bar size and the markets read on it. The 15m track is the default everywhere (its behaviour unchanged). */
 export const TRACK_15M = Object.freeze({
   id: "15m", label: "15m", barMs: BAR_MS, joinMs: SURGE_JOIN_MS, lineMinRvols: LINE_MIN_RVOLS, idPrefix: "surge",
-  coins: Object.freeze(["BTC", "ETH", "SOL", "NVDA"]),
+  coins: Object.freeze(["BTC", "ETH", "SOL"]),
 });
 export const SURGE_TRACKS = Object.freeze([TRACK_15M]);
 export const slotsOf = (track = TRACK_15M) => DAY / track.barMs;
@@ -241,4 +250,58 @@ export function shadowReport(events, { start, now = Date.now(), countFrom = star
     daysOver: days.filter((d) => d.rows > SHADOW_TARGET_PER_DAY).map((d) => d.day),
     target: SHADOW_TARGET_PER_DAY, weekDone: Number.isFinite(s) && now - s >= SHADOW_DAYS * DAY,
   };
+}
+
+// ── The Wire row (borst 2026-12-11) ──────────────────────────────────────────────────────────────────────────────────
+// The stored events as stream rows, in plain words. The fact is the volume (how many times its usual volume for that time
+// of day) and, beside it, how far price moved in the bar as a size, never a side: no sign, no up / down, no breakout, no
+// bullish / bearish (test-pinned). One row per event, the same id on every build, so a later bar updates it in place.
+// Only the track's own coins count (an old NVDA event in the log is left out). At most SURGE_WIRE_MAX_PER_DAY a UTC day,
+// the earliest first (a row never vanishes when a bigger one arrives later); the last row of a day with more says so.
+
+const xTimes = (x) => `${x >= 10 ? Math.round(x) : x.toFixed(1)}x`;
+const sizePct = (x) => `${Math.abs(x).toFixed(1)}%`;
+const wireNames = (xs) => (xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const sentence = (t) => { const x = String(t ?? "").trim(); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? "" : "."}` : ""; };
+
+/**
+ * @param {Array} events the stored log (`surge:state:v1` events)
+ * @param {{ now?: number, paperOpen?: (coin: string) => number | null }} [o] paperOpen = how many of our reads hold a paper
+ *   trade on that coin now, or null when that is unread (then the line is left out, never a zero)
+ * @returns {Array<{ id, kind: "SURGE", t, coin, coins, title, detail, source, graded }>}
+ */
+export function surgeWireRows(events, { now = Date.now(), paperOpen = () => null, track = TRACK_15M } = {}) {
+  const ours = new Set(track.coins);
+  const live = (Array.isArray(events) ? events : []).map((e) => {
+    const members = Object.entries(e?.members ?? {}).filter(([coin, r]) => ours.has(coin) && Number.isFinite(r?.rvol)).map(([coin, r]) => ({ coin, ...r }));
+    return members.length && Number.isFinite(e?.first) && Number.isFinite(e?.last) && e.first <= now + 60_000 ? { e, members: members.sort((a, b) => b.rvol - a.rvol) } : null;
+  }).filter(Boolean).sort((a, b) => a.e.first - b.e.first);
+  const perDay = new Map();
+  const out = [];
+  for (const { e, members } of live) {
+    const day = new Date(e.first).toISOString().slice(0, 10);
+    const n = (perDay.get(day) ?? 0) + 1;
+    perDay.set(day, n);
+    if (n > SURGE_WIRE_MAX_PER_DAY) continue;
+    const lead = members[0];
+    const names = members.map((m) => perp(m.coin));
+    const title = members.length === 1
+      ? `${names[0]} traded ${xTimes(lead.rvol)} its usual ${track.label === "15m" ? "15-minute" : track.label} volume`
+      : `${wireNames(names)} traded far above their usual ${track.label === "15m" ? "15-minute" : track.label} volume`;
+    const move = (m) => (Number.isFinite(m.movePct) ? `price moved ${sizePct(m.movePct)} in the bar` : null);
+    const paper = members.length === 1 ? paperOpen(lead.coin) : null;
+    const parts = members.length === 1
+      ? [sentence(Number.isFinite(lead.movePct) ? `Price moved ${sizePct(lead.movePct)} in that bar${Number.isFinite(lead.impulse) ? `, ${xTimes(lead.impulse)} the average size of the ${ATR_BARS} bars before it` : ""}` : "")]
+      : [sentence(members.map((m) => `${perp(m.coin)} ${xTimes(m.rvol)} its usual volume${move(m) ? `, ${move(m)}` : ""}`).join("; "))];
+    if (e.macro) parts.push(sentence(e.macro));
+    if (Number.isFinite(paper) && paper >= 1) parts.push(`${paper} of our paper reads ${paper === 1 ? "holds" : "hold"} a ${lead.coin} trade now.`);
+    out.push({ id: e.id, kind: "SURGE", t: Math.min(e.last + track.barMs, now), coin: lead.coin, coins: members.map((m) => m.coin), title, detail: parts.filter(Boolean).join(" "), source: SURGE_WIRE_SOURCE, graded: SURGE_WIRE_LINE, day, nth: n });
+  }
+  // A day over the cap says so on its last shown row (never silent).
+  for (const [day, n] of perDay) {
+    if (n <= SURGE_WIRE_MAX_PER_DAY) continue;
+    const last = out.filter((r) => r.day === day).pop();
+    if (last) last.detail = `${last.detail} ${n - SURGE_WIRE_MAX_PER_DAY} more volume surge${n - SURGE_WIRE_MAX_PER_DAY === 1 ? "" : "s"} on ${day} (UTC) held back: the Wire shows ${SURGE_WIRE_MAX_PER_DAY} a day.`.trim();
+  }
+  return out.map(({ day, nth, ...row }) => row).filter((r) => Number.isFinite(r.t) && r.t <= now + 60_000);
 }

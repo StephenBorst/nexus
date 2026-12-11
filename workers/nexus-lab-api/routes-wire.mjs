@@ -15,9 +15,12 @@ import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nex
 import { readNews } from "./routes-news.mjs";
 import { releasedView, releasedRows } from "../../app/lib/macroPrints.mjs";
 import { readReleases } from "./macroResolve.mjs";
+import { surgeWireRows } from "../../app/lib/volumeSurge.mjs";
+import { SURGE_STATE_KEY } from "./surgeWatch.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v7"; // v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v8"; // v8 (2026-12-11): + SURGE rows (the 15m volume surge track, BTC / ETH / SOL, graduated from shadow, borst); v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -79,6 +82,14 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   try { macroRecords = await releases(env, now); } catch { macroRecords = null; }
   const released = releasedView({ records: macroRecords || [], calendar: cal?.events || [], paperRuns: Object.keys(paperRuns).length ? paperRuns : null, now });
 
+  // Volume surges (borst 2026-12-11): the stored 15m events as rows. A log that can't be read is named in `unread`, never
+  // an empty list; the paper count is left out when the board or the runs are unread (never "0 reads").
+  let surgeRows = [], surgeUnread = false;
+  try {
+    const st = await readJsonStrict(env.LAB_STORE, SURGE_STATE_KEY, { empty: { events: [] }, isShape: (v) => Array.isArray(v?.events) });
+    surgeRows = surgeWireRows(st.events, { now, paperOpen: (coin) => (coins ? (coins[coin] || []).filter((r) => r.open).length : null) });
+  } catch { surgeUnread = true; }
+
   let seen = {};
   try { seen = JSON.parse((await env.LAB_STORE.get(WIRE_SEEN_KEY)) || "{}") || {}; } catch { seen = {}; }
   const bellList = Array.isArray(bell?.list) ? bell.list : [];
@@ -94,12 +105,14 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
     walletRows(smart?.events, now),
     callRows(pulse, now),
     releasedRows(released),
+    surgeRows,
   ], now);
   const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords], ["paper verdicts", !sc || pv?.ok ? true : null]]
     .filter(([, v]) => !v).map(([k]) => k);
   for (const u of closes.unread) unread.push(u);
+  if (surgeUnread) unread.push("volume surges");
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 7, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
+  return { v: 8, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

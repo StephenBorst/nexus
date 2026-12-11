@@ -1390,7 +1390,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   usePaperJudgments imports them) and `PROMOTION_LOCKS`; unread says so; on a phone the whole bar is the link. (2) The
   Wire opens on "Reads, paper & calls" (`WIRE_DEFAULT_FILTER`, READ + CALL + MINE); All / News / Wallets stay one tap
   away; the choice is kept on the device (`nx_wire_filter_v1`). (3) The Wire's open-paper-runs card (`runs`,
-  `paperPeeks` / `peekLine`) is GONE (borst 2026-12-10, cache `intel:wire:v7`): open runs live only on the Hero Table;
+  `paperPeeks` / `peekLine`) is GONE (borst 2026-12-10, cache `intel:wire:v7`; v8 since 2026-12-11 adds the SURGE rows): open runs live only on the Hero Table;
   the Wire keeps its quiet-state last paper events (`paperRecent`). (4) The market tape sits under the Lab header, 24 px, dismissible (×,
   `nx_lab_tape_hidden_v1`, "Show the market tape" in the footer brings it back). No stage, grade or rule moves.
   **One system** (borst 2026-12-04, the Wire design pass; layout + type only, tokens exported from TheWire.tsx and worn by
@@ -1714,7 +1714,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   right-aligned, ONE table Metric · Actual · Est · Prev (tabular figures, ↑ / ↓ beside an actual off its forecast, an
   unread actual "not read", an unlisted figure "—"), then `BTC 15m after: …` and `1 paper entry around release · 17 open
   · BLS ↗`. The stored brief is NOT drawn in the card (it stays the stream row's detail + Ask Nexus's `brief`).
-- **Volume surges, SHADOW (borst 2026-12-04, Wire evolution step 1; rules `app/lib/volumeSurge.mjs`, runner + route
+- **Volume surges, ON THE WIRE (graduated borst 2026-12-11; shadowed from 2026-12-04, Wire evolution step 1; rules `app/lib/volumeSurge.mjs`, runner + route
   `workers/nexus-lab-api/surgeWatch.mjs`, tested):** fixed groups Metals (XAU, XAG) · US equity (NVDA, NAS100, SPX500) ·
   Crypto majors (BTC, ETH, SOL), each checked against Orderly's live market list (one it doesn't list = named in
   `missing`, never read). On the */5 cron: the last CLOSED 15-minute bar's RVOL = volume ÷ the median of the same UTC
@@ -1722,18 +1722,23 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
   ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
   short slots, RVOLs): a missing line is explained by its counts on the route.
-  **One track** (`TRACK_15M` = BTC / ETH / SOL / NVDA, `SURGE_TRACK_IO` in surgeWatch.mjs). The 1h track (XAU / XAG /
+  **One track** (`TRACK_15M` = BTC / ETH / SOL, `SURGE_TRACK_IO` in surgeWatch.mjs). **NVDA DROPPED 2026-12-11** (`SURGE_NVDA_DROPPED`, route `retired.nvda15m`): ~25% of its 15m bars carry no volume (line 92×) and 2 of the shadow week's 3 events were NVDA; an old NVDA event in the log is never a Wire row. The 1h track (XAU / XAG /
   NAS100 / SPX500, option B 2026-12-04) is RETIRED (borst 2026-12-11): 0 events in its week, 20–39% of its hourly bars
   at zero volume, so its line sat at 966× to 8,352× normal. The route (v3) says so in `retired.oneHour`
-  (`SURGE_1H_RETIRED`); its `surge:1h:*` keys age out. When the 15m track gets Wire rows it is crypto majors only
-  (BTC / ETH / SOL): NVDA drops then (borst). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  (`SURGE_1H_RETIRED`); its `surge:1h:*` keys age out. One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
   bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
   08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
   +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict
-  words (test-pinned). **KV ONLY for 7 days** (`surge:state:v1`, 8 days kept; start `surge:shadow:start:v1`): no Wire row,
-  chip, bell, push or Telegram (test-pinned: nothing else imports it). Read-only `GET /intel/surge/shadow` = the log in
-  words + `report` (rows per UTC day vs the ≤ 3 target, `daysOver`, `weekDone`). Wire rows (Markets + All, the true paper
-  read count, a market link) only after the week's rate is checked; out of alerts until the rule is pre-registered.
+  words (test-pinned). **Shadow week read 2026-12-11:** 3 events, max 2 a UTC day (≤ 3 target held), 2 of 3 NVDA. `surge:state:v1` (8 days kept; start
+  `surge:shadow:start:v1`) + read-only `GET /intel/surge/shadow` stay. **Wire rows** (`surgeWireRows`, volumeSurge.mjs; composed in
+  routes-wire.mjs, cache `intel:wire:v8`, kind `SURGE` "Volume" in Markets + All, test-pinned `surgeWire.test.mjs`): plain words, NO
+  direction (the size of the move is printed without a sign; "Price moved 1.7% in that bar, 2.3x the average size of the 14 bars before
+  it."), `SURGE_WIRE_LINE` "A measured surge, not a read." + the 20-day basis; the paper clause ("N of our paper reads hold a SOL trade
+  now") only for a single market with ≥ 1 open (unread / 0 = omitted, never "0"); a market link by coin. **Capped at 3 rows a UTC day**
+  (`SURGE_WIRE_MAX_PER_DAY` = the shadow target, the EARLIEST kept so rows never vanish; a day over it says "N more volume surges on
+  <day> (UTC) held back" on its last shown row). The surge log read is strict (`readJsonStrict`): an unreadable log = "volume surges" in
+  the Wire's `unread`, never an empty list. **Still out of the bell, push, Telegram and /proof** until the rule is pre-registered
+  (test-pinned: only routes-wire.mjs, wire.mjs and the surge files name the log).
 - **Market regime, tagged forward (borst 2026-12-05, Phase 1; rules + words `app/lib/regimeLine.mjs`, job + route
   `workers/nexus-lab-api/regime.mjs`, tested):** three labels from public data, each a fixed rule. Trend = BTC's last
   complete UTC 4h close vs the EMA-20 of complete 4h closes, UP / DOWN (`trend4hByHour`, the trend gate's own rule; NO

@@ -25,6 +25,7 @@ export const WIRE_KINDS = Object.freeze({
   CALL: "Call",
   MINE: "Your call",
   MACRO: "Macro",
+  SURGE: "Volume",
 });
 /** The filter chips: a chip covers one or more kinds. */
 export const WIRE_FILTERS = Object.freeze([
@@ -36,7 +37,8 @@ export const WIRE_FILTERS = Object.freeze([
   { id: "reads", label: "Reads", kinds: ["READ"] },
   // Markets carries the wallet moves too (borst 2026-12-04: four chips), so the Markets chip covers every non-read kind.
   // Macro releases (borst 2026-12-04) ride in Markets too: a print that came out, with its actual (macroPrints.mjs).
-  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM", "WALLET", "TIER", "MACRO"] },
+  // So do volume surges (borst 2026-12-11, volumeSurge.mjs surgeWireRows): a measured jump in volume, no side.
+  { id: "markets", label: "Markets", kinds: ["FUNDING", "MOMENTUM", "WALLET", "TIER", "MACRO", "SURGE"] },
   { id: "wallets", label: "Wallets", kinds: ["WALLET", "TIER"] },
   { id: "calls", label: "Calls", kinds: ["CALL", "MINE"] },
   { id: "mine", label: "Mine", kinds: ["MINE"], wallet: true }, // shown only with a wallet connected
@@ -276,6 +278,8 @@ export function wireSummary(rows, lastSeenAt, now = Date.now()) {
   if (fund.length) parts.push(coins(fund) ? `funding stretched on ${coins(fund)}` : plural(fund.length, "funding row", "funding rows"));
   const trend = fresh.filter((r) => r.kind === "MOMENTUM");
   if (trend.length) parts.push(coins(trend) ? `a trend on ${coins(trend)}` : plural(trend.length, "trend", "trends"));
+  const surge = count(["SURGE"]);
+  if (surge) parts.push(plural(surge, "volume surge", "volume surges"));
   const wallets = count(["WALLET", "TIER"]);
   if (wallets) parts.push(plural(wallets, "wallet move", "wallet moves"));
   const calls = count(["CALL"]);

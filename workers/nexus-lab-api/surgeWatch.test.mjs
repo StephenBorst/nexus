@@ -44,7 +44,7 @@ async function warm(env, getBars, { now = NOW, track = "15m" } = {}) {
   }
 }
 
-test("15m track as shipped: BTC / ETH / SOL / NVDA only, same keys and ids; the 20-day lines read once and kept 6h", async () => {
+test("15m track: BTC / ETH / SOL only (NVDA dropped at graduation), same keys and ids; the 20-day lines read once and kept 6h", async () => {
   const env = { LAB_STORE: kv() };
   const b = bars();
   const cold = await runSurgeWatch({ LAB_STORE: kv() }, { now: NOW, listed: listedAll, getBars: b.getBars, mapOpts: fast });
@@ -54,7 +54,7 @@ test("15m track as shipped: BTC / ETH / SOL / NVDA only, same keys and ids; the 
   const start = Number(env.LAB_STORE.m.get(SURGE_START_KEY));
   const r = await runSurgeWatch(env, { now: NOW, listed: listedAll, getBars: b.getBars, mapOpts: fast,
     macro: async () => [{ kind: "MACRO", at: Date.parse("2026-12-04T13:30:00Z"), title: "Non-Farm Employment Change" }] });
-  assert.deepEqual([r.checked, r.hits, r.created], [4, 2, 1]);
+  assert.deepEqual([r.checked, r.hits, r.created], [3, 2, 1]);
   const state = JSON.parse(env.LAB_STORE.m.get(SURGE_STATE_KEY));
   assert.equal(state.events[0].id, "surge-crypto-majors-20261204-1345");
   assert.equal(state.events[0].macro, "within 30m of 08:30 ET macro release (Non-Farm Employment Change)");
@@ -64,7 +64,7 @@ test("15m track as shipped: BTC / ETH / SOL / NVDA only, same keys and ids; the 
   assert.ok(start < NOW, "the shadow week starts on the first run");
   const before = b.calls.length;
   const r2 = await runSurgeWatch(env, { now: NOW + 5 * 60e3, listed: listedAll, getBars: b.getBars, mapOpts: fast });
-  assert.equal(b.calls.length - before, 4, "one read of recent bars per market");
+  assert.equal(b.calls.length - before, 3, "one read of recent bars per market");
   assert.deepEqual([r2.created, r2.updated], [0, 0]);
   assert.equal(Number(env.LAB_STORE.m.get(SURGE_START_KEY)), start, "the start never moves");
 });
@@ -80,13 +80,14 @@ test("the 1h track is retired: no runner entry, no keys read, the cron runs 15m 
 test("markets come from Orderly's live list: one it doesn't list is named and never read; an unread list = try all", async () => {
   const env = { LAB_STORE: kv() };
   const b = bars();
-  const listed = async () => new Set(SURGE_COINS.filter((c) => c !== "NVDA").map(surgeSymbol));
+  const listed = async () => new Set(SURGE_COINS.filter((c) => c !== "SOL").map(surgeSymbol));
   const r = await runSurgeWatch(env, { now: NOW, listed, getBars: b.getBars, mapOpts: fast });
-  assert.deepEqual(r.missing, ["NVDA"]);
-  assert.ok(!b.calls.some((c) => c.coin === "NVDA"));
+  assert.deepEqual(r.missing, ["SOL"]);
+  assert.ok(!b.calls.some((c) => c.coin === "SOL"));
+  assert.ok(!b.calls.some((c) => c.coin === "NVDA"), "NVDA is no longer read on the 15m track");
   const r2 = await runSurgeWatch({ LAB_STORE: kv() }, { now: NOW, listed: async () => { throw new Error("down"); }, getBars: bars().getBars, mapOpts: fast });
   assert.deepEqual(r2.missing, []);
-  assert.equal(r2.checked, 4);
+  assert.equal(r2.checked, 3);
   // A market whose bars don't load is named unread, never a quiet "no surge".
   const env3 = { LAB_STORE: kv() };
   await warm(env3, bars().getBars);
@@ -106,8 +107,10 @@ test("GET /intel/surge/shadow: the 15m block at the top as shipped; the 1h track
   assert.match(body.events[0].title, /^VOLUME SURGE · (BTC|ETH)-PERP & (BTC|ETH)-PERP — \+0\.6% · \d+(\.\d)?x normal 15m volume$/);
   assert.deepEqual(body.report.days, [{ day: "2026-12-04", rows: 1 }]);
   assert.equal(body.report.weekDone, false);
-  assert.deepEqual(body.rules.groups.map((g) => g.symbols), [["PERP_NVDA_USDC"], ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"]]);
-  assert.deepEqual(Object.keys(body.lines), ["BTC", "ETH", "SOL", "NVDA"]);
+  assert.deepEqual(body.rules.groups.map((g) => g.symbols), [["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"]], "the US equity group has no market on the 15m track any more");
+  assert.deepEqual(Object.keys(body.lines), ["BTC", "ETH", "SOL"]);
+  assert.equal(body.retired.nvda15m.coin, "NVDA");
+  assert.match(body.retired.nvda15m.why, /quarter of its 15-minute bars/);
   assert.ok(body.lines.BTC.rvolLine > 1);
   assert.equal(SURGE_RULES.rvolPct, 99);
   assert.equal(body.v, 3);
@@ -124,22 +127,22 @@ test("readBars15 reads 15-minute volume and fails to an empty list, never a gues
   assert.deepEqual(await readBars15("XAU", 0, 1, { get: async () => ({ s: "no_data" }) }), []);
 });
 
-test("SHADOW: KV only. No Wire row, no chip, no bell, no push, no Telegram reads the surge log during the shadow week", () => {
+test("GRADUATED: the Wire (and only the Wire) reads the surge log; no bell, push or Telegram does (borst 2026-12-11)", () => {
   const runner = readFileSync(new URL("./surgeWatch.mjs", import.meta.url), "utf8");
   assert.ok(!/import[^;]*(push|notif|telegram|wire|bell|signal-delivery)/i.test(runner), "the runner imports nothing that sends or shows");
   assert.ok(!/appendNotification|sendTelegram|notify\(/.test(runner));
-  // Every file in lab-api and app/lib that names the surge log is the runner, its rules, the route wiring or a test.
-  const allowed = new Set(["surgeWatch.mjs", "surgeWatch.test.mjs", "index.js", "volumeSurge.mjs", "volumeSurge.test.mjs"]);
+  // Every file in lab-api and app/lib that names the surge log is the runner, its rules, the route wiring, the Wire or a test.
+  const allowed = new Set(["surgeWatch.mjs", "surgeWatch.test.mjs", "index.js", "volumeSurge.mjs", "volumeSurge.test.mjs",
+    "routes-wire.mjs", "routes-wire.test.mjs", "wire.mjs", "surgeWire.test.mjs"]);
   for (const dir of [new URL("./", import.meta.url), new URL("../../app/lib/", import.meta.url)]) {
     for (const f of readdirSync(dir)) {
       if (!/\.(mjs|js)$/.test(f) || allowed.has(f)) continue;
       const src = readFileSync(new URL(f, dir), "utf8");
-      assert.ok(!/surgeWatch|volumeSurge|surge:state|VOLUME SURGE/.test(src), `${f} must not read the shadow log yet`);
+      assert.ok(!/surgeWatch|volumeSurge|surge:state|VOLUME SURGE/.test(src), `${f} must not read the surge log (the bell, push and Telegram stay out until the rule is pre-registered)`);
     }
   }
-  // Chip filtering: the Wire's chips and filters carry no surge kind yet (Markets / All get it when rows go on).
   const wire = readFileSync(new URL("../../app/lib/wire.mjs", import.meta.url), "utf8");
-  assert.ok(!/SURGE/.test(wire), "no SURGE kind on the Wire during the shadow week");
+  assert.match(wire, /SURGE: "Volume"/, "the Wire's Volume kind");
   const idx = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   const at = idx.indexOf("// Volume surges, SHADOW");
   const call = idx.slice(at, idx.indexOf("[surge] shadow run failed:", at)); // the whole surge block
