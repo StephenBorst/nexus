@@ -5,7 +5,7 @@
 // free-form scenario ("BTC reclaims 80k and ETH ETF inflows spike"). It builds the
 // scenario body the /wargame endpoint understands and hands it to <Simulate> (the
 // credits-gated, poll-to-completion runner). Synthetic red-team — never a signal.
-// Placed in the highest-leverage decision spots: Quick Trade + the Thesis Engine.
+// Placed in the highest-leverage decision spots: the Thesis Engine.
 import { ArrowDown as LxArrowDown, ArrowUp as LxArrowUp } from "lucide-react";
 import { useState } from "react";
 import { C, SIGNAL } from "@/config/theme";

@@ -33,7 +33,7 @@ type Advice = {
 
 export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takeProfit1, riskReward, wallet, compact = false }: {
   symbol: string;
-  /** Omitted on surfaces where the side isn't chosen yet (Quick Trade) — the server
+  /** Omitted on surfaces where the side isn't chosen yet (a coin before its side) — the server
    *  then withholds the alignment claim rather than inventing one. */
   direction?: "LONG" | "SHORT";
   entryPrice?: string;
@@ -41,7 +41,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
   takeProfit1?: string;
   riskReward?: number;
   wallet?: string | null;
-  /** One-line variant for surfaces with no written plan to score (Quick Trade). */
+  /** One-line variant for surfaces with no written plan to score (a coin before its side). */
   compact?: boolean;
 }) {
   const [advice, setAdvice] = useState<Advice | null>(null);

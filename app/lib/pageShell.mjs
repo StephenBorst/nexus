@@ -28,5 +28,6 @@ export function terminalStrip(isMobile, { top = 0, bottom = 0 } = {}) {
 
 // Lab desktop grid, Runs mode (borst 2026-12-06): the Wire on the left rail, the Hero Table in the rest. The right-hand
 // coin dock left first paint: a coin opens in the Inspector drawer (440 px) on a tap.
-export const TERMINAL_COLUMNS = "clamp(260px, 22vw, 320px) minmax(0, 1fr)";
+// 1440×900 pass (borst 2026-12-11, PR C): 23vw (331 px at 1440) so the Wire's four filter chips sit on one row.
+export const TERMINAL_COLUMNS = "clamp(272px, 23vw, 336px) minmax(0, 1fr)";
 export const TERMINAL_GAP = 20;

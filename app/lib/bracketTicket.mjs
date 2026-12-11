@@ -19,8 +19,11 @@ import { R_CONTRACT } from "./rContract.mjs";
 import { gradedExitLevelsFromHourly } from "./gradedExit.mjs";
 import { riskDesk, usd } from "./riskDesk.mjs";
 import { RISK_PER_TRADE_MAX_USD } from "./riskSizing.mjs";
-import { MAX_BUFFER } from "./quickTradeRules.mjs";
 import { callInvalidReason } from "./callMath.mjs";
+
+/** Margin the ticket may use: 95% of free collateral (fees and the move while it fills). Moved here from the retired Quick
+ *  Trade's rules (borst 2026-12-11, PR C: the Bracket Ticket is the Lab's one order path). */
+export const MAX_BUFFER = 0.95;
 
 export const TICKET_SOURCE = "bracket-ticket";
 export const TICKET_TAG = "nexus_bracket";

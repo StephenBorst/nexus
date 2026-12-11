@@ -266,7 +266,7 @@ product is what sits on top:
   `/signals/paper-counts` as n of 30 (a dot on a track with the 30 tick, never a filling bar), "TRADE OPEN" flags, each row
   → `/proof/paper/:axis`; live entries open / paused from `GET /ops/halt`; live agents publishing from `/agents/live`.
   Counts and states only, never an R, sum or dollar figure; unread says unread (test-pinned).
-- **Logged-out Quick Trade + Holders Room** (2026-11-21, `app/components/GuestPanel.tsx`, `app/lib/guestPanels.test.mjs`):
+- **Logged-out Holders Room** (2026-11-21; Quick Trade's guest panel left with Quick Trade, 2026-12-11, `app/components/GuestPanel.tsx`, `app/lib/guestPanels.test.mjs`):
   what the tab does + the next step instead of one line. Holders tiers read `TIER_THRESHOLDS` (Operator = the room,
   Architect = + PRO while held, Oracle = the badge, no extra access); "no yield, no revenue share" stays.
 - **PRO-locked clicks + the shelf's words** (borst 2026-11-22): a PRO preset / strategy button clicked without PRO shows
@@ -822,7 +822,7 @@ product is what sits on top:
   shows funding + wallets agreeing as "SAME WAY" (ids unchanged), never confluence / conviction / better odds; the funding
   board's ungraded FADE drops the scoreboard's ◆; Catalysts = "World events and the markets they touch", the event →
   market mapping a fixed rule, not graded, not "a trade you can take", grid fits a phone; Q Signals' conviction tier,
-  "NEW" and model gap in ink (Quotient's labels, not money). Call side pickers (market table, Thesis Engine, Quick Trade,
+  "NEW" and model gap in ink (Quotient's labels, not money). Call side pickers (market table, Thesis Engine,
   Catalysts, Q Signals, Positioning) are ink: a side is not money. Never call
   a read "proven" or "graded" unless the scoreboard grades that exact rule.
 - **/proof layout:** verdict (the headline is a claim COMPUTED from the served stage, `proofHeadline` in proofCopy.mjs, since
@@ -1554,12 +1554,17 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; no open-runs card since 2026-12-10, so the
   open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
   `hero`: no sort / filter / Math, test-pinned; "Show all" only reveals served rows) on `TERMINAL_COLUMNS` (two columns,
-  the Wire on a sticky left rail; stacked on a phone, the Hero Table first (borst 2026-12-10), then the Wire), then risk, Watching and the More fold. A row tap =
+  the Wire on a sticky left rail; stacked on a phone, the Hero Table first (borst 2026-12-10), then the Wire), then risk, Watching and the More fold.
+  **Desktop fit** (borst 2026-12-11, PR C, `app/lib/labDesktopFit.test.mjs`; measured at 1440 / 1280 / 1024 / 800 / 360, no
+  sideways scroll on any tab): the mode tabs ride the title's row (`LabTitleBar tabs`, desktop only; a phone keeps title →
+  numbers → tabs), a connected account's six numbers sit in their own strip under the header, the rail is
+  `clamp(272px, 23vw, 336px)` so the Wire's four chips fit one row (desktop pills 6px 10px, gap 6), Hero Table rows pad
+  8 px, the engine name is one line (ellipsis + title) and the action column is `auto`. 1440×900 shows 11 rows (was 7). A row tap =
   `openMarket(coin, axis)`: the drawer (440 px + scrim, a bottom sheet on a phone) pins that read first (`pinnedRead`,
   `takePendingRead`). The drawer adds `InspectorSections.tsx` under the paper card: Raw numbers (`inspect[COIN].raw`) →
   PRO presets (non-PRO = `ProLockNote`, PRO = `deployToAgent` on PAPER) → **Advanced, collapsed by default** (each read's
   rule + the graded exit read-only, "frozen by fingerprint"; tuning = the agent's own sizing / caps, a link) → Recent
-  paper fills (each its own R, MAE/MFE, tape). **Proof** (was Shelf) = /proof's own page, see "Proof tab" below. **Tools** = Smart Money · Thesis Engine · Auto trader · Quick Trade,
+  paper fills (each its own R, MAE/MFE, tape). **Proof** (was Shelf) = /proof's own page, see "Proof tab" below. **Tools** = Smart Money · Thesis Engine · Auto trader (Quick Trade retired 2026-12-11, PR C: old `?tab=quicktrade` links land on Runs),
   More = Market boards (every deep board + the raw market table) · Copy Trades · Holders · Trading Log · Analytics. The
   status bar (`LabStatusBar`) = the regime + the strategies' line ("0 cleared · 1 lead · 15 still testing", the Wire's
   `pipeline`); LabPipelineBar.tsx and PaperCoinChips.tsx are deleted. The raw table lost its column pills and its "Paper
@@ -1657,6 +1662,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   hours" per device (`nx_timestop_hidden_v1`). No match = silence (closed, flipped, another position: never a guess);
   positions unread (not trading-enabled, websocket down) = one plain line per near call, never a reminder; calls unread =
   a line only when a position is open. A graded row counts only with exitReason TIME. Elapsed hours round DOWN. Ink only.
+  **The Lab's one order path** (borst 2026-12-11, PR C): Quick Trade is retired and the Thesis Engine's "Trade it" opens
+  this ticket (`bracketReady`, quickCall.mjs); nothing else in the Lab posts to `/v1/order`.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly
@@ -1789,8 +1796,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   label (`classifyRegime`, 48 hourly bars) prints as the coin's own window (`app/lib/coinRegime.mjs`: "ETH’s own last 48h:
   trending down, volatile (−3.2%).") in the Read's grading preview and the Advisor, never "ETH is in a downtrend".
 - **Quick Call (Thesis Engine, 2026-11-14, `app/lib/quickCall.mjs`):** a call posts on its levels alone (`callReady` =
-  coin + committed side + `callInvalidReason` clean, the reason shown in plain words); account size only sizes a LIVE
-  order (`liveOrderReady`); an unsized call saves size 0. Order: coin → side → levels (2×2 on a phone) → stop/target
+  coin + committed side + `callInvalidReason` clean, the reason shown in plain words); account size is optional; an unsized
+  call saves size 0. **A real trade = the Bracket Ticket** (borst 2026-12-11, PR C): "Trade it · Bracket X" opens the ticket
+  on the coin with the committed side (`bracketReady`: coin, side, a plain listed market; a venue market is refused). The
+  ticket trades the HOUSE CONTRACT at market, not the call's levels (the line under the button says so), and posts its own
+  call on a confirmed fill. The Thesis Engine places no order of its own (no `/v1/order`, test-pinned); custom-level
+  orders live on the Trade page. Order: coin → side → levels (2×2 on a phone) → stop/target
   knobs → the Read as one foldable line (`LiveRead foldable`, `nx_read_open`; folded on a phone, still reads for the
   WATCH gate) → optional size → Post. The Sim folds to one line.
   **Starting points + facts before Post** (borst 2026-11-21, rules `app/lib/callStart.mjs`, UI `CallStarts.tsx`): with no
@@ -1809,8 +1820,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   only suggests a side (board fade, copilot, pasted thesis) shows it outlined (`suggestedDir`); the WATCH gate only
   un-arms; a new coin clears the pick. The Read waits for a side.
   **Hardening (2026-11-21):** a Quick Call build is dropped if the coin changed while the mark was in flight (it used to
-  write the old coin's price onto the new call); a live order whose entry went in but whose stop/target was refused
-  now says the entry IS resting with no stop.
+  write the old coin's price onto the new call). (Its own live order, and the "entry resting with no stop" line, left with
+  PR C: the Bracket Ticket's UNPROTECTED alarm covers that case.)
 - **Position → call (Trade, 2026-11-05):** `PositionCallButton.tsx` sits at the right end of the Trade strip, only when the
   wallet holds a position in the market on screen; one tap opens the Thesis Engine with a draft (`app/lib/positionCall.mjs`):
   side from the position, ENTRY = the mark at the tap (never the average open price: a call starts when posted), stop/target
@@ -2156,14 +2167,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.
-- **Lab Quick Trade** sets THIS MARKET's leverage (`useSymbolLeverage(symbol).update({leverage, symbol, margin_mode})`,
-  current from `useLeverageBySymbol`; Orderly leverage is per market + margin mode, as exec sends it) before its market
-  order; a failed change stops the order and says so (`quickTradeGuard.test.mjs`; it used to "keep going at current
-  lev", and until 2026-11-27 it set the ACCOUNT-wide max, so a 2× ticket could fill at the market's own setting). Rules
-  `app/lib/quickTradeRules.mjs` (tested): no home-made liquidation price (the isolated-margin guess on a cross account
-  is gone); > $100 or ≥ 10× asks twice and the confirm step shows Orderly's `estLiqPrice` for that exact order
-  (`liqLine`); Max = free × lev × 0.95; the result reads `submit()`'s `success` (`placedResult`, "sent", never
-  "filled"); Long filled / Short outlined, both ink.
+- **Lab Quick Trade: RETIRED** (borst 2026-12-11, PR C): the Bracket Ticket is the Lab's ONE order path. QuickTrade.tsx,
+  TradeChart.tsx and quickTradeRules.mjs are deleted (`quickTradeGuard.test.mjs` pins them gone); `MAX_BUFFER` 0.95 moved
+  to bracketTicket.mjs. The rules it taught stay in the ticket: this market's leverage set first (a refusal stops the
+  run), Orderly's own liquidation estimate, `success` read before saying "placed".
 
 ## Build + mobile load
 - Minified build; `vendorChunk()` puts the entry's static node_modules graph in one `vendor` chunk (never a catch-all

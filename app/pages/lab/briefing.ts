@@ -376,7 +376,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
       detail: conc.kind === "sector" && conc.topSector
         ? `${conc.topSector.name} names tend to move together, so one ${conc.topSector.name} move reaches all ${conc.topSector.count} of them.`
         : `Across ${conc.positions} positions, almost all of it points one way.`,
-      action: { label: "Review positions", tab: "quicktrade" },
+      action: { label: "Review positions", tab: "intel" }, // Runs: YOUR OPEN RISK (Quick Trade retired 2026-12-11)
     });
   }
 
