@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, lazy, Suspense } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
@@ -33,8 +33,9 @@ import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs"
 import { MarketTable } from "./MarketTable";
 import { HeroTable } from "./HeroTable";
 import { FlowMap } from "./FlowMap";
+// The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
+const ProofPage = lazy(() => import("../proof"));
 import { PaperToasts } from "./PaperToasts";
-import { StrategyShelf } from "./StrategyShelf";
 import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { MarketTape } from "./MarketTape";
 import { SmartMoneyView } from "./SmartMoneyView";
@@ -247,7 +248,7 @@ export default function TheLabPage() {
   const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
   useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
   const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "shelf" ? "shelf" : "boards";
+  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "boards";
   const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
@@ -311,7 +312,7 @@ export default function TheLabPage() {
         </div>
       </header>
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
-      <LabStatusBar />
+      <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <TimeStopReminder />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
@@ -428,13 +429,13 @@ export default function TheLabPage() {
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}
         {activeTab === "flow" && <FlowMap />}
-        {activeTab === "shelf" && (
-          // SHELF (borst 2026-12-06): every strategy, Clone to Paper. A clone hands the exact config to the Auto trader,
-          // which loads AND starts it on paper (one signature; never over a live position: then it only loads).
-          <StrategyShelf onLoad={({ name, config: cfg }) => {
-            deployToAgent({ ...(cfg as object), mode: "PAPER", invertSignal: false }, `${name} (from the Shelf)`,
-              `Loaded "${name}" on paper, at its exact rule. Starting it…`, navigate, { start: true, replaceFilters: true });
-          }} />
+        {/* PROOF (borst 2026-12-11): /proof's own page, inside the Lab. It replaced the Shelf tab: the same reads in the same
+            order, a win-rate / stage sort, a direction filter and `Paper →` on each. The Lab's status bar already prints the
+            stage counts, so the embedded page leaves its headline + summary line out. */}
+        {activeTab === "proof" && (
+          <Suspense fallback={<div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: "#71717a", padding: "14px 0" }}>Reading the scoreboard…</div>}>
+            <ProofPage embedded />
+          </Suspense>
         )}
         {activeTab === "boards" && (() => {
           // TOOLS · MARKET BOARDS (borst 2026-12-06): every deep board one tap away, and the raw market table (every

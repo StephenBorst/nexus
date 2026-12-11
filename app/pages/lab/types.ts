@@ -91,7 +91,7 @@ export interface ThesisTrade {
 }
 
 // ─── Lab view + agent types (extracted from index.tsx) ───────────────────────
-export type TabId = "analytics" | "tradelog" | "thesis" | "copies" | "intel" | "agent" | "holders" | "quicktrade" | "smart" | "mispriced" | "shelf" | "flow" | "boards";
+export type TabId = "analytics" | "tradelog" | "thesis" | "copies" | "intel" | "agent" | "holders" | "quicktrade" | "smart" | "mispriced" | "proof" | "flow" | "boards";
 
 export interface DayGroup {
   pnl: number;

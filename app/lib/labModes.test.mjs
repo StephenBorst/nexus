@@ -8,8 +8,8 @@ import { LAB_MODES, TOOL_TABS, normTab, modeOfTab, tabFromParams, toolTabs } fro
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const q = (s) => new URLSearchParams(s);
 
-test("three modes: Runs · Shelf · Tools; the four tools on the bar, the rest under More", () => {
-  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Shelf", "Tools"]);
+test("the modes: Runs · Flow · Proof · Tools; the four tools on the bar, the rest under More", () => {
+  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Proof", "Tools"]);
   assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade"]);
   assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["agent", "copies", "tradelog", "analytics", "holders"]);
   assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["boards", "smart", "thesis", "quicktrade"]);
@@ -33,7 +33,12 @@ test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?mark
   assert.equal(tabFromParams(q("tab=agent&deploy=read-paper-btc_lead_lag")), "agent");
   assert.equal(tabFromParams(q("tab=thesis&call=PERP_ETH_USDC&side=LONG")), "thesis");
   assert.equal(modeOfTab(tabFromParams(q("market=ETH"))), "runs", "a coin link opens the drawer over Runs");
-  assert.equal(tabFromParams(q("mode=shelf")), "shelf");
+  // The Shelf tab became Proof (borst 2026-12-11): its old links keep landing, on the Proof tab.
+  assert.equal(tabFromParams(q("mode=shelf")), "proof");
+  assert.equal(tabFromParams(q("tab=shelf")), "proof");
+  assert.equal(tabFromParams(q("tab=proof")), "proof");
+  assert.equal(tabFromParams(q("mode=proof")), "proof");
+  assert.equal(modeOfTab("proof"), "proof");
   assert.equal(tabFromParams(q("tab=flow")), "flow", "the Flow Map has its own link");
   assert.equal(tabFromParams(q("mode=flow")), "flow");
   assert.equal(modeOfTab("flow"), "flow");
@@ -98,6 +103,9 @@ test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAP
   assert.doesNotMatch(lab, /<MarketDock|PaperCoinChips|<LabPipelineBar/);
   assert.doesNotMatch(src("pages/lab/MarketTable.tsx"), /TABLE_TABS\.map/);
   assert.match(lab, /<PaperToasts \/>/, "fills arrive as toasts");
-  assert.match(lab, /<StrategyShelf onLoad=/, "the Shelf is a mode");
-  assert.match(lab, /start: true, replaceFilters: true/, "Clone to Paper loads and starts on paper");
+  // The Proof tab IS /proof's page (borst 2026-12-11), not a copy of it; the Shelf tab and its Clone handler are gone.
+  assert.match(lab, /const ProofPage = lazy\(\(\) => import\("\.\.\/proof"\)\)/, "one page, lazily loaded");
+  assert.match(lab, /activeTab === "proof"[\s\S]{0,400}<ProofPage embedded \/>/, "the Proof tab renders the page, embedded");
+  assert.doesNotMatch(lab, /StrategyShelf|activeTab === "shelf"|\(from the Shelf\)/, "no Shelf tab in the Lab");
+  assert.ok(!LAB_MODES.some((m) => m.id === "shelf" || m.tab === "shelf"), "no Shelf mode");
 });
