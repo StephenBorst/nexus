@@ -4,12 +4,12 @@
 // closed bar is checked against it. Firing bars go into the event log `surge:state:v1` (8 days, updated in place).
 // SHADOW: KV only. No Wire row, no bell, no push, no Telegram: nothing reads this log but `GET /intel/surge/shadow`,
 // read-only, so the rate can be checked for 7 days before any row is shown. Moves, signs and trades nothing.
-// TWO TRACKS (borst 2026-12-04, option B): the 15m track (BTC / ETH / SOL / NVDA) runs exactly as before, same keys; the
-// 1h track (XAU / XAG / NAS100 / SPX500, too thin on 15m) keeps its own keys (`surge:1h:*`), reads 1-hour bars, and
-// ends on the same 7-day clock (`surge:shadow:start:v1`); its own first run is `surge:1h:start:v1`.
+// The 15m track (BTC / ETH / SOL / NVDA) runs as shipped. The 1h track (XAU / XAG / NAS100 / SPX500) is RETIRED (borst
+// 2026-12-11, ship-or-kill after its week): 0 events in 7 days, 20–39% of its hourly bars carried no volume, so its own
+// 99th-percentile line sat at 966× to 8,352× normal volume, a line no real hour reaches. Its keys (`surge:1h:*`) age out.
 
 import {
-  SURGE_GROUPS, BASELINE_DAYS, TRACK_15M, TRACK_1H, ATR_BARS, RVOL_PCT, IMPULSE_ATR, MACRO_NEAR_MS,
+  SURGE_GROUPS, BASELINE_DAYS, TRACK_15M, ATR_BARS, RVOL_PCT, IMPULSE_ATR, MACRO_NEAR_MS,
   SLOT_MIN_SAMPLES, SHADOW_DAYS, SHADOW_TARGET_PER_DAY, SURGE_LINE,
   surgeSymbol, surgeLines, surgeLinesDiag, evaluateBar, mergeSurges, surgeView, shadowReport,
 } from "../../app/lib/volumeSurge.mjs";
@@ -21,12 +21,8 @@ const DAY = 86_400_000;
 export const SURGE_STATE_KEY = "surge:state:v1";
 export const SURGE_START_KEY = "surge:shadow:start:v1";
 export const surgeLinesKey = (coin) => `surge:lines:v2:${coin}`; // v2 (2026-12-04): + `diag`
-export const SURGE_1H_STATE_KEY = "surge:1h:state:v1";
-export const SURGE_1H_START_KEY = "surge:1h:start:v1";
-export const surge1hLinesKey = (coin) => `surge:1h:lines:v1:${coin}`;
 export const SURGE_LINES_TTL_MS = 6 * 3600_000;
 export const SURGE_CHUNK_DAYS = 5;        // one /tv/history read covers 5 days of 15-minute bars (480)
-export const SURGE_1H_CHUNK_DAYS = 7;     // … or 7 days of 1-hour bars (168): 3 reads for the 21 days
 export const SURGE_RECENT_BARS = ATR_BARS + 4;
 export const SURGE_REBUILDS_PER_RUN = 2;  // baselines rebuilt per run per track at most: spreads the load
 
@@ -45,13 +41,10 @@ export async function readBars(coin, fromMs, toMs, { get = orderlyGet, resolutio
 }
 /** Orderly 15-minute bars (the 15m track). */
 export const readBars15 = (coin, fromMs, toMs, opts = {}) => readBars(coin, fromMs, toMs, { ...opts, resolution: "15" });
-/** Orderly 1-hour bars (the 1h track). */
-export const readBars60 = (coin, fromMs, toMs, opts = {}) => readBars(coin, fromMs, toMs, { ...opts, resolution: "60" });
 
 /** Each track's keys + reads. The 15m entry is the shadow as it shipped (keys unchanged). */
 export const SURGE_TRACK_IO = Object.freeze({
   "15m": Object.freeze({ track: TRACK_15M, stateKey: SURGE_STATE_KEY, linesKey: surgeLinesKey, runStartKey: null, chunkDays: SURGE_CHUNK_DAYS, getBars: readBars15 }),
-  "1h": Object.freeze({ track: TRACK_1H, stateKey: SURGE_1H_STATE_KEY, linesKey: surge1hLinesKey, runStartKey: SURGE_1H_START_KEY, chunkDays: SURGE_1H_CHUNK_DAYS, getBars: readBars60 }),
 });
 
 async function readJson(kv, key, fallback) {
@@ -83,7 +76,7 @@ async function startOnce(kv, key, now) {
 }
 
 /**
- * One run of one track ("15m" default, or "1h"). deps: listed() → Orderly's symbols (a Set; empty = unread, then every
+ * One run of one track ("15m", the only one since the 1h track retired 2026-12-11). deps: listed() → Orderly's symbols (a Set; empty = unread, then every
  * market on the track is tried), getBars(coin, from, to) (default: the track's own resolution), macro() → calendar MACRO
  * rows ([{at, title}]) or null.
  */
@@ -138,7 +131,11 @@ const rulesFor = (T) => Object.freeze({
     .filter((g) => g.coins.length).map((g) => ({ ...g, symbols: g.coins.map(surgeSymbol) })),
 });
 export const SURGE_RULES = rulesFor(TRACK_15M);
-export const SURGE_1H_RULES = rulesFor(TRACK_1H);
+/** What the route says about the retired 1h track, so a reader never takes its absence for an unread board. */
+export const SURGE_1H_RETIRED = Object.freeze({
+  at: "2026-12-11", coins: Object.freeze(["XAU", "XAG", "NAS100", "SPX500"]),
+  why: "0 events in 7 days. 20–39% of its hourly bars had no volume, so its line sat at 966× to 8,352× normal volume. Retired, not wired.",
+});
 
 async function trackBlock(kv, io, start, now) {
   const T = io.track;
@@ -160,16 +157,15 @@ async function trackBlock(kv, io, start, now) {
 }
 
 /** GET /intel/surge/shadow: the shadow log as stored (read-only, never builds or reads Orderly). Top level = the 15m
- *  track as it shipped; `oneHour` = the 1h track, on the same clock. */
+ *  track as it shipped; `retired.oneHour` says why the 1h track is gone (v3, 2026-12-11). */
 export async function handleSurgeShadow(parts, request, env, { now = Date.now() } = {}) {
   if (!(parts[0] === "intel" && parts[1] === "surge" && parts[2] === "shadow" && !parts[3] && request.method === "GET")) return null;
   const kv = env.LAB_STORE;
   const start = Number(await kv.get(SURGE_START_KEY)) || null;
   const m15 = await trackBlock(kv, SURGE_TRACK_IO["15m"], start, now);
-  const h1 = await trackBlock(kv, SURGE_TRACK_IO["1h"], start, now);
   return json({
-    v: 2, mode: "shadow", line: SURGE_LINE, builtAt: now, start, rules: SURGE_RULES,
+    v: 3, mode: "shadow", line: SURGE_LINE, builtAt: now, start, rules: SURGE_RULES,
     report: m15.report, events: m15.events, markets: m15.markets, lines: m15.lines,
-    oneHour: { start, liveSince: h1.liveSince, rules: SURGE_1H_RULES, report: h1.report, events: h1.events, markets: h1.markets, lines: h1.lines },
+    retired: { oneHour: SURGE_1H_RETIRED },
   }, request);
 }

@@ -3,12 +3,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  runSurgeWatch, handleSurgeShadow, readBars15, readBars60, SURGE_STATE_KEY, SURGE_START_KEY, surgeLinesKey, SURGE_RULES, SURGE_REBUILDS_PER_RUN,
-  SURGE_1H_STATE_KEY, SURGE_1H_START_KEY, surge1hLinesKey, SURGE_1H_RULES,
+  runSurgeWatch, handleSurgeShadow, readBars15, SURGE_STATE_KEY, SURGE_START_KEY, surgeLinesKey, SURGE_RULES, SURGE_REBUILDS_PER_RUN, SURGE_1H_RETIRED,
 } from "./surgeWatch.mjs";
-import { BAR_MS, slotOf, SURGE_COINS, surgeSymbol, TRACK_15M, TRACK_1H } from "../../app/lib/volumeSurge.mjs";
+import * as runner from "./surgeWatch.mjs";
+import { BAR_MS, slotOf, SURGE_COINS, surgeSymbol, TRACK_15M } from "../../app/lib/volumeSurge.mjs";
 
-const DAY = 86_400_000, H = 3_600_000;
+const DAY = 86_400_000;
+const RETIRED_1H = ["XAU", "XAG", "NAS100", "SPX500"];
 const NOW = Date.parse("2026-12-04T14:00:00Z") + 60_000;
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const req = (p) => new Request(`https://og.nexustradinglabs.com${p}`);
@@ -27,10 +28,9 @@ function tape(seed, { spikeAt = null, barMs = BAR_MS } = {}) {
   }
   return out;
 }
-const SPIKE = Date.parse("2026-12-04T13:45:00Z"), SPIKE_H = Date.parse("2026-12-04T13:00:00Z");
-// 15m: BTC + ETH surge together; 1h: XAU + XAG surge together.
+const SPIKE = Date.parse("2026-12-04T13:45:00Z");
+// 15m: BTC + ETH surge together.
 const tapes15 = Object.fromEntries(TRACK_15M.coins.map((c, i) => [c, tape(11 + i, { spikeAt: c === "BTC" || c === "ETH" ? SPIKE : null })]));
-const tapes1h = Object.fromEntries(TRACK_1H.coins.map((c, i) => [c, tape(31 + i, { barMs: H, spikeAt: c === "XAU" || c === "XAG" ? SPIKE_H : null })]));
 function bars(tapes = tapes15) {
   const calls = [];
   const getBars = async (coin, from, to) => { calls.push({ coin, from, to }); return (tapes[coin] ?? []).filter((b) => b.t >= from && b.t < to); };
@@ -59,8 +59,8 @@ test("15m track as shipped: BTC / ETH / SOL / NVDA only, same keys and ids; the 
   assert.equal(state.events[0].id, "surge-crypto-majors-20261204-1345");
   assert.equal(state.events[0].macro, "within 30m of 08:30 ET macro release (Non-Farm Employment Change)");
   for (const c of TRACK_15M.coins) assert.ok(env.LAB_STORE.m.has(surgeLinesKey(c)));
-  for (const c of TRACK_1H.coins) assert.ok(!env.LAB_STORE.m.has(surgeLinesKey(c)), `${c} is not read on 15m`);
-  assert.ok(!b.calls.some((c) => TRACK_1H.coins.includes(c.coin)));
+  for (const c of RETIRED_1H) assert.ok(!env.LAB_STORE.m.has(surgeLinesKey(c)), `${c} is not read on 15m`);
+  assert.ok(!b.calls.some((c) => RETIRED_1H.includes(c.coin)));
   assert.ok(start < NOW, "the shadow week starts on the first run");
   const before = b.calls.length;
   const r2 = await runSurgeWatch(env, { now: NOW + 5 * 60e3, listed: listedAll, getBars: b.getBars, mapOpts: fast });
@@ -69,36 +69,21 @@ test("15m track as shipped: BTC / ETH / SOL / NVDA only, same keys and ids; the 
   assert.equal(Number(env.LAB_STORE.m.get(SURGE_START_KEY)), start, "the start never moves");
 });
 
-test("1h track: XAU / XAG / NAS100 / SPX500 on hourly bars, own keys + ids, the shared clock untouched", async () => {
-  const env = { LAB_STORE: kv() };
-  const clock = String(NOW - 6 * H);
-  env.LAB_STORE.m.set(SURGE_START_KEY, clock); // the 15m track started the week earlier that day
-  const b = bars(tapes1h);
-  const cold = await runSurgeWatch({ LAB_STORE: kv() }, { track: "1h", now: NOW, listed: listedAll, getBars: b.getBars, mapOpts: fast });
-  assert.equal(b.calls.length, SURGE_REBUILDS_PER_RUN * 3 + SURGE_REBUILDS_PER_RUN, "21 days of 1h bars = 3 reads a baseline");
-  assert.equal(cold.track, "1h");
-  for (const c of b.calls) assert.ok(TRACK_1H.coins.includes(c.coin));
-  await warm(env, b.getBars, { track: "1h" });
-  const r = await runSurgeWatch(env, { track: "1h", now: NOW, listed: listedAll, getBars: b.getBars, mapOpts: fast,
-    macro: async () => [{ kind: "MACRO", at: Date.parse("2026-12-04T13:30:00Z"), title: "CPI m/m" }] });
-  assert.deepEqual([r.checked, r.hits, r.created], [4, 2, 1]);
-  const state = JSON.parse(env.LAB_STORE.m.get(SURGE_1H_STATE_KEY));
-  assert.equal(state.events[0].id, "surge1h-metals-20261204-1300");
-  assert.equal(state.events[0].macro, "08:30 ET macro release (CPI m/m) in this 1h bar or the 30m before");
-  for (const c of TRACK_1H.coins) assert.ok(env.LAB_STORE.m.has(surge1hLinesKey(c)));
-  assert.ok(!env.LAB_STORE.m.has(SURGE_STATE_KEY), "the 15m log is not written by the 1h track");
-  assert.equal(env.LAB_STORE.m.get(SURGE_START_KEY), clock, "one clock: the 1h track never moves it");
-  assert.ok(Number(env.LAB_STORE.m.get(SURGE_1H_START_KEY)) < NOW, "the 1h track's own first run is recorded");
-  await assert.rejects(runSurgeWatch(env, { track: "5m" }), /unknown surge track/);
+test("the 1h track is retired: no runner entry, no keys read, the cron runs 15m only (borst 2026-12-11)", async () => {
+  await assert.rejects(runSurgeWatch({ LAB_STORE: kv() }, { track: "1h" }), /unknown surge track/);
+  await assert.rejects(runSurgeWatch({ LAB_STORE: kv() }, { track: "5m" }), /unknown surge track/);
+  for (const k of ["SURGE_1H_STATE_KEY", "SURGE_1H_START_KEY", "surge1hLinesKey", "SURGE_1H_RULES", "readBars60"]) assert.equal(runner[k], undefined, k);
+  assert.deepEqual([...SURGE_1H_RETIRED.coins], RETIRED_1H);
+  assert.match(SURGE_1H_RETIRED.why, /^0 events in 7 days\./);
 });
 
 test("markets come from Orderly's live list: one it doesn't list is named and never read; an unread list = try all", async () => {
   const env = { LAB_STORE: kv() };
-  const b = bars(tapes1h);
-  const listed = async () => new Set(SURGE_COINS.filter((c) => c !== "NAS100").map(surgeSymbol));
-  const r = await runSurgeWatch(env, { track: "1h", now: NOW, listed, getBars: b.getBars, mapOpts: fast });
-  assert.deepEqual(r.missing, ["NAS100"]);
-  assert.ok(!b.calls.some((c) => c.coin === "NAS100"));
+  const b = bars();
+  const listed = async () => new Set(SURGE_COINS.filter((c) => c !== "NVDA").map(surgeSymbol));
+  const r = await runSurgeWatch(env, { now: NOW, listed, getBars: b.getBars, mapOpts: fast });
+  assert.deepEqual(r.missing, ["NVDA"]);
+  assert.ok(!b.calls.some((c) => c.coin === "NVDA"));
   const r2 = await runSurgeWatch({ LAB_STORE: kv() }, { now: NOW, listed: async () => { throw new Error("down"); }, getBars: bars().getBars, mapOpts: fast });
   assert.deepEqual(r2.missing, []);
   assert.equal(r2.checked, 4);
@@ -109,12 +94,10 @@ test("markets come from Orderly's live list: one it doesn't list is named and ne
   assert.deepEqual(r3.unread, ["ETH"]);
 });
 
-test("GET /intel/surge/shadow: the 15m block at the top as shipped, the 1h block in `oneHour`, one clock, read-only", async () => {
+test("GET /intel/surge/shadow: the 15m block at the top as shipped; the 1h track said retired, never a missing block", async () => {
   const env = { LAB_STORE: kv() };
   await warm(env, bars().getBars);
   await runSurgeWatch(env, { now: NOW, listed: listedAll, getBars: bars().getBars, mapOpts: fast });
-  await warm(env, bars(tapes1h).getBars, { track: "1h" });
-  await runSurgeWatch(env, { track: "1h", now: NOW, listed: listedAll, getBars: bars(tapes1h).getBars, mapOpts: fast });
   const res = await handleSurgeShadow(["intel", "surge", "shadow"], req("/intel/surge/shadow"), env, { now: NOW + 60e3 });
   const body = await res.json();
   assert.equal(body.mode, "shadow");
@@ -127,28 +110,16 @@ test("GET /intel/surge/shadow: the 15m block at the top as shipped, the 1h block
   assert.deepEqual(Object.keys(body.lines), ["BTC", "ETH", "SOL", "NVDA"]);
   assert.ok(body.lines.BTC.rvolLine > 1);
   assert.equal(SURGE_RULES.rvolPct, 99);
-  // The 1h block.
-  const h = body.oneHour;
-  assert.equal(h.start, body.start, "the same clock");
-  assert.ok(h.liveSince >= body.start);
-  assert.deepEqual([h.rules.bar, h.rules.lineMinRvols, h.rules.joinMin], ["1h", 250, 60]);
-  assert.deepEqual(h.rules.groups.map((g) => g.symbols), [["PERP_XAU_USDC", "PERP_XAG_USDC"], ["PERP_NAS100_USDC", "PERP_SPX500_USDC"]]);
-  assert.deepEqual(SURGE_1H_RULES.groups, h.rules.groups);
-  assert.equal(h.events.length, 1);
-  assert.match(h.events[0].title, /^VOLUME SURGE · XA[GU]-PERP & XA[GU]-PERP — \+0\.6% · \d+(\.\d)?x normal 1h volume$/);
-  assert.equal(h.events[0].id, "surge1h-metals-20261204-1300");
-  assert.equal(h.report.total, 1);
-  assert.deepEqual(Object.keys(h.lines), ["XAU", "XAG", "NAS100", "SPX500"]);
-  assert.ok(h.lines.XAU.rvolLine > 1 && h.lines.XAU.diag.expected === 480);
+  assert.equal(body.v, 3);
+  assert.equal(body.oneHour, undefined);
+  assert.deepEqual(body.retired.oneHour.coins, RETIRED_1H);
   assert.equal(await handleSurgeShadow(["intel", "surge"], req("/intel/surge"), env), null);
   assert.equal(await handleSurgeShadow(["intel", "surge", "shadow"], new Request("https://og.nexustradinglabs.com/intel/surge/shadow", { method: "POST" }), env), null);
 });
 
-test("readBars15 / readBars60 read volume at their resolution and fail to an empty list, never a guess", async () => {
+test("readBars15 reads 15-minute volume and fails to an empty list, never a guess", async () => {
   const get = async (u) => { assert.match(u, /symbol=PERP_XAU_USDC&resolution=15&/); return { s: "ok", t: [1764856800], o: [1], h: [2], l: [0.5], c: [1.5], v: [42] }; };
   assert.deepEqual(await readBars15("XAU", 0, 1, { get }), [{ t: 1764856800000, o: 1, h: 2, l: 0.5, c: 1.5, v: 42 }]);
-  const get60 = async (u) => { assert.match(u, /symbol=PERP_SPX500_USDC&resolution=60&/); return { s: "ok", t: [1764856800], o: [1], h: [2], l: [0.5], c: [1.5], v: [7] }; };
-  assert.deepEqual(await readBars60("SPX500", 0, 1, { get: get60 }), [{ t: 1764856800000, o: 1, h: 2, l: 0.5, c: 1.5, v: 7 }]);
   assert.deepEqual(await readBars15("XAU", 0, 1, { get: async () => { throw new Error("429"); } }), []);
   assert.deepEqual(await readBars15("XAU", 0, 1, { get: async () => ({ s: "no_data" }) }), []);
 });
@@ -171,7 +142,7 @@ test("SHADOW: KV only. No Wire row, no chip, no bell, no push, no Telegram reads
   assert.ok(!/SURGE/.test(wire), "no SURGE kind on the Wire during the shadow week");
   const idx = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   const at = idx.indexOf("// Volume surges, SHADOW");
-  const call = idx.slice(at, idx.indexOf("[surge] shadow run failed:", at)); // the whole surge block, both tracks
-  assert.ok(call.length > 100 && /"15m", "1h"/.test(call), "both tracks run from the cron");
+  const call = idx.slice(at, idx.indexOf("[surge] shadow run failed:", at)); // the whole surge block
+  assert.ok(call.length > 100 && /for \(const track of \["15m"\]\)/.test(call), "the 15m track runs from the cron, the 1h track no longer");
   assert.ok(!/appendNotification|telegram/i.test(call), "the cron call hands it no notifier");
 });

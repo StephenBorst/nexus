@@ -7,7 +7,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { C, SIGNAL } from "@/config/theme";
 import { CoinLink } from "@/components/CoinLink";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { useIsMobile } from "./useIsMobile";
@@ -16,7 +16,6 @@ import { deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { SharePoster, type PosterData } from "./SharePoster";
 import { TraderDetail } from "./TraderDetail";
 import type { XrayTrack } from "@/components/TrackedRecordCard";
-import { ConvictionScanner } from "./ConvictionScanner";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { feedRows, FEED_MIN_USD } from "@/lib/smartFeed.mjs";
@@ -202,7 +201,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
               )}
           </div>
         )}
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginBottom: 14 }}>The agent enters your direction and manages the exit (PAPER-first, graded on-chain). You set the levels next. Not financial advice.</div>
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginBottom: 14 }}>The agent enters your direction and manages the exit, on paper first. You set the levels next. Not financial advice.</div>
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={onCancel} style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 4, padding: "9px 0", cursor: "pointer" }}>Cancel</button>
           <button onClick={() => { if (gate?.pass) onConfirm(); }} disabled={!gate?.pass}
@@ -388,7 +387,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   // a SUGGESTION (outlined there; the trader's tap commits it and builds the 1.2× H4 ATR bracket from live price), and
   // its numbers as facts for the "Started from" line. It used to write our sentence into the note and flat 3% / 6% levels.
   const liveRows = useLiveRows();
-  const openThesis = (sym: string, side: "LONG" | "SHORT", source: "smart-consensus" | "smart-open", facts: Record<string, string | number>) => {
+  const openThesis = (sym: string, side: "LONG" | "SHORT", source: "smart-open", facts: Record<string, string | number>) => {
     handOffCall(resolvePerpSymbol(sym, Object.keys(liveRows || {})), side, navigate, source, { chosen: false, facts });
   };
 
@@ -465,7 +464,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   };
 
   const tradeBtn = (onClick: () => void) => (
-    <button onClick={onClick} title="Copy this move. The agent enters your direction and manages the exit (PAPER-first, graded on-chain)"
+    <button onClick={onClick} title="Copy this move. The agent enters your direction and manages the exit, on paper first."
       style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
       ⚡ Trade
     </button>
@@ -724,47 +723,33 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         </div>
       )}
 
-      {/* ── SMART MONEY CONSENSUS — the HERO: the highest-conviction signal ── */}
+      {/* ── WHERE TRACKED TRADERS AGREE — one line (borst 2026-12-11, PR A of the Lab synthesis audit). It used to be a
+          hero card with its own Ask / Share / Draft / ⚡ Trade per coin, a second copy of the coin panel's actions and of
+          the "Crowd vs top wallets" board. Now each coin is a tap into its panel (call, trade, every lens); the fused
+          board has ONE home under Market boards. The 2× rule (smartConsensus.mjs) is unchanged. */}
       {(consensus.length > 0 || consensusRead.splits.length > 0) && (
-        <div style={{ ...agentCardStyle, marginBottom: 12, borderColor: "#33333a", borderLeft: "2px solid #ededf0" }}>
-          <div style={{ ...agentLabelStyle, fontSize: 12, letterSpacing: "0.14em" }}>◆ SMART MONEY CONSENSUS <span style={{ color: "#71717a", letterSpacing: "0.06em" }}>— coins where several tracked traders hold the same side</span></div>
-          {consensus.length === 0 && (
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", marginTop: 10 }}>No coin has clear agreement right now.</div>
-          )}
-          <div className="nx-stagger" style={{ marginTop: 10, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 8 }}>
-            {consensus.map((c) => (
-              <div key={`${c.sym}${c.side}`} style={{ display: "flex", alignItems: "center", gap: 10, rowGap: 6, flexWrap: "wrap", padding: "8px 10px", border: "1px solid #1a1a1e", borderRadius: 6, background: "#0f0f11" }}>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#ededf0", flexShrink: 0 }}><CoinLink coin={c.sym} /></span>
-                <span style={{ ...SIDE_PILL, fontSize: 11, fontWeight: 700 }}>{c.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", flexShrink: 0 }} title={`${c.count} of the ${c.tracked} tracked traders hold ${c.side}; ${c.against} hold the other side`}>
+        <div style={{ ...agentCardStyle, marginBottom: 12 }}>
+          <div style={agentLabelStyle}>WHERE TRACKED TRADERS AGREE</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.5 }}>
+            {consensus.length === 0
+              ? <span>No coin has clear agreement right now.</span>
+              : consensus.map((c) => (
+                <span key={`${c.sym}${c.side}`} title={`${c.count} of the ${c.tracked} tracked traders hold ${c.side}; ${c.against} hold the other side`}>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", color: "#ededf0" }}><CoinLink coin={c.sym} /></span>{" "}
                   {c.count} {c.side === "LONG" ? "long" : "short"} · {c.against} {c.side === "LONG" ? "short" : "long"}
                 </span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", flexShrink: 0 }}>{usd(c.netUsd)} held</span>
-                <span style={{ marginLeft: "auto", display: "flex", gap: 6, flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    title="Ask Nexus to analyze this consensus"
-                    onClick={() => window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `${c.count} tracked smart-money traders are ${c.side} ${c.sym}. Use get_smart_money and explain_move. Is this consensus worth following, what's driving it, and how does it fit my edge?` } }))}
-                    style={{ background: "transparent", border: "1px solid #232327", borderRadius: 4, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 6px", cursor: "pointer" }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = "#ededf0"; e.currentTarget.style.borderColor = "#33333a"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#232327"; }}
-                  >◆ ask</button>
-                  {shareBtn({ kind: "smart", symbol: c.sym, direction: c.side, szUsd: c.netUsd, consensus: c.count })}
-                  {thesisBtn(() => openThesis(c.sym, c.side, "smart-consensus", { n: c.count, a: c.against, t: c.tracked }))}
-                  {tradeBtn(() => copy(c.sym, c.side, c.refPrice))}
-                </span>
-              </div>
-            ))}
+              ))}
           </div>
           {consensusRead.splits.length > 0 && (
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 10, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 8, lineHeight: 1.5 }}>
               <span style={{ color: "#71717a" }}>Split, not listed: </span>
               {consensusRead.splits.slice(0, 4).map((x) => `${x.sym} ${x.short} short · ${x.long} long`).join(", ")}
               {consensusRead.splits.length > 4 ? ` +${consensusRead.splits.length - 4} more` : ""}
             </div>
           )}
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8 }}>
-            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a graded read. ⚡ opens the copy at market (set your own levels).
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
+            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a graded read. Tap a coin for its panel.{" "}
+            <Link to="/lab?lens=positioning" style={{ color: "#ededf0" }}>Funding vs these wallets, every market →</Link>
           </div>
         </div>
       )}
@@ -846,9 +831,12 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
       {/* ── More: the stretched-funding scan and the tier changes (secondary lists, one tap away) ── */}
       <div style={{ borderBottom: "1px solid #232327", marginTop: 4 }}>
-        <Fold title="More" note="The stretched-funding scan across the board, and wallets crossing a tier bar.">
-          {/* Multi-axis conviction scan — the highest-agreement fades across the board. */}
-      <ConvictionScanner />
+        <Fold title="More" note="Wallets crossing a tier bar. Stretched funding across every market lives on Market boards.">
+          {/* The stretched-funding scan moved to ONE home (borst 2026-12-11): the Crowd fee board, and per coin the
+              coin panel. A link, not a third copy. */}
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, marginBottom: 12 }}>
+            Stretched funding across every market: <Link to="/lab?lens=funding" style={{ color: "#ededf0" }}>Crowd fee board →</Link>
+          </div>
 
       {/* ── Tier changes (low-noise, ~daily) ── */}
       {trackedSignals.length > 0 && (
