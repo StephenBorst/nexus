@@ -17,11 +17,18 @@ export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-12-08`;
 const RECORD_IMAGE = "https://og.nexustradinglabs.com/og/record.png";
 const BOARD_IMAGE = "https://og.nexustradinglabs.com/og/board.png";
 
+/**
+ * The record card carries today's counts and date, and X keeps a card by its URL, so the link says which UTC day it is
+ * (a re-share tomorrow fetches tomorrow's card, never last week's counts). Cards that don't change keep their URL.
+ */
+export const dailyImage = (url, now = Date.now()) => `${url}${String(url).includes("?") ? "&" : "?"}v=${new Date(now).toISOString().slice(0, 10)}`;
+
 export const ROUTE_META = Object.freeze({
   "/proof": {
     name: "Proof: the public record",
-    description: "Every read we run and every call posted here, graded from public Orderly price. Losses stay up. Retired reads stay listed. Anyone can re-run the grade.",
+    description: "Every read we run and every call posted here, graded from public Orderly price. Losses stay up. Reads that fail stay listed. Anyone can re-run the grade.",
     image: RECORD_IMAGE,
+    dailyImage: true,
   },
   "/lab": {
     name: "The Lab: plan, run and grade a trade",
@@ -56,12 +63,12 @@ const norm = (p) => {
 };
 
 /** The full meta for a route (injectCallMeta's shape), or null for a route this file doesn't name. */
-export function routeMetaFor(pathname) {
+export function routeMetaFor(pathname, now = Date.now()) {
   const path = norm(pathname);
   const m = ROUTE_META[path];
   if (!m) return null;
   const title = `${m.name}${SUFFIX}`;
-  return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.image || DEFAULT_IMAGE, type: "website", publishedAt: null };
+  return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.dailyImage ? dailyImage(m.image, now) : (m.image || DEFAULT_IMAGE), type: "website", publishedAt: null };
 }
 
 /** The browser-tab title for a route: its own, else the site name. */

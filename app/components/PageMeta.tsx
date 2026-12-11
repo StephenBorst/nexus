@@ -9,12 +9,15 @@ import { routeMetaFor } from "@/lib/routeMeta.mjs";
 // the Pages Function writes into the HTML head for crawlers and link previews (one source).
 export function PageMeta({ title, description, noindex = false, route }: { title?: string; description?: string; noindex?: boolean; route?: string }) {
   const rm = route ? routeMetaFor(route) : null;
-  if (rm) description = rm.description;
+  // A route with a Pages Function already has its description + og/twitter tags in the HTML head (routeMeta.mjs, written
+  // before any script runs). Helmet appends rather than replaces them, so it adds only the tab title there: a second
+  // og:title / description in the DOM is a duplicate, and under /proof/paper/* it would be a conflicting one.
+  if (rm) description = undefined;
   const full = rm ? rm.title : generatePageTitle(title || "");
   return (
     <Helmet>
       <title>{full}</title>
-      <meta property="og:title" content={full} />
+      {!rm && <meta property="og:title" content={full} />}
       {description && <meta name="description" content={description} />}
       {description && <meta property="og:description" content={description} />}
       {noindex && <meta name="robots" content="noindex" />}
