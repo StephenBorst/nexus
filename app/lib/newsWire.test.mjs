@@ -29,9 +29,9 @@ test("every feed is https, named once, with a kind", () => {
 
 test("no third-party relay: neither the wire nor the app reads feeds through rss2json", () => {
   for (const f of NEWS_FEEDS) assert.doesNotMatch(f.url, /rss2json/);
-  const page = readFileSync(new URL("../pages/lab/MarketIntel.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /rss2json/);
-  assert.match(page, /\/intel\/news/);
+  // The headlines board is NewsWire.tsx (its own pill since Market snapshot lost its INTEL / NEWS toggle, 2026-12-11).
+  for (const f of ["../pages/lab/MarketIntel.tsx", "../pages/lab/NewsWire.tsx"]) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /rss2json/);
+  assert.match(readFileSync(new URL("../pages/lab/NewsWire.tsx", import.meta.url), "utf8"), /\/intel\/news/);
 });
 
 test("coins: tickers in capitals, names in any case", () => {

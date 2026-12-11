@@ -4,7 +4,7 @@
 import { useFeed } from "@/hooks/useLabFeed";
 import { API, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 
-export type PaperCount = { wallet: string; house?: boolean; count?: number; wins?: number | null; exits?: { target?: number; stop?: number; time?: number; other?: number } | null; target?: number; open?: boolean; unread?: boolean };
+export type PaperCount = { wallet: string; house?: boolean; count?: number; wins?: number | null; exits?: { target?: number; stop?: number; time?: number; other?: number } | null; target?: number; open?: boolean; openCoin?: string | null; openSide?: "LONG" | "SHORT" | null; unread?: boolean };
 
 const countsOk = (b: { runs?: unknown }) => !!b?.runs && typeof b.runs === "object";
 const NONE: Record<string, PaperCount> = {};

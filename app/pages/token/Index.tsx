@@ -172,7 +172,7 @@ const TIMEFRAMES: { label: string; tf: string; agg: number }[] = [
   { label: "4H", tf: "hour", agg: 4 },
   { label: "1D", tf: "day", agg: 1 },
 ];
-// Congruent with the Lab QuickTrade chart (TradeChart): grid + right price axis + time axis +
+// Congruent with the retired Lab Quick Trade chart: grid + right price axis + time axis +
 // volume strip + MA(20/50) + crosshair, dependency-free SVG, measured width (no stretch). Fed by
 // the pool's OHLCV so it works for any spot token, listed or not.
 const CH_MA = [{ p: 20, c: "#ededf0" }, { p: 50, c: "#a1a1aa" /* C.text.fog */ }] as const;

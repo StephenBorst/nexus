@@ -43,15 +43,21 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
   );
 }
 
-export function LabTitleBar({ isMobile, sync }: { isMobile: boolean; sync: SyncState }) {
+/**
+ * `tabs` (desktop only, borst 2026-12-11 PR C, the 1440×900 pass): the mode tabs ride the title's row instead of a row of
+ * their own, bottom-aligned so the active underline still sits on the header's rule. A phone keeps them on their own row.
+ */
+export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync: SyncState; tabs?: ReactNode }) {
+  const inline = !isMobile && !!tabs;
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : "18px 20px 12px" }}>
-      <div style={{ minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 17 : 20, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
+    <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 32, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
+        <h1 style={{ margin: 0, padding: inline ? "15px 0 13px" : 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 17 : 20, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15, whiteSpace: inline ? "nowrap" : undefined }}>
           Plan it. Run it. Prove it.
         </h1>
+        {inline && <div style={{ minWidth: 0, flex: "0 1 auto" }}>{tabs}</div>}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, alignSelf: inline ? "center" : undefined }}>
         {!isMobile && <SimCreditsBadge />}
         {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
         <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
@@ -73,7 +79,7 @@ type StatRow = { label: string; num: number | null; fmt: (v: number) => string; 
 export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats: StatRow[]; aside?: ReactNode }) {
   // `aside` (the "sign once to show" note) sits right-aligned on this row on desktop, under the numbers on a phone.
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "2px 20px 16px" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "12px 20px" }}>
     <div style={{
       display: "grid", gridTemplateColumns: isMobile ? "repeat(3, 1fr)" : `repeat(${stats.length}, minmax(0, max-content))`,
       columnGap: isMobile ? 8 : 32, rowGap: 12, flex: isMobile ? "1 1 100%" : "0 1 auto", minWidth: 0,
@@ -102,9 +108,11 @@ export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats:
  * One tab row. The Lab draws two (borst 2026-12-06): the modes (Runs · Shelf · Tools) and, in Tools, the tool switcher
  * (`secondary`: smaller, under the modes). Labels come from app/lib/labModes.mjs.
  */
-export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, condensed, onToggleMore, ariaLabel = "Lab sections", secondary = false }: {
+export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, condensed, onToggleMore, ariaLabel = "Lab sections", secondary = false, inline = false }: {
   isMobile: boolean; tabs: LabTab[]; activeTab: TabId; onSelect: (t: TabId) => void;
   canCondense: boolean; condensed: boolean; onToggleMore: (showAll: boolean) => void; ariaLabel?: string; secondary?: boolean;
+  /** inside LabTitleBar's row (desktop): the row's own 20 px inset is the title bar's */
+  inline?: boolean;
 }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -158,7 +166,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     // a tiny vertical scroller at the row's right edge. Now the ROW sits 1px over the border and
     // clips vertically; tabs stay inside it. Sideways scroll stays for narrow windows, bar hidden.
     <div role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
-      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 22, padding: "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
+      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 22, padding: inline ? 0 : "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
       {tabs.map((t) => {
         const active = activeTab === t.id;
         return (

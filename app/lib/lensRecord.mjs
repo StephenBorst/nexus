@@ -20,7 +20,9 @@ function done(g) {
  */
 export function lensRecord(theses) {
   const graded = (theses || []).filter((t) => t && !t.duplicateOf && (t.gradedOutcome === "WIN" || t.gradedOutcome === "LOSS")
-    && num(t.gradedR) != null && t.publishLens && typeof t.publishLens === "object");
+    && num(t.gradedR) != null && t.publishLens && typeof t.publishLens === "object"
+    // A snapshot that pinned only the regime (2026-12-11) read neither lens: it isn't tracked here.
+    && (t.publishLens.smartSide != null || t.publishLens.stretched != null));
   if (!graded.length) return null;
   const s = { with: group(), against: group(), none: group() };
   const f = { withFade: group(), againstFade: group(), calm: group() };

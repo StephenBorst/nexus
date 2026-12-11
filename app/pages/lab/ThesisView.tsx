@@ -4,7 +4,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
-import { useAccount, useMutation, useCollateral } from "@orderly.network/hooks";
+import { useAccount, useCollateral } from "@orderly.network/hooks";
 import { FlashBracketButton } from "./FlashBracketButton";
 import { useLabStorage } from "@/hooks/useLabStorage";
 import { useThesisRegistry } from "@/hooks/useThesisRegistry";
@@ -16,7 +16,7 @@ import { SimComposer } from "./SimComposer";
 import { cardStyle, labelStyle, navBtnStyle, inputStyle, fieldLabelStyle, STATUS_CONFIG, CLOSED_STATUSES } from "./styles";
 import { Pill } from "@/components/ui/Pill";
 import { splitRunnerStopped, callRR, fmtRR, timeExitLabel, runnerExitLabel } from "@/lib/callMath.mjs";
-import { callReady, liveOrderReady, EXIT_MODES, FILL_WINDOWS, exitPlanFromForm, fillWindowFromForm, exitPlanLine } from "@/lib/quickCall.mjs";
+import { callReady, bracketReady, EXIT_MODES, FILL_WINDOWS, exitPlanFromForm, fillWindowFromForm, exitPlanLine } from "@/lib/quickCall.mjs";
 import { callShareLinks } from "@/lib/callShare.mjs";
 import { deployToAgent, thesisToAgentConfig, thesisAgentNotice, deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { formatPnl, chartImageSrc, chartImageList, effectiveStatus, resolveSuggestion, CHART_HOST_HINT, MAX_CHARTS } from "./helpers";
@@ -41,6 +41,7 @@ import { bareTicker } from "@/utils/utils";
 import { C, SIGNAL } from "@/config/theme";
 import { isPhoneScreen } from "@/lib/teaser.mjs";
 import { parseCallLink, sameCoin, CALL_SOURCES } from "@/lib/callLink.mjs";
+import { openBracket } from "@/lib/marketDrawerEvent.mjs";
 
 // Crash-proof number formatting — a partial thesis (e.g. a systematic house call with
 // no leverage/positionSize/fundingCost) must NEVER take the whole app down with
@@ -1108,12 +1109,6 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   }, []);
 
   // ── Live execution ──────────────────────────────────────
-  const [doOrder] = useMutation("/v1/order", "POST");
-  const [doAlgoOrder] = useMutation("/v1/algo/order", "POST");
-  const [liveConfirm, setLiveConfirm] = useState(false);
-  const [liveStatus, setLiveStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
-  const [liveError, setLiveError] = useState<string | null>(null);
-  const isWalletReady = !!(accountState && (accountState as { status?: number }).status !== undefined && (accountState as { status?: number }).status !== 0);
 
   // ── Default-to-WATCH (Grok) ───────────────────────────────────────────────
   // When a setup's OWN historical base rate is weak (fading it reverted ≤42% of recent
@@ -1223,11 +1218,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   const linkVenue = callLink && sameCoin(callLink, form.symbol) && !callLink.postable ? callLink.market : null;
   const venueMarket = venueOnly[symbolUpper] || linkVenue;
   const symbolListed = !linkVenue && (!marketTickers || !symbolUpper || marketTickers.includes(symbolUpper));
-  // A call posts on its levels alone (quickCall.mjs: the grader's own validity rule). Account size only
-  // sizes a LIVE order, so it gates that and nothing else (2026-11-14: it used to block every post).
+  // A call posts on its levels alone (quickCall.mjs: the grader's own validity rule).
   const ready = callReady(form, { dirArmed, listed: symbolListed });
   const formValid = ready.ok && !splitBad;
-  const liveValid = liveOrderReady(ready, calc?.positionSize ?? NaN) && !splitBad;
+  // ONE order path (borst 2026-12-11, PR C): a real trade goes through the Bracket Ticket (bracketTicket.mjs + bracketExec.mjs:
+  // the Lab signature, this market's leverage, success checked, the fill read back, one stop/target, the UNPROTECTED alarm).
+  // The Thesis Engine used to place its own limit + TP/SL with none of that. The ticket opens on this coin with the side the
+  // trader committed here; it trades the house contract, not the levels above (those stay the call's).
+  const bracketOk = bracketReady({ symbol: symbolUpper, dirArmed, listed: symbolListed, venue: venueMarket });
 
   // Live H4 ATR for the current market — the fade's stop breathes with real volatility, not a
   // flat 2%. Refetched per symbol; fail-soft (null → the flat-% default stands).
@@ -1455,77 +1453,6 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
       setTimeout(() => setPublished(false), 2500);
     } finally {
       setPublishing(false);
-    }
-  };
-
-  const deployLive = async () => {
-    if (!liveValid || !calc) return;
-    setLiveConfirm(false);
-    setLiveStatus("submitting");
-    setLiveError(null);
-
-    const symbol = `PERP_${form.symbol.toUpperCase()}_USDC`;
-    const side = form.direction === "LONG" ? "BUY" : "SELL";
-    const closeSide = form.direction === "LONG" ? "SELL" : "BUY";
-
-    // Fetch step size and snap quantity to valid increment
-    let baseTick = 0.0001;
-    try {
-      const infoRes = await fetch(`https://api-evm.orderly.org/v1/public/info/${symbol}`);
-      const infoJson = await infoRes.json();
-      baseTick = infoJson?.data?.base_tick ?? 0.0001;
-    } catch { /* fallback to default */ }
-
-    const rawQty = calc.positionSize / parseFloat(form.entryPrice);
-    const qty = Math.floor(rawQty / baseTick) * baseTick;
-    // Round to avoid floating-point noise
-    const precision = Math.max(0, -Math.floor(Math.log10(baseTick)));
-    const snappedQty = parseFloat(qty.toFixed(precision));
-
-    if (snappedQty <= 0) {
-      setLiveStatus("error");
-      setLiveError(`Position too small. Minimum order size for ${form.symbol.toUpperCase()} is ${baseTick}.`);
-      return;
-    }
-
-    let entryPlaced = false;
-    try {
-      // Step 1 — entry limit order
-      await (doOrder as (data: unknown) => Promise<unknown>)({
-        symbol,
-        order_type: "LIMIT",
-        side,
-        order_price: parseFloat(form.entryPrice),
-        order_quantity: snappedQty,
-        order_tag: "nexus_thesis",
-      });
-      entryPlaced = true;
-
-      // Step 2 — positional TP/SL bracket
-      await (doAlgoOrder as (data: unknown) => Promise<unknown>)({
-        symbol,
-        algo_type: "POSITIONAL_TP_SL",
-        side: closeSide,
-        quantity: snappedQty,
-        tp_trigger_price: String(parseFloat(form.takeProfit1)),
-        tp_order_type: "LIMIT",
-        tp_order_price: String(parseFloat(form.takeProfit1)),
-        sl_trigger_price: String(parseFloat(form.stopLoss)),
-        sl_order_type: "MARKET",
-      });
-
-      persist([buildThesisTrade(`live_${Date.now()}`), ...trades]);
-      setLiveStatus("success");
-      resetForm();
-      setTimeout(() => setLiveStatus("idle"), 4000);
-    } catch (err: unknown) {
-      setLiveStatus("error");
-      const why = err instanceof Error ? err.message : "Order failed.";
-      // The entry went in but the stop/target didn't: say so plainly. It used to read like nothing happened, leaving a
-      // resting entry with no stop on the account (2026-11-21).
-      setLiveError(entryPlaced
-        ? `Your ${form.symbol.toUpperCase()} entry order IS placed, but its stop and target were refused (${why}). It has no stop. Cancel it under Orders, or add a stop there.`
-        : `${why} Nothing was placed.`);
     }
   };
 
@@ -2349,70 +2276,13 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     </div>
                   ))}
                 </div>
-                {/* Confirmation overlay */}
-                {liveConfirm && calc && (
-                  <div style={{ background: "#2a1a00", border: "1px solid #fbbf24", borderRadius: 4, padding: "12px 14px", marginBottom: 8 }}>
-                    <div style={{ fontSize: 10, color: "#fbbf24", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 10 }}>
-                      &#9632; CONFIRM LIVE ORDER
-                    </div>
-                    {[
-                      { label: "SYMBOL", val: `PERP_${form.symbol.toUpperCase()}_USDC` },
-                      { label: "SIDE", val: form.direction, color: "#ededf0" },
-                      { label: "ENTRY", val: `$${parseFloat(form.entryPrice).toLocaleString()}` },
-                      { label: "QTY", val: (calc.positionSize / parseFloat(form.entryPrice)).toFixed(6) },
-                      { label: "SIZE", val: `$${calc.positionSize.toFixed(0)} notional` },
-                      { label: "STOP", val: `$${parseFloat(form.stopLoss).toLocaleString()}`, color: "#f7525f" },
-                      { label: "TP1", val: `$${parseFloat(form.takeProfit1).toLocaleString()}`, color: "#ededf0" },
-                    ].map(({ label, val, color }) => (
-                      <div key={label} style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                        <span style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{label}</span>
-                        <span style={{ fontSize: 10, color: color ?? "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{val}</span>
-                      </div>
-                    ))}
-                    <div style={{ fontSize: 9, color: "#f7525f", fontFamily: "var(--nx-font-ui)", marginTop: 10, marginBottom: 10, lineHeight: 1.5 }}>
-                      ⚠ REAL FUNDS. This places a live order on Orderly<br />
-                      with your connected wallet. Cannot be undone.
-                    </div>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button onClick={() => setLiveConfirm(false)} style={{
-                        flex: 1, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                        cursor: "pointer", borderRadius: 3, border: "1px solid #232327",
-                        background: "#0a0a0b", color: "#71717a",
-                      }}>Abort</button>
-                      <button onClick={deployLive} style={{
-                        flex: 2, padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                        cursor: "pointer", borderRadius: 3, border: "1px solid #fbbf24",
-                        background: "#2a1a00", color: "#fbbf24", fontWeight: 600,
-                      }}>&#9632; Confirm · deploy live</button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Live status feedback */}
-                {liveStatus === "submitting" && (
-                  <div style={{ padding: "10px 0", textAlign: "center", fontSize: 11, color: "#fbbf24", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.08em" }}>
-                    &#9632; SUBMITTING TO ORDERLY...
-                  </div>
-                )}
-                {liveStatus === "success" && (
-                  <div style={{ padding: "10px 12px", background: "#141416", border: "1px solid #33333a", borderRadius: 4, fontSize: 11, color: "#ededf0", fontFamily: "var(--nx-font-mono)", marginBottom: 8 }}>
-                    &#9632; ORDER LIVE — entry limit + TP/SL bracket set
-                  </div>
-                )}
-                {liveStatus === "error" && (
-                  <div style={{ padding: "10px 12px", background: "#241012", border: "1px solid #4a1e22", borderRadius: 4, marginBottom: 8 }}>
-                    <div style={{ fontSize: 10, color: "#f7525f", fontFamily: "var(--nx-font-mono)" }}>&#9632; ORDER FAILED</div>
-                    {liveError && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 4 }}>{liveError}</div>}
-                  </div>
-                )}
-
                 {/* The single most misunderstood thing in the product: publishing a
                     thesis PUBLIC is already the graded call. gradeCall() replays public
                     candles from createdAt — it never reads a position, fill or balance,
                     and the leaderboard's only gate is `isPublic && symbol && createdAt`.
                     So a track record costs nothing to build. Stated here because even
                     the person who built this assumed calls required capital. */}
-                {!liveConfirm && liveStatus !== "submitting" && (
+                {(
                   <div style={{
                     fontFamily: "var(--nx-font-ui)", fontSize: 10.5, color: "#a1a1aa",
                     lineHeight: 1.55, marginBottom: 8, padding: "8px 10px",
@@ -2421,14 +2291,14 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     <strong style={{ color: "#ededf0" }}>Publishing makes this a graded call.</strong>{" "}
                     It&apos;s scored from public price: once price trades at your entry, the first touch
                     of your target vs your stop decides it. <strong style={{ color: "#ededf0" }}>You don&apos;t have to take
-                    the trade.</strong> Save private if you&apos;d rather not be graded, or DEPLOY (LIVE)
-                    to also place a real order with real funds.
+                    the trade.</strong> Save private if you&apos;d rather not be graded, or Bracket it
+                    to also trade it with real funds on the house contract.
                   </div>
                 )}
 
                 {/* LIVE ADVISOR — the coach speaks while the plan is still editable.
                     This is the difference between a dashboard and intelligence. */}
-                {!liveConfirm && liveStatus !== "submitting" && formValid && (
+                {formValid && (
                   <ThesisAdvisor
                     symbol={form.symbol}
                     direction={form.direction}
@@ -2465,7 +2335,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   );
                 })()}
                 {/* Deploy buttons */}
-                {!liveConfirm && liveStatus !== "submitting" && (
+                {(
                   <>
                     {form.symbol && !formValid && (
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: SIGNAL.watch, marginBottom: 6, lineHeight: 1.4 }}>
@@ -2498,21 +2368,23 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           literally on the old DEPLOY (PAPER) button. Use the character. */}
                       {deployed ? "■ Saved (private)" : "■ Save private · not graded"}
                     </button>
+                    {/* ONE order path (borst 2026-12-11, PR C): a real trade opens the Bracket Ticket on this coin with the side
+                        committed here (openBracket, marketDrawerEvent.mjs). Its own steps: the Lab signature, the market's
+                        leverage, a confirm with Orderly's liquidation estimate, the fill read back, one stop/target. */}
                     <button
-                      onClick={() => { if (liveValid) setLiveConfirm(true); }}
-                      disabled={!liveValid || !isWalletReady}
+                      type="button"
+                      onClick={() => { if (bracketOk.ok) openBracket(symbolUpper, null, window, form.direction === "SHORT" ? "SHORT" : "LONG"); }}
+                      disabled={!bracketOk.ok}
                       style={{
-                        width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
-                        cursor: liveValid && isWalletReady ? "pointer" : "not-allowed", borderRadius: 3,
-                        border: `1px solid ${!form.symbol || !isWalletReady ? "#52525b" : "#fbbf24"}`,
+                        width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+                        cursor: bracketOk.ok ? "pointer" : "not-allowed", borderRadius: 3,
+                        border: `1px solid ${bracketOk.ok ? "#52525b" : "#232327"}`,
                         background: "#0a0a0b",
-                        color: !form.symbol || !isWalletReady ? "#52525b" : "#fbbf24",
+                        color: bracketOk.ok ? "#ededf0" : "#71717a",
                       }}>
-                      &#9632; deploy (live)
+                      Trade it · Bracket {symbolUpper || "ticket"}
                     </button>
-                    {!form.symbol && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", textAlign: "center", marginTop: 6 }}>enter symbol to deploy</div>}
-                    {form.symbol && !isWalletReady && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", textAlign: "center", marginTop: 6 }}>connect wallet to deploy live</div>}
-                    {formValid && isWalletReady && !liveValid && <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)", textAlign: "center", marginTop: 6 }}>a live order needs a size: set account + risk % above</div>}
+                    <div style={{ fontSize: 11, color: "#71717a", fontFamily: "var(--nx-font-ui)", lineHeight: 1.45, marginTop: 6 }}>{bracketOk.line}</div>
                   </>
                 )}
               </>

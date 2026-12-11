@@ -34,9 +34,6 @@ test("ordered by how stretched funding is, never by how many inputs agree; each 
   assert.equal(leanWord(sol.reads[1]), "Smart money short");
 });
 
-test("the scanner shows inputs and the fade's own grade, no conviction word, no tally", () => {
-  const src = readFileSync(new URL("../pages/lab/ConvictionScanner.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(src, /convictionLevel|HIGH|MODERATE|CONFLICTED|UNPROVEN|✓|✗|Ranked by how many/);
-  assert.match(src, /useFadeFamilyGrade/);
-  assert.match(src, /openMarket\(r\.coin\)/);
+test("the Smart Money scan is gone: stretched funding has one home, the Crowd fee board (borst 2026-12-11)", () => {
+  assert.throws(() => readFileSync(new URL("../pages/lab/ConvictionScanner.tsx", import.meta.url), "utf8"));
 });

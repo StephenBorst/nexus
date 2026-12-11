@@ -12,6 +12,9 @@
 import { coinLabel, hasSpotPair } from "./ticker.mjs";
 
 /** Where a call can start from: id → the board's name. The server keeps `startedFrom` only when it is one of these. */
+/** The market regime at the tap (GET /intel/regime): BTC 4h trend, vol rank, macro window. Short keys. */
+export const REGIME_KEYS = Object.freeze(["bt", "vl", "mc"]);
+
 export const CALL_SOURCES = Object.freeze({
   "market-drawer": "Coin panel",
   "market-table": "Every market",
@@ -20,6 +23,7 @@ export const CALL_SOURCES = Object.freeze({
   "smart-open": "Smart Money live feed",
   "crowd-smart": "Crowd vs smart money",
   "bracket-ticket": "Bracket ticket", // the one-tap house-contract ticket (bracketTicket.mjs, borst 2026-12-11)
+  "proof": "Proof",                    // a read's open paper trade on /proof's table (borst 2026-12-11, PR B)
 });
 
 /** The facts each source may carry (short keys keep the URL readable). Anything else is dropped. */
@@ -28,8 +32,11 @@ export const FACT_KEYS = Object.freeze({
   "smart-open": ["w"],                         // the wallet, shortened
   "crowd-smart": ["f", "fade", "s", "ss"],     // funding %/yr, the fade's side, tracked wallets, their side
   "forecast-divergence": ["c", "h", "d", "k", "tg", "dir"], // crowd YES %, history %, lookback days, touch|close, target, UP|DOWN
-  "market-drawer": [],
-  "market-table": [],
+  // What the trader saw when they tapped (borst 2026-12-11, PR B). Shown as "Started from" only: the Thesis Engine and
+  // the ticket re-read every live number on arrival, so a link reopened hours later never trades on these.
+  "market-drawer": ["fy", ...REGIME_KEYS],     // funding %/yr, then the market regime at the tap
+  "market-table": ["f8", "ov", ...REGIME_KEYS], // funding %/8h, open interest ÷ 24h volume, the regime
+  "proof": ["g", ...REGIME_KEYS],              // the read's board group (never its name: see startedFromLine), the regime
   "bracket-ticket": [],                        // none: the ticket's numbers are on the call it posts
 });
 
@@ -37,7 +44,10 @@ const MARKET_RE = /^PERP_([A-Za-z0-9]+)_USDC(_[A-Za-z0-9]+)?$/i;
 const COIN_RE = /^[A-Za-z0-9]{1,15}$/;
 const SIDE = (s) => (s === "LONG" || s === "SHORT" ? s : null);
 const NUM_RE = /^-?\d{1,12}(?:\.\d{1,8})?$/;
-const FACT_RE = { w: /^0x[0-9a-fA-F]{2,8}…[0-9a-fA-F]{2,8}$/, fade: /^(LONG|SHORT)$/, ss: /^(LONG|SHORT)$/, k: /^(touch|close)$/, dir: /^(UP|DOWN)$/ };
+const FACT_RE = {
+  w: /^0x[0-9a-fA-F]{2,8}…[0-9a-fA-F]{2,8}$/, fade: /^(LONG|SHORT)$/, ss: /^(LONG|SHORT)$/, k: /^(touch|close)$/, dir: /^(UP|DOWN)$/,
+  bt: /^(UP|DOWN)$/, vl: /^(LOW|NORMAL|EXTREME)$/, mc: /^(ACTIVE|CLEAR)$/, g: /^(cleared|lead|testing)$/,
+};
 
 /** A market key as the link carries it: a full listed symbol kept exactly, else an upper-case bare coin. "" when bad. */
 export function linkMarket(m) {
@@ -117,9 +127,52 @@ export function startedFromLine(source, coin, f = {}, side = null) {
       const target = f.tg ? ` (${f.k === "close" ? (f.dir === "DOWN" ? "close below" : "close above") : (f.dir === "DOWN" ? "dip to" : "reach")} ${price(f.tg)})` : "";
       return `Forecast Divergence on ${c}${target}: crowd ${pct(f.c)} vs ${pct(f.h)} in ${c}’s own${f.d ? ` ${f.d}d` : ""} history.`;
     }
+    case "market-table": {
+      const parts = [
+        f.f8 != null ? `funding ${signedPct(f.f8)}/8h` : null,
+        f.ov != null ? `open interest ${Number(f.ov)}× 24h volume` : null,
+        regimePart(f),
+      ].filter(Boolean);
+      return parts.length ? `Every market on ${c}: ${parts.join(" · ")}.` : null;
+    }
+    case "market-drawer": {
+      const parts = [f.fy != null ? `funding ${signedPct(f.fy)}/yr` : null, regimePart(f)].filter(Boolean);
+      return parts.length ? `Coin panel on ${c}: ${parts.join(" · ")}.` : null;
+    }
+    case "proof": {
+      // Never the read's name: only a CLEARED read may be named or promoted, and a URL can't prove it cleared. The
+      // group word is what the table showed; the line says it is a stage, not a result.
+      const g = GROUP_WORD[f.g];
+      if (!g || !sd) return null;
+      const rg = regimePart(f);
+      return `Proof: a read at ${g} holds a paper ${sd} on ${c}${rg ? ` · ${rg}` : ""}. A stage, not a result.`;
+    }
     default:
       return null;
   }
+}
+
+const GROUP_WORD = Object.freeze({ cleared: "Cleared", lead: "Lead", testing: "Still testing" });
+
+/** "BTC 4h DOWN · Vol NORMAL · Macro CLEAR" from the regime facts (each part only when carried), or null. */
+function regimePart(f) {
+  const p = [f.bt ? `BTC 4h ${f.bt}` : null, f.vl ? `Vol ${f.vl}` : null, f.mc ? `Macro ${f.mc}` : null].filter(Boolean);
+  return p.length ? p.join(" · ") : null;
+}
+
+/**
+ * The regime facts a board adds at the tap, from GET /intel/regime as the Lab reads it. {} when unread or stale: a stale
+ * label is never carried as what the trader saw.
+ * @param {any} r the regime reply (null / undefined = unread)
+ * @returns {Record<string, string>}
+ */
+export function regimeFacts(r) {
+  if (!r || r.ok === false || r.stale) return {};
+  const out = {};
+  if (r.trend?.state === "UP" || r.trend?.state === "DOWN") out.bt = r.trend.state;
+  if (["LOW", "NORMAL", "EXTREME"].includes(r.vol?.state)) out.vl = r.vol.state;
+  if (r.macro?.state === "ACTIVE" || r.macro?.state === "CLEAR") out.mc = r.macro.state;
+  return out;
 }
 
 /** `startedFrom` as the server keeps it: a known source id, else nothing. */
@@ -137,4 +190,43 @@ export function parsePaperLink(search) {
   const p = search instanceof URLSearchParams ? search : new URLSearchParams(String(search || ""));
   const a = p.get("paper");
   return a && AXIS_RE.test(a) ? a : null;
+}
+
+// ── The Bracket Ticket as a URL (borst 2026-12-11, PR B): /lab?bracket=<market>&side=…[&pick=1]&src=<source>[&read=<axis>] ──
+// Reload and back reopen the same ticket. The link carries only WHERE: the market, the side the trader tapped (pick=1;
+// without it the ticket opens with no side, the ticket never picks one), the source and the read whose row was tapped
+// (pinned in the panel; the ticket itself names a read only when it is CLEARED, bracketTicket.mjs ticketFrame). No
+// number rides: the ticket re-reads mark, ATR, rules and the account, and refuses stale data.
+const READ_RE = /^[a-z][a-z0-9_]{1,63}$/;
+
+/**
+ * The link that opens the ticket. null for a bad market or source.
+ * @param {{ market: string, side?: string | null, chosen?: boolean, source: string, read?: string | null }} a
+ * @returns {string | null}
+ */
+export function bracketHref({ market, side = null, chosen = false, source, read = null }) {
+  const m = linkMarket(market);
+  if (!m || !CALL_SOURCES[source]) return null;
+  const p = new URLSearchParams({ bracket: m });
+  const sd = SIDE(side);
+  if (sd) p.set("side", sd);
+  if (sd && chosen) p.set("pick", "1");
+  p.set("src", source);
+  if (typeof read === "string" && READ_RE.test(read)) p.set("read", read);
+  return `/lab?${p.toString()}`;
+}
+
+/**
+ * What a bracket link asks for, or null. `side` is set only when the trader tapped it (pick=1): a lean is never
+ * committed. `postable` as parseCallLink (a venue market can't be graded, the ticket blocks it itself).
+ */
+export function parseBracketLink(search) {
+  const p = search instanceof URLSearchParams ? search : new URLSearchParams(String(search || ""));
+  if (!p.has("bracket")) return null;
+  const market = linkMarket(p.get("bracket"));
+  const source = p.get("src");
+  if (!market || !CALL_SOURCES[source]) return null;
+  const side = p.get("pick") === "1" ? SIDE(p.get("side")) : null;
+  const read = READ_RE.test(p.get("read") || "") ? p.get("read") : null;
+  return { market, coin: coinLabel(market), side, source, read };
 }

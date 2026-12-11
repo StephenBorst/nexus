@@ -20,6 +20,7 @@
 // borst 2026-12-02: hit rate and win rate must never be confusable. This table only ever shows a WIN RATE, and says
 // "win rate" in full wherever it prints one (the column, its tip, each side, the picked-on line). Copy only.
 
+import { trendCheckLine, trendVerdictOf } from "./trendCheck.mjs";
 import { boardReadOrder, boardGroupOf, splitLabel } from "./signalCard.mjs";
 import { stageWordOf, hasFailingLabel, STAGE_NAME, REGISTERED_READS } from "./readPipeline.mjs";
 import { RANDOM_CUTOFFS } from "./proofLayout.mjs";
@@ -51,7 +52,8 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
  * @param {{ judgments?: Record<string, object>, locks?: Record<string, object> }} [o] the board's slim paper verdicts + locks
  * @returns {null | Array<{ axis: string, name: string, aside: string|null, stage: string, statusWord: string, group: string,
  *   cleared: boolean, failing: boolean, locked: boolean, trades: number, winRate: number|null, avgR: number|null,
- *   randomR: number|null, beatPct: number|null, enough: boolean, paperWallet: string|null }>}  null = the board is unread
+ *   randomR: number|null, beatPct: number|null, enough: boolean, paperWallet: string|null, registeredAt: string|null,
+ *   verdict: string|null, trendLine: string|null, trendVerdict: string|null }>}  null = the board is unread
  */
 export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
   const reads = sc?.pipeline?.reads;
@@ -76,6 +78,9 @@ export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
       paperWallet: reg.paperWallet || null, registeredAt: reg.registeredAt || null,
       // The recorded 30-trade verdict (any stage, FAIL-day drill 2026-12-05): said on the row, never a column or a sort.
       verdict: judgments?.[reg.axis]?.recorded ? judgments[reg.axis].verdict : null,
+      // The signed trend study's answer for this read (trendCheck.mjs): a line in the row's detail, never a sort or a
+      // column. `trendVerdict` alone can arm the row's dimming (regimeFit); it doesn't today unless AGAINST_WORSE.
+      trendLine: trendCheckLine(sc.trendGate, reg.axis), trendVerdict: trendVerdictOf(sc.trendGate, reg.axis),
     };
   });
 }

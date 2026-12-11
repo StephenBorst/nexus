@@ -69,7 +69,7 @@ export const nexusDiscountedPrice = () =>
 
 /**
  * FREE vs PRO split (the spec gating reads from).
- *  FREE: Thesis Engine, paper agent w/ CORE strategies, Quick Trade, Feed,
+ *  FREE: Thesis Engine, paper agent w/ CORE strategies, the Bracket Ticket, Feed,
  *        basic analytics — a genuinely useful free tier that attracts.
  *  PRO:  advanced agent strategies, deep analytics, data API, unlimited theses,
  *        priority copy.

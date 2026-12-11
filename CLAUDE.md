@@ -266,7 +266,7 @@ product is what sits on top:
   `/signals/paper-counts` as n of 30 (a dot on a track with the 30 tick, never a filling bar), "TRADE OPEN" flags, each row
   → `/proof/paper/:axis`; live entries open / paused from `GET /ops/halt`; live agents publishing from `/agents/live`.
   Counts and states only, never an R, sum or dollar figure; unread says unread (test-pinned).
-- **Logged-out Quick Trade + Holders Room** (2026-11-21, `app/components/GuestPanel.tsx`, `app/lib/guestPanels.test.mjs`):
+- **Logged-out Holders Room** (2026-11-21; Quick Trade's guest panel left with Quick Trade, 2026-12-11, `app/components/GuestPanel.tsx`, `app/lib/guestPanels.test.mjs`):
   what the tab does + the next step instead of one line. Holders tiers read `TIER_THRESHOLDS` (Operator = the room,
   Architect = + PRO while held, Oracle = the badge, no extra access); "no yield, no revenue share" stays.
 - **PRO-locked clicks + the shelf's words** (borst 2026-11-22): a PRO preset / strategy button clicked without PRO shows
@@ -781,9 +781,13 @@ product is what sits on top:
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
-- **Smart Money's STRETCHED FUNDING scan** (`ConvictionScanner.tsx`, rules `app/lib/conviction.mjs`, 2026-11-15): ordered by
-  how stretched funding is (never by how many inputs agree), each input's lean in words (`leanWord`), the market's own
-  past fades as a fact, the plain fade's grade on top; a tap opens the drawer. No conviction word (`convictionLevel` deleted).
+- **One home per read** (borst 2026-12-11, PR A of the Lab synthesis audit; tests `smartLayout`, `conviction`,
+  `thesisRead`, `coinRegime`): stretched funding lives on the Crowd fee board (+ per coin in the coin panel; the table
+  column stays); Smart Money's scan (`ConvictionScanner.tsx`) is DELETED, a link (`/lab?lens=funding`) under its More
+  fold (`conviction.mjs` stays: the copilot's get_conviction). Smart Money's consensus card = ONE line "WHERE TRACKED
+  TRADERS AGREE" (the 2× rule unchanged, each coin a `CoinLink` into its panel, no second Ask / Share / Draft / ⚡ per
+  coin) + a link to Crowd vs top wallets (`/lab?lens=positioning`). Market snapshot lost its INTEL / NEWS toggle (News
+  is its own pill). "graded on-chain" is gone from Smart Money's copy dialog (anchoring is off).
 - **Intel page + tape strip (2026-11-15, rules `app/lib/intelTape.mjs`, `app/lib/marketTape.mjs`, tested):** /intel (also the
   Lab's Market Intel tab) shows each input with its source: Fear & Greed, BTC dominance, total mcap 24h, funding breadth;
   markets past a STATED line (funding > +0.08% / < −0.03% per 8h, OI > 1.5× / 0.9× 24h volume on > $100k) ordered by how
@@ -818,7 +822,7 @@ product is what sits on top:
   shows funding + wallets agreeing as "SAME WAY" (ids unchanged), never confluence / conviction / better odds; the funding
   board's ungraded FADE drops the scoreboard's ◆; Catalysts = "World events and the markets they touch", the event →
   market mapping a fixed rule, not graded, not "a trade you can take", grid fits a phone; Q Signals' conviction tier,
-  "NEW" and model gap in ink (Quotient's labels, not money). Call side pickers (market table, Thesis Engine, Quick Trade,
+  "NEW" and model gap in ink (Quotient's labels, not money). Call side pickers (market table, Thesis Engine,
   Catalysts, Q Signals, Positioning) are ink: a side is not money. Never call
   a read "proven" or "graded" unless the scoreboard grades that exact rule.
 - **/proof layout:** verdict (the headline is a claim COMPUTED from the served stage, `proofHeadline` in proofCopy.mjs, since
@@ -1032,7 +1036,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`sm:consensus`) and the funding stretch (`intel:mispriced:v1`, else its last-good copy), via `marketSnapshot`; KV
   reads only inside `prepareSeal`, never blocks a publish; a snapshot older than 2 min is refused. Stats' **YOUR CALLS
   VS THE LENSES** (`LensRecordCard`, rules `app/lib/lensRecord.mjs`) splits graded calls with / against each lens;
-  averages only at `LENS_MIN` 5 a side. The trader's own record, not a grade of the lens.
+  averages only at `LENS_MIN` 5 a side. **+ the market regime** (borst 2026-12-11, PR B, `regimeAtPublish`): `publishLens.regime`
+  = {trend, vol, macro, rv, builtAt} from LAB_STORE `intel:regime:v1` only when built ≤ `REGIME_STALE_MS` before the post
+  (unread label = null, a stale snapshot = none); frozen like the rest; a regime-only snapshot isn't counted by
+  `lensRecord`. Nothing reads it yet (a later split of the trader's own record by regime). The trader's own record, not a grade of the lens.
 - **The entry must trade:** filled at the post only if the entry is within 0.3% (`ENTRY_AT_MARK_PCT`, in
   `app/lib/entryAtMark.mjs`) of the server's `publishMark`, else inside the posting hour's range (calls without a mark);
   otherwise a resting order graded from its fill hour; never filled = PENDING. Stamps: `fillState` WORKING/OPEN,
@@ -1515,6 +1522,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Proof tab (borst 2026-12-11, replaced the Shelf tab; `app/lib/proofTab.test.mjs`, `labModes.test.mjs`):** the Lab's third
   mode renders `/proof`'s OWN page (`ProofPage embedded`, lazy-loaded from `pages/proof`), not a copy: one table, one
   order, `Paper →` on each row (`/lab?tab=agent&paper=<read>`, the same one-tap paper run the Shelf's Clone made).
+  **Trend check on each row** (borst 2026-12-11, PR B; rules `app/lib/trendCheck.mjs`, tested `handoffFacts.test.mjs`): the
+  row's detail prints the signed trend study's own answer (`trendCheckLine` from the board's `trendGate`: "Trend check: no
+  difference with vs against BTC’s 4h trend (judged Dec 10)." / "collecting · 4 with / 68 against …" / unread; nothing for a
+  read outside the study). **Dimming is built and switched off** (`regimeFit`): a row dims only when ITS study verdict is
+  AGAINST_WORSE AND the read is one-sided AND BTC's 4h trend now (`/intel/regime`, not stale) is against that side. No
+  regime dimming without that graded verdict; never a sort or a filter.
   `embedded` leaves out only what the Lab already says above it: the headline + share row (`FeaturedLead`) and the
   table's own status line (the Lab's status bar prints "0 cleared · 3 leads · …"); the embedded page adds no second
   sheen. /proof stays the public URL whole (link cards, boot snapshot, sitemap untouched). Old `?tab=shelf` / `?mode=shelf`
@@ -1522,8 +1535,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `/lab?tab=proof` too) and is gone while the tab is open. **Direction pills** (All · Long · Short · Both,
   `DIRECTION_FILTERS` / `filterByDirection` / `readDirection` in readTable.mjs, one copy the Shelf reads too) sit in the
   table's toolbar on /proof and in the Lab: they only drop rows, the board's / the sort's order stays; "Both" is its own
-  pill so a two-sided read never hides. `StrategyShelf` itself STAYS on the Agent tab (Agent → Config, with "your run vs the
-  read's" and the Execution gap); only the Lab tab went.
+  pill so a two-sided read never hides. The Shelf block is gone from the Agent tab too (cleanup PR, borst 2026-12-11): one link to Proof stays, and Proof's `Paper →` is
+  the one-tap paper start. `StrategyShelf.tsx` is deleted (cleanup PR, borst 2026-12-11); its rules stay in `app/lib/strategyShelf.mjs` because `agentPrefill.ts` (Proof's `Paper →`) still calls `shelfConfig`.
 - **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
   `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
   Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a
@@ -1541,12 +1554,17 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; no open-runs card since 2026-12-10, so the
   open runs aren't said twice) + the **Hero Table** (`HeroTable.tsx`, a dumb renderer of `/intel/table`
   `hero`: no sort / filter / Math, test-pinned; "Show all" only reveals served rows) on `TERMINAL_COLUMNS` (two columns,
-  the Wire on a sticky left rail; stacked on a phone, the Hero Table first (borst 2026-12-10), then the Wire), then risk, Watching and the More fold. A row tap =
+  the Wire on a sticky left rail; stacked on a phone, the Hero Table first (borst 2026-12-10), then the Wire), then risk, Watching and the More fold.
+  **Desktop fit** (borst 2026-12-11, PR C, `app/lib/labDesktopFit.test.mjs`; measured at 1440 / 1280 / 1024 / 800 / 360, no
+  sideways scroll on any tab): the mode tabs ride the title's row (`LabTitleBar tabs`, desktop only; a phone keeps title →
+  numbers → tabs), a connected account's six numbers sit in their own strip under the header, the rail is
+  `clamp(272px, 23vw, 336px)` so the Wire's four chips fit one row (desktop pills 6px 10px, gap 6), Hero Table rows pad
+  8 px, the engine name is one line (ellipsis + title) and the action column is `auto`. 1440×900 shows 11 rows (was 7). A row tap =
   `openMarket(coin, axis)`: the drawer (440 px + scrim, a bottom sheet on a phone) pins that read first (`pinnedRead`,
   `takePendingRead`). The drawer adds `InspectorSections.tsx` under the paper card: Raw numbers (`inspect[COIN].raw`) →
   PRO presets (non-PRO = `ProLockNote`, PRO = `deployToAgent` on PAPER) → **Advanced, collapsed by default** (each read's
   rule + the graded exit read-only, "frozen by fingerprint"; tuning = the agent's own sizing / caps, a link) → Recent
-  paper fills (each its own R, MAE/MFE, tape). **Proof** (was Shelf) = /proof's own page, see "Proof tab" below. **Tools** = Smart Money · Thesis Engine · Auto trader · Quick Trade,
+  paper fills (each its own R, MAE/MFE, tape). **Proof** (was Shelf) = /proof's own page, see "Proof tab" below. **Tools** = Smart Money · Thesis Engine · Auto trader (Quick Trade retired 2026-12-11, PR C: old `?tab=quicktrade` links land on Runs),
   More = Market boards (every deep board + the raw market table) · Copy Trades · Holders · Trading Log · Analytics. The
   status bar (`LabStatusBar`) = the regime + the strategies' line ("0 cleared · 1 lead · 15 still testing", the Wire's
   `pipeline`); LabPipelineBar.tsx and PaperCoinChips.tsx are deleted. The raw table lost its column pills and its "Paper
@@ -1644,6 +1662,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   hours" per device (`nx_timestop_hidden_v1`). No match = silence (closed, flipped, another position: never a guess);
   positions unread (not trading-enabled, websocket down) = one plain line per near call, never a reminder; calls unread =
   a line only when a position is open. A graded row counts only with exitReason TIME. Elapsed hours round DOWN. Ink only.
+  **The Lab's one order path** (borst 2026-12-11, PR C): Quick Trade is retired and the Thesis Engine's "Trade it" opens
+  this ticket (`bracketReady`, quickCall.mjs); nothing else in the Lab posts to `/v1/order`.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly
@@ -1702,13 +1722,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
   ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
   short slots, RVOLs): a missing line is explained by its counts on the route.
-  **Two tracks** (borst 2026-12-04, option B; `TRACK_15M` / `TRACK_1H`, `SURGE_TRACK_IO` in surgeWatch.mjs): 15m = BTC / ETH
-  / SOL / NVDA, rule, ids and keys exactly as shipped; 1h = XAU / XAG / NAS100 / SPX500, the same rule on Orderly's 1-hour
-  bars (24 slots, line needs 250 of 480 RVOLs = the same share as 1,000 of 1,920, join within 60 min, ids
-  `surge1h-<group>-…`, words "normal 1h volume", a macro release inside the hourly bar or the 30 min before), own keys
-  `surge:1h:state:v1` / `surge:1h:lines:v1:{COIN}` / `surge:1h:start:v1` (its first run), the SAME week clock
-  `surge:shadow:start:v1`. The route keeps the 15m block at the top and adds `oneHour` (v2). At the week's end borst
-  decides per track: Wire rows, or leave the thin ones dark. One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  **One track** (`TRACK_15M` = BTC / ETH / SOL / NVDA, `SURGE_TRACK_IO` in surgeWatch.mjs). The 1h track (XAU / XAG /
+  NAS100 / SPX500, option B 2026-12-04) is RETIRED (borst 2026-12-11): 0 events in its week, 20–39% of its hourly bars
+  at zero volume, so its line sat at 966× to 8,352× normal. The route (v3) says so in `retired.oneHour`
+  (`SURGE_1H_RETIRED`); its `surge:1h:*` keys age out. When the 15m track gets Wire rows it is crypto majors only
+  (BTC / ETH / SOL): NVDA drops then (borst). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
   bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
   08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
   +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict
@@ -1743,6 +1761,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   facts and show as "STARTED FROM" by a fixed template (`startedFromLine`, no verdict words, test-pinned); they reach the
   note only on "Add to note" (our words never land in a permanent call by themselves). Smart Money's old "◆ plan" wrote a
   sentence into the note with flat 3% / 6% levels and Positioning's "Draft a call" wrote one too: both gone.
+  **What-you-saw facts + Proof + the Bracket link** (borst 2026-12-11, PR B; tests `app/lib/handoffFacts.test.mjs`): Every
+  market (`f8` funding %/8h, `ov` OI ÷ volume), the coin panel (`fy` funding %/yr) and Proof carry the regime at the tap
+  (`regimeFacts`: `bt` / `vl` / `mc` from `/intel/regime`, nothing when stale or unread) as "STARTED FROM" facts only; both
+  screens re-read every live number on arrival. **Proof is a source** (`proof`): a /proof row whose read holds an open
+  paper trade (`openCoin` / `openSide` on `/signals/paper-counts`, cache `paper:counts:v4`) offers "Call X" (the read's
+  side OUTLINED, never `pick=1`) and "Bracket X"; its line never names the read ("a read at Still testing holds a paper
+  SHORT on SOL … A stage, not a result."), no read id rides a call link. **Bracket link** `/lab?bracket=<market>&side=…
+  [&pick=1]&src=…[&read=…]` (`bracketHref` / `parseBracketLink`): the Lab opens the panel with the ticket once per link;
+  a side reaches the ticket only with pick=1 (`openBracket(…, side)` + `takePendingTicketSide`, `initialSide`); an open
+  ticket is never remounted by a later link; the ticket names a read only when CLEARED (`ticketFrame`), no number rides.
   **`startedFrom`** = the source id on the call record: the client sends it, lab-api keeps only a `CALL_SOURCES` id
   (`withCleanSource` in labWrite.mjs prepareSeal) and the first publish freezes it with the call (callLock.mjs). For a
   later graded split of people's own records by where they started; nothing reads it yet.
@@ -1759,9 +1787,21 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
   "Read ETH →" opens the drawer where the grades are. Inputs only, never a side or a grade on the strip.
+- **The Thesis Read = ONE request** (borst 2026-12-11, PR A; rules `app/lib/thesisRead.mjs`, tested): `LiveRead.tsx` reads
+  `GET /intel/market/:coin?with=read` (routes-market.mjs adds `READ_SOURCES`: smart board, beta, liqmap, flow,
+  liquidations, positioning, persistence, in-process; own cache key `intel:market:v2:{COIN}:read`; the drawer's answer
+  without `with` is unchanged). It used to fire ~10 requests. A board that failed is named (`readUnreadLine`: "Couldn’t
+  read: liquidation map."), the whole request failing says so, never "nothing on it". Only the advice POST (levels) and
+  Deribit (blocks the worker) stay in the browser. **"Regime" = only the Lab bar's market regime:** the grader's per-coin
+  label (`classifyRegime`, 48 hourly bars) prints as the coin's own window (`app/lib/coinRegime.mjs`: "ETH’s own last 48h:
+  trending down, volatile (−3.2%).") in the Read's grading preview and the Advisor, never "ETH is in a downtrend".
 - **Quick Call (Thesis Engine, 2026-11-14, `app/lib/quickCall.mjs`):** a call posts on its levels alone (`callReady` =
-  coin + committed side + `callInvalidReason` clean, the reason shown in plain words); account size only sizes a LIVE
-  order (`liveOrderReady`); an unsized call saves size 0. Order: coin → side → levels (2×2 on a phone) → stop/target
+  coin + committed side + `callInvalidReason` clean, the reason shown in plain words); account size is optional; an unsized
+  call saves size 0. **A real trade = the Bracket Ticket** (borst 2026-12-11, PR C): "Trade it · Bracket X" opens the ticket
+  on the coin with the committed side (`bracketReady`: coin, side, a plain listed market; a venue market is refused). The
+  ticket trades the HOUSE CONTRACT at market, not the call's levels (the line under the button says so), and posts its own
+  call on a confirmed fill. The Thesis Engine places no order of its own (no `/v1/order`, test-pinned); custom-level
+  orders live on the Trade page. Order: coin → side → levels (2×2 on a phone) → stop/target
   knobs → the Read as one foldable line (`LiveRead foldable`, `nx_read_open`; folded on a phone, still reads for the
   WATCH gate) → optional size → Post. The Sim folds to one line.
   **Starting points + facts before Post** (borst 2026-11-21, rules `app/lib/callStart.mjs`, UI `CallStarts.tsx`): with no
@@ -1780,8 +1820,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   only suggests a side (board fade, copilot, pasted thesis) shows it outlined (`suggestedDir`); the WATCH gate only
   un-arms; a new coin clears the pick. The Read waits for a side.
   **Hardening (2026-11-21):** a Quick Call build is dropped if the coin changed while the mark was in flight (it used to
-  write the old coin's price onto the new call); a live order whose entry went in but whose stop/target was refused
-  now says the entry IS resting with no stop.
+  write the old coin's price onto the new call). (Its own live order, and the "entry resting with no stop" line, left with
+  PR C: the Bracket Ticket's UNPROTECTED alarm covers that case.)
 - **Position → call (Trade, 2026-11-05):** `PositionCallButton.tsx` sits at the right end of the Trade strip, only when the
   wallet holds a position in the market on screen; one tap opens the Thesis Engine with a draft (`app/lib/positionCall.mjs`):
   side from the position, ENTRY = the mark at the tap (never the average open price: a call starts when posted), stop/target
@@ -2043,8 +2083,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`GET /xray/hltape`, `hlTape.mjs`; gaps disclosed via `completeFrom`). Share card + copilot use the same grade.
 - **Smart Money, visual-first** (borst 2026-11-21, rules `app/lib/smartLayout.mjs`, tested): a strip (wallets by venue,
   one mark per wallet coloured by STAGE in ink, `STRIP_LINE`) → THE WALLETS sorted by stage, then graded days watched
-  (`sortWallets`), never by the score alone → shovel line → consensus → feed → "More" (STRETCHED FUNDING scan, TIER
-  CHANGES). The Consistency Score (`xrayTrack`) is never shown alone: a dot on a 0–100 rail with the 40 / 65 bars as
+  (`sortWallets`), never by the score alone → shovel line → "where tracked traders agree" (one line) → feed → "More"
+  (TIER CHANGES + a link to the Crowd fee board). The Consistency Score (`xrayTrack`) is never shown alone: a dot on a 0–100 rail with the 40 / 65 bars as
   ticks + the facts it's made of (`recordFacts`) + `SCORE_LINE` ("not a graded edge"). Building records fold behind a
   tap only while some wallet is scored (`walletLists`; none scored = the building list is the board + `NONE_SCORED_LINE`).
   **The ⚡ copy goes through `edgeGate`** like /analyze (it bypassed it before 2026-11-21): the dialog shows Clears /
@@ -2134,14 +2174,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.
-- **Lab Quick Trade** sets THIS MARKET's leverage (`useSymbolLeverage(symbol).update({leverage, symbol, margin_mode})`,
-  current from `useLeverageBySymbol`; Orderly leverage is per market + margin mode, as exec sends it) before its market
-  order; a failed change stops the order and says so (`quickTradeGuard.test.mjs`; it used to "keep going at current
-  lev", and until 2026-11-27 it set the ACCOUNT-wide max, so a 2× ticket could fill at the market's own setting). Rules
-  `app/lib/quickTradeRules.mjs` (tested): no home-made liquidation price (the isolated-margin guess on a cross account
-  is gone); > $100 or ≥ 10× asks twice and the confirm step shows Orderly's `estLiqPrice` for that exact order
-  (`liqLine`); Max = free × lev × 0.95; the result reads `submit()`'s `success` (`placedResult`, "sent", never
-  "filled"); Long filled / Short outlined, both ink.
+- **Lab Quick Trade: RETIRED** (borst 2026-12-11, PR C): the Bracket Ticket is the Lab's ONE order path. QuickTrade.tsx,
+  TradeChart.tsx and quickTradeRules.mjs are deleted (`quickTradeGuard.test.mjs` pins them gone); `MAX_BUFFER` 0.95 moved
+  to bracketTicket.mjs. The rules it taught stay in the ticket: this market's leverage set first (a refusal stops the
+  run), Orderly's own liquidation estimate, `success` read before saying "placed".
 
 ## Build + mobile load
 - Minified build; `vendorChunk()` puts the entry's static node_modules graph in one `vendor` chunk (never a catch-all

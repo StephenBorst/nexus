@@ -5,6 +5,7 @@
 // a record here". Pure, tested.
 
 import { callInvalidReason, callRR, SPLIT_EXIT, SPLIT_BE_EXIT } from "./callMath.mjs";
+import { CONTRACT_LINE } from "./bracketTicket.mjs";
 
 const n = (v) => {
   const x = typeof v === "number" ? v : parseFloat(String(v ?? ""));
@@ -75,7 +76,19 @@ export function callReady(form = {}, { dirArmed = true, listed = true } = {}) {
   return { ok: true, reason: null, rr };
 }
 
-/** A live order also needs a real size (account × risk ÷ stop distance). */
-export function liveOrderReady(ready, positionSize) {
-  return !!ready?.ok && Number.isFinite(positionSize) && positionSize > 0;
+/**
+ * Trading the call for real (borst 2026-12-11, PR C): the Thesis Engine no longer places its own order; it opens the
+ * Bracket Ticket (the Lab's one order path) on this coin with the side the trader committed. The ticket trades the
+ * house contract at market, so the levels above don't have to be valid for it, only the coin, the side and a plain
+ * listed market (the grader and the ticket read plain PERP_<COIN>_USDC). `line` says what happens, or what's missing.
+ * @param {{ symbol: string, dirArmed: boolean, listed: boolean, venue?: string | null }} a
+ * @returns {{ ok: boolean, line: string }}
+ */
+export function bracketReady({ symbol, dirArmed, listed, venue = null }) {
+  const coin = String(symbol ?? "").trim().toUpperCase();
+  if (!coin) return { ok: false, line: "Pick a coin to trade it." };
+  if (venue) return { ok: false, line: `${coin} trades only as a venue market; the Bracket Ticket trades plain markets.` };
+  if (!listed) return { ok: false, line: `${coin} isn’t a listed market.` };
+  if (!dirArmed) return { ok: false, line: "Pick a side to trade it." };
+  return { ok: true, line: `Opens the Bracket Ticket on ${coin}: ${CONTRACT_LINE.replace(/^House contract: /, "the house contract, ").replace(/\.$/, "")}, entry at market. Not the levels above: those stay your call’s.` };
 }

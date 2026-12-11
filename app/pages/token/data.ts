@@ -395,7 +395,7 @@ export interface NexusSignal {
   stretched: boolean | null;
 }
 // ── chart overlays (graded calls + estimated liq) for a LISTED perp — the same sources the Lab
-// QuickTrade chart plots, so the Spot chart can carry the Nexus social + liq layer too. ────────
+// retired Quick Trade chart plotted, so the Spot chart can carry the Nexus social + liq layer too. ────────
 export interface CallMark { t: number; entry: number; dir: "LONG" | "SHORT"; pfp: string | null; name: string | null; wallet: string }
 export interface LiqMap { below: { price: number; mag: number }[]; above: { price: number; mag: number }[]; currentPrice: number }
 const bareSym = (s: string) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");

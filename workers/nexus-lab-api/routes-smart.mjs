@@ -236,10 +236,38 @@ export async function snapshotXray(env, address, agg, { aggregate = xrayAggregat
   } catch { return await readXrayHist(env, address); }
 }
 
+// The board traders the sweep targets. Order: the warm board cache; else build the board now (warmBoard, which also
+// re-warms the cache); else the last list a sweep stored. Only a live board WITH Orderly rows replaces the stored list,
+// so a degraded build (buildOrderlyBoard swallows indexer errors into []) can't shrink it. { source, traders:[{address, source}] }.
+const SM_TRACKED_BOARD = "sm:tracked:board";
+const SM_TRACKED_TTL = 30 * 86400;
+const ADDR_LC = /^0x[a-f0-9]{40}$/i;
+const slimTraders = (traders) => (Array.isArray(traders) ? traders : [])
+  .filter((t) => ADDR_LC.test(t?.address || ""))
+  .map((t) => ({ address: t.address.toLowerCase(), source: t.source === "hl" ? "hl" : "orderly" }));
+
+export async function resolveSweepBoard(env, { warm = warmBoard } = {}) {
+  const persist = async (list) => { try { await env.LAB_STORE.put(SM_TRACKED_BOARD, JSON.stringify(list), { expirationTtl: SM_TRACKED_TTL }); } catch { /* record only */ } };
+  try {
+    const braw = await env.LAB_STORE.get(SM_BOARD_CACHE);
+    const list = braw ? slimTraders(JSON.parse(braw).traders) : [];
+    if (list.length) { await persist(list); return { source: "cache", traders: list }; }
+  } catch { /* unreadable cache: build it */ }
+  let live = [];
+  try { live = slimTraders((await warm(env))?.traders); } catch (e) { console.error("[xray] board build failed, using the stored list:", String(e)); }
+  if (live.some((t) => t.source === "orderly")) { await persist(live); return { source: "live", traders: live }; }
+  let prev = [];
+  try { const raw = await env.LAB_STORE.get(SM_TRACKED_BOARD); prev = raw ? slimTraders(JSON.parse(raw)) : []; } catch { prev = []; }
+  const merged = new Map();
+  for (const t of [...live, ...prev]) if (!merged.has(t.address)) merged.set(t.address, t);
+  const traders = [...merged.values()];
+  return { source: prev.length ? "persisted" : live.length ? "live" : "none", traders };
+}
+
 // Cron sweep: snapshot every wallet anyone has starred (union of all watchlists)
 // so a Tracked Record accrues even when nobody is viewing it. Bounded + best-effort.
 // Exported: the 12h cron in index.js drives it.
-export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), hlSync = syncHlTape, hlNow = Date.now, readTapeFn = readTape, ...deps0 } = {}) {
+export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), hlSync = syncHlTape, hlNow = Date.now, readTapeFn = readTape, warm = warmBoard, ...deps0 } = {}) {
   const deps = { aggregate: (a) => xrayAggregate(a, { paced: true, sleep }), ...deps0 };
   const listed = await env.LAB_STORE.list({ prefix: "sm:wl:" });
   const addrs = new Set();
@@ -251,10 +279,11 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
   // Also snapshot the current board's traders so the leaderboard itself becomes a
   // GRADED-consistency board over time, not a raw single-number one (the moat move:
   // one big realized print can be luck; an accruing record can't).
-  try {
-    const braw = await env.LAB_STORE.get(SM_BOARD_CACHE);
-    if (braw) for (const t of (JSON.parse(braw).traders || [])) if (/^0x[a-f0-9]{40}$/i.test(t.address || "")) addrs.add(t.address.toLowerCase());
-  } catch { /* non-fatal */ }
+  // Self-warming (2026-12-11): the board cache lives 10 min and was only filled by a board view or the :17 hourly
+  // cron, so at :00 / :12:00 it was cold and the sweep silently snapshotted 0 board wallets. It now builds the board
+  // itself when cold, and falls back to the last tracked list it stored if that build fails.
+  const board = await resolveSweepBoard(env, { warm });
+  for (const t of board.traders) addrs.add(t.address);
   const targets = [...addrs].slice(0, 200);
   // One wallet at a time, starts ≥ 1 s apart (fixed 2026-11-21): each wallet is 8 indexer reads, and
   // the old 6-wide batches fired 48 at once; live records showed 3 snapshots in 44 days. A partial
@@ -273,10 +302,7 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
   // Hyperliquid wallets (2026-11-21): the board's HL wallets + any watched wallet we hold an HL tape for. Each sync
   // can page HL's fill history (a first seed is ~9 reads), so they start ≥ 6 s apart.
   const hlAddrs = new Set();
-  try {
-    const braw = await env.LAB_STORE.get(SM_BOARD_CACHE);
-    if (braw) for (const t of (JSON.parse(braw).traders || [])) if (t?.source === "hl" && /^0x[a-f0-9]{40}$/i.test(t.address || "")) hlAddrs.add(t.address.toLowerCase());
-  } catch { /* non-fatal */ }
+  for (const t of board.traders) if (t.source === "hl") hlAddrs.add(t.address);
   for (const a of addrs) { if (hlAddrs.size >= 30) break; if (!hlAddrs.has(a) && await readTapeFn(env, a)) hlAddrs.add(a); }
   let hlSnapped = 0, hlPartial = 0;
   await mapLimit([...hlAddrs].slice(0, 30), 1, async (a) => {
@@ -287,7 +313,7 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
       if (series.length > before) { hlSnapped++; if (await emitTierEvent(env, a, series, { venue: "hl" })) events++; }
     } catch { hlPartial++; }
   }, { gapMs: 6000, sleep });
-  const result = { watched: targets.length, snapped, partial, events, hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial } };
+  const result = { watched: targets.length, snapped, partial, events, board: { source: board.source, traders: board.traders.length }, hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial } };
   // One line of evidence per sweep (2026-12-06): the logs alone hid that nearly every wallet was skipped as partial.
   try { await env.LAB_STORE.put("xray:sweep:last", JSON.stringify({ ...result, at: hlNow() }), { expirationTtl: 14 * 86400 }); } catch { /* record only */ }
   return result;
@@ -527,7 +553,7 @@ async function smartSeed(env) {
 // This drives the SAME build on the hourly cron (mirroring how the brain accrues
 // oi:hist every tick), so the orthogonal-signal history matures reliably even when
 // nobody's viewing. Also warms the board cache. Best-effort; fail-soft on the cron side.
-export async function snapshotSmartConsensus(env) {
+export async function warmBoard(env) {
   const [orderly, seed, coinSet] = await Promise.all([buildOrderlyBoard(), smartSeed(env), orderlyPerpCoins(env)]);
   const hl = await batched(seed.slice(0, 10), 8, async (s) => {
     try {
@@ -547,7 +573,11 @@ export async function snapshotSmartConsensus(env) {
   // Warm the board cache so the next viewer gets an instant, fresh board.
   const payload = { traders, count: traders.length, orderly: orderly.length, hl: hl.length, updatedAt: Date.now() };
   try { await env.LAB_STORE.put(SM_BOARD_CACHE, JSON.stringify(payload), { expirationTtl: 600 }); } catch { /* non-fatal */ }
-  return traders.length;
+  return payload;
+}
+
+export async function snapshotSmartConsensus(env) {
+  return (await warmBoard(env)).traders.length;
 }
 
 // ── Live Orderly account state (Public Info API) ─────────────────────────────

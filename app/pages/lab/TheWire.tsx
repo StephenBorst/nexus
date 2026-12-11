@@ -176,7 +176,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
     flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 44, padding: 0, background: "none", border: "none", cursor: "pointer",
   };
   const pill = (on: boolean): React.CSSProperties => ({
-    fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: on ? 600 : 500, padding: "6px 12px", borderRadius: 999, whiteSpace: "nowrap",
+    fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: on ? 600 : 500, padding: isMobile ? "6px 12px" : "6px 10px", borderRadius: 999, whiteSpace: "nowrap",
     background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}`,
   });
   // The full boards behind the Wire's rows: every headline, the week ahead, world-event markets (app/lib/intelLenses.mjs).
@@ -284,7 +284,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
       )}
 
       {/* The filter: right above the stream it filters. Each chip is a 44px target. */}
-      <div role="group" aria-label="Filter" style={{ display: "flex", gap: "0 8px", marginTop: 4, paddingLeft: WIRE_INSET, paddingRight: WIRE_INSET, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
+      <div role="group" aria-label="Filter" style={{ display: "flex", gap: isMobile ? "0 8px" : "0 6px", marginTop: 4, paddingLeft: WIRE_INSET, paddingRight: WIRE_INSET, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" }}>
         {WIRE_CHIPS.map((id) => WIRE_FILTERS.find((f) => f.id === id)!).map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setAll(false); }} style={chip}>
             <span style={pill(filter === f.id)}>{f.label}</span>

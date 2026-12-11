@@ -1,6 +1,6 @@
 // ── 4H bars built from Orderly's 1H candles ─────────────────────────────────────────────────────
 // Orderly's public /tv/history serves no 4H bars: resolution 240 answers {"s":"no_data"} for every
-// range (TradeChart.tsx notes it; the structure study's run 1 read 0 candles on all 23 markets,
+// range (the retired Quick Trade chart noted it; the structure study's run 1 read 0 candles on all 23 markets,
 // 2026-09-30). So anything that wants 4H reads resolution 60 and builds the bars itself, on the UTC
 // windows starting 00, 04, 08, 12, 16 and 20. Shared by the lab-api regime snapshot (4H EMA8/EMA21)
 // and the Lab's macro-proxy chart, so the two can't build 4H differently.

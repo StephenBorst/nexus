@@ -2,7 +2,8 @@ import { ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lu
 import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { Link } from "react-router-dom";
-import { fusePositioning } from "@/lib/positioning.mjs";
+import { readUnreadLine } from "@/lib/thesisRead.mjs";
+import { coinRegimeLine, coinRecordLine } from "@/lib/coinRegime.mjs";
 import { fetchDeribitTerm } from "@/lib/deribit.mjs";
 import { Simulate } from "./Simulate";
 import { useIsMobile } from "./useIsMobile";
@@ -22,6 +23,11 @@ import { C, SIGNAL } from "@/config/theme";
 // /proof), so a tally of them was a blended score with no grade behind it. Now: no tally, no
 // conviction word, no green. Colour is left for caution (amber) and real danger (C.warn).
 // It can warn. It can't endorse.
+//
+// One request (borst 2026-12-11, PR A of the Lab synthesis audit): the inputs come from GET /intel/market/:coin?with=read
+// (app/lib/thesisRead.mjs composes them server-side from the same boards the coin panel reads). It used to fire ~10
+// requests of its own. Only the advice POST (needs your levels) and Deribit (blocks the worker) stay in the browser. A
+// board the server couldn't read is named ("Couldn’t read: …"), never shown as "nothing on it".
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -37,34 +43,13 @@ type Warning = { text: string; severity?: string; kind?: string };
 type Advice = { regime: Regime | null; alignment: string | null; warnings: Warning[]; plan: { flags?: string[] } | null; yourRecord: { trend?: { avgR: number; calls: number } | null; vol?: { avgR: number; calls: number } | null } | null } | null;
 type Levels = { entryPrice: number; stopLoss: number; takeProfit1: number };
 
-// ── MARKET BREADTH / BETA GATE — the tape a single-name read is posted INTO. A short on
-// one alt can be right about the coin and wrong about the market: when the whole book's
-// crowd is leaning the same way, systemic squeezes drag every name. We read the SAME
-// mispriced board already fetched and tally how many markets the crowd is net-long vs
-// net-short (funding sign per market). Broadly long funding = risk-on froth (a market-wide
-// fade-SHORT backdrop); broadly negative = capitulation (a fade-LONG backdrop). Delivered
-// as context: the backdrop, not a per-coin signal. Orthogonal to the single-coin funding fade
-// and pure-client.
+// ── MARKET BREADTH — the tape a single-name read is posted INTO: how many markets' crowds lean long vs short
+// (thesisRead.mjs fundingBreadth, server-side). Context, the backdrop, not a per-coin signal.
 type Breadth = { crowdLong: number; crowdShort: number; total: number; lean: "LONG" | "SHORT" | null; sharePct: number };
-type Momentum = { available: boolean; state: "BUILDING" | "UNWINDING" | "PEAKING" | "RESET" | "STABLE" | "FLAT"; windowHours: number; fundingChangePct: number; oiChangePct: number; headline: string };
-function computeBreadth(markets: { fundingAnnualPct?: number }[]): Breadth | null {
-  let crowdLong = 0, crowdShort = 0;
-  for (const m of markets || []) {
-    const f = Number(m.fundingAnnualPct);
-    if (!Number.isFinite(f) || Math.abs(f) < 1) continue; // ignore near-flat funding (noise)
-    if (f > 0) crowdLong++; else crowdShort++;            // +funding = crowd pays to be long
-  }
-  const total = crowdLong + crowdShort;
-  if (total < 8) return null; // too few markets to call a backdrop
-  const share = Math.max(crowdLong, crowdShort) / total;
-  // ≥65% one-sided = a real broad tilt; the market-wide FADE lean is the contrarian side.
-  const lean: "LONG" | "SHORT" | null = share >= 0.65 ? (crowdLong > crowdShort ? "SHORT" : "LONG") : null;
-  return { crowdLong, crowdShort, total, lean, sharePct: Math.round(share * 100) };
-}
-
+type Momentum = { state: "BUILDING" | "UNWINDING" | "PEAKING" | "RESET" | "STABLE" | "FLAT"; windowHours: number; fundingChangePct: number; oiChangePct: number; headline: string };
 type Magnet = { price: number; side: string; mag?: number };
 type Magnets = { below: Magnet[]; above: Magnet[]; currentPrice: number };
-type Beta = { available: boolean; beta: number; correlation: number; drivenPct: number; verdict: "BTC_DRIVEN" | "IDIOSYNCRATIC" | "MIXED" };
+type Beta = { beta: number; correlation: number; drivenPct: number; verdict: "BTC_DRIVEN" | "IDIOSYNCRATIC" | "MIXED" };
 
 // ── LIQ-MAGNET PULL — the directional read from the liquidation heatmap. Long-liq
 // clusters BELOW pull price down; short-liq clusters ABOVE pull it up. For your drafted
@@ -91,8 +76,13 @@ function magnetPull(m: Magnets | null, direction: "LONG" | "SHORT"): { side: "LO
   return null; // no decisive gradient
 }
 
-const TREND_WORD: Record<string, string> = { TREND_UP: "uptrend", TREND_DOWN: "downtrend", CHOP: "chop" };
-const VOL_WORD: Record<string, string> = { CALM: "calm", NORMAL: "normal vol", VOLATILE: "volatile" };
+type ReadBlock = {
+  fused: Fused | null; callers: { side: "LONG" | "SHORT"; participants: number } | null; breadth: Breadth | null;
+  beta: Beta | null; magnets: Magnets | null; basis: { side: "LONG" | "SHORT"; basisPct: number } | null;
+  ob: { side: "LONG" | "SHORT"; imbalance: number } | null; cvd: { side: "LONG" | "SHORT"; kind: string } | null;
+  rawBasis: number | null; flush: { side: "UP" | "DOWN"; ratio: number } | null;
+  reversion: { revertedPct: number; samples: number; tier: string } | null; momentum: Momentum | null; unread: string[];
+};
 
 // `foldable` (the Thesis Engine's Quick Call, 2026-11-14): the header is a one-line toggle and the body opens on
 // tap, remembered per device (READ_OPEN_KEY). Still mounted and still reading while folded, so the WATCH gate
@@ -109,53 +99,25 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
     const n = !open; setOpenPref(n);
     try { window.localStorage.setItem(READ_OPEN_KEY, n ? "1" : "0"); } catch { /* private mode */ }
   };
-  const [fused, setFused] = useState<Fused | null | undefined>(undefined); // undefined=loading, null=no read
-  const [callers, setCallers] = useState<{ side: "LONG" | "SHORT"; participants: number } | null>(null);
-  const [breadth, setBreadth] = useState<Breadth | null>(null);
-  const [momentum, setMomentum] = useState<Momentum | null>(null);
+  // undefined = reading, null = the request failed (said as such, never "nothing on it").
+  const [read, setRead] = useState<ReadBlock | null | undefined>(undefined);
   const [advice, setAdvice] = useState<Advice>(null);
-  const [flush, setFlush] = useState<{ side: "UP" | "DOWN"; ratio: number } | null>(null);
-  const [magnets, setMagnets] = useState<Magnets | null>(null);
-  const [beta, setBeta] = useState<Beta | null>(null);
-
-  // BTC beta — how much of this coin's move is just market beta (skip for BTC itself).
-  useEffect(() => {
-    if (!coin || coin === "BTC") { setBeta(null); return; }
-    let off = false;
-    fetch(`${AGENT_API}/intel/beta/${coin}`).then((r) => r.json())
-      .then((d) => { if (!off) setBeta(d && d.available ? d : null); })
-      .catch(() => { if (!off) setBeta(null); });
-    return () => { off = true; };
-  }, [coin]);
-
-  // Pending liquidation magnets (estimated heatmap) — where leveraged positions will be
-  // force-closed = where price tends to get pulled. Forward-looking; fail-soft. Cached.
-  useEffect(() => {
-    if (!coin) { setMagnets(null); return; }
-    let off = false;
-    fetch(`${AGENT_API}/intel/liqmap/${coin}`).then((r) => r.json())
-      .then((d) => { if (!off) setMagnets(d && d.available ? { below: d.below || [], above: d.above || [], currentPrice: Number(d.currentPrice) || 0 } : null); })
-      .catch(() => { if (!off) setMagnets(null); });
-    return () => { off = true; };
-  }, [coin]);
-  const [basis, setBasis] = useState<{ side: "LONG" | "SHORT"; basisPct: number } | null>(null);
-  const [ob, setOb] = useState<{ side: "LONG" | "SHORT"; imbalance: number } | null>(null);
-  const [cvd, setCvd] = useState<{ side: "LONG" | "SHORT"; kind: string } | null>(null);
-  const [rawBasis, setRawBasis] = useState<number | null>(null);
   const [term, setTerm] = useState<{ structure: string; ratio: number; frontIv: number; backIv: number } | null>(null);
 
-  // Spot-perp basis + order-book imbalance + options skew (one fetch). Basis: perp premium
-  // (>0) = froth → SHORT, discount → LONG. OB: bid-heavy = support → LONG, ask-heavy → SHORT.
-  // Skew (BTC/ETH/SOL): more put-fear than usual = capitulation → LONG, more call-greed → SHORT.
+  // Every board input in ONE request (thesisRead.mjs on the server; shared per URL for 30 s).
   useEffect(() => {
-    if (!coin) { setBasis(null); setOb(null); setCvd(null); setRawBasis(null); return; }
-    let off = false;
-    const sideOf = (s: { side?: string } | null | undefined) => (s && (s.side === "LONG" || s.side === "SHORT") ? s : null);
-    fetch(`${AGENT_API}/intel/flow/${coin}`).then((r) => r.json())
-      .then((d) => { if (off) return; setBasis((sideOf(d?.basisSignal) as typeof basis) ?? null); setOb((sideOf(d?.obSignal) as typeof ob) ?? null); setCvd((sideOf(d?.cvdSignal) as typeof cvd) ?? null); setRawBasis(typeof d?.basis?.basisPct === "number" ? d.basis.basisPct : null); })
-      .catch(() => { if (!off) { setBasis(null); setOb(null); setCvd(null); setRawBasis(null); } });
+    if (!coin) { setRead(undefined); return; }
+    let off = false; setRead(undefined);
+    sharedJson(`${AGENT_API}/intel/market/${coin}?with=read`)
+      .then((d: { read?: ReadBlock } | null) => { if (!off) setRead(d && d.read ? d.read : null); })
+      .catch(() => { if (!off) setRead(null); });
     return () => { off = true; };
   }, [coin]);
+  const fused = read === undefined ? undefined : read?.fused ?? null;
+  const callers = read?.callers ?? null, breadth = read?.breadth ?? null, momentum = read?.momentum ?? null;
+  const flush = read?.flush ?? null, magnets = read?.magnets ?? null, beta = read?.beta ?? null;
+  const basis = read?.basis ?? null, ob = read?.ob ?? null, cvd = read?.cvd ?? null, rawBasis = read?.rawBasis ?? null;
+  const reversion = read?.reversion ?? null;
 
   // Vol regime (DVOL term structure) — fetched CLIENT-SIDE: Deribit hard-blocks the worker's
   // datacenter IP but works from the browser (same as our GeckoTerminal fetch). BTC/ETH/SOL.
@@ -166,47 +128,8 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
     return () => { off = true; };
   }, [coin]);
 
-  // Live liquidation flush (OKX feed) — a cascade of forced closes. DOWN = longs
-  // capitulating (confirms a SHORT fade); UP = shorts squeezed (confirms a LONG).
-  // Activates once ~12h of liq:hist has accrued; fail-soft/hidden until then.
-  useEffect(() => {
-    if (!coin) { setFlush(null); return; }
-    let off = false;
-    fetch(`${AGENT_API}/intel/liquidations/${coin}`).then((r) => r.json())
-      .then((d) => { if (!off) setFlush(d && d.flush && (d.flush.side === "UP" || d.flush.side === "DOWN") ? d.flush : null); })
-      .catch(() => { if (!off) setFlush(null); });
-    return () => { off = true; };
-  }, [coin]);
-
-  // ── THE ONE HIST CLOCK (Grok) — the reversion / edgeQuality the GAPS card, ticket-verdict,
-  // scanner AND this Quick Call all cite. /intel/positioning now returns the SAME object the
-  // mispriced board computes (byte-identical fast-path, else its method), so every surface shows
-  // ONE number — no more "SOL 80% on the card, 63% on Quick Call, 25% on the backtest." The
-  // separate /intel/baserate backtest is NO LONGER cited on the live glass (kept only to FREEZE
-  // the odds a published call was taken against — a past-tense record, not live conviction).
-  const [reversion, setReversion] = useState<{ revertedPct: number; samples: number; tier: string } | null>(null);
-  useEffect(() => {
-    if (!coin) { setReversion(null); return; }
-    let off = false;
-    fetch(`${AGENT_API}/intel/positioning/${coin}`).then((r) => r.json())
-      .then((d) => { if (!off) setReversion(d && d.reversion && d.reversion.samples ? { revertedPct: d.reversion.revertedPct, samples: d.reversion.samples, tier: (d.edgeQuality && d.edgeQuality.tier) || "" } : null); })
-      .catch(() => { if (!off) setReversion(null); });
-    return () => { off = true; };
-  }, [coin]);
-
-  // SETUP MOMENTUM (persistence / decay) — the one time-derivative: is the funding-fade
-  // still building (early) or unwinding (late)? Server computes it from the recorded oi:hist.
-  useEffect(() => {
-    if (!coin) { setMomentum(null); return; }
-    let off = false;
-    fetch(`${AGENT_API}/intel/persistence/${coin}`).then((r) => r.json())
-      .then((d) => { if (!off) setMomentum(d && d.available ? d : null); })
-      .catch(() => { if (!off) setMomentum(null); });
-    return () => { off = true; };
-  }, [coin]);
-
   // Once the LEVELS are set, run the SAME grading the call will get later (/theses/advice):
-  // the market regime, any plan defects (late entry, stop in noise, R:R mismatch…), and your
+  // the coin's own last 48h (coinRegime.mjs: never called a "regime", that word is the Lab bar's), any plan defects (late entry, stop in noise, R:R mismatch…), and your
   // record IN that regime. The warnings match how it will actually be judged.
   const lv = levels && levels.entryPrice > 0 && levels.stopLoss > 0 && levels.takeProfit1 > 0 ? levels : null;
   useEffect(() => {
@@ -218,24 +141,6 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
     }).then((r) => r.json()).then((d) => { if (!off) setAdvice(d && !d.error ? d : null); }).catch(() => { if (!off) setAdvice(null); });
     return () => { off = true; };
   }, [coin, direction, lv?.entryPrice, lv?.stopLoss, lv?.takeProfit1, wallet]);
-
-  useEffect(() => {
-    if (!coin) { setFused(undefined); setCallers(null); return; }
-    let off = false; setFused(undefined); setCallers(null);
-    Promise.all([
-      sharedJson(`${AGENT_API}/intel/mispriced`).catch(() => null),
-      sharedJson(`${AGENT_API}/smart/board`).catch(() => null),
-      sharedJson(`${AGENT_API}/theses/consensus`).catch(() => null),
-    ]).then(([mp, sb, cons]) => {
-      if (off) return;
-      const rows = fusePositioning(mp?.markets ?? [], sb?.traders ?? []) as Fused[];
-      setFused(rows.find((r) => r.coin === coin) ?? null);
-      const l = cons?.consensus?.[coin];
-      setCallers(l && (l.side === "LONG" || l.side === "SHORT") ? { side: l.side, participants: Number(l.participants) || 0 } : null);
-      setBreadth(computeBreadth(mp?.markets ?? []));
-    }).catch(() => { if (!off) setFused(null); });
-    return () => { off = true; };
-  }, [coin]);
 
   // Your realized record on THIS market (edge-aware, at the decision).
   const record = useMemo(() => {
@@ -296,8 +201,10 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
   else if (record) reads.push({ label: `your ${coin}`, val: `${record.net >= 0 ? "+" : "−"}$${Math.abs(record.net)} · ${record.n}t`, side: null });
   const marketReads = reads.filter((r) => r.side);
 
-  const loading = fused === undefined;
-  const nothing = fused === null && !callers && !record && !advice && !reversion && !flush && !basis && !ob && !magnets && !term;
+  const loading = read === undefined;
+  const failed = read === null;
+  const nothing = !failed && fused === null && !callers && !record && !advice && !reversion && !flush && !basis && !ob && !magnets && !term;
+  const unreadLine = readUnreadLine(read?.unread);
 
   // What the pressure-test sim is told: the direction and the market inputs as they stand.
   // No verdict, and never your own P&L.
@@ -315,7 +222,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           <span aria-hidden style={{ fontFamily: MONO, fontSize: 10, color: FOG, width: 10 }}>{open ? <LxChevronDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} /> : <LxChevronRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} />}</span>
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
           <span style={{ marginLeft: "auto", fontFamily: UI, fontSize: 11, color: MUTED, whiteSpace: "nowrap" }}>
-            {open ? "inputs, not a verdict" : loading ? "reading…" : nothing ? "nothing on it now" : `${reads.length} ${reads.length === 1 ? "input" : "inputs"} · open before you post`}
+            {open ? "inputs, not a verdict" : loading ? "reading…" : failed ? "couldn’t read it now" : nothing ? "nothing on it now" : `${reads.length} ${reads.length === 1 ? "input" : "inputs"} · open before you post`}
           </span>
         </button>
       ) : (
@@ -328,6 +235,8 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
 
       {!open ? null : loading ? (
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED }}>Reading {coin}…</div>
+      ) : failed && !record && !advice && !term ? (
+        <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.5 }}>Couldn’t read the inputs on {coin} right now. Nothing here means nothing about the market.</div>
       ) : nothing ? (
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUTED, lineHeight: 1.5 }}>No inputs on {coin} right now. No funding stretch, no smart-money position, no record here yet.</div>
       ) : (
@@ -435,11 +344,11 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           {advice && (advice.regime || (advice.warnings && advice.warnings.length > 0)) && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BORDER}` }}>
               <div style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.12em", color: MUTED, marginBottom: 6 }}>GRADING PREVIEW · how this call will be judged</div>
-              {advice.regime && (
+              {advice.regime && coinRegimeLine(coin, advice.regime) && (
                 <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5 }}>
-                  {(() => { const w = TREND_WORD[advice.regime.trend || ""] || (advice.regime.trend || "").toLowerCase(); return `${coin} is in ${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`; })()} · {VOL_WORD[advice.regime.vol || ""] || (advice.regime.vol || "").toLowerCase()} tape
-                  {advice.alignment === "AGAINST_TREND" ? <span>. Against the trend</span> : advice.alignment === "WITH_TREND" ? <span>. With the trend</span> : null}
-                  {advice.yourRecord?.trend && advice.regime.trend ? <span style={{ color: MUTED }}> · your {TREND_WORD[advice.regime.trend] || ""} record {advice.yourRecord.trend.avgR >= 0 ? "+" : ""}{advice.yourRecord.trend.avgR}R/{advice.yourRecord.trend.calls}</span> : null}
+                  {coinRegimeLine(coin, advice.regime)}
+                  {advice.alignment === "AGAINST_TREND" ? <span> Your {direction.toLowerCase()} runs against it.</span> : advice.alignment === "WITH_TREND" ? <span> Your {direction.toLowerCase()} runs with it.</span> : null}
+                  {coinRecordLine(coin, advice.regime, advice.yourRecord?.trend) ? <span style={{ color: MUTED }}> {coinRecordLine(coin, advice.regime, advice.yourRecord?.trend)}</span> : null}
                 </div>
               )}
               {advice.warnings && advice.warnings.length > 0 ? (
@@ -479,6 +388,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
             })()}
           </div>
 
+          {unreadLine && <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>{unreadLine}</div>}
           <div style={{ fontFamily: MONO, fontSize: 8, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>
             Inputs, not a verdict. None is graded as an edge in this form. Graded reads live on{" "}
             <Link to="/proof" style={{ fontFamily: UI, color: FOG }}>Proof</Link>.

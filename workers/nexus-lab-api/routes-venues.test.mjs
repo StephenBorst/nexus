@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { handleVenues, composeVenues, VENUES_CACHE_KEY } from "./routes-venues.mjs";
+import { handleVenues, composeVenues, readJson, VENUES_CACHE_KEY, VENUE_RETRIES } from "./routes-venues.mjs";
 
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const req = (p) => new Request(`https://og.nexustradinglabs.com${p}`);
@@ -41,4 +41,31 @@ test("a dead venue is named unread, its column null; served per coin; cached 5 m
 
 test("index.js routes it through the worker's own handler", () => {
   assert.match(readFileSync(new URL("./index.js", import.meta.url), "utf8"), /handleVenues\(parts, request, env, \{\s*dispatch: \(path\) => worker\.fetch\(/);
+});
+
+test("a transient venue failure is retried, bounded; a real 4xx answer is not", async () => {
+  const slept = [];
+  const sleep = async (ms) => { slept.push(ms); };
+  // network error, then 503, then ok: read on the third try
+  const seq = [() => { throw new Error("reset"); }, () => new Response("x", { status: 503 }), () => ok({ a: 1 })];
+  let i = 0;
+  assert.deepEqual(await readJson(async () => seq[i++](), "u", undefined, { sleep }), { a: 1 });
+  assert.equal(i, 3);
+  assert.equal(slept.length, 2, "waits between tries, not before the first");
+  // always failing: exactly 1 + VENUE_RETRIES tries, then null (unread), never a loop
+  let n = 0;
+  assert.equal(await readJson(async () => { n++; return new Response("x", { status: 429 }); }, "u", undefined, { sleep }), null);
+  assert.equal(n, 1 + VENUE_RETRIES);
+  // a 404 is an answer: one try
+  n = 0;
+  assert.equal(await readJson(async () => { n++; return new Response("x", { status: 404 }); }, "u", undefined, { sleep }), null);
+  assert.equal(n, 1);
+});
+
+test("one blip on Hyperliquid no longer drops its column", async () => {
+  let hl = 0;
+  const flaky = async (u, init) => (u.includes("hyperliquid") && hl++ === 0 ? new Response("x", { status: 502 }) : fetchImpl(u, init));
+  const b = await composeVenues({ dispatch, fetchImpl: flaky, sleep: async () => {} });
+  assert.equal(b.rows.find((r) => r.coin === "ETH").hyperliquid, 8.76);
+  assert.deepEqual(b.unread, []);
 });

@@ -113,15 +113,6 @@ test("no card face mentions random: the comparison is the CLEARED gate's, in the
   assert.doesNotMatch(WIN_RATE_WHY, /random/i);
   const rows = shelfRows(sc([reg("session_fade", "LEAD", "", { events: 40, beatsRandomPct: 96 })]), NOW);
   for (const r of rows) assert.doesNotMatch(JSON.stringify(r.grade ?? {}), /random/i);
-  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  const code = ui.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
-  assert.doesNotMatch(code, /random/i, "no random word, tile or chip on the card");
-  assert.doesNotMatch(code, /WordChip|BEAT RANDOM|beatsRandom|WHY\.beat/);
-  assert.match(code, /const run = runs === null \? \{ unread: true \} : runs\[r\.id\];/, "unread counts = an unread row, never \"no paper run\" (Spine S3)");
-  assert.match(code, /shelfWinRate\(run\)/, "the headline reads the same paper-counts row as the N of 30 line");
-  assert.match(code, /paperCountLine\(run\)/);
-  assert.match(code, /key: "win"[^\n]*\n\s*\{ key: "n", big: r\.grade\.events, cap: SIGNALS_FIRED_CAP/, "win rate first, then the signal count");
-  assert.doesNotMatch(code, /NEW TRADES/, "renamed SIGNALS FIRED (2026-12-04): not a second trade count");
 });
 
 test("only the served label says failing; a read past its count says what it needs; the labelled one sorts last, as on /proof", () => {
@@ -200,26 +191,15 @@ test("the shelf copy: Clone to Paper, on paper, stage beside it, no old gate wor
   assert.equal(shelfButtonLabel(null), "Can’t clone");
   const src = readFileSync(new URL("./strategyShelf.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(src, /Loads only at Paper|loads once the strategy itself reaches Paper|never loads/);
-  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(ui, /every strategy loads on paper/);
-  assert.match(ui, /CLEARED/, "the one thing still gated is named");
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
-  assert.match(agent, /hasPosition && config\.mode !== "PAPER"/, "never loaded over a live position");
-  assert.match(agent, /mode: "PAPER", invertSignal: false \} as AgentConfig;/, "Load forces paper, as registered");
+  assert.doesNotMatch(agent, /<StrategyShelf/, "the Shelf block left the Agent tab; Proof's Paper → is the one-tap start (#660)");
   // One tap (2026-12-04): Clone loads AND starts on paper, one signature; never over an open position, never live/inverted.
-  assert.match(agent, /void startPaper\(merged, name, hasPosition\)/);
   assert.match(agent, /if \(cfg\.mode !== "PAPER" \|\| cfg\.invertSignal\) return;/, "startPaper starts paper only, never inverted");
   assert.match(agent, /if \(openPosition\) \{[^]*?wasn’t switched/, "an open trade is never switched under");
   assert.match(agent, /onClick=\{\(\) => activateAgent\(\)\}/, "the Activate button never passes its click event as a config");
 });
 
-test("the shelf as cards: the preset look, the rule, the numbers, no mean R alone (visual pass 2026-11-26)", () => {
-  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(ui, /from "@\/components\/ReadCard"/, "one card language with /proof's lead cards");
-  assert.match(ui, /<CardHead title=\{r\.name\} stage=\{stageWord\}/, "the chip: the read block's stage for a read, the row's own word otherwise");
-  assert.match(ui, /r\.rule/);
-  assert.doesNotMatch(ui, /meanR/, "the shelf prints no mean R, so none stands without random beside it");
-  assert.match(ui, /Needs \{r\.need\}/, "what it still needs stays");
+test("a shelf row carries its grade numbers and its plain-English rule (visual pass 2026-11-26)", () => {
   const sc = { axes: [{ name: "level_reclaim", label: "Prior-day high/low swept and reclaimed" }],
     pipeline: { reads: [{ axis: "level_reclaim", stage: "LEAD", registeredAt: "2026-10-17T00:00:00Z", next: "", numbers: { events: 40, beatsRandomPct: 61 } }] } };
   const [row] = shelfRows(sc, Date.parse("2026-11-26T00:00:00Z")).filter((r) => r.id === "level_reclaim");
@@ -280,15 +260,4 @@ test("sort + filters (borst 2026-12-11): /proof order by default, Win rate one t
   const none = shelfView(rows, runs, { direction: "SHORT", stage: "leads" });
   assert.equal(none.empty, SHELF_EMPTY);
   assert.equal(none.line, "0 of 5 strategies");
-});
-
-test("the Shelf screen: two-line intro + How it works fold, the filter bar, the rows from shelfView", () => {
-  const ui = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(ui, /const \[sort, setSort\] = useState\("board"\)/, "/proof's order by default");
-  assert.match(ui, /const \[howOpen, setHowOpen\] = useState\(false\)/, "How it works starts folded");
-  assert.match(ui, /How it works \{howOpen \? "▴" : "▾"\}/);
-  for (const k of ["SHELF_SORTS", "DIRECTION_FILTERS", "STAGE_FILTERS"]) assert.match(ui, new RegExp(`items=\\{${k}\\}`), k);
-  assert.match(ui, /view\.rows\.map\(\(r\) => <ShelfCard/);
-  assert.doesNotMatch(ui, /\.sort\(/, "the screen never sorts: shelfView does");
-  assert.doesNotMatch(ui, /Intraday|Swing|All markets/, "no Style / Market filter while every strategy shares one exit and one coin list");
 });

@@ -94,7 +94,9 @@ test("the server keeps startedFrom only when it is a known source, and seals it 
 test("boards with a lean SUGGEST the side; boards where the trader tapped it COMMIT it", () => {
   const sm = code("../pages/lab/SmartMoneyView.tsx");
   assert.match(sm, /handOffCall\(resolvePerpSymbol\(sym, Object\.keys\(liveRows \|\| \{\}\)\), side, navigate, source, \{ chosen: false, facts \}\)/);
-  assert.match(sm, /openThesis\(c\.sym, c\.side, "smart-consensus", \{ n: c\.count, a: c\.against, t: c\.tracked \}\)/);
+  // The consensus card's own Draft button left with the card (borst 2026-12-11): a coin there opens its panel, which
+  // posts calls. "smart-consensus" stays a CALL_SOURCES id: older links and calls carry it.
+  assert.doesNotMatch(sm, /"smart-consensus"/);
   assert.match(sm, /openThesis\(e\.sym, e\.side, "smart-open", \{ w: short\(e\.addr\) \}\)/);
   assert.doesNotMatch(sm, /THESIS_DRAFT_KEY|notes: note|p \* 0\.97\) : undefined/, "no machine note, no flat 3% / 6% levels in the thesis draft");
   const pos = code("../pages/lab/PositioningBoard.tsx");
