@@ -1981,6 +1981,15 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - `TradingPage`/`MarketsHomePage` are black boxes: only their props. `disableFeatures={["orderBook"]}` (string literal;
   `key` the page on toggle). Restyle scaffold regions via `classNames={{…}}` + CSS with `!important`.
 - PnL posters (`public/pnl/poster_bg_*.png`): keep the left side dark/empty (Orderly overlays text + QR there).
+- **Neutral structure on the trade view** (borst 2026-12-11, rules `app/lib/chartTheme.mjs`, tested
+  `chartTheme.test.mjs`): every STRUCTURAL colour on the perp page is a true neutral (R = G = B): Orderly's
+  `--oui-color-base-*` / fill / gradient-secondary / gradient-neutral triplets in `app/styles/theme.css` (same luminance
+  as before, the old `R R R+6` cast removed), the TradingView pane / grid / separator / scale text via `CHART_OVERRIDES`,
+  the chart iframe's `--tv-color-*` variables in `public/tradingview/chart.css` (ONE block, pinned equal to `TV_CSS_VARS`;
+  the old second block set a purple `#16141c`) and `chartBG` (`#0a0a0a`, also in public/config.js). Green / red ONLY for
+  price action: candles, dimmed volume (`CHART_STUDIES_OVERRIDES`), in-chart buy / sell, P&L. config.tsx merges
+  `CHART_COLOR_CONFIG` LAST so the SDK's slate defaults never return. `tools/check-palette.mjs` reads these four files too
+  (`NEUTRAL_FILES`, no baseline: any tinted structural colour fails).
 
 ## Testing + checks
 - `node tools/run-tests.mjs` (= `yarn test`) runs every `*.test.mjs` under app/ tools/ workers/ and gates PRs and the

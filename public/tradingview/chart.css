@@ -10,11 +10,44 @@ span {
     font-weight: 600;
     letter-spacing: 0.03em;
 }
+/* Neutral structure, brand green / red for price action only (borst 2026-12-11). The ONE copy of these values is
+   app/lib/chartTheme.mjs (TV_CSS_VARS + TV_TRADE_VARS); app/lib/chartTheme.test.mjs pins this block to it and
+   tools/check-palette.mjs fails on any tinted structural colour here. */
 .theme-dark:root {
-    --tv-color-pane-background: #131519;
-    --tv-color-platform-background: #131519;
-    --up: #008676;
-   --down: #D92D6B;
+    --tv-color-platform-background: #0a0a0a;
+    --tv-color-pane-background: #0a0a0a;
+    --tv-color-toolbar-button-background: #0a0a0a;
+    --tv-color-toolbar-button-background-hover: #1f1f1f;
+    --tv-color-toolbar-button-background-expanded: #262626;
+    --tv-color-toolbar-button-background-clicked: #262626;
+    --tv-color-toolbar-button-background-active: #262626;
+    --tv-color-toolbar-button-background-active-hover: #2e2e2e;
+    --tv-color-toolbar-button-text: #a3a3a3;
+    --tv-color-toolbar-button-text-hover: #ededed;
+    --tv-color-toolbar-button-text-active: #ededed;
+    --tv-color-toolbar-button-text-active-hover: #ffffff;
+    --tv-color-toolbar-button-text-clicked: #ededed;
+    --tv-color-toolbar-toggle-button-background-active: #262626;
+    --tv-color-toolbar-toggle-button-background-active-hover: #2e2e2e;
+    --tv-color-toolbar-divider-background: #262626;
+    --tv-color-toolbar-save-layout-loader: #8a8a8a;
+    --tv-color-item-active-text: #ededed;
+    --tv-color-popup-background: #141414;
+    --tv-color-popup-element-text: #d4d4d4;
+    --tv-color-popup-element-text-hover: #ffffff;
+    --tv-color-popup-element-text-active: #ffffff;
+    --tv-color-popup-element-secondary-text: #8a8a8a;
+    --tv-color-popup-element-hint-text: #737373;
+    --tv-color-popup-element-background-hover: #1f1f1f;
+    --tv-color-popup-element-background-active: #262626;
+    --tv-color-popup-element-divider-background: #262626;
+    --tv-color-popup-element-toolbox-text: #a3a3a3;
+    --tv-color-popup-element-toolbox-text-hover: #ededed;
+    --tv-color-popup-element-toolbox-text-active-hover: #ffffff;
+    --tv-color-popup-element-toolbox-background-hover: #1f1f1f;
+    --tv-color-popup-element-toolbox-background-active-hover: #262626;
+    --up: #3ecf8e;
+    --down: #f7525f;
     --white-1: rgba(255, 255, 255, 0.98);
 }
 /* Disabled instant orders placement control */
@@ -72,8 +105,3 @@ div[data-section-name='extendLeftTradingLine'] {
     display: flex !important;
 }
 
-
-.theme-dark:root {
-    --tv-color-platform-background: #16141c;
-    --tv-color-pane-background: #16141c;
-}
