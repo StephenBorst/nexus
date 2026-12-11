@@ -1,7 +1,7 @@
 # funding_basis_split · post-mortem of its 30-trade paper FAIL
 
-Written 2026-12-11, the day the verdict was recorded. **DRAFT for borst's review**; it is listed in
-`app/lib/postmortems.mjs` only once he signs it off, which clears the owner digest's step.
+Written 2026-12-11, the day the verdict was recorded. **Signed off by borst 2026-12-11** and listed in
+`app/lib/postmortems.mjs`, which clears the owner digest's step.
 
 A post-mortem changes no rule and no stage. The read keeps its stage, its record since registration and its paper
 run, which keeps trading as data. Anything below that looks like a fix is a NEW read: its own dated page, graded from
@@ -75,7 +75,7 @@ These are readings of the numbers above, not findings. None of them is graded.
 
 Nothing goes live. Nothing changes on this read: rule, stage, paper run and record all stay as they are.
 
-For borst to decide, each as its own registration if wanted:
+The two options put to borst, each as its own registration if wanted:
 
 - **A short-only funding_basis_split** (the parent's exact event, SHORT side only, judged against random shorts). That
   is the same shape as `session_fade_short` and `btc_lead_lag_short`. It was found by reading outcomes, so it would
@@ -83,6 +83,10 @@ For borst to decide, each as its own registration if wanted:
   its own house run after its own signed judgment page.
 - **Nothing.** The longs beat random longs. A one-sided read is a bet that the shorts' edge over random holds, and the
   holdout line says the read is weak there too.
+
+**Decision (borst, 2026-12-11): do nothing.** No short-only split is registered. The FAIL stands as it was judged:
+splitting the read after seeing which side lost would be a rule fitted to the outcome. The read, its record and its
+paper run carry on unchanged.
 
 ## Sources
 
