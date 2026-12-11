@@ -26,6 +26,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount, usePositionStream } from "@orderly.network/hooks";
 import { handOffCall } from "@/lib/callHandoff";
+import { regimeFacts } from "@/lib/callLink.mjs";
+import { useRegime } from "./RegimeLine";
 import { C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { pressKey } from "@/utils/a11y";
@@ -164,6 +166,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   // One price for every Lab surface (borst 2026-12-04): each row's price is the shared live mark (useLivePrices.ts, the
   // tape's and the coin panel's feed), else the table build's own copy.
   const live = useLiveRows();
+  const regimeNow = useRegime(); // the Lab's status bar already reads it: one shared request
   const view = useMemo(() => {
     if (!table) return { pinned: [], rest: [], missing: [] };
     const v = yourCoinsFirst(table, watched, sort.col, sort.dir) as { pinned: Row[]; rest: Row[]; missing: string[] };
@@ -186,7 +189,9 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const r: Row = livePx != null ? { ...row, price: livePx, change24hPct: liveCh ?? row.change24hPct } : row;
     const on = watched.includes(r.coin);
     const asking = callFor === r.coin;
-    const callOn = (side: "LONG" | "SHORT") => handOffCall(resolvePerpSymbol(r.coin, Object.keys(live || {})), side, navigate, "market-table");
+    // What the trader saw at the tap rides as facts ("Started from" only; the Thesis Engine re-reads every live number).
+    const callOn = (side: "LONG" | "SHORT") => handOffCall(resolvePerpSymbol(r.coin, Object.keys(live || {})), side, navigate, "market-table",
+      { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } });
     const sideBtn = (_side: "LONG" | "SHORT"): React.CSSProperties => ({
       fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent",
       // A side is not money: both in ink (green/red is P&L and price only).

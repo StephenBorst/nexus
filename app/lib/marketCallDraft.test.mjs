@@ -25,8 +25,9 @@ test("the drawer and the market table ask for the side and hand off through ONE 
   assert.match(handoff, /callHref\(\{ market, side, chosen, source, facts \}\)/);
   const drawer = readFileSync(new URL("../components/MarketDrawer.tsx", import.meta.url), "utf8");
   const table = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(drawer, /handOffCall\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-drawer"\)/);
-  assert.match(table, /handOffCall\(resolvePerpSymbol\(r\.coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-table"\)/);
+  // + what the trader saw at the tap as facts (PR B, 2026-12-11; handoffFacts.test.mjs pins them)
+  assert.match(drawer, /handOffCall\(resolvePerpSymbol\(coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-drawer", \{ facts \}\)/);
+  assert.match(table, /handOffCall\(resolvePerpSymbol\(r\.coin, Object\.keys\(live \|\| \{\}\)\), side, navigate, "market-table",\s*\{ facts: /);
   for (const src of [handoff, drawer, table]) assert.doesNotMatch(src, /From the \$\{coin\} market drawer/, "no machine-written note in the trader's call");
 });
 

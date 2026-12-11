@@ -72,18 +72,22 @@ export function clearPendingMarket(w = typeof window !== "undefined" ? window : 
 // mounts or switches coin takes the parked one. Only the coin is parked: the ticket reads everything else itself.
 export const BRACKET_EVENT = "nexus:bracket";
 const PENDING_TICKET = "__nxPendingTicket";
+const PENDING_SIDE = "__nxPendingTicketSide";
 
 /**
  * Open the coin panel with the Bracket Ticket open. `read` = the read whose row was tapped (pinned, as openMarket).
+ * `side` = a side the TRADER already tapped (a bracket link's pick=1, callLink.mjs); never a board's lean.
  * @param {unknown} coin
  * @param {string | null} [read]
  * @param {any} [w]
+ * @param {"LONG" | "SHORT" | null} [side]
  * @returns {string} the coin, or "" when refused
  */
-export function openBracket(coin, read = null, w = typeof window !== "undefined" ? window : null) {
+export function openBracket(coin, read = null, w = typeof window !== "undefined" ? window : null, side = null) {
   const c = marketCoin(coin);
   if (!c || !w) return "";
   w[PENDING_TICKET] = c;
+  w[PENDING_SIDE] = side === "LONG" || side === "SHORT" ? side : undefined;
   const out = openMarket(c, read, w);
   w.dispatchEvent(new w.CustomEvent(BRACKET_EVENT, { detail: { coin: c } }));
   return out;
@@ -101,4 +105,16 @@ export function takePendingTicket(coin, w = typeof window !== "undefined" ? wind
   const hit = !!c && w[PENDING_TICKET] === c;
   if (hit) w[PENDING_TICKET] = undefined;
   return hit;
+}
+
+/**
+ * The side the trader tapped before the ticket opened (taken once), or null. Read right after takePendingTicket.
+ * @param {any} [w]
+ * @returns {"LONG" | "SHORT" | null}
+ */
+export function takePendingTicketSide(w = typeof window !== "undefined" ? window : null) {
+  if (!w) return null;
+  const s = w[PENDING_SIDE];
+  w[PENDING_SIDE] = undefined;
+  return s === "LONG" || s === "SHORT" ? s : null;
 }

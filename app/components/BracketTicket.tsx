@@ -50,8 +50,9 @@ function Rows({ rows }: { rows: Line[] }) {
   );
 }
 
-export function BracketTicket({ coin, symbol, read = null, onClose }: { coin: string; symbol: string; read?: string | null; onClose?: () => void }) {
-  const [side, setSide] = useState<Side | null>(null);
+/** `initialSide` = a side the TRADER tapped before the ticket opened (a bracket link's pick=1); null = none picked. */
+export function BracketTicket({ coin, symbol, read = null, initialSide = null, onClose }: { coin: string; symbol: string; read?: string | null; initialSide?: Side | null; onClose?: () => void }) {
+  const [side, setSide] = useState<Side | null>(initialSide);
   const [risk, setRisk] = useState<string>(String(DEFAULT_RISK_USD));
   const [lev, setLev] = useState<number>(DEFAULT_LEVERAGE);
   const [confirm, setConfirm] = useState<BracketPlan | null>(null);

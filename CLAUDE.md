@@ -1036,7 +1036,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`sm:consensus`) and the funding stretch (`intel:mispriced:v1`, else its last-good copy), via `marketSnapshot`; KV
   reads only inside `prepareSeal`, never blocks a publish; a snapshot older than 2 min is refused. Stats' **YOUR CALLS
   VS THE LENSES** (`LensRecordCard`, rules `app/lib/lensRecord.mjs`) splits graded calls with / against each lens;
-  averages only at `LENS_MIN` 5 a side. The trader's own record, not a grade of the lens.
+  averages only at `LENS_MIN` 5 a side. **+ the market regime** (borst 2026-12-11, PR B, `regimeAtPublish`): `publishLens.regime`
+  = {trend, vol, macro, rv, builtAt} from LAB_STORE `intel:regime:v1` only when built ≤ `REGIME_STALE_MS` before the post
+  (unread label = null, a stale snapshot = none); frozen like the rest; a regime-only snapshot isn't counted by
+  `lensRecord`. Nothing reads it yet (a later split of the trader's own record by regime). The trader's own record, not a grade of the lens.
 - **The entry must trade:** filled at the post only if the entry is within 0.3% (`ENTRY_AT_MARK_PCT`, in
   `app/lib/entryAtMark.mjs`) of the server's `publishMark`, else inside the posting hour's range (calls without a mark);
   otherwise a resting order graded from its fill hour; never filled = PENDING. Stamps: `fillState` WORKING/OPEN,
@@ -1519,6 +1522,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Proof tab (borst 2026-12-11, replaced the Shelf tab; `app/lib/proofTab.test.mjs`, `labModes.test.mjs`):** the Lab's third
   mode renders `/proof`'s OWN page (`ProofPage embedded`, lazy-loaded from `pages/proof`), not a copy: one table, one
   order, `Paper →` on each row (`/lab?tab=agent&paper=<read>`, the same one-tap paper run the Shelf's Clone made).
+  **Trend check on each row** (borst 2026-12-11, PR B; rules `app/lib/trendCheck.mjs`, tested `handoffFacts.test.mjs`): the
+  row's detail prints the signed trend study's own answer (`trendCheckLine` from the board's `trendGate`: "Trend check: no
+  difference with vs against BTC’s 4h trend (judged Dec 10)." / "collecting · 4 with / 68 against …" / unread; nothing for a
+  read outside the study). **Dimming is built and switched off** (`regimeFit`): a row dims only when ITS study verdict is
+  AGAINST_WORSE AND the read is one-sided AND BTC's 4h trend now (`/intel/regime`, not stale) is against that side. No
+  regime dimming without that graded verdict; never a sort or a filter.
   `embedded` leaves out only what the Lab already says above it: the headline + share row (`FeaturedLead`) and the
   table's own status line (the Lab's status bar prints "0 cleared · 3 leads · …"); the embedded page adds no second
   sheen. /proof stays the public URL whole (link cards, boot snapshot, sitemap untouched). Old `?tab=shelf` / `?mode=shelf`
@@ -1745,6 +1754,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   facts and show as "STARTED FROM" by a fixed template (`startedFromLine`, no verdict words, test-pinned); they reach the
   note only on "Add to note" (our words never land in a permanent call by themselves). Smart Money's old "◆ plan" wrote a
   sentence into the note with flat 3% / 6% levels and Positioning's "Draft a call" wrote one too: both gone.
+  **What-you-saw facts + Proof + the Bracket link** (borst 2026-12-11, PR B; tests `app/lib/handoffFacts.test.mjs`): Every
+  market (`f8` funding %/8h, `ov` OI ÷ volume), the coin panel (`fy` funding %/yr) and Proof carry the regime at the tap
+  (`regimeFacts`: `bt` / `vl` / `mc` from `/intel/regime`, nothing when stale or unread) as "STARTED FROM" facts only; both
+  screens re-read every live number on arrival. **Proof is a source** (`proof`): a /proof row whose read holds an open
+  paper trade (`openCoin` / `openSide` on `/signals/paper-counts`, cache `paper:counts:v4`) offers "Call X" (the read's
+  side OUTLINED, never `pick=1`) and "Bracket X"; its line never names the read ("a read at Still testing holds a paper
+  SHORT on SOL … A stage, not a result."), no read id rides a call link. **Bracket link** `/lab?bracket=<market>&side=…
+  [&pick=1]&src=…[&read=…]` (`bracketHref` / `parseBracketLink`): the Lab opens the panel with the ticket once per link;
+  a side reaches the ticket only with pick=1 (`openBracket(…, side)` + `takePendingTicketSide`, `initialSide`); an open
+  ticket is never remounted by a later link; the ticket names a read only when CLEARED (`ticketFrame`), no number rides.
   **`startedFrom`** = the source id on the call record: the client sends it, lab-api keeps only a `CALL_SOURCES` id
   (`withCleanSource` in labWrite.mjs prepareSeal) and the first publish freezes it with the call (callLock.mjs). For a
   later graded split of people's own records by where they started; nothing reads it yet.

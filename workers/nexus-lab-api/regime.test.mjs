@@ -194,7 +194,7 @@ test("only lab-api's index.js imports the regime; brain and exec trade nothing o
   const here = new URL("./", import.meta.url);
   const users = readdirSync(here).filter((f) => /\.(m?js)$/.test(f) && !f.endsWith(".test.mjs") && f !== "regime.mjs")
     .filter((f) => /from "\.\/regime\.mjs"/.test(readFileSync(new URL(f, here), "utf8")));
-  assert.deepEqual(users, ["autopsyJob.mjs", "closeWrapVol.mjs", "explorerReads.mjs", "index.js"]); // autopsyJob.mjs (2026-12-10) labels each judged trade with the regime at its entry via regimeInputs / regimeAt, for the autopsy's description only (autopsy-rules.md §1.3); closeWrapVol.mjs (2026-12-07) reads the regime's own vol helper for the close wraps; explorerReads.mjs (2026-12-07, batch 8) reads the regime's own trend + vol helpers for the session_momentum DOWN x EXTREME gate; neither computes anything itself
+  assert.deepEqual(users, ["autopsyJob.mjs", "closeWrapVol.mjs", "explorerReads.mjs", "index.js", "publishLens.mjs"]); // publishLens.mjs (2026-12-11, PR B) reads only REGIME_KEY + REGIME_STALE_MS to pin the stored snapshot's labels on a call at its first publish (a record of the post, never a gate); autopsyJob.mjs (2026-12-10) labels each judged trade with the regime at its entry via regimeInputs / regimeAt, for the autopsy's description only (autopsy-rules.md §1.3); closeWrapVol.mjs (2026-12-07) reads the regime's own vol helper for the close wraps; explorerReads.mjs (2026-12-07, batch 8) reads the regime's own trend + vol helpers for the session_momentum DOWN x EXTREME gate; neither computes anything itself
 });
 
 // Silent-error sweep (2026-12-06): unread claims used to read as {} (a claimed read's HOUSE run stamped as its run),

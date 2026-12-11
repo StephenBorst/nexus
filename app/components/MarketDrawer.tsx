@@ -15,7 +15,9 @@ import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { handOffCall } from "@/lib/callHandoff";
-import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead, BRACKET_EVENT, takePendingTicket } from "@/lib/marketDrawerEvent.mjs";
+import { useRegime } from "@/pages/lab/RegimeLine";
+import { regimeFacts } from "@/lib/callLink.mjs";
+import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead, BRACKET_EVENT, takePendingTicket, takePendingTicketSide } from "@/lib/marketDrawerEvent.mjs";
 import { BracketTicket } from "@/components/BracketTicket";
 import { InspectorSections } from "@/components/InspectorSections";
 import { MARKET_READ_FOOTER, marketCoin } from "@/lib/marketRead.mjs";
@@ -31,7 +33,7 @@ import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 type Lens = { id: string; label: string; line: string; detail?: string; graded?: string; tone: "plain" | "faint" | "watch" };
-type Market = { coin: string; price: number | null; change24hPct: number | null; lenses: Lens[]; unread?: string[]; builtAt?: number };
+type Market = { coin: string; price: number | null; change24hPct: number | null; lenses: Lens[]; unread?: string[]; builtAt?: number; facts?: { fundAnnual?: number | null } };
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
@@ -114,10 +116,21 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
   // The Bracket Ticket (borst 2026-12-11, proposal #4): open on a Hero Table row's "Bracket" (a parked request for this
   // coin) or this panel's own button; it sits first in the scroll so it is on screen at once.
   const [ticket, setTicket] = useState(false);
+  // A side the trader tapped before the ticket opened (a bracket link's pick=1); the ticket never picks one itself.
+  const [ticketSide, setTicketSide] = useState<"LONG" | "SHORT" | null>(null);
+  const [ticketKey, setTicketKey] = useState(0);
+  const ticketOpen = useRef(false);
+  useEffect(() => { ticketOpen.current = ticket; }, [ticket]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { setTicket(takePendingTicket(coin)); }, [coin]);
+  useEffect(() => { const hit = takePendingTicket(coin); setTicket(hit); setTicketSide(hit ? takePendingTicketSide() : null); setTicketKey((k) => k + 1); }, [coin]);
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail?.coin === coin && takePendingTicket(coin)) setTicket(true); };
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail?.coin !== coin || !takePendingTicket(coin)) return;
+      const side = takePendingTicketSide();
+      // A ticket already open stays as it is (a run may be in flight); a closed one opens fresh with the tapped side.
+      if (ticketOpen.current) return;
+      setTicketSide(side); setTicketKey((k) => k + 1); setTicket(true);
+    };
     window.addEventListener(BRACKET_EVENT, on);
     return () => window.removeEventListener(BRACKET_EVENT, on);
   }, [coin]);
@@ -145,7 +158,13 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
 
   // Lens → call: the trader picks the side here (the drawer never does), the Thesis Engine builds the levels
   // from live price and Post is the next tap (marketCallDraft.mjs). The events cover a Thesis tab already open.
-  const draftCall = (side: "LONG" | "SHORT") => { if (handOffCall(resolvePerpSymbol(coin, Object.keys(live || {})), side, navigate, "market-drawer")) close(); };
+  // What the trader saw at the tap rides as facts ("Started from" only; the Thesis Engine re-reads every live number).
+  const regimeNow = useRegime();
+  const draftCall = (side: "LONG" | "SHORT") => {
+    const fy = data?.facts?.fundAnnual;
+    const facts = { fy: typeof fy === "number" && Number.isFinite(fy) ? Math.round(fy * 100) / 100 : null, ...regimeFacts(regimeNow) };
+    if (handOffCall(resolvePerpSymbol(coin, Object.keys(live || {})), side, navigate, "market-drawer", { facts })) close();
+  };
   const ask = () => {
     window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `Read ${coin} for me with get_market_read: each lens and its grade line, no verdict. Then: what would change the picture, and how would a call on ${coin} be graded?` } }));
     close();
@@ -186,7 +205,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               {watchList.includes(coin) ? "★ Watching" : "☆ Watch"}
             </button>
           </div>
-          <button type="button" aria-expanded={ticket} onClick={() => setTicket((v) => !v)}
+          <button type="button" aria-expanded={ticket} onClick={() => { setTicketSide(null); setTicket((v) => !v); }}
             style={{ ...btn, display: "block", width: "100%", marginTop: 8, color: ticket ? C.text.muted : C.text.bright }}>
             {ticket ? "Hide the bracket ticket" : "Bracket ticket · stop, target, size"}
           </button>
@@ -201,7 +220,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           )}
         </div>
         <div ref={scrollRef} style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
-          {ticket && <BracketTicket coin={coin} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} onClose={() => setTicket(false)} />}
+          {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
           <InspectorSections coin={coin} pinned={read} onLeave={close} />
