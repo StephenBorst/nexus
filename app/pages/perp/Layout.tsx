@@ -7,6 +7,7 @@ import PositionCallButton from "@/components/PositionCallButton";
 import MarketStripBar from "@/components/MarketStripBar";
 import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
+import TimeStopReminder from "@/components/TimeStopReminder";
 
 export default function PerpLayout() {
   const config = useOrderlyConfig();
@@ -28,6 +29,7 @@ export default function PerpLayout() {
       <MarketStripBar />
       {/* Your risk on this market, only while you hold it: liquidation, stop, funding a day. */}
       <PositionRiskLine />
+      <TimeStopReminder />
       <Outlet />
     </Scaffold>
   );
