@@ -8,6 +8,8 @@ import * as V from "../../public/verify/paper-run.mjs";
 import { judgeFill, judgeTrigger, TAPE_TOL_BPS } from "./paperTape.mjs";
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_TAG } from "./housePaper.mjs";
 import { tradeR } from "./paperRun.mjs";
+import { judgedPrice, judgeTrade } from "./paperJudge.mjs";
+import { fixture } from "./verdictCard.fixture.mjs";
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -68,6 +70,7 @@ const world = (over = {}) => {
     fetched.push(u);
     if (u === `${API}/signals/paper-run/${READ}`) return run;
     if (u === `${API}/agent/${run.wallet}/tape`) return tape;
+    if (u === `${API}/signals/paper-judge/${READ}`) { if (over.judge === "throw") throw new Error("404"); return over.judge ?? { ok: true, recorded: false, target: 30 }; }
     if (over.unreachable && u.startsWith("https://api-evm")) throw new Error("blocked");
     if (u in orderly) return orderly[u];
     throw new Error(`unexpected fetch ${u}`);
@@ -106,4 +109,55 @@ test("a check pointing anywhere but Orderly is never fetched; an unreachable Ord
   assert.match(ru.lines.join("\n"), /2 fills re-judged on the bar their check kept.*not the source/);
   const tampered = world({ unreachable: true }); tampered.tape.fills[0].px = 9.4;
   assert.match((await go(tampered)).problems.join("\n"), /its own stored bar says OFF/);
+});
+
+// ── The recorded verdict, re-derived (borst 2026-12-11, FAIL day #2: the receipt card links this script) ─────────
+test("the script's verdict rules are the judge's: judged price and each trade's move / fees / price net", () => {
+  const r = rng(20261211);
+  for (let i = 0; i < 2000; i++) {
+    const px = 10 + r() * 90, bar = [0, px * (1 + r() * 0.01), px * (1 + r() * 0.01) + 0.01, px * (1 - r() * 0.01), px];
+    const check = { verdict: r() < 0.5 ? "OFF" : "ON_TAPE", bar: [bar[0], bar[1], Math.max(bar[2], bar[3]), Math.min(bar[2], bar[3]), bar[4]] };
+    const buy = r() < 0.5;
+    assert.equal(V.judgedPrice(px, check, buy), judgedPrice(px, check, buy));
+    const row = { symbol: "PERP_ETH_USDC", direction: r() < 0.5 ? "SHORT" : "LONG", entry_price: px, exit_price: px * (1 + (r() - 0.5) * 0.06), opened_at: 1795180000000, closed_at: 1795190000000, sl_percent: 2 };
+    const app = judgeTrade(row, { checks: {}, fmap: null, feeBps: 2.5 });
+    const mine = V.priceNetBps({ entry: app.judged.entry, exit: app.judged.exit, side: app.side, feeBps: 2.5 });
+    assert.equal(mine.priceNetBps, app.exactPriceNetBps);
+    assert.equal(Math.round(mine.moveBps * 10) / 10, app.moveBps);
+  }
+});
+
+test("a recorded verdict: re-derived and agreed; a tampered price, average, verdict or row is named", () => {
+  const ok = V.checkVerdict(fixture());
+  assert.deepEqual(ok.problems, []);
+  assert.match(ok.lines[0], /✓ the verdict: FAIL, re-derived from the 30 judged trades' prices: -\d+\.\d bps/);
+  assert.match(ok.lines.join("\n"), /funding taken as recorded/);
+  const a = fixture(); a.trades[20].judged.exit = 99; // a stop: paper sold at 98.4, judged as if it sold higher
+  assert.match(V.checkVerdict(a).problems.join("\n"), /#21 XRP LONG: exit judged at 99, better than the paper price 98\.4/);
+  const b = fixture(); b.meanNetBps = 4.2;
+  assert.match(V.checkVerdict(b).problems.join("\n"), /the average re-computes to -\d+\.\d bps, the verdict says 4\.2/);
+  const c = fixture(); c.verdict = "PASS";
+  assert.match(V.checkVerdict(c).problems.join("\n"), /so the rule says FAIL; the record says PASS/);
+  const d = fixture(); d.trades.pop();
+  assert.match(V.checkVerdict(d).problems.join("\n"), /lists 29 trades, its rule judges 30/);
+  const e = fixture();
+  const runTrades = [{ n: 1, coin: "XRP", side: "SHORT", entry: 100, exit: 103 }];
+  assert.match(V.checkVerdict(e, { runTrades }).problems.join("\n"), /#1 XRP LONG: isn't the run's trade #1/);
+  // A fill the tape check marked OFF: judged at the worse of the paper price and the bar's edge, else named.
+  const f = fixture(); const t = f.trades[0];
+  const off = { kind: "entry", symbol: t.symbol, t: Date.parse(t.openedAt), verdict: "OFF", bar: [0, 100.5, 100.6, 100.2, 100.4] };
+  assert.match(V.checkVerdict(f, { tapeFills: [off] }).problems.join("\n"), /#1 XRP LONG: entry judged at 100, its tape check \(OFF\) makes it 100\.2/);
+  assert.deepEqual(V.checkVerdict({ recorded: true, verdict: "RESET" }).problems, []);
+});
+
+test("the CLI path: no recorded verdict is said, an unreadable one is said, a recorded one is checked (and can fail the run)", async () => {
+  assert.match((await go(world())).lines.join("\n"), /no recorded verdict yet \(judged at 30 closed trades\)/);
+  assert.match((await go(world({ judge: "throw" }))).lines.join("\n"), /verdict couldn't be read from here/);
+  // The run here serves no closed rows, so the judged rows are re-derived on their own prices only.
+  const good = await go(world({ judge: fixture(), run: { trades: [] } }));
+  assert.equal(good.ok, true, good.lines.join("\n"));
+  assert.match(good.lines.join("\n"), /re-checked, and the verdict\)/);
+  const bad = fixture(); bad.meanNetBps = 1;
+  const res = await go(world({ judge: bad, run: { trades: [] } }));
+  assert.equal(res.ok, false);
 });

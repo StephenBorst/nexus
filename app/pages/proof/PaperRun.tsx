@@ -19,6 +19,7 @@ import { quietAgeText } from "@/lib/quietLine.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { ReadBlock } from "@/components/ReadBlock";
 import { autopsyHref } from "@/lib/shadowLane.mjs";
+import { VerdictShare } from "@/components/VerdictShare";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -216,6 +217,8 @@ export default function PaperRunPage() {
                 )}
                 <a href={`${AGENT_API}/signals/paper-judge/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The judgment, as computed (JSON)</a>
               </p>
+              {/* A recorded verdict, as a receipt: the card + a post (FAIL day #2, app/lib/verdictCard.mjs). */}
+              <VerdictShare axis={axis} judgment={judge} />
             </section>
           )}
 
@@ -315,7 +318,7 @@ export default function PaperRunPage() {
               <div style={{ fontSize: 14, fontWeight: 600, color: BRIGHT }}>Check it yourself</div>
               <p style={{ margin: "6px 0 10px", color: FOG, fontSize: 13, lineHeight: 1.6 }}>
                 {run.house ? "This run’s wallet is a hash of the read’s name, so no private key for it exists: nobody, us included, can sign for it. " : ""}
-                One script, no dependencies, public reads only. It re-fetches every fill’s bar from Orderly itself, re-judges it, and re-derives each trade’s R from its entry, exit and stop.{run.house ? " It checks the wallet hash too." : ""} Read it before you run it.
+                One script, no dependencies, public reads only. It re-fetches every fill’s bar from Orderly itself, re-judges it, and re-derives each trade’s R from its entry, exit and stop.{run.house ? " It checks the wallet hash too." : ""}{judge?.recorded ? ` It re-computes the ${judge.verdict} from the judged prices and fees (funding is taken as recorded).` : ""} Read it before you run it.
               </p>
               <pre style={{ margin: 0, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: MONO, fontSize: 12, lineHeight: 1.6, color: BRIGHT, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                 {`curl -sO https://trade.nexustradinglabs.com/verify/paper-run.mjs\nnode paper-run.mjs ${axis}`}
