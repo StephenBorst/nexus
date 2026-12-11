@@ -1623,7 +1623,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   positions only while Orderly's websocket is connected), one run per opening (`submitLock`, a ref; "Start a new ticket"
   is a tap), Close disabled + beforeunload while in flight, and a run finished after the ticket closed is kept per market
   for the page's life (an alarm also pops `window.alert`). Ink only; the component formats nothing (test-pinned).
-  Next: PR 4 the 168h reminder.
+  **PR 4, the 168h reminder** (borst 2026-12-11; rules + words `app/lib/timeStopReminder.mjs`, UI
+  `app/components/TimeStopReminder.tsx` under the Lab's status bar + under the Trade page's risk line, tested
+  `timeStopReminder.test.mjs`): Orderly has no time-based close, so from `APPROACH_H` 24h before the grader's time stop
+  (bar 0 = posting hour, or the fill hour for a resting entry; due = hour 168's close) a call whose `startedFrom` is
+  `bracket-ticket` (now on `/theses/status` rows, callStatus.mjs) AND an open Orderly position that is that call's (plain
+  PERP_X_USDC, same side, average open within `MATCH_PCT` 0.5% of the entry) shows coin, side, hours since opening, the
+  UTC due time, a two-tap reduce-only market close of exactly the open size (`closeOrder`) and a Trade link; "Hide for 12
+  hours" per device (`nx_timestop_hidden_v1`). No match = silence (closed, flipped, another position: never a guess);
+  positions unread (not trading-enabled, websocket down) = one plain line per near call, never a reminder; calls unread =
+  a line only when a position is open. A graded row counts only with exitReason TIME. Elapsed hours round DOWN. Ink only.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly

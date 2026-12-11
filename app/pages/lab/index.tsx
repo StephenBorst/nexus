@@ -28,6 +28,7 @@ import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
+import TimeStopReminder from "@/components/TimeStopReminder";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
 import { HeroTable } from "./HeroTable";
@@ -311,6 +312,8 @@ export default function TheLabPage() {
       </header>
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
       <LabStatusBar />
+      {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
+      <TimeStopReminder />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
