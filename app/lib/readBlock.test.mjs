@@ -135,18 +135,15 @@ test("numbers only: no comparative words in the block's copy, no money colours",
   }
 });
 
-test("one component on all three surfaces; the old separate cards are gone", () => {
+test("one component on the paper page and the Agent tab; the old separate cards are gone", () => {
   assert.equal(existsSync(new URL("../pages/lab/ExecutionGapCard.tsx", import.meta.url)), false);
   assert.equal(existsSync(new URL("../components/ReadChecklist.tsx", import.meta.url)), false);
-  const shelf = readFileSync(new URL("../pages/lab/StrategyShelf.tsx", import.meta.url), "utf8");
-  assert.match(shelf, /<ReadBlockView block=\{block\} size="compact" \/>/);
-  assert.match(shelf, /const stageWord = isRead && block\?\.kind === "read" \? block\.stageWord : r\.stageWord/, "the chip is the block's stage");
   const page = readFileSync(new URL("../pages/proof/PaperRun.tsx", import.meta.url), "utf8");
   assert.match(page, /<ReadBlock read=\{axis\} wallet=\{wallet\} paper=\{\{ count: run\.count, target: run\.target \}\} judgment=\{judgeRaw\} size="full" \/>/);
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
   assert.match(agent, /<ReadBlock read=\{axisForConfig\(config as unknown as Record<string, unknown>\)\} wallet=\{walletAddress\}/);
   assert.match(agent, /size="full" showNone/, "the Agent tab says when a strategy isn't a registered read");
-  for (const src of [shelf, page, agent]) assert.doesNotMatch(src, /ExecutionGapCard|<ReadChecklist|readChecklist\(/, "no second copy of either half");
+  for (const src of [page, agent]) assert.doesNotMatch(src, /ExecutionGapCard|<ReadChecklist|readChecklist\(/, "no second copy of either half");
 });
 
 test("the one-liner: where it stands, the next unmet row with its own numbers, how many are left; from the rows only", () => {
