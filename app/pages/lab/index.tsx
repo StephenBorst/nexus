@@ -28,6 +28,7 @@ import { MarketIntelView } from "./MarketIntel";
 import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
+import TimeStopReminder from "@/components/TimeStopReminder";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { MarketTable } from "./MarketTable";
 import { HeroTable } from "./HeroTable";
@@ -43,7 +44,7 @@ import { CatalystBoard } from "./CatalystBoard";
 import { ForecastDivergence } from "./ForecastDivergence";
 import { QSignals } from "./QSignals";
 import { DeepBoard } from "./DeepBoard";
-import { initialBoard, INTEL_LENSES } from "@/lib/intelLenses.mjs";
+import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { PositioningBoard } from "./PositioningBoard";
 import { Collapsible } from "./Collapsible";
@@ -244,11 +245,11 @@ export default function TheLabPage() {
   // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader · Quick Trade, the rest
   // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
   const mode = modeOfTab(activeTab);
-  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "smart"));
+  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
   useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
-  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: (m.id === "tools" ? "smart" : m.tab) as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "smart";
-  const selectMode = (t: TabId) => setActiveTab(t === "smart" ? (mode === "tools" ? activeTab : lastTool) : t);
+  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
+  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "boards";
+  const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
 
@@ -312,6 +313,8 @@ export default function TheLabPage() {
       </header>
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
       <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
+      {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
+      <TimeStopReminder />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
@@ -437,7 +440,7 @@ export default function TheLabPage() {
         {activeTab === "boards" && (() => {
           // TOOLS · MARKET BOARDS (borst 2026-12-06): every deep board one tap away, and the raw market table (every
           // column, sorted by its headers). The Runs screen carries the read; these carry the raw inputs.
-          const pick = deepBoard || "funding";
+          const pick = deepBoard || BOARD_PILL_DEFAULT;
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
             if (id === "funding") return <MispricedBoard />;
@@ -452,7 +455,7 @@ export default function TheLabPage() {
           return (
             <>
               <div role="group" aria-label="Market boards" style={{ display: "flex", gap: 8, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", paddingBottom: 10 }}>
-                {[...INTEL_LENSES.map((b) => ({ id: b.id, label: b.label })), { id: "table", label: "Every market, raw" }].map((b) => {
+                {boardPills().map((b: { id: string; label: string }) => {
                   const on = pick === b.id;
                   return (
                     <button key={b.id} type="button" aria-pressed={on} onClick={() => setDeepBoard(b.id)}

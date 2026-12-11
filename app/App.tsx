@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { OrderlyContext } from "@orderly.network/hooks";
 import OrderlyProvider from "@/components/orderlyProvider";
 import { useAppResumeReconnect } from "./hooks/useAppResumeReconnect";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePill.mjs";
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
@@ -92,19 +93,20 @@ function AppResumeReconnectPill() {
   // The LIVE PRICE socket, never the wallet (app/lib/pricePill.mjs): centred under the header so it never covers the
   // bell or Connect; a tap reconnects now; it hides itself after PRICE_PILL_MAX_MS.
   const { isReconnecting, retry } = useAppResumeReconnect();
+  // On a phone (borst 2026-12-11) the pill is IN FLOW at the top of the page, so it pushes the content down while it shows
+  // and never floats over the Lab's Tools sub-tabs; on desktop it stays the centred fixed pill under the header.
+  const inFlow = useIsMobile();
   if (!isReconnecting) return null;
-  return (
+  const button = (
     <button
       type="button"
       className="nx-tap"
       aria-label={PRICE_PILL_LABEL}
       onClick={retry}
       style={{
-        position: "fixed",
-        top: PRICE_PILL_TOP,
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 99999,
+        ...(inFlow
+          ? { position: "relative" as const }
+          : { position: "fixed" as const, top: PRICE_PILL_TOP, left: "50%", transform: "translateX(-50%)", zIndex: 99999 }),
         display: "inline-flex",
         alignItems: "center",
         gap: 8,
@@ -125,6 +127,7 @@ function AppResumeReconnectPill() {
       <span style={{ fontFamily: UI, fontSize: 12, color: C.text.bright }}>{PRICE_PILL_TEXT}</span>
     </button>
   );
+  return inFlow ? <div style={{ display: "flex", justifyContent: "center", padding: "8px 16px" }}>{button}</div> : button;
 }
 
 interface OrderlyContextShape {
@@ -162,7 +165,11 @@ export default function App() {
             so wallet in-app browsers reserved safe-area margins → app-wide dead space.
             Landing keeps cover and is clean; this restores parity. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <link rel="icon" type="image/webp" href={withBasePath("/favicon.webp")} />
+        {/* Same set as index.html: Helmet adds to <head> after load, so a second webp icon here would compete with the black-square set. */}
+        <link rel="icon" href={withBasePath("/favicon.ico")} sizes="any" />
+        <link rel="icon" type="image/png" sizes="48x48" href={withBasePath("/favicon-48x48.png")} />
+        <link rel="icon" type="image/png" sizes="192x192" href={withBasePath("/favicon-192x192.png")} />
+        <link rel="apple-touch-icon" sizes="180x180" href={withBasePath("/apple-touch-icon.png")} />
       </Helmet>
       {/* Signature ambient terminal texture — now DATA-REACTIVE: the market pulse
           modulates its intensity, and it hosts the cursor-spotlight tracker. Fixed

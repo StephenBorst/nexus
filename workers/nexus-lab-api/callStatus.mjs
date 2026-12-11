@@ -53,6 +53,8 @@ export function callStatusRow(t, mark) {
     exitPlan: t.exitPlan ?? null,
     timeStopH: t.timeStopH ?? null,
     exitReason: t.exitReason ?? null,
+    // where the call started (a CALL_SOURCES id, frozen at publish; the Bracket Ticket's time-stop reminder reads it)
+    startedFrom: t.startedFrom ?? null,
     plannedR: { tp1: callR(t), tp2: split && !split.invalid ? split.r2 : null },
     postedAt: t.createdAt ?? null,
     state,

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { INTEL_LENSES, lensFromQuery, initialBoard, toggleBoard, boardById, boardsAt, boardForColumn } from "./intelLenses.mjs";
+import { INTEL_LENSES, BOARD_PILL_ORDER, BOARD_PILL_DEFAULT, boardPills, lensFromQuery, initialBoard, toggleBoard, boardById, boardsAt, boardForColumn } from "./intelLenses.mjs";
 import { TABLE_COLUMNS } from "./marketTable.mjs";
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -12,6 +12,15 @@ test("nine boards, unique ids (old ?lens= links still land), each with a home", 
   assert.deepEqual(INTEL_LENSES.map((l) => l.id), ["news", "funding", "venues", "positioning", "catalysts", "calendar", "forecast", "qsignals", "tape"]);
   for (const l of INTEL_LENSES) assert.ok(["wire", "table"].includes(l.home), l.id);
   assert.deepEqual(boardsAt("wire").map((l) => l.id), ["news", "catalysts", "calendar"]);
+});
+
+test("Market boards pills follow the trader flow, Every market first and the default; no id is lost", () => {
+  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Crowd fee", "Crowd vs top wallets", "Exchanges", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
+  assert.equal(BOARD_PILL_DEFAULT, "table");
+  assert.equal(BOARD_PILL_ORDER[0], BOARD_PILL_DEFAULT);
+  assert.deepEqual([...BOARD_PILL_ORDER].sort(), ["table", ...INTEL_LENSES.map((l) => l.id)].sort(), "every board id still has a pill, plus the raw table");
+  const lab = src("../pages/lab/index.tsx");
+  assert.ok(lab.includes("boardPills()") && lab.includes("deepBoard || BOARD_PILL_DEFAULT"), "the pill row and its default come from the registry");
 });
 
 test("every column-backed board points at a real table column", () => {

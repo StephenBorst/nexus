@@ -38,6 +38,12 @@ test("callState: a call the grader can never grade reads INVALID, not OPEN (a sp
   assert.equal(callStatusRow(equal, 101).plannedR.tp2, null, "no runner: it is one target");
 });
 
+test("callStatusRow: where the call started rides along (the bracket ticket's time-stop reminder reads it)", () => {
+  assert.equal(callStatusRow(call({ startedFrom: "bracket-ticket", timeStopH: 168 }), null).startedFrom, "bracket-ticket");
+  assert.equal(callStatusRow(call({ startedFrom: "bracket-ticket", timeStopH: 168 }), null).timeStopH, 168);
+  assert.equal(callStatusRow(call(), null).startedFrom, null);
+});
+
 test("callStatusRow: a graded call carries the hour it closed", () => {
   const r = callStatusRow(call({ gradedOutcome: "LOSS", gradedR: -1, gradedAt: T0 + 9, exitedAt: T0 + 7200e3 }), null);
   assert.deepEqual(r.graded, { outcome: "LOSS", r: -1, at: T0 + 9, exitedAt: T0 + 7200e3 });

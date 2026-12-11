@@ -8,10 +8,24 @@ export const PROMOTION_LOCKS = Object.freeze({
     "cleanPasses": 0,
     "lastPassAt": null
   },
+  "btc_lead_lag": {
+    "lostStage": "PAPER",
+    "demotedAt": "2026-12-11T14:15:32.767Z",
+    "eventsAtDemotion": 273,
+    "cleanPasses": 0,
+    "lastPassAt": null
+  },
   "level_reclaim": {
     "lostStage": "PAPER",
     "demotedAt": "2026-11-15T13:53:54.714Z",
     "eventsAtDemotion": 99,
+    "cleanPasses": 0,
+    "lastPassAt": null
+  },
+  "oi_coil_break": {
+    "lostStage": "LEAD",
+    "demotedAt": "2026-12-11T14:15:32.767Z",
+    "eventsAtDemotion": 122,
     "cleanPasses": 0,
     "lastPassAt": null
   },
@@ -26,14 +40,7 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "EDGE",
     "demotedAt": "2026-12-06T13:53:54.872Z",
     "eventsAtDemotion": 62,
-    "cleanPasses": 0,
-    "lastPassAt": null
-  },
-  "smart_consensus_2x": {
-    "lostStage": "LEAD",
-    "demotedAt": "2026-11-24T13:53:44.056Z",
-    "eventsAtDemotion": 87,
     "cleanPasses": 1,
-    "lastPassAt": "2026-12-03T18:53:42.121Z"
+    "lastPassAt": "2026-12-11T14:15:32.767Z"
   }
 });

@@ -4,50 +4,44 @@ export const FAILING_READS = Object.freeze({
   "bb_rsi_momentum": {
     "since": "2026-12-03T18:53:42.121Z",
     "reasons": [
-      "holdout: 113 events, mean R -0.09, worse than random"
+      "holdout: 139 events, mean R -0.18, worse than random"
     ]
   },
   "confluence_follow": {
     "since": "2026-11-20T13:53:51.022Z",
     "reasons": [
-      "main card: 172 events, mean R -0.11"
+      "main card: 185 events, mean R -0.1"
     ]
   },
   "funding_basis_split": {
     "since": "2026-12-03T18:53:42.121Z",
     "reasons": [
-      "holdout: 130 events, mean R -0.06"
+      "holdout: 159 events, mean R -0.11"
     ]
   },
   "level_reclaim": {
     "since": "2026-11-20T13:53:51.022Z",
     "reasons": [
-      "main card: 168 events, mean R -0.04"
+      "main card: 173 events, mean R 0"
     ]
   },
   "oi_div_reversal": {
     "since": "2026-12-05T13:53:40.340Z",
     "reasons": [
-      "main card: 108 events, mean R -0.13"
-    ]
-  },
-  "oi_div_reversal_4h": {
-    "since": "2026-12-04T13:53:37.514Z",
-    "reasons": [
-      "main card: 189 events, mean R -0.04"
-    ]
-  },
-  "session_fade": {
-    "since": "2026-11-28T13:53:35.238Z",
-    "reasons": [
-      "main card: 185 events, mean R -0.14"
+      "main card: 115 events, mean R -0.07"
     ]
   },
   "session_momentum": {
     "since": "2026-11-13T01:07:41.609Z",
     "reasons": [
-      "main card: 279 events, mean R 0",
-      "holdout: 200 events, mean R -0.16, worse than random"
+      "main card: 314 events, mean R -0.04",
+      "holdout: 215 events, mean R -0.18, worse than random"
+    ]
+  },
+  "spot_absorb": {
+    "since": "2026-12-11T14:15:32.767Z",
+    "reasons": [
+      "holdout: 111 events, mean R -0.35, worse than random"
     ]
   }
 });

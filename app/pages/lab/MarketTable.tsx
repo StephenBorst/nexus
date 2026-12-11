@@ -112,9 +112,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   // The table box's own width (ResizeObserver): the compact fit follows the box, not the screen.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [boxW, setBoxW] = useState(0);
+  // The sticky Coin column's real width: scroll-padding on the box and a snap on every other header, so sideways scrolling
+  // settles with a column header just right of Coin, never half under it (borst 2026-12-11).
+  const [coinW, setCoinW] = useState(0);
   useEffect(() => {
     if (!box) return;
-    const read = () => setBoxW(box.clientWidth);
+    const read = () => { setBoxW(box.clientWidth); const c = box.querySelector("th") as HTMLElement | null; setCoinW(c ? c.offsetWidth : 0); };
     read();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(read);
@@ -260,7 +263,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const on = sort.col === col;
     return (
       <th key={col} scope="col" aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-        style={{ position: col === "coin" ? "sticky" : undefined, left: col === "coin" ? 0 : undefined, zIndex: col === "coin" ? 2 : 1, background: C.canvas, padding: 0, textAlign: align, borderBottom: `1px solid ${C.borderStrong}`, whiteSpace: tight && col !== "coin" ? "normal" : "nowrap", verticalAlign: "bottom" }}>
+        style={{ position: col === "coin" ? "sticky" : undefined, left: col === "coin" ? 0 : undefined, zIndex: col === "coin" ? 2 : 1, background: C.canvas, padding: 0, textAlign: align, borderBottom: `1px solid ${C.borderStrong}`, whiteSpace: tight && col !== "coin" ? "normal" : "nowrap", verticalAlign: "bottom", minWidth: tight && col !== "coin" ? 72 : undefined, scrollSnapAlign: tight && col !== "coin" ? "start" : undefined }}>
         <button type="button" onClick={() => setSort(nextSort(sort, col))}
           style={{ fontFamily: UI, fontSize: tight ? 10.5 : 12, lineHeight: tight ? 1.2 : undefined, fontWeight: on ? 700 : 500, color: on ? C.text.bright : C.text.muted, background: "none", border: "none", cursor: "pointer", padding: tight ? "8px 4px" : "8px 10px", width: "100%", textAlign: align }}>
           {label}{on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}
@@ -308,7 +311,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       {feed.data === undefined && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
-        <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", border: `1px solid ${C.border}`, borderRadius: 8 }}>
+        <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined, border: `1px solid ${C.border}`, borderRadius: 8 }}>
           <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (isMobile ? 560 : tight ? undefined : 760) : undefined }}>
             <thead>
               <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>

@@ -82,7 +82,19 @@ export function HeroTable() {
         <div role="table" aria-label="Runs and markets">
           {!isMobile && (
             <div role="row" style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, padding: "6px 12px", borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
-              {hero.columns.map((c) => <span key={c} role="columnheader" style={{ ...wireLabel, whiteSpace: "normal" }}>{c}</span>)}
+              {hero.columns.map((c, i) => (
+                <span
+                  key={c}
+                  role="columnheader"
+                  style={{
+                    ...wireLabel,
+                    whiteSpace: "normal",
+                    ...(i === hero.columns.length - 1 ? { textAlign: "right" } : {}),
+                  }}
+                >
+                  {c}
+                </span>
+              ))}
             </div>
           )}
           {rows.map((r) => <Row key={r.key} r={r} isMobile={isMobile} />)}

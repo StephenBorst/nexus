@@ -1618,7 +1618,32 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (never by the ticket), risk $10 default + chips, leverage 3× default (chips ≤ the market's max). The place button is
   ALWAYS disabled ("Place bracket · not live yet", test-pinned) and nothing in the ticket or its hook posts. Ink only, the
   component formats nothing (test-pinned).
-  Next: PR 3 execution + call post → PR 4 the 168h reminder.
+  **PR 3, live (borst 2026-12-11, after his phone check; run + words `app/lib/bracketExec.mjs`, hands
+  `app/hooks/useBracketExec.ts`, tested `bracketExec.test.mjs`):** Place → a confirm step (the run in words, Orderly's
+  liquidation estimate for the exact order via `useOrderEntry`; a stop past it blocks) that lapses after 30 s → `runBracket`:
+  the Lab signature FIRST (declined = nothing placed) → this market's leverage when it differs (refused = nothing placed)
+  → PR 1's MARKET entry via `useMutation("/v1/order")`, `success === true` checked (an HTTP refusal = nothing placed; NO
+  answer = "may have reached Orderly", never "nothing placed") → the fill read back from `GET /v1/orders` (FILLED +
+  average price; cancelled with nothing executed = nothing open) → PR 1's ONE position stop/target (2 tries) → read back
+  from `GET /v1/algo/orders` (our STOP_LOSS trigger exactly; a refused place found resting = placed) → the call via
+  `appendToLab` on a CONFIRMED fill only (entry = the fill). **Entry filled + stop/target not placed = UNPROTECTED**: an
+  alert box (`role="alert"`, 2 px bone border, never a quiet line) naming market, side, size, fill price and Orderly's
+  refusal + a one-tap reduce-only market close of exactly the fill (`closeOrder`); a fill already past a level gets no
+  bracket and no call, said; a run that throws = "CHECK YOUR X POSITION NOW". Submit is on only when all five sources
+  read AND are fresh (`staleSources`: mark ≤ 20 s, ATR ≤ 15 min with the newest bar ≤ 3h, rules ≤ 2h, balance +
+  positions only while Orderly's websocket is connected), one run per opening (`submitLock`, a ref; "Start a new ticket"
+  is a tap), Close disabled + beforeunload while in flight, and a run finished after the ticket closed is kept per market
+  for the page's life (an alarm also pops `window.alert`). Ink only; the component formats nothing (test-pinned).
+  **PR 4, the 168h reminder** (borst 2026-12-11; rules + words `app/lib/timeStopReminder.mjs`, UI
+  `app/components/TimeStopReminder.tsx` under the Lab's status bar + under the Trade page's risk line, tested
+  `timeStopReminder.test.mjs`): Orderly has no time-based close, so from `APPROACH_H` 24h before the grader's time stop
+  (bar 0 = posting hour, or the fill hour for a resting entry; due = hour 168's close) a call whose `startedFrom` is
+  `bracket-ticket` (now on `/theses/status` rows, callStatus.mjs) AND an open Orderly position that is that call's (plain
+  PERP_X_USDC, same side, average open within `MATCH_PCT` 0.5% of the entry) shows coin, side, hours since opening, the
+  UTC due time, a two-tap reduce-only market close of exactly the open size (`closeOrder`) and a Trade link; "Hide for 12
+  hours" per device (`nx_timestop_hidden_v1`). No match = silence (closed, flipped, another position: never a guess);
+  positions unread (not trading-enabled, websocket down) = one plain line per near call, never a reminder; calls unread =
+  a line only when a position is open. A graded row counts only with exitReason TIME. Elapsed hours round DOWN. Ink only.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly
