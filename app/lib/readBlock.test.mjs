@@ -57,7 +57,7 @@ test("live stage only: the block never reads the watcher's recorded snapshot", (
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.doesNotMatch(src, /pipeline-stages\.json|pipelineWatch|PIPELINE_SNAPSHOT/, f);
   }
-  assert.match(readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8"), /sharedJson\(`\$\{API\}\/intel\/axis-backtest`\)/, "the served scoreboard, shared");
+  assert.match(readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8"), /part<[^>]+>\("board"\)/, "the served scoreboard, shared through the Lab snapshot (Spine S3)");
 });
 
 test("two sizes: compact = head + the next open rows, no groups; full = every row grouped", () => {

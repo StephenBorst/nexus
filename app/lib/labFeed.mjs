@@ -12,6 +12,9 @@
 // through here too. Each watcher may name its own saved-copy key (every key gets the good read) and a `stamp` for a body
 // that carries its build time under another name (the scoreboard's `asOf`); a failed refresh is said at once
 // ("couldn’t refresh, retrying"), and after STALE_INTERVALS of failures as not refreshing.
+// Spine S3 (borst 2026-12-11): a source may speak a conditional protocol: `request(prevData)` builds the URL to ask with
+// (the etags this device holds) and `merge(prevData, status, body)` turns the reply into the next data (304 = the held
+// data, unchanged; null = a failed read). /lab/snapshot uses it (labSnapshot.mjs).
 // Pure apart from what is injected (fetch, clock, storage, timers, visibility); tested (labFeed.test.mjs).
 
 import { readLastCopy, writeLastCopy } from "./lastCopy.mjs";
@@ -57,13 +60,23 @@ export function createLabFeed({
     return Number.isFinite(body?.builtAt) ? body.builtAt : null;
   };
   const intervalOf = (url) => Math.min(...(watchers.get(url) || []).map((w) => w.everyMs));
+  /** The conditional protocol for a URL: the first watcher that names one (one protocol per URL). */
+  const protoOf = (url) => (watchers.get(url) || []).find((w) => w.request && w.merge) || null;
 
   function refresh(url) {
     if (inflight.has(url)) return inflight.get(url);
     const valid = validOf(url);
+    const proto = protoOf(url);
+    const held = entries.get(url)?.data ?? null;
     const p = Promise.resolve()
-      .then(() => fetchImpl(url))
-      .then((r) => (r && r.ok ? r.json() : null))
+      .then(() => fetchImpl(proto ? proto.request(held) : url))
+      .then(async (r) => {
+        if (!r) return null;
+        if (!proto) return r.ok ? r.json() : null;
+        if (r.status === 304) return proto.merge(held, 304, null);
+        if (!r.ok) return null;
+        return proto.merge(held, r.status, await r.json());
+      })
       .catch(() => null)
       .then((body) => {
         inflight.delete(url);
@@ -102,11 +115,12 @@ export function createLabFeed({
      * Watch a URL. The first watcher draws the stored copy (if any) and reads it now.
      * @param {string} url
      * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null,
-     *           stamp?: ((b: any) => number)|null }} [o]
+     *           stamp?: ((b: any) => number)|null, request?: ((held: any) => string)|null,
+     *           merge?: ((held: any, status: number, body: any) => any)|null }} [o]
      * @returns {() => void} unwatch
      */
-    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null } = {}) {
-      const w = { everyMs, copyKey, valid, stamp };
+    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null } = {}) {
+      const w = { everyMs, copyKey, valid, stamp, request, merge };
       const list = watchers.get(url) || [];
       watchers.set(url, [...list, w]);
       if (!entries.has(url) && copyKey) {

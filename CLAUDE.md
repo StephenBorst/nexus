@@ -1522,8 +1522,19 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   scoreboard `nx_proof_board_last_v1`, aged by its own `asOf` via `stamp`). On it: the Wire, Hero Table, status bar,
   regime line, paper toasts, the coin paper card + history, the drawer's Inspector, the raw market table, /proof (its
   eight boards every 5 min, `PROOF_EVERY_MS`), the graveyard, the carry sleeve, `usePaperJudgments`, `usePaperCounts`. A
-  moved file has no `sharedJson`, `setInterval` or lastCopy call of its own (test-pinned). Not yet moved: ReadBlock, the
-  Shelf, AgentShowcase (one-shot reads). Next: S3, one `/lab/snapshot` with ETag.
+  moved file has no `sharedJson`, `setInterval` or lastCopy call of its own (test-pinned).
+  **S3: `GET /lab/snapshot`** (borst 2026-12-11; rules `app/lib/labSnapshot.mjs`, route `workers/nexus-lab-api/routes-labsnapshot.mjs`,
+  hook `app/hooks/useLabSnapshot.ts`, tests `labSnapshot.test.mjs` + `routes-labsnapshot.test.mjs`): the Strategy Shelf,
+  every read block and the logged-out agent preview read ONE request, every 2 min (`SNAPSHOT_EVERY_MS`). Parts, read
+  in-process through the worker's own handlers: `board` (/intel/axis-backtest slimmed by `slimBoard`, 382 → 32 KB, Shelf
+  rows / names / read blocks identical, test-pinned), `counts`, `halt`, `live` (a count), `judge.<read>` (for each read
+  `judgmentNeeded` names). Each part has a sha256 etag; the client sends `?have=name:etag,…` (a query param, no CORS
+  preflight); an unchanged part = `{unchanged}`, all unchanged = a bodiless 304. A source that fails / times out (8 s) /
+  answers off-shape = `{unread, reason}`, never empty or dropped; the client keeps that part's last data, marked
+  (`partStale`, said on screen). Per-request `asOf` stamps are left out of parts so etags hold. Good reads are shared via
+  Cloudflare's free per-location Cache API (board/counts/live 60 s, halt 30 s, judgments 5 min; a slow judgment fills it
+  after the request gave up); a failed read is never cached. `/agents/live` now names `unread: ["humans"]` when the
+  opted-in list won't read (it used to drop them silently). The feed speaks it via `watch(url, {request, merge})`.
 - **Callers on the coin (borst 2026-11-20, rules `app/lib/coinCrowd.mjs`, `app/components/CoinCrowd.tsx`):** every coin
   panel (drawer + dock) shows "Callers on X · N positioned · M open calls · K takes this week": `GET /theses/symbol/:coin`
   (the Spot strip's route: open positions + active public calls, each caller's graded record via `callerRecordLine`, rows

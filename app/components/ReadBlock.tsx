@@ -4,16 +4,16 @@
 // counts, the recorded judgment, the gap route) through shared requests, so a card, a page and the board agree.
 // Ink only: marks are shapes (✓ ○ … ?), never a colour or a filling bar. CLEARED is the only passed state.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { ROW_MARK } from "@/lib/readChecklist.mjs";
-import { readBlock, blockView, judgmentNeeded, judgmentFromReply } from "@/lib/readBlock.mjs";
+import { readBlock, blockView, judgmentNeeded } from "@/lib/readBlock.mjs";
+import { JUDGE_PREFIX } from "@/lib/labSnapshot.mjs";
+import { useLabSnapshot } from "@/hooks/useLabSnapshot";
 import { useExecutionGap, type Gap } from "@/hooks/useExecutionGap";
 
-const API = "https://og.nexustradinglabs.com";
 const UI = "var(--nx-font-ui)";
 const MONO = "var(--nx-font-mono)";
 
@@ -29,19 +29,6 @@ type View = {
   mine?: { unread?: boolean; line?: string | null; runs?: { mine: Run; ref: Run } | null; noStage?: string; house?: boolean; pairs?: Pair[]; note?: string | null; sign?: string } | null;
 };
 
-// The recorded judgment, one request per read per 30 s, keeping the 404 "no_judgment" body (sharedJson drops non-2xx).
-const judgeCache = new Map<string, { at: number; p: Promise<unknown> }>();
-function readJudgment(axis: string): Promise<unknown> {
-  const hit = judgeCache.get(axis);
-  if (hit && Date.now() - hit.at < 30_000) return hit.p;
-  const p = fetch(`${API}/signals/paper-judge/${encodeURIComponent(axis)}`)
-    .then((r) => r.json().catch(() => null).then((b) => judgmentFromReply(r.status, b)))
-    .catch(() => null)
-    .then((j) => { if (j == null) judgeCache.delete(axis); return j; });
-  judgeCache.set(axis, { at: Date.now(), p });
-  return p;
-}
-
 /**
  * One block for one read. `paper` / `judgment` / `gap` may be handed in by a page that already holds them (so it prints
  * one number, not two); otherwise the hook reads them. undefined = still reading.
@@ -49,35 +36,22 @@ function readJudgment(axis: string): Promise<unknown> {
 export function useReadBlock({ read, wallet = null, gap: givenGap, paper: givenPaper, judgment: givenJudgment }: {
   read: string | null; wallet?: string | null; gap?: Gap | null | "failed"; paper?: Paper; judgment?: unknown;
 }): Block | undefined {
-  const [reads, setReads] = useState<ReadRow[] | null | undefined>(undefined);
-  const [counts, setCounts] = useState<Record<string, Paper> | null | undefined>(undefined);
-  const [judgment, setJudgment] = useState<unknown>(undefined);
+  // Live Spine S3: the board, the paper counts and the read's judgment all come from ONE snapshot (GET /lab/snapshot), the
+  // same one every other block on the page reads; it refreshes on its own and says a part unread instead of guessing.
+  const { snap, part } = useLabSnapshot();
+  const board = part<{ pipeline?: { reads?: ReadRow[] } }>("board");
+  const countsPart = part<{ runs?: Record<string, Paper> }>("counts");
+  const reads: ReadRow[] | null | undefined = board === undefined ? undefined : Array.isArray(board?.pipeline?.reads) ? board.pipeline.reads : null;
+  const counts: Record<string, Paper> | null | undefined = countsPart === undefined ? undefined : countsPart?.runs || null;
   const fetchedGap = useExecutionGap(wallet, givenGap === undefined && !!wallet && !!read);
   const gap = givenGap !== undefined ? givenGap : fetchedGap;
-
-  useEffect(() => {
-    let live = true;
-    sharedJson(`${API}/intel/axis-backtest`).then((sc: { pipeline?: { reads?: ReadRow[] } } | null) => {
-      if (live) setReads(Array.isArray(sc?.pipeline?.reads) ? sc.pipeline.reads : null);
-    });
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    if (givenPaper !== undefined) return;
-    let live = true;
-    sharedJson(`${API}/signals/paper-counts`).then((d: { runs?: Record<string, Paper> } | null) => { if (live) setCounts(d?.runs || null); });
-    return () => { live = false; };
-  }, [givenPaper]);
 
   const reg = Array.isArray(reads) && read ? reads.find((r) => r.axis === read) || null : null;
   const paper: Paper = givenPaper !== undefined ? givenPaper : (read && counts ? counts[read] || null : null);
   const needJudgment = givenJudgment === undefined && !!reg && judgmentNeeded(reg, paper);
-  useEffect(() => {
-    if (!needJudgment || !read) { setJudgment(undefined); return; }
-    let live = true;
-    readJudgment(read).then((j) => { if (live) setJudgment(j); });
-    return () => { live = false; };
-  }, [needJudgment, read]);
+  // The snapshot serves a judgment part for each read whose block needs it; one it doesn't carry (or that didn't read) is
+  // unread here (the checklist says "the judgment couldn’t be read right now"), never a made-up "no judgment".
+  const judgment: unknown = !needJudgment || !read ? undefined : snap === undefined ? undefined : part(JUDGE_PREFIX + read) ?? null;
 
   if (!read) return readBlock({ read: null, reads: [] });
   if (reads === undefined) return undefined;

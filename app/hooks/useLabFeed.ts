@@ -29,22 +29,29 @@ export function wakeLabFeed(): void {
 }
 
 export type FeedEntry<T> = { data: T | null; builtAt: number | null; receivedAt: number | null; source: "live" | "copy" | null; failedAt: number | null };
-export type FeedOpts<T> = { everyMs?: number; copyKey?: string | null; valid?: ((b: T) => boolean) | null; stamp?: ((b: T) => number) | null };
+export type FeedOpts<T> = {
+  everyMs?: number; copyKey?: string | null; valid?: ((b: T) => boolean) | null; stamp?: ((b: T) => number) | null;
+  /** Spine S3: a conditional source (/lab/snapshot). Both module-level, so the watch stays put. */
+  request?: ((held: T | null) => string) | null; merge?: ((held: T | null, status: number, body: unknown) => T | null) | null;
+};
 export type FeedAge = { state: "reading" | "unread" | "copy" | "live" | "retrying" | "stale"; text: string };
 
 /**
  * Watch a URL while the component is mounted. `data`: undefined = still reading, null = unread (no good read yet),
  * else the last good body. `entry` carries its source + times for feedAge. Pass a STABLE `valid` (module-level).
  */
-export function useFeed<T>(url: string | null, { everyMs = 60_000, copyKey = null, valid = null, stamp = null }: FeedOpts<T> = {}) {
+export function useFeed<T>(url: string | null, { everyMs = 60_000, copyKey = null, valid = null, stamp = null, request = null, merge = null }: FeedOpts<T> = {}) {
   const f = labFeed();
   // re-render only when THIS url's entry changes (the store replaces an entry on each read, keeps it otherwise)
   const snap = () => (url ? f.get(url) : undefined);
   const entry = useSyncExternalStore(f.subscribe, snap, snap) as FeedEntry<T> | undefined;
   useEffect(() => {
     if (!url) return;
-    return f.watch(url, { everyMs, copyKey, valid: valid as ((b: unknown) => boolean) | null, stamp: stamp as ((b: unknown) => number) | null });
-  }, [f, url, everyMs, copyKey, valid, stamp]);
+    return f.watch(url, {
+      everyMs, copyKey, valid: valid as ((b: unknown) => boolean) | null, stamp: stamp as ((b: unknown) => number) | null,
+      request: request as ((held: unknown) => string) | null, merge: merge as ((held: unknown, status: number, body: unknown) => unknown) | null,
+    });
+  }, [f, url, everyMs, copyKey, valid, stamp, request, merge]);
   const data: T | null | undefined = !entry ? undefined : entry.data == null ? (entry.failedAt != null ? null : undefined) : entry.data;
   return { data, entry, everyMs };
 }
