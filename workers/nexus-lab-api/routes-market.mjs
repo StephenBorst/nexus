@@ -3,11 +3,15 @@
 // keeps its own cache and logic: /intel/mispriced, /signals, /smart/consensus, /theses/consensus,
 // /intel/forecasts/:coin, /intel/catalysts-board, /calls/pulse. Rules: app/lib/marketRead.mjs (tested).
 // Read-only. A board that fails or is slow drops its lens ("unread"), never the drawer. Cached 60 s per coin.
+// `?with=read` (borst 2026-12-11, PR A of the Lab synthesis audit) adds `read`: the Thesis Engine's Read inputs
+// (app/lib/thesisRead.mjs) from the same boards + READ_SOURCES, so the Read makes one request instead of ~10. Its own
+// cache key; the drawer's answer (no `with`) is unchanged.
 
 import { composeMarket, marketCoin } from "../../app/lib/marketRead.mjs";
 import { json } from "./shared.mjs";
 import { fadeFamilyGrade } from "../../app/lib/fadeGrade.mjs";
 import { marketSnapshot, normCoins } from "../../app/lib/marketAlerts.mjs";
+import { composeThesisRead, READ_SOURCES } from "../../app/lib/thesisRead.mjs";
 
 export const MARKET_CACHE_PREFIX = "intel:market:v2:"; // v2 = + facts
 export const MARKET_TTL_MS = 60_000;
@@ -54,7 +58,8 @@ export async function handleMarket(parts, request, env, { dispatch, now = Date.n
   const coin = marketCoin(parts[2]);
   if (!coin) return json({ error: "coin required — GET /intel/market/BTC" }, request, 400);
 
-  const key = MARKET_CACHE_PREFIX + coin;
+  const withRead = new URL(request.url).searchParams.get("with") === "read";
+  const key = MARKET_CACHE_PREFIX + coin + (withRead ? ":read" : "");
   try {
     const hit = await env.LAB_STORE.get(key);
     if (hit) {
@@ -63,11 +68,13 @@ export async function handleMarket(parts, request, env, { dispatch, now = Date.n
     }
   } catch { /* cache is best-effort */ }
 
-  const sources = MARKET_SOURCES(coin);
+  const sources = { ...MARKET_SOURCES(coin), ...(withRead ? READ_SOURCES(coin) : {}) };
   const names = Object.keys(sources);
   const boards = await Promise.all(names.map((n) => readBoard(dispatch, sources[n], timeoutMs)));
   const input = Object.fromEntries(names.map((n, i) => [n, boards[i]]));
-  const out = { ...composeMarket({ coin, ...input }), builtAt: now, unread: names.filter((n, i) => !boards[i]) };
+  const drawerNames = Object.keys(MARKET_SOURCES(coin));
+  const out = { ...composeMarket({ coin, ...input }), builtAt: now, unread: drawerNames.filter((n) => !input[n]) };
+  if (withRead) out.read = composeThesisRead({ coin, ...input });
   try { await env.LAB_STORE.put(key, JSON.stringify(out), { expirationTtl: 120 }); } catch { /* best-effort */ }
   return json(out, request);
 }

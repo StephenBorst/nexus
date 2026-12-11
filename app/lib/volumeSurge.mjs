@@ -13,10 +13,10 @@
 // No verdict words: no breakout, rotation, bullish, bearish (test-pinned). Out of alerts and push until pre-registered.
 // SHADOW first (borst 2026-12-04): 7 days logged to KV only, so the rate (target ≤ 3 events a day) is checked before any
 // Wire row exists. Pure + tested (volumeSurge.test.mjs). Runner: lab-api surgeWatch.mjs on the */5 cron.
-// TWO TRACKS (borst 2026-12-04, option B): the first live reads found XAU / XAG / NAS100 / SPX500 with 52–62% of their
-// 15-minute bars at zero volume, so no 15m line. They move to a 1-HOUR track (the same rule on 1h bars: 24 slots, the
-// line needs 250 of the 480 RVOLs, the same 52% share as 1,000 of 1,920 on 15m; events join within 60 minutes). The 15m
-// track keeps BTC / ETH / SOL / NVDA with its rule, ids and keys unchanged. Both run on the same 7-day shadow clock.
+// ONE TRACK (borst 2026-12-11): XAU / XAG / NAS100 / SPX500 were too thin on 15m (52–62% of bars at zero volume) and
+// moved to a 1-hour track on 2026-12-04 (option B). Its week: 0 events, 20–39% of its hourly bars still at zero volume,
+// so its own 99th-percentile line sat at 966× to 8,352× normal. Retired, not wired. The track parameter stays so a
+// future bar size is one entry, not a rewrite; the 15m track (BTC / ETH / SOL / NVDA) is unchanged.
 
 import { usDst } from "./officialCalendar.mjs";
 
@@ -41,11 +41,7 @@ export const TRACK_15M = Object.freeze({
   id: "15m", label: "15m", barMs: BAR_MS, joinMs: SURGE_JOIN_MS, lineMinRvols: LINE_MIN_RVOLS, idPrefix: "surge",
   coins: Object.freeze(["BTC", "ETH", "SOL", "NVDA"]),
 });
-export const TRACK_1H = Object.freeze({
-  id: "1h", label: "1h", barMs: HOUR, joinMs: HOUR, lineMinRvols: 250, idPrefix: "surge1h",
-  coins: Object.freeze(["XAU", "XAG", "NAS100", "SPX500"]),
-});
-export const SURGE_TRACKS = Object.freeze([TRACK_15M, TRACK_1H]);
+export const SURGE_TRACKS = Object.freeze([TRACK_15M]);
 export const slotsOf = (track = TRACK_15M) => DAY / track.barMs;
 
 export const SURGE_GROUPS = Object.freeze([

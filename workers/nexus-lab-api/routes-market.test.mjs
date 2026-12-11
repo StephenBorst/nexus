@@ -114,3 +114,32 @@ test("/intel/markets: the watchlist in one request, three boards read once, cach
   assert.equal(bad.status, 400);
   assert.equal(await handleMarkets(["intel", "market", "ETH"], req("/intel/market/ETH"), env, { dispatch }), null);
 });
+
+test("?with=read adds the Thesis Read from the same boards + its own, under its own cache key; the drawer's answer is unchanged", async () => {
+  const { READ_SOURCES } = await import("../../app/lib/thesisRead.mjs");
+  const env = { LAB_STORE: kv() };
+  const READ = {
+    ...BOARDS,
+    "/smart/board": { traders: [{ address: "0xa", positions: [{ coin: "ETH", side: "SHORT", szUsd: 9e5 }] }, { address: "0xb", positions: [{ coin: "ETH", side: "SHORT", szUsd: 4e5 }] }] },
+    "/intel/beta/ETH": { coin: "ETH", available: true, beta: 1.1, correlation: 0.8, drivenPct: 64, verdict: "MIXED" },
+    "/intel/liqmap/ETH": { available: true, currentPrice: 1850, below: [{ price: 1800, side: "long", mag: 3 }], above: [] },
+    "/intel/flow/ETH": { basis: { basisPct: -0.04 }, basisSignal: { side: "LONG", basisPct: -0.04 }, obSignal: null, cvdSignal: null, unread: [] },
+    "/intel/liquidations/ETH": { flush: { side: "DOWN", ratio: 3.1 }, unread: [] },
+    "/intel/positioning/ETH": { reversion: { revertedPct: 61, samples: 13 }, edgeQuality: { tier: "SOLID" } },
+  }; // persistence left out = unread
+  const asked = [];
+  const dispatch = async (path) => { asked.push(path); return READ[path] ? ok(READ[path]) : new Response("no", { status: 503 }); };
+  const body = await (await handleMarket(["intel", "market", "ETH"], req("/intel/market/ETH?with=read"), env, { dispatch, now: 7 })).json();
+  assert.deepEqual(asked.sort(), [...Object.values(MARKET_SOURCES("ETH")), ...Object.values(READ_SOURCES("ETH"))].sort());
+  assert.deepEqual(body.unread, [], "the drawer's own unread list counts only the drawer's boards");
+  assert.equal(body.read.beta.drivenPct, 64);
+  assert.deepEqual(body.read.flush, { side: "DOWN", ratio: 3.1 });
+  assert.equal(body.read.reversion.revertedPct, 61);
+  assert.deepEqual(body.read.basis, { side: "LONG", basisPct: -0.04 });
+  assert.deepEqual(body.read.unread, ["setup momentum"]);
+  assert.ok(env.LAB_STORE.m.has(MARKET_CACHE_PREFIX + "ETH:read") && !env.LAB_STORE.m.has(MARKET_CACHE_PREFIX + "ETH"));
+  asked.length = 0;
+  const plain = await (await handleMarket(["intel", "market", "ETH"], req("/intel/market/ETH"), env, { dispatch, now: 8 })).json();
+  assert.equal(plain.read, undefined);
+  assert.deepEqual(asked.sort(), Object.values(MARKET_SOURCES("ETH")).sort(), "no Read boards without ?with=read");
+});

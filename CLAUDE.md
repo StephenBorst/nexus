@@ -781,9 +781,13 @@ product is what sits on top:
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
-- **Smart Money's STRETCHED FUNDING scan** (`ConvictionScanner.tsx`, rules `app/lib/conviction.mjs`, 2026-11-15): ordered by
-  how stretched funding is (never by how many inputs agree), each input's lean in words (`leanWord`), the market's own
-  past fades as a fact, the plain fade's grade on top; a tap opens the drawer. No conviction word (`convictionLevel` deleted).
+- **One home per read** (borst 2026-12-11, PR A of the Lab synthesis audit; tests `smartLayout`, `conviction`,
+  `thesisRead`, `coinRegime`): stretched funding lives on the Crowd fee board (+ per coin in the coin panel; the table
+  column stays); Smart Money's scan (`ConvictionScanner.tsx`) is DELETED, a link (`/lab?lens=funding`) under its More
+  fold (`conviction.mjs` stays: the copilot's get_conviction). Smart Money's consensus card = ONE line "WHERE TRACKED
+  TRADERS AGREE" (the 2× rule unchanged, each coin a `CoinLink` into its panel, no second Ask / Share / Draft / ⚡ per
+  coin) + a link to Crowd vs top wallets (`/lab?lens=positioning`). Market snapshot lost its INTEL / NEWS toggle (News
+  is its own pill). "graded on-chain" is gone from Smart Money's copy dialog (anchoring is off).
 - **Intel page + tape strip (2026-11-15, rules `app/lib/intelTape.mjs`, `app/lib/marketTape.mjs`, tested):** /intel (also the
   Lab's Market Intel tab) shows each input with its source: Fear & Greed, BTC dominance, total mcap 24h, funding breadth;
   markets past a STATED line (funding > +0.08% / < −0.03% per 8h, OI > 1.5× / 0.9× 24h volume on > $100k) ordered by how
@@ -1702,13 +1706,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (in-sample, stated) AND |close − prev close| ≥ 1.5× its ATR-14. Baselines kept 6h in LAB_STORE `surge:lines:v2:{COIN}`,
   ≤ 2 rebuilt a run (5 reads each), each with `diag` (`surgeLinesDiag`: bars read, % zero-volume, usable / zero-median /
   short slots, RVOLs): a missing line is explained by its counts on the route.
-  **Two tracks** (borst 2026-12-04, option B; `TRACK_15M` / `TRACK_1H`, `SURGE_TRACK_IO` in surgeWatch.mjs): 15m = BTC / ETH
-  / SOL / NVDA, rule, ids and keys exactly as shipped; 1h = XAU / XAG / NAS100 / SPX500, the same rule on Orderly's 1-hour
-  bars (24 slots, line needs 250 of 480 RVOLs = the same share as 1,000 of 1,920, join within 60 min, ids
-  `surge1h-<group>-…`, words "normal 1h volume", a macro release inside the hourly bar or the 30 min before), own keys
-  `surge:1h:state:v1` / `surge:1h:lines:v1:{COIN}` / `surge:1h:start:v1` (its first run), the SAME week clock
-  `surge:shadow:start:v1`. The route keeps the 15m block at the top and adds `oneHour` (v2). At the week's end borst
-  decides per track: Wire rows, or leave the thin ones dark. One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
+  **One track** (`TRACK_15M` = BTC / ETH / SOL / NVDA, `SURGE_TRACK_IO` in surgeWatch.mjs). The 1h track (XAU / XAG /
+  NAS100 / SPX500, option B 2026-12-04) is RETIRED (borst 2026-12-11): 0 events in its week, 20–39% of its hourly bars
+  at zero volume, so its line sat at 966× to 8,352× normal. The route (v3) says so in `retired.oneHour`
+  (`SURGE_1H_RETIRED`); its `surge:1h:*` keys age out. When the 15m track gets Wire rows it is crypto majors only
+  (BTC / ETH / SOL): NVDA drops then (borst). One event per group, id `surge-<group>-<YYYYMMDD-HHMM>` of the first bar, later firing
   bars within 30 min update it in place (biggest RVOL per member kept); a macro release within 30 min = "within 30m of
   08:30 ET macro release (<title>)", frozen on the event. Template `surgeView`: "VOLUME SURGE · XAG-PERP & XAU-PERP —
   +2.8% · 6.4x normal 15m volume", one line a market, stamped `SURGE_LINE` "A measured surge, not a read."; no verdict
@@ -1759,6 +1761,14 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
   "Read ETH →" opens the drawer where the grades are. Inputs only, never a side or a grade on the strip.
+- **The Thesis Read = ONE request** (borst 2026-12-11, PR A; rules `app/lib/thesisRead.mjs`, tested): `LiveRead.tsx` reads
+  `GET /intel/market/:coin?with=read` (routes-market.mjs adds `READ_SOURCES`: smart board, beta, liqmap, flow,
+  liquidations, positioning, persistence, in-process; own cache key `intel:market:v2:{COIN}:read`; the drawer's answer
+  without `with` is unchanged). It used to fire ~10 requests. A board that failed is named (`readUnreadLine`: "Couldn’t
+  read: liquidation map."), the whole request failing says so, never "nothing on it". Only the advice POST (levels) and
+  Deribit (blocks the worker) stay in the browser. **"Regime" = only the Lab bar's market regime:** the grader's per-coin
+  label (`classifyRegime`, 48 hourly bars) prints as the coin's own window (`app/lib/coinRegime.mjs`: "ETH’s own last 48h:
+  trending down, volatile (−3.2%).") in the Read's grading preview and the Advisor, never "ETH is in a downtrend".
 - **Quick Call (Thesis Engine, 2026-11-14, `app/lib/quickCall.mjs`):** a call posts on its levels alone (`callReady` =
   coin + committed side + `callInvalidReason` clean, the reason shown in plain words); account size only sizes a LIVE
   order (`liveOrderReady`); an unsized call saves size 0. Order: coin → side → levels (2×2 on a phone) → stop/target
@@ -2043,8 +2053,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`GET /xray/hltape`, `hlTape.mjs`; gaps disclosed via `completeFrom`). Share card + copilot use the same grade.
 - **Smart Money, visual-first** (borst 2026-11-21, rules `app/lib/smartLayout.mjs`, tested): a strip (wallets by venue,
   one mark per wallet coloured by STAGE in ink, `STRIP_LINE`) → THE WALLETS sorted by stage, then graded days watched
-  (`sortWallets`), never by the score alone → shovel line → consensus → feed → "More" (STRETCHED FUNDING scan, TIER
-  CHANGES). The Consistency Score (`xrayTrack`) is never shown alone: a dot on a 0–100 rail with the 40 / 65 bars as
+  (`sortWallets`), never by the score alone → shovel line → "where tracked traders agree" (one line) → feed → "More"
+  (TIER CHANGES + a link to the Crowd fee board). The Consistency Score (`xrayTrack`) is never shown alone: a dot on a 0–100 rail with the 40 / 65 bars as
   ticks + the facts it's made of (`recordFacts`) + `SCORE_LINE` ("not a graded edge"). Building records fold behind a
   tap only while some wallet is scored (`walletLists`; none scored = the building list is the board + `NONE_SCORED_LINE`).
   **The ⚡ copy goes through `edgeGate`** like /analyze (it bypassed it before 2026-11-21): the dialog shows Clears /

@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { C, MONO, RADIUS } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
+import { coinRegimeLine } from "@/lib/coinRegime.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 
@@ -27,8 +28,8 @@ type Advice = {
   eta: { hours: number; label: string; basis: string } | null;
 };
 
-const TREND_WORD: Record<string, string> = { TREND_UP: "trending up", TREND_DOWN: "trending down", CHOP: "chopping" };
-const VOL_WORD: Record<string, string> = { CALM: "calm", NORMAL: "normal vol", VOLATILE: "volatile" };
+// The coin's own last 48h (the grader's classifyRegime window), always named as the coin's, never "the regime": that
+// word belongs to the Lab bar's market regime (coinRegime.mjs, borst 2026-12-11).
 
 export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takeProfit1, riskReward, wallet, compact = false }: {
   symbol: string;
@@ -80,8 +81,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
   if (compact) {
     return (
       <div style={{ background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "8px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: C.text.muted, lineHeight: 1.55 }}>
-        <strong style={{ color: C.text.fog }}>{bareTicker(symbol)}</strong> is{" "}
-        {TREND_WORD[regime.trend] ?? regime.trend.toLowerCase()} ({VOL_WORD[regime.vol] ?? regime.vol.toLowerCase()}).
+        {coinRegimeLine(bareTicker(symbol), { trend: regime.trend, vol: regime.vol }) ?? `${bareTicker(symbol)}’s own last 48h: unread.`}
         {rec
           ? <> Your record in this market: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls}.</>
           : <> No graded record here yet.</>}
@@ -97,9 +97,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
 
       {/* The market you're about to trade into + your record in it. */}
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.55 }}>
-        <strong style={{ color: C.text.bright }}>{symbol.toUpperCase()}</strong> is{" "}
-        {TREND_WORD[regime.trend] ?? regime.trend.toLowerCase()}
-        <span style={{ color: C.text.muted }}> ({VOL_WORD[regime.vol] ?? regime.vol.toLowerCase()}, {regime.movePct > 0 ? "+" : ""}{regime.movePct}% over 2d)</span>.
+        {coinRegimeLine(bareTicker(symbol), regime) ?? `${bareTicker(symbol)}’s own last 48h: unread.`}
         {rec ? (
           <> Your record here: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls} call{rec.calls === 1 ? "" : "s"}.</>
         ) : (

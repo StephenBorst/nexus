@@ -95,9 +95,15 @@ test("the page: copy through edgeGate, score never green or alone, stage sort, b
   assert.match(v, /score \{mark\.score\} · bars \{TIER_BARS\.POSITIVE\.score\} \/ \{TIER_BARS\.CONSISTENT\.score\}/, "the score sits with both bars");
   assert.match(v, /Show the \$\{building\.length\} still building a record/);
   const more = v.slice(v.indexOf('<Fold title="More"'));
-  assert.ok(more.includes("<ConvictionScanner />") && more.includes("TIER CHANGES"), "the scan and the tier changes sit under More");
-  const order = ["<WalletStrip", "THE WALLETS", "{/* ── THE SHOVEL LINE", "SMART MONEY CONSENSUS", "LIVE SIGNAL FEED", '<Fold title="More"'].map((t) => v.indexOf(t));
-  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "strip → wallets → shovel → consensus → feed → More");
+  assert.ok(more.includes("TIER CHANGES") && more.includes('to="/lab?lens=funding"'), "tier changes under More; the stretched-funding scan is a link to its one home");
+  assert.ok(!v.includes("ConvictionScanner"), "no second copy of the Crowd fee board on Smart Money (borst 2026-12-11)");
+  const agree = v.slice(v.indexOf("WHERE TRACKED TRADERS AGREE"), v.indexOf("LIVE SIGNAL FEED"));
+  assert.match(agree, /<CoinLink coin=\{c\.sym\} \/>/, "a coin opens its panel");
+  assert.match(agree, /to="\/lab\?lens=positioning"/, "the fused board is a link");
+  assert.doesNotMatch(agree, /tradeBtn|thesisBtn|shareBtn/, "no second set of actions per coin");
+  assert.doesNotMatch(v, /graded on-chain/, "anchoring is off: nothing here is graded on-chain");
+  const order = ["<WalletStrip", "THE WALLETS", "{/* ── THE SHOVEL LINE", "WHERE TRACKED TRADERS AGREE", "LIVE SIGNAL FEED", '<Fold title="More"'].map((t) => v.indexOf(t));
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "strip → wallets → shovel → agree → feed → More");
   for (const line of [SCORE_LINE, STRIP_LINE]) assert.doesNotMatch(line, /proven|guarantee/i);
   assert.doesNotMatch(STRIP_LINE, /edge/i);
   assert.match(SCORE_LINE, /not a graded edge/);
