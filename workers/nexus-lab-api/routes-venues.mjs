@@ -14,8 +14,24 @@ const OKX_GAP_MS = 120; // OKX allows ~20 req / 2 s on this route; 17 coins, one
 
 const marketCoin = (s) => String(s ?? "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
-async function readJson(fetchImpl, url, init) {
-  try { const r = await fetchImpl(url, init); return r.ok ? await r.json() : null; } catch { return null; }
+// A venue read that hiccups (network error, 429, 5xx) is retried a bounded number of times before the venue is called
+// unread, so one blip no longer drops a whole column for the 5-minute cache window (silent-error sweep, #546–#551).
+// Any other non-ok answer (4xx) is a real answer and is not retried. Still null when every attempt fails: the caller
+// names the venue unread, never 0.
+export const VENUE_RETRIES = 2;
+export const VENUE_RETRY_MS = 250;
+const transient = (status) => status === 429 || status >= 500;
+
+export async function readJson(fetchImpl, url, init, { retries = VENUE_RETRIES, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  for (let i = 0; i <= retries; i++) {
+    if (i > 0) await sleep(VENUE_RETRY_MS * i);
+    try {
+      const r = await fetchImpl(url, init);
+      if (r.ok) return await r.json();
+      if (!transient(r.status)) return null;
+    } catch { /* network error or a body that wasn't JSON: try again */ }
+  }
+  return null;
 }
 
 /** Every venue, composed. deps: dispatch (worker's own handler), fetchImpl, sleep. */
@@ -33,14 +49,14 @@ export async function composeVenues({ dispatch, fetchImpl = globalThis.fetch, sl
 
   const hlReply = await readJson(fetchImpl, "https://api.hyperliquid.xyz/info", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "metaAndAssetCtxs" }),
-  });
+  }, { sleep });
   const hyperliquid = hlFunding(hlReply);
   if (!Object.keys(hyperliquid).length) unread.push("hyperliquid");
 
   const okx = {};
   for (const c of OKX_COINS) {
     if (!(c in orderly)) continue;
-    const a = okxFunding(await readJson(fetchImpl, `https://www.okx.com/api/v5/public/funding-rate?instId=${c}-USDT-SWAP`));
+    const a = okxFunding(await readJson(fetchImpl, `https://www.okx.com/api/v5/public/funding-rate?instId=${c}-USDT-SWAP`, undefined, { sleep }));
     if (a != null) okx[c] = a;
     await sleep(OKX_GAP_MS);
   }

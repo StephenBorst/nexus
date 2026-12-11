@@ -103,5 +103,6 @@ test("your run is shown inside the read block (app/components/ReadBlock.tsx): on
   // "later" is also a checklist row state (a bar checked at a later stage); that token is not a time word about your run.
   assert.doesNotMatch(card.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/"later"/g, ""), /C\.pos|C\.neg|\bworse\b|\bbetter\b|\bbeat\b|meanR|later|earlier/, "code and copy, not comments");
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
-  assert.match(agent, /<StrategyShelf mine=\{\{ wallet: walletAddress/);
+  assert.doesNotMatch(agent, /<StrategyShelf/, "the Shelf block left the Agent tab: Proof replaced it (#660)");
+  assert.match(agent, /detail: \{ tab: "proof" \}/, "one link to the Proof tab stays");
 });
