@@ -1484,7 +1484,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `intel:flow:v1`, UI `app/pages/lab/FlowMap.tsx` under the Hero Table on Runs, tested `flowMap.test.mjs` +
   `routes-flow.test.mjs`):** every market on `/intel/table` placed by its 4h price change (across) vs its 4h
   open-interest change (up), both from `oi:hist` (first row in an hour wins, the rows at h and h − 4). $0: no new source.
-  Quadrants New longs / Short covering / New shorts / Long liquidation; "A description, not a signal." printed every time
+  Quadrants New longs / Short covering / New shorts / Long liquidation, + "Flat (4h)" · "Price or OI didn’t move" for a coin
+  with an exact 0 on either axis (`ON_AXIS`, borst 2026-12-11); "A description, not a signal." printed every time
   (`FLOW_NOTE`), no verdict words (test-pinned). Layers: a trail (the same 4h change 1, 2, 3 h earlier), a funding ring
   from the table's column (amber only past the Intel tape's lines, dashed when shorts pay), the regime as the backdrop
   (vol shades, macro ACTIVE dashes the edge), a diamond where a read holds an open paper trade. **OI ≤ 0 = unread** (the
