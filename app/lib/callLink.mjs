@@ -19,6 +19,7 @@ export const CALL_SOURCES = Object.freeze({
   "smart-consensus": "Smart Money consensus",
   "smart-open": "Smart Money live feed",
   "crowd-smart": "Crowd vs smart money",
+  "bracket-ticket": "Bracket ticket", // the one-tap house-contract ticket (bracketTicket.mjs, borst 2026-12-11)
 });
 
 /** The facts each source may carry (short keys keep the URL readable). Anything else is dropped. */
@@ -29,6 +30,7 @@ export const FACT_KEYS = Object.freeze({
   "forecast-divergence": ["c", "h", "d", "k", "tg", "dir"], // crowd YES %, history %, lookback days, touch|close, target, UP|DOWN
   "market-drawer": [],
   "market-table": [],
+  "bracket-ticket": [],                        // none: the ticket's numbers are on the call it posts
 });
 
 const MARKET_RE = /^PERP_([A-Za-z0-9]+)_USDC(_[A-Za-z0-9]+)?$/i;
