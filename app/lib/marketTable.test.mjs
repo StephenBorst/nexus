@@ -253,3 +253,13 @@ test("the table's marks stay ink and claim nothing (2026-12-04)", () => {
   assert.doesNotMatch(ui.slice(ui.indexOf("function LeanMark"), ui.indexOf("function LeanMark") + 1200), /C\.pos|C\.neg/, "the lean is ink, never green/red");
   assert.match(ui, /\{TABLE_INTRO\}/, "the intro lives in the columns drawer");
 });
+
+// The phone's column headers (borst 2026-12-11): sideways scroll must settle with a header just right of the sticky Coin
+// column, not half under it. Source-pinned (no layout harness).
+test("market table phone: columns snap clear of the sticky Coin column, headers hold a floor", () => {
+  const src = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.match(src, /scrollPaddingLeft: tight && coinW > 0 \? coinW : undefined/, "scroll-padding = the measured Coin width");
+  assert.match(src, /scrollSnapType: tight \? "x proximity" : undefined/);
+  assert.match(src, /minWidth: tight && col !== "coin" \? 72 : undefined, scrollSnapAlign: tight && col !== "coin" \? "start" : undefined/);
+  assert.match(src, /width: tight \? 76 : undefined, minWidth: tight \? 76 : undefined/, "the Coin column floor is untouched");
+});
