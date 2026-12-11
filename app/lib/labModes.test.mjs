@@ -10,9 +10,11 @@ const q = (s) => new URLSearchParams(s);
 
 test("three modes: Runs · Shelf · Tools; the four tools on the bar, the rest under More", () => {
   assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Shelf", "Tools"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Smart Money", "Thesis Engine", "Auto trader", "Quick Trade"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["boards", "copies", "holders", "tradelog", "analytics"]);
-  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["smart", "thesis", "agent", "quicktrade"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Smart Money", "Thesis Engine", "Quick Trade", "Auto trader"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["boards", "copies", "tradelog", "analytics", "holders"]);
+  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["smart", "thesis", "quicktrade", "agent"]);
+  // the trader workflow, Plan it → Run it → Prove it (borst 2026-12-11), the full row in this order
+  assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
   assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
 });
 
