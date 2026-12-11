@@ -2,33 +2,29 @@
 // Every registered read runs its own paper agent in public; shown as COUNTS of 30, never a P&L. Plus whether live
 // entries are open platform-wide and how many live agents publish now. Each row opens the read's public paper page.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
-import { sharedJson } from "@/lib/sharedJson.mjs";
+import { useLabSnapshot } from "@/hooks/useLabSnapshot";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { paperRows, haltLine, liveLine, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";
 import { useIsMobile } from "./useIsMobile";
 
-const API = "https://og.nexustradinglabs.com";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
 type Rows = ReturnType<typeof paperRows>;
 
 export function AgentShowcase() {
   const isMobile = useIsMobile();
-  const [runs, setRuns] = useState<Rows | null>(null);
-  const [halt, setHalt] = useState<ReturnType<typeof haltLine> | null>(null);
-  const [live, setLive] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  useEffect(() => {
-    let off = false;
-    // The board's names for any read with no paper agent (one shared request with every other scoreboard reader).
-    Promise.all([sharedJson(`${API}/signals/paper-counts`), sharedJson(`${API}/intel/axis-backtest`).catch(() => null)])
-      .then(([d, sc]) => { if (!off) setRuns(paperRows(d as never, undefined, readLabels(sc))); });
-    sharedJson(`${API}/ops/halt`).then((d) => { if (!off) setHalt(haltLine(d as never)); });
-    sharedJson(`${API}/agents/live`).then((d) => { if (!off) setLive(liveLine(d as never)); });
-    return () => { off = true; };
-  }, []);
+  // One request (Live Spine S3, GET /lab/snapshot): the paper counts, the board's names for any read with no paper agent,
+  // the live-entry switch and the live agents, refreshed while the tab shows. A part that didn't read says "unread".
+  const { snap, entry, everyMs, part } = useLabSnapshot();
+  const counts = part<{ runs?: object }>("counts");
+  const board = part<object>("board");
+  const runs = useMemo<Rows | null>(() => (counts === undefined ? null : paperRows(counts as never, undefined, readLabels(board))), [counts, board]);
+  const halt = snap === undefined ? null : haltLine(part("halt") as never);
+  const live = snap === undefined ? null : liveLine(part("live") as never);
 
   const shown = runs ? (all ? runs.rows : runs.rows.slice(0, 8)) : [];
   return (
@@ -77,6 +73,7 @@ export function AgentShowcase() {
       <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 4, paddingTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
         {halt && <div style={{ fontFamily: UI, fontSize: 12.5, color: halt.paused ? SIGNAL.watch : FOG, lineHeight: 1.5 }}>{halt.text}</div>}
         {live && <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{live}</div>}
+        <FeedAgeLine entry={entry} everyMs={everyMs} unreadText="Retrying on its own, and when you come back to this tab." />
       </div>
     </div>
   );

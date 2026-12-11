@@ -117,7 +117,9 @@ test("no card face mentions random: the comparison is the CLEARED gate's, in the
   const code = ui.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(code, /random/i, "no random word, tile or chip on the card");
   assert.doesNotMatch(code, /WordChip|BEAT RANDOM|beatsRandom|WHY\.beat/);
-  assert.match(code, /shelfWinRate\(runs\[r\.id\]\)/, "the headline reads the same paper-counts row as the N of 30 line");
+  assert.match(code, /const run = runs === null \? \{ unread: true \} : runs\[r\.id\];/, "unread counts = an unread row, never \"no paper run\" (Spine S3)");
+  assert.match(code, /shelfWinRate\(run\)/, "the headline reads the same paper-counts row as the N of 30 line");
+  assert.match(code, /paperCountLine\(run\)/);
   assert.match(code, /key: "win"[^\n]*\n\s*\{ key: "n", big: r\.grade\.events, cap: SIGNALS_FIRED_CAP/, "win rate first, then the signal count");
   assert.doesNotMatch(code, /NEW TRADES/, "renamed SIGNALS FIRED (2026-12-04): not a second trade count");
 });

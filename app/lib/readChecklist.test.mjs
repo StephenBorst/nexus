@@ -99,6 +99,7 @@ test("the checklist reaches every surface through the read block, from the same 
   const block = readFileSync(new URL("./readBlock.mjs", import.meta.url), "utf8");
   assert.match(block, /readChecklist\(\{ reg, judgment, paper, locks \}\)/, "one checklist, built in one place");
   const card = readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8");
-  assert.match(card, /sharedJson\(`\$\{API\}\/intel\/axis-backtest`\)/, "the same scoreboard the watcher reads");
+  assert.match(card, /useLabSnapshot\(\)/, "one snapshot for every block on the page (Spine S3)");
+  assert.match(card, /part<[^>]+>\("board"\)/, "the same scoreboard the watcher reads, slimmed by the snapshot");
   assert.match(card, /locks: PROMOTION_LOCKS/);
 });

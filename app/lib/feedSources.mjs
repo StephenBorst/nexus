@@ -27,3 +27,9 @@ export const PROOF_EVERY_MS = 5 * 60_000;
 /** A wallet's own calls (GET /theses/status/:wallet): the Wire's "Your call" rows and the table's ● dots. */
 export const statusUrl = (wallet) => (wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null);
 export const statusOk = (b) => Array.isArray(b?.calls);
+
+/** The Lab snapshot (GET /lab/snapshot, Spine S3): the Strategy Shelf, every read block and the logged-out agent
+ *  preview, in one request with per-part etags (labSnapshot.mjs). Paper counts move when a trade opens or closes: every
+ *  2 minutes while the tab shows; an unchanged snapshot costs a bodiless 304. */
+export const SNAPSHOT_URL = `${API}/lab/snapshot`;
+export const SNAPSHOT_EVERY_MS = 2 * 60_000;

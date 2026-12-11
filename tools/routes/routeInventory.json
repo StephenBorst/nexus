@@ -38,6 +38,7 @@
     "if (!(parts[0] === \"intel\" && parts[1] === \"surge\" && parts[2] === \"shadow\" && !parts[3] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"table\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"wire\" && !parts[2] && request.method === \"GET\")) return null;": 1,
+    "if (!(parts[0] === \"lab\" && parts[1] === \"snapshot\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"og\" && parts[1] === \"thesis\" && parts[2] && parts[3])) return null;": 1,
     "if (!(parts[0] === \"ops\" && parts[1] === \"halt\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"ops\" && parts[1] === \"revenue\" && parts.length === 2)) return null;": 1,

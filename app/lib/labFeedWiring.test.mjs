@@ -100,3 +100,38 @@ test("the feed listens for every way a page comes back", () => {
   const src = read("app/hooks/useLabFeed.ts");
   for (const ev of ['"visibilitychange"', '"resume"', '"pageshow"', '"online"']) assert.ok(src.includes(ev), `listens for ${ev}`);
 });
+
+// ── Spine S3 (borst 2026-12-11): the last one-off loaders read ONE snapshot (GET /lab/snapshot) through the feed ──────
+const S3_FILES = ["app/pages/lab/StrategyShelf.tsx", "app/components/ReadBlock.tsx", "app/pages/lab/AgentShowcase.tsx"];
+
+test("S3: the Shelf, the read block and the agent preview read the Lab snapshot, nothing of their own", () => {
+  for (const f of S3_FILES) {
+    const src = read(f);
+    assert.match(src, /useLabSnapshot\(\)/, `${f} reads the snapshot`);
+    assert.doesNotMatch(src, /sharedJson|setInterval|fetch\(|lastCopy|og\.nexustradinglabs\.com/, `${f}: no loader or URL of its own`);
+  }
+  const hook = read("app/hooks/useLabSnapshot.ts");
+  assert.match(hook, /useFeed<Snapshot>\(SNAPSHOT_URL, \{ everyMs: SNAPSHOT_EVERY_MS, valid, request, merge \}\)/, "one feed entry, the conditional protocol");
+  assert.match(read("app/lib/feedSources.mjs"), /export const SNAPSHOT_URL = `\$\{API\}\/lab\/snapshot`;/);
+});
+
+test("S3: an unread part is said in words on each surface, never 'no paper run' or 0", () => {
+  const shelf = read("app/pages/lab/StrategyShelf.tsx");
+  assert.match(shelf, /const run = runs === null \? \{ unread: true \} : runs\[r\.id\];/);
+  assert.match(shelf, /couldn’t refresh just now: this is the last read/);
+  assert.match(shelf, /<FeedAgeLine entry=\{entry\}/);
+  const preview = read("app/pages/lab/AgentShowcase.tsx");
+  assert.match(preview, /haltLine\(part\("halt"\)/, "an unread switch = haltLine's 'status unread right now'");
+  assert.match(preview, /liveLine\(part\("live"\)/);
+  assert.match(preview, /<FeedAgeLine entry=\{entry\}/);
+  const block = read("app/components/ReadBlock.tsx");
+  assert.match(block, /part\(JUDGE_PREFIX \+ read\) \?\? null/, "a judgment the snapshot didn't carry is unread, never a made-up 'no judgment'");
+});
+
+test("S3: the worker serves the snapshot in-process and the route is in the inventory", () => {
+  const index = read("workers/nexus-lab-api/index.js");
+  assert.match(index, /handleLabSnapshot\(parts, request, env, \{/);
+  assert.ok(index.indexOf("handleLabSnapshot(parts") < index.indexOf("handleLab(parts") || !index.includes("handleLab(parts"), "before the /lab/:wallet routes");
+  const inv = JSON.parse(read("tools/routes/routeInventory.json"));
+  assert.ok(JSON.stringify(inv).includes('parts[0] === \\"lab\\" && parts[1] === \\"snapshot\\" && parts.length === 2'), "the route is pinned");
+});

@@ -43,7 +43,9 @@ export async function handleAgents(parts, request, env, ctx) {
       }
     }
 
-    // Humans: ephemeral opted-in snapshots (live:human:*), still within TTL.
+    // Humans: ephemeral opted-in snapshots (live:human:*), still within TTL. A list that won't read is named in `unread`
+    // (the count then leaves them out), never silently missing (Live Spine S3: /lab/snapshot says the part is unread).
+    const unread = [];
     try {
       const list = await AGENT_KV.list({ prefix: "live:human:", limit: 1000 });
       const snaps = await Promise.all(list.keys.map(async (k) => {
@@ -56,7 +58,7 @@ export async function handleAgents(parts, request, env, ctx) {
           rows.push({ wallet: sn.wallet, agent: false, displayName: sn.displayName || null, pfpUrl: sn.pfpUrl || null, symbol: p.symbol, direction: p.direction, entry_price: Number(p.entry_price), qty: Number(p.qty), opened_at: p.opened_at || null });
         }
       }
-    } catch (e) { console.error("[live] human snapshot list error:", e); }
+    } catch (e) { console.error("[live] human snapshot list error:", e); unread.push("humans"); }
 
     // One public mark-price fetch per unique symbol → recompute uPnL.
     const markBy = {};
@@ -76,7 +78,7 @@ export async function handleAgents(parts, request, env, ctx) {
         opened_at: r.opened_at,
       };
     }).sort((a, b) => (b.opened_at || 0) - (a.opened_at || 0));
-    return json({ count: positions.length, positions }, request);
+    return json({ count: positions.length, positions, ...(unread.length ? { unread } : {}) }, request);
   }
 
   // ── /signals — machine-readable current funding + OI-divergence reads ────────

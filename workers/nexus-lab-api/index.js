@@ -116,6 +116,7 @@ import { handleOgThesis } from "./routes-ogthesis.mjs";
 import { handleCallMeta } from "./routes-callmeta.mjs";
 import { handlePulse } from "./routes-pulse.mjs";
 import { handleRuleCheck } from "./routes-rulecheck.mjs";
+import { handleLabSnapshot } from "./routes-labsnapshot.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -1397,6 +1398,15 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: request.headers }), env, ctx),
       });
       if (marketsRes) return marketsRes;
+    }
+    // ── /lab/snapshot → the Lab's slow boards in one request, each part with its own etag (304 when nothing changed);
+    //    a part that didn't read is said unread (routes-labsnapshot.mjs, rules app/lib/labSnapshot.mjs). Live Spine S3.
+    {
+      const snapRes = await handleLabSnapshot(parts, request, env, {
+        dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: { Origin: request.headers.get("Origin") || "" } }), env, ctx),
+        waitUntil: (p) => ctx.waitUntil(p),
+      });
+      if (snapRes) return snapRes;
     }
     // ── /intel/bell → the Signals bell, each row with its grade (routes-bell.mjs, app/lib/signals.mjs). 60 s cache.
     {

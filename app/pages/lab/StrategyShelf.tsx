@@ -7,13 +7,12 @@
 // loads: app/lib/strategyShelf.mjs (tested). Nothing here grades or trades: Clone loads the config and starts the agent ON PAPER in one tap
 // (borst 2026-12-04; AgentView `startPaper`: one signature, never over an open position, never live or inverted).
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { shelfRows, shelfButtonLabel, shelfConfig, shelfWinRate, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "@/lib/strategyShelf.mjs";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { paperCountLine } from "@/lib/paperRun.mjs";
 import { Link } from "react-router-dom";
 import { agentCardStyle, agentLabelStyle } from "./styles";
-import { C } from "@/config/theme";
+import { C, SIGNAL } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { useIsMobile } from "./useIsMobile";
 import { CardHead, CardShell, Tiles } from "@/components/ReadCard";
@@ -22,8 +21,9 @@ import { useReadBlock, ReadBlockView } from "@/components/ReadBlock";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { paperRows, runsSummary, readLabels } from "@/lib/agentShowcase.mjs";
+import { useLabSnapshot } from "@/hooks/useLabSnapshot";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 
-const SCOREBOARD = "https://og.nexustradinglabs.com/intel/axis-backtest";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui)";
 
@@ -36,42 +36,30 @@ type Mine = { wallet: string | null; read: string | null; gap?: Gap | null | "fa
 type Runs = Record<string, { count?: number; wins?: number | null; exits?: { target?: number; stop?: number; time?: number; other?: number } | null; target?: number; open?: boolean; unread?: boolean }>;
 
 export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => void; mine?: Mine }) {
-  // The scoreboard as served; the rows are built from it with the board's own paper verdicts + locks, so the Shelf lists
-  // the reads in /proof's order (borst 2026-11-29) and a CLEARED read sits first here as it does there.
-  const [sc, setSc] = useState<{ pipeline?: { reads?: { axis: string; stage: string; paperWallet?: string | null }[] } } | null>(null);
-  const [failed, setFailed] = useState(false);
+  // One request for the board + the paper counts (Live Spine S3, GET /lab/snapshot): the same snapshot every card's read
+  // block reads, so rows and blocks agree; refreshed every 2 minutes while the tab shows, a bodiless 304 when nothing moved.
+  // The rows are built with the board's own paper verdicts + locks, so the Shelf lists the reads in /proof's order
+  // (borst 2026-11-29) and a CLEARED read sits first here as it does there.
+  const { entry, everyMs, part, stale } = useLabSnapshot();
+  type Board = { pipeline?: { reads?: { axis: string; stage: string; paperWallet?: string | null }[] } };
+  const sc = part<Board>("board");
+  const counts = part<{ runs?: Runs }>("counts");
   const judgments = usePaperJudgments(sc?.pipeline?.reads);
   const rows = useMemo<ShelfRow[] | null>(() => {
     if (!sc) return null;
     const out = shelfRows(sc, Date.now(), { judgments, locks: PROMOTION_LOCKS });
     return out.length ? out : null;
   }, [sc, judgments]);
+  const failed = sc === null || (sc !== undefined && !rows);
   // Every registered read also runs its own public paper agent (house runs): each row links to it, so you can see
-  // the strategy's own paper record before you clone it (2026-11-22).
-  const [runs, setRuns] = useState<Runs>({});
+  // the strategy's own paper record before you clone it (2026-11-22). null = the counts are unread (each card says so).
+  const runs: Runs | null = counts === undefined ? {} : counts?.runs ?? null;
   const isMobile = useIsMobile();
   const coverage = useMemo(() => {
     const reads = (sc?.pipeline?.reads || []).map((r) => r.axis);
-    if (!sc || !Object.keys(runs).length || !reads.length) return null;
-    return runsSummary(paperRows({ runs }, reads, readLabels(sc)));
-  }, [sc, runs]);
-  useEffect(() => {
-    let alive = true;
-    sharedJson("https://og.nexustradinglabs.com/signals/paper-counts").then((d: { runs?: Record<string, never> } | null) => { if (alive && d?.runs) setRuns(d.runs); });
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    // The same shared copy of the scoreboard each card's read block reads (one request), so rows and blocks agree.
-    sharedJson(SCOREBOARD)
-      .then((d) => {
-        if (!alive) return;
-        if (d && shelfRows(d).length) setSc(d); else setFailed(true);
-      })
-      .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, []);
+    if (!sc || counts === undefined || !reads.length) return null;
+    return runsSummary(paperRows(counts, reads, readLabels(sc)));
+  }, [sc, counts]);
 
   return (
     <div style={agentCardStyle}>
@@ -85,7 +73,14 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
           shelf"). The same rule as the Agent tab before a wallet connects (agentShowcase.mjs runsSummary). */}
       {coverage && <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 12, lineHeight: 1.5, marginTop: 6 }}>{coverage}</div>}
       {failed && (
-        <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, marginTop: 12 }}>Couldn’t read the scoreboard. Try again later.</div>
+        <div style={{ color: C.text.muted, fontFamily: UI, fontSize: 11, marginTop: 12 }}>Couldn’t read the scoreboard right now. It retries every 2 minutes and when you come back to this tab.</div>
+      )}
+      {rows && <FeedAgeLine entry={entry} everyMs={everyMs} label="Shelf" style={{ display: "block", marginTop: 6 }} />}
+      {/* One part of the snapshot didn't refresh: its last read stays, said in words (labSnapshot.mjs partStale). */}
+      {rows && (stale("board") || stale("counts")) && (
+        <div role="status" style={{ color: SIGNAL.watch, fontFamily: UI, fontSize: 11, marginTop: 4 }}>
+          {stale("board") ? "The scoreboard" : "The paper counts"} couldn’t refresh just now: this is the last read. It retries on its own.
+        </div>
       )}
       {!rows && !failed && (
         <div style={{ color: C.text.muted, fontFamily: MONO, fontSize: 11, marginTop: 12 }}>Reading the scoreboard…</div>
@@ -102,7 +97,9 @@ export function StrategyShelf({ onLoad, mine }: { onLoad: (load: ShelfLoad) => v
 // One card. A registered read's card carries its read block (app/components/ReadBlock.tsx, compact): the chip is the
 // block's stage word (the board's own words, a failing label only when the 100-event check set it), then what it still
 // needs, then the connected wallet's own run of this read, if it is the one the agent runs.
-function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: Mine; onLoad: (load: ShelfLoad) => void }) {
+function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs | null; mine?: Mine; onLoad: (load: ShelfLoad) => void }) {
+  // runs null = the paper counts are unread: each card says so ("Paper record unread right now"), never "no paper run".
+  const run = runs === null ? { unread: true } : runs[r.id];
   const isRead = r.kind === "read";
   const yours = isRead && mine && mine.read === r.id ? mine : null;
   const block = useReadBlock({ read: isRead ? r.id : null, wallet: yours?.wallet ?? null, gap: yours ? (yours.gap ?? null) : null });
@@ -116,7 +113,7 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
           then how many times its rule fired since it was registered (SIGNALS FIRED, not paper trades). The random comparison is the CLEARED gate's: it lives in the read
           block below ("what it still needs"), never on the card face. No mean R here, so nothing stands alone. */}
       {r.grade && (() => {
-        const win = shelfWinRate(runs[r.id]);
+        const win = shelfWinRate(run);
         return (
           <>
             <Tiles tiles={[
@@ -135,9 +132,9 @@ function ShelfCard({ r, runs, mine, onLoad }: { r: ShelfRow; runs: Runs; mine?: 
           title={r.reason}>
           {shelfButtonLabel(r)}
         </Button>
-        {isRead && runs[r.id] && (
+        {isRead && run && !run.unread && (
           <Link to={`/proof/paper/${r.id}`} style={{ color: C.text.fog, fontFamily: UI, fontSize: 11.5, textDecoration: "none" }}>
-            {paperCountLine(runs[r.id])} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+            {paperCountLine(run)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </Link>
         )}
       </div>

@@ -39,7 +39,7 @@ test("18 of 19, named as the board names it, on the shelf a connected wallet see
   assert.equal(runsSummary(r), "1 of 2 registered reads run their own paper agent (NY open drive (13–15 UTC), followed has none) · 2 trades so far · 0 open now. Each is judged at 30 trades, after fees.");
   assert.doesNotMatch(runsSummary(r), /Session momentum/);
   const shelf = code("../pages/lab/StrategyShelf.tsx");
-  assert.match(shelf, /runsSummary\(paperRows\(\{ runs \}, reads, readLabels\(sc\)\)\)/);
+  assert.match(shelf, /runsSummary\(paperRows\(counts, reads, readLabels\(sc\)\)\)/);
   assert.match(shelf, /\{coverage && <div/);
-  assert.match(code("../pages/lab/AgentShowcase.tsx"), /paperRows\(d as never, undefined, readLabels\(sc\)\)/);
+  assert.match(code("../pages/lab/AgentShowcase.tsx"), /paperRows\(counts as never, undefined, readLabels\(board\)\)/);
 });
