@@ -227,4 +227,8 @@ read the same way and keeps every name and registration date. A change to a read
 - **Not this:** oi_coil_break also reads DRIFT, on two entries mid-run (AVAX LONG 2026-11-30 23:02, DOGE LONG
   2026-12-06 10:02) where the graded event today sits an hour later or on another coin. Different cause, not explained
   here, investigated on its own.
-- **After:** appended below once served.
+- **After (served 2026-12-11, deploy of #667 at 21:53 UTC; read 22:53 UTC):** all three read CLEAN, each with one
+  pair before the start (`matchedBeforeStart: 1`) and no other count moved: funding_basis_split 31 entries, 31 matched;
+  spot_absorb 17, 17; bb_rsi_momentum 19, 19; 0 unexplained misses on each. The judge recorded funding_basis_split's
+  verdict at 22:47:28 UTC: **FAIL**, −62.6 bps a trade after fees and funding (`paper-judgment-house-runs.md`, Results).
+  oi_coil_break still reads DRIFT, as expected (a different cause).

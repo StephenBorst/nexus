@@ -117,3 +117,21 @@ no verdict. It is PENDING and the hourly judge retries for 6 hours from the firs
 ready. If it is still unread then, it is HELD: nothing is recorded and the owner digest lists it under "Needs you".
 Funding that reads later is judged as usual. Nothing else in these rules changes. Code: `FUNDING_RETRY_MS` and
 `judgePaperRun` in `app/lib/paperJudge.mjs`, the stored wait `pfundwait:{read}` in `workers/nexus-lab-api/paperJudge.mjs`.
+
+### 2026-12-11 · funding_basis_split: FAIL (recorded)
+
+Recorded by the hourly judge at 2026-12-11T22:47:28Z in `pjudge:funding_basis_split` (LAB_STORE), final, as rule 7
+says: **FAIL**, a mean of −62.6 bps a trade after fees and funding over its first 30 trades (move −58.4 bps, fees 5 bps,
+funding collected +0.7 bps). 9 hit the target, 21 the stop, 0 the time stop. Fills: 60 checked against the public tape,
+56 on it, 4 near, 0 off, 0 repriced. Funding: 0 trades missing. Parity: CLEAN over the record start
+(2026-11-20T01:17:22Z) to the 30th entry.
+
+The verdict was HELD from the 30th trade until the parity measurement change of 2026-12-11 (`read-pipeline.md`,
+"parity pairs an entry with an event that fired just before the record began", PR #667): the run's first entry (XRP
+LONG, 01:21:45) took an event that fired at 01:00:07, 17 minutes before the record began, and the old window dropped
+that event. That is the explanation rule 6 asks for, made as a change to the parity rule in its own PR. Nothing above
+Results changed.
+
+What it licenses (rule 8): nothing. The read keeps its served stage, its record and its house run, which keeps trading
+as data. The autopsy (`docs/research/autopsy-rules.md`) recorded at 22:51:20Z, `GET /autopsy/funding_basis_split`. The
+owner step is the post-mortem, `docs/research/postmortem-funding_basis_split.md`.
