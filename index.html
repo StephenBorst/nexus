@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <title>Nexus Trading Labs</title>
-    <link rel="icon" type="image/webp" href="/favicon.webp" />
+    <!-- Search-result favicon: white mark on a solid black square (the old transparent webp vanished on white search badges). -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <!-- NO viewport-fit=cover: in wallet in-app webviews (Zerion) it extends the
          layout under the system UI and leaves a dead strip below the viewport that no
          CSS height can reach (verified: every viewport unit caps at 684 while screen
@@ -64,7 +67,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="apple-touch-icon" href="/favicon.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta property="og:title" content="Nexus Trading Labs" />
     <meta property="og:description" content="An onchain trading terminal. Plan it. Run it. Prove it. Graded from public price. Anchored on Arbitrum." />
     <meta property="og:image" content="https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08" />
