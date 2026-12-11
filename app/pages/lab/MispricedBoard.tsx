@@ -99,6 +99,12 @@ const fmtUsd = (n: number) =>
   n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(0)}K` : `$${n.toFixed(0)}`;
 const fmtPrice = (n: number) => n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n.toPrecision(4);
 
+// Desktop chart caps (borst 2026-12-11, standing rule): on a desktop detail view no single chart may push the rest of the
+// read below the fold. The price chart tops out at 190px, the funding chart at 120px, the projection is drawn at 160px.
+const PRICE_CHART_MAX_H = 190;
+const FUND_CHART_MAX_H = 120;
+const PROJECTION_H = 160;
+
 const stanceLabel = (dir: string) => dir === "SHORT" ? "Crowd over-long" : dir === "LONG" ? "Crowd over-short" : "Balanced";
 
 // Plain-English translation — the readability layer. A first-timer reads this; a pro
@@ -196,9 +202,10 @@ function PositionBar({ m, maxEdge, big }: { m: Market; maxEdge: number; big?: bo
 // (Orderly candles), funding layers in from recorded OR public history. Uniform scaling
 // (no preserveAspectRatio distortion) keeps labels crisp; fail-soft to the two-pole gauge
 // only if there is truly no price AND no funding.
-function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAnnualPct, maxEdge, m }: {
+function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAnnualPct, maxEdge, m, split }: {
   points: { t: number; f: number }[]; price: { t: number; c: number }[]; direction: string;
   smartMoney?: SmartMoney | null; markPrice: number; fundingAnnualPct: number; maxEdge: number; m: Market;
+  split?: boolean; // desktop detail: price and funding as two separate, height-capped charts
 }) {
   const pc = (price || []).filter((p) => Number.isFinite(p.c) && p.c > 0);
   const fpts = (points || []).filter((p) => Number.isFinite(p.f) && Number.isFinite(p.t));
@@ -267,10 +274,7 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
   // the chart's pierce only when the server didn't stamp one. Trivial band (< floor) is not stretched.
   const badgePierced = m.stretched != null ? m.stretched === true : pierced;
   const stretchedEnough = badgePierced && Math.abs(fundingAnnualPct) >= FADE_FUNDING_FLOOR_PCT_YR;
-  return (
-    <div>
-      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} style={{ display: "block", width: "100%", height: "auto" }} role="img" aria-label="Price over funding, time-aligned, with the smart-money marker on the live price.">
-        {/* ── PRICE PANEL ── */}
+  const priceBody = (<>{/* ── PRICE PANEL ── */}
         {hasPrice && <>
           <text x={padL} y={priceTop - 3} fill={C.text.faint} fontFamily={MF} fontSize="7.5" letterSpacing="1.4">PRICE</text>
           {changePct != null && <text x={padL + 34} y={priceTop - 3} fill={priceUp ? C.pos : C.neg} fontFamily={MF} fontSize="7.5">{priceUp ? "+" : ""}{changePct}%</text>}
@@ -288,13 +292,15 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
           </>}
         </>}
 
-        {/* ── DATE AXIS (shared) ── */}
+        </>);
+  const axisBody = (<>{/* ── DATE AXIS (shared) ── */}
         <line x1={padL} y1={dateY - 9} x2={plotW} y2={dateY - 9} stroke={C.border} strokeWidth="0.75" />
         {ticks.map((tk, i) => (
           <text key={i} x={Math.max(padL, Math.min(plotW, tk.x))} y={dateY} textAnchor={tk.anchor} fill={C.text.faint} fontFamily={MF} fontSize="7.5">{tk.label}</text>
         ))}
 
-        {/* ── FUNDING PANEL ── */}
+        </>);
+  const fundBody = (<>{/* ── FUNDING PANEL ── */}
         {hasFunding && <>
           <text x={padL} y={fundTop - 4} fill={C.text.faint} fontFamily={MF} fontSize="7.5" letterSpacing="1.4">FUNDING</text>
           <text x={padL + 48} y={fundTop - 4} fill={direction === "SHORT" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">▲ fade short · crowd long</text>
@@ -312,8 +318,8 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
           <text x={gx} y={lastFy + 3.4} fill={stretchedEnough ? C.accent : C.text.bright} fontFamily={MF} fontSize="8.5" fontWeight="700">{fundingAnnualPct >= 0 ? "+" : ""}{fundingAnnualPct}%</text>
           <text x={padL + 48} y={fundBot - 1} fill={direction === "LONG" ? C.text.muted : C.text.faint} fontFamily={MF} fontSize="7">▼ fade long · crowd short</text>
         </>}
-      </svg>
-      {/* the read the chart is making, one line */}
+      </>);
+  const caption = (<>{/* the read the chart is making, one line */}
       <div style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted, marginTop: 8, lineHeight: 1.5 }}>
         {hasFunding
           ? (stretchedEnough
@@ -322,7 +328,28 @@ function SynthChart({ points, price, direction, smartMoney, markPrice, fundingAn
               ? `Funding poked out of its range, but at ${fundingAnnualPct >= 0 ? "+" : ""}${fundingAnnualPct}%/yr the cost to hold is trivial. Not stretched enough to fade.`
               : "Funding is within its typical range. No crowd extreme to fade right now.")
           : "Price over the window. Funding history is still accumulating for this market."}
+      </div></>);
+  // Desktop detail (borst 2026-12-11): price and funding are two separate charts, each height-capped, so neither one
+  // pushes the rest of the read below the fold. The single stacked chart below is the phone's, unchanged.
+  if (split) {
+    return (
+      <div>
+        {hasPrice && (
+          <svg viewBox={`0 0 ${VB_W} ${priceBot + 20}`} style={{ display: "block", width: "100%", height: "auto", maxHeight: PRICE_CHART_MAX_H }} role="img" aria-label="Price over the window, with the smart-money marker on the live price.">{priceBody}{axisBody}</svg>
+        )}
+        {hasFunding && (
+          <svg viewBox={`0 ${fundTop - 14} ${VB_W} ${fundH + 20}`} style={{ display: "block", width: "100%", height: "auto", maxHeight: FUND_CHART_MAX_H, marginTop: 4 }} role="img" aria-label="Funding over the same window, against its typical range.">{fundBody}</svg>
+        )}
+        {caption}
       </div>
+    );
+  }
+  return (
+    <div>
+      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} style={{ display: "block", width: "100%", height: "auto" }} role="img" aria-label="Price over funding, time-aligned, with the smart-money marker on the live price.">
+        {priceBody}{axisBody}{fundBody}
+      </svg>
+      {caption}
     </div>
   );
 }
@@ -714,6 +741,30 @@ export function MispricedBoard() {
       : null;
     // The reasoning stack — chart, projection, plain read, reversion proof, three-lens synthesis.
     // Inline on desktop; under WHY on a phone so the verdict and Draft are the FIRST screen.
+    const projection = isMobile ? <ProjectionBand symbol={perpSymbolOf(m)} /> : <ProjectionBand symbol={perpSymbolOf(m)} height={PROJECTION_H} />;
+    const plainReadEl = (
+      <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
+              {plainRead(m, verdict, weakEdge, tooSmall, stretched)}
+            </p>
+    );
+    const reversionEl = (<>
+      {pos?.reversion && (
+              <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
+                {reversionSentence(coinLabel(m.coin), pos.reversion)}
+                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
+              </p>
+            )}
+    </>);
+    const synthEl = (<>
+      {m.direction !== "NONE"
+              ? <SynthesisRead m={m} lean={l} active={isFade} />
+              : (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, fontFamily: MONO, fontSize: 10 }}>
+                  <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Second opinion</span>
+                  <Callers m={m} lean={l} />
+                </div>
+              )}
+    </>);
     const deepRead = (
       <>
             {/* two-pole positioning read */}
@@ -732,31 +783,34 @@ export function MispricedBoard() {
 
             {/* PROJECTION — the expected-move cone + this fade's directional target. */}
             <div style={{ marginTop: 14 }}>
-              <ProjectionBand symbol={perpSymbolOf(m)} />
+              {projection}
             </div>
 
-            <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
-              {plainRead(m, verdict, weakEdge, tooSmall, stretched)}
-            </p>
+            {plainReadEl}
 
             {/* Reversion proof — what happened the last times it looked this stretched. */}
-            {pos?.reversion && (
-              <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
-                {reversionSentence(coinLabel(m.coin), pos.reversion)}
-                <span style={{ display: "block", fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, marginTop: 6 }}>{coinLabel(m.coin)} · from recorded funding history</span>
-              </p>
-            )}
+            {reversionEl}
 
             {/* THE READ — three-lens synthesis (crowd · smart $ · callers) + the fused verdict */}
-            {m.direction !== "NONE"
-              ? <SynthesisRead m={m} lean={l} active={isFade} />
-              : (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, fontFamily: MONO, fontSize: 10 }}>
-                  <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Second opinion</span>
-                  <Callers m={m} lean={l} />
-                </div>
-              )}
+            {synthEl}
       </>
+    );
+    // Desktop body (borst 2026-12-11): two columns so the whole coin read fits one screen. Left = the price chart and the
+    // funding chart (each height-capped) and the reversion proof; right = the projection, the plain summary, The read ·
+    // three lenses. The phone keeps the stacked read under Why.
+    const deepReadDesktop = (
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 20, alignItems: "start", marginTop: 14 }}>
+        <div style={{ minWidth: 0 }}>
+          <SynthChart split points={pos?.points ?? []} price={price ?? []} direction={m.direction}
+            smartMoney={m.smartMoney} markPrice={m.markPrice} fundingAnnualPct={m.fundingAnnualPct} maxEdge={maxEdge} m={m} />
+          {reversionEl}
+        </div>
+        <div style={{ minWidth: 0 }}>
+          {projection}
+          {plainReadEl}
+          {synthEl}
+        </div>
+      </div>
     );
     const legendBody = (
       <>
@@ -801,7 +855,7 @@ export function MispricedBoard() {
             smushed card + a big empty gap. Capped so it doesn't sprawl on ultra-wide. */}
         <div style={{ display: isMobile || !legendOpen ? "block" : "grid", gridTemplateColumns: "minmax(0,1.75fr) minmax(260px,1fr)", gap: 32, alignItems: "start", maxWidth: legendOpen ? 1240 : undefined }}>
           {/* The card */}
-          <div style={{ position: "relative", border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.lg, padding: "24px 28px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, overflow: "hidden" }}>
+          <div style={{ position: "relative", border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.lg, padding: isMobile ? "24px 28px" : "16px 22px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, overflow: "hidden" }}>
             {isMobile ? (
               /* Line 1 the verdict, line 2 the action — nothing between them, so a phone answers
                  "is there a fade, and what do I do about it" without a scroll. */
@@ -831,31 +885,37 @@ export function MispricedBoard() {
                 </div>
               </>
             ) : (
-              <>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted }}>
-                  <span style={{ color: C.text.fog }}>◆ Nexus · Funding stretch</span>
-                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: verdictColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
-                </div>
-                <div style={{ fontFamily: UI, fontSize: 14, color: C.text.fog, marginTop: 18 }}>{coinLabel(m.coin)} perpetual</div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 1 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 40, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
-                  {change != null && <span style={{ fontFamily: MONO, fontSize: 14, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
-                </div>
-              </>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 14, rowGap: 6, flexWrap: "wrap" }}>
+              <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog }}>◆ Nexus · Funding stretch</span>
+              <span style={{ fontFamily: UI, fontSize: 14, color: C.text.fog }}>{coinLabel(m.coin)} perpetual</span>
+              <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
+              {change != null && <span style={{ fontFamily: MONO, fontSize: 13, color: change > 0 ? C.pos : change < 0 ? C.neg : C.text.muted }}>{change > 0 ? "+" : ""}{change}% today</span>}
+              <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: MONO, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.bright }}>
+                <span style={{ width: 14, height: 3, borderRadius: 2, background: C.accent }} />{stanceLabel(m.direction)}
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: verdictColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
+              {isThinOi(m) && <span title={THIN_TITLE} style={{ fontFamily: MONO, fontSize: 8.5, color: C.warn, letterSpacing: "0.08em" }}>THIN OI · LOW CONFIDENCE</span>}
+              <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 18, fontWeight: 600, color: C.text.bright }}>
+                <span title="The raw rate paid each 8h funding period." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+                {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.muted, marginLeft: 3 }}>/yr</span>
+              </span>
+            </div>
             )}
 
+            {isMobile && (<>
             <div style={{ height: 1, background: C.border, margin: "16px 0" }} />
             <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.bright }}>
               <span style={{ width: 16, height: 3, borderRadius: 2, background: C.accent }} />{stanceLabel(m.direction)}
             </div>
+            </>)}
 
             {isMobile
               ? <Collapsible title="Why" subtitle="the chart, the read, the history" storageKey="nx_ticket_why_open">{deepRead}</Collapsible>
-              : deepRead}
+              : deepReadDesktop}
 
             {/* Desktop keeps the footer action row. On a phone the SAME verdict-gated buttons are
                 already in the head, and a second copy at the bottom is the essay this pass cuts. */}
-            {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
+            {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
               <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but the fade is historically unproven here" : "Watching · funding not stretched right now"}</span>
               {/* Share the READ as a branded, verifiable card (verdict only — no fake R/stops).
                   A WATCH card shares as WATCH, a FADE as FADE; unfurls on X, links back. */}
