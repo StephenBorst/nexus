@@ -95,9 +95,10 @@ export function BracketTicket({ coin, symbol, read = null, onClose }: { coin: st
   }, [inFlight]);
 
   function openConfirm() {
-    if (!v.button.enabled || !v.plan) return;
-    exec.previewLiq(v.plan.side, v.plan.qty);
-    setConfirm(v.plan as BracketPlan);
+    const plan = v.plan as BracketPlan | null;
+    if (!v.button.enabled || !plan || !plan.side) return;
+    exec.previewLiq(plan.side, plan.qty);
+    setConfirm(plan);
   }
   async function place() {
     // still ready, still fresh, not blocked by the liquidation line, and the one run this ticket gets
