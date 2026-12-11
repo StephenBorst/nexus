@@ -19,6 +19,7 @@ import {
 } from "@/lib/bracketView.mjs";
 import { submitLock, confirmLines, outcomeView, closeResult, brokenRunView, CONFIRM_TTL_MS } from "@/lib/bracketExec.mjs";
 import { errText } from "@/pages/lab/helpers";
+import { useRegime } from "@/pages/lab/RegimeLine";
 
 type Outcome = { tone: "ok" | "alarm" | "info"; title: string; lines: string[]; close: { qty: number; label: string } | null };
 type RunResult = { side: "LONG" | "SHORT"; coin: string } & Record<string, unknown>;
@@ -68,6 +69,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, o
   const exec = useBracketExec(symbol);
   const block = useReadBlock({ read });
   const { part } = useLabSnapshot();
+  const regime = useRegime();
   const levs = leverageChoices(r.rules?.maxLeverage ?? null) as number[];
   const leverage = levs.includes(lev) ? lev : levs[levs.length - 1];
 
@@ -76,7 +78,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, o
     hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral,
     rows: r.rows, equity: r.equity, funding: r.funding, periods: r.periods, account: r.account, loading: r.loading,
     read: frameRead(read, block, readLabels(part("board"))),
-    stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
+    regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
   });
   const fmt = (p: number) => tickPrice(p, r.rules?.quote_tick ?? null) as string;
   const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: exec.estLiq ? fmt(exec.estLiq) : null }, exec.estLiq) : null;
@@ -153,6 +155,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, o
         {onClose && <button type="button" onClick={onClose} disabled={inFlight} aria-label="Close the ticket" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontFamily: UI, fontSize: 13, cursor: inFlight ? "not-allowed" : "pointer", minHeight: 32 }}>Close</button>}
       </div>
       <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}>{v.heading.line}</div>
+      {v.macro && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{v.macro}</div>}
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Side</div>
       <div role="group" aria-label="Side" style={{ display: "flex", gap: 8 }}>

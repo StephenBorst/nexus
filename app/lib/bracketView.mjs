@@ -22,6 +22,7 @@ import { R_CONTRACT } from "./rContract.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
+import { macroLine } from "./ticketMacro.mjs";
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -146,9 +147,9 @@ export function ticketHeading(fr) {
  *   hourly: object[]|null|undefined, mark: number|null, rules: object|null|undefined, freeCollateral: unknown,
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
- *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number,
+ *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
  *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean }} o
- *   `loading` = sources still being read (said as "Reading …", not as unread).
+ *   `loading` = sources still being read (said as "Reading …", not as unread). `regime` = GET /intel/regime (the macro line).
  */
 export function ticketView(o) {
   const coin = coinLabel(o.coin);
@@ -198,6 +199,8 @@ export function ticketView(o) {
   return {
     coin,
     heading,
+    // borst 2026-12-11 (#5): a scheduled high-impact release 30 min or less away, one line; null = render nothing
+    macro: o.started ? null : macroLine(o.regime, o.now ?? Date.now()),
     sidePrompt: side ? null : SIDE_PROMPT,
     levels: levelRows,
     size: sizeRows,

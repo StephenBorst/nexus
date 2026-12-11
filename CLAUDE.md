@@ -1671,6 +1671,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   hours" per device (`nx_timestop_hidden_v1`). No match = silence (closed, flipped, another position: never a guess);
   positions unread (not trading-enabled, websocket down) = one plain line per near call, never a reminder; calls unread =
   a line only when a position is open. A graded row counts only with exitReason TIME. Elapsed hours round DOWN. Ink only.
+  **Macro countdown line** (borst 2026-12-11, proposal #5; rules `app/lib/ticketMacro.mjs`, tested `ticketMacro.test.mjs`): inside the
+  ticket, ONE line while a scheduled HIGH-impact US release is ≤ 30 min away ("US CPI in 18m · scheduled high-impact release";
+  minutes round DOWN, "under 1m" last), nothing otherwise (no placeholder, no height; hidden once the ticket has started). It reads
+  the regime snapshot's `nextMacro` through the Lab's ONE regime feed (`useRegime`, GET /intel/regime), so it names the same
+  release the status bar's Macro label does; unread / none / already out = nothing. A scheduled fact only: no volatility call,
+  direction, liquidation or flow, and it gates nothing (the view is identical with or without it, test-pinned).
   **The Lab's one order path** (borst 2026-12-11, PR C): Quick Trade is retired and the Thesis Engine's "Trade it" opens
   this ticket (`bracketReady`, quickCall.mjs); nothing else in the Lab posts to `/v1/order`.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
