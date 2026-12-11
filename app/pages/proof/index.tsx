@@ -10,7 +10,7 @@
 // Every board is fail-soft: sparse at cold-start by design, never broken.
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { readingShell } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -31,6 +31,9 @@ import ShadowLane from "./ShadowLane";
 import LeadCards, { type LeadCard } from "./LeadCards";
 import { statusCounts, leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
+import { useFeed } from "@/hooks/useLabFeed";
+import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -90,6 +93,19 @@ const rankCell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, color: M
 const nameCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12, fontWeight: 700, color: "#fff", flexShrink: 0, whiteSpace: "nowrap" };
 const statCell: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, color: FOG, flexShrink: 0 };
 const scoreCell: React.CSSProperties = { marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 700, flexShrink: 0 };
+const UNREAD_LINE = "Couldn’t read this right now. It retries every 5 minutes and when you come back to this tab.";
+/** A served list, or undefined while reading, null when the board couldn't be read. */
+function listFrom<T>(body: Record<string, unknown> | null | undefined, key: string): T[] | null | undefined {
+  if (body === undefined) return undefined;
+  if (body === null) return null;
+  return Array.isArray(body[key]) ? (body[key] as T[]) : null;
+}
+const listChecks = new Map<string, (b: Record<string, unknown>) => boolean>();
+/** A stable check per key (the feed compares checks by identity): the reply carries that list. */
+function hasList(key: string) {
+  if (!listChecks.has(key)) listChecks.set(key, (b) => Array.isArray(b?.[key]));
+  return listChecks.get(key)!;
+}
 const empty = (t: string) => <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "6px 2px" }}>{t}</div>;
 
 function Pfp({ src }: { src?: string }) {
@@ -159,17 +175,37 @@ export default function ProofPage() {
   const rowM: React.CSSProperties = isMobile ? { flexWrap: "wrap", rowGap: 4, overflowX: "visible" } : {};
   const statM: React.CSSProperties = isMobile ? { order: 10, flexBasis: "100%", paddingLeft: 32, marginLeft: 0 } : {};
   const navigate = useNavigate();
-  const [callers, setCallers] = useState<Caller[] | null>(null);
-  const [agents, setAgents] = useState<Agent[] | null>(null);
-  const [arena, setArena] = useState<ArenaAgent[] | null>(null);
-  const [desks, setDesks] = useState<Desk[] | null>(null);
-  const [engineRecs, setEngineRecs] = useState<EngineRecord[] | null>(null);
-  const [ledger, setLedger] = useState<Ledger | null>(null);
-  const [proof, setProof] = useState<ProofOfEdge | null>(null);
-  const [scorecard, setScorecard] = useState<Scorecard | null>(null);
-  const [shareHref, setShareHref] = useState<string | null>(null);
+  // Spine S2 (borst 2026-12-11): every board on this page reads through the Lab feed, one request per URL shared with
+  // the header, the table and the board below; the saved scoreboard draws at once; nothing is read in a hidden tab; the
+  // page refreshes the moment it shows again. A board that can't be read says so (never "none yet", never 0).
+  const lbF = useFeed<{ leaderboard?: Caller[]; criteria?: { minCalls?: number } }>(`${API}/theses/leaderboard`, { everyMs: PROOF_EVERY_MS, valid: hasList("leaderboard") });
+  const agentsF = useFeed<{ leaderboard?: Agent[] }>(`${API}/agents/leaderboard`, { everyMs: PROOF_EVERY_MS, valid: hasList("leaderboard") });
+  const arenaF = useFeed<{ agents?: ArenaAgent[] }>(`${API}/arena/agents`, { everyMs: PROOF_EVERY_MS, valid: hasList("agents") });
+  const desksF = useFeed<{ desks?: Desk[] }>(`${API}/desks`, { everyMs: PROOF_EVERY_MS, valid: hasList("desks") });
+  const pulseF = useFeed<{ engineRecords?: EngineRecord[] }>(`${API}/calls/pulse`, { everyMs: PROOF_EVERY_MS, valid: hasList("engineRecords") });
+  const ledgerF = useFeed<Ledger>(`${API}/agents/ledger`, { everyMs: PROOF_EVERY_MS });
+  const proofF = useFeed<{ cards?: ProofOfEdge["cards"]; summary?: ProofOfEdge["summary"] }>(`${API}/theses/proof-of-edge`, { everyMs: PROOF_EVERY_MS, valid: hasList("cards") });
+  const boardF = useFeed<Scorecard>(BOARD_URL, { everyMs: PROOF_EVERY_MS, copyKey: BOARD_COPY, valid: boardOk, stamp: boardStamp });
+
+  // undefined = reading ("loading…"), null = couldn't be read (said in words), else the list
+  const callers = listFrom<Caller>(lbF.data, "leaderboard");
+  const minCalls = Number(lbF.data?.criteria?.minCalls) > 0 ? Number(lbF.data?.criteria?.minCalls) : 5;
+  const agents = listFrom<Agent>(agentsF.data, "leaderboard");
+  const arena = listFrom<ArenaAgent>(arenaF.data, "agents");
+  const desks = listFrom<Desk>(desksF.data, "desks");
+  const engineRecs = listFrom<EngineRecord>(pulseF.data, "engineRecords");
+  const shareHref = useMemo(() => {
+    const t = pulseF.data ? recordShareText(pulseF.data) : null;
+    return t ? recordShareHref(t, recordShareLink(pulseF.data)) : null;
+  }, [pulseF.data]);
+  const ledger = ledgerF.data ?? null;
+  const proof: ProofOfEdge | null = proofF.data ? { cards: proofF.data.cards ?? [], summary: proofF.data.summary } : null;
+  const proofUnread = proofF.data === null;
+  const scorecard: Scorecard | null = useMemo(
+    () => (boardF.data === undefined ? null : boardF.data === null ? ({ axes: [], failed: true } as unknown as Scorecard) : boardF.data),
+    [boardF.data],
+  );
   const [allCalls, setAllCalls] = useState(false);
-  const [minCalls, setMinCalls] = useState(5);
   const [howOpen, setHowOpen] = useState(false);
   const howRef = useRef<HTMLDivElement>(null);
   const [jumpToHow, setJumpToHow] = useState(0);
@@ -184,17 +220,6 @@ export default function ProofPage() {
   useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
   const openWords = () => { setWordsOpen(true); setJumpToWords((n) => n + 1); };
 
-  const load = useCallback(() => {
-    fetch(`${API}/theses/leaderboard`).then((r) => r.json()).then((d) => { setCallers(Array.isArray(d?.leaderboard) ? d.leaderboard : []); if (Number(d?.criteria?.minCalls) > 0) setMinCalls(Number(d.criteria.minCalls)); }).catch(() => setCallers([]));
-    fetch(`${API}/agents/leaderboard`).then((r) => r.json()).then((d) => setAgents(Array.isArray(d?.leaderboard) ? d.leaderboard : [])).catch(() => setAgents([]));
-    fetch(`${API}/arena/agents`).then((r) => r.json()).then((d) => setArena(Array.isArray(d?.agents) ? d.agents : [])).catch(() => setArena([]));
-    fetch(`${API}/desks`).then((r) => r.json()).then((d) => setDesks(Array.isArray(d?.desks) ? d.desks : [])).catch(() => setDesks([]));
-    fetch(`${API}/calls/pulse`).then((r) => r.json()).then((d) => { setEngineRecs(Array.isArray(d?.engineRecords) ? d.engineRecords : []); const t = recordShareText(d); setShareHref(t ? recordShareHref(t, recordShareLink(d)) : null); }).catch(() => setEngineRecs([]));
-    fetch(`${API}/agents/ledger`).then((r) => r.json()).then(setLedger).catch(() => setLedger(null));
-    fetch(`${API}/theses/proof-of-edge`).then((r) => r.json()).then((d) => setProof({ cards: Array.isArray(d?.cards) ? d.cards : [], summary: d?.summary })).catch(() => setProof({ cards: [] }));
-    fetch(`${API}/intel/axis-backtest`).then((r) => r.json()).then((d) => setScorecard(Array.isArray(d?.axes) ? d : { axes: [] })).catch(() => setScorecard({ axes: [], failed: true }));
-  }, []);
-  useEffect(() => { load(); }, [load]);
 
   // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
   const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
@@ -211,6 +236,10 @@ export default function ProofPage() {
     <div style={readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 40, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />
+      <div style={{ marginTop: 10 }}>
+        <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
+          unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
+      </div>
 
       {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
           avg R · status. One set of numbers (since each read was registered); the status line is the board's own counts.
@@ -266,6 +295,7 @@ export default function ProofPage() {
             <div style={{ marginTop: 2, fontSize: 13, color: MUTED }}>{record.caveat}</div>
           </div>
         )}
+        {proofUnread && empty(UNREAD_LINE)}
         {cards.length > 0 && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(300px, 1fr))", gap: 10 }}>
@@ -284,7 +314,7 @@ export default function ProofPage() {
 
         <div style={{ marginTop: 32 }}>
           <SectionTitle title="Verified callers" />
-          {callers === null ? empty("loading…") : (
+          {callers === undefined ? empty("loading…") : callers === null ? empty(UNREAD_LINE) : (
             <>
               <div style={{ marginTop: -4, marginBottom: 12, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{callersLine(callers.length, minCalls)} {callers.length > 1 ? ORDER_LINES.callers : ""}</div>
               {callers.length > 0 && (
@@ -311,7 +341,7 @@ export default function ProofPage() {
             everyone, counted apart from people (callPulse.mjs). Losses stay on it: it's an experiment in the
             open, not a signal service. */}
         <Fold title="Our engine callers" count={engineRecs?.length}>
-          {engineRecs === null ? empty("loading…") : engineRecs.length === 0 ? empty("No engine call posted yet.") : (
+          {engineRecs === undefined ? empty("loading…") : engineRecs === null ? empty(UNREAD_LINE) : engineRecs.length === 0 ? empty("No engine call posted yet.") : (
             <>
               <div style={{ marginTop: -2, marginBottom: 10, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>
                 Our own bots post calls from their own wallets. Same grader, same public price, counted apart from people. An experiment in the open, losses included. Not a signal service.
@@ -348,7 +378,7 @@ export default function ProofPage() {
         </Fold>
 
         <Fold title="Autonomous agents" count={agents?.length}>
-          {agents === null ? empty("loading…") : agents.length === 0 ? empty("No ranked agents yet: 10 live trades over 3+ days to qualify.") : (
+          {agents === undefined ? empty("loading…") : agents === null ? empty(UNREAD_LINE) : agents.length === 0 ? empty("No ranked agents yet: 10 live trades over 3+ days to qualify.") : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ marginBottom: 4, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{ORDER_LINES.agents}</div>
               {agents.slice(0, 15).map((a) => (
@@ -364,7 +394,7 @@ export default function ProofPage() {
         </Fold>
 
         <Fold title="Arena · external AI agents" count={arena?.length}>
-          {arena === null ? empty("loading…") : arena.length === 0 ? (
+          {arena === undefined ? empty("loading…") : arena === null ? empty(UNREAD_LINE) : arena.length === 0 ? (
             <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "6px 2px" }}>
               No agents registered yet. <span role="link" tabIndex={0} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} style={{ color: BONE, cursor: "pointer" }}>Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
             </div>
@@ -388,7 +418,7 @@ export default function ProofPage() {
         </Fold>
 
         <Fold title="Desks · teams" count={desks?.length}>
-          {desks === null ? empty("loading…") : desks.length === 0 ? empty("No desks yet. Teams rank by their members’ combined graded record.") : (
+          {desks === undefined ? empty("loading…") : desks === null ? empty(UNREAD_LINE) : desks.length === 0 ? empty("No desks yet. Teams rank by their members’ combined graded record.") : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ marginBottom: 4, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{ORDER_LINES.desks}</div>
               {desks.slice(0, 15).map((d) => (

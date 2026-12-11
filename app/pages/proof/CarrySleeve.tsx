@@ -2,10 +2,13 @@
 // A sector-neutral funding-carry basket run on PAPER, with the equity curve open for anyone to check, losers included.
 // It is not a registered read and the scoreboard doesn't grade it, so the copy claims nothing: no "edge", no "proven",
 // no ranking against other ideas (honesty pass 2026-11-28). Reads the nexus-carry-engine worker's /carry/record.
-// Fail-soft: renders nothing if the endpoint is unreachable; "accruing" while the curve is still forming. Colours:
+// Read through the Lab feed (Spine S2, 2026-12-11: one request, nothing read in a hidden tab, a refresh on return, its
+// age said); an unreachable endpoint says so in one line instead of vanishing; "accruing" while the curve forms. Colours:
 // green/red only on money (net, funding, price); the carry share is a ratio, in ink.
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useFeed } from "@/hooks/useLabFeed";
+import { FeedAgeLine } from "@/components/FeedAgeLine";
 
 const CARRY_API = "https://nexus-carry-engine.stephenpatrick24.workers.dev";
 const MONO = "var(--nx-font-mono)";
@@ -20,6 +23,8 @@ type Summary = {
   carrySharePct: number; rebalances: number; trades: number; legs: number; startedTs: number; points: number;
 };
 type Record = { mode?: string; summary?: Summary; equityCurve?: Point[] };
+const recordOk = (b: Record) => !!b && typeof b === "object" && (b.summary != null || Array.isArray(b.equityCurve));
+const CARRY_EVERY_MS = 60_000;
 
 const usd = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
 const daysSince = (ms?: number) => (ms ? Math.max(0, (Date.now() - ms) / 86400000) : 0);
@@ -51,22 +56,19 @@ function EquityCurve({ points, capital }: { points: Point[]; capital: number }) 
 }
 
 export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
-  const [rec, setRec] = useState<Record | null>(null);
-  const [dead, setDead] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetch(`${CARRY_API}/carry/record`)
-        .then((r) => r.json())
-        .then((d) => { if (alive) setRec(d); })
-        .catch(() => { if (alive) setDead(true); });
-    load();
-    const id = setInterval(load, 60000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
-
-  if (dead) return null; // fail-soft: endpoint unreachable
+  const feed = useFeed<Record>(`${CARRY_API}/carry/record`, { everyMs: CARRY_EVERY_MS, valid: recordOk });
+  const rec = feed.data ?? null;
+  if (feed.data === null) {
+    // unreadable: said, never a blank space (the record itself is on the engine, untouched)
+    return (
+      <div style={{ marginTop: flush ? 0 : 26, border: `1px solid ${BORDER}`, borderRadius: 8, background: SURFACE_ALT, padding: 16 }}>
+        <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", color: BONE }}>◈ HOUSE CARRY SLEEVE</span>
+        <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, marginTop: 8 }}>
+          Couldn’t read the carry record right now. It retries every minute and when you come back to this tab.
+        </div>
+      </div>
+    );
+  }
   const s = rec?.summary;
   const curve = rec?.equityCurve || [];
   const capital = 1000;
@@ -90,6 +92,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
           {(rec?.mode || "paper").toUpperCase()}
         </span>
         <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED }}>sector-neutral funding carry</span>
+        <FeedAgeLine entry={feed.entry} everyMs={CARRY_EVERY_MS} style={{ fontSize: 9 }} />
         {started && s?.points ? (
           <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: MUTED }}>
             day {daysSince(started).toFixed(1)} · {s.rebalances} rebalances

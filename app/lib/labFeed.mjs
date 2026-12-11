@@ -8,6 +8,10 @@
 //   • the last good copy is drawn at once from this device (lastCopy.mjs) and marked as a copy with its own age;
 //   • a failed read never replaces data: the old data stays, marked "couldn't refresh", and a source that never read
 //     says "unread" (never empty, never 0).
+// Spine S2 (borst 2026-12-11): the coin paper card, the drawer's Inspector sections, the raw market table and /proof read
+// through here too. Each watcher may name its own saved-copy key (every key gets the good read) and a `stamp` for a body
+// that carries its build time under another name (the scoreboard's `asOf`); a failed refresh is said at once
+// ("couldn’t refresh, retrying"), and after STALE_INTERVALS of failures as not refreshing.
 // Pure apart from what is injected (fetch, clock, storage, timers, visibility); tested (labFeed.test.mjs).
 
 import { readLastCopy, writeLastCopy } from "./lastCopy.mjs";
@@ -31,7 +35,7 @@ export function createLabFeed({
 } = {}) {
   /** url → { data, builtAt, receivedAt, source: "live"|"copy", failedAt, everyMs } */
   const entries = new Map();
-  /** url → [{ everyMs, copyKey, valid }] */
+  /** url → [{ everyMs, copyKey, valid, stamp }] */
   const watchers = new Map();
   const timers = new Map(); // url → { id, everyMs }
   const inflight = new Map(); // url → Promise
@@ -43,7 +47,15 @@ export function createLabFeed({
     const ws = watchers.get(url) || [];
     return (b) => ws.every((w) => !w.valid || w.valid(b));
   };
-  const copyKeyOf = (url) => (watchers.get(url) || []).find((w) => w.copyKey)?.copyKey || null;
+  const copyKeysOf = (url) => [...new Set((watchers.get(url) || []).map((w) => w.copyKey).filter(Boolean))];
+  /** The body's own build time: a watcher's `stamp` (e.g. the scoreboard's ISO `asOf`), else a numeric `builtAt`. */
+  const builtAtOf = (url, body) => {
+    for (const w of watchers.get(url) || []) {
+      if (!w.stamp) continue;
+      try { const t = w.stamp(body); if (Number.isFinite(t)) return t; } catch { /* no stamp */ }
+    }
+    return Number.isFinite(body?.builtAt) ? body.builtAt : null;
+  };
   const intervalOf = (url) => Math.min(...(watchers.get(url) || []).map((w) => w.everyMs));
 
   function refresh(url) {
@@ -58,10 +70,12 @@ export function createLabFeed({
         const prev = entries.get(url) || null;
         const t = now();
         if (body != null && valid(body)) {
-          entries.set(url, { data: body, builtAt: Number.isFinite(body?.builtAt) ? body.builtAt : null, receivedAt: t,
-            source: "live", failedAt: null });
-          const key = copyKeyOf(url);
-          if (key && Number.isFinite(body?.builtAt)) writeLastCopy(key, body, { valid, storage });
+          const builtAt = builtAtOf(url, body);
+          entries.set(url, { data: body, builtAt, receivedAt: t, source: "live", failedAt: null });
+          if (Number.isFinite(builtAt)) {
+            const saved = Number.isFinite(body?.builtAt) ? body : { ...body, builtAt };
+            for (const key of copyKeysOf(url)) writeLastCopy(key, saved, { valid, storage });
+          }
         } else {
           // never replace what was read: keep it, mark the failure
           entries.set(url, { ...(prev || { data: null, builtAt: null, receivedAt: null, source: null }), failedAt: t });
@@ -87,11 +101,12 @@ export function createLabFeed({
     /**
      * Watch a URL. The first watcher draws the stored copy (if any) and reads it now.
      * @param {string} url
-     * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null }} [o]
+     * @param {{ everyMs?: number, copyKey?: string|null, valid?: ((b: any) => boolean)|null,
+     *           stamp?: ((b: any) => number)|null }} [o]
      * @returns {() => void} unwatch
      */
-    watch(url, { everyMs = 60_000, copyKey = null, valid = null } = {}) {
-      const w = { everyMs, copyKey, valid };
+    watch(url, { everyMs = 60_000, copyKey = null, valid = null, stamp = null } = {}) {
+      const w = { everyMs, copyKey, valid, stamp };
       const list = watchers.get(url) || [];
       watchers.set(url, [...list, w]);
       if (!entries.has(url) && copyKey) {
@@ -141,7 +156,7 @@ const ago = (ms) => {
 /**
  * How old a source is, in words for the screen. The age is the data's own (`builtAt` when the server stamps one, else
  * when this device read it), never the time of the last poll.
- * @returns {{ state: "reading"|"unread"|"copy"|"live"|"stale", text: string }}
+ * @returns {{ state: "reading"|"unread"|"copy"|"live"|"retrying"|"stale", text: string }}
  */
 export function feedAge(entry, { everyMs = 60_000, now = Date.now() } = {}) {
   if (!entry || (entry.data == null && entry.failedAt == null)) return { state: "reading", text: "reading…" };
@@ -154,5 +169,8 @@ export function feedAge(entry, { everyMs = 60_000, now = Date.now() } = {}) {
   const lastGood = entry.receivedAt ?? 0;
   const notRefreshing = entry.failedAt != null && entry.failedAt > lastGood && now - lastGood >= STALE_INTERVALS * everyMs;
   if (notRefreshing) return { state: "stale", text: `updated ${age} ago · couldn’t refresh` };
-  return { state: "live", text: age === "0s" || age == null ? "updated now" : `updated ${age} ago` };
+  const when = age === "0s" || age == null ? "updated now" : `updated ${age} ago`;
+  // the last read failed but the data is still young: said at once, never silent
+  if (entry.failedAt != null && entry.failedAt > lastGood) return { state: "retrying", text: `${when} · couldn’t refresh, retrying` };
+  return { state: "live", text: when };
 }

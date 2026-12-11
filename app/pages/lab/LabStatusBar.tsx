@@ -8,15 +8,15 @@ import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { terminalStrip } from "@/lib/pageShell.mjs";
 import { useFeed } from "@/hooks/useLabFeed";
+import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { useRegime, RegimeText } from "./RegimeLine";
 
-const WIRE_URL = "https://og.nexustradinglabs.com/intel/wire";
 type Pipeline = { line: string } | null;
 
 export function usePipelineLine() {
   // the Wire's own shared read (one request with the Wire and the paper toasts)
-  const d = useFeed<{ pipeline?: Pipeline }>(WIRE_URL, { everyMs: 60_000 }).data;
+  const d = useFeed<{ pipeline?: Pipeline }>(WIRE_URL, { everyMs: 60_000, copyKey: WIRE_COPY, valid: wireOk }).data;
   return d === undefined ? undefined : d && d.pipeline ? d.pipeline : null; // undefined = reading, null = unread
 }
 
