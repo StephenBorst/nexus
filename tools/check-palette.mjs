@@ -102,6 +102,56 @@ if (process.argv.includes("--update-baseline")) {
   process.exit(0);
 }
 
+// ── Neutral structure on the trade view (borst 2026-12-11) ──────────────────────────────────────────────────
+// The hex scan above reads app/ .ts/.tsx/.css only, so the trade page's real colour sources slipped past it: Orderly's
+// "R G B" token triplets, the TradingView chart's CSS + overrides and the chart colours in public/config.js. Their
+// STRUCTURAL colours (backgrounds, grid, borders, scale + toolbar text) must be true neutrals (R = G = B); the only
+// chroma allowed there is price action, the brand green / red (C.pos / C.neg), solid or dimmed. No baseline: zero drift.
+const NEUTRAL_FILES = {
+  "app/styles/theme.css": "tokens",          // --oui-color-base-* / fill / gradient-secondary / gradient-neutral triplets
+  "public/tradingview/chart.css": "all",    // every colour in the chart iframe's stylesheet
+  "app/lib/chartTheme.mjs": "all",          // the chart's colorConfig / overrides / CSS vars (one copy)
+  "public/config.js": "chart",              // VITE_TRADING_VIEW_COLOR_CONFIG chartBG
+};
+const PRICE_ACTION = ["rgb(62,207,142)", "rgb(247,82,95)"];
+const toKey = (c) => {
+  const h = /^#([0-9a-fA-F]{6})$/.exec(c);
+  if (h) return hexToRgbKey("#" + h[1].toLowerCase());
+  const m = /(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(c);
+  return m ? `rgb(${+m[1]},${+m[2]},${+m[3]})` : null;
+};
+const isGray = (k) => { const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(k || ""); return !!m && m[1] === m[2] && m[2] === m[3]; };
+const neutralDrift = [];
+for (const [rel, mode] of Object.entries(NEUTRAL_FILES)) {
+  let src;
+  try { src = readFileSync(join(ROOT, rel), "utf8"); } catch { neutralDrift.push(`${rel}: unreadable (the neutral check must read it)`); continue; }
+  src.split("\n").forEach((line, i) => {
+    if (/^\s*(\/\/|\*|\/\*)/.test(line)) return; // comments name old colours on purpose
+    const found = [];
+    if (mode === "tokens") {
+      const t = /--oui-(?:color-(?:base-\d+|fill|fill-active)|gradient-(?:secondary|neutral)-(?:start|end)):\s*(\d+\s+\d+\s+\d+)/.exec(line);
+      if (t) found.push({ c: t[1], structural: true });
+    } else if (mode === "chart") {
+      const t = /chartBG\\?"\s*:\s*\\?"(#[0-9a-fA-F]{6})/.exec(line);
+      if (t) found.push({ c: t[1], structural: true });
+    } else {
+      for (const m of line.matchAll(/#[0-9a-fA-F]{6}\b|rgba?\([^)]*\)/g)) found.push({ c: m[0], structural: false });
+    }
+    for (const f of found) {
+      const k = toKey(f.c);
+      if (isGray(k)) continue;
+      if (!f.structural && PRICE_ACTION.includes(k)) continue; // green / red = price action, allowed outside the surfaces
+      neutralDrift.push(`${rel}:${i + 1}  ${f.c}  (structural colours must be R = G = B; green / red only for price action)`);
+    }
+  });
+}
+if (neutralDrift.length) {
+  console.error("✗ tinted structural colour on the trade view\n");
+  for (const d of neutralDrift) console.error(`  ${d}`);
+  console.error(`\nUse a true neutral grey (R = G = B). Green / red belong to price action only (app/lib/chartTheme.mjs).`);
+  process.exit(1);
+}
+
 // Fail on colours absent from the baseline, or whose usage COUNT grew.
 const newHexes = [], grown = [];
 for (const [h, sites] of found) {

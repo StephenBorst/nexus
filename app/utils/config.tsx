@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CHART_COLOR_CONFIG, CHART_OVERRIDES, CHART_STUDIES_OVERRIDES } from "@/lib/chartTheme.mjs";
 import { useTranslation } from "@orderly.network/i18n";
 import { TradingPageProps } from "@orderly.network/trading";
 import {
@@ -462,7 +463,12 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
           ),
           library_path: withBasePath("/tradingview/charting_library/"),
           customCssUrl: withBasePath("/tradingview/chart.css"),
-          colorConfig: getColorConfig(),
+          // Neutral structure, green / red for price action only (app/lib/chartTheme.mjs). Ours merge LAST, so the
+          // SDK's slate / purple defaults (pane, grid, separator, teal volume) never show.
+          colorConfig: { ...getColorConfig(), ...CHART_COLOR_CONFIG },
+          overrides: { ...CHART_OVERRIDES },
+          // The SDK types this as EVERY study key; TradingView reads a partial map (only the keys given change).
+          studiesOverrides: { ...CHART_STUDIES_OVERRIDES } as unknown as NonNullable<TradingPageProps["tradingViewConfig"]>["studiesOverrides"],
         },
         sharePnLConfig: {
           backgroundImages: getPnLBackgroundImages(),
