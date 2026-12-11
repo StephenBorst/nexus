@@ -1,11 +1,13 @@
 // THE FLOW MAP (borst 2026-12-11): every market on the Lab's table by its 4h price change (across) vs its 4h open-interest
-// change (up), from GET /intel/flow (rules app/lib/flowMap.mjs). A dumb renderer: the server places each point on
-// [-1, 1] and finishes every string; this file maps those units to pixels and nothing else (no sorting, no rounding, no
-// toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal: the note is printed every time.
-// Layers: the regime as a backdrop (vol shades the plot, macro ACTIVE dashes its edge), each coin's fading trail, a
-// funding ring (amber only past the stated line, dashed when shorts pay), a diamond where a read holds an open paper
-// trade. A tap on a dot or a coin name opens its drawer (openMarket). Coins that can't be drawn are LISTED with why,
-// never plotted at zero. Colour: white at an opacity for every structural mark (true neutral), amber for its one job.
+// change (up), from GET /intel/flow (rules app/lib/flowMap.mjs). Its own Lab tab (Runs · Flow · Shelf · Tools). A dumb
+// renderer: the server places each point on [-1, 1] and finishes every string; this file maps those units to pixels and
+// nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal: the
+// note is printed every time, in the one line over the plot.
+// Polish pass (borst 2026-12-11, 360 px): the quadrant names sit OUTSIDE the plot box, so no dot can land on them; a
+// coin's trail shows only once it is tapped (one tap selects: its trail + one line with "Open X →"; the 2×2 pills open
+// the drawer straight away); the legend and the not-drawn list fold, and every reason is still there when opened. The
+// regime backdrop shades the plot (vol) and dashes its edge (a macro window). Colour: white at an opacity for every
+// structural mark (true neutral), amber for its one job (funding past its stated line).
 import { useEffect, useRef, useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
@@ -13,17 +15,18 @@ import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
-import { wireCard, wireLabel, wireAction, WIRE_TYPE } from "./TheWire";
+import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
 
 type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
-type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; funding: Ring | null; paper: number | null; paperLine: string | null };
+type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null };
 type Quad = { id: string; label: string; line: string; corner: "tl" | "tr" | "bl" | "br" };
 type Group = { id: string; label: string; line: string; coins: string[] };
 type Flow = {
-  v: number; builtAt: number; note: string; sub: string;
+  v: number; builtAt: number; note: string; sub: string; head?: string; scale?: string;
   axes: { x: string; y: string; xCap: string; yCap: string };
   quadrants: Quad[]; points: Point[]; groups: Group[];
+  grid?: Group[]; flat?: Group | null; missing?: { count: number; label: string | null };
   unreadCoins: Array<{ coin: string; what: string; why: string }>;
   notRecorded: { coins: string[]; line: string | null };
   regime: { line: string; trend: string | null; vol: string | null; macro: string | null; stale: boolean; note: string };
@@ -35,6 +38,9 @@ const REFRESH_MS = 60_000;
 const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 // The regime backdrop: BTC's vol state shades the plot (darker = quieter). Unread = no shade.
 const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 0.06 };
+const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
+const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 };
 
 function useWidth() {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -57,57 +63,67 @@ export function FlowMap() {
   const flow = feed.data ?? null;
   const failed = feed.data === null;
   const [boxRef, width] = useWidth();
-  const [focus, setFocus] = useState<Point | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
+  const [missingOpen, setMissingOpen] = useState(false);
+  const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
 
   return (
-    <section aria-label="Flow map" style={{ ...wireCard, marginTop: 14 }}>
+    <section aria-label="Flow map" style={{ ...wireCard }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
         <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
       </div>
-      <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, fontWeight: 600 }}>{flow?.note ?? "A description, not a signal."}</div>
-      {flow && <div style={{ marginTop: 2, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>{flow.sub}</div>}
-      {flow && <div style={{ marginTop: 6, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.5 }}>Backdrop: {flow.regime.line}{flow.regime.stale ? " · stale" : ""} · {flow.regime.note}</div>}
+      <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, fontWeight: 600 }}>{flow?.head ?? flow?.note ?? "A description, not a signal."}</div>
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
-      <div ref={boxRef} style={{ marginTop: 10, width: "100%" }}>
-        {flow && width > 0 && <Plot flow={flow} width={width} onFocus={setFocus} />}
+      <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
+        {flow && width > 0 && <Plot flow={flow} width={width} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
       </div>
 
       {flow && (
         <>
-          <div aria-live="polite" style={{ minHeight: 18, marginTop: 6, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>
-            {focus ? [focus.line, focus.funding?.text, focus.paperLine].filter(Boolean).join(" · ") : "Tap a dot or a name to open its panel."}
+          <div aria-live="polite" style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            {p ? (
+              <>
+                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{p.detail ?? p.line}</span>
+                <button type="button" onClick={() => openMarket(p.coin)} style={pill}>Open {p.coin} →</button>
+              </>
+            ) : (
+              <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Tap a dot to see its trail. Tap a name below to open it.</span>
+            )}
           </div>
-          <div style={{ marginTop: 8, display: "grid", gap: 2 }}>
-            {flow.legend.map((l) => <div key={l} style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 }}>{l}</div>)}
+
+          {flow.grid && (
+            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
+              {flow.grid.map((g) => <QuadCell key={g.id} g={g} />)}
+            </div>
+          )}
+          {flow.flat && flow.flat.coins.length > 0 && <div style={{ marginTop: 8 }}><QuadCell g={flow.flat} /></div>}
+
+          {flow.unread.length > 0 && (
+            <div role="status" style={{ marginTop: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>Unread: {flow.unread.join(", ")}</div>
+          )}
+
+          <div style={{ marginTop: 8, borderTop: `1px solid ${C.border}`, display: "flex", gap: 18, flexWrap: "wrap" }}>
+            <button type="button" aria-expanded={legendOpen} onClick={() => setLegendOpen(!legendOpen)} style={foldBtn}>Legend {legendOpen ? "▴" : "▾"}</button>
+            {flow.missing?.label && (
+              <button type="button" aria-expanded={missingOpen} onClick={() => setMissingOpen(!missingOpen)} style={foldBtn}>{flow.missing.label} {missingOpen ? "▴" : "▾"}</button>
+            )}
           </div>
-          <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
-            {flow.groups.map((g) => (
-              <div key={g.id}>
-                <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
-                  <span style={wireLabel}>{g.label}</span>
-                  <span style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted }}>{g.line}</span>
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", columnGap: 14 }}>
-                  {g.coins.length === 0
-                    ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint, lineHeight: "32px" }}>none now</span>
-                    : g.coins.map((c) => (
-                      <button key={c} type="button" onClick={() => openMarket(c)} aria-label={`Open ${c}`}
-                        style={{ ...wireAction, margin: "-6px 0", minHeight: 40, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.body, fontWeight: 600, color: C.text.bright }}>{c}</button>
-                    ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          {(flow.unreadCoins.length > 0 || flow.notRecorded.line || flow.unread.length > 0) && (
-            <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}`, display: "grid", gap: 4 }}>
-              <span style={wireLabel}>Not drawn or partly read</span>
+          {legendOpen && (
+            <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
+              {flow.legend.map((l) => <div key={l} style={small}>{l}</div>)}
+              {flow.scale && <div style={small}>{flow.scale}</div>}
+              <div style={small}>Backdrop: {flow.regime.line}{flow.regime.stale ? " · stale" : ""} · {flow.regime.note}</div>
+            </div>
+          )}
+          {missingOpen && (
+            <div style={{ display: "grid", gap: 4, paddingBottom: 6 }}>
               {flow.unreadCoins.map((u) => (
                 <div key={`${u.what}-${u.coin}`} style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>{u.coin} · {u.what}: {u.why}</div>
               ))}
               {flow.notRecorded.line && <div style={{ fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.5 }}>{flow.notRecorded.line}</div>}
-              {flow.unread.length > 0 && <div style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>Unread: {flow.unread.join(", ")}</div>}
             </div>
           )}
         </>
@@ -116,60 +132,66 @@ export function FlowMap() {
   );
 }
 
-function Plot({ flow, width, onFocus }: { flow: Flow; width: number; onFocus: (p: Point | null) => void }) {
-  const H = Math.round(Math.min(460, Math.max(280, width * 0.78)));
-  const pad = { l: 12, r: 12, t: 22, b: 22 };
+// One quadrant as a cell of tappable coin pills: a pill opens that coin's drawer.
+function QuadCell({ g }: { g: Group }) {
+  return (
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
+      <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
+      <div style={{ fontFamily: UI, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.4, marginTop: 2 }}>{g.line}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        {g.coins.length === 0
+          ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>
+          : g.coins.map((c) => <button key={c} type="button" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
+      </div>
+    </div>
+  );
+}
+
+function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: string | null; onSelect: (coin: string) => void }) {
+  const H = Math.round(Math.min(440, Math.max(260, width * 0.74)));
+  // The quadrant names live in the bands above and below the box, never inside it.
+  const pad = { l: 2, r: 2, t: 20, b: 20 };
   const pw = width - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
   const cx = pad.l + pw / 2;
   const cy = pad.t + ph / 2;
-  const X = (u: number) => cx + u * (pw / 2 - 10);
-  const Y = (u: number) => cy - u * (ph / 2 - 10);
+  const X = (u: number) => cx + u * (pw / 2 - 12);
+  const Y = (u: number) => cy - u * (ph / 2 - 12);
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
+  const font = { fontFamily: MONO, fontSize: 9.5 } as const;
   const corner = (q: Quad) => {
     const right = q.corner.endsWith("r");
     const top = q.corner.startsWith("t");
-    return { x: right ? pad.l + pw - 6 : pad.l + 6, y: top ? pad.t + 14 : pad.t + ph - 8, anchor: right ? "end" : "start" } as const;
+    return { x: right ? pad.l + pw - 2 : pad.l + 2, y: top ? pad.t - 7 : H - 5, anchor: right ? "end" : "start" } as const;
   };
-  const font = { fontFamily: MONO, fontSize: 10 } as const;
-  // the quadrant names and the price ticks are printed too: a coin's name keeps clear of them
-  const fixed: Rect[] = [
-    ...flow.quadrants.map((q) => { const c = corner(q); const w = q.label.length * (CH_W + 0.8); return [c.anchor === "end" ? c.x - w : c.x, c.y - LH + 2, c.anchor === "end" ? c.x : c.x + w, c.y + 2] as Rect; }),
-    [pad.l + 6, cy - 5 - LH + 2, pad.l + 6 + 12 * CH_W, cy - 3], [pad.l + pw - 6 - 12 * CH_W, cy - 5 - LH + 2, pad.l + pw - 6, cy - 3],
-  ];
-  const labels = placeLabels(flow.points.map((p) => ({ coin: p.coin, x: X(p.pos.x), y: Y(p.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, fixed);
+  const labels = placeLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph });
 
   return (
-    <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block", overflow: "visible" }}>
+    <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
       {/* the regime backdrop: vol shades the plot; a macro window dashes its edge */}
       <rect x={pad.l} y={pad.t} width={pw} height={ph} rx={6} fill={W(shade)} stroke={W(flow.regime.macro === "ACTIVE" ? 0.35 : 0.08)} strokeDasharray={flow.regime.macro === "ACTIVE" ? "4 4" : undefined} />
-      <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.18)} />
-      <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.18)} />
-      {/* scale: each axis is ± its cap; a point past it sits on the edge, hollow */}
-      {/* price ticks at the ends of its own axis; open-interest ticks above and below the plot: every tick names its axis */}
-      <text x={pad.l + 6} y={cy - 5} fill={W(0.4)} style={font}>−{flow.axes.xCap} price</text>
-      <text x={pad.l + pw - 6} y={cy - 5} fill={W(0.4)} textAnchor="end" style={font}>+{flow.axes.xCap} price</text>
-      <text x={cx} y={pad.t - 8} fill={W(0.4)} textAnchor="middle" style={font}>+{flow.axes.yCap} open interest</text>
-      <text x={cx} y={H - 6} fill={W(0.4)} textAnchor="middle" style={font}>−{flow.axes.yCap} open interest</text>
-      {flow.quadrants.map((q) => { const c = corner(q); return <text key={q.id} x={c.x} y={c.y} textAnchor={c.anchor} fill={W(0.5)} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase" }}>{q.label}</text>; })}
+      <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.16)} />
+      <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.16)} />
+      {flow.quadrants.map((q) => { const c = corner(q); return <text key={q.id} x={c.x} y={c.y} textAnchor={c.anchor} fill={W(0.55)} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase" }}>{q.label}</text>; })}
 
       {flow.points.map((p) => {
         const px = X(p.pos.x);
         const py = Y(p.pos.y);
-        const path = [...p.trail, p.pos];
+        const on = p.coin === sel;
         const lab = labels.get(p.coin);
+        const path = [...p.trail, p.pos];
         return (
-          <g key={p.coin}>
-            {path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={W(0.22)} strokeWidth={1} />}
-            {p.trail.map((t, i) => <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={1.6} fill={W(0.12 + (0.2 * (i + 1)) / (p.trail.length + 1))} />)}
-            {p.funding && <circle cx={px} cy={py} r={7} fill="none" stroke={p.funding.state === "past" ? SIGNAL.watch : W(0.35)} strokeWidth={1.2} strokeDasharray={p.funding.sign < 0 ? "2 2" : undefined} />}
-            {p.paper ? <rect x={px - 7} y={py - 7} width={14} height={14} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
-            <circle cx={px} cy={py} r={3.4} fill={p.offScale ? "none" : W(0.92)} stroke={W(0.92)} strokeWidth={p.offScale ? 1.2 : 0} />
-            {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={W(0.78)} style={font}>{p.coin}</text>}
-            <circle cx={px} cy={py} r={16} fill="transparent" role="button" tabIndex={0} aria-label={`${p.label}. ${p.line}.${p.funding ? ` ${p.funding.text}.` : ""}${p.paperLine ? ` ${p.paperLine}.` : ""} Opens its panel.`}
+          <g key={p.coin} opacity={sel && !on ? 0.45 : 1}>
+            {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={W(0.5)} strokeWidth={1.2} />}
+            {on && p.trail.map((t, i) => <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={2} fill={W(0.25 + (0.4 * (i + 1)) / (p.trail.length + 1))} />)}
+            {p.funding && <circle cx={px} cy={py} r={5.6} fill="none" stroke={p.funding.state === "past" ? SIGNAL.watch : W(0.32)} strokeWidth={1.1} strokeDasharray={p.funding.sign < 0 ? "2 2" : undefined} />}
+            {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
+            <circle cx={px} cy={py} r={on ? 3.4 : 2.7} fill={p.offScale ? "none" : W(0.95)} stroke={W(0.95)} strokeWidth={p.offScale ? 1.1 : 0} />
+            {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={W(on ? 1 : 0.75)} style={font}>{p.coin}</text>}
+            <circle cx={px} cy={py} r={14} fill="transparent" role="button" tabIndex={0} aria-pressed={on}
+              aria-label={`${p.label}. ${p.detail ?? p.line}. ${on ? "Selected: its trail is drawn." : "Shows its trail."}`}
               style={{ cursor: "pointer", outline: "none" }}
-              onClick={() => openMarket(p.coin)} onKeyDown={pressKey(() => openMarket(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}
-              onMouseEnter={() => onFocus(p)} onMouseLeave={() => onFocus(null)} onFocus={() => onFocus(p)} onBlur={() => onFocus(null)}>
+              onClick={() => onSelect(p.coin)} onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
               <title>{p.label}</title>
             </circle>
           </g>
@@ -179,29 +201,30 @@ function Plot({ flow, width, onFocus }: { flow: Flow; width: number; onFocus: (p
   );
 }
 
-// Label placement (pixel layout only): each name tries four spots around its dot, in the server's order, and takes the
-// first that overlaps no name already placed, no other dot and stays inside the plot. No free spot = no name on the
-// plot (the dot stays tappable and the name is in the quadrant list under it), so names never print over each other.
-type Spot = { x: number; y: number; anchor: "start" | "end" };
+// Label placement (pixel layout only): each name tries six spots around its dot, in the server's order, and takes the
+// first that overlaps no name already placed, no dot and stays inside the plot. No free spot = no name on the plot (the
+// dot stays tappable and the name is in the 2×2 under it), so names never print over each other or over a dot.
+type Spot = { x: number; y: number; anchor: "start" | "end" | "middle" };
 type Rect = [number, number, number, number];
-const CH_W = 6.1; // mono 10px advance
+const CH_W = 5.8; // mono 9.5px advance
 const LH = 11;
-function placeLabels(pts: Array<{ coin: string; x: number; y: number }>, box: { x0: number; x1: number; y0: number; y1: number }, fixed: Rect[] = []) {
+function placeLabels(pts: Array<{ coin: string; x: number; y: number }>, box: { x0: number; x1: number; y0: number; y1: number }) {
   const out = new Map<string, Spot>();
-  const taken: Rect[] = [...fixed, ...pts.map((p): Rect => [p.x - 5, p.y - 5, p.x + 5, p.y + 5])];
+  const taken: Rect[] = pts.map((pt): Rect => [pt.x - 7, pt.y - 7, pt.x + 7, pt.y + 7]);
   const hit = (r: Rect) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
-  for (const p of pts) {
-    const w = p.coin.length * CH_W;
+  for (const pt of pts) {
+    const w = pt.coin.length * CH_W;
     const tries: Spot[] = [
-      { x: p.x + 10, y: p.y - 7, anchor: "start" }, { x: p.x - 10, y: p.y - 7, anchor: "end" },
-      { x: p.x + 10, y: p.y + 15, anchor: "start" }, { x: p.x - 10, y: p.y + 15, anchor: "end" },
+      { x: pt.x + 9, y: pt.y + 3.5, anchor: "start" }, { x: pt.x - 9, y: pt.y + 3.5, anchor: "end" },
+      { x: pt.x, y: pt.y - 9, anchor: "middle" }, { x: pt.x, y: pt.y + 16, anchor: "middle" },
+      { x: pt.x + 8, y: pt.y - 7, anchor: "start" }, { x: pt.x - 8, y: pt.y + 14, anchor: "end" },
     ];
     for (const s of tries) {
-      const x0 = s.anchor === "start" ? s.x : s.x - w;
+      const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
       const r: Rect = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
       if (r[0] < box.x0 + 2 || r[2] > box.x1 - 2 || r[1] < box.y0 + 2 || r[3] > box.y1 - 2 || hit(r)) continue;
       taken.push(r);
-      out.set(p.coin, s);
+      out.set(pt.coin, s);
       break;
     }
   }

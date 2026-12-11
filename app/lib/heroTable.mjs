@@ -13,7 +13,7 @@
 // Order (actionability, decided here, never in the browser): open paper trades first (furthest stage first in the
 // board's own order, then newest open), then closes in the last 24h (newest first), then quiet coins by open interest.
 import { STAGE_NAME, stageWordOf } from "./readPipeline.mjs";
-import { AXIS_BLURB, boardReadOrder, isCleared, splitLabel } from "./signalCard.mjs";
+import { AXIS_BLURB, boardGroupOf, boardReadOrder, isCleared, splitLabel } from "./signalCard.mjs";
 import { coinRuns, coinEntryLine, RECENT_CLOSE_MS } from "./wirePipeline.mjs";
 import { fundingCell, oiVolCell, gapCell, smartCell, forecastCell, newsCell, usdShort, fundingWord } from "./marketTable.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
@@ -62,6 +62,35 @@ function stageFor(axis, regBy, { judgments, locks, boardRead }) {
   return stageWordOf(reg, isCleared(reg, judgments?.[axis], locks)) || STAGE_NAME[reg.stage] || null;
 }
 
+// A read's board group (signalCard boardGroupOf): "cleared" / "lead" / "testing", null with no board or no registration.
+function groupFor(axis, regBy, { judgments, locks, boardRead }) {
+  if (!boardRead) return null;
+  return boardGroupOf(regBy.get(axis), judgments?.[axis], locks);
+}
+
+// The Runs pills (borst 2026-12-11, "abstract the 43-market scroll"): which rows each view holds, as row INDEXES into
+// hero.rows in the served order, so the page picks a view without sorting or filtering anything.
+//   Active = a read holds a paper trade on the coin, or closed one there in the last 24h.
+//   Leads  = those rows whose read is at Lead or past it on the board (Cleared counts), the board's own group.
+//   All N  = every row.
+export const HERO_VIEW_EMPTY = Object.freeze({
+  active: "No paper trade open, or closed in the last 24h, on any market right now.",
+  leads: "No read at Lead or past it holds or just closed a paper trade right now.",
+  leadsUnread: "Stages unread right now, so no read can be called a Lead.",
+  all: "No markets read right now.",
+  runsUnread: "Paper runs unread right now, so no market can be called active.",
+});
+export function heroViews(tagged, { busyRows, boardRead, runsRead }) {
+  const all = tagged.map((_, i) => i);
+  const active = all.slice(0, busyRows);
+  const leads = active.flatMap((i) => (tagged[i]._g === "lead" || tagged[i]._g === "cleared" ? [i] : []));
+  return [
+    { id: "active", label: "Active", count: active.length, idx: active, empty: runsRead ? HERO_VIEW_EMPTY.active : HERO_VIEW_EMPTY.runsUnread },
+    { id: "leads", label: "Leads", count: leads.length, idx: leads, empty: !runsRead ? HERO_VIEW_EMPTY.runsUnread : boardRead ? HERO_VIEW_EMPTY.leads : HERO_VIEW_EMPTY.leadsUnread },
+    { id: "all", label: `All ${all.length}`, count: all.length, idx: all, empty: HERO_VIEW_EMPTY.all },
+  ];
+}
+
 /**
  * @param {{ table: { rows: any[], others?: any[], unread?: string[] }, sc?: any, paperRuns?: Record<string, any>|null,
  *   judgments?: Record<string, any>, locks?: Record<string, any>, now?: number }} input
@@ -99,6 +128,8 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
           ...base,
           read: [`Paper ${side(e.open.side)} open${age ? ` ${age}` : ""}`, more > 0 ? `${more} more ${more === 1 ? "read" : "reads"} open here` : null, ...flags].filter(Boolean).join(" · "),
           paper: lastR ? `Open · last close here ${lastR}` : "Open · no close here yet",
+          paperShort: lastR ? `last close here ${lastR}` : "no close here yet",
+          _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
           _o: order.has(e.axis) ? order.get(e.axis) : 999, _t: ms(e.open.openedAt) ?? 0,
         });
       } else if (e.lastHere) {
@@ -107,6 +138,8 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
           ...base,
           read: [`Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""} · ${e.lastHere.exit}`, openHere ? `${openHere} ${openHere === 1 ? "read" : "reads"} open here` : null, ...flags].filter(Boolean).join(" · "),
           paper: lastR ? `Closed · ${lastR}` : "Closed",
+          paperShort: lastR,
+          _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
           _t: ms(e.lastHere.closedAt) ?? 0,
         });
       }
@@ -121,10 +154,14 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
     return {
       key: `coin:${r.coin}`, coin: r.coin, axis: null, asset: r.coin, engine: null,
       read: flags.length ? flags.join(" · ") : runsRead ? "Quiet · no active read" : "Quiet · paper runs unread",
-      stage: "—", paper: runsRead ? "No paper trade" : "unread", action: "Inspect", tone: flags.length ? "watch" : "ink",
+      stage: "—", paper: runsRead ? "No paper trade" : "unread", paperShort: runsRead ? null : "paper runs unread",
+      action: "Inspect", tone: flags.length ? "watch" : "ink",
     };
   });
-  const heroRows = [...active, ...recent, ...quiet].map(({ _o, _t, ...r }) => r); // eslint-disable-line no-unused-vars
+  const tagged = [...active, ...recent, ...quiet];
+  // cardLine = a phone card's third line: the stage (not the quiet "—") and what the paper cell adds beyond the read line.
+  const heroRows = tagged.map(({ _o, _t, _g, ...r }) => ({ ...r, cardLine: [r.stage !== "—" ? r.stage : null, r.paperShort].filter(Boolean).join(" · ") || null })); // eslint-disable-line no-unused-vars
+  const views = heroViews(tagged, { busyRows: active.length + recent.length, boardRead, runsRead });
 
   // The drawer's payload, per coin on the table (and every coin a read trades): raw numbers as finished label/value
   // pairs, the reads on it, and its recent paper fills (each with its own R, never a sum).
@@ -132,7 +169,8 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
   const coins = new Set([...heroRows.map((r) => r.coin)]);
   for (const coin of coins) inspect[coin] = inspectFor(coin, { tRow: byCoin.get(coin) || null, unread: table?.unread, per, paperRuns, regBy, judgments, locks, boardRead, nameOf, now, runsRead });
   return {
-    hero: { columns: [...HERO_COLUMNS], rows: heroRows, first: HERO_FIRST, total: heroRows.length, note: HERO_NOTE },
+    hero: { columns: [...HERO_COLUMNS], rows: heroRows, first: HERO_FIRST, total: heroRows.length, note: HERO_NOTE,
+      views, defaultView: views[0].count > 0 ? "active" : "all" },
     inspect,
   };
 }

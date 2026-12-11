@@ -9,7 +9,7 @@ const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const q = (s) => new URLSearchParams(s);
 
 test("three modes: Runs · Shelf · Tools; the four tools on the bar, the rest under More", () => {
-  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Shelf", "Tools"]);
+  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Shelf", "Tools"]);
   assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Smart Money", "Thesis Engine", "Auto trader", "Quick Trade"]);
   assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["boards", "copies", "holders", "tradelog", "analytics"]);
   assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["smart", "thesis", "agent", "quicktrade"]);
@@ -28,6 +28,9 @@ test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?mark
   assert.equal(tabFromParams(q("tab=thesis&call=PERP_ETH_USDC&side=LONG")), "thesis");
   assert.equal(modeOfTab(tabFromParams(q("market=ETH"))), "runs", "a coin link opens the drawer over Runs");
   assert.equal(tabFromParams(q("mode=shelf")), "shelf");
+  assert.equal(tabFromParams(q("tab=flow")), "flow", "the Flow Map has its own link");
+  assert.equal(tabFromParams(q("mode=flow")), "flow");
+  assert.equal(modeOfTab("flow"), "flow");
   assert.equal(tabFromParams(q("mode=tools")), "smart");
   assert.equal(normTab("<script>"), null);
   assert.equal(modeOfTab("thesis"), "tools");
@@ -39,7 +42,9 @@ test("(a) the Hero Table draws the server's five columns and runs no client math
   for (const k of ["r.asset", "r.engine", "r.read", "r.stage", "r.paper", "r.action"]) assert.ok(ui.includes(k), k);
   assert.doesNotMatch(ui, /\.sort\(|\.filter\(|Math\.|reduce\(/, "no sorting, filtering or arithmetic in the browser");
   assert.doesNotMatch(ui, /from "@\/lib\/marketTable\.mjs"|from "@\/lib\/heroTable\.mjs"/, "no grading or table rules imported");
-  assert.match(ui, /hero\.rows\.slice\(0, hero\.first\)/, "Show all only reveals rows the server already sent, in its order");
+  assert.match(ui, /view\.idx\.map\(\(i\) => hero\.rows\[i\]\)/, "a pill picks the server's own row list for that view");
+  assert.match(ui, /inView\.slice\(0, hero\.first\)/, "Show all only reveals rows the server already sent, in its order");
+  assert.doesNotMatch(ui, /Inspect <|r\.action\} </, "no separate Inspect button: the card itself opens the drawer");
   const grid = ui.match(/const GRID = "([^"]+)"/)[1];
   assert.equal(grid.trim().split(/\s+(?![^(]*\))/).length, 5, "five columns on desktop");
   // and the server's own column list is five

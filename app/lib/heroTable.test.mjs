@@ -139,3 +139,39 @@ test("short ages", () => {
   assert.equal(shortAgo(iso(72), NOW), "3d");
   assert.equal(shortAgo("nope", NOW), null);
 });
+
+test("Runs pills: Active / Leads / All N as row indexes into the served order; the page picks, never filters", async () => {
+  const { HERO_VIEW_EMPTY } = await import("./heroTable.mjs");
+  const { hero } = build();
+  assert.deepEqual(hero.views.map((v) => v.id), ["active", "leads", "all"]);
+  assert.deepEqual(hero.views.map((v) => v.label), ["Active", "Leads", `All ${hero.rows.length}`]);
+  const by = Object.fromEntries(hero.views.map((v) => [v.id, v]));
+  assert.deepEqual(by.active.idx.map((i) => hero.rows[i].key), ["btc_lead_lag:ARB", "level_reclaim:ARB", "oi_coil_break:SOL"], "open runs + 24h closes");
+  const leads = by.leads.idx.map((i) => hero.rows[i].key);
+  assert.ok(leads.includes("btc_lead_lag:ARB"), "a Lead read's row");
+  assert.ok(!leads.includes("level_reclaim:ARB"), "a Still testing read is not a Lead");
+  assert.ok(by.leads.idx.every((i) => by.active.idx.includes(i)), "Leads is a slice of Active");
+  assert.deepEqual(by.all.idx, hero.rows.map((_, i) => i));
+  for (const v of hero.views) assert.equal(v.count, v.idx.length);
+  assert.equal(hero.defaultView, "active");
+  // nothing open anywhere = the page opens on All, and the Active view says why it is empty
+  const quiet = build({ runs: {} });
+  assert.equal(quiet.hero.defaultView, "all");
+  assert.equal(quiet.hero.views[0].empty, HERO_VIEW_EMPTY.runsUnread, "unread runs are never 'nothing active'");
+  const noBoard = build({ sc: null });
+  assert.equal(noBoard.hero.views[1].empty, HERO_VIEW_EMPTY.leadsUnread);
+  assert.equal(noBoard.hero.views[1].count, 0, "no board = no row is called a Lead");
+});
+
+test("a card says each fact once: paperShort drops what the read line already says", () => {
+  const { hero } = build();
+  const open = hero.rows.find((r) => r.key === "btc_lead_lag:ARB");
+  assert.match(open.read, /^Paper (long|short) open/);
+  assert.doesNotMatch(open.paperShort, /^Open/);
+  const closed = hero.rows.find((r) => r.key === "oi_coil_break:SOL");
+  assert.match(closed.read, /closed/);
+  assert.ok(closed.paperShort === null || /^[+−]\d+\.\d{2}R$/.test(closed.paperShort));
+  assert.equal(hero.rows.find((r) => r.key === "coin:BTC").paperShort, null, "a quiet coin adds nothing on line three");
+  assert.equal(hero.rows.find((r) => r.key === "coin:BTC").cardLine, null, "a quiet card is two lines");
+  assert.equal(open.cardLine, `${open.stage} · ${open.paperShort}`);
+});

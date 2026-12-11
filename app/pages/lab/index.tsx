@@ -246,7 +246,7 @@ export default function TheLabPage() {
   const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "smart"));
   useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
   const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: (m.id === "tools" ? "smart" : m.tab) as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "shelf" ? "shelf" : "smart";
+  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "shelf" ? "shelf" : "smart";
   const selectMode = (t: TabId) => setActiveTab(t === "smart" ? (mode === "tools" ? activeTab : lastTool) : t);
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
@@ -411,18 +411,20 @@ export default function TheLabPage() {
           // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
           // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
-          // the Wire, never folded. The Flow Map (borst 2026-12-11) sits under the Hero Table in both: 4h price vs 4h OI.
+          // the Wire, never folded. The Flow Map has its own tab (borst 2026-12-11, Runs · Flow · Shelf · Tools).
           const runs = wide ? (
             <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
               <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
-              <div style={{ minWidth: 0 }}><HeroTable /><FlowMap /></div>
+              <div style={{ minWidth: 0 }}><HeroTable /></div>
             </div>
-          ) : <><HeroTable /><FlowMap /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
+          ) : <><HeroTable /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
           return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
             <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
         })()}
+        {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}
+        {activeTab === "flow" && <FlowMap />}
         {activeTab === "shelf" && (
           // SHELF (borst 2026-12-06): every strategy, Clone to Paper. A clone hands the exact config to the Auto trader,
           // which loads AND starts it on paper (one signature; never over a live position: then it only loads).

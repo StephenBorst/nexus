@@ -1493,7 +1493,20 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   drawn at zero; no recording = "No open-interest history recorded for N markets"; funding unread = no ring + listed.
   Axes = ± a nice cap ≥ the 90th-percentile move (an outlier sits on the edge, hollow, labelled). The server finishes
   every string and places every point on [-1, 1]; the page does pixel layout only (labels placed so no two overlap; a
-  name with no room stays in the quadrant list). White at an opacity for every mark; a tap opens the drawer.
+  name with no room stays in the quadrant list). White at an opacity for every mark.
+  **Its own tab + polish (borst 2026-12-11):** Lab modes Runs · Flow · Shelf · Tools (`?tab=flow` / `?mode=flow`); one line
+  over the plot (`FLOW_HEAD` "4h price vs. OI · A description, not a signal."); quadrant names in bands OUTSIDE the plot
+  box; a trail only for the TAPPED coin (one tap selects: trail + its `detail` line + "Open X →"; tapping again clears);
+  smaller marks; the 2×2 of tappable pills laid out like the plot's corners (`grid`, + `flat`); `Legend ▾` (FLOW_SUB,
+  marks, `scale`, the regime backdrop) and the not-drawn fold (`missing.label` "Not drawn (N) · funding unread (M)", every
+  reason inside) start closed; an unread SOURCE stays outside every fold.
+- **Runs pills + tight cards (borst 2026-12-11, "abstract the 43-market scroll"; `heroViews` in heroTable.mjs, tested):**
+  `hero.views` = Active (a read holds or closed in 24h a paper trade on the coin) · Leads (those rows whose read is Lead or
+  Cleared on the board, `boardGroupOf`) · All N, each as row INDEXES into `hero.rows` in the served order + its own empty
+  line (unread runs / stages said as unread, never "nothing"); `defaultView` = Active when it has rows, else All. The
+  page picks `view.idx.map(...)` and never sorts or filters (test-pinned). A card is the tap target (no Inspect button),
+  `Bracket` a right-aligned pill; a phone card = coin · read name + Bracket, the read line, then `cardLine` (stage ·
+  `paperShort`, the paper cell minus what the read line already says; none on a quiet coin), all finished server-side.
 - **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
   `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
   Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a
@@ -1505,7 +1518,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   test-pinned. Tone `watch` only past a stated line. `inspect[COIN]` = `raw` (label/value pairs, unread named), `runs`
   (stage, `coinEntryLine`, the rule blurb), `fills` (newest 12, each its own R, `excursionLine`, tape words), `contract`.
   An empty paper-run reply = unread, never "no trades". The browser does no sorting or math on it.
-- **The Lab's three modes (borst 2026-12-06, Lab synthesis pass PR 2; rules `app/lib/labModes.mjs`, tests
+- **The Lab's modes (borst 2026-12-06, Lab synthesis pass PR 2; Flow added 2026-12-11 as its own tab; rules `app/lib/labModes.mjs`, tests
   `labModes.test.mjs` + `paperToasts.test.mjs`):** Runs · Shelf · Tools, one tab row (`LabTabs`), the tab ids unchanged so
   every link lands (`tabFromParams`: `?tab=` (mispriced / gaps → smart) → `?mode=` → `?lens=` = Tools · Market boards →
   `?paper=` = the Auto trader → Runs). **Runs** = the live Wire (never folded; no open-runs card since 2026-12-10, so the
