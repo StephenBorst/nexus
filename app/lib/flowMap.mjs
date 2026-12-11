@@ -34,7 +34,8 @@ export const QUADRANTS = Object.freeze([
   { id: "LONG_LIQUIDATION", label: "Long liquidation", line: "Price down, open interest down", corner: "bl" },
 ]);
 const Q_BY_ID = Object.fromEntries(QUADRANTS.map((q) => [q.id, q]));
-export const ON_AXIS = "On an axis";
+export const ON_AXIS = "Flat (4h)";
+export const ON_AXIS_LINE = "Price or OI didn’t move";
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 const fin = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -165,7 +166,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
   });
 
   const groups = [...QUADRANTS.map((q) => ({ id: q.id, label: q.label, line: q.line, coins: points.filter((p) => p.quadrant === q.id).map((p) => p.coin) })),
-    { id: "ON_AXIS", label: ON_AXIS, line: "No change on one axis", coins: points.filter((p) => !p.quadrant).map((p) => p.coin) }]
+    { id: "ON_AXIS", label: ON_AXIS, line: ON_AXIS_LINE, coins: points.filter((p) => !p.quadrant).map((p) => p.coin) }]
     .filter((g) => g.coins.length || g.id !== "ON_AXIS");
 
   const unreadLines = [

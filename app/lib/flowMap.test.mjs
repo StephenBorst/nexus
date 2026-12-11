@@ -154,3 +154,17 @@ test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the dra
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
   assert.equal((lab.match(/<FlowMap \/>/g) || []).length, 2, "under the Hero Table, wide and phone");
 });
+
+test("a coin whose price or OI didn't move sits in Flat (4h), with its plain sub-label", async () => {
+  const { ON_AXIS, ON_AXIS_LINE } = await import("./flowMap.mjs");
+  assert.equal(ON_AXIS, "Flat (4h)");
+  assert.equal(ON_AXIS_LINE, "Price or OI didn’t move");
+  const m = flowMap({ table: { rows: [row("WLD"), row("BTC")], unread: [] }, regime: null, now: NOW,
+    hists: { WLD: series((k) => 100 - k, () => 1000), BTC: series((k) => 100 - k, (k) => 1000 - 10 * k) } });
+  const flat = m.groups.find((g) => g.id === "ON_AXIS");
+  assert.deepEqual([flat.label, flat.line, flat.coins], ["Flat (4h)", "Price or OI didn’t move", ["WLD"]]);
+  assert.equal(m.points.find((p) => p.coin === "WLD").where, "Flat (4h)");
+  assert.equal(m.points.find((p) => p.coin === "WLD").quadrant, null, "the logic is unchanged: no quadrant");
+  const none = flowMap({ table: { rows: [row("BTC")], unread: [] }, regime: null, now: NOW, hists: { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k) } });
+  assert.ok(!none.groups.some((g) => g.id === "ON_AXIS"), "no flat coin = no Flat group");
+});
