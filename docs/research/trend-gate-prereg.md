@@ -156,3 +156,11 @@ funding_basis_split · **NO_DIFFERENCE** · d = +0.33R (WITH +0.17R − AGAINST 
 0.0167 · 49 WITH / 51 AGAINST · judged at 2026-12-04T23:00:04.614Z (30/30 cutoff 2026-11-27T23:00:04.614Z + 168h).
 Recorded by the daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-05T13:53:40.340Z). No gate for this
 read; nothing else changes. Holdout (display only): d +0.56R, p 0.103, 37 WITH / 45 AGAINST.
+
+confluence_follow · **NO_DIFFERENCE** · d = +0.03R (WITH −0.17R − AGAINST −0.19R) · p = 0.973 · Holm threshold 0.025 ·
+40 WITH / 43 AGAINST · judged at 2026-12-10T10:00:12.042Z. Recorded by the daily pipeline watcher from
+`/intel/axis-backtest` (asOf 2026-12-11T14:15:32.767Z). No gate for this read; nothing else changes.
+
+oi_div_reversal_4h · **NO_DIFFERENCE** · d = −0.55R (WITH −0.63R − AGAINST −0.08R) · p = 0.093 · Holm threshold
+0.00833 · 46 WITH / 55 AGAINST · judged at 2026-12-10T10:00:04.585Z. Recorded by the daily pipeline watcher from
+`/intel/axis-backtest` (asOf 2026-12-11T14:15:32.767Z). No gate for this read; nothing else changes.
