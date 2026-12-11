@@ -28,7 +28,7 @@ type Lean = { dir: "LONG" | "SHORT"; fundingAnnualPct: number | null } | null;
 // card whose subject is another read, a third, ungraded directional call only competes with it.
 export function ProjectionBand({ symbol, height = 216, horizonHours, fill, showLean = true }: { symbol: string; height?: number; horizonHours?: number; fill?: boolean; showLean?: boolean }) {
   const coin = bare(symbol);
-  // Controlled horizon (Quick Trade syncs it to the chart's timeframe) or self-managed chips.
+  // Controlled horizon (a caller can sync it to a chart's timeframe) or self-managed chips.
   const controlledHz = typeof horizonHours === "number";
   const [hIdx, setHIdx] = useState(1); // 7D default (uncontrolled)
   const [closes, setCloses] = useState<number[] | null>(null);

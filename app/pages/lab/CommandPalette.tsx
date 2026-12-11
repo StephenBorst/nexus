@@ -44,10 +44,9 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
     return [
       tab("intel", "Market Intel", "scan funding oi movers"),
       tab("smart", "Smart Money", "top traders hyperliquid whales copy signal mispriced funding edge fade crowd overpaying gaps"),
-      { id: "nav:conviction", label: "Stretched Funding", hint: "board", keywords: "stretched funding conviction scanner crowded fade smart money callers where to look", run: () => onSelectTab("smart") },
+      { id: "nav:conviction", label: "Stretched Funding", hint: "board", keywords: "stretched funding conviction scanner crowded fade smart money callers where to look", run: () => navigate("/lab?lens=funding") },
       tab("thesis", "Nexus Thesis Engine", "plan position size r:r"),
       tab("agent", "Trading Agent", "autonomous bot automate"),
-      tab("quicktrade", "Quick Trade", "buy sell perp order"),
       tab("copies", "Copy Trades", "follow mirror"),
       tab("tradelog", "Trading Log", "journal calendar history"),
       tab("holders", "Holders Room", "nexus token gated"),

@@ -4,7 +4,6 @@ import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hoo
 import { useLabStorage } from "@/hooks/useLabStorage";
 import { useLabStats } from "@/hooks/useLabStats";
 import { HoldersRoom } from "@/components/HoldersRoom";
-import { QuickTrade } from "./QuickTrade";
 import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
 import { NexusPro } from "@/components/NexusPro";
@@ -243,7 +242,7 @@ export default function TheLabPage() {
     .filter((p) => p.symbol);
 
   // THREE MODES (borst 2026-12-06, the Lab synthesis pass): Runs (the Hero Table + the live Wire) · Shelf (every
-  // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader · Quick Trade, the rest
+  // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader (Quick Trade retired 2026-12-11), the rest
   // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
   const mode = modeOfTab(activeTab);
   const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
@@ -294,6 +293,22 @@ export default function TheLabPage() {
     return () => document.documentElement.classList.remove("nx-lab-route");
   }, []);
 
+  // Account numbers, connected only: a guest would see six dashes over the board.
+  const statsRow = connected ? (
+    <LabStats isMobile={isMobile} stats={[
+      { label: "OPEN TRADES", num: openCount, fmt: (v) => String(Math.round(v)) },
+      { label: "FINISHED TRADES", num: headerNums.finished, fmt: (v) => String(Math.round(v)) },
+      { label: "WIN RATE", num: headerNums.winRate, fmt: (v) => `${v.toFixed(1)}%` },
+      { label: "LOCKED IN", num: headerNums.lockedIn, fmt: signedUsd, money: true },
+      { label: "STILL RUNNING", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
+      { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
+    ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
+  ) : null;
+  const modeRow = (
+    <LabTabs isMobile={isMobile} tabs={modeTabs} activeTab={modeActive} onSelect={selectMode} inline={!isMobile}
+      canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
+  );
+
   return (
     <div className="nx-sheen" style={{ background: C.canvas, padding: 0 }}>
       {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin,
@@ -301,33 +316,28 @@ export default function TheLabPage() {
       {!tapeHidden && <NexusTicker thin onDismiss={() => setTapeHidden(true)} />}
       <header style={{ background: "rgba(255,255,255,0.02)", borderBottom: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>
-        <LabTitleBar isMobile={isMobile} sync={{ connected, authOk: authState === "ok", syncing, synced, onSign: () => { void signToSync(); } }} />
-        {/* Account numbers, connected only: a guest would see six dashes over the board. */}
-        {connected && (
-          <LabStats isMobile={isMobile} stats={[
-            { label: "OPEN TRADES", num: openCount, fmt: (v) => String(Math.round(v)) },
-            { label: "FINISHED TRADES", num: headerNums.finished, fmt: (v) => String(Math.round(v)) },
-            { label: "WIN RATE", num: headerNums.winRate, fmt: (v) => `${v.toFixed(1)}%` },
-            { label: "LOCKED IN", num: headerNums.lockedIn, fmt: signedUsd, money: true },
-            { label: "STILL RUNNING", num: openCount > 0 ? unrealizedPnl : null, fmt: signedUsd, money: true },
-            { label: "CASH AVAILABLE", num: availableBalance != null ? (availableBalance as number) : null, fmt: (v) => `$${v.toFixed(2)}` },
-          ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
-        )}
-        <LabTabs isMobile={isMobile} tabs={modeTabs} activeTab={modeActive} onSelect={selectMode}
-          canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
+        {/* Desktop (borst 2026-12-11, PR C, the desktop fit pass): the mode tabs ride the title's row and the account numbers
+            sit in their own strip under the header, so the header is one row. A phone keeps title → numbers → tabs. */}
+        <LabTitleBar isMobile={isMobile} sync={{ connected, authOk: authState === "ok", syncing, synced, onSign: () => { void signToSync(); } }}
+          tabs={isMobile ? undefined : modeRow} />
+        {isMobile && statsRow}
+        {isMobile && modeRow}
         {mode === "tools" && (
           <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} secondary
             canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab tools" />
         )}
         </div>
       </header>
+      {!isMobile && statsRow && (
+        <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
+      )}
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
       <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <TimeStopReminder />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
-      <div style={{ padding: isMobile ? "14px 14px 88px" : "20px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
+      <div style={{ padding: isMobile ? "14px 14px 88px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Information hierarchy: the graded record (the moat claim) + onboarding
             lead, then the active tab — the task the user came for. The ambient promo/
             status chrome (market, network-verify, PRO badge) used to stack ~415px
@@ -494,7 +504,6 @@ export default function TheLabPage() {
         )}
         {activeTab === "agent" && <AgentView />}
         {activeTab === "holders" && <HoldersRoom walletAddress={rootWalletAddress} />}
-        {activeTab === "quicktrade" && <QuickTrade />}
         </div>
         {/* Slim footer — the live $NEXUS price now lives in the top ticker, so the
             bulky 4-stat market card + the lone "verify on Orderly" band were just

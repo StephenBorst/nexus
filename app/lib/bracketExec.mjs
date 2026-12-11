@@ -3,7 +3,7 @@
 // order of the steps, every refusal and every word lives here, not in React:
 //   0. the Lab signature, BEFORE anything is placed (the call posts after the fill without another wallet prompt;
 //      declined = nothing placed);
-//   1. this market's leverage, when it differs (refused = nothing placed, as Quick Trade);
+//   1. this market's leverage, when it differs (refused = nothing placed);
 //   2. the MARKET entry (ticketOrders.entry, PR 1's body). Refused = nothing placed. No answer at all (a network error)
 //      = "may have reached Orderly": never called "nothing placed", never retried;
 //   3. the fill, read back from Orderly's own order list (FILLED + its average price); cancelled / rejected with nothing

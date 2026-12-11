@@ -119,7 +119,9 @@ export function HeroTable() {
   );
 }
 
-const GRID = "minmax(120px, 1.1fr) minmax(0, 2.4fr) minmax(90px, 0.9fr) minmax(120px, 1.1fr) minmax(150px, auto)";
+// Desktop columns (1440×900 pass, borst 2026-12-11 PR C): the action column is as wide as its one button (it held 150 px
+// for a 70 px button), the paper cell gets the room so "Open · last close here +1.55R" sits on one line.
+const GRID = "minmax(140px, 1.15fr) minmax(0, 2.1fr) minmax(84px, 0.7fr) minmax(170px, 1.35fr) auto";
 
 const bracketBtn: React.CSSProperties = {
   minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
@@ -142,9 +144,9 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
   const asset = (
     <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
       <CoinLogo coin={r.coin} size={18} />
-      <span style={{ minWidth: 0 }}>
+      <span style={{ minWidth: 0, overflow: "hidden" }}>
         <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>{r.asset}</span>
-        {r.engine && <span style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35 }}>{r.engine}</span>}
+        {r.engine && <span title={r.engine} style={{ display: "block", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.engine}</span>}
       </span>
     </span>
   );
@@ -173,8 +175,8 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
     );
   }
   return (
-    <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "10px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
-      <span role="cell">{asset}</span>
+    <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "8px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
+      <span role="cell" style={{ minWidth: 0 }}>{asset}</span>
       <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.stage}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>

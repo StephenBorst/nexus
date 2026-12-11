@@ -28,7 +28,7 @@ export function useBracketExec(symbol: string) {
   const [placeAlgo] = useMutation("/v1/algo/order", "POST");
   const [readOrders] = useMutation("/v1/orders", "GET");
   const [readAlgo] = useMutation("/v1/algo/orders", "GET");
-  // Orderly's own liquidation estimate for the exact order the confirm step shows (as Quick Trade's confirm)
+  // Orderly's own liquidation estimate for the exact order the confirm step shows (the confirm step's own line)
   const { setValues, estLiqPrice } = useOrderEntry(symbol, {});
 
   const previewLiq = useCallback((side: "LONG" | "SHORT", qty: number) => {

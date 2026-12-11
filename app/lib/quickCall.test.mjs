@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callReady, callFromForm, liveOrderReady } from "./quickCall.mjs";
+import { callReady, callFromForm, bracketReady } from "./quickCall.mjs";
 
 const form = { symbol: "ETH", direction: "LONG", entryPrice: "3104.25", stopLoss: "3042.16", takeProfit1: "3228.42", takeProfit2: "", splitExit: false, accountSize: "" };
 
@@ -28,18 +28,22 @@ test("the form reads as the grader reads it (split declared only with a TP2)", (
   assert.equal(callFromForm({ ...form, direction: "SHORT" }).direction, "SHORT");
 });
 
-test("a live order still needs a real size", () => {
-  assert.equal(liveOrderReady(callReady(form), 0), false);
-  assert.equal(liveOrderReady(callReady(form), NaN), false);
-  assert.equal(liveOrderReady(callReady(form), 2500), true);
-  assert.equal(liveOrderReady(callReady({ ...form, stopLoss: "" }), 2500), false);
+test("a real trade opens the Bracket Ticket: coin, committed side, a plain listed market", () => {
+  // a real trade is the Bracket Ticket's (PR C, 2026-12-11): coin + committed side + a plain listed market, never the levels
+  assert.equal(bracketReady({ symbol: "eth", dirArmed: true, listed: true }).ok, true);
+  assert.match(bracketReady({ symbol: "eth", dirArmed: true, listed: true }).line, /^Opens the Bracket Ticket on ETH: the house contract, stop 1\.2× the 4h ATR, target 1\.5R, time stop 168h, entry at market\. Not the levels above/);
+  assert.deepEqual(bracketReady({ symbol: "", dirArmed: true, listed: true }), { ok: false, line: "Pick a coin to trade it." });
+  assert.deepEqual(bracketReady({ symbol: "ETH", dirArmed: false, listed: true }), { ok: false, line: "Pick a side to trade it." }, "the ticket never gets a side the trader didn't pick");
+  assert.equal(bracketReady({ symbol: "NATGAS", dirArmed: true, listed: true, venue: "PERP_NATGAS_USDC_mythos" }).ok, false);
+  assert.equal(bracketReady({ symbol: "NOPE", dirArmed: true, listed: false }).ok, false);
 });
 
-test("the Thesis Engine posts on callReady and sizes only the live order", () => {
+test("the Thesis Engine posts on callReady; a real trade opens the Bracket Ticket, never its own order", () => {
   const src = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
   assert.match(src, /const formValid = ready\.ok/);
-  assert.match(src, /const liveValid = liveOrderReady\(ready, calc\?\.positionSize/);
-  assert.match(src, /const deployLive = async \(\) => \{\s*if \(!liveValid \|\| !calc\) return;/);
+  assert.match(src, /const bracketOk = bracketReady\(\{ symbol: symbolUpper, dirArmed, listed: symbolListed, venue: venueMarket \}\)/);
+  assert.match(src, /openBracket\(symbolUpper, null, window, form\.direction === "SHORT" \? "SHORT" : "LONG"\)/);
+  assert.doesNotMatch(src, /useMutation|\/v1\/order|\/v1\/algo\/order|deployLive|order_tag: "nexus_thesis"/, "one order path: the ticket's");
   assert.doesNotMatch(src, /calc!\./, "a call without a size must still save");
 });
 

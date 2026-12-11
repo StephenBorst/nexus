@@ -8,24 +8,27 @@ import { LAB_MODES, TOOL_TABS, normTab, modeOfTab, tabFromParams, toolTabs } fro
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const q = (s) => new URLSearchParams(s);
 
-test("the modes: Runs · Flow · Proof · Tools; the four tools on the bar, the rest under More", () => {
+test("the modes: Runs · Flow · Proof · Tools; the three tools on the bar, the rest under More", () => {
   assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Proof", "Tools"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine"]);
   assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["agent", "copies", "tradelog", "analytics", "holders"]);
-  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["boards", "smart", "thesis", "quicktrade"]);
-  // the phone's collapsed bar: Boards · Smart · Thesis · Trade · More + (Auto moved under More)
-  assert.deepEqual(toolTabs("boards", false).map((t) => t.short), ["Boards", "Smart", "Thesis", "Trade"]);
+  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["boards", "smart", "thesis"]);
+  // the phone's collapsed bar: Boards · Smart · Thesis · More + (Auto under More; Quick Trade retired 2026-12-11)
+  assert.deepEqual(toolTabs("boards", false).map((t) => t.short), ["Boards", "Smart", "Thesis"]);
   assert.deepEqual(toolTabs("boards", true).map((t) => t.id), TOOL_TABS.map((t) => t.id), "More + shows the whole row, Auto trader first among the extras");
   assert.equal(toolTabs("agent", false).length, TOOL_TABS.length, "Auto trader open = the full row");
   // the trader workflow, Plan it → Run it → Prove it (borst 2026-12-11), the full row in this order
-  assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Quick Trade", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
+  assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
   assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
 });
 
 test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?market=, ?mode=", () => {
   assert.equal(tabFromParams(q("")), "intel");
   assert.equal(modeOfTab(tabFromParams(q(""))), "runs", "Runs is the home");
-  for (const t of ["intel", "smart", "thesis", "agent", "quicktrade", "copies", "holders", "tradelog", "analytics"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
+  for (const t of ["intel", "smart", "thesis", "agent", "copies", "holders", "tradelog", "analytics"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
+  // Quick Trade retired (borst 2026-12-11, PR C): its links land on Runs, where the Hero Table's Bracket is.
+  assert.equal(tabFromParams(q("tab=quicktrade")), "intel");
+  assert.ok(!TOOL_TABS.some((t) => t.id === "quicktrade"));
   assert.equal(tabFromParams(q("tab=mispriced")), "smart");
   assert.equal(tabFromParams(q("tab=gaps")), "smart");
   assert.equal(tabFromParams(q("lens=funding")), "boards");

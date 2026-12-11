@@ -1,5 +1,5 @@
 // One look for a Lab tab before a wallet connects (borst 2026-11-21: "knock out any other areas that need it").
-// Quick Trade and the Holders Room used to show one small line on an empty page. Now: what the tab does, in
+// The Holders Room (and the retired Quick Trade) used to show one small line on an empty page. Now: what the tab does, in
 // plain lines, and the next step. Facts only, no promise.
 import type { ReactNode } from "react";
 import { C, MONO, UI } from "@/config/theme";
