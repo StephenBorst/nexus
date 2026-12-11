@@ -1553,6 +1553,19 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   full stop loses (a stop past liquidation never fires = warn, and counts as uncapped), funding $/day. The book: exposure
   ×, net, at your stops % of account, same-side bunching. Lab home "YOUR OPEN RISK" (`RiskDeskPanel.tsx`, pure
   `RiskDeskView`) + the Trade line under the market read (`PositionRiskLine.tsx`). Facts, never advice or a grade.
+- **Bracket Ticket (borst 2026-12-11, proposal #4; rules `app/lib/bracketTicket.mjs`, tested; PR 1 of 4 = rules only):**
+  one tap from a Hero Table row / the coin drawer to a live trade on the HOUSE CONTRACT (1.2× 4h ATR-14 stop via the ONE
+  ruler `gradedExitLevelsFromHourly`, 1.5R target, 168h time stop), levels snapped AWAY from the entry, size = dollar risk
+  ÷ stop distance snapped DOWN (cap `RISK_PER_TRADE_MAX_USD`; a market minimum / margin over 95% of free collateral =
+  a refusal naming the smallest risk that works), the book after by `riskDesk`'s own math (`bookImpact`). Submit stays
+  off until every source reads (`TICKET_SOURCES`: ATR, mark, market rules, free collateral, positions; each unread one
+  named, `unreadLine`); blocked on a venue market (the grader reads plain PERP_X_USDC) or a position already open in that
+  market (Orderly keeps one position TP/SL per market). A read is NAMED only when CLEARED (`ticketFrame`); otherwise
+  "House contract" + the read's stage as an unnamed fact. Orderly bodies (`ticketOrders`): a MARKET entry tagged
+  `nexus_bracket` + ONE reduce-only POSITIONAL_TP_SL (TP + SL children, CLOSE_POSITION, mark trigger; the SL child is
+  exec's `backstopOrder` field for field, test-pinned). The call (`ticketCall`): the traded levels, `timeStopH: 168`,
+  `startedFrom: "bracket-ticket"` (in `CALL_SOURCES`). Orderly has no time-stop order: `timeStopLine` says so.
+  Next: PR 2 the ticket on screen (reads, no orders) → PR 3 execution + call post → PR 4 the 168h reminder.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
   `/intel/events`, the older Polymarket corner):**
   US macro releases (ForexFactory's public weekly JSON, this + next week, USD High/Medium; read at most hourly
