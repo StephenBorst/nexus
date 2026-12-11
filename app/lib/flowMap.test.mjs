@@ -65,7 +65,7 @@ test("the scale: one outlier can't squash the rest, and it's drawn on the edge, 
   const wild = m.points.find((p) => p.coin === "WILD");
   assert.equal(wild.pos.x, 1);
   assert.equal(wild.offScale, true);
-  assert.match(wild.label, /off the scale, drawn at the edge/);
+  assert.match(wild.label, /off the scale, drawn on the border/);
   assert.match(wild.line, /^WILD · price \+\d+\.\d{2}% · open interest \+\d+\.\d{2}% · 4h to 14:00 UTC$/);
   assert.ok(m.points.filter((p) => p.coin !== "WILD").every((p) => Math.abs(p.pos.x) < 1), "the rest keep their spread");
 });
@@ -129,7 +129,7 @@ test("unread sources are named; paper unread = no diamond claim either way; no t
 
 test("words: a description, never a call, a grade or advice", () => {
   const m = flowMap({ table: { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - k) }, now: NOW });
-  const text = JSON.stringify(m).replace(FLOW_NOTE, "").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
+  const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
   assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded)\b/i);
   assert.match(m.sub, /Not graded\./);
 });
@@ -151,8 +151,19 @@ test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the dra
   assert.match(code, /flow\.notRecorded\.line/);
   assert.match(code, /Unread: \{flow\.unread\.join/);
   assert.match(code, /SIGNAL\.watch/);
+  // polish pass (borst 2026-12-11): no spiderweb, no text under a dot, folds closed by default
+  assert.match(code, /\{on && path\.length > 1 && <polyline/, "a trail only for the tapped coin");
+  assert.doesNotMatch(code, /\{path\.length > 1 && <polyline/, "never every trail at once");
+  assert.match(code, /y: top \? pad\.t - 7 : H - 5/, "quadrant names sit in the bands outside the plot box");
+  assert.match(code, /const \[legendOpen, setLegendOpen\] = useState\(false\)/, "Legend folded by default");
+  assert.match(code, /const \[missingOpen, setMissingOpen\] = useState\(false\)/, "the not-drawn list folded by default");
+  assert.match(code, /aria-expanded=\{missingOpen\}/);
+  assert.match(code, /flow\.grid\.map\(\(g\) => <QuadCell/, "the 2×2 of tappable pills");
+  assert.match(code, /Open \{p\.coin\} →/, "the selected coin's one-line card opens its drawer");
+  assert.ok(code.indexOf("Unread: {flow.unread.join") < code.indexOf("{legendOpen &&"), "an unread SOURCE stays outside every fold");
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.equal((lab.match(/<FlowMap \/>/g) || []).length, 2, "under the Hero Table, wide and phone");
+  assert.match(lab, /\{activeTab === "flow" && <FlowMap \/>\}/, "the Flow Map has its own Lab tab");
+  assert.equal((lab.match(/<FlowMap \/>/g) || []).length, 1, "and only there: no scroll past every market to reach it");
 });
 
 test("a coin whose price or OI didn't move sits in Flat (4h), with its plain sub-label", async () => {
@@ -167,4 +178,26 @@ test("a coin whose price or OI didn't move sits in Flat (4h), with its plain sub
   assert.equal(m.points.find((p) => p.coin === "WLD").quadrant, null, "the logic is unchanged: no quadrant");
   const none = flowMap({ table: { rows: [row("BTC")], unread: [] }, regime: null, now: NOW, hists: { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k) } });
   assert.ok(!none.groups.some((g) => g.id === "ON_AXIS"), "no flat coin = no Flat group");
+});
+
+test("the one line, the 2×2 in the plot's own corners, and one count for everything not drawn or partly read", async () => {
+  const { FLOW_HEAD } = await import("./flowMap.mjs");
+  assert.equal(FLOW_HEAD, "4h price vs. OI · A description, not a signal.");
+  const rows = [row("BTC"), row("ETH", { funding8hPct: null }), row("ZEC"), row("TAO")];
+  const hists = { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k), ETH: series((k) => 100 + k, (k) => 1000 - 10 * k), ZEC: null, TAO: [] };
+  const m = flowMap({ table: { rows, unread: [] }, regime: null, hists, now: NOW });
+  assert.equal(m.head, FLOW_HEAD);
+  assert.deepEqual(m.grid.map((g) => g.label), ["New shorts", "New longs", "Long liquidation", "Short covering"], "top row = OI up, as on the plot");
+  assert.deepEqual(m.grid[1].coins, ["BTC"]);
+  assert.deepEqual(m.grid[0].coins, ["ETH"]);
+  assert.equal(m.flat, null, "no flat coin = no Flat row");
+  assert.equal(m.missing.label, "Not drawn (2) · funding unread (1)", "ZEC unread + TAO unrecorded; ETH drawn without a ring");
+  assert.equal(m.missing.count, 3);
+  assert.equal(m.unreadCoins.length + m.notRecorded.coins.length, 3, "every reason is still served for the fold");
+  assert.equal(m.points.find((p) => p.coin === "ETH").detail, m.points.find((p) => p.coin === "ETH").line, "no ring text when funding is unread");
+  assert.match(m.points.find((p) => p.coin === "BTC").detail, /· Funding \+0\.0100% \/ 8h · longs pay$/);
+  assert.match(m.scale, /^Scale: price ±\S+% across · open interest ±\S+% up/);
+  assert.ok(m.legend.includes(m.sub), "the long description moved into the Legend");
+  const clean = flowMap({ table: { rows: [row("BTC")], unread: [] }, regime: null, hists: { BTC: hists.BTC }, now: NOW });
+  assert.equal(clean.missing.label, null, "nothing missing = no fold at all");
 });

@@ -6,7 +6,6 @@
 // Phone: each row is two lines (asset / engine + stage, then the read + the paper cell), no sideways scroll.
 // "Bracket" (borst 2026-12-11, proposal #4) opens the same panel with the Bracket Ticket already open: one tap from a row
 // to the house contract's levels and size. It stops the row's own tap (and Enter) so the two never both fire.
-import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed, useFeedAge } from "@/hooks/useLabFeed";
@@ -25,8 +24,12 @@ export type HeroRow = {
   key: string; coin: string; axis: string | null; asset: string; engine: string | null;
   read: string; stage: string; paper: string; action: string; tone: "ink" | "watch";
   confluence?: string; // a finished string from lab-api (heroConfluence.mjs); absent = no line
+  paperShort?: string | null; // the paper cell minus what the read line already says
+  cardLine?: string | null;   // a phone card's third line, finished by the server (stage · paperShort)
 };
-export type Hero = { columns: string[]; rows: HeroRow[]; first: number; total: number; note: string };
+// The Runs pills (borst 2026-12-11): each view = row INDEXES into rows, in the served order (heroTable.mjs heroViews).
+export type HeroView = { id: string; label: string; count: number; idx: number[]; empty: string };
+export type Hero = { columns: string[]; rows: HeroRow[]; first: number; total: number; note: string; views?: HeroView[]; defaultView?: string };
 type Body = { hero?: Hero; unread?: string[]; builtAt?: number };
 
 const heroOk = (b: Body) => !!b?.hero && Array.isArray(b.hero.rows) && b.hero.rows.length > 0;
@@ -39,10 +42,16 @@ export function HeroTable() {
   const failed = feed.data === null;
   const age = useFeedAge(feed.entry, REFRESH_MS);
   const [all, setAll] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const hero = body?.hero;
-  const rows = hero ? (all ? hero.rows : hero.rows.slice(0, hero.first)) : [];
-  const hidden = hero ? hero.rows.length - rows.length : 0;
+  // The view the server built (Active by default when anything is open, else All); a copy from before views = every row.
+  const views = hero?.views ?? null;
+  const viewId = picked ?? hero?.defaultView ?? "all";
+  const view = views ? (views.find((v) => v.id === viewId) ?? views[views.length - 1]) : null;
+  const inView = hero ? (view ? view.idx.map((i) => hero.rows[i]) : hero.rows) : [];
+  const rows = hero ? (all ? inView : inView.slice(0, hero.first)) : [];
+  const hidden = hero ? inView.length - rows.length : 0;
 
   return (
     <section aria-label="Open paper runs and every market" style={{ ...wireCard, padding: 0, overflow: "hidden" }}>
@@ -52,6 +61,23 @@ export function HeroTable() {
       </div>
       {!hero && !failed && <div style={{ padding: "8px 12px 14px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
       {!hero && failed && <div style={{ padding: "8px 12px 14px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>Couldn’t read the table right now. Try again in a moment.</div>}
+      {hero && views && (
+        <div role="group" aria-label="Which markets to show" style={{ display: "flex", gap: 8, padding: "0 12px 10px", flexWrap: "wrap" }}>
+          {views.map((v) => {
+            const on = v.id === view?.id;
+            return (
+              <button key={v.id} type="button" aria-pressed={on} onClick={() => { setPicked(v.id); setAll(false); }}
+                style={{ minHeight: 36, padding: "6px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+                  background: on ? C.text.bright : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.text.bright : C.borderStrong}` }}>
+                {v.id === "all" ? v.label : `${v.label} ${v.count}`}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {hero && view && view.count === 0 && (
+        <div role="status" style={{ padding: "10px 12px 14px", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>{view.empty}</div>
+      )}
       {hero && (
         <div role="table" aria-label="Runs and markets">
           {!isMobile && (
@@ -63,10 +89,10 @@ export function HeroTable() {
           {hidden > 0 && (
             <button type="button" className="nx-text-action" onClick={() => setAll(true)}
               style={{ display: "block", width: "100%", minHeight: 44, background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
-              Show all {hero.rows.length}
+              Show all {inView.length}
             </button>
           )}
-          {all && hero.rows.length > hero.first && (
+          {all && inView.length > hero.first && (
             <button type="button" className="nx-text-action" onClick={() => setAll(false)}
               style={{ display: "block", width: "100%", minHeight: 44, background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
               Show fewer
@@ -84,13 +110,13 @@ export function HeroTable() {
 const GRID = "minmax(120px, 1.1fr) minmax(0, 2.4fr) minmax(90px, 0.9fr) minmax(120px, 1.1fr) minmax(150px, auto)";
 
 const bracketBtn: React.CSSProperties = {
-  minHeight: 36, padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+  minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
   background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}`, flexShrink: 0,
 };
 
-function BracketButton({ r, tall = false }: { r: HeroRow; tall?: boolean }) {
+function BracketButton({ r }: { r: HeroRow }) {
   return (
-    <button type="button" aria-label={`Open a bracket ticket on ${r.coin}`} style={tall ? { ...bracketBtn, minHeight: 44 } : bracketBtn}
+    <button type="button" aria-label={`Open a bracket ticket on ${r.coin}`} style={bracketBtn}
       onClick={(e) => { e.stopPropagation(); openBracket(r.coin, r.axis); }}
       onKeyDown={(e) => e.stopPropagation()}>
       Bracket
@@ -112,24 +138,25 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
   );
   const common = {
     role: "row", tabIndex: 0, onClick: open, onKeyDown: pressKey(open),
-    "aria-label": `${r.asset}${r.engine ? ` · ${r.engine}` : ""}: ${r.read}. ${r.stage}. ${r.paper}. ${r.action}`,
+    "aria-label": `${r.asset}${r.engine ? ` · ${r.engine}` : ""}: ${r.read}. ${r.stage}. ${r.paper}. ${r.action}: opens its panel`,
   } as const;
   if (isMobile) {
+    // A phone card says each fact once (borst 2026-12-11): the coin + its read's name, Bracket on the right; the read
+    // line; then the stage and what the paper cell adds beyond the read line. A tap anywhere opens the drawer.
     return (
-      <div {...common} style={{ padding: "12px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer", minHeight: 44 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-          {asset}
-          <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, textAlign: "right", flexShrink: 0 }}>{r.stage}</span>
-        </div>
-        <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
-        {r.confluence && <div style={{ marginTop: 4, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
-        <div style={{ marginTop: 4, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>
-          <span>{r.paper}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, marginLeft: "auto" }}>
-            <BracketButton r={r} tall />
-            <span style={{ color: C.text.bright }}>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
+      <div {...common} style={{ padding: "10px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer", minHeight: 44 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <CoinLogo coin={r.coin} size={18} />
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: UI, fontSize: WIRE_TYPE.title, fontWeight: 600, color: C.text.bright }}>
+              {r.asset}{r.engine && <span style={{ fontWeight: 400, fontSize: WIRE_TYPE.small, color: C.text.fog }}> · {r.engine}</span>}
+            </span>
           </span>
+          <BracketButton r={r} />
         </div>
+        <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.4, textWrap: "pretty" } as React.CSSProperties}>{r.read}</div>
+        {r.confluence && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.confluence}</div>}
+        {r.cardLine && <div style={{ marginTop: 2, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.cardLine}</div>}
       </div>
     );
   }
@@ -141,7 +168,6 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
       <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
         <BracketButton r={r} />
-        <span>{r.action} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </span>
     </div>
   );

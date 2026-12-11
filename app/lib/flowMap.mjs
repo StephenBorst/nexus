@@ -21,6 +21,8 @@ import { regimeLine, REGIME_NOTE } from "./regimeLine.mjs";
 
 export const FLOW_NOTE = "A description, not a signal.";
 export const FLOW_SUB = "Where each market moved over 4 hours: price across, open interest up. From our hourly recording. Not graded.";
+// The one line over the plot (borst 2026-12-11, "cut text clutter"); FLOW_SUB moves into the Legend.
+export const FLOW_HEAD = `4h price vs. OI · ${FLOW_NOTE}`;
 export const FLOW_WINDOW_H = 4;   // the window both axes are measured over
 export const FLOW_TRAIL_H = 3;    // trail points: the same 4h change, measured 1, 2 and 3 hours earlier
 export const FLOW_STALE_MS = 2 * 3_600_000; // the brain writes a row an hour; a newest row older than this = unread
@@ -158,12 +160,12 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
       trail: f.trail.map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap) })),
       offScale,
       line: `${coin} · price ${signedPct(f.now.x)} · open interest ${signedPct(f.now.y)} · 4h to ${hhmm(f.at)} UTC`,
-      label: `${coin} · ${where}${offScale ? " · off the scale, drawn at the edge" : ""}`,
+      label: `${coin} · ${where}${offScale ? " · off the scale, drawn on the border" : ""}`,
       funding: ring,
       paper: paper == null ? null : paper,
       paperLine: paper ? `${paper === 1 ? "A read holds" : `${paper} reads hold`} an open paper trade here` : null,
     };
-  });
+  }).map((pt) => ({ ...pt, detail: [pt.line, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));
 
   const groups = [...QUADRANTS.map((q) => ({ id: q.id, label: q.label, line: q.line, coins: points.filter((p) => p.quadrant === q.id).map((p) => p.coin) })),
     { id: "ON_AXIS", label: ON_AXIS, line: ON_AXIS_LINE, coins: points.filter((p) => !p.quadrant).map((p) => p.coin) }]
@@ -174,8 +176,22 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     ...noFunding.map((coin) => ({ coin, what: "Funding", why: "funding unread, drawn without a ring" })),
   ];
 
+  // The 2×2 under the plot, laid out like the plot's own corners (borst 2026-12-11): row 1 = top (OI up), row 2 = bottom.
+  const byId = Object.fromEntries(groups.map((g) => [g.id, g]));
+  const grid = ["NEW_SHORTS", "NEW_LONGS", "LONG_LIQUIDATION", "SHORT_COVERING"].map((id) => byId[id]);
+  const flat = byId.ON_AXIS || null;
+  const missingN = listed.length + notRecorded.length;
+  const partN = noFunding.length;
+  const missing = {
+    count: missingN + partN,
+    label: missingN + partN === 0 ? null
+      : [missingN ? `Not drawn (${missingN})` : null, partN ? `funding unread (${partN})` : null].filter(Boolean).join(" · "),
+  };
+
   return {
-    v: 1, builtAt: now, note: FLOW_NOTE, sub: FLOW_SUB,
+    v: 1, builtAt: now, note: FLOW_NOTE, sub: FLOW_SUB, head: FLOW_HEAD,
+    grid, flat, missing,
+    scale: `Scale: price ±${capTick(xCap)} across · open interest ±${capTick(yCap)} up · a point past it is drawn on the border, hollow`,
     axes: { x: "Price, 4h", y: "Open interest, 4h", xCap: capTick(xCap), yCap: capTick(yCap) },
     quadrants: QUADRANTS,
     points, groups,
@@ -185,7 +201,8 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
       ? { line: regimeLine(regime), trend: regime.trend?.state ?? null, vol: regime.vol?.state ?? null, macro: regime.macro?.state ?? null, stale: !!regime.stale, note: REGIME_NOTE }
       : { line: regimeLine(null), trend: null, vol: null, macro: null, stale: false, note: REGIME_NOTE },
     legend: [
-      "Dot = now · fading line = the same 4h change 1, 2 and 3 hours ago",
+      FLOW_SUB,
+      "Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago",
       `Ring = funding (dashed when shorts pay); amber past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
       "Diamond = a read holds an open paper trade on this coin",
     ],
