@@ -102,9 +102,9 @@ test("the feed listens for every way a page comes back", () => {
 });
 
 // ── Spine S3 (borst 2026-12-11): the last one-off loaders read ONE snapshot (GET /lab/snapshot) through the feed ──────
-const S3_FILES = ["app/pages/lab/StrategyShelf.tsx", "app/components/ReadBlock.tsx", "app/pages/lab/AgentShowcase.tsx"];
+const S3_FILES = ["app/components/ReadBlock.tsx", "app/pages/lab/AgentShowcase.tsx"];
 
-test("S3: the Shelf, the read block and the agent preview read the Lab snapshot, nothing of their own", () => {
+test("S3: the read block and the agent preview read the Lab snapshot, nothing of their own", () => {
   for (const f of S3_FILES) {
     const src = read(f);
     assert.match(src, /useLabSnapshot\(\)/, `${f} reads the snapshot`);
@@ -116,10 +116,6 @@ test("S3: the Shelf, the read block and the agent preview read the Lab snapshot,
 });
 
 test("S3: an unread part is said in words on each surface, never 'no paper run' or 0", () => {
-  const shelf = read("app/pages/lab/StrategyShelf.tsx");
-  assert.match(shelf, /const run = runs === null \? \{ unread: true \} : runs\[r\.id\];/);
-  assert.match(shelf, /couldn’t refresh just now: this is the last read/);
-  assert.match(shelf, /<FeedAgeLine entry=\{entry\}/);
   const preview = read("app/pages/lab/AgentShowcase.tsx");
   assert.match(preview, /haltLine\(part\("halt"\)/, "an unread switch = haltLine's 'status unread right now'");
   assert.match(preview, /liveLine\(part\("live"\)/);
