@@ -5,7 +5,7 @@
 // numbers ride as facts; the Thesis Engine shows them as "Started from" and writes nothing into the note by itself.
 import { callHref } from "@/lib/callLink.mjs";
 
-export type CallSource = "market-drawer" | "market-table" | "forecast-divergence" | "smart-consensus" | "smart-open" | "crowd-smart";
+export type CallSource = "market-drawer" | "market-table" | "forecast-divergence" | "smart-consensus" | "smart-open" | "crowd-smart" | "proof";
 
 /** Opens the Thesis Engine on this market. false = a bad market, side or source (nothing opened). */
 export function handOffCall(

@@ -15,13 +15,15 @@ import { ReadBlock } from "@/components/ReadBlock";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
   readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine, recordSample,
-  COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE, DIRECTION_FILTERS, filterByDirection,
+  COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE, DIRECTION_FILTERS, filterByDirection, readDirection,
 } from "@/lib/readTable.mjs";
 import type { Scorecard, AxisRow } from "./SignalBoard";
 import type { Judgment } from "@/hooks/usePaperJudgments";
 import type { PaperCount } from "@/hooks/usePaperCounts";
 import { paperCountLine, paperRun } from "@/lib/paperRun.mjs";
-import { paperHref } from "@/lib/callLink.mjs";
+import { paperHref, callHref, bracketHref, regimeFacts } from "@/lib/callLink.mjs";
+import { regimeFit } from "@/lib/trendCheck.mjs";
+import { useRegime } from "@/pages/lab/RegimeLine";
 import { canRunOnPaper } from "@/utils/agentPrefill";
 
 const MONO = "var(--nx-font-mono)";
@@ -63,12 +65,47 @@ function StatusPill({ row }: { row: Row }) {
   );
 }
 
-function Detail({ row, axis, paper, isMobile }: { row: Row; axis: AxisRow | null; paper: PaperCount | undefined; isMobile: boolean }) {
+// A Link that reads as a button (UI font, ink border): Call / Bracket from a read's open paper trade.
+const actionLink: React.CSSProperties = {
+  display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: 36, padding: "0 14px", whiteSpace: "nowrap",
+  fontFamily: UI, fontSize: 13, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6,
+};
+
+// Start from where this read's paper run is now (borst 2026-12-11, PR B): its open trade's coin, into the Thesis Engine
+// (the side outlined, yours to tap) or the Bracket Ticket (no side until you pick one). The links carry only where you
+// came from and what you saw; both screens re-read every live number on arrival. Never the read's name unless CLEARED
+// (callLink.mjs startedFromLine; the ticket's own ticketFrame).
+function StartFromRun({ row, paper, regime }: { row: Row; paper: PaperCount | undefined; regime: unknown }) {
+  const coin = paper && !paper.unread ? paper.openCoin : null;
+  const side = paper?.openSide === "LONG" || paper?.openSide === "SHORT" ? paper.openSide : null;
+  if (!coin || !side) return null;
+  const call = callHref({ market: coin, side, chosen: false, source: "proof", facts: { g: row.group, ...regimeFacts(regime) } });
+  const bracket = bracketHref({ market: coin, source: "proof", read: row.axis });
+  if (!call && !bracket) return null;
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <div style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>Its paper run holds a {side.toLowerCase()} on {coin} now. Start your own from there: you pick the side.</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {call && <Link to={call} className="nx-btn" style={actionLink} title="Opens the Thesis Engine on this coin. Live numbers are read again there.">Call {coin}</Link>}
+        {bracket && <Link to={bracket} className="nx-btn" style={actionLink} title="Opens the Bracket Ticket on this coin, the house contract. You pick the side.">Bracket {coin}</Link>}
+      </div>
+    </div>
+  );
+}
+
+function Detail({ row, axis, paper, isMobile, regime, dimWhy }: { row: Row; axis: AxisRow | null; paper: PaperCount | undefined; isMobile: boolean; regime: unknown; dimWhy: string | null }) {
   const sides = sideLines(axis) as { side: string; trades: number; text: string }[];
   const picked = pickedOnLine(axis);
   return (
     <div style={{ padding: isMobile ? "4px 0 16px" : "6px 12px 18px", display: "grid", gap: 12 }}>
       <ReadBlock read={row.axis} size="compact" paper={paper && !paper.unread ? { count: paper.count, target: paper.target } : undefined} />
+      {(row.trendLine || dimWhy) && (
+        <div style={{ display: "grid", gap: 2, fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>
+          {row.trendLine && <div>{row.trendLine}</div>}
+          {dimWhy && <div style={{ color: MUTED }}>{dimWhy}</div>}
+        </div>
+      )}
+      <StartFromRun row={row} paper={paper} regime={regime} />
       {sides.length > 0 && (
         <div style={{ display: "grid", gap: 4 }}>
           <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Each side on its own</div>
@@ -95,6 +132,11 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "status", dir: "desc" });
   const [open, setOpen] = useState<string | null>(null);
+  // The market regime now (the Lab bar's one request): carried as what-you-saw on Call, and the only input besides the
+  // trend study's verdict that the row's dimming reads (regimeFit: armed by AGAINST_WORSE alone).
+  const regimeNow = useRegime();
+  const reg = regimeNow as { stale?: boolean; trend?: { state?: string | null } } | null | undefined;
+  const btcTrend = reg && !reg.stale ? reg.trend?.state ?? null : null;
   // Direction filter (borst 2026-12-11): which side a read trades. It only drops rows; the order stays the board's (or the sort's).
   const [direction, setDirection] = useState("all");
   const base = useMemo(() => (scorecard && !scorecard.failed ? readTableRows(scorecard, { judgments, locks: PROMOTION_LOCKS }) as Row[] | null : null), [scorecard, judgments]);
@@ -160,10 +202,11 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
             const note = statusNote(r);
             // The paper run is a different sample from the record beside it: named apart, counts only (borst 2026-12-04).
             const rowPaper = paperCounts[r.axis] ? paperCountLine(paperCounts[r.axis]) : null;
+            const fit = regimeFit({ verdict: r.trendVerdict, side: readDirection(r.axis), btcTrend });
             return (
               <Fragment key={r.axis}>
-                <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)}
-                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "11px 14px", background: isOpen ? C.surfaceAlt : "transparent" }}>
+                <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)} title={fit.why ?? undefined}
+                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "11px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
                   {isMobile ? (
                     <div style={{ display: "grid", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -199,7 +242,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                 </div>
                 {isOpen && (
                   <div role="row" style={{ borderBottom: `1px solid ${C.border}`, padding: isMobile ? "0 12px" : "0 14px", background: C.surfaceAlt }}>
-                    <Detail row={r} axis={axes.get(r.axis) || null} paper={paperCounts[r.axis]} isMobile={isMobile} />
+                    <Detail row={r} axis={axes.get(r.axis) || null} paper={paperCounts[r.axis]} isMobile={isMobile} regime={regimeNow} dimWhy={fit.why} />
                   </div>
                 )}
               </Fragment>

@@ -12,7 +12,8 @@ import type { TabId, DayGroup, ProcessedTrade } from "./types";
 import { getDayKey } from "./helpers";
 import { useIsMobile } from "./useIsMobile";
 import { deployToAgent, runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
-import { parsePaperLink } from "@/lib/callLink.mjs";
+import { parsePaperLink, parseBracketLink } from "@/lib/callLink.mjs";
+import { openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import { LEVEL_RECLAIM_DEPLOY, LEVEL_RECLAIM_PAPER_CONFIG } from "@/lib/levelReclaim.mjs";
 import { OI_DIV_4H_DEPLOY, OI_DIV_4H_PAPER_CONFIG } from "@/lib/oiDivReversal.mjs";
@@ -264,6 +265,15 @@ export default function TheLabPage() {
     if (!paperAxis || !connected || !canRunOnPaper(paperAxis)) return;
     runReadOnPaper(paperAxis, readTitle(paperAxis), navigate);
   }, [paperAxis, connected, navigate]);
+  // The Bracket Ticket as ONE link, /lab?bracket=<market>&side=…[&pick=1]&src=…[&read=…] (callLink.mjs bracketHref, borst
+  // 2026-12-11, PR B): opens the coin panel with the ticket open, once per link (reload and back open it again). A side
+  // rides only when the trader tapped it; the ticket re-reads everything else itself.
+  const bracketKey = searchParams.get("bracket") ? searchParams.toString() : "";
+  useEffect(() => {
+    if (!bracketKey) return;
+    const b = parseBracketLink(bracketKey);
+    if (b) openBracket(b.market, b.read, window, b.side);
+  }, [bracketKey]);
   // ── Guest Lab ───────────────────────────────────────────────────────────────
   // Once a visitor is past the funnel — ?guest=1 (documented read-only preview), a
   // prior visit's ntl_onboarded, or a Skip that set it — the Market Intel first paint

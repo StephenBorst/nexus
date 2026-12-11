@@ -211,7 +211,12 @@ export function sealTheses({ prev, incoming, registry, now, ownedElsewhere = new
       }
       const pl = isObj(publishLenses) ? publishLenses[id] : null;
       if (isLens(pl) && Math.abs(Number(pl.at) - now) <= MARK_MAX_AGE_MS) {
-        reg.calls[id].publishLens = { smartSide: pl.smartSide, smartL: pl.smartL ?? null, smartS: pl.smartS ?? null, stretched: pl.stretched, fundAnnual: pl.fundAnnual ?? null, at: Number(pl.at) };
+        reg.calls[id].publishLens = {
+          smartSide: pl.smartSide, smartL: pl.smartL ?? null, smartS: pl.smartS ?? null, stretched: pl.stretched, fundAnnual: pl.fundAnnual ?? null,
+          // The market regime at the post (publishLens.mjs regimeAtPublish): frozen with the call like the rest.
+          ...(pl.regime ? { regime: { trend: pl.regime.trend, vol: pl.regime.vol, macro: pl.regime.macro, rv: pl.regime.rv ?? null, builtAt: Number(pl.regime.builtAt) } } : {}),
+          at: Number(pl.at),
+        };
       }
       reg.order.push(id);
       registryChanged = true;
