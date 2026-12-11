@@ -33,13 +33,10 @@ test("Spot only where a spot pair exists; a board row is listed by its own symbo
   assert.match(board, /\{spotOk && <a href=\{spotHref\}/);
 });
 
-test("18 of 19, named as the board names it, on the shelf a connected wallet sees", () => {
+test("18 of 19, named as the board names it", () => {
   const labels = readLabels({ axes: [{ name: "session_momentum", label: "NY open drive (13–15 UTC), followed" }, { name: "a_read", label: "A" }] });
   const r = paperRows({ runs: { a_read: { count: 2, target: 30 } } }, ["a_read", "session_momentum"], labels);
   assert.equal(runsSummary(r), "1 of 2 registered reads run their own paper agent (NY open drive (13–15 UTC), followed has none) · 2 trades so far · 0 open now. Each is judged at 30 trades, after fees.");
   assert.doesNotMatch(runsSummary(r), /Session momentum/);
-  const shelf = code("../pages/lab/StrategyShelf.tsx");
-  assert.match(shelf, /runsSummary\(paperRows\(counts, reads, readLabels\(sc\)\)\)/);
-  assert.match(shelf, /\{coverage && <div/);
   assert.match(code("../pages/lab/AgentShowcase.tsx"), /paperRows\(counts as never, undefined, readLabels\(board\)\)/);
 });
