@@ -149,6 +149,7 @@ import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
 import { handleRecordShare } from "./routes-recordshare.mjs";
+import { handleVerdictShare } from "./routes-verdictshare.mjs";
 import { handleAlertShare } from "./routes-alertshare.mjs";
 import { handlePriceAlerts } from "./routes-pricealerts.mjs";
 import { runPriceWatch } from "./priceWatch.mjs";
@@ -1502,6 +1503,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const recordRes = await handleRecordShare(parts, request, env, { renderPng: renderMonoPng, scorecardKey: axisbtCacheKey(20) });
       if (recordRes) return recordRes;
+    }
+    // ── /share/verdict/:read + /og/verdict/:read(.png) → a recorded 30-trade paper verdict as a card (routes-verdictshare.mjs) ─
+    {
+      const verdictRes = await handleVerdictShare(parts, request, env, { renderPng: renderMonoPng });
+      if (verdictRes) return verdictRes;
     }
     // ── /share/alert + /og/alert(.png) → a fired price alert, re-checked on Orderly's bars (routes-alertshare.mjs) ─
     {

@@ -508,6 +508,15 @@ product is what sits on top:
   `api-evm.orderly.org/tv/history`) re-judges every fill on Orderly's own bars (else on the bar the check kept, named),
   re-derives R, and checks a house wallet = its sha256 id. Its rule copies are pinned equal to paperTape / paperRun /
   housePaper by `verifyPaperRun.test.mjs`: change a rule there = change the script too.
+- **Paper verdict receipt** (borst 2026-12-11, FAIL day #2; rules `app/lib/verdictCard.mjs`, route
+  `workers/nexus-lab-api/routes-verdictshare.mjs`, buttons `app/components/VerdictShare.tsx`, tested): `GET /og/verdict/:read(.png)`
+  + `GET /share/verdict/:read` (→ `/proof/paper/:read`) draw a RECORDED verdict from `pjudge:{read}` only (strict read:
+  absent = "not judged yet", failed = UNREAD, claims nothing; registered reads only, else 404): the board's name, the
+  verdict, the average after fees + funding with its parts (move · fees · funding, each signed as it hits the net), target
+  / stop / time counts, parity + fill checks, judged / rules-signed dates. Ink only; a PASS states its random check as a
+  number and never says CLEARED. The X post (`verdictShareText`) always fits 280 with the link. On the paper run's
+  verdict block + the autopsy page, a tap only. The verify script (step 6, `checkVerdict`) re-derives the verdict from
+  the judged prices + fees, ties each judged row to the run's own, takes funding as recorded (said).
 - **30-trade paper judgment** (borst 2026-11-13, `docs/research/paper-judgment-level-reclaim.md`, signed; text above
   Results sha256-pinned): `app/lib/paperJudge.mjs` (`PAPER_JUDGMENTS`, `judgePaperRun`) judges the FIRST 30 closed trades
   from the record start: per trade net bps = move − 2.5 bps taker each side (frozen) − funding paid; mean (unrounded) > 0

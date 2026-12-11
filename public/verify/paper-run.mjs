@@ -14,6 +14,11 @@
 //      A stop or target exit: did any bar from 2 minutes before through its minute trade at the level (TRADED), or did
 //      it fire on the mark alone (MARK_ONLY)?
 //   5. Re-derives each closed trade's R from its own entry, exit and stop distance: R = move % ÷ stop %.
+//   6. A recorded 30-trade verdict (GET https://og.nexustradinglabs.com/signals/paper-judge/<read>): checks its trades are
+//      the run's first 30, each judged price is the paper price (or, on a fill the tape check marked OFF, the worse of
+//      it and the bar's nearest traded edge), re-computes each trade's move and taker fees from those prices, and the
+//      average after fees and funding that decides PASS (> 0) or FAIL. Funding comes from our own hourly recording,
+//      which isn't published bar by bar: it is taken as recorded, and the script says so.
 // It prints every disagreement and exits 1 if there is one. It reads; it never signs, posts or stores anything.
 // Same rules as the app (app/lib/paperTape.mjs, app/lib/paperRun.mjs, app/lib/housePaper.mjs); a test there keeps
 // this file's copies equal to them.
@@ -76,6 +81,79 @@ export function barsFrom(reply) {
 export const isOrderlySource = (u) => {
   try { const x = new URL(u); return x.protocol === "https:" && x.hostname === "api-evm.orderly.org" && x.pathname === "/tv/history"; } catch { return false; }
 };
+
+/** A fill's judged price (app/lib/paperJudge.mjs judgedPrice): OFF = the worse of the paper price and the bar's edge. */
+export function judgedPrice(px, check, buy) {
+  if (!check || check.verdict !== "OFF" || !Array.isArray(check.bar)) return px;
+  const h = Number(check.bar[2]), l = Number(check.bar[3]);
+  if (!(h > 0) || !(l > 0)) return px;
+  return buy ? Math.max(px, l) : Math.min(px, h);
+}
+
+/** One judged trade's price part (app/lib/paperJudge.mjs judgeTrade): move and taker fees in bps of the entry. */
+export function priceNetBps({ entry, exit, side, feeBps }) {
+  const long = side !== "SHORT";
+  const moveBps = ((exit / entry - 1) * (long ? 1 : -1)) * 10_000;
+  const feesBps = feeBps * (1 + exit / entry);
+  return { moveBps, feesBps, priceNetBps: moveBps - feesBps };
+}
+
+const r1 = (x) => Math.round(x * 10) / 10;
+/**
+ * Re-derive a recorded verdict from its own trades (pure). `tapeChecks` = the run's fill checks by key (entry / exit
+ * of a symbol at a minute), `runTrades` = the run's closed trades (paper-run route), to tie the judged rows to the run.
+ * @returns {{ problems: string[], lines: string[], mean: number|null }}
+ */
+export function checkVerdict(j, { runTrades = [], tapeFills = [] } = {}) {
+  const problems = [], lines = [];
+  const trades = Array.isArray(j?.trades) ? j.trades : [];
+  const target = Number(j?.target) || 30, feeBps = Number(j?.feeBps);
+  if (j?.verdict === "RESET") { lines.push(`  · the run was reset after its rules were signed: RESET, nothing to re-derive`); return { problems, lines, mean: null }; }
+  if (trades.length !== target) problems.push(`the verdict lists ${trades.length} trades, its rule judges ${target}`);
+  if (!(feeBps > 0)) problems.push("the verdict carries no taker fee");
+  const coinOf = (sym) => String(sym).replace(/^PERP_/, "").replace(/_USDC$/, "");
+  const byN = new Map(runTrades.map((t) => [t.n, t]));
+  const fillAt = (kind, sym, iso) => tapeFills.find((f) => f.kind === kind && f.symbol === sym && f.t === Date.parse(iso)) || null;
+  let tied = 0, sum = 0, fundingTaken = 0;
+  trades.forEach((t, i) => {
+    const tag = `judged trade #${t.n ?? i + 1} ${coinOf(t.symbol)} ${t.side}`;
+    if (t.n !== i + 1) problems.push(`${tag}: out of order (the first ${target} from the record start, in order)`);
+    const r = byN.get(t.n);
+    if (r) {
+      if (r.coin !== coinOf(t.symbol) || r.side !== t.side || Number(r.entry) !== Number(t.paper?.entry) || Number(r.exit) !== Number(t.paper?.exit)) problems.push(`${tag}: isn't the run's trade #${t.n} (${r.coin} ${r.side} ${r.entry} → ${r.exit})`);
+      else tied++;
+    }
+    const long = t.side !== "SHORT";
+    for (const [leg, buy] of [["entry", long], ["exit", !long]]) {
+      const paper = Number(t.paper?.[leg]), judged = Number(t.judged?.[leg]);
+      const f = fillAt(leg, t.symbol, leg === "entry" ? t.openedAt : t.closedAt);
+      const want = f ? judgedPrice(paper, f, buy) : paper;
+      if (f && judged !== want) problems.push(`${tag}: ${leg} judged at ${judged}, its tape check (${f.verdict}) makes it ${want}`);
+      else if (!f && judged !== paper && (buy ? judged < paper : judged > paper)) problems.push(`${tag}: ${leg} judged at ${judged}, better than the paper price ${paper}`);
+    }
+    const p = priceNetBps({ entry: Number(t.judged?.entry), exit: Number(t.judged?.exit), side: t.side, feeBps });
+    if (!Number.isFinite(p.priceNetBps)) { problems.push(`${tag}: its judged prices don't read`); return; }
+    if (Number.isFinite(t.exactPriceNetBps) && Math.abs(p.priceNetBps - t.exactPriceNetBps) > 1e-6) problems.push(`${tag}: move − fees re-computed ${r1(p.priceNetBps)} bps, served ${r1(t.exactPriceNetBps)}`);
+    if (Math.abs(r1(p.moveBps) - Number(t.moveBps)) > 0.051) problems.push(`${tag}: move re-computed ${r1(p.moveBps)} bps, served ${t.moveBps}`);
+    // Funding is our recording (not published hour by hour): taken as recorded. Its served (rounded) value must match.
+    const funding = Number.isFinite(t.exactNetBps) ? p.priceNetBps - t.exactNetBps : Number(t.fundingBps) || 0;
+    if (t.fundingBps != null && Math.abs(funding - Number(t.fundingBps)) > 0.006) problems.push(`${tag}: funding inside the net is ${funding.toFixed(2)} bps, served ${t.fundingBps}`);
+    fundingTaken += funding;
+    sum += p.priceNetBps - funding;
+  });
+  const mean = trades.length ? sum / trades.length : null;
+  if (mean != null) {
+    if (Math.abs(r1(mean) - Number(j.meanNetBps)) > 0.051) problems.push(`the average re-computes to ${r1(mean)} bps, the verdict says ${j.meanNetBps}`);
+    const want = mean > 0 ? "PASS" : "FAIL";
+    if (j.verdict !== want) problems.push(`the average is ${r1(mean)} bps, so the rule says ${want}; the record says ${j.verdict}`);
+  }
+  const fmt = (x) => `${x > 0 ? "+" : ""}${r1(x)}`;
+  if (mean != null) lines.push(`  ${problems.length ? "✕" : "✓"} the verdict: ${j.verdict}, re-derived from the ${trades.length} judged trades' prices: ${fmt(mean)} bps a trade after fees and funding`);
+  lines.push(`  · ${tied} of ${trades.length} judged trades matched to the run's own rows${tied < trades.length ? " (the run serves its last 50 closed trades; older ones can't be matched here)" : ""}`);
+  if (trades.length) lines.push(`  · funding taken as recorded (our hourly series, not published bar by bar): ${fmt(-fundingTaken / trades.length)} bps a trade on the net`);
+  lines.push(`  · parity as recorded: ${j.parity ?? "unread"} (re-running it needs our recorded event series)`);
+  return { problems, lines, mean };
+}
 
 /**
  * Check one run end to end. `fetchJson(url)` is injected (tests pass fixtures; the CLI passes fetch).
@@ -151,9 +229,21 @@ export async function verifyRun(read, { api = "https://og.nexustradinglabs.com",
   }
   say(`  ${mark(rSame, rDiffer)} ${rSame} of ${(run.trades || []).length} trades: R re-derived from entry, exit and stop % agrees${rDiffer ? `, ${rDiffer} differ` : ""}` +
     `${rContract ? ` · ${rContract} scored by the contract (no stop % on the row)` : ""}${rMissing ? ` · ${rMissing} served without their stop %` : ""}`);
+  // A recorded verdict, re-derived (no recorded verdict = said, not a problem; an unreadable one = said).
+  let verdictChecked = false;
+  let jd = null;
+  try { jd = await fetchJson(`${api}/signals/paper-judge/${encodeURIComponent(read)}`); } catch { jd = undefined; }
+  if (jd === undefined) say("  · the 30-trade verdict couldn't be read from here");
+  else if (!jd?.recorded) say(`  · no recorded verdict yet (judged at ${jd?.target ?? 30} closed trades)`);
+  else {
+    const v = checkVerdict(jd, { runTrades: run.trades || [], tapeFills: fills });
+    for (const p of v.problems) bad(p);
+    for (const l of v.lines) lines.push(l);
+    verdictChecked = !v.problems.length;
+  }
   const checked = tally.same + tally.stored + rSame;
   say(problems.length ? `${problems.length} problem(s). Each ✕ line names one.`
-    : checked ? `Nothing disagrees (${tally.same + tally.stored} fills and ${rSame} trades re-checked).` : "Nothing could be re-checked from here.");
+    : checked ? `Nothing disagrees (${tally.same + tally.stored} fills and ${rSame} trades re-checked${verdictChecked ? ", and the verdict" : ""}).` : "Nothing could be re-checked from here.");
   return { ok: problems.length === 0, lines, problems };
 }
 

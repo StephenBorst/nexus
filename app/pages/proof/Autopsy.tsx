@@ -10,6 +10,7 @@ import { C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { autopsyView } from "@/lib/shadowLane.mjs";
+import { VerdictShare } from "@/components/VerdictShare";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -132,6 +133,8 @@ export default function AutopsyPage() {
         <a href={v.rulesUrl} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The signed rules <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></a>
         {v.state === "ok" && <a href={`${API}/autopsy/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The record, as stored (JSON)</a>}
       </div>
+      {/* The verdict these trades were judged to, as a receipt (FAIL day #2). Hidden until a verdict is recorded. */}
+      {v.state === "ok" && <VerdictShare axis={axis} />}
       {v.sha && <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 11, color: MUTED }}>Recorded once, never rewritten · sha256 {v.sha}</p>}
     </main>
   );
