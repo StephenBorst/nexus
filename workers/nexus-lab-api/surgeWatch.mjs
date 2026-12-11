@@ -1,10 +1,11 @@
-// Volume surges, SHADOW mode (borst 2026-12-04; rules app/lib/volumeSurge.mjs). On the */5 cron: each allowlisted
+// Volume surges (borst 2026-12-04; rules app/lib/volumeSurge.mjs). Shadow week done, GRADUATED to the Wire 2026-12-11. On the */5 cron: each allowlisted
 // market Orderly lists (read live from its all-markets board, so a market it drops or adds shows up by name) gets its
 // own baseline from 20 days of public 15-minute bars (kept 6h in LAB_STORE `surge:lines:v1:{COIN}`), and its last
 // closed bar is checked against it. Firing bars go into the event log `surge:state:v1` (8 days, updated in place).
-// SHADOW: KV only. No Wire row, no bell, no push, no Telegram: nothing reads this log but `GET /intel/surge/shadow`,
-// read-only, so the rate can be checked for 7 days before any row is shown. Moves, signs and trades nothing.
-// The 15m track (BTC / ETH / SOL / NVDA) runs as shipped. The 1h track (XAU / XAG / NAS100 / SPX500) is RETIRED (borst
+// The log is read by `GET /intel/surge/shadow` (read-only) and by the Wire (routes-wire.mjs → surgeWireRows: plain words,
+// no direction, at most 3 rows a UTC day). Still no bell, push or Telegram until the rule is pre-registered. This runner
+// writes only its own KV keys; it moves, signs and trades nothing.
+// The 15m track is BTC / ETH / SOL (NVDA dropped 2026-12-11: about a quarter of its 15-minute bars carry no volume). The 1h track (XAU / XAG / NAS100 / SPX500) is RETIRED (borst
 // 2026-12-11, ship-or-kill after its week): 0 events in 7 days, 20–39% of its hourly bars carried no volume, so its own
 // 99th-percentile line sat at 966× to 8,352× normal volume, a line no real hour reaches. Its keys (`surge:1h:*`) age out.
 
@@ -131,6 +132,11 @@ const rulesFor = (T) => Object.freeze({
     .filter((g) => g.coins.length).map((g) => ({ ...g, symbols: g.coins.map(surgeSymbol) })),
 });
 export const SURGE_RULES = rulesFor(TRACK_15M);
+/** NVDA left the 15m track at graduation (its keys `surge:lines:v2:NVDA` age out; its old events are never shown on the Wire). */
+export const SURGE_NVDA_DROPPED = Object.freeze({
+  at: "2026-12-11", coin: "NVDA",
+  why: "About a quarter of its 15-minute bars carry no volume, so its line sits far above what a real bar reaches. 2 of the shadow week's 3 events were NVDA.",
+});
 /** What the route says about the retired 1h track, so a reader never takes its absence for an unread board. */
 export const SURGE_1H_RETIRED = Object.freeze({
   at: "2026-12-11", coins: Object.freeze(["XAU", "XAG", "NAS100", "SPX500"]),
@@ -156,8 +162,8 @@ async function trackBlock(kv, io, start, now) {
   };
 }
 
-/** GET /intel/surge/shadow: the shadow log as stored (read-only, never builds or reads Orderly). Top level = the 15m
- *  track as it shipped; `retired.oneHour` says why the 1h track is gone (v3, 2026-12-11). */
+/** GET /intel/surge/shadow: the log as stored (read-only, never builds or reads Orderly). Top level = the 15m
+ *  track; `retired.oneHour` says why the 1h track is gone and `retired.nvda15m` why NVDA left the 15m track (v3, 2026-12-11). */
 export async function handleSurgeShadow(parts, request, env, { now = Date.now() } = {}) {
   if (!(parts[0] === "intel" && parts[1] === "surge" && parts[2] === "shadow" && !parts[3] && request.method === "GET")) return null;
   const kv = env.LAB_STORE;
@@ -166,6 +172,6 @@ export async function handleSurgeShadow(parts, request, env, { now = Date.now() 
   return json({
     v: 3, mode: "shadow", line: SURGE_LINE, builtAt: now, start, rules: SURGE_RULES,
     report: m15.report, events: m15.events, markets: m15.markets, lines: m15.lines,
-    retired: { oneHour: SURGE_1H_RETIRED },
+    retired: { oneHour: SURGE_1H_RETIRED, nvda15m: SURGE_NVDA_DROPPED },
   }, request);
 }

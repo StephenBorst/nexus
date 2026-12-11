@@ -168,8 +168,8 @@ test("a missing line is explained in counts: zero-volume bars, usable slots, RVO
 });
 
 // ── One track (borst 2026-12-11): the 1h track (XAU / XAG / NAS100 / SPX500) retired after its shadow week ──────────
-test("one track: the 15m track keeps BTC / ETH / SOL / NVDA and its rule; the 1h track is gone", () => {
-  assert.deepEqual([...TRACK_15M.coins], ["BTC", "ETH", "SOL", "NVDA"]);
+test("one track: the 15m track is BTC / ETH / SOL (NVDA dropped at graduation) with its rule unchanged; the 1h track is gone", () => {
+  assert.deepEqual([...TRACK_15M.coins], ["BTC", "ETH", "SOL"], "NVDA left: about a quarter of its 15m bars carry no volume");
   assert.deepEqual([TRACK_15M.barMs, TRACK_15M.joinMs, TRACK_15M.lineMinRvols, TRACK_15M.idPrefix], [BAR_MS, SURGE_JOIN_MS, 1000, "surge"]);
   assert.equal(slotsOf(TRACK_15M), 96);
   assert.deepEqual(SURGE_TRACKS.map((t) => t.id), ["15m"]);

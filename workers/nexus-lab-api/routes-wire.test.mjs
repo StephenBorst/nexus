@@ -72,7 +72,7 @@ test("wired into the worker", () => {
 test("the pipeline line rides on the Wire, built with /proof's own rules; no paper peeks", async () => {
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
-  assert.equal(w.v, 7);
+  assert.equal(w.v, 8);
   assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
   assert.equal("runs" in w, false, "no paper peeks: the Hero Table is the one home for open runs");
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
@@ -94,7 +94,7 @@ test("the pipeline line rides on the Wire, built with /proof's own rules; no pap
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
   assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
   assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v7", "the payload changed: the cache key moved with it");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v8", "the payload changed (+ SURGE rows): the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
   assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
   assert.doesNotMatch(src, /paperPeeks/);
@@ -132,4 +132,38 @@ test("macro prints out in the last 18h: the stored record + the calendar's not-y
   assert.ok(w2.unread.includes("macro prints"));
   assert.equal(w2.released.length, 2);
   assert.equal(w2.released[0].items[0].actual, null);
+});
+
+// borst 2026-12-11: the 15-minute volume-surge track graduated onto the Wire (BTC / ETH / SOL, 3 a day, plain words).
+import { SURGE_STATE_KEY } from "./surgeWatch.mjs";
+const SURGE_AT = NOW - 40 * 60_000;
+const surgeState = (events) => JSON.stringify({ events });
+const surgeEvent = (over = {}) => ({ id: "surge-crypto-majors-20261120-1715", group: "crypto-majors", first: SURGE_AT, last: SURGE_AT, members: { ETH: { t: SURGE_AT, rvol: 31.2, movePct: -2.2, impulse: 2.6 } }, ...over });
+
+test("volume surges ride the stream as their own rows; the paper count is the true one", async () => {
+  const env = { LAB_STORE: kv() };
+  env.LAB_STORE.m.set(SURGE_STATE_KEY, surgeState([surgeEvent(), surgeEvent({ id: "surge-us-equity-20261120-1700", group: "us-equity", members: { NVDA: { t: SURGE_AT, rvol: 307, movePct: 3.1, impulse: 3 } } })]));
+  const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
+  const rows = w.rows.filter((r) => r.kind === "SURGE");
+  assert.equal(rows.length, 1, "NVDA is off the track");
+  assert.equal(rows[0].title, "ETH-PERP traded 31x its usual 15-minute volume");
+  assert.match(rows[0].graded, /^A measured surge, not a read\./);
+  assert.doesNotMatch(rows[0].detail, /paper/, "no paper read holds ETH here: nothing is claimed");
+  assert.deepEqual(w.unread, ["news: Decrypt"], "a read surge log is not 'unread'");
+  // A read holds SOL on paper in BOARDS: its surge row says so.
+  env.LAB_STORE.m.set(SURGE_STATE_KEY, surgeState([surgeEvent({ members: { SOL: { t: SURGE_AT, rvol: 14, movePct: 1.1, impulse: 1.8 } } })]));
+  const w2 = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
+  assert.match(w2.rows.find((r) => r.kind === "SURGE").detail, /1 of our paper reads holds a SOL trade now\.$/);
+});
+
+test("no surge log yet = no rows and nothing unread; a log that will not read is named, and the Wire still builds", async () => {
+  const none = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(BOARDS), news, now: NOW });
+  assert.equal(none.rows.some((r) => r.kind === "SURGE"), false);
+  assert.equal(none.unread.includes("volume surges"), false);
+  const bad = kv();
+  bad.get = async (k) => { if (k === SURGE_STATE_KEY) throw new Error("kv down"); return null; };
+  const w = await composeWire({ LAB_STORE: bad }, { dispatch: dispatch(BOARDS), news, now: NOW });
+  assert.equal(w.rows.some((r) => r.kind === "SURGE"), false);
+  assert.ok(w.unread.includes("volume surges"));
+  assert.ok(w.rows.length >= 5, "every other row still serves");
 });
