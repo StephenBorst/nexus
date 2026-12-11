@@ -1527,7 +1527,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `DIRECTION_FILTERS` / `filterByDirection` / `readDirection` in readTable.mjs, one copy the Shelf reads too) sit in the
   table's toolbar on /proof and in the Lab: they only drop rows, the board's / the sort's order stays; "Both" is its own
   pill so a two-sided read never hides. The Shelf block is gone from the Agent tab too (cleanup PR, borst 2026-12-11): one link to Proof stays, and Proof's `Paper →` is
-  the one-tap paper start. `StrategyShelf.tsx` is no longer mounted anywhere (its tests still read it; delete both together).
+  the one-tap paper start. `StrategyShelf.tsx` is deleted (cleanup PR, borst 2026-12-11); its rules stay in `app/lib/strategyShelf.mjs` because `agentPrefill.ts` (Proof's `Paper →`) still calls `shelfConfig`.
 - **Hero Table payload (borst 2026-12-06, Lab synthesis pass PR 1; rules `app/lib/heroTable.mjs`, tested
   `heroTable.test.mjs`):** `/intel/table` v2 adds `hero` + `inspect` beside the v1 fields. `hero` = 5 columns (Asset /
   Engine · Read · Stage · Paper · Action), every cell a finished string, rows in order: one row per READ × COIN while a
