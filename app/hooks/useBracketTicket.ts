@@ -1,11 +1,16 @@
 // The Bracket Ticket's reads (borst 2026-12-11, proposal #4 PR 2): the 4h ATR and the market's order rules from Orderly's
 // public API, the mark from the Lab's one live feed, and your account from Orderly's SDK, all in the browser. Each one is
-// undefined while it loads, null when it failed, and the ticket names it (bracketView.mjs). Read-only: this hook places
-// nothing and signs nothing.
+// undefined while it loads, null when it failed, and the ticket names it (bracketView.mjs). PR 3 adds WHEN each was read
+// (`readAt`, the newest bar's time and Orderly's live-connection status) so a stale source turns the place button off
+// (bracketExec.mjs staleSources). Read-only: this hook places nothing and signs nothing (useBracketExec.ts does).
 import { useEffect, useState } from "react";
-import { useAccount, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useSymbolsInfoStore } from "@orderly.network/hooks";
+import { useAccount, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS } from "@/lib/bracketView.mjs";
+import { staleSources } from "@/lib/bracketExec.mjs";
+
+const RULES_REFRESH_MS = 60 * 60_000;
+const CLOCK_MS = 5_000; // re-check staleness even when nothing new arrives (a feed that stopped sends nothing)
 
 type Bar = { t: number; h: number; l: number; c: number };
 export type TicketRules = { base_tick: number; quote_tick: number; base_min: number; min_notional: number; maxLeverage: number | null };
@@ -20,6 +25,7 @@ export type TicketReads = {
   periods: Record<string, number>;
   account: { balance: boolean; positions: boolean; note: string | null; loading?: { balance: boolean; positions: boolean } };
   loading: { atr: boolean; rules: boolean; mark: boolean };
+  stale: string[];
 };
 
 async function getJson(url: string): Promise<unknown> {
@@ -31,16 +37,26 @@ async function getJson(url: string): Promise<unknown> {
 export function useBracketTicket(symbol: string): TicketReads {
   const [hourly, setHourly] = useState<Bar[] | null | undefined>(undefined);
   const [rules, setRules] = useState<TicketRules | null | undefined>(undefined);
+  const [readAt, setReadAt] = useState<{ atr?: number; mark?: number; rules?: number }>({});
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), CLOCK_MS); return () => window.clearInterval(id); }, []);
 
   // The ATR: on open, then every 5 minutes while the ticket is open and the tab is visible. A failed refresh keeps the
   // bars it had only if they are from this market (a new market starts unread).
   useEffect(() => {
     let alive = true;
     setHourly(undefined);
+    setReadAt({});
     const read = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       getJson(atrUrl(symbol, Date.now() / 1000))
-        .then((b) => { if (alive) setHourly(hourlyFromTv(b) as unknown as Bar[] | null); })
+        .then((b) => {
+          if (!alive) return;
+          const bars = hourlyFromTv(b) as unknown as Bar[] | null;
+          // a bad reply keeps the bars it had (their read time ages, so they turn stale), never wipes them
+          setHourly((h) => (bars === null && h ? h : bars));
+          if (bars !== null) setReadAt((r) => ({ ...r, atr: Date.now() }));
+        })
         .catch(() => { if (alive) setHourly((h) => (h === undefined ? null : h)); });
     };
     read();
@@ -48,18 +64,28 @@ export function useBracketTicket(symbol: string): TicketReads {
     return () => { alive = false; window.clearInterval(id); };
   }, [symbol]);
 
-  // The market's order rules: once per market.
+  // The market's order rules: on open, then hourly (a failed refresh keeps the last good copy, which ages to stale).
   useEffect(() => {
     let alive = true;
     setRules(undefined);
-    getJson(rulesUrl(symbol))
-      .then((b) => { if (alive) setRules(rulesFromInfo(b) as unknown as TicketRules | null); })
-      .catch(() => { if (alive) setRules(null); });
-    return () => { alive = false; };
+    const read = () => getJson(rulesUrl(symbol))
+      .then((b) => {
+        if (!alive) return;
+        const got = rulesFromInfo(b) as unknown as TicketRules | null;
+        setRules((old) => (got === null && old ? old : got));
+        if (got) setReadAt((r) => ({ ...r, rules: Date.now() }));
+      })
+      .catch(() => { if (alive) setRules((old) => (old === undefined ? null : old)); });
+    read();
+    const id = window.setInterval(read, RULES_REFRESH_MS);
+    return () => { alive = false; window.clearInterval(id); };
   }, [symbol]);
 
   const live = useLiveRows();
   const mark = markOf(live, symbol) as unknown as number | null;
+  // the live feed hands over a NEW rows object on every good read (5 s); a failed read hands over nothing
+  useEffect(() => { if (mark) setReadAt((r) => ({ ...r, mark: Date.now() })); }, [live, mark]);
+  const ws = String(useWsStatus());
 
   const { state } = useAccount();
   const { freeCollateral, totalCollateral } = useCollateral();
@@ -93,5 +119,6 @@ export function useBracketTicket(symbol: string): TicketReads {
     funding, periods, account,
     // still being read (said "Reading …", not "couldn't read"): the first ATR / rules reply, the live feed's first rows
     loading: { atr: hourly === undefined, rules: rules === undefined, mark: Object.keys(live || {}).length === 0 },
+    stale: staleSources({ readAt, lastBarT: hourly && hourly.length ? hourly[hourly.length - 1].t : null, ws, now }) as string[],
   };
 }

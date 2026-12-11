@@ -1,10 +1,10 @@
-// The Bracket Ticket on screen (PR 2): what it shows from what it read, and that nothing on it places an order.
+// The Bracket Ticket on screen (PR 2): what it shows from what it read. PR 3's place button + run: bracketExec.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   hourlyFromTv, rulesFromInfo, atrRead, leverageChoices, markOf, accountReads, positionQty, tickPrice,
-  frameRead, ticketHeading, ticketView, atrUrl, rulesUrl, BUTTON_LABEL, PREVIEW_LINE, SIDE_PROMPT, ATR_LOOKBACK_H,
+  frameRead, ticketHeading, ticketView, atrUrl, rulesUrl, LIVE_LINE, SIDE_PROMPT, ATR_LOOKBACK_H,
 } from "./bracketView.mjs";
 import { TICKET_SOURCES, CONTRACT_LINE } from "./bracketTicket.mjs";
 import { openBracket, takePendingTicket, BRACKET_EVENT, MARKET_EVENT } from "./marketDrawerEvent.mjs";
@@ -59,7 +59,7 @@ test("the account: a balance the SDK hasn't loaded is never read as $0", () => {
   assert.equal(ok.note, null);
 });
 
-test("every source read: levels, size, the book after; the button stays off", () => {
+test("every source read: levels, size, the book after; the place button on", () => {
   const v = ticketView(base);
   assert.equal(v.sidePrompt, null);
   assert.deepEqual(v.levels.map((r) => r.label), ["Entry", "Stop", "Target", "Time stop"]);
@@ -68,9 +68,10 @@ test("every source read: levels, size, the book after; the button stays off", ()
   assert.ok(v.impact && v.impact.lines.length >= 3, "the book after, by the risk desk's math");
   assert.equal(v.unread, null);
   assert.deepEqual(v.blockers, []);
-  assert.equal(v.readyWhenLive, true);
-  assert.deepEqual(v.button, { disabled: true, label: BUTTON_LABEL }, "PR 2 places nothing, even when every source reads");
-  assert.equal(v.preview, PREVIEW_LINE);
+  assert.equal(v.ready, true);
+  assert.deepEqual(v.button, { enabled: true, label: "Place bracket" });
+  assert.equal(v.live, LIVE_LINE);
+  assert.equal(v.plan.qty, v.size.length ? Number(v.size[0].value.split(" ")[0]) : null, "the plan runs the size shown");
   assert.match(v.timeStop, /Orderly has no time stop/);
   assert.equal(v.heading.title, "House contract");
   assert.equal(v.heading.line, CONTRACT_LINE);
@@ -81,7 +82,8 @@ test("no side picked: no levels, a prompt, the ticket never picks one", () => {
   assert.equal(v.sidePrompt, SIDE_PROMPT);
   assert.deepEqual(v.levels, []);
   assert.deepEqual(v.size, []);
-  assert.equal(v.readyWhenLive, false);
+  assert.equal(v.ready, false);
+  assert.deepEqual(v.button, { enabled: false, label: "Pick a side first" });
 });
 
 test("each unread source is named in words; nothing shows a made-up number", () => {
@@ -93,8 +95,8 @@ test("each unread source is named in words; nothing shows a made-up number", () 
     const v = ticketView({ ...base, ...patch });
     assert.ok(v.unread && v.unread.includes(TICKET_SOURCES[key]), `${key} named`);
     assert.match(v.unread, /^Can’t submit: couldn’t read /);
-    assert.equal(v.readyWhenLive, false);
-    assert.equal(v.button.disabled, true);
+    assert.equal(v.ready, false);
+    assert.equal(v.button.enabled, false);
     const shown = JSON.stringify([v.levels, v.size, v.impact]);
     assert.doesNotMatch(shown, /\$0\.00\b|"\$0"/, `${key}: no $0 stands in for an unread source`);
   }
@@ -110,7 +112,7 @@ test("still loading says Reading …, not couldn’t read", () => {
   assert.match(v.reading, /^Reading /);
   assert.ok(v.reading.includes(TICKET_SOURCES.atr) && v.reading.includes(TICKET_SOURCES.rules));
   assert.equal(v.unread, null);
-  assert.equal(v.readyWhenLive, false);
+  assert.equal(v.ready, false);
   const acct = ticketView({ ...base, account: { balance: false, positions: false, note: null, loading: { balance: true, positions: true } } });
   assert.ok(acct.reading.includes(TICKET_SOURCES.balance));
   assert.equal(acct.unread, null);
@@ -141,7 +143,7 @@ test("a read is named only when CLEARED; an unread stage is said, never named", 
 
 test("plain words: no code names, no verdicts on the ticket", () => {
   const vs = [ticketView(base), ticketView({ ...base, side: null, hourly: null, mark: null, rules: null, account: { balance: false, positions: false, note: "Connect a wallet so the ticket can read your balance and positions." } })];
-  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined })));
+  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined, plan: undefined }))); // the plan is order data, never shown
   assert.doesNotMatch(text, /[a-z]+_[a-z]+|\bedge\b|proven|guarantee|should|\bbuy now\b|\bPR\b/i);
 });
 
@@ -156,7 +158,7 @@ test("one tap: openBracket parks the coin, opens the panel, and the panel takes 
   assert.equal(openBracket("", null, w), "");
 });
 
-test("wiring: the Hero Table and the coin panel open it; the ticket formats nothing and sends no order", () => {
+test("wiring: the Hero Table and the coin panel open it; the ticket formats nothing", () => {
   const hero = src("pages/lab/HeroTable.tsx");
   assert.match(hero, /openBracket\(r\.coin, r\.axis\)/);
   assert.match(hero, /e\.stopPropagation\(\); openBracket/, "the row's own tap doesn't fire too");
@@ -165,8 +167,8 @@ test("wiring: the Hero Table and the coin panel open it; the ticket formats noth
   assert.match(panel, /takePendingTicket\(coin\)/);
   const ui = src("components/BracketTicket.tsx");
   assert.doesNotMatch(ui, /Math\.|toFixed|toLocaleString/, "the component formats nothing");
-  assert.match(ui, /<button type="button" disabled aria-disabled="true"/, "the place button is off");
-  assert.doesNotMatch(ui, /useMutation|useOrderEntry|submit\(|\/v1\/order|algo\/order|fetch\(/, "no order path, no fetch of its own");
+  assert.match(ui, /disabled=\{!v\.button\.enabled\}/, "the place button follows the gate");
+  assert.doesNotMatch(ui, /useMutation|useOrderEntry|\/v1\/order|algo\/order|fetch\(/, "no Orderly call of its own (useBracketExec.ts holds them)");
   assert.doesNotMatch(ui, /C\.pos|C\.neg|SIGNAL|#[0-9a-f]{3,6}\b/i, "ink only: theme tokens, no green / red / amber");
   const hook = src("hooks/useBracketTicket.ts");
   assert.doesNotMatch(hook, /useMutation|useOrderEntry|submit\(|\/v1\/order|algo\/order|method:\s*"POST"/, "the reads place nothing");
