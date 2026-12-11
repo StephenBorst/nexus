@@ -27,6 +27,7 @@ import SignalBoard, { type Scorecard, useBoardGroups } from "./SignalBoard";
 import WeeklyScorecard from "./WeeklyScorecard";
 import { MarketStats, SideChart, PaperWallets } from "./EngineOverview";
 import ReadTable from "./ReadTable";
+import ShadowLane from "./ShadowLane";
 import LeadCards, { type LeadCard } from "./LeadCards";
 import { statusCounts, leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
@@ -215,6 +216,10 @@ export default function ProofPage() {
           avg R · status. One set of numbers (since each read was registered); the status line is the board's own counts.
           The misses and the reads still testing stay on it. */}
       <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} counts={counts} isMobile={isMobile} onWords={openWords} />
+
+      {/* 2b · IN SHADOW (borst 2026-12-10, autopsy-rules.md §4–§5) — patterns an autopsy found in a read's 30 judged
+          paper trades, counted forward beside what they leave out. Not live, not traded, not graded. */}
+      <ShadowLane scorecard={scorecard} isMobile={isMobile} />
 
       {/* 3 · BEHIND THE TABLE, folded: the leads as cards, every read vs random per side, the paper wallets, and the full
           board (with each read's old-data grade, labelled). Same groups and order as the table. */}

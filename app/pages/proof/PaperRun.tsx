@@ -18,6 +18,7 @@ import { BADGE_BAR } from "@/lib/badgeBar.mjs";
 import { quietAgeText } from "@/lib/quietLine.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { ReadBlock } from "@/components/ReadBlock";
+import { autopsyHref } from "@/lib/shadowLane.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -208,7 +209,11 @@ export default function PaperRunPage() {
                 <li>A reset after the rules were locked ends the run unjudged. The verdict is recorded once and never rewritten. It arms nothing.</li>
                 <li>The badge asks one more thing of a pass: the same {judge.target} trades must beat at least {BADGE_BAR.beatPct}% of {BADGE_BAR.runs} random entries on the same coins and side, inside the run’s own window, with the same exit and fees. Computed once, stored with the verdict.</li>
               </ul>
-              <p style={{ margin: "10px 0 0", fontSize: 12.5 }}>
+              <p style={{ margin: "10px 0 0", fontSize: 12.5, display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>
+                {/* The autopsy (autopsy-rules.md §5): written once after a PASS or FAIL; its page says so until then. */}
+                {(judge.verdict === "PASS" || judge.verdict === "FAIL") && (
+                  <Link to={autopsyHref(axis)} style={{ color: BRIGHT }}>The autopsy of these {judge.target} trades <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
+                )}
                 <a href={`${AGENT_API}/signals/paper-judge/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The judgment, as computed (JSON)</a>
               </p>
             </section>

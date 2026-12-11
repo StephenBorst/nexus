@@ -65,6 +65,7 @@ const ArenaLayout = lazy(() => import('./pages/arena/Layout'));
 const ProofPage = lazy(() => import('./pages/proof'));
 const ProofLayout = lazy(() => import('./pages/proof/Layout'));
 const PaperRunPage = lazy(() => import('./pages/proof/PaperRun'));
+const AutopsyPage = lazy(() => import('./pages/proof/Autopsy'));
 const GraveyardPage = lazy(() => import('./pages/proof/Graveyard'));
 const TimelinePage = lazy(() => import('./pages/proof/Timeline'));
 const RevenuePage = lazy(() => import('./pages/ops/revenue'));
@@ -170,6 +171,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <ProofPage /> },
           { path: 'paper/:axis', element: <PaperRunPage /> },
+          { path: 'paper/:axis/autopsy', element: <AutopsyPage /> },
           { path: 'graveyard', element: <GraveyardPage /> },
           { path: 'timeline', element: <TimelinePage /> },
         ],
