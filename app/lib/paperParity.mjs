@@ -17,6 +17,13 @@ export const PARITY_ACT_WINDOW_MS = 3600000;
 export const PARITY_MATCH_SLACK_MS = 3 * 3600000;
 // Tolerance for clock skew between the flow cron's stamp and the exec's opened_at.
 export const PARITY_EARLY_MS = 10 * 60000;
+// An entry may pair with an event that fired up to PARITY_MATCH_SLACK_MS BEFORE the window starts
+// (measurement change 2026-12-11, docs/research/read-pipeline.md). A run that starts at 01:17 takes
+// an event that fired at 01:00 on its first tick (a read fires in the hour after its event); the
+// window used to drop that event, so the run's first entry read as DRIFT (funding_basis_split,
+// spot_absorb, bb_rsi_momentum, all opened 2026-11-20 01:21 UTC). Such an event only pairs: it is
+// never counted, and never listed as a miss (it isn't the run's to have taken).
+export const PARITY_PRESTART_MS = PARITY_MATCH_SLACK_MS;
 // Events newer than this aren't judged yet (hourly flow + 5-min brain + 1-min exec).
 export const PARITY_SETTLE_MS = 2 * 3600000;
 // exec COOLDOWN_MS (brain signals only).
@@ -191,18 +198,29 @@ export function paperParity({ trades, events, config, since = 0, until = Date.no
   const cutoff = until - PARITY_SETTLE_MS;
   const entries = entriesFromPaperTrades(trades, openPosition).filter((x) => coins.has(x.coin));
   const judgedEntries = entries.filter((x) => x.openedAt >= since && x.openedAt <= cutoff);
-  const evs = normEvents(events, coins).filter((e) => e.t >= since && e.t <= cutoff);
+  const allEvs = normEvents(events, coins);
+  const evs = allEvs.filter((e) => e.t >= since && e.t <= cutoff);
+  // Events that fired just before the window: an entry may pair with one, nothing else reads them.
+  const preEvs = allEvs.filter((e) => e.t < since && e.t >= since - PARITY_PRESTART_MS);
 
-  const used = new Set(), matched = [], unmatchedTrades = [], explainedTrades = [];
+  const used = new Set(), usedPre = new Set(), matched = [], unmatchedTrades = [], explainedTrades = [];
+  const sameRead = (e, x) => e.coin === x.coin && e.side === x.side;
+  const inSlack = (e, x) => x.openedAt - e.t >= -PARITY_EARLY_MS && x.openedAt - e.t <= PARITY_MATCH_SLACK_MS;
   for (const x of judgedEntries) {
     // the latest unused same-market same-side event it could have acted on
     let hit = -1;
     for (let i = evs.length - 1; i >= 0; i--) {
-      const e = evs[i], dt = x.openedAt - e.t;
-      if (used.has(i) || e.coin !== x.coin || e.side !== x.side) continue;
-      if (dt >= -PARITY_EARLY_MS && dt <= PARITY_MATCH_SLACK_MS) { hit = i; break; }
+      if (used.has(i) || !sameRead(evs[i], x)) continue;
+      if (inSlack(evs[i], x)) { hit = i; break; }
     }
     if (hit >= 0) { used.add(hit); matched.push({ entry: x, event: evs[hit], lagMin: Math.round((x.openedAt - evs[hit].t) / 60000) }); continue; }
+    // else one that fired just before the window began (PARITY_PRESTART_MS)
+    let pre = -1;
+    for (let i = preEvs.length - 1; i >= 0; i--) {
+      if (usedPre.has(i) || !sameRead(preEvs[i], x)) continue;
+      if (inSlack(preEvs[i], x)) { pre = i; break; }
+    }
+    if (pre >= 0) { usedPre.add(pre); matched.push({ entry: x, event: preEvs[pre], lagMin: Math.round((x.openedAt - preEvs[pre].t) / 60000), beforeStart: true }); continue; }
     const inReach = (e) => x.openedAt - e.t >= -PARITY_EARLY_MS && x.openedAt - e.t <= PARITY_MATCH_SLACK_MS;
     const opposite = evs.find((e) => e.coin === x.coin && e.side !== x.side && inReach(e));
     // The same read already paired with an earlier entry: a second entry on one read. Exec
@@ -234,7 +252,7 @@ export function paperParity({ trades, events, config, since = 0, until = Date.no
   return {
     verdict,
     window: { since: new Date(since).toISOString(), until: new Date(cutoff).toISOString() },
-    counts: { entries: judgedEntries.length, events: evs.length, matched: matched.length, unmatchedTrades: unmatchedTrades.length, explainedTrades: explainedTrades.length, missedExplained: explained.length, missedUnexplained: unexplained.length },
+    counts: { entries: judgedEntries.length, events: evs.length, matched: matched.length, matchedBeforeStart: usedPre.size, unmatchedTrades: unmatchedTrades.length, explainedTrades: explainedTrades.length, missedExplained: explained.length, missedUnexplained: unexplained.length },
     unsimulatedFilters: filters,
     matched, unmatchedTrades, explainedTrades, missed: { explained, unexplained },
   };

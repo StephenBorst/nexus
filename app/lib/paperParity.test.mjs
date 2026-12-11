@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { paperParity, axisForConfig, entriesFromPaperTrades, unsimulatedFilters, PARITY_SETTLE_MS, ONE_ENTRY_PER_READ_LIVE_MS } from "./paperParity.mjs";
+import { paperParity, axisForConfig, entriesFromPaperTrades, unsimulatedFilters, PARITY_SETTLE_MS, PARITY_MATCH_SLACK_MS, PARITY_PRESTART_MS, ONE_ENTRY_PER_READ_LIVE_MS } from "./paperParity.mjs";
 
 const H = 3600000;
 const T0 = Date.parse("2026-09-25T08:00:00Z");
@@ -329,4 +329,97 @@ test("every route that creates an agent's state stamps started_at", async () => 
     assert.ok(fresh.length > 0, `${f} creates agent state`);
     for (const lit of fresh) assert.match(lit, /started_at:/, `${f}: ${lit}`);
   }
+});
+
+// ── Measurement change 2026-12-11: an event that fired just before the record began ──
+// The house runs' record started 2026-11-20T01:17:22.152Z (the hourly setup job). Three reads had fired at
+// 01:00 and their runs took the event on the first tick, 01:21. The window used to drop the 01:00 event, so
+// each run's first entry read as DRIFT and funding_basis_split's 30-trade verdict was HELD. Real numbers,
+// read live 2026-12-11 from GET /agent/:a/parity (and ?since=2026-11-19T20:00Z, which paired each at 22 min).
+const HOUSE_START = Date.parse("2026-11-20T01:17:22.152Z");
+const HOUSE_CFG = { signalMode: "REGISTERED_READ", read: "x", symbols: ["PERP_XRP_USDC", "PERP_SOL_USDC", "PERP_WLD_USDC", "PERP_ETH_USDC"], maxTradesPerDay: 6, maxDailyLossUsdc: 1000, maxHoldHours: 168 };
+const HOUSE_CASES = [
+  { read: "funding_basis_split", coin: "XRP", side: "LONG", event: "2026-11-20T01:00:07.880Z", open: "2026-11-20T01:21:45.242Z", close: "2026-11-20T13:12:41.278Z" },
+  { read: "spot_absorb", coin: "SOL", side: "SHORT", event: "2026-11-20T01:00:06.642Z", open: "2026-11-20T01:21:45.277Z", close: "2026-11-20T09:00:00.000Z" },
+  { read: "bb_rsi_momentum", coin: "WLD", side: "SHORT", event: "2026-11-20T01:00:00.000Z", open: "2026-11-20T01:21:47.361Z", close: "2026-11-20T09:00:00.000Z" },
+];
+const houseRun = (trades, events, extra = {}) => paperParity({ trades, events, config: HOUSE_CFG, since: HOUSE_START, until: HOUSE_START + 48 * H, ...extra });
+
+test("the pre-start slack is the match slack (3h), nothing wider", () => {
+  assert.equal(PARITY_PRESTART_MS, PARITY_MATCH_SLACK_MS);
+  assert.equal(PARITY_PRESTART_MS, 3 * H);
+});
+
+for (const c of HOUSE_CASES) {
+  test(`${c.read}: the first entry pairs with the event that fired 17 min before the record began (CLEAN, 22 min)`, () => {
+    const trades = [row("p1", c.coin, c.side, Date.parse(c.open), Date.parse(c.close), -1)];
+    const events = [{ coin: c.coin, t: Date.parse(c.event), side: c.side }];
+    const p = houseRun(trades, events);
+    assert.equal(p.verdict, "CLEAN");
+    assert.equal(p.counts.unmatchedTrades, 0);
+    assert.equal(p.counts.matched, 1);
+    assert.equal(p.counts.matchedBeforeStart, 1);
+    assert.equal(p.counts.events, 0, "the pre-start event is not counted as one of the window's events");
+    assert.equal(p.matched[0].beforeStart, true);
+    assert.equal(p.matched[0].lagMin, 22);
+    assert.equal(p.missed.explained.length + p.missed.unexplained.length, 0);
+  });
+}
+
+test("all three cases in one run: each pairs with its own pre-start event; a later entry pairs in-window as before", () => {
+  const trades = HOUSE_CASES.map((c, i) => row(`p${i}`, c.coin, c.side, Date.parse(c.open) + i * 30 * 60000, Date.parse(c.open) + (i + 1) * 30 * 60000 - 60000, -1));
+  const events = HOUSE_CASES.map((c) => ({ coin: c.coin, t: Date.parse(c.event), side: c.side }));
+  trades.push(row("later", "ETH", "LONG", HOUSE_START + 10 * H + 5 * 60000, HOUSE_START + 12 * H));
+  events.push({ coin: "ETH", t: HOUSE_START + 10 * H, side: "LONG" });
+  const p = houseRun(trades, events);
+  assert.equal(p.verdict, "CLEAN");
+  assert.equal(p.counts.matched, 4);
+  assert.equal(p.counts.matchedBeforeStart, 3, "each run's first entry pairs with its own pre-start event");
+  assert.equal(p.counts.events, 1, "only the in-window event is one of the window's events");
+  assert.equal(p.matched.find((m) => m.entry.coin === "ETH").beforeStart, undefined);
+});
+
+test("a pre-start event nobody took is never a miss (it wasn't the run's to take)", () => {
+  const events = [{ coin: "XRP", t: HOUSE_START - 20 * 60000, side: "LONG" }];
+  const p = houseRun([], events);
+  assert.equal(p.verdict, "NO_DATA");
+  assert.equal(p.counts.events, 0);
+  assert.equal(p.missed.unexplained.length, 0);
+});
+
+test("an event more than 3h before the entry still doesn't pair, before the start or not", () => {
+  const open = HOUSE_START + 10 * 60000;
+  const p = houseRun([row("p1", "XRP", "LONG", open, open + 5 * H)], [{ coin: "XRP", t: open - 3 * H - 60000, side: "LONG" }]);
+  assert.equal(p.verdict, "DRIFT");
+  assert.equal(p.counts.unmatchedTrades, 1);
+  assert.equal(p.counts.matchedBeforeStart, 0);
+});
+
+test("a pre-start event of the OTHER side or another coin doesn't pair", () => {
+  const c = HOUSE_CASES[0];
+  const trades = [row("p1", c.coin, c.side, Date.parse(c.open), Date.parse(c.close))];
+  assert.equal(houseRun(trades, [{ coin: c.coin, t: Date.parse(c.event), side: "SHORT" }]).verdict, "DRIFT");
+  assert.equal(houseRun(trades, [{ coin: "SOL", t: Date.parse(c.event), side: c.side }]).verdict, "DRIFT");
+});
+
+test("an in-window event wins over a pre-start one; a pre-start event pairs once", () => {
+  const open = HOUSE_START + 50 * 60000;
+  const events = [{ coin: "XRP", t: HOUSE_START - 15 * 60000, side: "LONG" }, { coin: "XRP", t: HOUSE_START + 40 * 60000, side: "LONG" }];
+  const p = houseRun([row("p1", "XRP", "LONG", open, open + H)], events);
+  assert.equal(p.verdict, "CLEAN");
+  assert.equal(p.counts.matchedBeforeStart, 0);
+  // two entries, one pre-start event: the second has nothing to pair with
+  const two = houseRun([
+    row("a", "XRP", "LONG", HOUSE_START + 5 * 60000, HOUSE_START + 20 * 60000),
+    row("b", "XRP", "LONG", HOUSE_START + 40 * 60000, HOUSE_START + 70 * 60000),
+  ], [{ coin: "XRP", t: HOUSE_START - 15 * 60000, side: "LONG" }]);
+  assert.equal(two.counts.matchedBeforeStart, 1);
+  assert.equal(two.counts.unmatchedTrades, 1);
+  assert.equal(two.verdict, "DRIFT");
+});
+
+test("an entry before the window is still not judged, whatever events precede it", () => {
+  const p = houseRun([row("old", "XRP", "LONG", HOUSE_START - 5 * 60000, HOUSE_START + H)], [{ coin: "XRP", t: HOUSE_START - 20 * 60000, side: "LONG" }]);
+  assert.equal(p.counts.entries, 0);
+  assert.equal(p.verdict, "NO_DATA");
 });

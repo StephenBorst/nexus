@@ -200,3 +200,31 @@ read the same way and keeps every name and registration date. A change to a read
   - The Oct 15 preset-exit results (`graded-exit-prereg.md`, "lost out of sample") were measured on the old fill. They
     stay as written, under their date.
   - The regime window had 0 counted trades. It is measured on the new fill from its first trade.
+
+### 2026-12-11 · parity pairs an entry with an event that fired just before the record began
+
+- **What changed:** `paperParity` (`app/lib/paperParity.mjs`) lets a paper entry pair with a same-market, same-side
+  graded event that fired up to 3 hours before the parity window starts (`PARITY_PRESTART_MS`, the same 3h as the match
+  slack). An in-window event still wins. Such an event pairs once, is never counted among the window's events and is
+  never listed as a miss: it wasn't the run's to take. The pair is marked `beforeStart` and counted as
+  `matchedBeforeStart`. borst's go, 2026-12-11. No read's rule, no judgment page and no grade changed.
+- **Why:** a read fires in the hour after its event. The house paper runs' record began at 2026-11-20 01:17:22 UTC (the
+  hourly setup job). Three reads had fired at 01:00 and their runs took the event on the first tick, at 01:21: the live
+  path did what the grader graded. The window dropped every event before its start, so each of those first entries read
+  as "no graded event in that market within 3h before entry", i.e. DRIFT:
+  - funding_basis_split, XRP LONG, event 01:00:07, entry 01:21:45 (22 min);
+  - spot_absorb, SOL SHORT, event 01:00:06, entry 01:21:45 (22 min);
+  - bb_rsi_momentum, WLD SHORT, event 01:00:00, entry 01:21:47 (22 min).
+  Re-run live on 2026-12-11 with the window opened at 2026-11-19 20:00 UTC, each paired with its 01:00 event at 22 min.
+  The house-runs judgment page (rule 6) says a DRIFT holds the verdict until it is explained, and "an explanation is a
+  change to the parity rule in its own PR, never an edit here". This is that PR.
+- **What it re-scores:** the parity line only (`GET /agent/:a/parity`, the 30-trade judge's parity check, the owner
+  digest's parity line). It can only pair an entry that had no pair; it can't add a miss or unpair anything.
+- **Before (read live 2026-12-11 ~20:50 UTC):** funding_basis_split DRIFT (30 entries, 29 matched, 1 unmatched), its
+  30-trade verdict HELD with every other input read (funding 0 missing, 60 fills checked: 56 on the tape, 4 near, 0
+  off, mean net −62.6 bps a trade). spot_absorb DRIFT (16 entries, 1 unmatched). bb_rsi_momentum DRIFT (18 entries, 1
+  unmatched). Every other run's parity unchanged by this.
+- **Not this:** oi_coil_break also reads DRIFT, on two entries mid-run (AVAX LONG 2026-11-30 23:02, DOGE LONG
+  2026-12-06 10:02) where the graded event today sits an hour later or on another coin. Different cause, not explained
+  here, investigated on its own.
+- **After:** appended below once served.
