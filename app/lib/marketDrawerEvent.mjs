@@ -75,6 +75,9 @@ const PENDING_TICKET = "__nxPendingTicket";
 
 /**
  * Open the coin panel with the Bracket Ticket open. `read` = the read whose row was tapped (pinned, as openMarket).
+ * @param {unknown} coin
+ * @param {string | null} [read]
+ * @param {any} [w]
  * @returns {string} the coin, or "" when refused
  */
 export function openBracket(coin, read = null, w = typeof window !== "undefined" ? window : null) {
@@ -86,7 +89,12 @@ export function openBracket(coin, read = null, w = typeof window !== "undefined"
   return out;
 }
 
-/** True (once) when a ticket was asked for on this coin; the parked request is cleared. */
+/**
+ * True (once) when a ticket was asked for on this coin; the parked request is cleared.
+ * @param {unknown} coin
+ * @param {any} [w]
+ * @returns {boolean}
+ */
 export function takePendingTicket(coin, w = typeof window !== "undefined" ? window : null) {
   if (!w) return false;
   const c = marketCoin(coin);
