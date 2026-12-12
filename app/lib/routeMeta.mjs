@@ -57,6 +57,28 @@ export const ROUTE_META = Object.freeze({
   },
 });
 
+/**
+ * /proof's two record pages get their own link card (borst 2026-12-12, same pattern as the autopsy page in #668): a shared
+ * link to the timeline or the graveyard says what it is, not the site blurb. They are NOT in ROUTE_META on purpose: that
+ * table is the sitemap and every entry there needs its own Function directory; these two are sub-pages of /proof,
+ * served by functions/proof/timeline.js and graveyard.js through the same gateRoutePage. The card is the record card
+ * (today's counts, dated URL).
+ */
+export const PROOF_SUBPAGES = Object.freeze({
+  "/proof/timeline": {
+    name: "The timeline: every change to every read",
+    description: "Every dated change to every registered read: stage moves, locks, failing labels and signed pages. Dates are when the daily watcher recorded each change.",
+    image: RECORD_IMAGE,
+    dailyImage: true,
+  },
+  "/proof/graveyard": {
+    name: "The graveyard: reads that failed or fell back",
+    description: "Every read that failed, fell back or was dropped, with the date and the number. Nothing is hidden or deleted; a failing read keeps running and can recover.",
+    image: RECORD_IMAGE,
+    dailyImage: true,
+  },
+});
+
 const norm = (p) => {
   const s = String(p || "/").split(/[?#]/)[0].replace(/\/+$/, "");
   return s || "/";
@@ -65,7 +87,7 @@ const norm = (p) => {
 /** The full meta for a route (injectCallMeta's shape), or null for a route this file doesn't name. */
 export function routeMetaFor(pathname, now = Date.now()) {
   const path = norm(pathname);
-  const m = ROUTE_META[path];
+  const m = ROUTE_META[path] || PROOF_SUBPAGES[path];
   if (!m) return null;
   const title = `${m.name}${SUFFIX}`;
   return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.dailyImage ? dailyImage(m.image, now) : (m.image || DEFAULT_IMAGE), type: "website", publishedAt: null };

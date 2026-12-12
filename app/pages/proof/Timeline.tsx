@@ -56,7 +56,7 @@ export default function TimelinePage() {
 
   return (
     <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>
-      <PageMeta title="The timeline" description={TIMELINE_LINE} />
+      <PageMeta route="/proof/timeline" />
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · The timeline
       </div>

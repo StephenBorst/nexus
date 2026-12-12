@@ -323,7 +323,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_top_agents",
     description:
-      "Get the public TRUSTLESS autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real on-chain-anchored trade ledger. Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
+      "Get the public TRUSTLESS autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real hash-chained trade ledger (not anchored on-chain). Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/agents/leaderboard`);

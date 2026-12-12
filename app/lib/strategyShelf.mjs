@@ -24,8 +24,7 @@ import { retiredGradedExit, retiredLine } from "./proofCopy.mjs";
 import { REGIME_WINDOW, REGIME_RESULT, judgeRegimeWindow, regimeFromMs } from "./regimeWindow.mjs";
 import { readPaperConfig } from "./housePaper.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
-import { REGISTERED_READS, stageWordOf, hasFailingLabel, PAPER_MIN_TRADES } from "./readPipeline.mjs";
-import { BREAK_EVEN_PCT, DIRECTION_FILTERS, readDirection } from "./readTable.mjs";
+import { REGISTERED_READS, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
 import { AXIS_BLURB, boardReadOrder, boardGroupOf } from "./signalCard.mjs";
 import { PROMOTION_LOCKS } from "./promotionLocks.mjs";
 
@@ -38,7 +37,7 @@ export const BASIS_CVD_GRADED_PAPER = Object.freeze({
   ...LEVEL_RECLAIM_PAPER_CONFIG, signalMode: "BASIS_FADE", basisConfirm: "CVD", symbols: Object.freeze([...LEVEL_RECLAIM_PAPER_CONFIG.symbols]),
 });
 /** What every Load forces, whatever the row: paper, and the read as registered (never inverted). */
-export const SHELF_FORCED = Object.freeze({ mode: "PAPER", invertSignal: false });
+const SHELF_FORCED = Object.freeze({ mode: "PAPER", invertSignal: false });
 /** The config a row loads, or null. Always PAPER. */
 export function shelfConfig(row) {
   if (!row) return null;
@@ -100,36 +99,6 @@ function readRow(reg, labels, now, { judgments, locks }) {
 function readGrade(n) {
   const events = Number(n?.events) || 0;
   return { events, line: `${events} new-data trade${events === 1 ? "" : "s"}.` };
-}
-
-// ── The card's headline: the paper run's win rate (borst 2026-12-04) ───────────────────────────────────────────────
-// "Beats random 95%" led the card and nobody knew what it meant. The card now leads with the plain win rate of the read's
-// own paper run: wins ÷ closed, over the SAME closed trades the "N of 30" line counts (GET /signals/paper-counts `count`
-// + `wins`, routes-paperrun.mjs; win = closed in profit). Under 5 closed trades a percent is noise: "Too few to grade
-// yet". Display only: the random comparison is the CLEARED gate's job (badgeBar.mjs) and lives in the read block's
-// "what it still needs", never on the card face. No grade, stage or rule moves here.
-export const WIN_RATE_MIN_TRADES = 5;
-// The tile beside it (borst 2026-12-04, "rename NEW TRADES to SIGNALS FIRED"): the scoreboard's new-data event count, every
-// time the rule fired on the main coins since registration, each graded on the fixed contract. It used to read NEW TRADES
-// next to "3 of 10 paper trades" and looked like a second, bigger trade count. Same number, its own name.
-export const SIGNALS_FIRED_CAP = "SIGNALS FIRED";
-export const SIGNALS_FIRED_WHY = "Times this read’s rule fired since it was registered, on the main coins, each graded on the fixed contract. Not paper trades: its paper agent takes one trade at a time, so it trades fewer.";
-export const WIN_RATE_WHY = `Share of this read’s closed paper trades that closed in profit, paper fills before fees. A win pays about 1.5R and a loss costs 1R, so about ${BREAK_EVEN_PCT}% is break-even. Its grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
-/**
- * @param {{count?:number, wins?:number|null, unread?:boolean}|null|undefined} run one row of /signals/paper-counts
- * @returns {{ big: string, cap: string, line: string, pct: number|null, closed: number|null }}
- */
-export function shelfWinRate(run) {
-  if (!run) return { big: "—", cap: "WIN RATE", line: "No paper run yet.", pct: null, closed: null };
-  if (run.unread) return { big: "—", cap: "WIN RATE", line: "Paper record unread right now.", pct: null, closed: null };
-  const closed = Number(run.count);
-  if (!Number.isFinite(closed) || closed < 0) return { big: "—", cap: "WIN RATE", line: "Paper record unread right now.", pct: null, closed: null };
-  const of = `${closed} of ${PAPER_MIN_TRADES} paper trades closed`;
-  if (closed < WIN_RATE_MIN_TRADES) return { big: "Too few", cap: "WIN RATE", line: `Too few to grade yet · ${of}.`, pct: null, closed };
-  const wins = Number(run.wins);
-  if (run.wins == null || !Number.isFinite(wins) || wins < 0 || wins > closed) return { big: "—", cap: "WIN RATE", line: `Wins unread right now · ${of}.`, pct: null, closed };
-  const pct = Math.round((wins / closed) * 100);
-  return { big: `${pct}%`, cap: "WIN RATE", line: `${pct}% win rate · ${wins} of ${closed} closed paper trades in profit. About ${BREAK_EVEN_PCT}% breaks even.`, pct, closed };
 }
 
 function exitRow(axis, now) {
@@ -219,70 +188,4 @@ export function shelfRows(sc, now = Date.now(), { judgments = {}, locks = PROMOT
   const sortedTests = tests.map((r, i) => ({ r, i })).sort((a, b) => rank(b.r) - rank(a.r) || a.i - b.i).map(({ r }) => r);
   for (const t of sortedTests) rows.push(t); // reads first, in /proof's order; then the tests
   return rows;
-}
-
-/** The button's label: "Clone to Paper" (2026-12-02), the main action on every row. Every row clones on paper (2026-11-22, the shelf opened); the stage sits beside it as a chip. */
-export function shelfButtonLabel(row) {
-  return row && row.canLoad ? "Clone to Paper" : "Can’t clone";
-}
-
-
-// ── Sort + filters (borst 2026-12-11, "Strategy Shelf filtering & win-rate sorting") ──────────────────────────────────
-// The default order stays /proof's (the congruency test pins it): ranking by a paper win rate on 3–20 trades would put
-// the luckiest first, and about 40% already breaks even at 1.5R. Win rate is one tap away, with every card's closed-trade
-// count beside it and every run under WIN_RATE_MIN_TRADES closed (or unread) at the bottom, in /proof's order.
-// Filters: Direction = the side each read is REGISTERED to trade (readPipeline.mjs `side`, one source), and Stage = the
-// board's own group (boardGroupOf). No Style / Market filter: every shelf strategy loads the same graded exit (168h) on
-// the same 11 coins, so both would show one list (borst agreed 2026-12-11; add them when strategies diverge).
-export const SHELF_SORTS = Object.freeze([
-  Object.freeze({ id: "board", label: "Proof order" }),
-  Object.freeze({ id: "win", label: "Win rate" }),
-]);
-export { DIRECTION_FILTERS };
-export const STAGE_FILTERS = Object.freeze([
-  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "leads", label: "Leads" }), Object.freeze({ id: "testing", label: "Still testing" }),
-]);
-export const SORT_WIN_NOTE = `Highest paper win rate first, closed trades shown on each card. Under ${WIN_RATE_MIN_TRADES} closed trades or unread sits at the bottom. About ${BREAK_EVEN_PCT}% breaks even; the grade comes at ${PAPER_MIN_TRADES} trades, after fees.`;
-export const SHELF_EMPTY = "No strategy matches these filters.";
-
-/** LONG / SHORT / BOTH: a read's registered side; the Basis × CVD rows are long-only (rsi-reset-deep-prereg.md, signed). */
-export function shelfDirection(row) {
-  if (!row) return null;
-  if (row.kind === "read") return readDirection(row.id);
-  return row.kind === "exit" || row.kind === "test" ? "LONG" : null;
-}
-/** "cleared" / "lead" / "testing" (the board's group); a test row by its own stage; a retired one has none. */
-export function shelfGroup(row) {
-  if (!row) return null;
-  if (row.kind === "read") return row.group ?? null;
-  if (row.stage === "RETIRED") return null;
-  return LADDER.indexOf(row.stage) >= 1 ? "lead" : "testing";
-}
-
-/**
- * The rows the Shelf shows, in order. `runs` = /signals/paper-counts' runs (null = unread: every win rate unread).
- * @returns {{ rows: any[], shown: number, total: number, line: string, empty: string|null, note: string|null }}
- */
-export function shelfView(rows, runs, { sort = "board", direction = "all", stage = "all" } = {}) {
-  const all = Array.isArray(rows) ? rows : [];
-  const kept = all.filter((r) => {
-    if (direction !== "all" && shelfDirection(r) !== direction) return false;
-    if (stage === "leads") return ["lead", "cleared"].includes(shelfGroup(r));
-    if (stage === "testing") return shelfGroup(r) === "testing";
-    return true;
-  });
-  let out = kept;
-  if (sort === "win") {
-    const rated = kept.map((r, i) => ({ r, i, w: shelfWinRate(runs === null ? { unread: true } : runs?.[r.id]) }));
-    const graded = rated.filter((x) => x.w.pct != null).sort((a, b) => b.w.pct - a.w.pct || b.w.closed - a.w.closed || a.i - b.i);
-    const rest = rated.filter((x) => x.w.pct == null);
-    out = [...graded, ...rest].map((x) => x.r);
-  }
-  const filtered = direction !== "all" || stage !== "all";
-  return {
-    rows: out, shown: out.length, total: all.length,
-    line: filtered ? `${out.length} of ${all.length} strategies` : `${all.length} strategies`,
-    empty: out.length ? null : SHELF_EMPTY,
-    note: sort === "win" ? SORT_WIN_NOTE : null,
-  };
 }

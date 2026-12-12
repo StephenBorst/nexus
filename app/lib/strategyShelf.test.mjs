@@ -4,7 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shelfRows, etaAtPace, countNeeded, shelfConfig, shelfButtonLabel, BASIS_CVD_GRADED_PAPER, shelfWinRate, WIN_RATE_MIN_TRADES, WIN_RATE_WHY, SIGNALS_FIRED_CAP, SIGNALS_FIRED_WHY } from "./strategyShelf.mjs";
+import { shelfRows, etaAtPace, countNeeded, shelfConfig, BASIS_CVD_GRADED_PAPER } from "./strategyShelf.mjs";
+import * as shelf from "./strategyShelf.mjs";
+import { readDirection } from "./readTable.mjs";
 import { readPaperConfig, housePaperConfig, HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -36,7 +38,6 @@ test("every stage clones to paper; in /proof's order (furthest stage first)", ()
   ]), NOW);
   for (const r of rows) {
     assert.equal(r.canLoad, true, r.id);
-    assert.equal(shelfButtonLabel(r), "Clone to Paper");
     const c = shelfConfig(r);
     assert.equal(c.mode, "PAPER", r.id);
     assert.equal(c.invertSignal, false, r.id);
@@ -84,33 +85,7 @@ test("each read row carries its new-data trade count, and nothing about random (
   assert.equal(b.grade.line, "1 new-data trade.");
 });
 
-test("the card leads with the paper run's win rate: wins ÷ closed, over the trades the N of 30 line counts (borst 2026-12-04)", () => {
-  const w = shelfWinRate({ count: 10, wins: 4, target: 30, open: true });
-  assert.deepEqual([w.big, w.cap, w.pct, w.closed], ["40%", "WIN RATE", 40, 10]);
-  assert.equal(w.line, "40% win rate · 4 of 10 closed paper trades in profit. About 40% breaks even.");
-  assert.equal(shelfWinRate({ count: 12, wins: 7 }).big, "58%", "rounded");
-  assert.equal(shelfWinRate({ count: 30, wins: 0 }).big, "0%", "zero wins is a number, not unread");
-  // under 5 closed: no percent
-  assert.equal(WIN_RATE_MIN_TRADES, 5);
-  for (const n of [0, 1, 4]) {
-    const t = shelfWinRate({ count: n, wins: n });
-    assert.equal(t.pct, null);
-    assert.equal(t.big, "Too few");
-    assert.equal(t.line, `Too few to grade yet · ${n} of 30 paper trades closed.`);
-    assert.doesNotMatch(`${t.big} ${t.line}`, /%/);
-  }
-  assert.equal(shelfWinRate({ count: 5, wins: 2 }).big, "40%", "5 closed = graded");
-  // unread / missing never reads as 0%
-  assert.equal(shelfWinRate(null).line, "No paper run yet.");
-  assert.equal(shelfWinRate({ unread: true }).line, "Paper record unread right now.");
-  assert.equal(shelfWinRate({ count: 10 }).big, "—", "no wins served (an old cached copy) = unread");
-  assert.equal(shelfWinRate({ count: 10, wins: 11 }).big, "—", "more wins than trades = unread, never >100%");
-});
-
-test("no card face mentions random: the comparison is the CLEARED gate's, in the read block (borst 2026-12-04)", () => {
-  const faces = [null, { unread: true }, { count: 2, wins: 1 }, { count: 10, wins: 4 }, { count: 10 }].map(shelfWinRate);
-  for (const f of faces) assert.doesNotMatch(`${f.big} ${f.cap} ${f.line}`, /random/i);
-  assert.doesNotMatch(WIN_RATE_WHY, /random/i);
+test("no shelf row mentions random: the comparison is the CLEARED gate's, in the read block (borst 2026-12-04)", () => {
   const rows = shelfRows(sc([reg("session_fade", "LEAD", "", { events: 40, beatsRandomPct: 96 })]), NOW);
   for (const r of rows) assert.doesNotMatch(JSON.stringify(r.grade ?? {}), /random/i);
 });
@@ -188,7 +163,6 @@ test("regime window row: a judgment on today's numbers is shown, final only once
 });
 
 test("the shelf copy: Clone to Paper, on paper, stage beside it, no old gate words (2026-11-22, 2026-12-02)", () => {
-  assert.equal(shelfButtonLabel(null), "Can’t clone");
   const src = readFileSync(new URL("./strategyShelf.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(src, /Loads only at Paper|loads once the strategy itself reaches Paper|never loads/);
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
@@ -207,57 +181,15 @@ test("a shelf row carries its grade numbers and its plain-English rule (visual p
   assert.match(row.rule, /sweeps the prior day/);
 });
 
-test("the count tile is SIGNALS FIRED, said apart from paper trades (borst 2026-12-04)", () => {
-  assert.equal(SIGNALS_FIRED_CAP, "SIGNALS FIRED");
-  assert.match(SIGNALS_FIRED_WHY, /Not paper trades/);
-  assert.doesNotMatch(SIGNALS_FIRED_WHY, /random/i);
+test("the Shelf screen is gone, so its win-rate card, sort and filter code is gone too (cleanup 2026-12-12)", () => {
+  // /proof's table owns win rate, sorting and the Direction pills (readTable.mjs); this module keeps only what Paper → loads.
+  for (const name of ["shelfView", "shelfWinRate", "shelfDirection", "shelfGroup", "shelfButtonLabel", "SHELF_SORTS", "STAGE_FILTERS",
+    "SORT_WIN_NOTE", "SHELF_EMPTY", "WIN_RATE_MIN_TRADES", "WIN_RATE_WHY", "SIGNALS_FIRED_CAP", "SIGNALS_FIRED_WHY", "DIRECTION_FILTERS", "SHELF_FORCED"]) {
+    assert.equal(name in shelf, false, `${name} is no longer exported`);
+  }
+  assert.deepEqual(Object.keys(shelf).sort(), ["BASIS_CVD_GRADED_PAPER", "countNeeded", "etaAtPace", "shelfConfig", "shelfRows"]);
 });
 
-test("sort + filters (borst 2026-12-11): /proof order by default, Win rate one tap away, Direction + Stage", async () => {
-  const { shelfView, shelfDirection, shelfGroup, SHELF_SORTS, DIRECTION_FILTERS, STAGE_FILTERS, SORT_WIN_NOTE, SHELF_EMPTY } = await import("./strategyShelf.mjs");
-  const { REGISTERED_READS } = await import("./readPipeline.mjs");
-  assert.deepEqual(SHELF_SORTS.map((x) => x.label), ["Proof order", "Win rate"]);
-  assert.deepEqual(DIRECTION_FILTERS.map((x) => x.label), ["All", "Long", "Short", "Both"]);
-  assert.deepEqual(STAGE_FILTERS.map((x) => x.label), ["All", "Leads", "Still testing"]);
-  // Direction is each read's REGISTERED side, one source; every read has one
-  for (const r of REGISTERED_READS) assert.equal(shelfDirection({ kind: "read", id: r.axis }), r.side, r.axis);
-  assert.equal(shelfDirection({ kind: "read", id: "shelf_breakdown_short" }), "SHORT");
-  assert.equal(shelfDirection({ kind: "read", id: "disbelief_squeeze_long" }), "LONG");
-  assert.equal(shelfDirection({ kind: "exit", id: "x" }), "LONG", "Basis × CVD is long-only (its signed page)");
-  assert.equal(shelfGroup({ kind: "test", stage: "RETIRED" }), null);
-
-  const rows = [
-    { id: "btc_lead_lag", kind: "read", group: "lead" },          // Both, Lead
-    { id: "shelf_breakdown_short", kind: "read", group: "testing" }, // Short
-    { id: "level_reclaim", kind: "read", group: "testing" },       // Both
-    { id: "disbelief_squeeze_long", kind: "read", group: "cleared" }, // Long, Cleared
-    { id: "oi_coil_break", kind: "read", group: "testing" },
-  ];
-  const runs = {
-    btc_lead_lag: { count: 12, wins: 4 },        // 33%
-    shelf_breakdown_short: { count: 3, wins: 3 }, // too few: bottom, never "100%" on top
-    level_reclaim: { count: 10, wins: 6 },       // 60%
-    disbelief_squeeze_long: { unread: true },    // unread: bottom
-    oi_coil_break: { count: 20, wins: 12 },      // 60%, more closed than level_reclaim
-  };
-  const ids = (v) => v.rows.map((r) => r.id);
-  const def = shelfView(rows, runs);
-  assert.deepEqual(ids(def), rows.map((r) => r.id), "the default keeps /proof's order exactly");
-  assert.equal(def.note, null);
-  assert.equal(def.line, "5 strategies");
-  const win = shelfView(rows, runs, { sort: "win" });
-  assert.deepEqual(ids(win), ["oi_coil_break", "level_reclaim", "btc_lead_lag", "shelf_breakdown_short", "disbelief_squeeze_long"],
-    "highest win rate first, ties by more closed trades, under-5 and unread at the bottom in /proof's order");
-  assert.equal(win.note, SORT_WIN_NOTE);
-  assert.match(SORT_WIN_NOTE, /closed trades shown on each card/);
-  assert.match(SORT_WIN_NOTE, /breaks even/);
-  assert.deepEqual(ids(shelfView(rows, null, { sort: "win" })), rows.map((r) => r.id), "unread counts = no ranking, /proof's order");
-  assert.deepEqual(ids(shelfView(rows, runs, { direction: "SHORT" })), ["shelf_breakdown_short"]);
-  assert.deepEqual(ids(shelfView(rows, runs, { direction: "LONG" })), ["disbelief_squeeze_long"]);
-  assert.deepEqual(ids(shelfView(rows, runs, { direction: "BOTH" })), ["btc_lead_lag", "level_reclaim", "oi_coil_break"]);
-  assert.deepEqual(ids(shelfView(rows, runs, { stage: "leads" })), ["btc_lead_lag", "disbelief_squeeze_long"], "Leads includes a CLEARED read");
-  assert.deepEqual(ids(shelfView(rows, runs, { stage: "testing" })), ["shelf_breakdown_short", "level_reclaim", "oi_coil_break"]);
-  const none = shelfView(rows, runs, { direction: "SHORT", stage: "leads" });
-  assert.equal(none.empty, SHELF_EMPTY);
-  assert.equal(none.line, "0 of 5 strategies");
+test("a read's direction on /proof's pills is its REGISTERED side, one source (moved here from the Shelf's sort test)", () => {
+  for (const r of REGISTERED_READS) assert.equal(readDirection(r.axis), r.side, r.axis);
 });

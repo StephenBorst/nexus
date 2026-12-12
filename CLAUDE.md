@@ -273,23 +273,17 @@ product is what sits on top:
   `ProLockNote.tsx` right under what was clicked (words `app/lib/proLock.mjs`: what it is, "wasn't loaded", hold
   100M $NEXUS or $20/mo USDC / $15 in $NEXUS, "See PRO ↓" → `#nexus-pro`; "Checking…" while the tier loads, never
   "not PRO"). Every read row on the shelf links its public paper run (`paperCountLine`). Tests `proLock.test.mjs`.
-- **Strategy Shelf is OPEN** (borst 2026-11-22, "everything runs on paper, only the CLEARED badge is gated"; rules
-  `app/lib/strategyShelf.mjs`, tested): every row loads into the agent ON PAPER whatever its stage (Testing, Lead,
-  Failing, Retired), button "Load on paper", stage chip beside it. **The card leads with the paper run's WIN RATE** (borst
-  2026-12-04, `shelfWinRate`: wins ÷ closed over the trades the "N of 30" line counts, `wins` on /signals/paper-counts =
-  paper P&L > 0 from `paper_agg`; < 5 closed = "Too few to grade yet"; "About 40% breaks even" beside it), then the
-  SIGNALS FIRED tile (`readGrade`, the scoreboard's new-data events; renamed from NEW TRADES 2026-12-04, its why says
-  "not paper trades"). No random word, tile or chip on the face (test-pinned): random lives in the read block. A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
+- **Strategy Shelf: the screen is gone, the open-paper rule stays** (borst 2026-11-22, "everything runs on paper, only the CLEARED
+  badge is gated"; the Shelf screen left in #660 / #661, its win-rate card, sort and filter code left in the 2026-12-12 cleanup;
+  `app/lib/strategyShelf.mjs` now exports only `shelfConfig`, `shelfRows`, `etaAtPace`, `countNeeded` and `BASIS_CVD_GRADED_PAPER`,
+  test-pinned): any registered read loads into the agent ON PAPER whatever its stage (Testing, Lead, Failing), through Proof's
+  `Paper →` (`paperHref`, `runReadOnPaper`). A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
   run's config exactly: REGISTERED_READ + `read`, graded exit, 11 main coins); both Basis × CVD rows load
   `BASIS_CVD_GRADED_PAPER` (BASIS_FADE + CVD on the graded exit). Load forces `mode: "PAPER"`, `invertSignal: false` +
   `EXPERIMENTAL_FILTERS_OFF`, and refuses over a live position. Safe by construction: the brain refuses REGISTERED_READ
   off paper, lab-api 409s the graded exit live. A user's run moves no stage and is never a read's `paperWallet`. Brain
-  cost is per READ (shared), not per wallet; a user adding coins beyond the 11 adds series reads.
-  **Sort + filters** (borst 2026-12-11, `shelfView` in strategyShelf.mjs, tested): default = /proof's order (the
-  congruency pin); "Win rate" is opt-in (highest first, < 5 closed or unread at the bottom in board order, its note says
-  ~40% breaks even and the grade comes at 30). Filters: Direction (from `REGISTERED_READS` side; the Basis × CVD rows =
-  LONG) + Stage (All · Leads (lead + cleared) · Still testing). No Style / Market filter while every read shares the
-  168h exit and the 11 coins. Intro = two lines + "How it works ▾". The screen sorts nothing itself (test-pinned).
+  cost is per READ (shared), not per wallet; a user adding coins beyond the 11 adds series reads. Win rate, sort and the
+  Direction pills live once, on /proof's table (`readTable.mjs`: `winCell`, `sortRows`, `DIRECTION_FILTERS`, `readDirection`).
 - **Execution gap** (borst 2026-11-26, the moat list; rules `app/lib/executionGap.mjs`, route `GET /agent/:a/gap`
   `routes-gap.mjs`, shown inside the read block below; hook `app/hooks/useExecutionGap.ts`): a PAPER agent on a registered read vs that read's own run
   (paper wallet, claim, else house id, as `paperRun` resolves it), from the later record start. Pairs = same coin + side
@@ -1711,6 +1705,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   the regime snapshot's `nextMacro` through the Lab's ONE regime feed (`useRegime`, GET /intel/regime), so it names the same
   release the status bar's Macro label does; unread / none / already out = nothing. A scheduled fact only: no volatility call,
   direction, liquidation or flow, and it gates nothing (the view is identical with or without it, test-pinned).
+  **One tap from the Wire and the Flow map** (borst 2026-12-12; rules `app/lib/bracketHandoff.mjs`, tested `bracketHandoff.test.mjs`):
+  a Wire row about ONE plain market now (a read's paper trade, a stretched funding, a trend row, a wallet move, a volume
+  surge: `BRACKET_WIRE_KINDS`) carries "Bracket <COIN>" on its kind line (no added height), and the Flow map's selected coin
+  carries it beside "Open <COIN> →". Both call `openBracket(coin, read)`, the Hero Table's handoff: the coin panel opens with the
+  ticket open, a READ row pins its read (named on the ticket only when CLEARED), and NO side is ever passed (the ticket asks).
+  News, graded calls, macro prints, your own calls and venue-suffixed markets offer nothing.
   **The Lab's one order path** (borst 2026-12-11, PR C): Quick Trade is retired and the Thesis Engine's "Trade it" opens
   this ticket (`bracketReady`, quickCall.mjs); nothing else in the Lab posts to `/v1/order`.
 - **Events calendar (2026-11-15, rules `app/lib/eventsCalendar.mjs`, route `GET /intel/calendar` `routes-events.mjs`; NOT
@@ -2215,6 +2215,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   + `AUTOPSY_NOTE` ("a description, not a result"), a real 404 + noindex with no autopsy yet, fail open. In route mode `PageMeta` adds only
   the tab title (the Function already wrote description + og; Helmet appends, so a second og:title would duplicate / conflict
   under /proof/paper/*). App.tsx's Helmet emits no og / twitter.
+  **Link cards for the timeline and the graveyard** (borst 2026-12-12, `app/lib/proofLinkCards.test.mjs`): `/proof/timeline` and
+  `/proof/graveyard` each carry their own title, description and the dated record card (`PROOF_SUBPAGES` in routeMeta.mjs, read
+  by `routeMetaFor` and `gateRoutePage`; Functions `functions/proof/timeline.js` + `graveyard.js`; the pages' `PageMeta route=…` adds
+  only the tab title). They are sub-pages of /proof, so they are NOT in `ROUTE_META` or the sitemap.
+  **Words that name a retired concept** (2026-12-12 sweep): a verified on-chain record link reads "On-chain record" (never
+  "Anchored on Arbitrum"; anchoring is OFF), the Agent tab's REGISTERED_READ blurb points to the Proof tab (no "Strategy Shelf"), the
+  Pro data-API line says "public leaderboard", the copilot's agents tool says "hash-chained ledger (not anchored on-chain)".
 - **lab-api route inventory** (borst 2026-12-06, before index.js is split one area per PR, read-only public routes first,
   money + auth last): `tools/routes/routeInventory.mjs` pins every route condition line (`parts[N] === "…"`) across the
   worker's source files in `tools/routes/routeInventory.json` and checks every exported `handle*` is called from another
