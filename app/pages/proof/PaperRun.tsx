@@ -186,15 +186,17 @@ export default function PaperRunPage() {
             </p>
           )}
 
-          <section style={{ marginTop: 28, borderTop: `1px solid ${MUTED}`, paddingTop: 18, maxWidth: 720 }}>
-            <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 10 }}>The rules, fixed before the first trade</div>
-            <ul style={{ margin: 0, paddingLeft: 18, color: FOG, fontSize: 14, lineHeight: 1.7 }}>
+          <details style={{ marginTop: 24, borderTop: `1px solid ${MUTED}`, paddingTop: 14, maxWidth: 720 }}>
+            <summary style={{ cursor: "pointer", fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: FOG, listStyle: "none", display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ fontSize: 9 }}>▶</span> Rules &amp; contract · fixed before the first trade
+            </summary>
+            <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
               <li>Every entry comes from the registered read, as graded, on the 11 main-card coins. Paper only. Nothing is armed.</li>
               <li>Stop = 1.2× the coin’s 4-hour ATR at entry. Target = 1.5× the stop. A trade that hits neither closes at 168 hours. No breakeven stop.</li>
               <li>R = the price move in the trade’s direction ÷ its stop. +1.50R is a full target. −1.00R is a full stop.</li>
               <li>No dollar P&amp;L and no running total here. Paper has no fees and no funding, so a total would overstate. After {run.target} trades the run is judged after fees.</li>
             </ul>
-          </section>
+          </details>
 
           {judge && (
             <section style={{ marginTop: 28, borderTop: `1px solid ${MUTED}`, paddingTop: 18, maxWidth: 720 }}>
@@ -265,7 +267,7 @@ export default function PaperRunPage() {
                         <td style={{ padding: "9px 0", textAlign: "right", color: FOG }} title="R is read when the trade closes.">—</td>
                       </tr>
                     )}
-                    {[...run.trades].reverse().map((t) => (
+                    {(showAllTrades ? [...run.trades].reverse() : [...run.trades].reverse().slice(0, 5)).map((t) => (
                       <tr key={t.n} style={{ color: BRIGHT }}>
                         <td style={{ padding: "9px 10px 9px 0", color: FOG }}>{t.n}</td>
                         <td style={{ padding: "9px 10px 9px 0" }}>{t.coin}</td>
@@ -298,6 +300,12 @@ export default function PaperRunPage() {
                   </tbody>
                 </table>
               </div>
+            )}
+            {run.trades.length > 5 && (
+              <button type="button" onClick={() => setShowAllTrades(!showAllTrades)}
+                style={{ marginTop: 10, padding: "6px 12px", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 6, cursor: "pointer" }}>
+                {showAllTrades ? "Show latest 5 trades" : `Show all ${run.trades.length} trades`}
+              </button>
             )}
             {run.trades.some((t) => t.rBasis === "contract") && (
               <p style={{ margin: "10px 0 0", color: FOG, fontSize: 12.5, lineHeight: 1.6, maxWidth: 680 }}>
