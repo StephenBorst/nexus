@@ -230,7 +230,7 @@ export const RECORD_FILE = Object.freeze({
   watcher: "docs/research/pipeline-stages.json", // stage moves, locks, failing labels, CLEARED, the graded-exit status, studies
   wallet: "app/lib/pipelineRecords.mjs", // own paper wallets the daily watcher copies into git
 });
-const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "cleared", "cleared_off", "graded_exit", "study"]);
+const WATCHER_KINDS = new Set(["first", "stage", "lock", "lock_pass", "lock_reset", "unlock", "failing", "failing_off", "judged", "cleared", "cleared_off", "graded_exit", "study"]);
 /** How many UTC days a commit window covers, starting on the event's day (the watcher commits within hours). */
 export const RECEIPT_DAYS = 2;
 const shortDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
