@@ -23,11 +23,15 @@ const sc = { axes: reads.map((r) => ({ name: r.axis, label: `${r.axis} label (as
 test("the Lab's line is /proof's line: statusCounts(boardGroups(...)) through the same judgments and locks", () => {
   const judgments = { own: slimJudgment({ recorded: true, verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 92, usable: 300 }, target: 30 }) };
   for (const [j, locks] of [[{}, {}], [judgments, {}], [judgments, { own: { lostStage: "PAPER" } }]]) {
-    const proof = statusLine(statusCounts(boardGroups(sc.axes, reads, [], { judgments: j, locks })));
+    const proof = statusLine(statusCounts(boardGroups(sc.axes, reads, [], { judgments: j, locks }), j));
     assert.equal(pipelineStatus(sc, { judgments: j, locks }).line, proof);
   }
   assert.equal(pipelineStatus(sc, { judgments }).line, "1 cleared · 3 leads · 1 still testing");
   assert.equal(pipelineStatus(sc, { judgments, locks: { own: { lostStage: "PAPER" } } }).line, "0 cleared · 4 leads · 1 still testing", "a lock holds the badge back");
+  // A recorded FAIL is counted apart on the Lab's line too, and the line still sums to the board.
+  const failed = { own: slimJudgment({ recorded: true, verdict: "FAIL", target: 30 }) };
+  assert.equal(pipelineStatus(sc, { judgments: failed }).line, "0 cleared · 3 leads · 1 still testing · 1 judged FAIL");
+  assert.equal(pipelineStatus(sc, { judgments: failed }).counts.failed, 1);
   assert.equal(pipelineStatus({}), null);
 });
 

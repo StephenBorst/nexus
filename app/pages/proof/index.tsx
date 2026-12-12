@@ -229,7 +229,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
   const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const counts = groups ? statusCounts(groups) : null;
+  const counts = groups ? statusCounts(groups, judgments) : null;
   const leads = useMemo(() => (groups ? (leadCards(groups, paperCounts) as LeadCard[]) : []), [groups, paperCounts]);
 
   const cards = proof?.cards ?? [];

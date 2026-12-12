@@ -32,7 +32,7 @@ export function judgmentAxes(reads, { anyStage = false } = {}) {
 /** The board's own counts and the one line /proof prints. null = the scoreboard is unread. */
 export function pipelineStatus(sc, { judgments = {}, locks = {}, archived = archivedAxes() } = {}) {
   if (!Array.isArray(sc?.pipeline?.reads)) return null;
-  const counts = statusCounts(boardGroups(sc.axes, sc.pipeline.reads, archived, { judgments, locks }));
+  const counts = statusCounts(boardGroups(sc.axes, sc.pipeline.reads, archived, { judgments, locks }), judgments);
   return { counts, line: statusLine(counts) };
 }
 

@@ -19,10 +19,19 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const r2 = (v) => (num(v) == null ? null : Math.round(v * 100) / 100);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-/** The strip: Cleared · Leads · Still testing, counted from the board's groups (a missing group = 0). */
-export function statusCounts(groups) {
-  const n = (k) => (Array.isArray(groups) ? groups.find((g) => g.key === k)?.rows?.length ?? 0 : 0);
-  return { cleared: n("cleared"), lead: n("lead"), testing: n("testing") };
+/**
+ * The strip: Cleared · Leads · Still testing, counted from the board's groups (a missing group = 0).
+ * With the recorded verdicts (borst 2026-12-12), a read whose recorded 30-trade verdict is FAIL is counted as `failed`
+ * and LEFT OUT of its group's count, so the four numbers sum to every registered read on the board's first three
+ * groups. Counting only: the row stays where the board puts it, no stage, sort or group moves.
+ */
+export function statusCounts(groups, judgments) {
+  const rowsOf = (k) => (Array.isArray(groups) ? groups.find((g) => g.key === k)?.rows ?? [] : []);
+  const failedRow = (r) => { const j = judgments?.[r?.a?.name ?? r?.reg?.axis]; return j?.recorded === true && j.verdict === "FAIL"; };
+  const n = (k) => rowsOf(k).filter((r) => !failedRow(r)).length;
+  const failed = ["cleared", "lead", "testing"].reduce((t, k) => t + rowsOf(k).filter(failedRow).length, 0);
+  // `failed` rides only when there is one: with no recorded FAIL the shape is exactly the old three counts.
+  return { cleared: n("cleared"), lead: n("lead"), testing: n("testing"), ...(failed > 0 ? { failed } : {}) };
 }
 
 /** A read's mean R beside a random entry's on the same coins and hours (new data, pooled), and the share it beat. */

@@ -950,7 +950,10 @@ product is what sits on top:
   loss 1R, ~40% break-even). Status = the shared stage word + secondary "locked after falling back · beat N% of random";
   the random entry's R rides on Avg R's tooltip. Order = `boardReadOrder` (failing last), headers re-sort, never ranked by
   win rate by default. The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
-  ProofStatus. **Two samples, named apart** (borst 2026-12-04: +63.36R / 198 signals beside "11 of 30" read as one
+  ProofStatus. **Recorded FAILs counted** (borst 2026-12-12): `statusCounts(groups, judgments)` takes a read whose recorded
+  verdict is FAIL out of its group into `failed`, and the line adds " · 1 judged FAIL" only when there is one, so the
+  numbers sum to every registered read (0 · 6 · 20 · 1 = 27). Counting only: the row stays where the board puts it;
+  /proof and the Lab pass the same verdicts (`pipelineStatus`), and the call without verdicts is unchanged. **Two samples, named apart** (borst 2026-12-04: +63.36R / 198 signals beside "11 of 30" read as one
   number): the record carries its sample on the row (`recordSample`: "198 signals since Nov 8") and the paper run its own
   line (`paperCountLine`: "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop", counts only, no R total
   before 30). The same label on the Shelf link and the Wire / bell READ rows

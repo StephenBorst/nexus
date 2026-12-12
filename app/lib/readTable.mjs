@@ -89,7 +89,9 @@ export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
 export function statusLine(counts) {
   if (!counts) return "Where the reads stand is unread right now.";
   const leads = counts.lead === 1 ? "lead" : "leads";
-  return `${counts.cleared} cleared · ${counts.lead} ${leads} · ${counts.testing} still testing`;
+  // A recorded FAIL is counted apart (and out of its group) only when there is one: the numbers then sum to the board.
+  const failed = counts.failed > 0 ? ` · ${counts.failed} judged FAIL` : "";
+  return `${counts.cleared} cleared · ${counts.lead} ${leads} · ${counts.testing} still testing${failed}`;
 }
 
 /** The secondary line under a row's status: a lock, then the share of random entries beaten. Never the headline. */

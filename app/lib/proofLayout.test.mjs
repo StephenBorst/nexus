@@ -43,6 +43,22 @@ test("statusCounts: from the board's own groups; a group the board left out coun
   assert.deepEqual(statusCounts(null), { cleared: 0, lead: 0, testing: 0 });
 });
 
+test("statusCounts: a recorded FAIL is counted as failed and out of its group, so the four sum to the board", () => {
+  const axes = [BTC_LEAD_LAG, { name: "t1", label: "t1", oos: null }, { name: "t2", label: "t2" }];
+  const reads = [REG_LEAD, { axis: "t1", stage: "REGISTERED", numbers: { events: 4 } }, { axis: "t2", stage: "REGISTERED", numbers: { events: 9 } }];
+  const groups = boardGroups(axes, reads, []);
+  const total = (c) => c.cleared + c.lead + c.testing + (c.failed ?? 0);
+  const failT1 = { t1: { recorded: true, verdict: "FAIL" } };
+  assert.deepEqual(statusCounts(groups, failT1), { cleared: 0, lead: 1, testing: 1, failed: 1 });
+  assert.equal(total(statusCounts(groups, failT1)), total(statusCounts(groups)), "counted once, never twice, never dropped");
+  // A FAIL on a read in the Leads group comes out of Leads.
+  assert.deepEqual(statusCounts(groups, { [REG_LEAD.axis]: { recorded: true, verdict: "FAIL" } }), { cleared: 0, lead: 0, testing: 2, failed: 1 });
+  // Only a RECORDED FAIL counts: a PASS, a RESET, an unrecorded one or no verdicts at all move nothing.
+  for (const j of [{ t1: { recorded: true, verdict: "PASS" } }, { t1: { recorded: true, verdict: "RESET" } }, { t1: { recorded: false, verdict: "FAIL" } }, {}, null, undefined]) {
+    assert.deepEqual(statusCounts(groups, j), { cleared: 0, lead: 1, testing: 2 }, JSON.stringify(j));
+  }
+});
+
 test("gates are a plain checklist: one sentence each, the number now, fresh coins = the holdout", () => {
   assert.deepEqual(gateLine({ key: "random", label: "beats random entries", now: 22.2, bar: 95, unit: "%", met: false }),
     { key: "random", text: "Does better than 95% of random runs", nowText: "22.2%", met: false });
