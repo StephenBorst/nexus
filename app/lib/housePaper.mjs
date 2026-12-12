@@ -54,9 +54,49 @@ export const HOUSE_PAPER_SKIP = Object.freeze({
   session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
 });
 
+// ── The wide-stop runs (docs/research/exit-wide-stop-prereg.md Part 2, signed by borst 2026-12-11) ──────────────────────
+// One keyless paper run per read registered at signing (all 27, session_momentum and the two reads with their own wallets
+// included), trading the read's house config with ONE field changed: exitContract "R_CONTRACT_WIDE" (stop 2.0× H4 ATR).
+// Id = "0x" + the first 40 hex of sha256("nexus/house-paper-wide/v1/" + read): the page's table, pinned by
+// exitWideStop.test.mjs. No key exists for any of them: paper by construction, read-only on every agent route.
+export const HOUSE_PAPER_WIDE_TAG = "nexus/house-paper-wide/v1/";
+export const HOUSE_PAPER_WIDE_IDS = Object.freeze({
+  rsi_reset_deep: "0x2edf06be6d1fce09d3ebd8762a1379c67febc445",
+  level_reclaim: "0xea4a3e90cef97531c66334ec6da354085b0e1bed",
+  oi_div_reversal: "0xf383fb0b432c03df4dfdba4aef42ff804476c396",
+  session_momentum: "0xeac35440368f62ee9bbb1444be115945d250fe02",
+  confluence_follow: "0x4ae4ba1df91d121a0ccca95f1770164ded06e18e",
+  oi_div_reversal_4h: "0x410d2886203186a78e61d1b46362b490c8989d9d",
+  oi_coil_break: "0x03382c9d3def8be2dece60187b468b52c5a3deeb",
+  session_fade: "0x827c815edd676d7bb2a7a164aafd27d7e5286b63",
+  level_reclaim_tight: "0x84c578df123131e6bda45944c547a9f68e3eba40",
+  spot_absorb: "0x09a5d47b49295152d13268ec2ec7f1a788c30a6a",
+  btc_lead_lag: "0x8cb9c870de7b6291e330334c39ac28a89b29f806",
+  funding_basis_split: "0x3dba3e690ddd77dc4af77dcc60bca5215ec5b45a",
+  smart_consensus_2x: "0x04eec7e9e71625ca94365b1b7a29855459e08d14",
+  shelf_breakdown_short: "0x62ad73e5e8af10197ed1293a606bf1546c2ef710",
+  bb_rsi_momentum: "0x72fc0ad381606156e3115507234888184a1dc12b",
+  session_fade_short: "0x812f95dbe812993d6a139e194174367fee2aec5d",
+  oi_div_reversal_4h_long: "0x870ed5538e505b14cec51e0cec4a9fca4a1c9bc9",
+  oi_trend_confirm: "0xa47934c5a711bdf4040dec93b94d5cf2415c2575",
+  or_squeeze_break: "0x0efbfebf3f628d9d76a2c644d4d52b9a3bd5d4e7",
+  btc_lead_lag_short: "0xe7f0cc16b229432595049751bfca999adadc8513",
+  spot_lead_basis: "0x1c21560d4167bdcaeae91cd3cec42bbec1f4a1a1",
+  spot_buys_crowded_perp: "0xb8ae11e0759b606f9a291e723cca6c2206804dcb",
+  session_momentum_down_extreme: "0xae27eb492377d725a0115971f99bd0f2429209b9",
+  session_fade_up_normal: "0x1d6c9e3f7ee56046410f3c880996ff56e376d952",
+  disbelief_squeeze_long: "0xbe1f8a9eda97d0f70b15bd9055b2902577543ae0",
+  liquidation_flush_absorb: "0xa177f82d000c31ece72f538d06357ad2a47d254a",
+  sfp_oi_trap: "0x41e0759db4c3802a1e775fe18bde32c3f8b9de3e",
+});
+
 const HOUSE_IDS = new Set(Object.values(HOUSE_PAPER_IDS));
-/** Is this address a house paper run? (lowercase or not) */
-export const isHousePaper = (address) => HOUSE_IDS.has(String(address || "").toLowerCase());
+const WIDE_IDS = new Set(Object.values(HOUSE_PAPER_WIDE_IDS));
+/** Is this address a house paper run, on either contract? (lowercase or not) The agent routes 403 every non-GET for one
+ *  and exec refuses any non-PAPER entry for one. */
+export const isHousePaper = (address) => { const a = String(address || "").toLowerCase(); return HOUSE_IDS.has(a) || WIDE_IDS.has(a); };
+/** Is this address one of the wide-stop runs? */
+export const isHousePaperWide = (address) => WIDE_IDS.has(String(address || "").toLowerCase());
 /** The read a house paper id runs, or null. */
 export const housePaperRead = (address) => Object.keys(HOUSE_PAPER_IDS).find((r) => HOUSE_PAPER_IDS[r] === String(address || "").toLowerCase()) || null;
 
@@ -82,16 +122,24 @@ export function readPaperConfig(read) {
   };
 }
 
+/** The config a wide-stop run is set up with (and must keep): the read's house config, exitContract R_CONTRACT_WIDE,
+ *  nothing else changed (the page's Part 2 rule 1). `readPaperConfig`, not `housePaperConfig`: level_reclaim,
+ *  oi_div_reversal_4h and session_momentum have no house run on the house contract, but each has a wide one. */
+export function housePaperWideConfig(read) {
+  if (!HOUSE_PAPER_WIDE_IDS[read]) throw new Error(`${read} has no wide-stop paper run`);
+  return { ...readPaperConfig(read), exitContract: "R_CONTRACT_WIDE" };
+}
+
 /**
  * What the setup job does for one house run, from what is stored. Pure.
  * @returns {{ action: "create" | "keep" | "mismatch", config?: object, why?: string }}
  */
-export function housePaperPlan(read, storedConfig) {
-  const want = housePaperConfig(read);
+export function housePaperPlan(read, storedConfig, { wide = false } = {}) {
+  const want = wide ? housePaperWideConfig(read) : housePaperConfig(read);
   if (storedConfig == null) return { action: "create", config: want };
   // never rewritten: a changed config would cut the record in two. A difference is reported, never "fixed".
   const same = JSON.stringify(canon(storedConfig)) === JSON.stringify(canon(want));
-  return same ? { action: "keep" } : { action: "mismatch", why: `${read}: stored config differs from the house config` };
+  return same ? { action: "keep" } : { action: "mismatch", why: `${read}${wide ? " (wide stop)" : ""}: stored config differs from the house config` };
 }
 function canon(o) {
   if (Array.isArray(o)) return o.map(canon);

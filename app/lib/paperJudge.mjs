@@ -23,7 +23,8 @@ import { fundingByHour, heldFundingBps } from "./funding.mjs";
 import { PARITY_SETTLE_MS, PARITY_EARLY_MS } from "./paperParity.mjs";
 import { tradeR } from "./paperRun.mjs";
 import { JUDGMENT_RECORDS } from "./pipelineRecords.mjs";
-import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS } from "./housePaper.mjs";
+import { WIDE_STOP_DOC } from "./wideStop.mjs";
 
 /** Each judged run, as its page signed it. A new run = a new dated page and a new entry, never an edit. */
 const CODED_JUDGMENTS = Object.freeze({
@@ -132,6 +133,25 @@ const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg
   passAboveBps: 0,
   signature: "signed",              // recorded under each page's Results
 })]))));
+
+// The wide-stop runs (docs/research/exit-wide-stop-prereg.md Part 2, signed by borst 2026-12-11): rules 2-7 the house
+// runs' word for word, so the same numbers; rule 3's reset cut-off = the signing day; rule 7 = recorded under their OWN
+// key (lab-api `pjudgewide:<read>`), never the house contract's `pjudge:<read>`. Kept apart from `judgmentsFor`: a wide
+// run never stands in for a read's judged run, and nothing that reads `PAPER_JUDGMENTS` (the badge, the headline, the
+// Wire) sees it. `contract` names the exit its random check replays (rule 8).
+export const WIDE_JUDGMENTS = Object.freeze(Object.fromEntries(Object.entries(HOUSE_PAPER_WIDE_IDS).map(([axis, wallet]) => [axis, Object.freeze({
+  doc: WIDE_STOP_DOC,
+  signedAt: "2026-12-11T00:00:00Z", // the reset cut-off (rule 3)
+  wallet,
+  trades: PAPER_MIN_TRADES,
+  feeBps: 2.5,
+  tapeTolBps: TAPE_TOL_BPS,
+  parityEarlyMs: PARITY_EARLY_MS,
+  paritySettleMs: PARITY_SETTLE_MS,
+  passAboveBps: 0,
+  signature: "signed",              // borst, 2026-12-11, recorded under the page's Results
+  contract: "R_CONTRACT_WIDE",
+})])));
 
 // Pages the pipeline drafted and the owner signed with the owner wallet (paperJudgePage.mjs), written into git by the
 // watcher (pipelineRecords.mjs): the same rules with the same constants. An entry written above always wins.
@@ -259,7 +279,7 @@ export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, p
   if (!rule) return null;
   const reg = registrationFor(axis);
   const base = { axis, wallet: rule.wallet, doc: rule.doc, signedAt: rule.signedAt, target: rule.trades,
-    feeBps: rule.feeBps, final: false, paperWallet: reg?.paperWallet || null };
+    feeBps: rule.feeBps, final: false, paperWallet: reg?.paperWallet || null, ...(rule.contract ? { contract: rule.contract } : {}) };
   if (!state || typeof state !== "object") return { ...base, verdict: "UNREAD" };
 
   const resetAt = ms(state.paper_reset_at);
