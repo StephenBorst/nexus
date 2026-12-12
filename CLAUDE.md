@@ -2190,6 +2190,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `CHART_COLOR_CONFIG` LAST so the SDK's slate defaults never return. `tools/check-palette.mjs` reads these four files too
   (`NEUTRAL_FILES`, no baseline: any tinted structural colour fails).
 
+## Session & CI Polling
+- After opening a PR, stop immediately. Do not subscribe to GitHub PR notifications, poll CI, wait on deploys, or
+  schedule check-in / wakeup tasks unless explicitly asked. The user will check CI and merge.
+
 ## Testing + checks
 - `node tools/run-tests.mjs` (= `yarn test`) runs every `*.test.mjs` under app/ tools/ workers/ and gates PRs and the
   deploy. Worker tests need `npm ci` in nexus-lab-api, nexus-agent-exec, nexus-carry-engine. Don't hand-roll a `find`
