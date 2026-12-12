@@ -616,7 +616,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                             const b = bracketOffer(p.coin);
                             return b ? (
                               <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin)}
-                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #27272a", borderRadius: 3, padding: "2px 6px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
                                 {b.label}
                               </button>
                             ) : null;
