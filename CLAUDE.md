@@ -727,6 +727,15 @@ product is what sits on top:
   run, its events unchanged (its pinned fingerprint is identical). No house run yet: `HOUSE_PAPER_SKIP` names it ("its own
   PR after its own signed judgment page", borst 2026-12-06; that PR removes the line). Scoreboard CPU unchanged (2.98 s
   median locally vs 3.37 s on main, noise).
+- **oi_coil_break_v2** (drafted 2026-12-12 at borst's request, UNSIGNED until he signs; `docs/research/oi-coil-break-v2-prereg.md`,
+  test `workers/nexus-lab-api/oiCoilBreakV2.test.mjs`): oi_coil_break's settings (`OI_COIL_V2` = `OI_COIL`) with the 24h
+  cooldown applied in BREAK order. v1 hands the cooldown to the earlier COIL, so a coil still waiting to break erases an
+  event a later coil already fired once later hours are recorded: the brain trades it, the grader drops it (found on v1's
+  house-run parity: AVAX 11-30 23:00, DOGE 12-06 10:00; 146 live vs 132 graded since 10-28, the grader only drops). v2 is
+  prefix-stable (live = graded hour by hour, test-pinned on seeded tapes; 0 apart on the public series). v1 is untouched:
+  no parity exception (borst: its verdict reads HELD honestly). v2 sits with v1 in `OVERLAP_PAIRS` (+ v1's three pairs),
+  house run `0x600b…b95f` judged by `paper-judgment-house-run-oi-coil-break-v2.md` (the sfp page's rules, rule 3 cut-off
+  2026-12-12), both pages signed together before the PR merges. Every other read was replayed the same way: none drift.
 - **Trend gate (SIGNED by borst 2026-11-16, counts from 2026-11-17T00:00Z, limit 2027-05-17, `docs/research/trend-gate-prereg.md`
   pinned above Results; label + `TREND_GATE_STUDY` in `workers/nexus-lab-api/trendGate.mjs`; count
   `tools/explorers/trendGateCount.mjs`):** borst's "BTC under its 4h EMA-20 blocks longs", graded first like the stress

@@ -109,6 +109,11 @@ export const HOUSE_JUDGED_RUNS_LIQUIDATION_FLUSH_ABSORB = Object.freeze(["liquid
 // Signed by borst 2026-12-09 ("signed"), recorded under the page's Results.
 export const HOUSE_JUDGMENT_DOC_SFP_OI_TRAP = "docs/research/paper-judgment-house-run-sfp-oi-trap.md";
 export const HOUSE_JUDGED_RUNS_SFP_OI_TRAP = Object.freeze(["sfp_oi_trap"]);
+// oi_coil_break_v2 (oi-coil-break-v2-prereg.md): its own page, the sfp_oi_trap page's rules word for word with rule 3's
+// cut-off moved to the page's own date. Drafted 2026-12-12; signed by borst before the registration PR merges, recorded
+// under the page's Results.
+export const HOUSE_JUDGMENT_DOC_OI_COIL_BREAK_V2 = "docs/research/paper-judgment-house-run-oi-coil-break-v2.md";
+export const HOUSE_JUDGED_RUNS_OI_COIL_BREAK_V2 = Object.freeze(["oi_coil_break_v2"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
@@ -120,6 +125,7 @@ const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS_DISBELIEF_SQUEEZE_LONG, doc: HOUSE_JUDGMENT_DOC_DISBELIEF_SQUEEZE_LONG, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
   { runs: HOUSE_JUDGED_RUNS_LIQUIDATION_FLUSH_ABSORB, doc: HOUSE_JUDGMENT_DOC_LIQUIDATION_FLUSH_ABSORB, signedAt: "2026-12-08T00:00:00Z" }, // borst, 2026-12-08 ("signed")
   { runs: HOUSE_JUDGED_RUNS_SFP_OI_TRAP, doc: HOUSE_JUDGMENT_DOC_SFP_OI_TRAP, signedAt: "2026-12-09T00:00:00Z" }, // borst, 2026-12-09 ("signed")
+  { runs: HOUSE_JUDGED_RUNS_OI_COIL_BREAK_V2, doc: HOUSE_JUDGMENT_DOC_OI_COIL_BREAK_V2, signedAt: "2026-12-12T00:00:00Z" }, // drafted 2026-12-12; signed before merge
 ]);
 const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
   doc: pg.doc,

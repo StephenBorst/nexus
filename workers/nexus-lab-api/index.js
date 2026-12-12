@@ -204,7 +204,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v36:min${min}`; // v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v37:min${min}`; // v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money

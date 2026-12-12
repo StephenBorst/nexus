@@ -336,6 +336,19 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // oi_coil_break_v2 (oi-coil-break-v2-prereg.md): oi_coil_break's coil, break, stamp and cooldown with the
+  // cooldown applied in break order, so a coil still waiting to break can't erase an event that already fired (the
+  // v1 defect found 2026-12-12 on the house run's parity). Two-sided, holdout line included. A new read counted from
+  // its own date; v1 is untouched. Same bet as v1 (OVERLAP_PAIRS), never stacked with it.
+  Object.freeze({
+    axis: "oi_coil_break_v2",
+    side: "BOTH",
+    registeredAt: "2026-12-13T00:00:00Z",
+    doc: "docs/research/oi-coil-break-v2-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

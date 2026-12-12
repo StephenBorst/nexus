@@ -46,6 +46,7 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   disbelief_squeeze_long: "0x0f03465533e1d0d492aa00306fb754508c86f333",
   liquidation_flush_absorb: "0xd4c02135875fa7db1ee46edf0b7ce3b53ec0b9e2",
   sfp_oi_trap: "0x70c48c1c9b17dd800bd3a97a95262469ea41226d",
+  oi_coil_break_v2: "0x600bc5b54f45fb0c95ec1265fb2c80546aceb95f",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({

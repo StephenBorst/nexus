@@ -137,6 +137,11 @@
       "stage": "REGISTERED",
       "next": "27 more out-of-sample events",
       "events": 3
+    },
+    "oi_coil_break_v2": {
+      "stage": "REGISTERED",
+      "next": "30 more out-of-sample events",
+      "events": 0
     }
   },
   "gradedExit": {
