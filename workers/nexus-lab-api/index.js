@@ -141,6 +141,7 @@ import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
 import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
+import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -202,7 +203,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v35:min${min}`; // v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v36:min${min}`; // v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -776,6 +777,10 @@ async function buildAxisScorecard(env, min) {
     shadow = shadowBlock(await readShadowInputs(env), { mainSets: studyMain, pools: randomPools });
     await freezeClosed(env, shadow, { lock: lockFor(env) });
   } catch (e) { shadow = { error: whyFailed(e), candidates: null }; }
+  // The wide stop, Part 1 (exit-wide-stop-prereg.md, signed 2026-12-11): the 27 reads' main-coin events from 2026-12-13
+  // graded on both stops, each against random entries on its own stop. Decides nothing; a failure is named, never blank.
+  let wideStop;
+  try { wideStop = wideStopPart1({ mainSets: studyMain }); } catch (e) { wideStop = { error: whyFailed(e), reads: null }; }
   // The regime window's BTC day counts, from Orderly daily candles (one read). A failed read is
   // reported as an error, never as zero days.
   let regime;
@@ -800,6 +805,7 @@ async function buildAxisScorecard(env, min) {
     stressStudy,
     trendGate,
     shadow,
+    wideStop,
     pipeline: {
       rules: PIPELINE_RULES,
       // A signed paper-wallet claim (routes-paperclaim.mjs) fills `paperWallet` until the watcher writes it into the code.

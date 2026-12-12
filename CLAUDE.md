@@ -452,8 +452,14 @@ product is what sits on top:
   variable. `exitContract:"R_CONTRACT_WIDE"`; `gradedContractOf(config)` (gradedExit.mjs, own keys only) is the one lookup
   exec, the replay walker (`exitLevelsAt`, so the random replays too) and axisbt `gradeEventExit` read. PAPER ONLY with NO
   lift: `gradedExitRefusal` refuses it live even with `liveLift`, `livePlanRefusal` takes `R_CONTRACT` exactly
-  (`gradedExitWide.test.mjs`). Build 1 of 4; next: Part 1 on the scoreboard (events from 2026-12-13 on both contracts), the
-  27 wide house runs (`nexus/house-paper-wide/v1/`, judged under their own key), /proof display.
+  (`gradedExitWide.test.mjs`). The page's facts (start, fee, the 27 reads) live once in `app/lib/wideStop.mjs`.
+  **Part 1 (build 2, `workers/nexus-lab-api/wideStopPart1.mjs`, served as `wideStop`, cache `axisbt:v36`):** each read's
+  main-coin events from 2026-12-13 (or its registration) graded on BOTH stops by `gradeEventExit`, 2.5 bps each side; an
+  event counts only when both closed it (pending / no levels / a hole in the window are counted apart, never 0); per
+  contract n, mean R + mean net bps after fees, % of 300 random entries beaten (mean net bps, entries graded on that SAME
+  contract, built per market from the start, only closed ones); paired mean(wide − house). No verdict word, decides
+  nothing (`WIDE_PART1_LINE`). CPU grows with the days counted: ~0.6 s local at 102 days (`tools/perf/scoreboardCpu.mjs`,
+  `WIDE_FROM_MS`). Next: the 27 wide house runs (`nexus/house-paper-wide/v1/`, judged under their own key), /proof display.
 - **Webhook (PRO):** `POST /agent/hook/:token` → `agent:webhook_signal:{addr}` (600s). **Strategy library:**
   `/agent/:a/strategies` + `/publish`; public board ranks by the author's GRADED record, never backtest.
 - **Operator fields (PRO · same ARCHITECT/100M gate as momentum/mean-rev/DCA; all opt-in, default-OFF):**

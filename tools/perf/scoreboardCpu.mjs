@@ -18,6 +18,7 @@ import { runTrendStudy, studyEventsFor } from "../../workers/nexus-lab-api/trend
 import { STRESS_STUDY } from "../../workers/nexus-lab-api/stressHours.mjs";
 import { TREND_GATE_STUDY } from "../../workers/nexus-lab-api/trendGate.mjs";
 import { RECORDED_COINS } from "../../app/lib/recordedUniverse.mjs";
+import { wideStopPart1 } from "../../workers/nexus-lab-api/wideStopPart1.mjs";
 
 const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", "HYPE", "SUI", "WLD"];
 const dir = process.argv[2];
@@ -44,8 +45,11 @@ export function buildOnce(main, hold) {
   t.studyEvents = cpu() - t0; t0 = cpu();
   runStressStudy({ panelSets: main.filter((c) => RECORDED_COINS.includes(c.coin)), mainSets: studyMain, holdoutSets: hold, events: ev });
   runTrendStudy({ btcCandles: main.find((c) => c.coin === "BTC")?.candleHist, events: ev, registeredAt: Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.registeredAt])) });
-  t.studies = cpu() - t0;
-  t.total = t.mainCard + t.holdout + t.studyEvents + t.studies;
+  t.studies = cpu() - t0; t0 = cpu();
+  // The wide stop's Part 1 (index.js, after the studies). `WIDE_FROM_MS` moves its start back to time a later board.
+  wideStopPart1({ mainSets: studyMain, ...(process.env.WIDE_FROM_MS ? { fromMs: Number(process.env.WIDE_FROM_MS) } : {}) });
+  t.wideStop = cpu() - t0;
+  t.total = t.mainCard + t.holdout + t.studyEvents + t.studies + t.wideStop;
   return { t, events: (sc.axes || []).reduce((a, x) => a + (x?.r?.samples || 0), 0) };
 }
 
@@ -57,6 +61,6 @@ for (let i = 0; i < runs; i++) {
   out.push(buildOnce(main, hold));
 }
 const r = (x) => Math.round(x);
-for (const [i, o] of out.entries()) console.log(`run ${i + 1}: total ${r(o.t.total)} ms CPU · main ${r(o.t.mainCard)} · holdout ${r(o.t.holdout)} · study events ${r(o.t.studyEvents)} · studies ${r(o.t.studies)} · ${o.events} graded samples`);
+for (const [i, o] of out.entries()) console.log(`run ${i + 1}: total ${r(o.t.total)} ms CPU · main ${r(o.t.mainCard)} · holdout ${r(o.t.holdout)} · study events ${r(o.t.studyEvents)} · studies ${r(o.t.studies)} · wide stop ${r(o.t.wideStop)} · ${o.events} graded samples`);
 const med = out.map((o) => o.t.total).sort((a, b) => a - b)[Math.floor(out.length / 2)];
 console.log(JSON.stringify({ medianMs: r(med), liveEstimateMs: [r(med * 3), r(med * 3.6)], limitMs: 30000, headroomAtWorst: `${(30000 / (med * 3.6)).toFixed(1)}×`, reads: REGISTERED_READS.length }));
