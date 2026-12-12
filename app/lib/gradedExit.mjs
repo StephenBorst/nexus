@@ -17,10 +17,14 @@
 // the one graded (a scale-out ladder, a trailing stop, breakeven, DCA, vol-scaled stops, a hold
 // other than 168h) is refused, not merged: the leftover-`takeProfits` incident (Sept 25) is exactly
 // a config trading something other than its grade.
-import { R_CONTRACT } from "./rContract.mjs";
+import { R_CONTRACT, R_CONTRACT_WIDE } from "./rContract.mjs";
 import { h4Atr14Frac } from "./atr.mjs";
 
 export const GRADED_EXIT = "R_CONTRACT";
+// The wide stop (docs/research/exit-wide-stop-prereg.md, signed 2026-12-11): the same exit with the stop at 2.0× H4 ATR-14.
+// A paper test only: refused on any non-PAPER config, and no live lift reaches it.
+export const GRADED_EXIT_WIDE = "R_CONTRACT_WIDE";
+export const GRADED_CONTRACTS = Object.freeze({ [GRADED_EXIT]: R_CONTRACT, [GRADED_EXIT_WIDE]: R_CONTRACT_WIDE });
 // Hours of 1H candles read to build the H4 ATR-14 (15 four-hour bars need ≥60h; the grader's
 // atrPctH4At reads the same 80).
 export const GRADED_EXIT_LOOKBACK_H = 80;
@@ -32,21 +36,29 @@ export const GRADED_EXIT_MAX_STOP_PCT = 20;
 // variant was chosen (Oct 15). Pinned to the doc by gradedExit.test.mjs.
 export const GRADED_EXIT_OOS_CUTOFF_MS = Date.parse("2026-10-16T00:00:00Z");
 
-export const usesGradedExit = (config) => config?.exitContract === GRADED_EXIT;
+/** The contract this config's exit trades (R_CONTRACT or R_CONTRACT_WIDE), or null when it trades neither. */
+export const gradedContractOf = (config) => {
+  const k = config?.exitContract;
+  return typeof k === "string" && Object.hasOwn(GRADED_CONTRACTS, k) ? GRADED_CONTRACTS[k] : null; // own keys only: never "toString"
+};
+/** Either graded contract: the stop and target come from the coin's H4 ATR-14, the hold is 168h. */
+export const usesGradedExit = (config) => gradedContractOf(config) !== null;
+/** The wide stop only (the paper test). */
+export const usesWideExit = (config) => config?.exitContract === GRADED_EXIT_WIDE;
 
-/** Stop/target % for an H4 ATR-14 fraction, or null (no ATR / not sane). */
-export function gradedExitLevels(atrFrac) {
+/** Stop/target % for an H4 ATR-14 fraction, or null (no ATR / not sane). `contract` defaults to the house contract. */
+export function gradedExitLevels(atrFrac, contract = R_CONTRACT) {
   if (!Number.isFinite(atrFrac) || !(atrFrac > 0)) return null;
-  const sl = atrFrac * R_CONTRACT.atrMult * 100;
+  const sl = atrFrac * contract.atrMult * 100;
   if (!(sl <= GRADED_EXIT_MAX_STOP_PCT)) return null;
   const r3 = (x) => Math.round(x * 1000) / 1000;
-  return { slPercent: r3(sl), tpPercent: r3(sl * R_CONTRACT.rMultiple) };
+  return { slPercent: r3(sl), tpPercent: r3(sl * contract.rMultiple) };
 }
 
 /** Same, from hourly candles [{t (seconds), h, l, c}] — the last GRADED_EXIT_LOOKBACK_H of them. */
-export function gradedExitLevelsFromHourly(hourly) {
+export function gradedExitLevelsFromHourly(hourly, contract = R_CONTRACT) {
   if (!Array.isArray(hourly)) return null;
-  return gradedExitLevels(h4Atr14Frac(hourly.slice(-(GRADED_EXIT_LOOKBACK_H + 1))));
+  return gradedExitLevels(h4Atr14Frac(hourly.slice(-(GRADED_EXIT_LOOKBACK_H + 1))), contract);
 }
 
 /**
@@ -55,10 +67,13 @@ export function gradedExitLevelsFromHourly(hourly) {
  * (before storing a config).
  */
 export function gradedExitRefusal(config, paper, { liveLift = false } = {}) {
-  if (!usesGradedExit(config)) return null;
+  const contract = gradedContractOf(config);
+  if (!contract) return null;
+  // The wide stop is a paper test (exit-wide-stop-prereg.md): no lift of any kind takes it live.
+  if (!paper && usesWideExit(config)) return "the wide stop is a paper test: it never trades live";
   // `liveLift` = app/lib/liveLift.mjs liveLifted(): one listed wallet, one read, the live plan's config. Disarmed.
   if (!paper && liveLift !== true) return "the graded exit is paper-only: no live trading without its own review";
-  if (Number(config.maxHoldHours) !== R_CONTRACT.maxHoldH) return `the graded exit holds up to ${R_CONTRACT.maxHoldH}h; this config says ${config.maxHoldHours}h`;
+  if (Number(config.maxHoldHours) !== contract.maxHoldH) return `the graded exit holds up to ${contract.maxHoldH}h; this config says ${config.maxHoldHours}h`;
   if (Array.isArray(config.takeProfits) && config.takeProfits.length) return "a take-profit ladder would replace the graded target";
   if (Number(config.trailingStopPct) > 0) return "a trailing stop is not part of the graded exit";
   if (Number(config.breakevenTriggerPct) > 0) return "a breakeven stop is not part of the graded exit";

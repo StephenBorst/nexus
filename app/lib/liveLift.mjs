@@ -22,7 +22,7 @@
 //
 // Pure: no fetch, no KV. Var format: "0xWALLET@SIGNALMODE" entries, comma-separated (today the only liftable mode is
 // LEVEL_RECLAIM). Bad entries are dropped, never guessed.
-import { usesGradedExit } from "./gradedExit.mjs";
+import { GRADED_EXIT } from "./gradedExit.mjs";
 import { LEVEL_RECLAIM_MAIN_SYMBOLS } from "./levelReclaim.mjs";
 
 export const LIVE_LIFT_VAR = "GRADED_EXIT_LIVE_LIFT";
@@ -59,7 +59,8 @@ export function parseLiveLift(value) {
 export function livePlanRefusal(config) {
   const c = config || {};
   if (!LIFTABLE_MODES.includes(c.signalMode)) return `only ${LIFTABLE_MODES.join(", ")} can trade live on the graded exit`;
-  if (!usesGradedExit(c)) return "the live lift is for the graded exit only";
+  // The house graded exit exactly: the wide stop (R_CONTRACT_WIDE) is a paper test and never lifts.
+  if (c.exitContract !== GRADED_EXIT) return "the live lift is for the graded exit only";
   const risk = num(c.riskPerTradeUsd);
   if (!(risk > 0)) return "live needs fixed-risk sizing (riskPerTradeUsd): a wide graded stop must be a smaller position, never a bigger loss";
   if (risk > LIVE_PLAN_LIMITS.riskPerTradeUsd) return `riskPerTradeUsd is capped at $${LIVE_PLAN_LIMITS.riskPerTradeUsd} by the live plan`;

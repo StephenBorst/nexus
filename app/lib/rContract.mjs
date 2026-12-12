@@ -7,3 +7,8 @@
 // lives in atr.mjs; these are the frozen multiples applied on top of it. Object.freeze so a
 // consumer can spread an override (gradeEventR) without ever mutating the shared source.
 export const R_CONTRACT = Object.freeze({ atrMult: 1.2, rMultiple: 1.5, maxHoldH: 168 });
+// ── The WIDE stop, a paper test of ONE variable (docs/research/exit-wide-stop-prereg.md, signed by borst 2026-12-11) ──
+// The stop moves from 1.2× to 2.0× the same H4 ATR-14; the 1.5R target and the 168h time stop are the house contract's.
+// PAPER ONLY, never lifted to live (gradedExitRefusal). A changed number = a new page under a new name, never an edit
+// here (exitWideStop.test.mjs pins this object to the signed page).
+export const R_CONTRACT_WIDE = Object.freeze({ atrMult: 2.0, rMultiple: 1.5, maxHoldH: 168 });
