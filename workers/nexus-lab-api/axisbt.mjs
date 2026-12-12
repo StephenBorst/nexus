@@ -836,6 +836,7 @@ const isBtcSet = (c) => String(c?.coin || "").toUpperCase() === "BTC";
 
 // `fromMs` (optional): keep events at or after it (a registered read's out-of-sample grade) without wrapping the
 // generator, so the cached run is reused.
+export { buildEvents as buildReadEvents }; // the wide stop's Part 1 (wideStopPart1.mjs) grades the same events, cached
 function buildEvents(coinSets, signalGen, ctxSets = null, fromMs = null) {
   // BTC context (regime map + price map) for the RS/veto gens — built once, passed to every gen.
   const btcCs = (coinSets || []).find(isBtcSet) || (ctxSets || []).find(isBtcSet);
