@@ -125,3 +125,31 @@ test("its house run: the sha256 id, judged by its own page (the sfp_oi_trap page
   // the page names the fingerprint it was written against
   assert.match(page, /82 events, sha256\s+`6febf1ef2cdc5dde9c6317fa5a118582360243d1877788743535433a60378897`/);
 });
+
+// Signed by borst in session 2026-12-12 UTC ("Signed"): both pages are pinned above Results from here on.
+const SIGNED = Object.freeze({
+  prereg: "1a74685760c312d71ab01d0edec8e3f39be977e80f3a1570db9b6e3d06093498",
+  judgment: "f22c6c59e517ba9b54fcb2785ec28fa4913d857283e8aee19077ec9f4d5b7047",
+});
+const aboveResults = (s) => s.slice(0, s.indexOf("## Results"));
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+
+test("signed: the registration page is pinned above Results, signature + counted start recorded", () => {
+  const page = doc("docs/research/oi-coil-break-v2-prereg.md");
+  const above = aboveResults(page);
+  assert.equal(sha(above), SIGNED.prereg, "oi-coil-break-v2-prereg.md changed above Results");
+  assert.match(above, /Signed by borst in session on 2026-12-12/);
+  assert.match(above, /Out-of-sample events start at 2026-12-13T00:00:00Z/);
+  assert.doesNotMatch(above, /UNSIGNED/);
+  assert.match(page.slice(page.indexOf("## Results")), /Signed by borst in session on 2026-12-12 UTC \("Signed"\)/);
+  assert.equal(REGISTERED_READS.find((r) => r.axis === AXIS)?.registeredAt, "2026-12-13T00:00:00Z");
+});
+
+test("signed: the judgment page is pinned above Results, the signature recorded under it, the run wired", () => {
+  const page = doc("docs/research/paper-judgment-house-run-oi-coil-break-v2.md");
+  assert.equal(sha(aboveResults(page)), SIGNED.judgment, "paper-judgment-house-run-oi-coil-break-v2.md changed above Results");
+  // The opening still says "Signature: pending": it is frozen at drafting; the signature lives under Results.
+  assert.match(page.slice(page.indexOf("## Results")), /Signed by borst on 2026-12-12 \("Signed"\)/);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined);
+  assert.equal(PAPER_JUDGMENTS[AXIS]?.signature, "signed");
+});

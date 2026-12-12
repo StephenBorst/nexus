@@ -1,10 +1,10 @@
 # `oi_coil_break_v2` · pre-registration
 
-**UNSIGNED DRAFT.** Drafted 2026-12-12 at borst's request ("go with Option 3 only… register a clean, causal
-`oi_coil_break_v2` counted forward from 0 trades under the exact same rules"). It is `oi_coil_break`'s rule with one
-change: when two coils break, the break that comes first wins the 24h cooldown. **Out-of-sample events start at
-2026-12-13T00:00:00Z**, the next 00:00 UTC after the registration PR merges if it merges on 2026-12-12 (a later merge
-moves this date before signing). Nothing counts before borst signs.
+**SIGNED.** Signed by borst in session on 2026-12-12 UTC (about 19:55 MST on Dec 11). Drafted 2026-12-12 at borst's
+request ("go with Option 3 only… register a clean, causal `oi_coil_break_v2` counted forward from 0 trades under the
+exact same rules"). It is `oi_coil_break`'s rule with one change: when two coils break, the break that comes first wins
+the 24h cooldown. **Out-of-sample events start at 2026-12-13T00:00:00Z**, the next 00:00 UTC after the registration PR
+merges. The registration PR wired it and its house run (below).
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -109,3 +109,9 @@ Decisions for borst:
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-12 by PR #680 on branch claude/charming-babbage-sixkgr. Counted start: 2026-12-13T00:00:00Z (the
+next 00:00 UTC after the registration PR merges). Signed by borst in session on 2026-12-12 UTC ("Signed"): all four
+decisions as drafted: the rule (v1's settings, cooldown in break order), the holdout line included, the house run wired
+in this PR and judged by its own page (signed with this one), and the next-midnight-UTC start. v1 stays untouched, no
+parity exception. Fingerprint: 82 events, sha256 6febf1ef2cdc5dde9c6317fa5a118582360243d1877788743535433a60378897.

@@ -85,3 +85,7 @@ runs (`exit-wide-stop-prereg.md`, which name the 27 reads registered at its sign
 ## Results
 
 (Append below. Never edit above this line.)
+
+Signed by borst on 2026-12-12 ("Signed"), in session, after reviewing the draft in PR #680, together with the
+`oi_coil_break_v2` registration page. No trade had been opened: the run starts at the first hourly setup job after the
+merge.
