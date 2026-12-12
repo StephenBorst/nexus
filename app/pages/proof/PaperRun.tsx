@@ -20,6 +20,8 @@ import { useAccount } from "@orderly.network/hooks";
 import { ReadBlock } from "@/components/ReadBlock";
 import { autopsyHref } from "@/lib/shadowLane.mjs";
 import { VerdictShare } from "@/components/VerdictShare";
+import { WideStopSection } from "@/components/WideStopSection";
+import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -221,6 +223,10 @@ export default function PaperRunPage() {
               <VerdictShare axis={axis} judgment={judge} />
             </section>
           )}
+
+          {/* The wide stop beside the house verdict above (exit-wide-stop-prereg.md, signed 2026-12-11): its own run + the
+              same events graded on both stops. Shown apart, never combined. */}
+          {WIDE_STOP_READS.includes(axis) && <WideStopSection read={axis} />}
 
           <section style={{ marginTop: 28 }}>
             <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 10 }}>Every trade</div>

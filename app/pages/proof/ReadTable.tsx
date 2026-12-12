@@ -12,6 +12,8 @@ import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { pressKey } from "@/utils/a11y";
 import { ReadBlock } from "@/components/ReadBlock";
+import { WideStopSection } from "@/components/WideStopSection";
+import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
   readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine, recordSample,
@@ -113,6 +115,8 @@ function Detail({ row, axis, paper, isMobile, regime, dimWhy }: { row: Row; axis
         </div>
       )}
       {picked && <div style={{ fontFamily: UI, fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{picked}</div>}
+      {/* The wide stop (exit-wide-stop-prereg.md, signed 2026-12-11): read only once a row is opened (one request). */}
+      {WIDE_STOP_READS.includes(row.axis) && <WideStopSection read={row.axis} compact />}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontFamily: UI, fontSize: 13 }}>
         {/* Only a read with its own paper run has a run page (NY open drive has none: no dead link). Any read can still be
             run on paper as YOUR run (the Shelf's rule), so that link stands on canRunOnPaper. */}

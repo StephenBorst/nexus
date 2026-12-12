@@ -142,6 +142,7 @@ import { runPaperJudge, handlePaperJudge, handlePaperJudgeWide, handlePaperVerdi
 import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { wideStopPart1 } from "./wideStopPart1.mjs";
+import { handleWideStop } from "./routes-widestop.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -1499,6 +1500,9 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       if (judgeRes) return judgeRes;
       const judgeWideRes = await handlePaperJudgeWide(parts, request, env);
       if (judgeWideRes) return judgeWideRes;
+      // /signals/wide-stop/:read → its Part 1 row + its wide-stop run, in one read (routes-widestop.mjs)
+      const wideRes = await handleWideStop(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
+      if (wideRes) return wideRes;
     }
     // ── /signals/paper-verdicts → every recorded 30-trade verdict, any stage (paperJudge.mjs, FAIL-day drill) ─
     {

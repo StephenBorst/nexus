@@ -54,6 +54,7 @@
     "if (!(parts[0] === \"signals\" && parts[1] === \"paper-verdicts\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"read\" && parts.length === 3)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"read-house\" && parts.length === 2)) return null;": 1,
+    "if (!(parts[0] === \"signals\" && parts[1] === \"wide-stop\" && parts.length === 3)) return null;": 1,
     "if (!(parts[0] === \"spot\" && parts[1] === \"best\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"theses\" && parts[1] === \"status\" && parts.length === 3)) return null;": 1,
     "if (!(parts[0] === \"thesis\" && parts[1] && parts[2] && parts[3] === \"meta\" && parts.length === 4)) return null;": 1,

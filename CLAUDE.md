@@ -466,8 +466,12 @@ product is what sits on top:
   non-PAPER); the tape checker covers them. Judged by `WIDE_JUDGMENTS` (paperJudge.mjs, the house runs' numbers, reset
   cut-off 2026-12-11, kept OUT of `judgmentsFor`/`PAPER_JUDGMENTS`) via `runPaperJudge(env, { wide: true })` at :47:
   recorded once in LAB_STORE `pjudgewide:<read>` (funding wait `pfundwaitwide:`), a PASS's random check replays the WIDE
-  config; `GET /signals/paper-judge-wide/:read`. Nothing else reads them yet (no Wire / bell / digest / headline). Next:
-  /proof display (build 4).
+  config; `GET /signals/paper-judge-wide/:read`. **On /proof (build 4):** `GET /signals/wide-stop/:read`
+  (`routes-widestop.mjs`: the read's Part 1 row from the stored board + its wide run slim, each half unread on its own) →
+  `WideStopSection.tsx` (words `app/lib/wideStopView.mjs`, ink, formats nothing, `useFeed` 5 min) under the house verdict
+  on `/proof/paper/:axis` and compact in each /proof table row's detail (session_momentum has no run page, so the row is
+  its only place). Numbers side by side, no comparative word (test-pinned), rule 4's line, "Nothing here combines them".
+  Nothing else reads the wide runs (no Wire / bell / digest / headline / CLEARED).
 - **Webhook (PRO):** `POST /agent/hook/:token` → `agent:webhook_signal:{addr}` (600s). **Strategy library:**
   `/agent/:a/strategies` + `/publish`; public board ranks by the author's GRADED record, never backtest.
 - **Operator fields (PRO · same ARCHITECT/100M gate as momentum/mean-rev/DCA; all opt-in, default-OFF):**
