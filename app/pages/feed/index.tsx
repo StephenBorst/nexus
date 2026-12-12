@@ -990,7 +990,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
           </code>
           <a href={`${API_BASE}/theses/ledger`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, textDecoration: "none" }}>verify ↗</a>
           {callLedger.onChain?.verified && (
-            <a href={callLedger.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, textDecoration: "none" }}>· ⛓ anchored onchain ↗</a>
+            <a href={callLedger.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, textDecoration: "none" }}>· ⛓ on-chain record ↗</a>
           )}
         </div>
       )}

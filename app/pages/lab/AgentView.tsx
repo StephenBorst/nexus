@@ -1170,7 +1170,7 @@ export function AgentView() {
                 level_reclaim · paper · as registered
               </div>
             )}
-            {/* REGISTERED_READ has no mode button: the Strategy Shelf loads it, any registered read on paper (2026-11-22). */}
+            {/* REGISTERED_READ has no mode button: the Proof tab’s “Paper →” loads it, any registered read on paper (2026-11-22). */}
             {config.signalMode === "REGISTERED_READ" && (
               <div style={{ marginTop: 8, display: "inline-block", background: "#ededf015", border: "1px solid #ededf060", borderRadius: 3, padding: "4px 10px", color: "#ededf0", fontFamily: "var(--nx-font-ui)", fontSize: 11 }}>
                 {config.read || "registered read"} · paper · as registered
@@ -1215,7 +1215,7 @@ export function AgentView() {
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. PAPER it first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. PAPER it first.",
                 LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                REGISTERED_READ: "A registered read from the Strategy Shelf, traded at its exact rule by the scoreboard’s own code, on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only: it never trades live. Its stage and grade are on the shelf. Pick another mode above to leave it.",
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only: it never trades live. Its stage and grade are on the shelf. Pick another mode above to leave it.",
                 OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
                 BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are unproven. EXPERIMENTAL. PAPER only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
@@ -2413,7 +2413,7 @@ export function AgentView() {
                 {ledgerInfo.onChain?.verified && (
                   <a href={ledgerInfo.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer"
                     style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "2px 6px", background: "#1a1a1e" }}>
-                    ⛓ Anchored on-chain <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+                    ⛓ On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                   </a>
                 )}
               </div>

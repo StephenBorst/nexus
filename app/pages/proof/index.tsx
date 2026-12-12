@@ -448,9 +448,9 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
             <a href={`${API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Recompute <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </>
         )}
-        {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): the Arbitrum link shows only on a verified anchor. */}
+        {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): the on-chain record link shows only on a verified anchor. */}
         {ledger?.onChain?.verified && (
-          <a href={ledger.onChain.explorer || ANCHOR_EXPLORER} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Anchored on Arbitrum <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
+          <a href={ledger.onChain.explorer || ANCHOR_EXPLORER} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         )}
         <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </footer>

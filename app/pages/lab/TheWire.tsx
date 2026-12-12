@@ -37,6 +37,8 @@ import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows,
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { releaseCard } from "@/lib/macroPrints.mjs";
 import { CoinLink } from "@/components/CoinLink";
+import { openBracket } from "@/lib/marketDrawerEvent.mjs";
+import { wireBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { boardsAt } from "@/lib/intelLenses.mjs";
 import { useFeed } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk, statusUrl, statusOk } from "@/lib/feedSources.mjs";
@@ -337,6 +339,14 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "baseline", fontFamily: MONO, fontSize: WIRE_TYPE.label, letterSpacing: "0.06em", color: C.text.fog, textTransform: "uppercase" }}>
                   <span>{(WIRE_KINDS as Record<string, string>)[r.kind] ?? r.kind}</span>
                   {r.coin && <span style={{ color: C.text.bright }}><CoinLink coin={r.coin} /></span>}
+                  {/* One tap to the Bracket Ticket on this coin (the Hero Table's handoff). Sits on the kind line: no added height. */}
+                  {(() => {
+                    const b = wireBracketOffer(r);
+                    return b ? (
+                      <button type="button" className="nx-text-action" aria-label={b.aria} onClick={() => openBracket(b.coin, b.read)}
+                        style={{ ...wireAction, margin: "-14px 0 -14px auto", textTransform: "none", letterSpacing: 0 }}>{b.label}</button>
+                    ) : null;
+                  })()}
                 </div>
                 {r.link ? (
                   <a href={r.link} target="_blank" rel="noopener noreferrer nofollow" style={titleStyle}><Fit text={r.title} /></a>

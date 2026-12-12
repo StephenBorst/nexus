@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
-import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
+import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
@@ -87,7 +88,13 @@ export function FlowMap() {
             {p ? (
               <>
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{p.detail ?? p.line}</span>
-                <button type="button" onClick={() => openMarket(p.coin)} style={pill}>Open {p.coin} →</button>
+                <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                  <button type="button" onClick={() => openMarket(p.coin)} style={pill}>Open {p.coin} →</button>
+                  {(() => {
+                    const b = flowBracketOffer(p);
+                    return b ? <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin, b.read)} style={pill}>{b.label}</button> : null;
+                  })()}
+                </span>
               </>
             ) : (
               <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Tap a dot to see its trail. Tap a name below to open it.</span>

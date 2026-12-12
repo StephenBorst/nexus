@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { readTableRows, sortRows, filterByDirection, readDirection, DIRECTION_FILTERS } from "./readTable.mjs";
-import { DIRECTION_FILTERS as SHELF_DIRECTIONS } from "./strategyShelf.mjs";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const code = (p) => src(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -38,11 +37,9 @@ test("the direction filter only drops rows: the order stays the board's, and the
   assert.deepEqual(longSorted, sorted.filter((a) => readDirection(a) === "LONG"));
 });
 
-test("one copy of the direction rule: the Shelf (still on the Agent tab) reads the same pills", () => {
-  assert.deepEqual(SHELF_DIRECTIONS, DIRECTION_FILTERS);
+test("one copy of the direction rule: the pills and a read's side live in readTable.mjs only", () => {
   assert.deepEqual(DIRECTION_FILTERS.map((d) => d.label), ["All", "Long", "Short", "Both"]);
-  assert.match(code("lib/strategyShelf.mjs"), /readDirection\(row\.id\)/);
-  assert.doesNotMatch(code("lib/strategyShelf.mjs"), /SIDE_BY_READ/, "the side map lives once, in readTable.mjs");
+  assert.doesNotMatch(code("lib/strategyShelf.mjs"), /SIDE_BY_READ|readDirection|DIRECTION_FILTERS/, "the Shelf's copy of the pills left with the Shelf");
 });
 
 test("the Proof tab renders /proof's page, embedded; /proof itself renders it whole", () => {

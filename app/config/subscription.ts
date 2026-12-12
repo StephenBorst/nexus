@@ -59,7 +59,7 @@ export const PRO_FEATURES: { key: ProFeatureKey; label: string; desc: string }[]
   { key: "qSignals",          label: "Q Signals",            desc: "Quotient fair value vs the live prediction market. $0.01 USDC per pull. Your wallet. No markup." },
   { key: "advancedAnalytics", label: "Advanced analytics",   desc: "Deeper breakdowns, exports and longer history on your record." },
   { key: "priorityCopy",      label: "Priority copy",        desc: "Early access to copy top traders and agents." },
-  { key: "dataApi",           label: "Verified data API",    desc: "Programmatic access to the anchored leaderboard." },
+  { key: "dataApi",           label: "Verified data API",    desc: "Programmatic access to the public leaderboard." },
   { key: "unlimitedTheses",   label: "Unlimited theses",     desc: "No cap on saved or published theses." },
   { key: "prioritySupport",   label: "Priority support",     desc: "Front of the line for help and new Lab features." },
 ];
