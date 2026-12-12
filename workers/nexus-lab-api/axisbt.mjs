@@ -16,7 +16,7 @@ import { h4Atr14Frac } from "../../app/lib/atr.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { trailingPct, basisDeviationSide, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
-import { GRADED_EXIT, gradedExitLevels, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
+import { GRADED_EXIT, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
@@ -502,8 +502,10 @@ export function gradeEventExit(cbh, eventHour, side, entry, exit) {
   if (!cbh || !cbh.size || !(entry > 0) || !exit) return null;
   const config = { tpPercent: exit.tpPercent, slPercent: exit.slPercent, maxHoldHours: exit.maxHoldHours };
   let lvl = null;
-  if (exit.exitContract === GRADED_EXIT) {
-    lvl = gradedExitLevels(atrPctH4At(cbh, eventHour));
+  // The house contract, or the wide stop (R_CONTRACT_WIDE, the paper test): the same ruler, its own multiple.
+  const contract = gradedContractOf(exit);
+  if (contract) {
+    lvl = gradedExitLevels(atrPctH4At(cbh, eventHour), contract);
     if (!lvl) return null;
   }
   const maxH = (Number(exit.maxHoldHours) > 0 ? Number(exit.maxHoldHours) : R_CONTRACT.maxHoldH) + EXIT_GRACE_H;

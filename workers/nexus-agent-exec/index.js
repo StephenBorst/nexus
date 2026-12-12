@@ -22,7 +22,7 @@ import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPoint
 import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
 // Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip, record only).
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
-import { usesGradedExit, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
+import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
@@ -1001,7 +1001,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
   // fallback to the flat config % (that would trade an exit the scoreboard didn't grade).
   let gradedLv = null;
   if (!directive && usesGradedExit(config)) {
-    gradedLv = await fetchGradedExitLevels(symbol);
+    gradedLv = await fetchGradedExitLevels(symbol, gradedContractOf(config));
     if (!gradedLv) {
       console.error(`[exec] ${address.slice(0, 10)} graded exit: no H4 ATR for ${symbol}, sitting out`);
       return;
@@ -1226,15 +1226,15 @@ async function enterPosition(address, state, config, signal, env, cache) {
 
 // The graded exit's stop/target from the coin's H4 ATR-14 — built from the last 80h of 1h candles by
 // the SAME function the scoreboard's R grade uses (app/lib/atr.mjs via gradedExit.mjs). null on any
-// failure; the caller sits out.
-async function fetchGradedExitLevels(symbol) {
+// failure; the caller sits out. `contract` = the config's graded contract (the house one, or the wide paper test).
+async function fetchGradedExitLevels(symbol, contract) {
   try {
     const now = Math.floor(Date.now() / 1000);
     const from = now - (GRADED_EXIT_LOOKBACK_H + 2) * 3600;
     const d = await orderlyPublicGet(`${ORDERLY_API}/tv/history?symbol=${symbol}&resolution=60&from=${from}&to=${now}`);
     if (!d || d.s !== "ok" || !Array.isArray(d.t)) return null;
     const hourly = d.t.map((t, i) => ({ t: Number(t), h: Number(d.h[i]), l: Number(d.l[i]), c: Number(d.c[i]) }));
-    return gradedExitLevelsFromHourly(hourly);
+    return gradedExitLevelsFromHourly(hourly, contract || undefined);
   } catch { return null; }
 }
 

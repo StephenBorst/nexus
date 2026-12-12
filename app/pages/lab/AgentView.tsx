@@ -1363,6 +1363,9 @@ export function AgentView() {
               ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined }
               : { ...config, exitContract: "R_CONTRACT", mode: "PAPER", maxHoldHours: 168, volScaledStops: false, takeProfits: undefined, trailingStopPct: undefined, breakevenTriggerPct: undefined, dcaEnabled: false })}
           />
+          {config.exitContract === "R_CONTRACT_WIDE" ? (
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the wide stop: 2.0× the 4-hour ATR, same 1.5R target and 7-day hold. A paper test, never live.</div>
+          ) : null}
           {(() => {
             const why = gradedExitRefusal(config, config.mode === "PAPER");
             return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>Graded exit can&apos;t run: {why}.</div> : null;

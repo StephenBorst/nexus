@@ -447,6 +447,13 @@ product is what sits on top:
   `levelReclaimRefusal` (brain `deriveSignal` 5th arg); the Lab never decides it. A lifted wallet opens only the brain's
   read on a plan coin (`liftedSignalRefusal`, exec, before any read): no webhook, directive (its own size) or autocopy
   entry; autocopy on the config un-lifts it (2026-11-08). Arming = borst in person, its own PR.
+- **The wide stop** (borst signed 2026-12-11, #673; `docs/research/exit-wide-stop-prereg.md`, pinned above Results by
+  `app/lib/exitWideStop.test.mjs`): `R_CONTRACT_WIDE` (rContract.mjs) = stop 2.0× H4 ATR-14, the same 1.5R and 168h, ONE
+  variable. `exitContract:"R_CONTRACT_WIDE"`; `gradedContractOf(config)` (gradedExit.mjs, own keys only) is the one lookup
+  exec, the replay walker (`exitLevelsAt`, so the random replays too) and axisbt `gradeEventExit` read. PAPER ONLY with NO
+  lift: `gradedExitRefusal` refuses it live even with `liveLift`, `livePlanRefusal` takes `R_CONTRACT` exactly
+  (`gradedExitWide.test.mjs`). Build 1 of 4; next: Part 1 on the scoreboard (events from 2026-12-13 on both contracts), the
+  27 wide house runs (`nexus/house-paper-wide/v1/`, judged under their own key), /proof display.
 - **Webhook (PRO):** `POST /agent/hook/:token` → `agent:webhook_signal:{addr}` (600s). **Strategy library:**
   `/agent/:a/strategies` + `/publish`; public board ranks by the author's GRADED record, never backtest.
 - **Operator fields (PRO · same ARCHITECT/100M gate as momentum/mean-rev/DCA; all opt-in, default-OFF):**

@@ -14,7 +14,7 @@
 import { deriveSignal } from "../nexus-agent-brain/logic.mjs";
 import { computePnl, evaluateExit, breakevenArmed, normTakeProfits, volScaledLevels, dailyCapBlocked, shouldResetDaily } from "../nexus-agent-exec/logic.mjs";
 import { percentileRank } from "./logic.mjs";
-import { usesGradedExit, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
+import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
 import { tradeNotional } from "../../app/lib/riskSizing.mjs";
 import { basisFadeFromHistory, basisDeviationFromHistory } from "../../app/lib/basisFade.mjs";
 import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/lib/basisStack.mjs";
@@ -239,7 +239,7 @@ export function stepExit(pos, c, holdMs, config) {
 export function exitLevelsAt(candles, i, config) {
   if (usesGradedExit(config)) {
     if (gradedExitRefusal(config, true)) return { skip: true, lvl: null };
-    const lvl = gradedExitLevelsFromHourly(candles.slice(Math.max(0, i - GRADED_EXIT_LOOKBACK_H), i + 1));
+    const lvl = gradedExitLevelsFromHourly(candles.slice(Math.max(0, i - GRADED_EXIT_LOOKBACK_H), i + 1), gradedContractOf(config));
     return lvl ? { skip: false, lvl } : { skip: true, lvl: null };
   }
   if (config.volScaledStops) {
