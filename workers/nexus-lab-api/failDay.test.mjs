@@ -82,7 +82,7 @@ test("FAIL day: /proof claims nothing new, its table says the verdict, the grave
   const h = proofHeadline(sc, NOW, { judgments: verdicts, locks: LOCKS });
   assert.equal(h.cleared, false);
   assert.equal(h.title, "Nothing has proven itself yet.");
-  assert.equal(statusLine(statusCounts(boardGroups(sc.axes, sc.pipeline.reads, [], { judgments: verdicts, locks: LOCKS }))), "0 cleared · 2 leads · 1 still testing", "a FAIL moves no stage and no count");
+  assert.equal(statusLine(statusCounts(boardGroups(sc.axes, sc.pipeline.reads, [], { judgments: verdicts, locks: LOCKS }))), "0 cleared · 2 leads · 1 still testing", "statusCounts without passing judgments preserves the unjudged 3-count format");
   const table = Object.fromEntries(readTableRows(sc, { judgments: verdicts, locks: LOCKS }).map((r) => [r.axis, r]));
   assert.match(statusNote(table[OWN]), /^paper run judged FAIL · locked after falling back/);
   assert.match(statusNote(table[HOUSE]), /^paper run judged FAIL/);
