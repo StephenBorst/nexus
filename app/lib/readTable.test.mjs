@@ -97,6 +97,8 @@ test("the board's order, stage words and counts: the table can't tell a differen
   assert.equal(statusNote(locked), "locked after falling back · beat 64% of random");
   assert.equal(statusLine({ cleared: 0, lead: 2, testing: 15 }), "0 cleared · 2 leads · 15 still testing");
   assert.equal(statusLine({ cleared: 1, lead: 1, testing: 0 }), "1 cleared · 1 lead · 0 still testing");
+  assert.equal(statusLine({ cleared: 0, lead: 6, testing: 20, failed: 1 }), "0 cleared · 6 leads · 20 still testing · 1 judged FAIL", "a recorded FAIL is counted plainly, and the four sum");
+  assert.equal(statusLine({ cleared: 0, lead: 6, testing: 21, failed: 0 }), "0 cleared · 6 leads · 21 still testing", "no FAIL, no extra words");
   assert.match(statusLine(null), /unread/);
 });
 
