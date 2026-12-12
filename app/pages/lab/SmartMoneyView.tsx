@@ -27,6 +27,8 @@ import Fold from "@/pages/proof/Fold";
 import { resolvePerpSymbol, coinLabel } from "@/lib/ticker.mjs";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { handOffCall } from "@/lib/callHandoff";
+import { openBracket } from "@/lib/marketDrawerEvent.mjs";
+import { bracketOffer } from "@/lib/bracketHandoff.mjs";
 
 // Sides in ink (borst 2026-12-05, brand: green / red is money and price only). The same neutral pill The Feed uses.
 const SIDE_INK = C.text.bright;
@@ -609,9 +611,20 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                         <span style={{ ...SIDE_PILL, fontSize: 11, fontWeight: 600 }}>{p.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}{lev(p)}</span>
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", flexShrink: 0, minWidth: 64, textAlign: "right" }}>{usd(p.szUsd)}</span>
                         <span style={{ flexShrink: 0 }}>
+                          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          {(() => {
+                            const b = bracketOffer(p.coin);
+                            return b ? (
+                              <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin)}
+                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #27272a", borderRadius: 3, padding: "2px 6px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+                                {b.label}
+                              </button>
+                            ) : null;
+                          })()}
                           {p.tradeable && p.sym
                             ? tradeBtn(() => copy(p.sym as string, p.side, p.entry, p.lev, t.address, t.source))
                             : <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", whiteSpace: "nowrap" }}>HL-only</span>}
+                        </span>
                         </span>
                       </div>
                     ))}
