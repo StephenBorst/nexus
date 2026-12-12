@@ -70,7 +70,7 @@ export function FlowMap() {
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
 
   return (
-    <section aria-label="Flow map" style={{ ...wireCard }}>
+    <section aria-label="Flow map" style={{ ...wireCard, paddingBottom: 88 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
         <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
