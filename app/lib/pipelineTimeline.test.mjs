@@ -210,3 +210,8 @@ test("receipts land: each commit window holds a commit on its record file (full 
     }
   }
 });
+
+test("receipts: a recorded verdict row (judged) links the watcher's record file", () => {
+  const rec = receiptsFor({ kind: "judged", read: "x", at: "2026-12-11T22:47:28.877Z", to: "FAIL" });
+  assert.ok(rec.length >= 1);
+});

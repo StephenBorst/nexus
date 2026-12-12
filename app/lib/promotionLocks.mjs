@@ -3,8 +3,8 @@
 export const PROMOTION_LOCKS = Object.freeze({
   "bb_rsi_momentum": {
     "lostStage": "EDGE",
-    "demotedAt": "2026-11-28T13:53:35.238Z",
-    "eventsAtDemotion": 86,
+    "demotedAt": "2026-12-12T13:53:48.476Z",
+    "eventsAtDemotion": 189,
     "cleanPasses": 0,
     "lastPassAt": null
   },
@@ -33,6 +33,13 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "PAPER",
     "demotedAt": "2026-11-15T13:53:54.714Z",
     "eventsAtDemotion": 89,
+    "cleanPasses": 0,
+    "lastPassAt": null
+  },
+  "or_squeeze_break": {
+    "lostStage": "LEAD",
+    "demotedAt": "2026-12-12T13:53:48.476Z",
+    "eventsAtDemotion": 39,
     "cleanPasses": 0,
     "lastPassAt": null
   },
