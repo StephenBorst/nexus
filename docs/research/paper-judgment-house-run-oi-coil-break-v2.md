@@ -89,3 +89,10 @@ runs (`exit-wide-stop-prereg.md`, which name the 27 reads registered at its sign
 Signed by borst on 2026-12-12 ("Signed"), in session, after reviewing the draft in PR #680, together with the
 `oi_coil_break_v2` registration page. No trade had been opened: the run starts at the first hourly setup job after the
 merge.
+
+### 2026-12-12 · record start stamped
+
+The house setup job's first run after the registration PR (#680, merged 2026-12-12 03:00 UTC, deployed 03:06 UTC)
+stamped the record start: `started_at` 2026-12-12T03:17:21.409Z, read live from GET /signals/paper-run/oi_coil_break_v2.
+The run counts from that start: the first 30 paper trades closed after it, 0 closed so far, no open position. The read's
+own out-of-sample events count from 2026-12-13T00:00:00Z.
