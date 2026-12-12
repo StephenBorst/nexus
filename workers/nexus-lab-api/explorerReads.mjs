@@ -166,6 +166,56 @@ export function oiCoilBreakEvents(cs, _pmap, _ctx, p = OI_COIL) {
   return ev;
 }
 
+// ── oi_coil_break_v2 — docs/research/oi-coil-break-v2-prereg.md ────────────────────────────────────────────────────
+// oi_coil_break's coil, break, stamp and 24h cooldown, unchanged, with ONE change: coils are taken in the order they
+// BREAK, not the order they formed. v1 walks the coil hours in order and lets a coil whose break comes later claim the
+// 24h cooldown first, so once the later hours are recorded an earlier coil's late break can delete an event a later coil
+// already fired: the live brain (which only has the hours up to now) traded it, the grader drops it (found 2026-12-12 on
+// the house run's parity: AVAX 11-30 23:00, DOGE 12-06 10:00). Here a break is decided only by the breaks before it, so
+// the events up to any hour are the same whether or not later hours exist (prefix-stable, pinned by test).
+// Each coil yields at most one candidate: its FIRST closing break within `breakWithinH`, exactly as v1 finds it. Then,
+// in break order (ties: the earlier coil), a candidate is taken when its coil hour is at least `cooldownH` after the last
+// TAKEN break, the cooldown v1 measures (`h - last`, last = the break candle's hour).
+export const OI_COIL_V2 = OI_COIL;
+export function oiCoilBreakV2Events(cs, _pmap, _ctx, p = OI_COIL_V2) {
+  const m = oiMap(cs.oiHist), cbh = candleMap(cs.candleHist);
+  const hours = [...m.keys()].sort((a, b) => a - b);
+  const ret = new Map();
+  for (const h of hours) {
+    const a = m.get(h), b = m.get(h - p.windowH);
+    if (!b || !(b.price > 0)) continue;
+    const oiCh = Number(a.oi) > 0 && Number(b.oi) > 0 ? Number(a.oi) / Number(b.oi) - 1 : null;
+    ret.set(h, { r: a.price / b.price - 1, oiCh });
+  }
+  const cand = []; // { h: coil hour, k: break candle hour, t, side }
+  for (const h of hours) {
+    const x = ret.get(h);
+    if (!x || x.oiCh == null || !(x.oiCh >= p.oiBuild)) continue;
+    const prior = [];
+    for (let k = h - p.lookbackH; k < h; k++) { const y = ret.get(k); if (y) prior.push(Math.abs(y.r)); }
+    if (prior.length < p.minHistory) continue;
+    if (!(pctRank(prior, Math.abs(x.r)) <= p.flatPct)) continue;
+    let hi = -Infinity, lo = Infinity, full = true;
+    for (let k = h - p.windowH + 1; k <= h; k++) { const c = cbh.get(k); if (!c) { full = false; break; } hi = Math.max(hi, c.h); lo = Math.min(lo, c.l); }
+    if (!full) continue;
+    for (let k = h + 1; k <= h + p.breakWithinH; k++) {
+      const c = cbh.get(k);
+      if (!c) continue;
+      const side = c.c > hi ? "LONG" : c.c < lo ? "SHORT" : null;
+      if (side) { cand.push({ h, k, t: Number(c.t) + 3600000, side }); break; }
+    }
+  }
+  cand.sort((a, b) => a.k - b.k || a.h - b.h);
+  const ev = [];
+  let last = -Infinity;
+  for (const c of cand) {
+    if (c.h - last < p.cooldownH) continue;
+    ev.push({ t: c.t, side: c.side });
+    last = c.k;
+  }
+  return ev;
+}
+
 // ── 8 · session_fade — registered 2026-11-06, counts from 2026-11-08T00:00Z ───────────────────────
 // docs/research/session-fade-prereg.md. session_momentum's exact event (the NY open drive, 13:00→15:00 UTC,
 // bigger than its own 30-day median), traded the OTHER way. Not a licence from session_momentum's grade:
@@ -1112,5 +1162,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "liquidation_flush_absorb", label: "Liquidation flush absorbed by spot, funding reset, 0.5× 4h ATR move", gen: liquidationFlushAbsorbShared }),
   // wave 1, registered 2026-12-09 (wave1-sfp-oi-trap-prereg.md)
   Object.freeze({ name: "sfp_oi_trap", label: "24h extreme swept on an OI jump, close back inside within 2 bars: fade the failed sweep", gen: sfpOiTrapShared }),
+  // registered <signing> (oi-coil-break-v2-prereg.md): oi_coil_break with the cooldown applied in break order
+  Object.freeze({ name: "oi_coil_break_v2", label: "OI builds into a flat tape, range break followed (breaks taken in time order)", gen: oiCoilBreakV2Events }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

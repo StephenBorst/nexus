@@ -48,4 +48,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // wave 1, registered 2026-12-09 (signed by borst in session): 24h extreme swept on an OI jump, close back
   // inside within 2 bars — fade the failed sweep. Fingerprinted on tape set 1 (oi + candles only).
   sfp_oi_trap: Object.freeze({ at: "2026-12-09", events: 10, sha256: "b13846d2b2e04388bfa1d35eae7bd7024e41bf3880d4f0b82d0fa2206480b4a2" }),
+  // oi_coil_break_v2 (oi-coil-break-v2-prereg.md): oi_coil_break with the cooldown applied in break order. Same event
+  // count as v1 on tape set 1 (82), a different hash: the events that move are the ones v1 let a later break erase.
+  oi_coil_break_v2: Object.freeze({ at: "2026-12-12", events: 82, sha256: "6febf1ef2cdc5dde9c6317fa5a118582360243d1877788743535433a60378897" }),
 });

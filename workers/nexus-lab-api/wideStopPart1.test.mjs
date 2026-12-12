@@ -148,7 +148,9 @@ test("no verdict words, no edge: the block states numbers and rule 4's line", ()
 
 test("the scoreboard serves it on the main coins under a new cache key; brain and exec never import it", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /axisbtCacheKey = \(min\) => `axisbt:v36:min\$\{min\}`/);
+  // v36 added `wideStop`; a later bump (a new registration) keeps it
+  const v = Number(src.match(/axisbtCacheKey = \(min\) => `axisbt:v(\d+):min\$\{min\}`/)?.[1]);
+  assert.ok(v >= 36, `cache key v${v}`);
   assert.match(src, /wideStop = wideStopPart1\(\{ mainSets: studyMain \}\)/);
   assert.match(src, /shadow,\n\s+wideStop,\n\s+pipeline: \{/);
   for (const w of ["nexus-agent-brain", "nexus-agent-exec"]) {

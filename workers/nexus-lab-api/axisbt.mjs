@@ -1114,6 +1114,13 @@ export const OVERLAP_PAIRS = Object.freeze([
   // the OI jump and the 2-bar close-back, and 59% of its events have no level_reclaim event within 24h.
   // Not session_momentum: 39% of its events land within 24h of one, but that is its base rate (39% placebo).
   ["level_reclaim", "sfp_oi_trap"],
+  // oi_coil_break_v2 (oi-coil-break-v2-prereg.md): v1's rule with the cooldown applied in break order, so the same
+  // bet: 120 of 132 main-card events identical since 2026-10-28 (the rest move to the break that came first). It
+  // inherits v1's three pairs, the same events within a day of the same reads.
+  ["oi_coil_break", "oi_coil_break_v2"],
+  ["oi_coil_break_v2", "oi_trend_confirm"],
+  ["oi_coil_break_v2", "or_squeeze_break"],
+  ["oi_coil_break_v2", "disbelief_squeeze_long"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
