@@ -49,6 +49,7 @@
     "if (!(parts[0] === \"pipeline\" && parts[1] === \"live-plan\" && parts[2])) return null;": 1,
     "if (!(parts[0] === \"proxy\" && parts[1] === \"bankr-remove-key\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"paper-judge\" && parts.length === 3)) return null;": 1,
+    "if (!(parts[0] === \"signals\" && parts[1] === \"paper-judge-wide\" && parts.length === 3)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"paper-run\" && parts.length === 3)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"paper-verdicts\" && parts.length === 2)) return null;": 1,
     "if (!(parts[0] === \"signals\" && parts[1] === \"read\" && parts.length === 3)) return null;": 1,

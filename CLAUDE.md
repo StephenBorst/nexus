@@ -459,7 +459,15 @@ product is what sits on top:
   contract n, mean R + mean net bps after fees, % of 300 random entries beaten (mean net bps, entries graded on that SAME
   contract, built per market from the start, only closed ones); paired mean(wide − house). No verdict word, decides
   nothing (`WIDE_PART1_LINE`). CPU grows with the days counted: ~0.6 s local at 102 days (`tools/perf/scoreboardCpu.mjs`,
-  `WIDE_FROM_MS`). Next: the 27 wide house runs (`nexus/house-paper-wide/v1/`, judged under their own key), /proof display.
+  `WIDE_FROM_MS`). **The 27 wide runs (build 3):** `HOUSE_PAPER_WIDE_IDS` (housePaper.mjs, tag `nexus/house-paper-wide/v1/`,
+  every read at signing incl. level_reclaim / oi_div_reversal_4h / session_momentum), config `housePaperWideConfig(read)` =
+  `readPaperConfig(read)` + `exitContract:"R_CONTRACT_WIDE"`, nothing else; set up by the same hourly job
+  (`ensureHousePaper`, `HOUSE_PAPER_RUNS`); `isHousePaper` covers both sets (403 `house_paper_readonly`, exec refuses
+  non-PAPER); the tape checker covers them. Judged by `WIDE_JUDGMENTS` (paperJudge.mjs, the house runs' numbers, reset
+  cut-off 2026-12-11, kept OUT of `judgmentsFor`/`PAPER_JUDGMENTS`) via `runPaperJudge(env, { wide: true })` at :47:
+  recorded once in LAB_STORE `pjudgewide:<read>` (funding wait `pfundwaitwide:`), a PASS's random check replays the WIDE
+  config; `GET /signals/paper-judge-wide/:read`. Nothing else reads them yet (no Wire / bell / digest / headline). Next:
+  /proof display (build 4).
 - **Webhook (PRO):** `POST /agent/hook/:token` → `agent:webhook_signal:{addr}` (600s). **Strategy library:**
   `/agent/:a/strategies` + `/publish`; public board ranks by the author's GRADED record, never backtest.
 - **Operator fields (PRO · same ARCHITECT/100M gate as momentum/mean-rev/DCA; all opt-in, default-OFF):**

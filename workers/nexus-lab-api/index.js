@@ -138,7 +138,7 @@ import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { runPaperJudge, handlePaperJudge, handlePaperVerdicts } from "./paperJudge.mjs";
+import { runPaperJudge, handlePaperJudge, handlePaperJudgeWide, handlePaperVerdicts } from "./paperJudge.mjs";
 import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { wideStopPart1 } from "./wideStopPart1.mjs";
@@ -855,6 +855,9 @@ const worker = {
         ctx.waitUntil((async () => {
           try { const r = await runPaperJudge(env); console.log(`[judge] ${JSON.stringify(r)}`); await stampJob(env, "judge"); }
           catch (e) { console.error("[judge] run failed:", String(e?.message || e)); }
+          // The wide-stop runs (exit-wide-stop-prereg.md Part 2): the same rules, their own entries and keys (pjudgewide:*).
+          try { const r = await runPaperJudge(env, { wide: true }); console.log(`[judge-wide] ${JSON.stringify(r)}`); }
+          catch (e) { console.error("[judge-wide] run failed:", String(e?.message || e)); }
         })());
       }
       // Once an hour, after the judge and the digest: the autopsy of each newly judged paper run (autopsyJob.mjs, rules
@@ -1494,6 +1497,8 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const judgeRes = await handlePaperJudge(parts, request, env);
       if (judgeRes) return judgeRes;
+      const judgeWideRes = await handlePaperJudgeWide(parts, request, env);
+      if (judgeWideRes) return judgeWideRes;
     }
     // ── /signals/paper-verdicts → every recorded 30-trade verdict, any stage (paperJudge.mjs, FAIL-day drill) ─
     {

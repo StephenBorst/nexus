@@ -5,14 +5,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ensureHousePaper } from "./housePaperSetup.mjs";
-import { HOUSE_PAPER_IDS, housePaperConfig } from "../../app/lib/housePaper.mjs";
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, housePaperConfig, housePaperWideConfig } from "../../app/lib/housePaper.mjs";
 
 function fakeKV(init = {}) {
   const m = new Map(Object.entries(init));
   const puts = [];
   return { m, puts, get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { puts.push(k); m.set(k, v); } };
 }
-const N = Object.keys(HOUSE_PAPER_IDS).length;
+// every run the job sets up: the house contract's runs + the wide stop's (exit-wide-stop-prereg.md)
+const N = Object.keys(HOUSE_PAPER_IDS).length + Object.keys(HOUSE_PAPER_WIDE_IDS).length;
+const ALL_IDS = [...Object.values(HOUSE_PAPER_IDS), ...Object.values(HOUSE_PAPER_WIDE_IDS)];
 
 test("off unless HOUSE_PAPER_RUNS = true: writes nothing", async () => {
   const kv = fakeKV();
@@ -37,7 +39,11 @@ test("first run: every house run gets its config, a fresh record and a place on 
   assert.equal(users[0], "0xabc", "an existing user is kept");
   assert.equal(users.length, N + 1);
   // only house keys and the user list are written
-  for (const k of kv.puts) assert.ok(k === "agent:users" || Object.values(HOUSE_PAPER_IDS).some((id) => k.endsWith(id)), k);
+  for (const k of kv.puts) assert.ok(k === "agent:users" || ALL_IDS.some((id) => k.endsWith(id)), k);
+  for (const [read, id] of Object.entries(HOUSE_PAPER_WIDE_IDS)) {
+    assert.deepEqual(JSON.parse(kv.m.get(`agent:config:${id}`)), housePaperWideConfig(read));
+    assert.equal(JSON.parse(kv.m.get(`agent:state:${id}`)).started_at, now);
+  }
 });
 
 test("later runs: nothing written; a changed config is reported, never rewritten; an existing record is never reset", async () => {

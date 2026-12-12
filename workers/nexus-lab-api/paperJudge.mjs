@@ -9,7 +9,7 @@
 // the parity report and the rule numbers. Never rewritten, so the answer outlives exec's 50-row window.
 //
 // GET /signals/paper-judge/:axis serves the recorded verdict, else the live one (ACCRUING / PENDING / HELD).
-import { PAPER_JUDGMENTS, judgmentsFor, FINAL_VERDICTS, judgePaperRun, judgeWindow, judgmentLine, runRows } from "../../app/lib/paperJudge.mjs";
+import { PAPER_JUDGMENTS, WIDE_JUDGMENTS, judgmentsFor, FINAL_VERDICTS, judgePaperRun, judgeWindow, judgmentLine, runRows } from "../../app/lib/paperJudge.mjs";
 import { PAPER_CLAIMS_KEY, parseClaims } from "../../app/lib/paperClaim.mjs";
 import { paperParity } from "../../app/lib/paperParity.mjs";
 import { readTape } from "./paperTape.mjs";
@@ -18,11 +18,19 @@ import { randomEntryCheck } from "./badgeReplays.mjs";
 import { badgeLine } from "../../app/lib/badgeBar.mjs";
 import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
 import { listAllKeys } from "./kvList.mjs";
+import { housePaperWideConfig } from "../../app/lib/housePaper.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
 // When a run first waited on unread funding (borst's ruling 2026-12-06, app/lib/paperJudge.mjs FUNDING_RETRY_MS):
 // { since, until, trades, heldAt? }. Its own prefix, so `recordedVerdicts` (every `pjudge:*`) never reads it as a read.
 export const FUNDWAIT_KEY = (axis) => `pfundwait:${axis}`;
+// The wide-stop runs (exit-wide-stop-prereg.md Part 2 rule 7): recorded under their OWN keys, never `pjudge:<read>`.
+// Neither starts with "pjudge:" / "pfundwait:", so `recordedVerdicts` and every house-verdict reader never see them.
+export const PJUDGE_WIDE_KEY = (axis) => `pjudgewide:${axis}`;
+export const FUNDWAIT_WIDE_KEY = (axis) => `pfundwaitwide:${axis}`;
+// What each set of runs is judged with: its entries, its keys, the exit its PASS's random check replays (rule 8).
+const HOUSE_SET = Object.freeze({ key: PJUDGE_KEY, fundKey: FUNDWAIT_KEY, badgeConfig: () => undefined });
+const WIDE_SET = Object.freeze({ key: PJUDGE_WIDE_KEY, fundKey: FUNDWAIT_WIDE_KEY, badgeConfig: (axis) => housePaperWideConfig(axis) });
 
 /** Which run each read's judgment reads: the code's entries + the stored paper-wallet claims (a claimed wallet replaces
  *  the read's house run, app/lib/paperJudge.mjs `judgmentsFor`). A store that won't answer = null (the hourly job then
@@ -33,12 +41,12 @@ export async function currentJudgments(env) {
 
 const readJson = async (kv, key) => { try { const r = await kv.get(key); return r ? JSON.parse(r) : null; } catch { return null; } };
 
-export async function readRecordedJudgment(env, axis) {
-  return readJson(env.LAB_STORE, PJUDGE_KEY(axis));
+export async function readRecordedJudgment(env, axis, key = PJUDGE_KEY) {
+  return readJson(env.LAB_STORE, key(axis));
 }
 
 /** The judgment as of now, from the live inputs (never the recorded copy). */
-export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = parityEvents, judgments = null } = {}) {
+export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = parityEvents, judgments = null, fundKey = FUNDWAIT_KEY } = {}) {
   judgments = judgments || (await currentJudgments(env)) || PAPER_JUDGMENTS;
   const rule = judgments[axis];
   if (!rule) return null;
@@ -65,7 +73,7 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
       parity = paperParity({ trades: state.paper_trades || [], events, config, since: win.since, until: win.parityUntil, openPosition, lastReset: state.last_reset ?? null });
     }
   }
-  const wait = await readJson(env.LAB_STORE, FUNDWAIT_KEY(axis));
+  const wait = await readJson(env.LAB_STORE, fundKey(axis));
   const waitSince = Date.parse(wait?.since);
   const j0 = judgePaperRun(axis, { state, tape, oiHistBySymbol, parity, nowMs, judgments, fundingWaitSince: Number.isFinite(waitSince) ? waitSince : null });
   const j = j0?.fundingWait ? { ...j0, fundingWaitStored: wait || null } : j0;
@@ -73,7 +81,7 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
 }
 
 /** The v2 badge check for a PASS: the judged trades' coins' hourly tapes (candle:hist), replayed 300 times. */
-export async function badgeCheckFor(env, j) {
+export async function badgeCheckFor(env, j, { config } = {}) {
   const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
   const trades = j.trades || [];
   const candlesByCoin = {};
@@ -82,27 +90,29 @@ export async function badgeCheckFor(env, j) {
   }
   const since = Date.parse(j.parityWindow?.since);
   const until = Date.parse(trades[trades.length - 1]?.closedAt);
-  return randomEntryCheck({ trades, candlesByCoin, since, until });
+  return randomEntryCheck({ trades, candlesByCoin, since, until, ...(config ? { config } : {}) });
 }
 
 /** The hourly job: record each FINAL verdict once. */
-export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor = parityEvents } = {}) {
+export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor = parityEvents, wide = false } = {}) {
   const out = {};
-  const judgments = await currentJudgments(env);
+  // `wide` = the wide-stop runs (their own entries and keys); they never depend on the paper-wallet claims.
+  const set = wide ? WIDE_SET : HOUSE_SET;
+  const judgments = wide ? WIDE_JUDGMENTS : await currentJudgments(env);
   if (!judgments) throw new Error("claims_unread: no verdict recorded this run"); // never judge a house run in place of an unread claim
   for (const axis of Object.keys(judgments)) {
-    const recorded = await readRecordedJudgment(env, axis);
+    const recorded = await readRecordedJudgment(env, axis, set.key);
     if (recorded) { out[axis] = { verdict: recorded.verdict, recorded: true }; continue; }
     // One read's inputs unread (its parity events, say) records nothing for it this run and never stops the others.
     let j;
-    try { j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments }); }
+    try { j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments, fundKey: set.fundKey }); }
     catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
     if (j && FINAL_VERDICTS.includes(j.verdict)) {
       // Badge bar v2 (docs/research/badge-bar-v2.md, signed): a PASS carries its 300 matched random replays, computed
       // here once and stored with the verdict, never redrawn. A FAIL / RESET can't clear, so it carries none.
-      const randomCheck = j.verdict === "PASS" ? await badgeCheckFor(env, j).catch((e) => ({ verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 })) : undefined;
+      const randomCheck = j.verdict === "PASS" ? await badgeCheckFor(env, j, { config: set.badgeConfig(axis) }).catch((e) => ({ verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 })) : undefined;
       const { fundingWaitStored: _fw, ...rec } = j;
-      await env.LAB_STORE.put(PJUDGE_KEY(axis), JSON.stringify({ ...rec, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
+      await env.LAB_STORE.put(set.key(axis), JSON.stringify({ ...rec, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
       out[axis] = { verdict: j.verdict, recorded: true, now: true };
     } else {
       out[axis] = { verdict: j?.verdict ?? null, count: j?.count ?? null };
@@ -112,7 +122,7 @@ export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor =
         const stored = j.fundingWaitStored;
         const heldNow = j.verdict === "HELD" && j.heldFor === "funding_missing";
         if (!stored || (heldNow && !stored.heldAt)) {
-          await env.LAB_STORE.put(FUNDWAIT_KEY(axis), JSON.stringify({ ...j.fundingWait, ...(stored?.since ? { since: stored.since } : {}), ...(heldNow ? { heldAt: new Date(nowMs()).toISOString() } : {}) }));
+          await env.LAB_STORE.put(set.fundKey(axis), JSON.stringify({ ...j.fundingWait, ...(stored?.since ? { since: stored.since } : {}), ...(heldNow ? { heldAt: new Date(nowMs()).toISOString() } : {}) }));
         }
         out[axis].fundingWait = j.fundingWait;
       }
@@ -172,4 +182,16 @@ export async function handlePaperJudge(parts, request, env, { nowMs = Date.now()
   const recorded = await readRecordedJudgment(env, axis);
   const j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments }));
   return reply({ ok: true, asOf: new Date(nowMs).toISOString(), recorded: !!recorded, ...j, line: judgmentLine(j), badgeLine: recorded ? badgeLine(j) : null });
+}
+
+/** GET /signals/paper-judge-wide/:axis — public, read-only: a wide-stop run's judgment (exit-wide-stop-prereg.md Part 2),
+ *  the recorded verdict under its own key, else the live one. The house contract's judgment stays at /signals/paper-judge. */
+export async function handlePaperJudgeWide(parts, request, env, { nowMs = Date.now(), eventsFor = parityEvents } = {}) {
+  if (!(parts[0] === "signals" && parts[1] === "paper-judge-wide" && parts.length === 3)) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
+  const axis = String(parts[2] || "").slice(0, 64);
+  if (!WIDE_JUDGMENTS[axis]) return reply({ ok: false, error: "no_judgment", axis }, 404);
+  const recorded = await readRecordedJudgment(env, axis, PJUDGE_WIDE_KEY);
+  const j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments: WIDE_JUDGMENTS, fundKey: FUNDWAIT_WIDE_KEY }));
+  return reply({ ok: true, asOf: new Date(nowMs).toISOString(), recorded: !!recorded, contract: "R_CONTRACT_WIDE", ...j, line: judgmentLine(j), badgeLine: recorded ? badgeLine(j) : null });
 }
