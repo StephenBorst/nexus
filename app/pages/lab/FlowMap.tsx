@@ -86,7 +86,7 @@ export function FlowMap() {
         {flow && width > 0 && <Plot flow={flow} width={width} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
       </div>
 
-      {story && story.moved > 0 && (
+      {story && (story.moved ?? 0) > 0 && (
         <div style={{ marginTop: 8 }}>
           <div style={{ height: 6, width: "100%", borderRadius: 999, overflow: "hidden", display: "flex", background: C.border }} role="progressbar" aria-label="Quadrant distribution">
             {story.segments.filter((s) => s.count > 0).map((s) => (
@@ -200,7 +200,6 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
     const top = q.corner.startsWith("t");
     return { x: right ? pad.l + pw - 2 : pad.l + 2, y: top ? pad.t - 7 : H - 5, anchor: right ? "end" : "start" } as const;
   };
-  const labels = placeLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph });
 
   return (
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
