@@ -243,6 +243,8 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Funding · Flow · Smart Money · Callers</span>
             </summary>
             <div style={{ paddingTop: 10 }}>
+              {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
+              {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
               <InspectorSections coin={coin} pinned={read} onLeave={close} />
               {data?.lenses.map((l) => (
                 <div key={l.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.border }}>
