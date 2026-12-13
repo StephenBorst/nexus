@@ -223,44 +223,73 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
-          <InspectorSections coin={coin} pinned={read} onLeave={close} />
-          <CoinPaperHistory coin={coin} />
-          {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
-          {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
-          {data?.lenses.map((l) => (
-            <div key={l.id} style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 4 }}>{l.label}</div>
-              <div style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.5, color: l.tone === "faint" ? C.text.muted : C.text.bright }}>{l.line}</div>
-              {l.detail && <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: SIGNAL.watch, marginTop: 3 }}>{l.detail}</div>}
-              {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
+          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
+            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Recent fills &amp; runs</span>
+            </summary>
+            <div style={{ paddingTop: 10 }}>
+              <CoinPaperHistory coin={coin} />
             </div>
-          ))}
-          {/* Who's on this coin (2026-11-20): callers with an open position or public call, each with their graded record,
-              and recent takes (ungraded). The Spot page's strip, in every coin panel. A plain count, no crowd side. */}
-          {data && (
-            <div style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>Callers on {coin}</div>
-              <CoinCrowd coin={coin} />
+          </details>
+
+          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
+            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Tape &amp; Intel
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Funding · Flow · Smart Money · Callers</span>
+            </summary>
+            <div style={{ paddingTop: 10 }}>
+              {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
+              {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
+              <InspectorSections coin={coin} pinned={read} onLeave={close} />
+              {data?.lenses.map((l) => (
+                <div key={l.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.border }}>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 4 }}>{l.label}</div>
+                  <div style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.5, color: l.tone === "faint" ? C.text.muted : C.text.bright }}>{l.line}</div>
+                  {l.detail && <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: SIGNAL.watch, marginTop: 3 }}>{l.detail}</div>}
+                  {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
+                </div>
+              ))}
+              {data && (
+                <div style={{ padding: "12px 0" }}>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>Callers on {coin}</div>
+                  <CoinCrowd coin={coin} />
+                </div>
+              )}
             </div>
-          )}
-          {/* The coin's own headlines (the news wire, 2026-11-20): inputs on the same screen, never part of a verdict. */}
-          {data && (
-            <div style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>News on {coin}</div>
-              <NewsWire coin={coin} limit={5} compact />
+          </details>
+
+          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
+            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> News &amp; Alerts
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Headlines &amp; triggers</span>
+            </summary>
+            <div style={{ paddingTop: 10 }}>
+              {data && (
+                <div style={{ padding: "8px 0 12px" }}>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>News on {coin}</div>
+                  <NewsWire coin={coin} limit={5} compact />
+                </div>
+              )}
+              {data && <PriceAlertsBox coin={coin} price={data.price ?? null} wallet={wallet} labWallet={labWallet} />}
+              {data && pushSupported() && (
+                <div style={{ padding: "12px 0 0" }}>
+                  <button type="button" disabled={alertBusy} onClick={toggleAlert}
+                    style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", background: "transparent", color: watched ? C.text.bright : C.text.fog, border: "1px solid " + (watched ? C.accent : C.borderStrong) }}>
+                    {alertBusy ? "…" : watched ? "Alerts on · " + coin : "Alert me on " + coin}
+                  </button>
+                  {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>{alertNote}</div>}
+                </div>
+              )}
             </div>
-          )}
-          {/* Price alerts you set on this coin (2026-11-23): this list + phone + Telegram, a switch each; Share on a fired one. */}
-          {data && <PriceAlertsBox coin={coin} price={data.price ?? null} wallet={wallet} labWallet={labWallet} />}
-          {data && pushSupported() && (
-            <div style={{ padding: "12px 0 0" }}>
-              <button type="button" disabled={alertBusy} onClick={toggleAlert}
-                style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", background: "transparent", color: watched ? C.text.bright : C.text.fog, border: `1px solid ${watched ? C.accent : C.borderStrong}` }}>
-                {alertBusy ? "…" : watched ? `Alerts on · ${coin}` : `Alert me on ${coin}`}
-              </button>
-              {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>{alertNote}</div>}
-            </div>
-          )}
+          </details>
+
           {data && (
             <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, padding: "12px 0 4px", lineHeight: 1.5 }}>
               {MARKET_READ_FOOTER}{data.unread && data.unread.length ? ` Unread just now: ${data.unread.join(", ")}.` : ""}

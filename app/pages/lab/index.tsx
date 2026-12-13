@@ -513,7 +513,7 @@ export default function TheLabPage() {
         {/* Mobile: the page now sizes to content (no minHeight:100dvh canyon), so the footer sits on
             the last lens. Just a small bottom pad keeps BUY $NEXUS ~24px clear of the floating ◆ — no
             140px black lake. Desktop spacing is unchanged. */}
-        <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 24 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 88 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
           {tapeHidden && (
             <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}
