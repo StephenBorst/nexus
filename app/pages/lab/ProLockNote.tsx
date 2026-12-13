@@ -11,7 +11,10 @@ export function ProLockNote({ name, loading, onClose }: { name: string; loading:
     holderMin: TIER_THRESHOLDS.find((t) => t.tier === PRO_HOLDER_TIER)?.min ?? 0,
     holderTier: PRO_HOLDER_TIER, usdc: PRO_MONTHLY_USDC, nexusPrice: nexusDiscountedPrice(),
   });
-  const seePro = () => document.getElementById("nexus-pro")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const seePro = () => {
+    try { window.dispatchEvent(new Event("nexus:open-pro")); } catch { /* non-browser */ }
+    document.getElementById("nexus-pro")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
     <div role="status" className="nx-fade-in" style={{ marginTop: 10, padding: "12px 14px", border: `1px solid ${C.borderStrong}`, borderRadius: 8, background: C.surfaceAlt }}>
       <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", color: C.text.muted }}>◆ PRO</div>

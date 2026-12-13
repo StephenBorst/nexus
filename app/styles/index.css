@@ -326,6 +326,10 @@ html, body {
 .nx-noscrollbar::-webkit-scrollbar { display: none; }
 /* Collapsible rows stacked one after another read as one list: no gap between them. */
 .nx-collapsible + .nx-collapsible { margin-top: 0 !important; }
+/* AgentAccordion: a native <details>; hide Safari/Chrome's own disclosure triangle (our chevron is the marker). */
+.nx-acc > summary { list-style: none; }
+.nx-acc > summary::-webkit-details-marker { display: none; }
+.nx-acc > summary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--nx-border-accent); border-radius: 6px; }
 
 /* Plain text action (e.g. the call page's Back / Share / Cast / Link): no box, hover lifts to bone. */
 .nx-text-action { transition: color var(--nx-dur) var(--nx-ease); }
