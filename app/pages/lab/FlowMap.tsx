@@ -70,8 +70,6 @@ export function FlowMap() {
   const [missingOpen, setMissingOpen] = useState(false);
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
   const story = flow ? flowStorySummary(flow.points) : null;
-  const activeGrid = flow?.grid ? flow.grid.filter((g) => g.coins.length > 0) : [];
-  const emptyGrid = flow?.grid ? flow.grid.filter((g) => g.coins.length === 0) : [];
 
   return (
     <section aria-label="Flow map" style={{ ...wireCard, paddingBottom: 88 }}>
@@ -244,34 +242,4 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
       })}
     </svg>
   );
-}
-
-// Label placement (pixel layout only): each name tries six spots around its dot, in the server's order, and takes the
-// first that overlaps no name already placed, no dot and stays inside the plot. No free spot = no name on the plot (the
-// dot stays tappable and the name is in the 2×2 under it), so names never print over each other or over a dot.
-type Spot = { x: number; y: number; anchor: "start" | "end" | "middle" };
-type Rect = [number, number, number, number];
-const CH_W = 5.8; // mono 9.5px advance
-const LH = 11;
-function placeLabels(pts: Array<{ coin: string; x: number; y: number }>, box: { x0: number; x1: number; y0: number; y1: number }) {
-  const out = new Map<string, Spot>();
-  const taken: Rect[] = pts.map((pt): Rect => [pt.x - 7, pt.y - 7, pt.x + 7, pt.y + 7]);
-  const hit = (r: Rect) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
-  for (const pt of pts) {
-    const w = pt.coin.length * CH_W;
-    const tries: Spot[] = [
-      { x: pt.x + 9, y: pt.y + 3.5, anchor: "start" }, { x: pt.x - 9, y: pt.y + 3.5, anchor: "end" },
-      { x: pt.x, y: pt.y - 9, anchor: "middle" }, { x: pt.x, y: pt.y + 16, anchor: "middle" },
-      { x: pt.x + 8, y: pt.y - 7, anchor: "start" }, { x: pt.x - 8, y: pt.y + 14, anchor: "end" },
-    ];
-    for (const s of tries) {
-      const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
-      const r: Rect = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
-      if (r[0] < box.x0 + 2 || r[2] > box.x1 - 2 || r[1] < box.y0 + 2 || r[3] > box.y1 - 2 || hit(r)) continue;
-      taken.push(r);
-      out.set(pt.coin, s);
-      break;
-    }
-  }
-  return out;
 }
