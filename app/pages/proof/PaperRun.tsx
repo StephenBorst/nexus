@@ -78,6 +78,7 @@ export default function PaperRunPage() {
   const wallet = (acct as { address?: string })?.address ?? null;
   const isMobile = useIsMobile();
   const [run, setRun] = useState<Run | null>(null);
+  const [showAllTrades, setShowAllTrades] = useState(false);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "failed">("loading");
   // The 30-trade judgment (GET /signals/paper-judge/:axis, rule app/lib/paperJudge.mjs). Unread = the block hides.
   const [judge, setJudge] = useState<Judgment | null>(null);
