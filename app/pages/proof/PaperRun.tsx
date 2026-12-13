@@ -131,7 +131,7 @@ export default function PaperRunPage() {
       </div>
 
       {state === "loading" && <p style={{ color: FOG, fontSize: 15 }}>Reading the paper record…</p>}
-      {state === "missing" && <p style={{ color: FOG, fontSize: 15 }}>No paper run for “{axis}”. Every registered read has one; a retired read doesn’t.</p>}
+      {state === "missing" && <p style={{ color: FOG, fontSize: 15 }}>No paper run for “{axis}”. Every registered read has one; an unlisted read doesn’t.</p>}
       {state === "failed" && <p style={{ color: FOG, fontSize: 15 }}>The paper record couldn’t be read right now. Nothing is shown rather than a guess.</p>}
 
       {state === "ok" && run && run.unread && (
