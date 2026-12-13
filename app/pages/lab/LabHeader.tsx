@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { C, SIGNAL, LINE } from "@/config/theme";
 import type { TabId } from "./types";
@@ -12,6 +12,7 @@ import { SimCreditsBadge } from "./SimCreditsBadge";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui)";
+const SR_ONLY: CSSProperties = { position: "absolute", width: 1, height: 1, margin: -1, padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 };
 
 export type LabTab = { id: TabId; label: string; short: string };
 
@@ -52,8 +53,9 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
   return (
     <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px" }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 32, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
-        <h1 style={{ margin: 0, padding: inline ? "15px 0 13px" : 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 17 : 20, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15, whiteSpace: inline ? "nowrap" : undefined }}>
-          Plan it. Run it. Prove it.
+        {/* The tagline left the bar (borst 2026-12-13): the four tabs own the row. The page keeps its h1 for screen readers. */}
+        <h1 style={inline ? SR_ONLY : { margin: 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 17 : 20, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
+          The Lab
         </h1>
         {inline && <div style={{ minWidth: 0, flex: "0 1 auto" }}>{tabs}</div>}
       </div>
@@ -156,8 +158,8 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" as const,
     borderBottom: `2px solid ${active ? C.brand : "transparent"}`,
     color: active ? C.text.bright : C.text.muted,
-    fontFamily: UI, fontSize: secondary ? 12.5 : 13.5, fontWeight: active ? 600 : 500,
-    padding: secondary ? "6px 0 9px" : "8px 0 11px", transition: "color 140ms ease",
+    fontFamily: UI, fontSize: secondary ? 12.5 : 15.5, fontWeight: active ? 600 : 500,
+    padding: secondary ? "6px 0 9px" : "14px 2px 13px", transition: "color 140ms ease",
   });
 
   return (
@@ -166,7 +168,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     // a tiny vertical scroller at the row's right edge. Now the ROW sits 1px over the border and
     // clips vertically; tabs stay inside it. Sideways scroll stays for narrow windows, bar hidden.
     <div role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
-      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 22, padding: inline ? 0 : "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
+      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 28, padding: inline ? 0 : "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
       {tabs.map((t) => {
         const active = activeTab === t.id;
         return (

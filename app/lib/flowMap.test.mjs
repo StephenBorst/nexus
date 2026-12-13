@@ -154,7 +154,7 @@ test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the dra
   // polish pass (borst 2026-12-11): no spiderweb, no text under a dot, folds closed by default
   assert.match(code, /\{on && path\.length > 1 && <polyline/, "a trail only for the tapped coin");
   assert.doesNotMatch(code, /\{path\.length > 1 && <polyline/, "never every trail at once");
-  assert.match(code, /y: top \? pad\.t - 7 : H - 5/, "quadrant names sit in the bands outside the plot box");
+  assert.match(code, /y: top \? pad\.t - 20 : H - 20, y2: top \? pad\.t - 8 : H - 8/, "quadrant names + their plain axes line sit in the bands outside the plot box");
   assert.match(code, /const \[legendOpen, setLegendOpen\] = useState\(false\)/, "Legend folded by default");
   assert.match(code, /const \[missingOpen, setMissingOpen\] = useState\(false\)/, "the not-drawn list folded by default");
   assert.match(code, /aria-expanded=\{missingOpen\}/);

@@ -36,7 +36,7 @@ test("flowStorySummary: formats crisp factual 1-line summary and calculates segm
   assert.equal(summary.segments.find((s) => s.id === "NEW_LONGS").pct, 40);
   assert.equal(summary.segments.find((s) => s.id === "SHORT_COVERING").pct, 20);
   assert.equal(summary.segments.find((s) => s.id === "NEW_SHORTS").pct, 40);
-  assert.equal(summary.segments.find((s) => s.id === "LONG_LIQ").pct, 0);
+  assert.equal(summary.segments.find((s) => s.id === "LONG_LIQUIDATION").pct, 0);
 });
 
 test("nudgeFlowLabels: lightweight collision-avoidance gently offsets clustered points", () => {
