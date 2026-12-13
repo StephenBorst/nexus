@@ -12,6 +12,7 @@ import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { useBracketTicket } from "@/hooks/useBracketTicket";
 import { useBracketExec, type BracketPlan } from "@/hooks/useBracketExec";
 import { useReadBlock } from "@/components/ReadBlock";
+import { bracketGuardrail } from "@/lib/bracketGuardrail.mjs";
 import { useLabSnapshot } from "@/hooks/useLabSnapshot";
 import { readLabels } from "@/lib/agentShowcase.mjs";
 import {
@@ -52,7 +53,7 @@ function Rows({ rows }: { rows: Line[] }) {
 }
 
 /** `initialSide` = a side the TRADER tapped before the ticket opened (a bracket link's pick=1); null = none picked. */
-export function BracketTicket({ coin, symbol, read = null, initialSide = null, onClose }: { coin: string; symbol: string; read?: string | null; initialSide?: Side | null; onClose?: () => void }) {
+export function BracketTicket({ coin, symbol, read = null, initialSide = null, market = null, onClose }: { coin: string; symbol: string; read?: string | null; initialSide?: Side | null; market?: any; onClose?: () => void }) {
   const [side, setSide] = useState<Side | null>(initialSide);
   const [risk, setRisk] = useState<string>(String(DEFAULT_RISK_USD));
   const [lev, setLev] = useState<number>(DEFAULT_LEVERAGE);
@@ -73,6 +74,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, o
   const levs = leverageChoices(r.rules?.maxLeverage ?? null) as number[];
   const leverage = levs.includes(lev) ? lev : levs[levs.length - 1];
 
+  const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
     coin, symbol, side, riskUsd: risk, leverage,
     hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral,
@@ -156,6 +158,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, o
       </div>
       <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 4 }}>{v.heading.line}</div>
       {v.macro && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{v.macro}</div>}
+      {exhaustion && <div role="status" style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{exhaustion}</div>}
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Side</div>
       <div role="group" aria-label="Side" style={{ display: "flex", gap: 8 }}>
