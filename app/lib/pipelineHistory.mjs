@@ -823,5 +823,64 @@ export const PIPELINE_HISTORY = Object.freeze([
     "from": "LEAD",
     "to": "REGISTERED",
     "events": 39
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "btc_lead_lag",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 278
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "btc_lead_lag",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "PAPER",
+    "events": 278
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "oi_div_reversal",
+    "kind": "study",
+    "study": "stress",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "session_fade_short",
+    "kind": "lock",
+    "from": "TRADEABLE",
+    "events": 73
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "TRADEABLE",
+    "to": "EDGE",
+    "events": 73
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "spot_absorb",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "spot_lead_basis",
+    "kind": "lock",
+    "from": "LEAD",
+    "events": 48
+  },
+  {
+    "at": "2026-12-13T13:53:49.201Z",
+    "read": "spot_lead_basis",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "REGISTERED",
+    "events": 48
   }
 ]);
