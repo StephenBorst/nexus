@@ -175,3 +175,28 @@ test("a card says each fact once: paperShort drops what the read line already sa
   assert.equal(hero.rows.find((r) => r.key === "coin:BTC").cardLine, null, "a quiet card is two lines");
   assert.equal(open.cardLine, `${open.stage} · ${open.paperShort}`);
 });
+
+test("By coin (2026-12-13): one group per market, the open split stated as facts, the furthest stage, the latest close's own R", () => {
+  const { hero } = build();
+  assert.deepEqual(hero.groupColumns, ["Asset", "Open reads", "Highest stage", "Paper", "Action"]);
+  const all = hero.views.find((v) => v.id === "all");
+  const coins = all.groups.map((g) => g.coin);
+  assert.equal(new Set(coins).size, coins.length, "no market appears twice");
+  assert.equal(all.groupCount, all.groups.length);
+  const arb = all.groups.find((g) => g.coin === "ARB");
+  assert.equal(arb.n, 2);
+  assert.equal(arb.reads, "1 long · 1 short", "the open sides side by side, no consensus word");
+  assert.equal(arb.axis, null, "several reads: no read is pinned");
+  assert.match(arb.stage, /^Lead · 2 open$|^Lead$|^.+ · 2 open$/, "the furthest stage any read on it has reached + the open count");
+  assert.match(arb.paper, /^Open · last close here \+1\.50R$/, "the latest close's own R, never a sum");
+  assert.deepEqual(arb.idx.map((i) => hero.rows[i].coin), ["ARB", "ARB"]);
+  const sol = all.groups.find((g) => g.coin === "SOL");
+  assert.equal(sol.n, 1);
+  assert.equal(sol.axis, "oi_coil_break");
+  const quiet = all.groups.find((g) => g.coin === "BTC");
+  assert.equal(quiet.stage, "—");
+  for (const g of all.groups) for (const t of [g.reads, g.stage, g.paper, g.detail || ""]) for (const b of HERO_BANNED) assert.doesNotMatch(t, b, t);
+  // every row appears in exactly one group of the view, in the view's order
+  assert.deepEqual(all.groups.flatMap((g) => g.idx).sort((a, b) => a - b), all.idx);
+  assert.equal(hero.firstGroups, 12);
+});

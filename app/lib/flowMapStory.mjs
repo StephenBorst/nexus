@@ -5,7 +5,7 @@
 /**
  * @typedef {Object} FlowPoint
  * @property {string} coin
- * @property {string | null} quadrant - "NEW_LONGS" | "SHORT_COVERING" | "NEW_SHORTS" | "LONG_LIQ" | null
+ * @property {string | null} quadrant - "NEW_LONGS" | "SHORT_COVERING" | "NEW_SHORTS" | "LONG_LIQUIDATION" | null
  * @property {number} [where]
  */
 
@@ -26,10 +26,10 @@
  */
 
 const QUAD_ORDER = [
-  { id: "NEW_LONGS", shortLabel: "adding longs", label: "New Longs" },
-  { id: "SHORT_COVERING", shortLabel: "short-covering", label: "Short Covering" },
-  { id: "NEW_SHORTS", shortLabel: "new shorts", label: "New Shorts" },
-  { id: "LONG_LIQ", shortLabel: "long liquidation", label: "Long Liq" },
+  { id: "NEW_LONGS", shortLabel: "adding longs", label: "New longs" },
+  { id: "SHORT_COVERING", shortLabel: "short-covering", label: "Short covering" },
+  { id: "NEW_SHORTS", shortLabel: "new shorts", label: "New shorts" },
+  { id: "LONG_LIQUIDATION", shortLabel: "long liquidation", label: "Long liquidation" },
 ];
 
 /**
@@ -39,7 +39,7 @@ const QUAD_ORDER = [
  */
 export function flowStorySummary(points) {
   const pts = Array.isArray(points) ? points : [];
-  const counts = { NEW_LONGS: 0, SHORT_COVERING: 0, NEW_SHORTS: 0, LONG_LIQ: 0 };
+  const counts = { NEW_LONGS: 0, SHORT_COVERING: 0, NEW_SHORTS: 0, LONG_LIQUIDATION: 0 };
   let moved = 0;
 
   for (const p of pts) {

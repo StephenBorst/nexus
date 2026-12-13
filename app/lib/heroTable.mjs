@@ -21,6 +21,9 @@ import { excursionLine } from "./excursion.mjs";
 
 export const HERO_COLUMNS = Object.freeze(["Asset / Engine", "Read", "Stage", "Paper", "Action"]);
 export const HERO_FIRST = 15;          // rows drawn before "Show all N"
+// By coin (borst 2026-12-13, "group by coin by default"): ONE row per market, its reads open underneath on a tap.
+export const HERO_GROUP_COLUMNS = Object.freeze(["Asset", "Open reads", "Highest stage", "Paper", "Action"]);
+export const HERO_FIRST_GROUPS = 12;   // coins drawn before "Show all N"
 export const INSPECT_FILLS_MAX = 12;   // the drawer's Recent fills
 export const HERO_NOTE = "Each row is facts in plain words. Stage is the read's public stage. An open paper trade has no R until it closes.";
 /** Words a Read or Paper cell may never carry (an ungraded cue, advice, or a claim). */
@@ -80,14 +83,72 @@ export const HERO_VIEW_EMPTY = Object.freeze({
   all: "No markets read right now.",
   runsUnread: "Paper runs unread right now, so no market can be called active.",
 });
-export function heroViews(tagged, { busyRows, boardRead, runsRead }) {
+const SIDE_ORDER = ["long", "short"];
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+
+/**
+ * One coin's reads folded into ONE row (borst 2026-12-13): the factual split of open sides ("3 long · 1 short", never a
+ * consensus), the furthest stage any of its reads has reached (the board's own order), and the latest close's OWN R (never
+ * a sum). `members` = [{ i, r }]: the tagged rows of this coin in served order and their indexes into hero.rows.
+ */
+export function groupOf(coin, members, flags = []) {
+  const rows = members.map((m) => m.r);
+  const open = rows.filter((r) => r._open);
+  const closedOnly = rows.filter((r) => r.axis && !r._open);
+  const first = rows[0];
+  const n = rows.length;
+  const quiet = !first.axis;
+  const best = rows.reduce((b, r) => (r._o < b._o ? r : b), first);
+  const latest = rows.reduce((b, r) => (r._lastAt != null && (b == null || r._lastAt > b._lastAt) ? r : b), null);
+  let reads;
+  if (quiet) reads = first.read;
+  else if (n === 1) reads = first._open ? `1 ${first._side} · open${first._age ? ` ${first._age}` : ""}` : first._core;
+  else {
+    const counts = new Map();
+    for (const r of open) counts.set(r._side, (counts.get(r._side) || 0) + 1);
+    const names = [...SIDE_ORDER.filter((s) => counts.has(s)), ...[...counts.keys()].filter((s) => !SIDE_ORDER.includes(s))];
+    const parts = names.map((s) => `${counts.get(s)} ${s}`);
+    if (closedOnly.length) parts.push(open.length ? `${closedOnly.length} closed in 24h` : `None open · ${closedOnly.length} closed in 24h`);
+    reads = parts.join(" · ");
+  }
+  const lastTxt = latest ? `last close here ${latest._lastR ?? "(R unread)"}` : null;
+  const paper = quiet ? first.paper
+    : open.length ? (lastTxt ? `Open · ${lastTxt}` : "Open · no close here yet")
+      : cap(lastTxt) || first.paper;
+  const stage = quiet ? "—" : open.length ? `${best.stage} · ${open.length} open` : best.stage;
+  const sub = quiet ? null : n === 1 ? first.engine : `${n} reads`;
+  return {
+    key: `g:${coin}`, coin, asset: coin, sub, reads, detail: quiet || !flags.length ? null : flags.join(" · "),
+    stage, paper, tone: first.tone, n, axis: n === 1 ? first.axis : null,
+    cardLine: [stage !== "—" ? stage : null, paper].filter(Boolean).join(" · ") || null,
+    idx: members.map((m) => m.i),
+  };
+}
+
+/** The coins of a row list, in first-appearance order, each folded by groupOf. */
+export function groupRows(tagged, idx, flagsOf = () => []) {
+  const order = [];
+  const by = new Map();
+  for (const i of idx) {
+    const r = tagged[i];
+    if (!by.has(r.coin)) { by.set(r.coin, []); order.push(r.coin); }
+    by.get(r.coin).push({ i, r });
+  }
+  return order.map((coin) => groupOf(coin, by.get(coin), flagsOf(coin)));
+}
+
+export function heroViews(tagged, { busyRows, boardRead, runsRead, flagsOf }) {
   const all = tagged.map((_, i) => i);
   const active = all.slice(0, busyRows);
   const leads = active.flatMap((i) => (tagged[i]._g === "lead" || tagged[i]._g === "cleared" ? [i] : []));
+  const view = (id, label, idx, empty) => {
+    const groups = groupRows(tagged, idx, flagsOf);
+    return { id, label, count: idx.length, groupCount: groups.length, idx, groups, empty };
+  };
   return [
-    { id: "active", label: "Active", count: active.length, idx: active, empty: runsRead ? HERO_VIEW_EMPTY.active : HERO_VIEW_EMPTY.runsUnread },
-    { id: "leads", label: "Leads", count: leads.length, idx: leads, empty: !runsRead ? HERO_VIEW_EMPTY.runsUnread : boardRead ? HERO_VIEW_EMPTY.leads : HERO_VIEW_EMPTY.leadsUnread },
-    { id: "all", label: `All ${all.length}`, count: all.length, idx: all, empty: HERO_VIEW_EMPTY.all },
+    view("active", "Active", active, runsRead ? HERO_VIEW_EMPTY.active : HERO_VIEW_EMPTY.runsUnread),
+    view("leads", "Leads", leads, !runsRead ? HERO_VIEW_EMPTY.runsUnread : boardRead ? HERO_VIEW_EMPTY.leads : HERO_VIEW_EMPTY.leadsUnread),
+    view("all", `All ${all.length}`, all, HERO_VIEW_EMPTY.all),
   ];
 }
 
@@ -131,6 +192,8 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
           paperShort: lastR ? `last close here ${lastR}` : "no close here yet",
           _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
           _o: order.has(e.axis) ? order.get(e.axis) : 999, _t: ms(e.open.openedAt) ?? 0,
+          _open: true, _side: side(e.open.side), _age: age, _core: `Paper ${side(e.open.side)} open${age ? ` ${age}` : ""}`,
+          _lastAt: e.lastHere ? ms(e.lastHere.closedAt) : null, _lastR: lastR,
         });
       } else if (e.lastHere) {
         const ago = shortAgo(e.lastHere.closedAt, now);
@@ -140,7 +203,10 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
           paper: lastR ? `Closed · ${lastR}` : "Closed",
           paperShort: lastR,
           _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
-          _t: ms(e.lastHere.closedAt) ?? 0,
+          _o: order.has(e.axis) ? order.get(e.axis) : 999, _t: ms(e.lastHere.closedAt) ?? 0,
+          _open: false, _side: side(e.lastHere.side), _age: ago,
+          _core: `Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""} · ${e.lastHere.exit}`,
+          _lastAt: ms(e.lastHere.closedAt), _lastR: lastR,
         });
       }
     }
@@ -156,12 +222,13 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
       read: flags.length ? flags.join(" · ") : runsRead ? "Quiet · no active read" : "Quiet · paper runs unread",
       stage: "—", paper: runsRead ? "No paper trade" : "unread", paperShort: runsRead ? null : "paper runs unread",
       action: "Inspect", tone: flags.length ? "watch" : "ink",
+      _o: 999, _open: false, _lastAt: null,
     };
   });
   const tagged = [...active, ...recent, ...quiet];
   // cardLine = a phone card's third line: the stage (not the quiet "—") and what the paper cell adds beyond the read line.
-  const heroRows = tagged.map(({ _o, _t, _g, ...r }) => ({ ...r, cardLine: [r.stage !== "—" ? r.stage : null, r.paperShort].filter(Boolean).join(" · ") || null })); // eslint-disable-line no-unused-vars
-  const views = heroViews(tagged, { busyRows: active.length + recent.length, boardRead, runsRead });
+  const heroRows = tagged.map(({ _o, _t, _g, _open, _side, _age, _core, _lastAt, _lastR, ...r }) => ({ ...r, cardLine: [r.stage !== "—" ? r.stage : null, r.paperShort].filter(Boolean).join(" · ") || null })); // eslint-disable-line no-unused-vars
+  const views = heroViews(tagged, { busyRows: active.length + recent.length, boardRead, runsRead, flagsOf: (coin) => coinFlags(byCoin.get(coin)) });
 
   // The drawer's payload, per coin on the table (and every coin a read trades): raw numbers as finished label/value
   // pairs, the reads on it, and its recent paper fills (each with its own R, never a sum).
@@ -169,7 +236,7 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
   const coins = new Set([...heroRows.map((r) => r.coin)]);
   for (const coin of coins) inspect[coin] = inspectFor(coin, { tRow: byCoin.get(coin) || null, unread: table?.unread, per, paperRuns, regBy, judgments, locks, boardRead, nameOf, now, runsRead });
   return {
-    hero: { columns: [...HERO_COLUMNS], rows: heroRows, first: HERO_FIRST, total: heroRows.length, note: HERO_NOTE,
+    hero: { columns: [...HERO_COLUMNS], groupColumns: [...HERO_GROUP_COLUMNS], rows: heroRows, first: HERO_FIRST, firstGroups: HERO_FIRST_GROUPS, total: heroRows.length, note: HERO_NOTE,
       views, defaultView: views[0].count > 0 ? "active" : "all" },
     inspect,
   };

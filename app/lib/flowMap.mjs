@@ -30,10 +30,10 @@ export const FLOW_MIN_CAP_PCT = 0.5;        // the narrowest an axis gets (± th
 const NICE = [0.5, 1, 2, 3, 5, 10, 15, 20, 30, 50, 100];
 
 export const QUADRANTS = Object.freeze([
-  { id: "NEW_LONGS", label: "New longs", line: "Price up, open interest up", corner: "tr" },
-  { id: "SHORT_COVERING", label: "Short covering", line: "Price up, open interest down", corner: "br" },
-  { id: "NEW_SHORTS", label: "New shorts", line: "Price down, open interest up", corner: "tl" },
-  { id: "LONG_LIQUIDATION", label: "Long liquidation", line: "Price down, open interest down", corner: "bl" },
+  { id: "NEW_LONGS", label: "New longs", line: "Price up, open interest up", axes: "Price ↑ · OI ↑", corner: "tr" },
+  { id: "SHORT_COVERING", label: "Short covering", line: "Price up, open interest down", axes: "Price ↑ · OI ↓", corner: "br" },
+  { id: "NEW_SHORTS", label: "New shorts", line: "Price down, open interest up", axes: "Price ↓ · OI ↑", corner: "tl" },
+  { id: "LONG_LIQUIDATION", label: "Long liquidation", line: "Price down, open interest down", axes: "Price ↓ · OI ↓", corner: "bl" },
 ]);
 const Q_BY_ID = Object.fromEntries(QUADRANTS.map((q) => [q.id, q]));
 export const ON_AXIS = "Flat (4h)";
@@ -156,6 +156,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     const where = q ? Q_BY_ID[q].label : ON_AXIS;
     return {
       coin, quadrant: q, where,
+      price: signedPct(f.now.x), oi: signedPct(f.now.y), mag: Math.abs(f.now.x),
       pos: { x: unit(f.now.x, xCap), y: unit(f.now.y, yCap) },
       trail: f.trail.map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap) })),
       offScale,
@@ -167,8 +168,10 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     };
   }).map((pt) => ({ ...pt, detail: [pt.line, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));
 
-  const groups = [...QUADRANTS.map((q) => ({ id: q.id, label: q.label, line: q.line, coins: points.filter((p) => p.quadrant === q.id).map((p) => p.coin) })),
-    { id: "ON_AXIS", label: ON_AXIS, line: ON_AXIS_LINE, coins: points.filter((p) => !p.quadrant).map((p) => p.coin) }]
+  // `members` = the Buckets view: each coin's own 4h price and OI change as finished strings, biggest price move first.
+  const members = (pts) => [...pts].sort((a, b) => b.mag - a.mag || a.coin.localeCompare(b.coin)).map((p) => ({ coin: p.coin, price: p.price, oi: p.oi }));
+  const groups = [...QUADRANTS.map((q) => { const pts = points.filter((p) => p.quadrant === q.id); return { id: q.id, label: q.label, line: q.line, axes: q.axes, coins: pts.map((p) => p.coin), members: members(pts) }; }),
+    (() => { const pts = points.filter((p) => !p.quadrant); return { id: "ON_AXIS", label: ON_AXIS, line: ON_AXIS_LINE, axes: null, coins: pts.map((p) => p.coin), members: members(pts) }; })()]
     .filter((g) => g.coins.length || g.id !== "ON_AXIS");
 
   const unreadLines = [
@@ -194,7 +197,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     scale: `Scale: price ±${capTick(xCap)} across · open interest ±${capTick(yCap)} up · a point past it is drawn on the border, hollow`,
     axes: { x: "Price, 4h", y: "Open interest, 4h", xCap: capTick(xCap), yCap: capTick(yCap) },
     quadrants: QUADRANTS,
-    points, groups,
+    points: points.map(({ mag, ...p }) => p), groups,
     unreadCoins: unreadLines,
     notRecorded: { coins: notRecorded, line: notRecorded.length ? `No open-interest history recorded for ${notRecorded.length} ${notRecorded.length === 1 ? "market" : "markets"} on the table: ${notRecorded.join(", ")}` : null },
     regime: regime && regime.ok !== false
