@@ -536,11 +536,11 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
               type="button"
               onClick={() => openBracket(item.coin)}
               style={{
-                fontFamily: "var(--nx-font-mono)",
+                fontFamily: "var(--nx-font-ui)",
                 fontSize: 11,
-                letterSpacing: "0.04em",
+                letterSpacing: "0.02em",
                 color: C.text.bright,
-                background: "#141417",
+                background: C.surface,
                 border: "1px solid #232327",
                 borderRadius: 4,
                 padding: "3px 8px",
