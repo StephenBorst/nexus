@@ -223,10 +223,10 @@ function Buckets({ groups }: { groups: Group[] }) {
             {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>}
             {(g.members ?? []).map((m) => (
               <button key={m.coin} type="button" onClick={() => openMarket(m.coin)} aria-label={`Open ${m.coin}: price ${m.price}, open interest ${m.oi}`}
-                style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.bright }}>
+                style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.coin}</span>
-                <span style={{ color: C.text.fog }} title="Price, 4h">{m.price}</span>
-                <span style={{ color: C.text.muted }} title="Open interest, 4h">{m.oi}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title="Price, 4h">{m.price}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.muted }} title="Open interest, 4h">{m.oi}</span>
               </button>
             ))}
           </div>
