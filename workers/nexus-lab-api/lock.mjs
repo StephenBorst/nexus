@@ -50,6 +50,8 @@ export const LOCK_KEYS = {
   macroResolve: () => "macro:resolve",
   // Market regime stamps (regime.mjs): one stamper at a time, so a stamp is written once.
   regimeStamps: () => "regime:stamps",
+  // The calendar-windows study's macro release log (macroLog.mjs): one writer at a time, so a release is logged once.
+  macroLog: () => "study:macro:log",
   // Autopsies (autopsyJob.mjs): one read's autopsy is written once; the shadow candidate list is one KV value that only grows.
   autopsy: (axis) => `autopsy:${axis}`,
   shadowCandidates: () => "shadow:candidates",
