@@ -31,7 +31,8 @@ import { useRegime } from "./RegimeLine";
 import { C, MONO, UI, SIGNAL, LINE } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { pressKey } from "@/utils/a11y";
-import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
+import { bracketOffer } from "@/lib/bracketHandoff.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
   TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
@@ -184,6 +185,100 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       </td>
     </tr>
   );
+
+  const renderMobileCard = (row: Row) => {
+    const livePx = liveMark(live, row.coin), liveCh = liveChange24h(live, row.coin);
+    const r: Row = livePx != null ? { ...row, price: livePx, change24hPct: liveCh ?? row.change24hPct } : row;
+    const on = watched.includes(r.coin);
+    const asking = callFor === r.coin;
+    const b = bracketOffer(r.coin);
+    const callOn = (side: "LONG" | "SHORT") => handOffCall(resolvePerpSymbol(r.coin, Object.keys(live || {})), side, navigate, "market-table",
+      { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } });
+    const sideBtn = (_side: "LONG" | "SHORT"): React.CSSProperties => ({
+      fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent",
+      color: C.text.bright, border: `1px solid ${C.borderStrong}`,
+    });
+
+    return (
+      <div key={r.coin} style={{ borderBottom: `1px solid ${C.border}`, padding: "8px 0" }}>
+        <div role="button" tabIndex={0} aria-label={`Open ${r.coin}`} onClick={() => openMarket(r.coin)} onKeyDown={pressKey(() => openMarket(r.coin))}
+          style={{ cursor: "pointer", display: "flex", flexDirection: "column", gap: 6 }}>
+          {/* Line 1: Coin icon + symbol, price, 24h %, compact star button, and compact Call / Bracket action */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: "1 1 auto" }}>
+              <button type="button" aria-pressed={on} aria-label={on ? `Unpin ${r.coin}` : `Pin ${r.coin} to the top`}
+                onClick={(e) => { e.stopPropagation(); star(r.coin); }} onKeyDown={(e) => e.stopPropagation()}
+                style={{ fontFamily: UI, fontSize: 14, lineHeight: 1, padding: "2px 4px", background: "none", border: "none", cursor: "pointer", color: on ? C.text.bright : C.text.faint }}>
+                {on ? "★" : "☆"}
+              </button>
+              <CoinLogo coin={r.coin} size={15} />
+              <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright }}>
+                {r.coin}
+              </span>
+              {marks[r.coin]?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ fontSize: 9, color: C.text.bright }}>●</span>}
+              {marks[r.coin]?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ fontSize: 9, color: C.text.fog }}>○</span>}
+              <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, marginLeft: 2 }}>
+                {price(r.price)}
+              </span>
+              {r.change24hPct != null && (
+                <span style={{ fontFamily: MONO, fontSize: 11, color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>
+                  {r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%
+                </span>
+              )}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
+              {b && (
+                <button type="button" aria-label={b.aria} onClick={(e) => { e.stopPropagation(); openBracket(b.coin, b.read); }}
+                  style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, padding: "3px 7px", borderRadius: 6, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
+                  Bracket
+                </button>
+              )}
+              <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`}
+                onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
+                style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, padding: "3px 7px", borderRadius: 6, cursor: "pointer", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>
+                Call
+              </button>
+            </div>
+          </div>
+
+          {/* Line 2: Compact 3-cell metric strip showing Crowd fee (8h), OI/Vol (Open bets vs traded), and Gap (Exchange gap) + Top wallets badge */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.surface, padding: "4px 8px", borderRadius: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
+              <PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "center" }}>
+              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>OI/Vol</span>
+              <PastPill on={r.oiVolPast}>{oiVolCell(r)}</PastPill>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "center" }}>
+              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Gap</span>
+              <span style={{ color: r.gap == null ? C.text.muted : C.text.fog }}>{gapCell(r)}</span>
+            </div>
+            {r.smart && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-end" }}>
+                <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Top wallets</span>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <span style={{ color: r.smart.side === "NONE" ? C.text.muted : C.text.bright }}>{smartCell(r)}</span>
+                  <LeanMark p={leanPoint(r.smart)} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {asking && (
+          <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", background: C.surfaceAlt, borderRadius: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, flexBasis: "100%" }}>Your call on {r.coin}. Which way? Levels build from live price; you post it, and it’s graded from public price.</span>
+            <button type="button" style={sideBtn("LONG")} onClick={() => callOn("LONG")}>↑ Long {r.coin}</button>
+            <button type="button" style={sideBtn("SHORT")} onClick={() => callOn("SHORT")}>↓ Short {r.coin}</button>
+            <button type="button" className="nx-text-action" onClick={() => setCallFor(null)} style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "none", border: "none", padding: "0 4px", cursor: "pointer" }}>Cancel</button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderRow = (row: Row) => {
     const livePx = liveMark(live, row.coin), liveCh = liveChange24h(live, row.coin);
     const r: Row = livePx != null ? { ...row, price: livePx, change24hPct: liveCh ?? row.change24hPct } : row;
@@ -316,19 +411,32 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       {feed.data === undefined && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
-        <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined, border: `1px solid ${C.border}`, borderRadius: 8 }}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (isMobile ? 560 : tight ? undefined : 760) : undefined }}>
-            <thead>
-              <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>
-            </thead>
-            <tbody>
-              {view.pinned.length > 0 && group("YOUR COINS")}
-              {view.pinned.map(renderRow)}
-              {view.pinned.length > 0 && group("EVERY MARKET")}
-              {shown.map(renderRow)}
-            </tbody>
-          </table>
-        </div>
+        isMobile ? (
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
+            {view.pinned.length > 0 && (
+              <>
+                <div style={{ padding: "6px 0", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, borderBottom: `1px solid ${C.borderStrong}` }}>YOUR COINS</div>
+                {view.pinned.map(renderMobileCard)}
+                <div style={{ padding: "10px 0 6px", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, borderBottom: `1px solid ${C.borderStrong}` }}>EVERY MARKET</div>
+              </>
+            )}
+            {shown.map(renderMobileCard)}
+          </div>
+        ) : (
+          <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined, border: `1px solid ${C.border}`, borderRadius: 8 }}>
+            <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (tight ? undefined : 760) : undefined }}>
+              <thead>
+                <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>
+              </thead>
+              <tbody>
+                {view.pinned.length > 0 && group("YOUR COINS")}
+                {view.pinned.map(renderRow)}
+                {view.pinned.length > 0 && group("EVERY MARKET")}
+                {shown.map(renderRow)}
+              </tbody>
+            </table>
+          </div>
+        )
       )}
 
       {table && (

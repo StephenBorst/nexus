@@ -289,7 +289,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
   const page: React.CSSProperties = {
     background: embedded ? "transparent" : "#0f0f11",
     minHeight: embedded ? undefined : "100svh",
-    padding: embedded ? (isMobile ? "8px 0" : "4px 0") : (isMobile ? "12px" : "16px 20px"),
+    padding: embedded ? (isMobile ? "8px 0 96px" : "4px 0") : (isMobile ? "12px 12px 96px" : "16px 20px"),
     fontFamily: "'Courier New', Courier, monospace",
     color: BRIGHT,
     fontSize: "13px",
