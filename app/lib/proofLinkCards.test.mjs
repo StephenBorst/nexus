@@ -1,4 +1,4 @@
-// Link cards for /proof/timeline and /proof/graveyard (borst 2026-12-12; the pattern of the autopsy card in #668): a shared
+// Link cards for /proof/timeline, /proof/graveyard and /proof/studies (borst 2026-12-12, studies 2026-12-13; the pattern of the autopsy card in #668): a shared
 // link carries the page's own title, description and card, ONE set of tags, and the tab title comes from the same source.
 // Run: node --test app/lib/proofLinkCards.test.mjs
 import test from "node:test";
@@ -8,10 +8,11 @@ import { PROOF_SUBPAGES, ROUTE_META, routeMetaFor, sitemapXml, SITE_TITLE } from
 import { gateRoutePage } from "./seoGate.mjs";
 import { TIMELINE_LINE } from "./pipelineTimeline.mjs";
 import { GRAVEYARD_LINE } from "./graveyard.mjs";
+import { STUDIES_LINE } from "./studiesView.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), "utf8");
-const PATHS = ["/proof/timeline", "/proof/graveyard"];
+const PATHS = ["/proof/timeline", "/proof/graveyard", "/proof/studies"];
 const NOW = Date.parse("2026-12-12T09:00:00Z");
 
 const APP = `<!doctype html><html><head>
@@ -48,6 +49,7 @@ test("plain copy: what the page is, in the page's own words; no claims, no emoji
   assert.ok(PROOF_SUBPAGES["/proof/timeline"].description.startsWith("Every dated change to every registered read:"));
   assert.ok(GRAVEYARD_LINE.startsWith("Every read that failed, fell back or was dropped, with the date and the number."));
   assert.ok(PROOF_SUBPAGES["/proof/graveyard"].description.startsWith("Every read that failed, fell back or was dropped, with the date and the number."));
+  assert.ok(STUDIES_LINE.startsWith(PROOF_SUBPAGES["/proof/studies"].description));
 });
 
 test("the shared gate writes ONE set of tags into the head and keeps the app body", async () => {
@@ -74,7 +76,7 @@ test("fails open: a non-200 app or HTML without a head comes back untouched", as
 });
 
 test("a Function per page calls the shared gate and fails open; the app route and the indexable header are in place", () => {
-  for (const name of ["timeline", "graveyard"]) {
+  for (const name of ["timeline", "graveyard", "studies"]) {
     const src = read(`functions/proof/${name}.js`);
     assert.match(src, /import \{ gateRoutePage \} from "\.\.\/\.\.\/app\/lib\/seoGate\.mjs";/);
     assert.match(src, /try \{ return await loadApp\(\); \} catch \{ return next\(\); \}/);
@@ -86,9 +88,11 @@ test("a Function per page calls the shared gate and fails open; the app route an
 test("the tab title comes from the same source, and the page adds no second description or og tag", () => {
   const t = read("app/pages/proof/Timeline.tsx");
   const g = read("app/pages/proof/Graveyard.tsx");
+  const st = read("app/pages/proof/Studies.tsx");
   assert.match(t, /<PageMeta route="\/proof\/timeline" \/>/);
   assert.match(g, /<PageMeta route="\/proof\/graveyard" \/>/);
-  assert.doesNotMatch(`${t}\n${g}`, /<PageMeta title=/, "a title-only PageMeta would add a second og:title under the Function's");
+  assert.match(st, /<PageMeta route="\/proof\/studies" \/>/);
+  assert.doesNotMatch(`${t}\n${g}\n${st}`, /<PageMeta title=/, "a title-only PageMeta would add a second og:title under the Function's");
 });
 
 test("not in the sitemap or ROUTE_META: they are sub-pages of /proof, like the paper run and autopsy pages", () => {

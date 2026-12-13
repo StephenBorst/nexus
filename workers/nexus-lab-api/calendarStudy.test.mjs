@@ -9,17 +9,18 @@ import { TREND_GATE_STUDY } from "./trendGate.mjs";
 import { runCalendarStudy, CALENDAR_DOC } from "./calendarStudy.mjs";
 import { runMacroLog, readMacroIndex, MACRO_LOG_KEY } from "./macroLog.mjs";
 
-// DRAFT, signature pending. The signing PR moves the dates, sets signature "signed", records the line and re-pins this.
-const CALENDAR_PAGE_SHA256 = "3e2ac52a00be4e2a6f2f993aab8a51db9be50ca363e80588a5ebcc5b5736921d";
+// Signed by borst 2026-12-13 ("sign the calendar windows study"). Text above Results is final: a change = a new page.
+const CALENDAR_PAGE_SHA256 = "2fa93b02b37f11b58df7f72c5f84a2489195700ebbcbf8a7eb17deee301f684d";
 const doc = readFileSync(new URL(`../../${CALENDAR_DOC}`, import.meta.url), "utf8");
 
-test("the page is pinned above Results, and its numbers are the code's", () => {
+test("signed 2026-12-13: the page is pinned above Results, and its numbers are the code's", () => {
   const above = doc.slice(0, doc.indexOf("## Results"));
   assert.equal(createHash("sha256").update(above).digest("hex"), CALENDAR_PAGE_SHA256);
-  assert.equal(CALENDAR_STUDY.signature, "pending");
-  assert.match(above, /Signature: PENDING/);
-  assert.match(above, new RegExp(`proposed: ${CALENDAR_STUDY.from.replace(/[.]/g, "\\.")}`));
-  assert.match(above, new RegExp(`proposed: ${CALENDAR_STUDY.limit.replace(/[.]/g, "\\.")}`));
+  assert.equal(CALENDAR_STUDY.signature, "signed");
+  assert.match(above, /\*\*Signed by borst 2026-12-13 \("sign the calendar windows study", in a Claude session\), as drafted\./);
+  assert.deepEqual([CALENDAR_STUDY.from, CALENDAR_STUDY.limit], ["2026-12-14T00:00:00Z", "2027-06-14T00:00:00Z"]);
+  assert.match(above, /Out-of-sample from\n2026-12-14T00:00:00Z/);
+  assert.match(above, /Limit 2027-06-14T00:00:00Z\./);
   assert.match(above, /from 15 minutes before to 30 minutes after a HIGH-impact US release/);
   assert.match(above, /Friday 21:00 UTC \(included\) to Sunday 21:00 UTC \(excluded\)/);
   assert.match(above, new RegExp(`seed ${CALENDAR_STUDY.macro.seed}`));
@@ -66,7 +67,7 @@ test("runCalendarStudy: served shape; an unread log names why; missing events th
   const reg = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, "2026-11-01T00:00:00Z"]));
   const s = runCalendarStudy({ events, registeredAt: reg, macroIdx: null, macroError: "series_unread: study:macro:log:v1 (kv 429)" });
   assert.equal(s.name, "calendar_windows");
-  assert.equal(s.signature, "pending");
+  assert.equal(s.signature, "signed");
   assert.equal(s.macro.status, "UNREAD");
   assert.match(s.macro.error, /kv 429/);
   assert.equal(s.macroLog, null);

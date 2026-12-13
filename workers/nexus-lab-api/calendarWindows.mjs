@@ -1,4 +1,4 @@
-// ── Calendar windows · a DRAFT conditioner study (docs/research/macro-weekend-prereg.md, signature PENDING) ────────────
+// ── Calendar windows · a registered conditioner study (docs/research/macro-weekend-prereg.md, signed by borst 2026-12-13) ─
 // Two candidate market filters, graded before either may get a switch: "a breaker rule is a read, graded first"
 // (CLAUDE.md, Agent · Circuit breakers: market filters such as the macro window and weekends are NOT breakers; each is a
 // read, graded by its own pre-registered study before any switch ships). This file holds the two fixed labels and the
@@ -24,10 +24,10 @@ const DAY = 24 * H;
 /** The study's numbers (pinned to the page by calendarStudy.test.mjs). A change = a new dated page, never an edit. */
 export const CALENDAR_STUDY = Object.freeze({
   name: "calendar_windows",
-  // "pending" until borst signs the page; then "signed", and `from` moves to the next 00:00 UTC after the signing.
-  signature: "pending",
-  from: "2026-12-15T00:00:00Z",
-  limit: "2027-06-15T00:00:00Z",
+  // Signed by borst 2026-12-13; counts from the next 00:00 UTC, six months to the limit.
+  signature: "signed",
+  from: "2026-12-14T00:00:00Z",
+  limit: "2027-06-14T00:00:00Z",
   // The trend gate's 13 reads, word for word (the trend gate's TREND_GATE_STUDY.reads, test-pinned equal): their events
   // are already built once a scoreboard rebuild for the stress and trend studies, so this study adds no event build.
   reads: Object.freeze([

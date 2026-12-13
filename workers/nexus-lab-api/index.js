@@ -773,7 +773,7 @@ async function buildAxisScorecard(env, min) {
       registeredAt: Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.registeredAt])),
     });
   } catch (e) { trendGate = { name: "trend_gate", doc: TREND_DOC, error: whyFailed(e) }; }
-  // The calendar-windows study (macro-weekend-prereg.md, DRAFT until signed): the trend gate's 13 reads (test-pinned
+  // The calendar-windows study (macro-weekend-prereg.md, signed 2026-12-13): the trend gate's 13 reads (test-pinned
   // equal, so studyEv already holds them), labelled by the macro print window (the regime's Macro rule on the logged
   // high-impact releases) and by weekend hours. Measurement only; an unread release log leaves the macro arm unread.
   let calendarStudy;

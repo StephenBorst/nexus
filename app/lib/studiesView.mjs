@@ -2,7 +2,7 @@
 // Three pre-registered studies ask whether the registered reads grade worse under a market condition, before that
 // condition may become an agent switch: the stress-hour study (stress-hours-prereg.md, signed), the trend gate
 // (trend-gate-prereg.md, signed) and the calendar windows, macro print window + weekend hours (macro-weekend-prereg.md,
-// DRAFT until signed). All three are served on GET /intel/axis-backtest (`stressStudy`, `trendGate`, `calendarStudy`).
+// signed 2026-12-13). All three are served on GET /intel/axis-backtest (`stressStudy`, `trendGate`, `calendarStudy`).
 // This file turns those blocks into finished strings: the page formats nothing. Facts in ink: no verdict before the
 // judge gives one, no mean R or p before a population is judged (a peek at a filling sample would be a second test),
 // no colour on a verdict. An unread block says unread, never "none" or 0. Pure, tested (studiesView.test.mjs).
