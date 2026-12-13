@@ -220,7 +220,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           )}
         </div>
         <div ref={scrollRef} style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
-          {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} onClose={() => setTicket(false)} />}
+          {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} market={data} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
           <InspectorSections coin={coin} pinned={read} onLeave={close} />
