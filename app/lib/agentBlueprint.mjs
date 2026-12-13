@@ -8,6 +8,7 @@
 // fixed stop % to multiply, so its dollars are known only with fixed-risk sizing; without it they are said "not fixed".
 import { R_CONTRACT, R_CONTRACT_WIDE } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
+import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
 
 /** The stress streak the card prints. */
 export const STRESS_STREAK = 3;
@@ -99,8 +100,8 @@ function riskLine(config) {
 }
 
 /**
- * The config in 3 plain lines + the worst-streak stress. Facts and arithmetic only.
- * Returns { lines: [mode+universe, exit, size], stress, text }.
+ * The config in 4 plain lines + the worst-streak stress. Facts and arithmetic only.
+ * Returns { lines: [mode+universe, exit, size, circuit breakers], stress, text }.
  */
 export function formatAgentBlueprint(config) {
   const cfg = config ?? {};
@@ -108,7 +109,7 @@ export function formatAgentBlueprint(config) {
   const mode = MODE_WORDS[cfg.mode] ?? "Paper";
   const sig = cfg.signalMode === "REGISTERED_READ" && cfg.read ? String(cfg.read) : (SIGNAL_WORDS[cfg.signalMode] ?? String(cfg.signalMode ?? "—"));
   const line1 = `${mode}: ${sig} signal on ${uni ? `${uni.count} market${uni.count === 1 ? "" : "s"} (${uni.text})` : "no markets yet, so it evaluates nothing"}.`;
-  const lines = [line1, exitLine(cfg), riskLine(cfg)];
+  const lines = [line1, exitLine(cfg), riskLine(cfg), guardrailBlueprintLine(cfg)];
   const stress = stressTest(cfg);
   return { lines, stress, text: [...lines, stress.line].join("\n") };
 }
@@ -118,7 +119,8 @@ export function formatAgentBlueprint(config) {
 // switches off so the pair stays valid: the graded exit refuses a ladder / trail / breakeven / DCA / vol-scaled stop /
 // vol-target / a hold other than 168h). Universe, signal mode and thresholds are never touched.
 const GRADED_OFF = ["takeProfits", "trailingStopPct", "breakevenTriggerPct", "dcaEnabled", "volScaledStops", "volTargetPct"];
-const FLAT_OFF = ["riskPerTradeUsd"];
+// A flat exit has no fixed risk, so the daily stop in R (agentGuardrails.mjs, needs riskPerTradeUsd) goes with it.
+const FLAT_OFF = ["riskPerTradeUsd", "maxDailyLossR"];
 // The live plan's house numbers (live-money-review.md) as a PAPER profile: $10 a trade, 3×, $300 margin ceiling, 4 a day, $30 a day.
 const GRADED_SET = { riskPerTradeUsd: 10, leverage: 3, capitalPerTrade: 300, maxTradesPerDay: 4, maxDailyLossUsdc: 30, maxHoldHours: R_CONTRACT.maxHoldH };
 

@@ -54,3 +54,24 @@ test("every live market order books its exchange fill (readFill), not the mark",
   assert.match(fnBody("closePosition"), /closeFill = await readFill\(keyData, closeOrderId, null\)/);
   assert.match(fnBody("closePosition"), /if \(!paper && closeFill\?\.source === "exchange"\) \{\s*\n\s*exitPrice = closeFill\.price;/);
 });
+
+test("circuit breakers gate entries only, with the caps; their counters move at every booked close", () => {
+  // app/lib/agentGuardrails.mjs (2026-12-13): opt-in daily stop in R + losing-streak pause. Same place as the daily
+  // caps: after exits, the position monitor and ghost adoption, before any signal is read.
+  const gate = at("evaluateAgentGuardrails(config, state, now)");
+  assert.ok(at("await monitorPosition(") < gate, "an open position is managed while a breaker holds");
+  assert.ok(at("adoptOrphanPosition(") < gate);
+  assert.ok(at('wh.action === "CLOSE"') < gate, "an external CLOSE works while a breaker holds");
+  assert.ok(gate < at("agent:signal:${address}"), "held before the brain's signal is read");
+  assert.ok(gate < at("enterPosition(address, state, config, signal, env, cache)"));
+  assert.equal(body.split("evaluateAgentGuardrails(").length - 1, 1, "one breaker check");
+  // the hold record is written only when it changes (holdUpdate), never every tick
+  assert.match(body, /const rec = holdUpdate\(state\.last_skip, hold, now\);\s*\n\s*if \(rec\) \{/);
+  // the day's R resets with the day
+  assert.match(body, /state\.daily_pnl = 0;\s*\n\s*state\.daily_r = 0;/);
+  const close = src.slice(src.indexOf("async function closePosition("), src.indexOf("\nasync function ", src.indexOf("async function closePosition(") + 10));
+  const daily = close.indexOf("state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;");
+  const counters = close.indexOf("guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd");
+  assert.ok(daily > 0 && counters > daily, "counted on the whole position, right after the day's P&L");
+  assert.ok(counters < close.indexOf("state.current_position = null;"));
+});

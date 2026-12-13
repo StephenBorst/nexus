@@ -194,12 +194,28 @@ export interface AgentConfig {
   // must be https; webhookSecret (≥16 chars) signs the body (header X-Nexus-Signature).
   callbackUrl?: string;
   webhookSecret?: string;
+  // ── Circuit breakers (app/lib/agentGuardrails.mjs, 2026-12-13). All optional, 0/unset = off; bounds checked by lab-api,
+  // enforced by exec before any entry (open positions keep their exits). Risk limits, not market reads. ──
+  // Daily stop in R: no new entries for the rest of the agent's rolling day once its closes add up to −this R.
+  // Needs fixed-risk sizing (riskPerTradeUsd), the only sizing with a known R.
+  maxDailyLossR?: number;
+  // Losing-streak pause: after this many losing closes in a row, no new entries for cooldownHours.
+  maxConsecutiveLosses?: number;
+  cooldownHours?: number;
 }
 
 export interface AgentState {
   active: boolean;
   daily_pnl: number;
   trades_today: number;
+  // Exec's breaker counters + why it last held back new entries (agentGuardrails.mjs). Absent on older states.
+  last_reset?: number;
+  daily_r?: number;
+  loss_streak?: number;
+  cooldown_from?: number;
+  cooldown_until?: number;
+  cooldown_losses?: number;
+  last_skip?: { by: string; reason: string; at: number; until: number | null } | null;
   paper_trades?: AgentTrade[];
   current_position: {
     symbol: string;

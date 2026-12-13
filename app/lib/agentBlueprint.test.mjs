@@ -13,9 +13,10 @@ const DEFAULT_CONFIG_FOR_TEST = { mode: "PAPER", signalMode: "BASIS_FADE", symbo
 const flat = { mode: "PAPER", signalMode: "FUNDING_ONLY", symbols: ["PERP_ETH_USDC", "PERP_BTC_USDC"], leverage: 3, capitalPerTrade: 100,
   slPercent: 2, tpPercent: 3, maxHoldHours: 48, maxTradesPerDay: 5, maxDailyLossUsdc: 30 };
 
-test("flat exit: three plain lines, arithmetic from the config", () => {
+test("flat exit: four plain lines, arithmetic from the config", () => {
   const b = formatAgentBlueprint(flat);
-  assert.equal(b.lines.length, 3);
+  assert.equal(b.lines.length, 4);
+  assert.equal(b.lines[3], "Breakers: none on.");
   assert.equal(b.lines[0], "Paper: Funding signal on 2 markets (ETH, BTC).");
   assert.equal(b.lines[1], "Exit: stop 2%, target 3% (1.5R), 48h max hold.");
   assert.equal(b.lines[2], "Size: $300 notional a trade, 3× leverage, margin $100, up to 5 trades a day, daily stop $30.");
@@ -146,4 +147,17 @@ test("mode note: only when a paper-only preset changed the mode", () => {
   assert.equal(presetModeNote("house-tight", "PAPER"), null);
   assert.equal(presetModeNote("balanced", "AUTONOMOUS"), null);
   assert.equal(presetModeNote("nope", "AUTONOMOUS"), null);
+});
+
+test("line 4 names the circuit breakers that are on (agentGuardrails.mjs)", () => {
+  const house = applyAgentPreset(flat, "house-tight");
+  const on = formatAgentBlueprint({ ...house, maxDailyLossR: 3, maxConsecutiveLosses: 3, cooldownHours: 12 });
+  assert.equal(on.lines[3], "Breakers: −3R daily stop, 12h pause after 3 losses in a row.");
+  assert.match(on.text, /Breakers: −3R daily stop/);
+  // a flat exit has no R: a flat preset switches the R stop off, the streak pause stays
+  const back = applyAgentPreset({ ...house, maxDailyLossR: 3, maxConsecutiveLosses: 3, cooldownHours: 12 }, "balanced");
+  assert.equal(back.maxDailyLossR, 0);
+  assert.equal(back.maxConsecutiveLosses, 3);
+  assert.equal(formatAgentBlueprint(back).lines[3], "Breakers: 12h pause after 3 losses in a row.");
+  assert.equal(detectAgentPreset(back), "balanced", "breakers don't make a preset custom");
 });

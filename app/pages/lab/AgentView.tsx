@@ -18,6 +18,8 @@ import { PnlChart, CountUp, TableSkeleton, Coachmark } from "./components";
 import { AgentShowcase } from "./AgentShowcase";
 import { Collapsible } from "./Collapsible";
 import { AgentAccordion } from "./AgentAccordion";
+import { AgentBreakers } from "./AgentBreakers";
+import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 
@@ -726,6 +728,7 @@ export function AgentView() {
   const universeSummary = `${config.mode ?? "PAPER"} · ${config.signalMode === "REGISTERED_READ" && config.read ? config.read : (config.signalMode ?? "—")} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
   const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
+  const breakersSummary = guardrailSummary(config);
   const notifySummary = `${tradingKey ? "trading key detected" : "no trading key yet"} · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
   // The 12 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
   const PARAM_FIELDS: { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[] = [
@@ -1434,7 +1437,7 @@ export function AgentView() {
             description={<>The exit the scoreboard grades every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on switches the agent to PAPER and replaces your TP / SL / hold.</>}
             on={!!config.exitContract}
             onToggle={() => setConfig(config.exitContract
-              ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined }
+              ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined, maxDailyLossR: undefined }
               : { ...config, exitContract: "R_CONTRACT", mode: "PAPER", maxHoldHours: 168, volScaledStops: false, takeProfits: undefined, trailingStopPct: undefined, breakevenTriggerPct: undefined, dcaEnabled: false })}
           />
           {config.exitContract === "R_CONTRACT_WIDE" ? (
@@ -1454,7 +1457,7 @@ export function AgentView() {
                 <NumberField
                   value={Number(config.riskPerTradeUsd ?? 0)}
                   min={0} max={RISK_PER_TRADE_MAX_USD} step={1}
-                  onCommit={(n) => setConfig({ ...config, riskPerTradeUsd: n > 0 ? n : undefined })}
+                  onCommit={(n) => setConfig({ ...config, riskPerTradeUsd: n > 0 ? n : undefined, ...(n > 0 ? {} : { maxDailyLossR: undefined }) })}
                 />
                 <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
@@ -1707,6 +1710,10 @@ export function AgentView() {
               ))}
             </div>
           </div>
+          </AgentAccordion>
+
+          <AgentAccordion id="breakers" title="Circuit breakers" summary={breakersSummary}>
+            <AgentBreakers config={config} onChange={(patch) => setConfig((prev) => ({ ...prev, ...patch }))} />
           </AgentAccordion>
 
           <AgentAccordion id="notify" title="Notifications & Wallet" summary={notifySummary}>

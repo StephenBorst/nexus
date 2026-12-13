@@ -8,7 +8,11 @@
 // took each read once (a fixed bug). What's left — an entry with no graded event,
 // or a free event with no entry — is DRIFT: the live path and the grade disagree.
 //
+// The user's circuit breakers (a daily stop in R, a losing-streak pause; agentGuardrails.mjs) are explained by the same
+// rule exec runs, replayed over the ledger (2026-12-13), so an opted-in breaker never reads as DRIFT.
+//
 // Pure: no fetch, no KV. Callers pass the paper ledger, the config and the axis events.
+import { activeGuardrails, closeR, pauseWindows } from "./agentGuardrails.mjs";
 
 // The brain only acts on the LATEST hourly basis reading, so an event is actionable until the
 // next reading lands (~1h). basisFadeFromHistory still trades a reading up to 3h old when the
@@ -105,19 +109,21 @@ const ms = (v) => (typeof v === "number" ? v : Date.parse(v));
 // alarm). It joins as an entry with closedAt null (its closed slices, if any, merge into it).
 export function entriesFromPaperTrades(trades, openPosition = null) {
   const by = new Map();
-  const add = (sym, side, o, c, pnl, id) => {
+  const add = (sym, side, o, c, pnl, id, risk = null) => {
     const coin = bare(sym), key = `${coin}:${side}:${o}`;
     const cur = by.get(key);
-    if (!cur) { by.set(key, { id: id || key, coin, side, openedAt: o, closedAt: Number.isFinite(c) ? c : null, pnl }); return by.get(key); }
+    // riskUsd: the dollars a fixed-risk position risked (paper rows carry risk_usd), so a close reads in R (circuit breakers).
+    if (!cur) { by.set(key, { id: id || key, coin, side, openedAt: o, closedAt: Number.isFinite(c) ? c : null, pnl, riskUsd: risk }); return by.get(key); }
     if (Number.isFinite(c)) cur.closedAt = Math.max(cur.closedAt ?? c, c);
     cur.pnl += pnl;
+    if (cur.riskUsd == null && risk != null) cur.riskUsd = risk;
     return cur;
   };
   for (const t of trades || []) {
     if (!t) continue;
     const o = ms(t.opened_at);
     if (!Number.isFinite(o)) continue;
-    add(t.symbol, t.direction, o, ms(t.closed_at), Number(t.pnl) || 0, t.parent_id || t.id);
+    add(t.symbol, t.direction, o, ms(t.closed_at), Number(t.pnl) || 0, t.parent_id || t.id, Number(t.risk_usd) > 0 ? Number(t.risk_usd) : null);
   }
   const po = openPosition && ms(openPosition.opened_at);
   if (openPosition && Number.isFinite(po) && (openPosition.direction === "LONG" || openPosition.direction === "SHORT")) {
@@ -144,7 +150,7 @@ function normEvents(events, coins) {
 }
 
 // Why the agent could not take an event, per its own rules — or null (then it's drift).
-function explainMiss(ev, entries, config, lastReset = null) {
+function explainMiss(ev, entries, config, lastReset = null, guard = null) {
   const end = ev.t + PARITY_ACT_WINDOW_MS;
   // The brain hands each wallet ONE signal (its best market). An entry on another market
   // inside this window means that market won the tick.
@@ -167,6 +173,10 @@ function explainMiss(ev, entries, config, lastReset = null) {
     return { code: "BUSY", text: `in a ${x.coin} ${x.side} (opened ${new Date(x.openedAt).toISOString().slice(5, 16)}Z) — one position at a time` };
   }
   if (other) return { code: "OTHER_MARKET", text: `the brain handed the wallet ${other.coin} ${other.side} that hour` };
+  // The user's losing-streak pause (agentGuardrails.mjs): exec's own counters replayed over the ledger, + the pause exec
+  // recorded. Like the caps, it explains the miss only if it still held when the action window closed.
+  const pause = pauseWindows(entries, config, guard).find((w) => w.from <= ev.t && w.until >= end);
+  if (pause) return { code: "LOSS_STREAK", text: `inside the user's pause after ${pause.losses ?? "N"} losing closes in a row (until ${new Date(pause.until).toISOString().slice(5, 16)}Z)` };
 // Daily caps. The exec resets its counters on the first tick 24h after the last reset
   // (shouldResetDaily) and stamps state.last_reset. With that stamp, the day an event fell in is
   // [reset, reset + 24h), found by stepping back whole days from the stamp; each reset lands on a
@@ -188,12 +198,18 @@ function explainMiss(ev, entries, config, lastReset = null) {
   const maxL = Number(config?.maxDailyLossUsdc) || 0;
   const dayPnl = entries.filter((x) => x.closedAt != null && x.closedAt < ev.t && x.closedAt >= from).reduce((s, x) => s + x.pnl, 0);
   if (maxL > 0 && dayPnl <= -maxL) return { code: "DAILY_LOSS", text: `likely the $${maxL} daily-loss cap (${dayPnl.toFixed(2)} ${how})` };
+  // The user's daily stop in R (agentGuardrails.mjs): the same closes, each in its own R (fixed-risk rows only).
+  const maxR = activeGuardrails(config).dailyR;
+  if (maxR !== null) {
+    const dayR = entries.filter((x) => x.closedAt != null && x.closedAt < ev.t && x.closedAt >= from).reduce((s, x) => s + (closeR(x.pnl, x.riskUsd) ?? 0), 0);
+    if (dayR <= -maxR) return { code: "DAILY_LOSS_R", text: `likely the user's −${maxR}R daily stop (${dayR.toFixed(2)}R ${how})` };
+  }
   return null;
 }
 
 // The check. `events` = the axis's graded events [{coin, t, side}]; `trades` = paper ledger
 // rows; judged over [since, until − settle]. Returns counts, the pairs, and every mismatch.
-export function paperParity({ trades, events, config, since = 0, until = Date.now(), openPosition = null, lastReset = null }) {
+export function paperParity({ trades, events, config, since = 0, until = Date.now(), openPosition = null, lastReset = null, guard = null }) {
   const coins = new Set((config?.symbols || []).map(bare));
   const cutoff = until - PARITY_SETTLE_MS;
   const entries = entriesFromPaperTrades(trades, openPosition).filter((x) => coins.has(x.coin));
@@ -239,7 +255,7 @@ export function paperParity({ trades, events, config, since = 0, until = Date.no
   const explained = [], unexplained = [];
   evs.forEach((e, i) => {
     if (used.has(i)) return;
-    const why = explainMiss(e, entries, config, lastReset);
+    const why = explainMiss(e, entries, config, lastReset, guard);
     if (why) explained.push({ event: e, ...why });
     else unexplained.push({ event: e });
   });

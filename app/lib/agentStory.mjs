@@ -3,6 +3,7 @@
 // what is it holding (or why is it sitting out, from the brain's last check), what did it do last, and where it
 // stands against today's caps. Built from the state GET /agent/:a already returns. Display only; pure, tested.
 import { quietLine, quietAgeText } from "./quietLine.mjs";
+import { holdLine } from "./agentGuardrails.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const side = (d) => (d === "LONG" ? "long" : d === "SHORT" ? "short" : String(d ?? "").toLowerCase());
@@ -96,6 +97,13 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
       const s = state.last_signal;
       lines.push({ k: "now", text: `Flat. Last signal: ${side(s.direction)} ${bare(s.symbol)}, ${agoText(now - Number(s.timestamp))}.` });
     } else lines.push({ k: "now", text: "Flat. No check from the brain yet." });
+  }
+
+  // Why exec is holding back new entries now (a circuit breaker, agentGuardrails.mjs: the same verdict exec runs), else
+  // the last hold it recorded in state.last_skip in the past day. Says nothing while nothing held.
+  if (state?.active) {
+    const hold = holdLine(config, state, now);
+    if (hold) lines.push(hold);
   }
 
   const rows = mode === "PAPER" ? (state?.paper_trades ?? []) : (trades ?? []);

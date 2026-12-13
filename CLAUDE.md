@@ -340,6 +340,20 @@ product is what sits on top:
 - **Tick order** (`processUser`, pinned by `nexus-agent-exec/tickOrder.test.mjs`): kill → active/config → webhook CLOSE →
   manage the open position → adopt a ghost → daily caps → entries. **Daily caps gate entries only** (fixed 2026-11-06:
   the cap check used to run first, so the day's last allowed trade went unmanaged until the 24h reset).
+- **Circuit breakers** (borst 2026-12-13, PR 1 of the guardrails plan; rules `app/lib/agentGuardrails.mjs`, tested; UI
+  `app/pages/lab/AgentBreakers.tsx` = the Agent tab's "Circuit breakers" fold): two OPT-IN risk breakers on a user's
+  agent, every field optional, unset/0 = off, so a saved config behaves as before. `maxDailyLossR` = no new entries once
+  the rolling day's closes reach −N R (exec's day from `last_reset`, NEVER UTC midnight; needs `riskPerTradeUsd`, the only
+  sizing with a known R); `maxConsecutiveLosses` + `cooldownHours` = no new entries for H hours after N losing closes in
+  a row (loss = whole-position P&L < 0; then the count restarts). lab-api checks bounds on the 3 body config paths (400
+  `guardrail_invalid`); exec counts at every booked close (`guardAfterClose`: `daily_r`, `loss_streak`, `cooldown_*`,
+  zero extra KV reads) and gates next to the daily caps (`evaluateAgentGuardrails`, entries only, every intent; pinned
+  by tickOrder.test.mjs). Why it held = `state.last_skip` (`holdUpdate`: written once per hold, never per tick), said on
+  "What your agent is doing" (`holdLine`, the same verdict) + blueprint line 4. Parity replays the same counters
+  (`pauseWindows` + the pause exec recorded, `recordedPause`): misses read `LOSS_STREAK` / `DAILY_LOSS_R`, never DRIFT.
+  House runs set none (test-pinned). They read closed trades only, never the market: **market filters (macro window,
+  BTC trend, vol, funding exhaustion, weekends) are NOT breakers**; each is a read, graded by its own pre-registered
+  study before any switch ships (PR 2), and brain/exec still import no regime (regime.test.mjs).
 - **Reconcile:** exec reads the live position first; exchange flat ⇒ clear the stale record. On a read error it manages
   on cached data, never clears. An Orderly ERROR answer (`success:false`: rate limit, expired/removed key) is a read error,
   never "flat" (`exchangePositionQty` / `exchangePositionRows`, exec `logic.mjs`; fixed 2026-11-06).
