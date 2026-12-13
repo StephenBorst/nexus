@@ -507,3 +507,151 @@ test("every CLEARED trigger points at the page's CLEARED section, and none arms 
     }
   }
 });
+
+// ── The calendar-windows study (macro-weekend-prereg.md, signed 2026-12-13), watched like the stress + trend studies ────
+import { CALENDAR_TRIGGERS, CALENDAR_PAGE, CALENDAR_MACRO_KEY, MACRO_LOG_STALE_MS, calendarReason } from "./pipelineWatch.mjs";
+import { CALENDAR_VERDICT_LABELS } from "../../workers/nexus-lab-api/calendarGrading.mjs";
+import { runCalendarStudy } from "../../workers/nexus-lab-api/calendarStudy.mjs";
+import { CALENDAR_STUDY, inWeekend } from "../../workers/nexus-lab-api/calendarWindows.mjs";
+
+const CH = 3_600_000;
+const C_START = Date.parse(CALENDAR_STUDY.from);
+const calRow = ({ status = "ACCRUING", verdict = null, final = false, I = 3, O = 10, extra = {} } = {}) => ({
+  status, verdict, final, counts: { IN: I, OUT: O, UNLABELLED: 0, pending: 0 }, label: verdict ? CALENDAR_VERDICT_LABELS[verdict] : undefined,
+  d: verdict ? 0.9 : null, p: verdict ? 0.01 : null, meanIn: verdict ? -0.4 : null, meanOut: verdict ? 0.5 : null,
+  holm: verdict ? { threshold: 0.0038 } : undefined, judgedAt: verdict ? "2027-02-01T00:00:00.000Z" : null, ...extra,
+});
+const calSc = ({ macro = calRow(), weekend = {}, macroLog, asOf = new Date(C_START + 20 * 24 * CH).toISOString() } = {}) => ({
+  asOf, pipeline: { reads: [] }, axes: [],
+  calendarStudy: { macro, weekend: { reads: weekend }, macroLog: macroLog === undefined ? { lastRead: asOf, gaps: [], uncoveredHours: 0 } : macroLog },
+});
+const cal = (d) => ({ ...d, changes: d.changes.filter((c) => c.key.startsWith("calendar")), issues: d.issues.filter((x) => x.startsWith("calendar_windows")) });
+const calSeed = () => ({ reads: {}, gradedExit: {}, tests: {},
+  calendarMacro: { [CALENDAR_MACRO_KEY]: { status: "ACCRUING", verdict: null, final: false } },
+  calendarWeekend: { level_reclaim: { status: "ACCRUING", verdict: null, final: false } } });
+
+test("calendar study: collecting is silent on both arms (ACCRUING, RIPENING, WAITING_ON_PENDING, PENDING_HOLM)", () => {
+  for (const status of ["ACCRUING", "RIPENING", "WAITING_ON_PENDING"]) {
+    const d = cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ macro: calRow({ status, I: 31, O: 400 }), weekend: { level_reclaim: calRow({ status, I: 40, O: 90 }) } }))));
+    assert.deepEqual([d.changes, d.issues], [[], []], status);
+    assert.equal(d.next.calendarMacro[CALENDAR_MACRO_KEY].in, 31, "counts recorded quietly");
+  }
+  const holm = calRow({ status: "JUDGED", I: 30, O: 30, extra: { pending: "PENDING_HOLM", d: 0.9, p: 0.02 } });
+  assert.deepEqual(cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ weekend: { level_reclaim: holm } })))).changes, [], "PENDING_HOLM is not final");
+});
+
+test("calendar study, end to end on the real judge: the pooled macro arm and a weekend read turn final once, then stay recorded", () => {
+  // Hourly events for 40 days: level_reclaim loses inside weekend hours, btc_lead_lag loses inside the macro window.
+  const ats = Array.from({ length: 60 }, (_, i) => C_START + i * 24 * CH + ((i * 7) % 24) * CH + 30 * 60_000);
+  const inMacro = (t) => ats.some((a) => a >= t - 30 * 60_000 && a <= t + 15 * 60_000);
+  const events = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, { main: [] }]));
+  for (let t = C_START; t < C_START + 40 * 24 * CH; t += CH) {
+    events.level_reclaim.main.push({ t, r: inWeekend(t) ? -1 : 1 });
+    events.btc_lead_lag.main.push({ t, r: inMacro(t) ? -1 : 0.5 });
+  }
+  const registeredAt = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, "2026-11-01T00:00:00Z"]));
+  const macroIdx = { ats, covered: [[C_START - 10 * CH, C_START + 60 * 24 * CH]], startedAt: C_START - 10 * CH, lastRead: C_START + 59 * 24 * CH };
+  const now = C_START + 59 * 24 * CH;
+  const served = { asOf: new Date(now).toISOString(), pipeline: { reads: [] }, axes: [], calendarStudy: runCalendarStudy({ events, registeredAt, macroIdx, now }) };
+
+  // Before: the same reads collecting (counts only) are silent.
+  const early = { ...served, calendarStudy: runCalendarStudy({ events, registeredAt, macroIdx: { ...macroIdx, lastRead: C_START + 3 * 24 * CH }, now: C_START + 3 * 24 * CH }), asOf: new Date(C_START + 3 * 24 * CH).toISOString() };
+  const quiet = cal(diffPipeline({ reads: {}, gradedExit: {}, tests: {} }, stateFromScorecard(early)));
+  assert.deepEqual([quiet.changes, quiet.issues], [[], []]);
+
+  const d = cal(diffPipeline(quiet.next, stateFromScorecard(served)));
+  const byKey = Object.fromEntries(d.changes.map((c) => [c.key, c]));
+  const m = byKey[`calendar:${CALENDAR_MACRO_KEY}`];
+  assert.equal(m.to, "WORSE_IN_WINDOW");
+  assert.equal(m.kind, "calendar_verdict");
+  assert.equal(m.page, CALENDAR_PAGE);
+  assert.equal(m.name, "calendar_windows macro_window (13 reads pooled)");
+  assert.equal(m.trigger, CALENDAR_TRIGGERS.WORSE_IN_WINDOW);
+  assert.match(m.reason, /^worse in the window: IN -0\.\d\dR vs OUT \+0\.\d\dR \(d \+0\.\d\dR\), p 0\.\d+, pooled across the 13 reads, one test at alpha 0\.05, \d+ IN \/ \d+ OUT, judged at 2027-/);
+  const w = byKey["calendar_weekend:level_reclaim"];
+  assert.equal(w.to, "WORSE_IN_WINDOW");
+  assert.equal(w.name, "calendar_windows weekend_hours level_reclaim");
+  assert.match(w.reason, /^worse in the window: IN -1\.00R vs OUT \+1\.00R \(d \+2\.00R\), p 0, Holm threshold [\d.]+, \d+ IN \/ \d+ OUT, judged at 2026-12-27/);
+  // btc_lead_lag's weekend arm is judged too, and the real judge finds nothing there: a neutral verdict, recorded, licensing nothing.
+  assert.equal(byKey["calendar_weekend:btc_lead_lag"].to, "NO_DIFFERENCE");
+  assert.equal(byKey["calendar_weekend:btc_lead_lag"].trigger, CALENDAR_TRIGGERS.NO_DIFFERENCE);
+  assert.equal(d.changes.length, 3, "nothing else: the other reads are still collecting");
+  const report = changeReport(d.changes);
+  assert.match(report.title, /calendar_windows macro_window \(13 reads pooled\) ACCRUING → WORSE_IN_WINDOW/);
+  assert.match(report.body, /macro-weekend-prereg\.md/);
+  assert.match(report.body, /OPT-IN agent switch/);
+
+  // The next daily run: nothing new (dedupe), and a recorded final verdict never moves.
+  assert.deepEqual(cal(diffPipeline(d.next, stateFromScorecard(served))).changes, []);
+  const flipped = structuredClone(served);
+  Object.assign(flipped.calendarStudy.macro, { verdict: "NO_DIFFERENCE", label: CALENDAR_VERDICT_LABELS.NO_DIFFERENCE });
+  const f = cal(diffPipeline(d.next, stateFromScorecard(flipped)));
+  assert.deepEqual(f.changes, []);
+  assert.match(f.issues.join("\n"), /recorded WORSE_IN_WINDOW, which is final; served NO_DIFFERENCE/);
+  assert.equal(f.next.calendarMacro[CALENDAR_MACRO_KEY].verdict, "WORSE_IN_WINDOW");
+});
+
+test("calendar study: neutral verdicts are final and license nothing; NOT_ENOUGH says its counts", () => {
+  for (const v of ["NO_DIFFERENCE", "LOWER_STILL_POSITIVE", "BETTER_IN_WINDOW"]) {
+    const d = cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ weekend: { level_reclaim: calRow({ status: "JUDGED", verdict: v, final: true }) } }))));
+    assert.equal(d.changes.length, 1, v);
+    assert.equal(d.changes[0].trigger, CALENDAR_TRIGGERS[v]);
+    assert.doesNotMatch(d.changes[0].trigger.does.join(" "), /licenses ONE/);
+  }
+  const ne = cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ macro: calRow({ status: "NOT_ENOUGH", verdict: "NOT_ENOUGH", final: true, I: 12, O: 900 }) }))));
+  assert.equal(ne.changes[0].to, "NOT_ENOUGH");
+  assert.equal(ne.changes[0].reason, "12 IN / 900 OUT at the limit (needs 20 on each side)");
+  assert.equal(calendarReason({ verdict: "NOT_ENOUGH", counts: {} }), "0 IN / 0 OUT at the limit (needs 20 on each side)");
+});
+
+test("every calendar verdict has a trigger on the signed page; only WORSE_IN_WINDOW licenses anything, and never by itself", () => {
+  const p = read(CALENDAR_PAGE);
+  for (const [k, t] of Object.entries(CALENDAR_TRIGGERS)) assert.ok(p.includes(t.section), `${k}: ${t.section}`);
+  assert.deepEqual(Object.keys(CALENDAR_TRIGGERS).sort(), Object.keys(CALENDAR_VERDICT_LABELS).sort(), "one trigger per verdict the judge can give");
+  const all = Object.values(CALENDAR_TRIGGERS).flatMap((t) => t.does).join("\n");
+  assert.doesNotMatch(all, /\b(arm it|turn on|set CARRY_LIVE|go live)\b/i);
+  const licensing = Object.entries(CALENDAR_TRIGGERS).filter(([, t]) => /licenses ONE/.test(t.does.join(" "))).map(([k]) => k);
+  assert.deepEqual(licensing, ["WORSE_IN_WINDOW"]);
+  assert.match(CALENDAR_TRIGGERS.WORSE_IN_WINDOW.does.join(" "), /The watcher doesn't open it/);
+  assert.match(CALENDAR_TRIGGERS.BETTER_IN_WINDOW.does.join(" "), /Never a licence to trade only in the window/);
+});
+
+test("calendar study: an unread log, a refused arm or an unserved study is an issue, never a change", () => {
+  const unread = cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ macro: { status: "UNREAD", error: "series_unread: study:macro:log:v1 (kv 429)", verdict: null, final: false }, macroLog: null }))));
+  assert.deepEqual(unread.changes, []);
+  assert.match(unread.issues.join("\n"), /macro_window: the release log is unread at the build \(series_unread: study:macro:log:v1 \(kv 429\)\)/);
+  const refused = cal(diffPipeline(calSeed(), stateFromScorecard(calSc({ weekend: { level_reclaim: { status: "REFUSED", error: "no_registration", final: false, verdict: null } } }))));
+  assert.match(refused.issues.join("\n"), /weekend_hours level_reclaim: REFUSED \(no_registration\)/);
+  const err = cal(diffPipeline(calSeed(), stateFromScorecard({ asOf: "x", pipeline: { reads: [] }, axes: [], calendarStudy: { error: "boom" } })));
+  assert.deepEqual(err.changes, []);
+  assert.match(err.issues.join("\n"), /calendar_windows: not served \(boom\)/);
+  assert.equal(err.next.calendarWeekend.level_reclaim.status, "ACCRUING", "kept as recorded");
+});
+
+const macroSeed = () => ({ reads: {}, gradedExit: {}, tests: {}, calendarMacro: { [CALENDAR_MACRO_KEY]: { status: "ACCRUING", verdict: null, final: false } } });
+test("release log health: a late log is said every run; a gap once, the run after it closed; an unread log keeps the record", () => {
+  const asOfMs = C_START + 20 * 24 * CH;
+  const asOf = new Date(asOfMs).toISOString();
+  const fresh = cal(diffPipeline(macroSeed(), stateFromScorecard(calSc({ macroLog: { lastRead: new Date(asOfMs - 5 * 60_000).toISOString(), gaps: [], uncoveredHours: 0 } }))));
+  assert.deepEqual(fresh.issues, []);
+  const late = (ageMs) => cal(diffPipeline(macroSeed(), stateFromScorecard(calSc({ macroLog: { lastRead: new Date(asOfMs - ageMs).toISOString(), gaps: [], uncoveredHours: 0 } })))).issues;
+  assert.deepEqual(late(MACRO_LOG_STALE_MS), [], "at the edge is not late");
+  assert.match(late(MACRO_LOG_STALE_MS + 60_000).join("\n"), /release log: last read the macro calendar .*5\.9h before the board was built\. Past ~5h50m the calendar may already have dropped/);
+  assert.match(cal(diffPipeline(macroSeed(), stateFromScorecard(calSc({ macroLog: { lastRead: null, gaps: [], uncoveredHours: 0 } })))).issues.join("\n"), /never read the macro calendar/);
+
+  const gap = { from: new Date(asOfMs - 18 * CH).toISOString(), to: new Date(asOfMs - 10 * CH).toISOString(), hours: 8 };
+  const withGap = stateFromScorecard(calSc({ asOf, macroLog: { lastRead: asOf, gaps: [gap], uncoveredHours: 8 } }));
+  const first = cal(diffPipeline(macroSeed(), withGap));
+  assert.deepEqual(first.changes, [], "a gap is never a change");
+  assert.equal(first.issues.length, 1);
+  assert.match(first.issues[0], /a gap .* \(8h\) was never covered\. Events in it stay unlabelled for the macro arm \(8h uncovered since the study start\)/);
+  assert.deepEqual(first.next.calendarLog.gaps, [gap]);
+  // The next day: the gap closed more than 24h ago, so it is not repeated (even with no snapshot written in between).
+  const nextDay = new Date(asOfMs + 24 * CH).toISOString();
+  assert.deepEqual(cal(diffPipeline(macroSeed(), stateFromScorecard(calSc({ asOf: nextDay, macroLog: { lastRead: nextDay, gaps: [gap], uncoveredHours: 8 } })))).issues, []);
+  // A recorded snapshot that already holds it: not repeated either.
+  assert.deepEqual(cal(diffPipeline(first.next, withGap)).issues, []);
+  // An unread log keeps the recorded health.
+  const kept = diffPipeline(first.next, stateFromScorecard(calSc({ macro: { status: "UNREAD", error: "x", final: false }, macroLog: null })));
+  assert.deepEqual(kept.next.calendarLog.gaps, [gap]);
+});

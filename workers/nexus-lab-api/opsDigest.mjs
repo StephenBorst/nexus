@@ -30,7 +30,7 @@ import { readRevenue } from "./revenue.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { lockProgress } from "../../app/lib/promotionLock.mjs";
 import { watchdogLine, REGWATCH_KEY } from "./regWatch.mjs";
-import { readBeats, jobsLine } from "./jobBeats.mjs";
+import { readBeats, jobsLine, alertJobs } from "./jobBeats.mjs";
 import { readPulse } from "./routes-pulse.mjs";
 import { engineBeats } from "../../app/lib/engineBeat.mjs";
 import { RULE_CHECKS, ruleCheckLine } from "../../app/lib/ruleCheck.mjs";
@@ -123,8 +123,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   // The on-chain → Lab watchdog's health (regWatch.mjs), so a blind spell shows in the digest too.
   const watchdog = watchdogLine(await readJson(env.LAB_STORE, REGWATCH_KEY), nowMs);
   // lab-api's own scheduled jobs (jobBeats.mjs): any that stopped finishing.
-  let jobs = null;
-  try { jobs = jobsLine(await readBeats(env), nowMs); } catch { jobs = "Job stamps unread right now."; }
+  let jobs = null, watchedJobs = null;
+  try { const beats = await readBeats(env); jobs = jobsLine(beats, nowMs); watchedJobs = alertJobs(beats, nowMs); } catch { jobs = "Job stamps unread right now."; }
   // Engine callers' heartbeat (engineBeat.mjs): every engine's last call, from the pulse (its own 5-min cache).
   let engines = null, ruleChecks = [];
   try { engines = engineBeats((await readPulse(env, { scorecardKey }))?.engineRecords, nowMs); } catch { engines = null; }
@@ -151,7 +151,7 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       holds.push(...fundingHoldItems([{ ...w, axis }], rec?.verdict ? { [axis]: true } : {}));
     }
   } catch { holds = [{ key: "funding:unread", text: "The judge's funding holds couldn't be listed this run." }]; }
-  return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, engines, ruleChecks };
+  return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
 }
 
 /** Send one message to the owner's chat. Returns true only on Telegram's ok. */

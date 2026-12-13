@@ -23,7 +23,7 @@ const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
-type Row = { at: string; read: string | null; kind: string; line: string; doc?: string | null };
+type Row = { at: string; read: string | null; kind: string; line: string; doc?: string | null; scope?: string };
 
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const jump = (month: string) => document.getElementById(`m-${month}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -132,7 +132,7 @@ export default function TimelinePage() {
                       <span style={{ fontFamily: MONO, fontSize: 12.5, color: r.read ? BRIGHT : FOG, overflowWrap: "anywhere" }}>
                         {r.read
                           ? <Link to={`/proof/timeline?read=${encodeURIComponent(r.read)}`} style={{ color: BRIGHT, textDecoration: "none" }}>{r.read}</Link>
-                          : "Every read"}
+                          : (r.scope || "Every read")}
                       </span>
                       <span style={{ fontSize: 14, lineHeight: 1.5, color: BRIGHT, overflowWrap: "anywhere" }}>
                         {r.line}

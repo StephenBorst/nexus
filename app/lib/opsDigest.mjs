@@ -132,6 +132,8 @@ export function digestState(facts) {
     pending: (facts.pending || []).map((x) => x.key),
     // Engines quiet on this run (engineBeat.mjs). Unread = null: the next run then alerts nothing about engines.
     quietEngines: facts.engines ? quietWallets(facts.engines) : null,
+    // Alerting jobs late on this run (jobBeats.mjs `alert`, the macro release log). Unread = null: no job alert next run.
+    lateJobs: Array.isArray(facts.watchedJobs) ? facts.watchedJobs.filter((j) => j.late).map((j) => j.id) : null,
   };
 }
 
@@ -168,6 +170,22 @@ export function alertsFor(prev, facts) {
     const had = new Set(p.pending || []);
     for (const x of facts.pending || []) if (!had.has(x.key)) out.push({ key: `pending:${x.key}`, text: x.text });
     out.push(...engineAlerts(p.quietEngines, facts.engines));
+    out.push(...jobAlerts(p.lateJobs, facts.watchedJobs));
+  }
+  return out;
+}
+
+/**
+ * Alerts for an alerting background job (jobBeats.mjs `alert`: the macro release log) that went late or ran again since
+ * the last run. No previous state (or unread stamps) = no alert, never a burst; a job never stamped isn't late.
+ */
+export function jobAlerts(prevLate, jobs) {
+  if (!Array.isArray(prevLate) || !Array.isArray(jobs)) return [];
+  const was = new Set(prevLate), out = [];
+  const ago = (m) => (m < 90 ? `${m} min` : `${Math.round(m / 60)}h`);
+  for (const j of jobs) {
+    if (j.late && !was.has(j.id)) out.push({ key: `job:${j.id}:LATE`, text: `The ${j.label} hasn't finished a run in ${ago(j.ageMin)}. ${j.why || ""} Check the lab-api logs.`.replace(/ {2,}/g, " ") });
+    if (!j.late && j.stamped && was.has(j.id)) out.push({ key: `job:${j.id}:OK`, text: `The ${j.label} is running again.` });
   }
   return out;
 }

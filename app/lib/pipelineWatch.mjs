@@ -31,6 +31,13 @@ import { STAGE_NAME } from "./readPipeline.mjs";
 // 4. The trend gate (docs/research/trend-gate-prereg.md, signed 2026-11-16), as served in `trendGate`: watched exactly
 //    like the stress study (2026-11-17, one helper for both, `diffStudy`). Only AGAINST_WORSE licenses anything, and
 //    that is borst's reviewed block PR, never the watcher's.
+// 4b. The calendar-windows study (docs/research/macro-weekend-prereg.md, signed 2026-12-13), as served in
+//    `calendarStudy`: watched like the stress study and the trend gate (`diffStudy`), in two maps. macro_window is ONE
+//    pooled test across the 13 reads (one entry, `calendarMacro.macro_window`); weekend_hours is one test per read
+//    (`calendarWeekend`). Only WORSE_IN_WINDOW licenses anything, and that is borst's reviewed opt-in switch PR, never the
+//    watcher's. The release log the macro arm reads (macroLog.mjs) is checked from the same payload, no KV: a log that
+//    stopped reading, or a stretch it never covered (`macroLog.gaps`, permanent: those hours stay unlabelled), is an
+//    ISSUE, never a change; a gap is reported once (the run after it closes), the log's age every run while it is late.
 // 5. CLEARED (2026-12-04, borst: "the CLEARED / lost-cleared timeline event + public verify replay"): the board's own
 //    rule (`isCleared`, signalCard.mjs) on the served stage + failing label, the locks this run records and each
 //    clearable read's recorded paper verdict (GET /signals/paper-judge/:axis, read as /proof reads it, `slimJudgment`).
@@ -176,6 +183,45 @@ export const TREND_TRIGGERS = Object.freeze({
   },
   NOT_ENOUGH: { section: "**NOT_ENOUGH:**", does: [TREND_RECORD, "No verdict: fewer than 20 events on a side at the limit. Nothing changes."] },
 });
+// The calendar-windows study: the verdicts on its page (§ Verdicts, signed 2026-12-13). One trigger set for both arms.
+export const CALENDAR_PAGE = "docs/research/macro-weekend-prereg.md";
+const CALENDAR_RECORD = "Append one dated line under Results on docs/research/macro-weekend-prereg.md: the arm (macro_window, pooled across the 13 reads; or weekend_hours and the read), the verdict, d (OUT − IN mean R), p, the threshold (alpha 0.05 for the pooled macro test; Holm for a weekend read), the IN / OUT counts and the judging time. Never an edit above Results.";
+export const CALENDAR_TRIGGERS = Object.freeze({
+  WORSE_IN_WINDOW: {
+    section: "`WORSE_IN_WINDOW`:",
+    does: [CALENDAR_RECORD, "borst's go: it licenses ONE reviewed PR proposing an OPT-IN agent switch that skips entries in that window (the macro window for every read, or weekend hours for that read). The watcher doesn't open it. Nothing switches on by itself."],
+  },
+  LOWER_STILL_POSITIVE: { section: "`LOWER_STILL_POSITIVE`:", does: [CALENDAR_RECORD, "It licenses nothing. Nothing else changes."] },
+  BETTER_IN_WINDOW: {
+    section: "`BETTER_IN_WINDOW`:",
+    does: [CALENDAR_RECORD, "Nothing changes. Never a licence to trade only in the window: that would be a new read, registered and graded first."],
+  },
+  NO_DIFFERENCE: { section: "`NO_DIFFERENCE`:", does: [CALENDAR_RECORD, "No switch. Nothing else changes."] },
+  NOT_ENOUGH: { section: "`NOT_ENOUGH`:", does: [CALENDAR_RECORD, "No verdict: fewer than 20 events on a side at the limit. Nothing changes."] },
+});
+export const CALENDAR_MACRO_KEY = "macro_window";
+// The release log: a read older than this has already let releases fall off /intel/calendar (6h keep − the log's 10-min
+// margin, calendarWindows.mjs LOG_MARGIN_MS). A closed gap is reported by the first run within this long after it.
+export const MACRO_LOG_STALE_MS = 6 * 3_600_000 - 10 * 60_000;
+export const MACRO_GAP_REPORT_MS = 24 * 3_600_000;
+const sgnR = (v) => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(2)}R` : "—");
+/** One judged calendar row in words (pooled = the macro arm: one test, no Holm). */
+export function calendarReason(r, { pooled = false } = {}) {
+  const c = r.counts || {};
+  const n = `${c.IN ?? 0} IN / ${c.OUT ?? 0} OUT`;
+  if (r.verdict === "NOT_ENOUGH") return `${n} at the limit (needs 20 on each side)`;
+  const bar = pooled ? "pooled across the 13 reads, one test at alpha 0.05" : `Holm threshold ${r.holm?.threshold ?? "—"}`;
+  const unl = pooled && c.UNLABELLED ? ` (${c.UNLABELLED} unlabelled, not counted)` : "";
+  return `${r.label || r.verdict}: IN ${sgnR(r.meanIn)} vs OUT ${sgnR(r.meanOut)} (d ${sgnR(r.d)}), p ${r.p ?? "—"}, ${bar}, ${n}${unl}, judged at ${r.judgedAt || "the limit"}`;
+}
+const calendarRow = (r, pooled) => ({
+  status: r.status, verdict: r.verdict ?? null, final: r.final === true,
+  in: num(r.counts?.IN) ?? 0, out: num(r.counts?.OUT) ?? 0, ...(pooled ? { unlabelled: num(r.counts?.UNLABELLED) ?? 0 } : {}),
+  d: r4(r.d), p: r4(r.p), judgedAt: r.judgedAt ?? null,
+  ...(r.error ? { error: String(r.error) } : {}),
+  ...(r.final === true && r.verdict ? { reason: calendarReason(r, { pooled }) } : {}),
+});
+
 function trendReason(r) {
   const c = r.counts || {};
   if (r.verdict === "NOT_ENOUGH") return `${c.WITH ?? 0} WITH / ${c.AGAINST ?? 0} AGAINST at the limit (needs 20 on each side)`;
@@ -279,7 +325,54 @@ export function stateFromScorecard(sc, now = Date.now()) {
   } else {
     out.trendError = tg?.error || "trendGate not served";
   }
+  // The calendar-windows study: macro (one pooled row) + weekend (per read) + its release log. Unserved ⇒ `calendarError`.
+  const cs = sc.calendarStudy;
+  if (cs && !cs.error && cs.macro && typeof cs.macro.status === "string" && cs.weekend?.reads && typeof cs.weekend.reads === "object") {
+    out.calendarMacro = { [CALENDAR_MACRO_KEY]: calendarRow(cs.macro, true) };
+    out.calendarWeekend = {};
+    for (const [name, r] of Object.entries(cs.weekend.reads)) {
+      if (r && typeof r.status === "string") out.calendarWeekend[name] = calendarRow(r, false);
+    }
+    const lg = cs.macroLog;
+    out.calendarLog = lg ? {
+      lastRead: lg.lastRead ?? null,
+      uncoveredHours: num(lg.uncoveredHours),
+      gaps: Array.isArray(lg.gaps) ? lg.gaps.filter((g) => g && g.from && g.to).map((g) => ({ from: g.from, to: g.to, hours: num(g.hours) })) : null,
+    } : null; // null = the log was unread at the build (the macro row says UNREAD with why)
+  } else {
+    out.calendarError = cs?.error || "calendarStudy not served";
+  }
   return out;
+}
+
+/**
+ * The calendar study's own issues (never changes): the macro arm unread or refused, a weekend read refused, the release
+ * log late, and a gap in its coverage reported once (the first daily run within MACRO_GAP_REPORT_MS after it closed, and
+ * only if the recorded snapshot doesn't hold it). `asOf` = the board's build time (the log's age is judged at the build).
+ */
+export function calendarIssues(prevLog, cur, asOf) {
+  const issues = [];
+  if (!cur.calendarMacro) return issues; // not served: diffStudy reports it against the record
+  const m = cur.calendarMacro[CALENDAR_MACRO_KEY];
+  if (m?.status === "UNREAD") issues.push(`calendar_windows macro_window: the release log is unread at the build (${m.error || "no reason given"}). The macro arm is not judged on nothing; its hours wait.`);
+  if (m?.status === "REFUSED") issues.push(`calendar_windows macro_window: REFUSED (${m.error || "no reason given"}). Ask borst.`);
+  for (const [name, r] of Object.entries(cur.calendarWeekend || {})) {
+    if (r.status === "REFUSED") issues.push(`calendar_windows weekend_hours ${name}: REFUSED (${r.error || "no reason given"}). Ask borst.`);
+  }
+  const lg = cur.calendarLog;
+  const at = Date.parse(asOf ?? "");
+  if (lg && Number.isFinite(at)) {
+    const last = Date.parse(lg.lastRead ?? "");
+    if (!Number.isFinite(last)) issues.push("calendar_windows release log: it has never read the macro calendar. Check the lab-api [macrolog] logs.");
+    else if (at - last > MACRO_LOG_STALE_MS) issues.push(`calendar_windows release log: last read the macro calendar ${lg.lastRead}, ${Math.round((at - last) / 3_600_000 * 10) / 10}h before the board was built. Past ~5h50m the calendar may already have dropped a release it missed: any such hours stay unlabelled for good. Check the lab-api [macrolog] logs.`);
+    const known = new Set((prevLog?.gaps || []).map((g) => `${g.from}|${g.to}`));
+    for (const g of lg.gaps || []) {
+      const end = Date.parse(g.to);
+      if (known.has(`${g.from}|${g.to}`) || !(at - end <= MACRO_GAP_REPORT_MS)) continue;
+      issues.push(`calendar_windows release log: a gap ${g.from} → ${g.to} (${g.hours}h) was never covered. Events in it stay unlabelled for the macro arm (${lg.uncoveredHours ?? "?"}h uncovered since the study start). Nothing to fix after the fact; check why the log stopped.`);
+    }
+  }
+  return issues;
 }
 
 /**
@@ -448,6 +541,15 @@ export function diffPipeline(prev, cur) {
     page: STRESS_PAGE, triggers: STRESS_TRIGGERS, kind: "stress_verdict" }, changes, issues);
   next.trend = diffStudy({ prevMap: prev?.trend, curMap: cur.trend, curError: cur.trendError, label: "trend_gate", slug: "trend",
     page: TREND_PAGE, triggers: TREND_TRIGGERS, kind: "trend_verdict" }, changes, issues);
+  next.calendarMacro = diffStudy({ prevMap: prev?.calendarMacro, curMap: cur.calendarMacro, curError: cur.calendarError, label: "calendar_windows", slug: "calendar",
+    page: CALENDAR_PAGE, triggers: CALENDAR_TRIGGERS, kind: "calendar_verdict" }, changes, issues);
+  next.calendarWeekend = diffStudy({ prevMap: prev?.calendarWeekend, curMap: cur.calendarWeekend, curError: cur.calendarError, label: "calendar_windows weekend_hours", slug: "calendar_weekend",
+    page: CALENDAR_PAGE, triggers: CALENDAR_TRIGGERS, kind: "calendar_verdict" }, changes, issues);
+  // The macro entry's name says it is the pooled arm, not a read.
+  for (const c of changes) if (c.key === `calendar:${CALENDAR_MACRO_KEY}`) c.name = "calendar_windows macro_window (13 reads pooled)";
+  issues.push(...calendarIssues(prev?.calendarLog, cur, cur.asOf));
+  next.calendarLog = cur.calendarLog !== undefined ? cur.calendarLog : (prev?.calendarLog ?? null);
+  if (cur.calendarLog === null && prev?.calendarLog) next.calendarLog = prev.calendarLog; // an unread log keeps the record
   return { changes, issues, next };
 }
 

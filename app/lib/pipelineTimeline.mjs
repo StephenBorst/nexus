@@ -96,10 +96,14 @@ export function timelineEvents(prev, next) {
     const was = prev?.gradedExit?.[read]?.status ?? null;
     if (was && was !== g.status) out.push({ at, read, kind: "graded_exit", from: was, to: g.status });
   }
-  for (const [study, key] of [["stress", "stress"], ["trend", "trend"]]) {
+  // Conditioner studies: a verdict turning final. The calendar study's macro arm is ONE pooled test across its 13 reads,
+  // so its row names no read (read: null, like a signed rule page); its weekend arm is per read.
+  for (const [study, key] of [["stress", "stress"], ["trend", "trend"], ["calendar_macro", "calendarMacro"], ["calendar_weekend", "calendarWeekend"]]) {
     for (const [read, s] of Object.entries(next[key] || {})) {
       const was = prev?.[key]?.[read];
-      if (s?.final && s.verdict && !(was?.final && was.verdict)) out.push({ at, read, kind: "study", study, to: s.verdict });
+      if (s?.final && s.verdict && !(was?.final && was.verdict)) out.push(study === "calendar_macro"
+        ? { at, read: null, scope: "13 study reads, pooled", kind: "study", study, to: s.verdict }
+        : { at, read, kind: "study", study, to: s.verdict });
     }
   }
   return out;
@@ -156,6 +160,14 @@ export function timelineRows({ history = [], reads = [], walletRecords = {}, jud
 
 const shortAddr = (w) => (typeof w === "string" && w.length > 12 ? `${w.slice(0, 6)}…${w.slice(-4)}` : w || "");
 
+/** The timeline's study names. */
+export const STUDY_NAMES = Object.freeze({
+  stress: "Stress-hour study",
+  trend: "Trend gate",
+  calendar_macro: "Calendar windows study, macro print window (all 13 study reads, pooled)",
+  calendar_weekend: "Calendar windows study, weekend hours",
+});
+
 /** One plain line per event: numbers and stage names, no comparative words. */
 export function eventLine(e) {
   switch (e.kind) {
@@ -175,7 +187,7 @@ export function eventLine(e) {
     case "judged": return e.to === "RESET" ? "Its paper record was reset after the rules were signed: this run can't be judged."
       : `Paper run judged ${e.to} at ${e.trades ?? 30} trades${e.bps != null ? `: ${e.bps > 0 ? "+" : e.bps < 0 ? "−" : ""}${Math.abs(e.bps).toFixed(1)} bps a trade after fees and funding` : ""}.${e.to === "FAIL" ? " Nothing goes live; the run keeps trading as data." : ""}`;
     case "graded_exit": return `Graded-exit test: ${e.from} → ${e.to}.`;
-    case "study": return `${e.study === "stress" ? "Stress-hour study" : "Trend gate"} verdict: ${e.to}.`;
+    case "study": return `${STUDY_NAMES[e.study] || "Study"} verdict: ${e.to}.`;
     case "wallet": return `Its own paper wallet recorded${e.wallet ? ` (${shortAddr(e.wallet)})` : ""}.`;
     case "judgment_signed": return "Its own 30-trade judgment page signed.";
     default: return String(e.line || e.kind);

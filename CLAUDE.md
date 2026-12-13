@@ -163,8 +163,8 @@ product is what sits on top:
 - **nexus-ledger-anchor**: hourly anchor + `runMonitor` (Telegram ops alerts: signer gas, ledger drift >6h, brain down
   >15 min via `ops:brain:heartbeat`, exec down >10 min, lab-api scheduler down >15 min via `ops:labapi:beat:m1`). `GET /monitor-now`.
 - **lab-api job heartbeats** (2026-11-16, `workers/nexus-lab-api/jobBeats.mjs`): the minute grader (every 5th minute), on-chain
-  watchdog, paper tape check, paper judge and scoreboard rebuild each stamp `ops:labapi:beat:{job}` (NEXUS_AGENT, one key per
-  job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits).
+  watchdog, paper tape check, paper judge, scoreboard rebuild and (2026-12-13) the macro release log each stamp `ops:labapi:beat:{job}` (NEXUS_AGENT, one key per
+  job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits); a job marked `alert` (the macro log) also alerts hourly.
 - **nexus-lab-alerts: RETIRED** (borst 2026-12-06): its every-minute cron was deleted in the Cloudflare dashboard
   (~00:25 MST, "No cron triggers configured"); the worker stays deployed but idle, and its source left this repo (recover
   it from git history, the commit before its removal PR). It wrote `lab:{addr}` outside the seal, graded on the mark,
@@ -765,12 +765,18 @@ product is what sits on top:
   High-impact US release on /intel/calendar), the trend gate's 13 reads POOLED, one test; `weekend_hours` = Fri 21:00 →
   Sun 21:00 UTC, per read, Holm. d = mean R out − in, time-shift null (macro round the study span, weekend round the
   week, 24–144h), 30/30 + 168h, 20/20 at the limit. Labels + numbers `calendarWindows.mjs`, judge `calendarGrading.mjs`,
-  served as `calendarStudy` on /intel/axis-backtest (`calendarStudy.mjs`, cache v38). Releases kept by the */5
+  served as `calendarStudy` on /intel/axis-backtest (`calendarStudy.mjs`, cache v39). Releases kept by the */5
   `macroLog.mjs` (LAB_STORE `study:macro:log:v1`, live 2026-12-13): /intel/calendar forgets a release after 6h; hours no
   read covered = UNLABELLED, never "outside". Only WORSE_IN_WINDOW licenses one reviewed PR proposing an opt-in switch;
   neither window is a filter today and brain / exec / AgentView / guardrails import none of it (test-pinned). Shown on
   `/proof/studies` (`Studies.tsx`, words `app/lib/studiesView.mjs`) beside the stress + trend studies; mean R and p only
-  once a population is judged. The daily watcher doesn't watch it yet.
+  once a population is judged. **The daily watcher watches it** (2026-12-13, `diffStudy` like stress / trend;
+  `CALENDAR_TRIGGERS`, snapshot `calendarMacro` = ONE pooled entry `macro_window`, `calendarWeekend` per read): a verdict
+  turning final is the record-only change, terminal once recorded; on /proof/timeline the macro row names no read (scope
+  "13 study reads, pooled"). Release-log health from the same payload (`macroLog.gaps` / `uncoveredHours`, cache v39;
+  `calendarIssues`): a log read > 5h50m before the build, or a gap never covered (said once, the run after it closed) =
+  an ISSUE, never a change. The */5 job stamps `ops:labapi:beat:macrolog` after a run that READ the macro calendar;
+  late > 90 min = an hourly owner alert (`jobAlerts`, `alert: true` in JOBS) and again when it recovers.
 - **Stablecoin supply (`stable:hist`, `workers/nexus-lab-api/stableHist.mjs`, borst 2026-11-16):** DefiLlama's USD-pegged
   total, one row a day from 2021, read at most every 6h on the hourly cron; a broken or shorter reply is never stored.
   RECORDING ONLY (test-pinned: only index.js reads it); read-only `GET /intel/stablecoin-history`. Cloud sessions can't

@@ -37,12 +37,16 @@ no wallet and writes only the files `tools/pipeline/records.mjs` names.
    c. Read `docs/research/pipeline-if-then.md`; for a graded-exit change also `docs/research/graded-exit-prereg.md`; for
       a regime-window change or note also `docs/research/graded-exit-regime-prereg.md`; for a stress-study verdict
       (`stress_hours <read>`) also `docs/research/stress-hours-prereg.md`; for a trend-gate verdict (`trend_gate <read>`)
-      also `docs/research/trend-gate-prereg.md`.
+      also `docs/research/trend-gate-prereg.md`; for a calendar-windows verdict (`calendar_windows macro_window (13 reads
+      pooled)` or `calendar_windows weekend_hours <read>`) also `docs/research/macro-weekend-prereg.md`.
       Apply ONLY what the page says for that stage that is display or record: /proof copy and placement, a dated line
       appended under a page's Results (never an edit above it), and for a regime-window judgment `REGIME_RESULT` in
       `app/lib/regimeWindow.mjs`. A stress verdict is recorded only: the dated line under the stress page's Results;
       the per-read pause PR that WORSE_IN_STRESS licenses is borst's to do. A trend-gate verdict is the same: the dated line
-      under the trend page's Results only; the block PR that AGAINST_WORSE licenses is borst's to do. Most display already follows the served stage (`app/lib/proofCopy.mjs`,
+      under the trend page's Results only; the block PR that AGAINST_WORSE licenses is borst's to do. A calendar-windows verdict
+      is the same: the dated line under the calendar page's Results only (the macro arm is ONE pooled line, a weekend read
+      one line each); the opt-in agent-switch PR that WORSE_IN_WINDOW licenses is borst's to do, and every other calendar
+      verdict licenses nothing. Calendar release-log issues (log late, a gap never covered) are issues, never a change. Most display already follows the served stage (`app/lib/proofCopy.mjs`,
       `app/lib/signalCard.mjs`); add only what is missing, with tests, in the repo's style. Anything the page marks as
       borst's (a paper wallet, x402, the house caller, a live plan, arming) is NOT done: list it in the PR body under
       "borst's to do". If the trigger names a parity check, run it with curl and put the verdict in the PR body; a

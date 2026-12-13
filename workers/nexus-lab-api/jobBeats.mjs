@@ -13,6 +13,11 @@ export const JOBS = Object.freeze([
   { id: "tape", label: "paper tape check", maxMin: 150 },
   { id: "judge", label: "paper judge", maxMin: 150 },
   { id: "scoreboard", label: "scoreboard rebuild", maxMin: 150 },
+  // The calendar-windows study's release log (macroLog.mjs, */5): stamped only after a run that READ the macro calendar.
+  // /intel/calendar forgets a release 6h after it is out, so a stall past ~5h50m loses releases for good (their hours
+  // stay UNLABELLED). 90 min warns well before that; `alert` = the hourly owner alert, not only the daily line.
+  { id: "macrolog", label: "macro release log", maxMin: 90, alert: true,
+    why: "Past ~6h, releases it missed are lost to the calendar-windows study for good (those hours stay unlabelled)." },
 ]);
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
@@ -36,6 +41,13 @@ export async function readBeats(env) {
 export function staleJobs(beats, now = Date.now()) {
   return JOBS.filter((j) => beats?.[j.id] && now - beats[j.id] > j.maxMin * 60_000)
     .map((j) => ({ id: j.id, label: j.label, ageMin: Math.round((now - beats[j.id]) / 60_000) }));
+}
+
+/** Late jobs that raise the hourly owner alert (`alert: true`), for opsDigest's jobAlerts. null beats = null (unread). */
+export function alertJobs(beats, now = Date.now()) {
+  if (!beats) return null;
+  const late = new Map(staleJobs(beats, now).map((j) => [j.id, j]));
+  return JOBS.filter((j) => j.alert).map((j) => ({ id: j.id, label: j.label, why: j.why, late: late.has(j.id), ageMin: late.get(j.id)?.ageMin ?? null, stamped: !!beats[j.id] }));
 }
 
 /** The digest's line. */

@@ -156,3 +156,23 @@ export function macroIndex(log) {
   const ats = [...new Set(log.releases.map((r) => Number(r.at)).filter(Number.isFinite))].sort((a, b) => a - b);
   return { ats, covered: mergeSpans(log.covered), startedAt: log.startedAt ?? null, lastRead: log.lastRead ?? null };
 }
+
+/**
+ * The stretches of [from, to] the log never covered, merged and sorted ([a, b] ms pairs). Pure. A stretch here is hours
+ * whose events stay UNLABELLED for good: /intel/calendar had already forgotten any release in it by the time the log
+ * read again (the five-minute job stalled, or the macro calendar was unread, for more than 6h − LOG_MARGIN_MS).
+ */
+export function uncoveredSpans(covered, from, to) {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return [];
+  const out = [];
+  let cur = from;
+  for (const [a, b] of mergeSpans(covered || [])) {
+    if (b <= cur) continue;
+    if (a >= to) break;
+    if (a > cur) out.push([cur, Math.min(a, to)]);
+    cur = Math.max(cur, b);
+    if (cur >= to) break;
+  }
+  if (cur < to) out.push([cur, to]);
+  return out;
+}
