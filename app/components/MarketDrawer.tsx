@@ -226,6 +226,18 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
             <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
+              </div>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Recent fills &amp; runs</span>
+            </summary>
+            <div style={{ paddingTop: 10 }}>
+              <CoinPaperHistory coin={coin} />
+            </div>
+          </details>
+
+          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
+            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Tape &amp; Intel
               </div>
               <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Funding · Flow · Smart Money · Callers</span>
@@ -246,18 +258,6 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
                   <CoinCrowd coin={coin} />
                 </div>
               )}
-            </div>
-          </details>
-
-          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
-            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
-              </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Recent fills &amp; runs</span>
-            </summary>
-            <div style={{ paddingTop: 10 }}>
-              <CoinPaperHistory coin={coin} />
             </div>
           </details>
 
