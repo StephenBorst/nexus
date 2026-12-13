@@ -17,6 +17,8 @@ import { AGENT_PREFILL_KEY, DIRECTIVE_PREFILL_KEY, EXPERIMENTAL_FILTERS_OFF, typ
 import { PnlChart, CountUp, TableSkeleton, Coachmark } from "./components";
 import { AgentShowcase } from "./AgentShowcase";
 import { Collapsible } from "./Collapsible";
+import { AgentAccordion } from "./AgentAccordion";
+import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
 
 
@@ -42,7 +44,7 @@ import { useExecutionGap } from "@/hooks/useExecutionGap";
 import { ReadBlock } from "@/components/ReadBlock";
 import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
-import { C, SIGNAL } from "@/config/theme";
+import { C, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
 import { coinLabel } from "@/lib/ticker.mjs";
 
@@ -709,6 +711,55 @@ export function AgentView() {
   const isActive = agentState?.active === true;
   const hasPosition = agentState?.current_position !== null && agentState?.current_position !== undefined;
 
+  // ── Agent cockpit (UI only, 2026-12-13): the blueprint, the preset strip and the accordion summaries all read the form's
+  // own config (app/lib/agentBlueprint.mjs). A preset writes existing config fields through setConfig like a hand edit and
+  // is saved by the same buttons through the same server checks; nothing here changes a payload.
+  const blueprint = formatAgentBlueprint(config);
+  const activePreset = detectAgentPreset(config);
+  const tapPreset = (key: string) => {
+    const note = presetModeNote(key, config.mode);
+    setConfig((prev) => applyAgentPreset(prev, key));
+    setSuccess(`${AGENT_PRESETS[key as keyof typeof AGENT_PRESETS].label} loaded. ${note ? `${note} ` : ""}Review and Save below.`);
+    setTimeout(() => setSuccess(null), 5000);
+  };
+  const nSymbols = (config.symbols || []).length;
+  const universeSummary = `${config.mode ?? "PAPER"} · ${config.signalMode === "REGISTERED_READ" && config.read ? config.read : (config.signalMode ?? "—")} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
+  const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
+  const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
+  const notifySummary = `${tradingKey ? "trading key detected" : "no trading key yet"} · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
+  // The 12 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
+  const PARAM_FIELDS: { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[] = [
+    { key: "leverage", label: "LEVERAGE", suffix: "x", min: 1, max: 20, step: 1 },
+    { key: "capitalPerTrade", label: "CAPITAL / TRADE", suffix: "USDC", min: 10, max: 10000, step: 10 },
+    { key: "tpPercent", label: "TAKE PROFIT", suffix: "%", min: 0.25, max: 10, step: 0.25 },
+    { key: "slPercent", label: "STOP LOSS", suffix: "%", min: 0.25, max: 5, step: 0.25 },
+    { key: "maxHoldHours", label: "MAX HOLD TIME", suffix: "hrs", min: 1, max: 336, step: 1 },
+    { key: "maxTradesPerDay", label: "MAX TRADES / DAY", suffix: "", min: 1, max: 50, step: 1 },
+    { key: "maxDailyLossUsdc", label: "MAX DAILY LOSS", suffix: "USDC", min: 1, max: 500, step: 1 },
+    { key: "fundingThreshold", label: "FUNDING THRESHOLD", suffix: "%", min: 0.001, max: 0.1, step: 0.001 },
+    { key: "fundingPercentileMin", label: "FUNDING %ILE MIN", suffix: "pct (0=off)", min: 0, max: 99, step: 5 },
+    { key: "volTargetPct", label: "VOL-TARGET SIZE", suffix: "% (0=off)", min: 0, max: 8, step: 0.5 },
+    { key: "oiChangeThreshold", label: "OI MOVE THRESHOLD", suffix: "%", min: 0, max: 10, step: 0.05 },
+    { key: "priceChangeThreshold", label: "PRICE MOVE THRESHOLD", suffix: "%", min: 0.1, max: 10, step: 0.1 },
+  ];
+  const paramGrid = (keys: (keyof AgentConfig)[]) => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginTop: 8 }}>
+      {PARAM_FIELDS.filter((f) => keys.includes(f.key)).map(({ key, label, suffix, min, max, step }) => (
+        <div key={key} style={{ minWidth: 0 }}>
+          <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <NumberField
+              value={Number(config[key] ?? 0)}
+              min={min} max={max} step={step}
+              onCommit={(n) => setConfig({ ...config, [key]: n })}
+            />
+            <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>{suffix}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div>
       {posterData && <SharePoster data={posterData} onClose={() => setPosterData(null)} />}
@@ -966,6 +1017,37 @@ export function AgentView() {
       {/* ─── CONFIG TAB ──────────────────────────────────── */}
       {tab === "config" && (
         <div>
+          {/* Live blueprint: the config in plain words + the worst 3-loss streak, from the form's own numbers. Facts and arithmetic only. */}
+          <div style={{ ...agentCardStyle, borderLeft: `2px solid ${C.brand}` }}>
+            <div style={agentLabelStyle}>AGENT BLUEPRINT <span style={{ color: C.text.muted }}>· what this config does</span></div>
+            {blueprint.lines.map((l, i) => (
+              <p key={i} style={{ margin: i === 0 ? "6px 0 0" : "4px 0 0", color: i === 0 ? C.text.bright : C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere" }}>{l}</p>
+            ))}
+            <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
+              <div style={{ ...agentLabelStyle, fontSize: 9, marginBottom: 2 }}>WORST {blueprint.stress.streak}-LOSS STREAK</div>
+              <div style={{ color: C.text.bright, fontFamily: "var(--nx-font-mono)", fontSize: 13, lineHeight: 1.5, overflowWrap: "anywhere" }}>{blueprint.stress.line}</div>
+              <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 11.5, lineHeight: 1.5, marginTop: 2 }}>{blueprint.stress.note}</div>
+            </div>
+          </div>
+          {/* One-tap presets: each writes existing fields into the form; Custom lights up when any of them is hand-edited. */}
+          <div role="group" aria-label="Agent presets" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: CHIP_SCROLL_GAP, marginBottom: 4, minWidth: 0 }}>
+            {AGENT_PRESET_ORDER.map((key) => {
+              const p = AGENT_PRESETS[key as keyof typeof AGENT_PRESETS];
+              const on = activePreset === key;
+              return (
+                <button key={key} type="button" title={p.hint} aria-pressed={on} onClick={() => tapPreset(key)} style={{
+                  flexShrink: 0, minHeight: 36, padding: "6px 12px", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap",
+                  fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: on ? 600 : 500,
+                  background: on ? C.surface : C.canvas, border: `1px solid ${on ? C.text.bright : C.border}`, color: on ? C.text.bright : C.text.fog,
+                }}>{p.label}{on ? " ✓" : ""}</button>
+              );
+            })}
+            <span aria-current={activePreset === "custom" ? "true" : undefined} style={{
+              flexShrink: 0, display: "inline-flex", alignItems: "center", minHeight: 36, padding: "6px 12px", borderRadius: 6, whiteSpace: "nowrap",
+              fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: activePreset === "custom" ? 600 : 500,
+              border: `1px dashed ${activePreset === "custom" ? C.text.bright : C.border}`, color: activePreset === "custom" ? C.text.bright : C.text.muted,
+            }}>Custom{activePreset === "custom" ? " ✓" : ""}</span>
+          </div>
           {/* Config at a glance — the whole setup in one strip before the controls, so the
               tab opens as a READ, not a wall of panels. The controls below edit it live. */}
           <div style={{ ...agentCardStyle, display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", rowGap: 12, borderLeft: "2px solid #ededf0" }}>
@@ -1097,7 +1179,8 @@ export function AgentView() {
 
           <AgentTrackRecord title="LIVE TRACK RECORD" accent="#a1a1aa" trades={trades} summary={standing?.stats ?? null} />
 
-          {/* Onboarding + key-status panel */}
+          {/* Onboarding (the key-status box moved into Notifications & Wallet) */}
+          <AgentAccordion id="how" title="How the agent works" summary="order-only key · you set the limits · every call is graded">
           <div style={{ ...agentCardStyle, borderColor: tradingKey ? "#232327" : "#4a3a00" }}>
             <div style={agentLabelStyle}>HOW THE AGENT WORKS</div>
             <p style={{ margin: "8px 0 0", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.6 }}>
@@ -1109,19 +1192,10 @@ export function AgentView() {
               <li><strong style={{ color: "#d4d4d8" }}>ASSISTED</strong> = the agent surfaces signals for you to place yourself. <strong style={{ color: "#d4d4d8" }}>AUTONOMOUS</strong> = it trades within your risk limits.</li>
               <li>Activate. DEACTIVATE or KILL anytime. The record stays public either way.</li>
             </ol>
-            <div style={{
-              marginTop: 10, padding: "8px 10px", borderRadius: 3,
-              background: tradingKey ? "#1a1a1e" : "#2a1a00",
-              border: `1px solid ${tradingKey ? "#33333a" : "#4a3a00"}`,
-              fontFamily: "var(--nx-font-mono)", fontSize: 11,
-              color: tradingKey ? "#ededf0" : "#fbbf24",
-            }}>
-              {tradingKey
-                ? "● TRADING KEY DETECTED. Encrypted at rest. Places orders only. Never withdraws."
-                : "○ NO TRADING KEY YET. Place one manual trade to generate it, then refresh."}
-            </div>
           </div>
+          </AgentAccordion>
 
+          <AgentAccordion id="universe" title="Universe & Mode" summary={universeSummary} defaultOpen>
           <div style={agentCardStyle}>
             <div style={agentLabelStyle}>EXECUTION MODE</div>
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
@@ -1424,35 +1498,15 @@ export function AgentView() {
           </div>
 
           <div style={agentCardStyle}>
-            <div style={agentLabelStyle}>RISK PARAMETERS</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginTop: 8 }}>
-              {([
-                { key: "leverage", label: "LEVERAGE", suffix: "x", min: 1, max: 20, step: 1 },
-                { key: "capitalPerTrade", label: "CAPITAL / TRADE", suffix: "USDC", min: 10, max: 10000, step: 10 },
-                { key: "tpPercent", label: "TAKE PROFIT", suffix: "%", min: 0.25, max: 10, step: 0.25 },
-                { key: "slPercent", label: "STOP LOSS", suffix: "%", min: 0.25, max: 5, step: 0.25 },
-                { key: "maxHoldHours", label: "MAX HOLD TIME", suffix: "hrs", min: 1, max: 336, step: 1 },
-                { key: "maxTradesPerDay", label: "MAX TRADES / DAY", suffix: "", min: 1, max: 50, step: 1 },
-                { key: "maxDailyLossUsdc", label: "MAX DAILY LOSS", suffix: "USDC", min: 1, max: 500, step: 1 },
-                { key: "fundingThreshold", label: "FUNDING THRESHOLD", suffix: "%", min: 0.001, max: 0.1, step: 0.001 },
-                { key: "fundingPercentileMin", label: "FUNDING %ILE MIN", suffix: "pct (0=off)", min: 0, max: 99, step: 5 },
-                { key: "volTargetPct", label: "VOL-TARGET SIZE", suffix: "% (0=off)", min: 0, max: 8, step: 0.5 },
-                { key: "oiChangeThreshold", label: "OI MOVE THRESHOLD", suffix: "%", min: 0, max: 10, step: 0.05 },
-                { key: "priceChangeThreshold", label: "PRICE MOVE THRESHOLD", suffix: "%", min: 0.1, max: 10, step: 0.1 },
-              ] as { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[]).map(({ key, label, suffix, min, max, step }) => (
-                <div key={key}>
-                  <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <NumberField
-                      value={Number(config[key] ?? 0)}
-                      min={min} max={max} step={step}
-                      onCommit={(n) => setConfig({ ...config, [key]: n })}
-                    />
-                    <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>{suffix}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div style={agentLabelStyle}>SIGNAL THRESHOLDS</div>
+            {paramGrid(["fundingThreshold", "fundingPercentileMin", "oiChangeThreshold", "priceChangeThreshold"])}
+          </div>
+          </AgentAccordion>
+
+          <AgentAccordion id="exit" title="Exit Contract & Sizing" summary={exitSummary}>
+          <div style={agentCardStyle}>
+            <div style={agentLabelStyle}>EXIT & SIZING</div>
+            {paramGrid(["leverage", "capitalPerTrade", "tpPercent", "slPercent", "maxHoldHours", "volTargetPct"])}
             <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 10, color: "#71717a", lineHeight: 1.5 }}>
               Entry params (mode, thresholds, symbols, leverage, capital) apply to your NEXT trade.
               <br />
@@ -1629,6 +1683,50 @@ export function AgentView() {
             );
           })()}
 
+          </>)}
+          </AgentAccordion>
+
+          <AgentAccordion id="limits" title="Risk Limits & Cooldowns" summary={limitsSummary}>
+          <div style={agentCardStyle}>
+            <div style={agentLabelStyle}>DAILY CAPS</div>
+            {paramGrid(["maxTradesPerDay", "maxDailyLossUsdc"])}
+          </div>
+          <div style={agentCardStyle}>
+            <div style={agentLabelStyle}>RISK SUMMARY</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12, marginTop: 8 }}>
+              {[
+                { label: "NOTIONAL / TRADE", value: `$${(config.capitalPerTrade * config.leverage).toFixed(0)}` },
+                { label: "MAX RISK / TRADE", value: `$${(config.capitalPerTrade * (config.slPercent / 100) * config.leverage).toFixed(2)}` },
+                { label: "R:R RATIO", value: `${(config.tpPercent / config.slPercent).toFixed(1)}:1` },
+                { label: "MAX DAILY EXPOSURE", value: `$${(config.capitalPerTrade * config.leverage * config.maxTradesPerDay).toFixed(0)}` },
+              ].map(({ label, value }) => (
+                <div key={label}>
+                  <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
+                  <div style={{ color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>{value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          </AgentAccordion>
+
+          <AgentAccordion id="notify" title="Notifications & Wallet" summary={notifySummary}>
+            <div style={{
+              marginBottom: 10, padding: "8px 10px", borderRadius: 3,
+              background: tradingKey ? "#1a1a1e" : "#2a1a00",
+              border: `1px solid ${tradingKey ? "#33333a" : "#4a3a00"}`,
+              fontFamily: "var(--nx-font-mono)", fontSize: 11,
+              color: tradingKey ? "#ededf0" : "#fbbf24",
+            }}>
+              {tradingKey
+                ? "● TRADING KEY DETECTED. Encrypted at rest. Places orders only. Never withdraws."
+                : "○ NO TRADING KEY YET. Place one manual trade to generate it, then refresh."}
+            </div>
+          {!showAdvanced && (
+            <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5 }}>
+              Signal webhook and operator callbacks sit under Advanced settings above.
+            </div>
+          )}
+          {showAdvanced && (<>
           {/* ── SIGNAL WEBHOOK — TradingView / external signal → your agent (PRO) ── */}
           <div style={agentCardStyle}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -1741,23 +1839,7 @@ export function AgentView() {
             )}
           </div>
           </>)}
-
-          <div style={agentCardStyle}>
-            <div style={agentLabelStyle}>RISK SUMMARY</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12, marginTop: 8 }}>
-              {[
-                { label: "NOTIONAL / TRADE", value: `$${(config.capitalPerTrade * config.leverage).toFixed(0)}` },
-                { label: "MAX RISK / TRADE", value: `$${(config.capitalPerTrade * (config.slPercent / 100) * config.leverage).toFixed(2)}` },
-                { label: "R:R RATIO", value: `${(config.tpPercent / config.slPercent).toFixed(1)}:1` },
-                { label: "MAX DAILY EXPOSURE", value: `$${(config.capitalPerTrade * config.leverage * config.maxTradesPerDay).toFixed(0)}` },
-              ].map(({ label, value }) => (
-                <div key={label}>
-                  <div style={{ ...agentLabelStyle, fontSize: 9 }}>{label}</div>
-                  <div style={{ color: "#f4f4f5", fontFamily: "var(--nx-font-mono)", fontSize: 16, fontWeight: 600 }}>{value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </AgentAccordion>
 
           <AgentBacktestCard
             isPro={isPro} config={config}

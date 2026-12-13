@@ -82,6 +82,13 @@ export default function TheLabPage() {
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
   // Runs · Shelf · Tools (borst 2026-12-06): the tab a link names, else ?mode=, else ?lens= (Market boards), else Runs.
   const [activeTab, setActiveTab] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
+  // Agent tab: the tier / unlock grid starts folded; ProLockNote's "See PRO" fires `nexus:open-pro` to open it.
+  const [tierOpen, setTierOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setTierOpen(true);
+    window.addEventListener("nexus:open-pro", open);
+    return () => window.removeEventListener("nexus:open-pro", open);
+  }, []);
   // The market tape (borst 2026-11-29): dismissible; this device remembers it (a convenience, never state that matters).
   const [tapeHidden, setTapeHiddenRaw] = useState<boolean>(() => { try { return localStorage.getItem(TAPE_HIDDEN_KEY) === "1"; } catch { return false; } });
   const setTapeHidden = (v: boolean) => { setTapeHiddenRaw(v); try { if (v) localStorage.setItem(TAPE_HIDDEN_KEY, "1"); else localStorage.removeItem(TAPE_HIDDEN_KEY); } catch { /* storage blocked */ } };
@@ -523,7 +530,16 @@ export default function TheLabPage() {
           )}
           {connected && <CreatorEarnings address={rootWalletAddress} />}
           {/* #nexus-pro: a PRO-locked click's "See PRO" scrolls here (ProLockNote.tsx). */}
-          {connected && <div id="nexus-pro" style={{ scrollMarginTop: 80 }}><NexusPro walletAddress={rootWalletAddress} /></div>}
+          {/* Agent tab: the tier / unlock grid folds into one line ("Tier & unlocks"); a PRO lock's "See PRO" opens it (`nexus:open-pro`). */}
+          {connected && (
+            <div id="nexus-pro" style={{ scrollMarginTop: 80 }}>
+              {activeTab === "agent"
+                ? <Collapsible title="Tier & unlocks" subtitle="what PRO unlocks · hold $NEXUS or subscribe" shortSub="what PRO unlocks" open={tierOpen} onToggle={() => setTierOpen((v) => !v)}>
+                    <NexusPro walletAddress={rootWalletAddress} />
+                  </Collapsible>
+                : <NexusPro walletAddress={rootWalletAddress} />}
+            </div>
+          )}
         </div>
       </div>
       <CommandPalette onSelectTab={setActiveTab} />
