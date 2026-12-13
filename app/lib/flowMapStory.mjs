@@ -22,6 +22,7 @@
  * @property {string} text - 1-line factual summary
  * @property {SegmentSummary[]} segments - distribution for horizontal skew bar
  * @property {number} total
+ * @property {number} moved
  */
 
 const QUAD_ORDER = [
