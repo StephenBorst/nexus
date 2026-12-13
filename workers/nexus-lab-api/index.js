@@ -83,6 +83,9 @@ import { runStressStudy, STRESS_DOC } from "./stressStudy.mjs";
 import { runTrendStudy, studyEventsFor, TREND_DOC } from "./trendStudy.mjs";
 import { STRESS_STUDY } from "./stressHours.mjs";
 import { TREND_GATE_STUDY } from "./trendGate.mjs";
+import { runCalendarStudy, CALENDAR_DOC } from "./calendarStudy.mjs";
+import { CALENDAR_STUDY } from "./calendarWindows.mjs";
+import { runMacroLog, readMacroIndex } from "./macroLog.mjs";
 // TWAP planner/status — reuse the exec worker's tested logic (wrangler bundles the
 // cross-dir import, same as backtest.mjs). ONE planner, so start-validation and the
 // cron fire from identical rules.
@@ -205,7 +208,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v37:min${min}`; // v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v38:min${min}`; // v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -770,6 +773,19 @@ async function buildAxisScorecard(env, min) {
       registeredAt: Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.registeredAt])),
     });
   } catch (e) { trendGate = { name: "trend_gate", doc: TREND_DOC, error: whyFailed(e) }; }
+  // The calendar-windows study (macro-weekend-prereg.md, DRAFT until signed): the trend gate's 13 reads (test-pinned
+  // equal, so studyEv already holds them), labelled by the macro print window (the regime's Macro rule on the logged
+  // high-impact releases) and by weekend hours. Measurement only; an unread release log leaves the macro arm unread.
+  let calendarStudy;
+  try {
+    if (studyEvError) throw new Error(studyEvError);
+    let macroIdx = null, macroError = null;
+    try { macroIdx = await readMacroIndex(env); } catch (e) { macroError = whyFailed(e); }
+    calendarStudy = runCalendarStudy({
+      events: studyEv, macroIdx, macroError,
+      registeredAt: Object.fromEntries(REGISTERED_READS.map((r) => [r.axis, r.registeredAt])),
+    });
+  } catch (e) { calendarStudy = { name: CALENDAR_STUDY.name, doc: CALENDAR_DOC, error: whyFailed(e) }; }
   // Shadow candidates (autopsy-rules.md §4, signed 2026-12-10): each counted forward from its own start on the parent's
   // main-coin events, kept vs removed by its check, R on the frozen contract, vs random entries. A closed one with every
   // event finished is frozen once (shadow:final:{id}). An unread list / frozen record is named, never blank; a failure
@@ -804,6 +820,7 @@ async function buildAxisScorecard(env, min) {
     regimeWindow: { ...REGIME_WINDOW, regime, note: "Basis × CVD graded exit, regime window. The axis row's `regimeWindow` block (main card and holdout) grades only events and trades at or after registeredAt. Judged per docs/research/graded-exit-regime-prereg.md; nothing here judges it." },
     ...scorecard,
     holdout,
+    calendarStudy,
     stressStudy,
     trendGate,
     shadow,
@@ -936,6 +953,15 @@ const worker = {
             const r = await runRegime(env, { dispatch });
             if (r.stamped || r.unread) console.log(`[regime] ${JSON.stringify(r)}`);
           } catch (e) { console.error("[regime] run failed:", String(e)); }
+        })());
+        // The calendar-windows study's macro release log (macroLog.mjs): each high-impact US release kept once it is out,
+        // with the hours the calendar reads covered. Recording only.
+        ctx.waitUntil((async () => {
+          try {
+            const dispatch = (path) => worker.fetch(new Request(new URL(path, "https://og.nexustradinglabs.com")), env, ctx);
+            const r = await runMacroLog(env, { dispatch });
+            if (r.added || !r.read) console.log(`[macrolog] ${JSON.stringify(r)}`);
+          } catch (e) { console.error("[macrolog] run failed:", String(e)); }
         })());
         // Volume surges, SHADOW (surgeWatch.mjs, rules app/lib/volumeSurge.mjs): logged to KV only for 7 days. No Wire
         // row, no bell, no push until the rate is checked and the rule is pre-registered.

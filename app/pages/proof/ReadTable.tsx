@@ -260,6 +260,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
         {onWords && <button type="button" onClick={onWords} className="nx-btn" style={{ all: "unset", cursor: "pointer", color: FOG, textDecoration: "underline" }}>What the words mean</button>}
         <Link to="/proof/timeline" style={{ color: FOG }}>The timeline: every dated change</Link>
         <Link to="/proof/graveyard" style={{ color: FOG }}>The graveyard</Link>
+        <Link to="/proof/studies" style={{ color: FOG }}>Studies: stress, trend, macro, weekend</Link>
         <a href={`${REPO}public/verify/pipeline.mjs`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>Check it yourself (verify script)</a>
       </div>
     </section>
