@@ -2,7 +2,7 @@
 // Run: node --test app/lib/flowMapStory.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flowStorySummary, nudgeFlowLabels } from "./app_lib_flowMapStory.mjs";
+import { flowStorySummary, nudgeFlowLabels } from "./flowMapStory.mjs";
 
 test("flowStorySummary: handles empty and flat maps gracefully", () => {
   const empty = flowStorySummary([]);
