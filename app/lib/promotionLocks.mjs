@@ -12,8 +12,8 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "PAPER",
     "demotedAt": "2026-12-11T14:15:32.767Z",
     "eventsAtDemotion": 273,
-    "cleanPasses": 0,
-    "lastPassAt": null
+    "cleanPasses": 1,
+    "lastPassAt": "2026-12-13T13:53:49.201Z"
   },
   "level_reclaim": {
     "lostStage": "PAPER",
@@ -44,10 +44,17 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lastPassAt": null
   },
   "session_fade_short": {
-    "lostStage": "EDGE",
-    "demotedAt": "2026-12-06T13:53:54.872Z",
-    "eventsAtDemotion": 62,
-    "cleanPasses": 1,
-    "lastPassAt": "2026-12-11T14:15:32.767Z"
+    "lostStage": "TRADEABLE",
+    "demotedAt": "2026-12-13T13:53:49.201Z",
+    "eventsAtDemotion": 73,
+    "cleanPasses": 0,
+    "lastPassAt": null
+  },
+  "spot_lead_basis": {
+    "lostStage": "LEAD",
+    "demotedAt": "2026-12-13T13:53:49.201Z",
+    "eventsAtDemotion": 48,
+    "cleanPasses": 0,
+    "lastPassAt": null
   }
 });

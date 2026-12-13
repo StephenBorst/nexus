@@ -164,3 +164,10 @@ confluence_follow · **NO_DIFFERENCE** · d = +0.03R (WITH −0.17R − AGAINST 
 oi_div_reversal_4h · **NO_DIFFERENCE** · d = −0.55R (WITH −0.63R − AGAINST −0.08R) · p = 0.093 · Holm threshold
 0.00833 · 46 WITH / 55 AGAINST · judged at 2026-12-10T10:00:04.585Z. Recorded by the daily pipeline watcher from
 `/intel/axis-backtest` (asOf 2026-12-11T14:15:32.767Z). No gate for this read; nothing else changes.
+
+### 2026-12-13 · spot_absorb: NO_DIFFERENCE (final)
+
+spot_absorb · **NO_DIFFERENCE** · d = +0.52R (WITH +0.25R − AGAINST −0.27R) · p = 0.176 · Holm threshold 0.0083 ·
+42 WITH / 59 AGAINST · judged at 2026-12-12T20:00:04.883Z (30/30 cutoff 2026-12-05T20:00:04.883Z + 168h). Recorded by the
+daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-13T13:53:49Z). No gate for this read; nothing else
+changes. Holdout (display only): d −0.29R, p 0.279, 57 WITH / 56 AGAINST.
