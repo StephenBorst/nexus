@@ -20,6 +20,7 @@ import { runKill } from "./killSwitch.mjs";
 import { backstopWanted, backstopTrigger, backstopOrder, algoOrderIdFrom, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, BACKSTOP_MAX_TRIES, BACKSTOP_MULT } from "./backstop.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
+import { evaluateAgentGuardrails, capHold, holdUpdate, guardAfterClose } from "../../app/lib/agentGuardrails.mjs";
 // Live slippage: each exchange-confirmed fill vs the mark it was decided on (state.live_slip, record only).
 import { slipRecord, pushSlip } from "../../app/lib/slippage.mjs";
 import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFromHourly, GRADED_EXIT_LOOKBACK_H } from "../../app/lib/gradedExit.mjs";
@@ -620,6 +621,7 @@ async function processUser(address, env, cache, liveHalt = { on: false }) {
   const now = Date.now();
   if (shouldResetDaily(state.last_reset, now)) {
     state.daily_pnl = 0;
+    state.daily_r = 0; // the circuit breakers' day count in R (agentGuardrails.mjs), reset with the day
     state.trades_today = 0;
     state.last_reset = now;
     await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
@@ -704,9 +706,18 @@ async function processUser(address, env, cache, liveHalt = { on: false }) {
   // ghost adoption on purpose: until 2026-11-06 this check ran first, so the day's last allowed trade
   // (trades_today is bumped at entry) was never monitored again until the 24h reset: no SL, TP or
   // timeout on a live position.
+  // The user's circuit breakers (app/lib/agentGuardrails.mjs: daily stop in R, losing-streak pause) sit with the caps:
+  // opt-in, off unless the config sets them, entries only, every intent (brain, webhook, directive, autocopy). No KV
+  // read: the counters ride in this agent's state. Why it held is kept in state.last_skip, written once per hold.
   const cap = dailyCapBlocked(state, config);
-  if (cap.blocked) {
-    console.log(`[exec] ${address.slice(0, 10)} ${cap.reason}`);
+  const hold = cap.blocked ? capHold(cap, state, config, now) : evaluateAgentGuardrails(config, state, now);
+  if (!hold.allowed) {
+    console.log(`[exec] ${address.slice(0, 10)} entries held (${hold.blockedBy}): ${hold.reason}`);
+    const rec = holdUpdate(state.last_skip, hold, now);
+    if (rec) {
+      state.last_skip = rec;
+      await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    }
     return;
   }
 
@@ -1589,6 +1600,7 @@ async function partialClose(address, state, config, env, action, cache) {
   // Realize this slice's P&L and advance the ladder state.
   const { pnlPct, pnlUsdc } = computePnl(pos.direction, pos.entry_price, slicePrice, slice);
   state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
+  pos.partial_pnl = (Number(pos.partial_pnl) || 0) + pnlUsdc; // the whole position's P&L at close (circuit breakers)
   pos.remaining_qty = afterRemain;
   pos.tp_hits = [...(pos.tp_hits || []), action.level];
 
@@ -1741,6 +1753,9 @@ async function closePosition(address, state, config, env, reason, cache, decisio
 
   // Update daily P&L
   state.daily_pnl = (state.daily_pnl || 0) + pnlUsdc;
+  // The circuit breakers' counters (agentGuardrails.mjs): day R, losing streak, pause. Counted on the WHOLE position
+  // (scale-out slices included); the pause starts only when the user switched it on. The parity check replays the same rule.
+  Object.assign(state, guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd, at: Date.now() }));
   state.current_position = null;
   // The cooldown counts from the exit too, as the reconcile path and parity already assume
   // (paperParity: an entry occupies [open, close + 15 min)). It used to count from the entry

@@ -11,6 +11,7 @@ import { readsWithClaims, PAPER_SETUPS } from "../../app/lib/paperClaim.mjs";
 import { judgmentsFor } from "../../app/lib/paperJudge.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
 import { paperParity, axisForConfig, parityWindowStart } from "../../app/lib/paperParity.mjs";
+import { recordedPause } from "../../app/lib/agentGuardrails.mjs";
 import { quietLine } from "../../app/lib/quietLine.mjs";
 import {
   DIGEST_STATE_KEY, DIGEST_DAY_KEY, HELLO_TEXT, pendingItems, fundingHoldItems, digestState, alertsFor, alertText, digestText, digestDue, receiversFrom,
@@ -80,7 +81,7 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
         const [since] = parityWindowStart(state, nowMs);
         const events = await eventsFor(agentKv, config, axis);
         const openPosition = state.current_position?.paper ? state.current_position : null;
-        const rep = paperParity({ trades: state.paper_trades || [], events, config, since, until: nowMs, openPosition, lastReset: state.last_reset ?? null });
+        const rep = paperParity({ trades: state.paper_trades || [], events, config, since, until: nowMs, openPosition, lastReset: state.last_reset ?? null, guard: recordedPause(state) });
         parity = rep.verdict || null;
         const c = rep.counts || {};
         if (parity === "DRIFT" || parity === "UNVERIFIABLE") parityNote = `${c.unmatchedTrades ?? 0} paper entr${c.unmatchedTrades === 1 ? "y" : "ies"} with no graded event, ${c.missedUnexplained ?? 0} graded event${c.missedUnexplained === 1 ? "" : "s"} missed unexplained`;

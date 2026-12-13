@@ -423,3 +423,54 @@ test("an entry before the window is still not judged, whatever events precede it
   assert.equal(p.counts.entries, 0);
   assert.equal(p.verdict, "NO_DATA");
 });
+
+// ── The user's circuit breakers (agentGuardrails.mjs, 2026-12-13) ─────────────────────────────────────────────────
+test("a missed event inside the user's losing-streak pause is explained (LOSS_STREAK), not DRIFT", () => {
+  const cfg = { ...CFG, maxTradesPerDay: 20, maxDailyLossUsdc: 999, maxConsecutiveLosses: 3, cooldownHours: 12 };
+  const ev = (coin, t, side = "LONG") => ({ coin, t, side });
+  const events = [ev("ETH", T0 + 1 * H), ev("SOL", T0 + 3 * H), ev("BTC", T0 + 5 * H), ev("ETH", T0 + 8 * H)];
+  const trades = [
+    row("1", "ETH", "LONG", T0 + 1 * H + 5 * 60000, T0 + 2 * H, -1),
+    row("2", "SOL", "LONG", T0 + 3 * H + 5 * 60000, T0 + 4 * H, -1),
+    row("3", "BTC", "LONG", T0 + 5 * H + 5 * 60000, T0 + 6 * H, -1), // 3rd loss: paused 06:00 → 18:00
+  ];
+  const p = run(trades, events, cfg);
+  assert.equal(p.verdict, "CLEAN");
+  assert.equal(p.missed.explained[0].code, "LOSS_STREAK");
+  assert.match(p.missed.explained[0].text, /3 losing closes in a row/);
+  // the same ledger with the breaker off: that free event is DRIFT
+  const off = run(trades, events, { ...cfg, maxConsecutiveLosses: undefined });
+  assert.equal(off.verdict, "DRIFT");
+  // a pause that lifts inside the action window explains nothing (the agent was free after it)
+  const short = run(trades, events, { ...cfg, cooldownHours: 2 });
+  assert.equal(short.verdict, "DRIFT");
+});
+
+test("the pause exec recorded explains a miss even when its losses fell out of the 50-row window", () => {
+  const cfg = { ...CFG, maxTradesPerDay: 20, maxDailyLossUsdc: 999, maxConsecutiveLosses: 3, cooldownHours: 12 };
+  const events = [{ coin: "ETH", t: T0 + 2 * H, side: "LONG" }];
+  const guard = { from: T0, until: T0 + 12 * H, losses: 3 };
+  const p = paperParity({ trades: [], events, config: cfg, since: T0, until, guard });
+  assert.equal(p.verdict, "CLEAN");
+  assert.equal(p.missed.explained[0].code, "LOSS_STREAK");
+});
+
+test("a missed event after the day's closes reached the user's R stop is explained (DAILY_LOSS_R)", () => {
+  const cfg = { ...CFG, maxTradesPerDay: 20, maxDailyLossUsdc: 999, riskPerTradeUsd: 10, maxDailyLossR: 2 };
+  const events = [{ coin: "ETH", t: T0 + 1 * H, side: "LONG" }, { coin: "SOL", t: T0 + 3 * H, side: "LONG" }, { coin: "BTC", t: T0 + 6 * H, side: "LONG" }];
+  const trades = [
+    row("1", "ETH", "LONG", T0 + 1 * H + 5 * 60000, T0 + 2 * H, -10, { risk_usd: 10 }),
+    row("2", "SOL", "LONG", T0 + 3 * H + 5 * 60000, T0 + 4 * H, -12, { risk_usd: 10 }), // −2.2R: stopped for the day
+  ];
+  const p = paperParity({ trades, events, config: cfg, since: T0, until, lastReset: T0 });
+  assert.equal(p.verdict, "CLEAN");
+  assert.equal(p.missed.explained[0].code, "DAILY_LOSS_R");
+  // rows without a known risk add no R: nothing to explain the miss
+  const noRisk = trades.map((t) => ({ ...t, risk_usd: undefined }));
+  assert.equal(paperParity({ trades: noRisk, events, config: cfg, since: T0, until, lastReset: T0 }).verdict, "DRIFT");
+});
+
+test("entriesFromPaperTrades carries each position's risk in dollars", () => {
+  const e = entriesFromPaperTrades([row("a", "ETH", "LONG", T0, T0 + H, -10, { risk_usd: 10 }), row("b", "SOL", "LONG", T0 + 2 * H, T0 + 3 * H, 1)]);
+  assert.deepEqual(e.map((x) => x.riskUsd), [10, null]);
+});

@@ -195,6 +195,7 @@ import { computeSignalRows, deliverSignals, snapshotTrendRegimes } from "./signa
 import { h4Atr14Frac } from "../../app/lib/atr.mjs";
 import { gradedExitRefusal } from "../../app/lib/gradedExit.mjs";
 import { riskSizingRefusal } from "../../app/lib/riskSizing.mjs";
+import { guardrailConfigRefusal, recordedPause } from "../../app/lib/agentGuardrails.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 // Directive level validation lives with the exec's money-path logic (single source);
 // wrangler bundles the cross-dir import (same as backtest.mjs).
@@ -5428,7 +5429,7 @@ document.getElementById("btn").addEventListener("click",go);
         // The position the agent is in right now isn't in the (closed-only) ledger yet — pass it,
         // or the event it's trading reads as an unexplained miss.
         const openPosition = state.current_position?.paper ? state.current_position : null;
-        const report = paperParity({ trades: state.paper_trades || [], events, config, since, until, openPosition, lastReset: state.last_reset ?? null });
+        const report = paperParity({ trades: state.paper_trades || [], events, config, since, until, openPosition, lastReset: state.last_reset ?? null, guard: recordedPause(state) });
         return json({
           ok: true, address, axis, mode: config.mode, maxHoldHours: config.maxHoldHours ?? null,
           paperResetAt: state.paper_reset_at ? new Date(state.paper_reset_at).toISOString() : null, sinceSource,
@@ -5619,6 +5620,7 @@ document.getElementById("btn").addEventListener("click",go);
         // Also reset paper-mode daily counters so the record starts clean
         if (state.current_position?.paper) state.current_position = null;
         state.daily_pnl = 0;
+        state.daily_r = 0; // the circuit breakers' day count, reset with the day's P&L (agentGuardrails.mjs)
         state.trades_today = 0;
         // When the clean record starts — the parity check's default window opens here.
         state.paper_reset_at = Date.now();
@@ -5685,6 +5687,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
+        { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);
@@ -5737,6 +5741,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
+        { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);
@@ -5950,6 +5956,8 @@ document.getElementById("btn").addEventListener("click",go);
         { const cfgL = config; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
+        // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
+        { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);

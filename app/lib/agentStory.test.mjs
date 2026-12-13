@@ -77,3 +77,14 @@ test("the day is a rolling 24h from the agent's own reset, said in words", () =>
     paper_trades: [{ symbol: "PERP_BNB_USDC", direction: "SHORT", pnl: 6.31, reason: "TP", closed_at: new Date(NOW - 2 * 3600e3).toISOString() }] } });
   assert.doesNotMatch(text(inside, "last"), /before this day/);
 });
+
+test("a circuit breaker holding new entries is said, with its countdown (agentGuardrails.mjs)", () => {
+  const now = Date.parse("2026-12-13T09:14:00Z");
+  const config = { mode: "PAPER", symbols: ["PERP_ETH_USDC"], maxConsecutiveLosses: 3, cooldownHours: 12 };
+  const state = { active: true, cooldown_until: now + 2 * 3600000, cooldown_losses: 3 };
+  const hold = agentStory({ config, state, now }).lines.find((l) => l.k === "hold");
+  assert.equal(hold.tone, "watch");
+  assert.equal(hold.text, "Holding new entries. Pause: 3 losing closes in a row · resumes 11:14 UTC (in 2h). Open positions keep their exits.");
+  assert.equal(agentStory({ config: { ...config, maxConsecutiveLosses: undefined }, state, now }).lines.find((l) => l.k === "hold"), undefined);
+  assert.equal(agentStory({ config, state: { ...state, active: false }, now }).lines.find((l) => l.k === "hold"), undefined);
+});

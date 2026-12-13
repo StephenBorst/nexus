@@ -12,6 +12,7 @@
 import { PAPER_JUDGMENTS, WIDE_JUDGMENTS, judgmentsFor, FINAL_VERDICTS, judgePaperRun, judgeWindow, judgmentLine, runRows } from "../../app/lib/paperJudge.mjs";
 import { PAPER_CLAIMS_KEY, parseClaims } from "../../app/lib/paperClaim.mjs";
 import { paperParity } from "../../app/lib/paperParity.mjs";
+import { recordedPause } from "../../app/lib/agentGuardrails.mjs";
 import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { randomEntryCheck } from "./badgeReplays.mjs";
@@ -70,7 +71,7 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
     if (config) {
       const events = await eventsFor(agentKv, config, axis);
       const openPosition = state.current_position?.paper ? state.current_position : null;
-      parity = paperParity({ trades: state.paper_trades || [], events, config, since: win.since, until: win.parityUntil, openPosition, lastReset: state.last_reset ?? null });
+      parity = paperParity({ trades: state.paper_trades || [], events, config, since: win.since, until: win.parityUntil, openPosition, lastReset: state.last_reset ?? null, guard: recordedPause(state) });
     }
   }
   const wait = await readJson(env.LAB_STORE, fundKey(axis));
