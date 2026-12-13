@@ -20,6 +20,7 @@ import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { feedRows, FEED_MIN_USD } from "@/lib/smartFeed.mjs";
 import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
+import { scoredWalletConsensus } from "@/lib/smartMoneyConsensus.mjs";
 import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
 import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
@@ -339,6 +340,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   // Coins where tracked traders actually agree: the leading side needs CONSENSUS_RATIO × the other side's traders
   // (app/lib/smartConsensus.mjs, tested). Near splits ("10 short · 8 long") come back apart, named in one line.
   const consensusRead = useMemo(() => consensusFromBoard(board ?? []), [board]);
+  const scoredConsensus = useMemo(() => scoredWalletConsensus(board, trackMap), [board, trackMap]);
   const consensus: SmConsensus[] = consensusRead.rows;
 
   // Net smart-money bias per coin (all board positions, both sources) → the side
@@ -521,6 +523,42 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
       {/* The strip (visual pass 2026-11-21): the wallets on the board, one mark each by stage. One source: the board + its records. */}
       {board && board.length > 0 && <WalletStrip counts={stripCounts(board, trackMap) as StripCounts} stages={(sortWallets(board, trackMap) as SmTrader[]).map((t) => walletStage(trackMap[t.address.toLowerCase()]) as Stage)} />}
+
+      {/* Scored-wallet consensus strip */}
+      {scoredConsensus.length > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10, marginBottom: 4 }}>
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#a1a1aa" }}>
+            Scored consensus
+          </span>
+          {scoredConsensus.map((item) => (
+            <button
+              key={`${item.coin}-${item.side}`}
+              type="button"
+              onClick={() => openBracket(item.coin)}
+              style={{
+                fontFamily: "var(--nx-font-ui)",
+                fontSize: 11,
+                letterSpacing: "0.02em",
+                color: C.text.bright,
+                background: C.surface,
+                border: "1px solid #232327",
+                borderRadius: 4,
+                padding: "3px 8px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                lineHeight: 1.4,
+              }}
+              title={`Open ${item.coin} bracket ticket`}
+            >
+              <span style={{ fontWeight: 600 }}>{item.coin}</span>
+              <span style={{ color: "#71717a" }}>·</span>
+              <span style={{ color: SIDE_INK }}>{item.count} {item.side.toLowerCase()}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Bounded by the paint deadline above — this line can no longer stand forever. */}
       {loading && !board && !events && (
