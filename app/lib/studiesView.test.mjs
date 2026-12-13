@@ -29,13 +29,16 @@ test("unread blocks say unread, never empty", () => {
   assert.equal(statusWord(null), "Unread");
 });
 
-test("the draft: header states the windows, the sample, the signature and that no filter is active", () => {
+test("signed: header states the windows, the sample, the count dates and that no filter is active", () => {
   const v = calendarStudyView(served(), { level_reclaim: "Level reclaim" });
-  assert.equal(v.badge, "Pre-registered · draft, signature pending");
+  assert.equal(v.badge, "Pre-registered · signed");
   assert.match(v.rules[0], /from 15 min before to 30 min after a high-impact US release/);
   assert.match(v.rules[1], /Fri 21:00 UTC to Sun 21:00 UTC/);
   assert.match(v.rules[2], /Judged at 30 trades in the window and 30 outside/);
-  assert.match(v.rules[3], /Proposed count from Dec 15, 2026 to Jun 15, 2027\. Nothing is judged until the page is signed\./);
+  assert.equal(v.rules[3], "Counting from Dec 14, 2026 to Jun 14, 2027.");
+  const draft = calendarStudyView(served({ signature: "pending" }));
+  assert.equal(draft.badge, "Pre-registered · draft, signature pending");
+  assert.match(draft.rules[3], /^Proposed count from Dec 14, 2026 to Jun 14, 2027\. Nothing is judged until the page is signed\.$/);
   assert.equal(v.notActive, NOT_ACTIVE_LINE);
   assert.equal(v.macro.progress, "In the window 0 / 30 · outside 0 / 30");
   assert.equal(v.macro.stats, null);
@@ -48,7 +51,7 @@ test("the draft: header states the windows, the sample, the signature and that n
 
 test("means and p appear only once judged; the verdict is the judge's own word", () => {
   const judged = { status: "JUDGED", counts: { IN: 31, OUT: 30, UNLABELLED: 2, pending: 0 }, meanIn: -0.4, meanOut: 0.31, p: 0.0004, verdict: "WORSE_IN_WINDOW", judgedAt: "2027-02-01T00:00:00.000Z" };
-  const v = calendarStudyView(served({ signature: "signed", macro: { ...served().macro, ...judged } }));
+  const v = calendarStudyView(served({ macro: { ...served().macro, ...judged } }));
   assert.equal(v.badge, "Pre-registered · signed");
   assert.deepEqual(v.macro.stats, [
     { k: "Mean R in the window", v: "−0.40R" }, { k: "Mean R outside", v: "+0.31R" }, { k: "Random-timing test", v: "p < 0.001" },

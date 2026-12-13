@@ -1,14 +1,13 @@
-# calendar_windows · macro print window and weekend hours (DRAFT, not signed)
+# calendar_windows · macro print window and weekend hours (signed)
 
 Drafted 2026-12-13. Two candidate market filters for the agent: skip entries near a scheduled US macro print, and skip
 entries in weekend hours. CLAUDE.md is plain about them: market filters (macro window, weekends, …) are NOT circuit
 breakers; "a breaker rule is a read, graded first". So before either gets a switch, it is graded the way the stress-hour
 study (`stress-hours-prereg.md`) and the trend gate (`trend-gate-prereg.md`) grade their conditioners.
 
-**Signature: PENDING.** Until borst signs, the code runs with `signature: "pending"`: counts accrue on the board, and
-any population that would be judged is held (`HELD_UNSIGNED`): no test runs and no verdict exists. On signing, the
-start moves to the next 00:00 UTC after the signature (proposed: 2026-12-15T00:00:00Z) and the limit to six months after
-it (proposed: 2027-06-15T00:00:00Z), in the signing PR, which also re-pins this page.
+**Signed by borst 2026-12-13 ("sign the calendar windows study", in a Claude session), as drafted. Out-of-sample from
+2026-12-14T00:00:00Z (the next 00:00 UTC after the signature). Limit 2027-06-14T00:00:00Z.** The release log went live
+with the deploy of #695 on 2026-12-13, before the start.
 
 Everything above "Results" is fixed (sha256-pinned in `workers/nexus-lab-api/calendarStudy.test.mjs`, which also checks
 that the numbers here are `CALENDAR_STUDY` in the code). A changed rule is a new registration under a new name.
@@ -98,8 +97,8 @@ A verdict is final once given and recorded under Results in its own PR.
 
 ## Sign-off
 
-Pending. borst signs in a session ("sign the calendar windows study"); the signing PR sets `signature: "signed"`, the
-start and limit dates, records the line here and re-pins the hash.
+Signed by borst 2026-12-13 in a Claude session: "sign the calendar windows study". Counts from 2026-12-14T00:00:00Z;
+limit 2027-06-14T00:00:00Z. The code reads `signature: "signed"` from then on.
 
 ## Results
 

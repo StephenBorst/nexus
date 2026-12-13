@@ -8,7 +8,8 @@ import { mulberry32 } from "./stressGrading.mjs";
 const H = 3_600_000, D = 24 * H, MIN = 60_000;
 const START = Date.parse(CALENDAR_STUDY.from);
 const LIMIT = Date.parse(CALENDAR_STUDY.limit);
-const SIGNED = Object.freeze({ ...CALENDAR_STUDY, signature: "signed" });
+const SIGNED = CALENDAR_STUDY; // signed 2026-12-13
+const UNSIGNED = Object.freeze({ ...CALENDAR_STUDY, signature: "pending" }); // the rule for any page not yet signed
 const REG = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, "2026-11-01T00:00:00Z"]));
 const noEvents = () => Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, []]));
 const fullLog = (ats = []) => ({ ats, covered: [[START - 30 * D, LIMIT + 30 * D]] });
@@ -79,15 +80,15 @@ test("minimum sample: under 30 IN accrues; 30/30 waits 168h (RIPENING); a pendin
 test("unsigned page: a population that would be judged is HELD_UNSIGNED, no test, no verdict", () => {
   const ev = noEvents();
   ev.level_reclaim = tape({ days: 60, rIn: -1, rOut: 1, isIn: inWeekend });
-  const j = judgeCalendarStudy({ events: ev, registeredAt: REG, macroIdx: fullLog(), at: START + 90 * D });
-  assert.equal(CALENDAR_STUDY.signature, "pending");
+  const j = judgeCalendarStudy({ events: ev, registeredAt: REG, macroIdx: fullLog(), at: START + 90 * D, study: UNSIGNED });
+  assert.equal(CALENDAR_STUDY.signature, "signed");
   const r = j.weekend.reads.level_reclaim;
   assert.equal(r.status, "HELD_UNSIGNED");
   assert.equal(r.p, null);
   assert.equal(r.verdict, null);
   assert.equal(r.final, false);
   // at the limit, a thin read is held too (NOT_ENOUGH needs a signed page)
-  const thin = judgeCalendarStudy({ events: { ...noEvents(), level_reclaim: tape({ days: 3, rIn: 0, rOut: 0, isIn: inWeekend }) }, registeredAt: REG, macroIdx: fullLog(), at: LIMIT });
+  const thin = judgeCalendarStudy({ events: { ...noEvents(), level_reclaim: tape({ days: 3, rIn: 0, rOut: 0, isIn: inWeekend }) }, registeredAt: REG, macroIdx: fullLog(), at: LIMIT, study: UNSIGNED });
   assert.equal(thin.weekend.reads.level_reclaim.status, "HELD_UNSIGNED");
   assert.equal(thin.weekend.reads.level_reclaim.verdict, null);
 });

@@ -1,4 +1,4 @@
-// ── The calendar-windows study's judge (docs/research/macro-weekend-prereg.md, DRAFT, signature pending) ──────────────
+// ── The calendar-windows study's judge (docs/research/macro-weekend-prereg.md, signed 2026-12-13) ──────────────
 // Pure. Takes each study read's events WITH their R already graded by the scoreboard (axisbt eventsWithR: one R, never a
 // second one here), the macro release log (calendarWindows.macroIndex) and the time, and returns per arm: status,
 // counts, statistic, p-value, Holm (weekend) and verdict. Measurement only: it fires nothing, blocks nothing, writes

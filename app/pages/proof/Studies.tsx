@@ -98,7 +98,7 @@ export default function StudiesPage() {
 
   return (
     <main style={{ maxWidth: 960, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>
-      <PageMeta title="Studies" description="The pre-registered conditioner studies: stress hours, BTC’s 4h trend, the macro print window and weekend hours." />
+      <PageMeta route="/proof/studies" />
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · Studies
       </div>

@@ -759,6 +759,18 @@ product is what sits on top:
   checked identical for the 7 stress reads), timed at ~+100 ms a rebuild on the public series (judge ~3 ms). Only the
   judge, its wiring and index.js import the label (test-pinned); brain/exec import none. The daily watcher watches it
   like the stress study (2026-11-17, `TREND_TRIGGERS`, snapshot `trend`). Count at drafting: level_reclaim 115 of 121 events AGAINST in 60 days.
+- **Calendar windows (SIGNED by borst 2026-12-13, counts from 2026-12-14T00:00Z, limit 2027-06-14,
+  `docs/research/macro-weekend-prereg.md` pinned above Results by `calendarStudy.test.mjs`):** the two candidate agent
+  filters, graded first. `macro_window` = the regime's Macro rule exactly (`REGIME_RULES`: 15 min before → 30 min after a
+  High-impact US release on /intel/calendar), the trend gate's 13 reads POOLED, one test; `weekend_hours` = Fri 21:00 →
+  Sun 21:00 UTC, per read, Holm. d = mean R out − in, time-shift null (macro round the study span, weekend round the
+  week, 24–144h), 30/30 + 168h, 20/20 at the limit. Labels + numbers `calendarWindows.mjs`, judge `calendarGrading.mjs`,
+  served as `calendarStudy` on /intel/axis-backtest (`calendarStudy.mjs`, cache v38). Releases kept by the */5
+  `macroLog.mjs` (LAB_STORE `study:macro:log:v1`, live 2026-12-13): /intel/calendar forgets a release after 6h; hours no
+  read covered = UNLABELLED, never "outside". Only WORSE_IN_WINDOW licenses one reviewed PR proposing an opt-in switch;
+  neither window is a filter today and brain / exec / AgentView / guardrails import none of it (test-pinned). Shown on
+  `/proof/studies` (`Studies.tsx`, words `app/lib/studiesView.mjs`) beside the stress + trend studies; mean R and p only
+  once a population is judged. The daily watcher doesn't watch it yet.
 - **Stablecoin supply (`stable:hist`, `workers/nexus-lab-api/stableHist.mjs`, borst 2026-11-16):** DefiLlama's USD-pegged
   total, one row a day from 2021, read at most every 6h on the hourly cron; a broken or shorter reply is never stored.
   RECORDING ONLY (test-pinned: only index.js reads it); read-only `GET /intel/stablecoin-history`. Cloud sessions can't
