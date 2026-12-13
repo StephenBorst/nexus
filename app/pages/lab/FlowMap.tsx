@@ -14,6 +14,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
+import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
@@ -68,6 +69,7 @@ export function FlowMap() {
   const [legendOpen, setLegendOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
+  const story = flow ? flowStorySummary(flow.points) : null;
 
   return (
     <section aria-label="Flow map" style={{ ...wireCard, paddingBottom: 88 }}>
@@ -82,8 +84,29 @@ export function FlowMap() {
         {flow && width > 0 && <Plot flow={flow} width={width} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
       </div>
 
+      {story && (story.moved ?? 0) > 0 && (
+        <div style={{ marginTop: 8 }}>
+          <div style={{ height: 6, width: "100%", borderRadius: 999, overflow: "hidden", display: "flex", background: C.border }} role="progressbar" aria-label="Quadrant distribution">
+            {story.segments.filter((s) => s.count > 0).map((s) => (
+              <div key={s.id} style={{ width: `${s.pct}%`, height: "100%", background: W(s.id === "NEW_LONGS" ? 0.85 : s.id === "SHORT_COVERING" ? 0.6 : s.id === "NEW_SHORTS" ? 0.4 : 0.25) }} title={`${s.label}: ${s.count} (${s.pct}%)`} />
+            ))}
+          </div>
+        </div>
+      )}
+
       {flow && (
         <>
+          <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.text.bright, display: "inline-block" }} /> Market
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <span style={{ width: 5, height: 5, border: `1px solid ${C.text.bright}`, transform: "rotate(45deg)", display: "inline-block" }} /> Paper read
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <span style={{ width: 7, height: 7, borderRadius: "50%", border: `1px solid ${SIGNAL.watch}`, display: "inline-block" }} /> Stretched funding
+            </span>
+          </div>
           <div aria-live="polite" style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
             {p ? (
               <>
@@ -166,19 +189,32 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
   const Y = (u: number) => cy - u * (ph / 2 - 12);
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
+  const microFont = { fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em" } as const;
+  const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph });
+  const halfW = pw / 2;
+  const halfH = ph / 2;
   const corner = (q: Quad) => {
     const right = q.corner.endsWith("r");
     const top = q.corner.startsWith("t");
     return { x: right ? pad.l + pw - 2 : pad.l + 2, y: top ? pad.t - 7 : H - 5, anchor: right ? "end" : "start" } as const;
   };
-  const labels = placeLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph });
 
   return (
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
       {/* the regime backdrop: vol shades the plot; a macro window dashes its edge */}
       <rect x={pad.l} y={pad.t} width={pw} height={ph} rx={6} fill={W(shade)} stroke={W(flow.regime.macro === "ACTIVE" ? 0.35 : 0.08)} strokeDasharray={flow.regime.macro === "ACTIVE" ? "4 4" : undefined} />
+      {/* Subtle neutral quadrant washes */}
+      <rect x={cx} y={pad.t} width={halfW} height={halfH} fill={W(0.04)} />
+      <rect x={pad.l} y={pad.t} width={halfW} height={halfH} fill={W(0.03)} />
+      <rect x={cx} y={cy} width={halfW} height={halfH} fill={W(0.02)} />
+      <rect x={pad.l} y={cy} width={halfW} height={halfH} fill={W(0.035)} />
       <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.16)} />
       <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.16)} />
+      {/* Crosshair edge micro-labels */}
+      <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.4)} style={microFont}>OI ↑</text>
+      <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.4)} style={microFont}>OI ↓</text>
+      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.4)} style={microFont}>← Price</text>
+      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.4)} style={microFont}>Price →</text>
       {flow.quadrants.map((q) => { const c = corner(q); return <text key={q.id} x={c.x} y={c.y} textAnchor={c.anchor} fill={W(0.55)} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase" }}>{q.label}</text>; })}
 
       {flow.points.map((p) => {
@@ -206,34 +242,4 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
       })}
     </svg>
   );
-}
-
-// Label placement (pixel layout only): each name tries six spots around its dot, in the server's order, and takes the
-// first that overlaps no name already placed, no dot and stays inside the plot. No free spot = no name on the plot (the
-// dot stays tappable and the name is in the 2×2 under it), so names never print over each other or over a dot.
-type Spot = { x: number; y: number; anchor: "start" | "end" | "middle" };
-type Rect = [number, number, number, number];
-const CH_W = 5.8; // mono 9.5px advance
-const LH = 11;
-function placeLabels(pts: Array<{ coin: string; x: number; y: number }>, box: { x0: number; x1: number; y0: number; y1: number }) {
-  const out = new Map<string, Spot>();
-  const taken: Rect[] = pts.map((pt): Rect => [pt.x - 7, pt.y - 7, pt.x + 7, pt.y + 7]);
-  const hit = (r: Rect) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
-  for (const pt of pts) {
-    const w = pt.coin.length * CH_W;
-    const tries: Spot[] = [
-      { x: pt.x + 9, y: pt.y + 3.5, anchor: "start" }, { x: pt.x - 9, y: pt.y + 3.5, anchor: "end" },
-      { x: pt.x, y: pt.y - 9, anchor: "middle" }, { x: pt.x, y: pt.y + 16, anchor: "middle" },
-      { x: pt.x + 8, y: pt.y - 7, anchor: "start" }, { x: pt.x - 8, y: pt.y + 14, anchor: "end" },
-    ];
-    for (const s of tries) {
-      const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
-      const r: Rect = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
-      if (r[0] < box.x0 + 2 || r[2] > box.x1 - 2 || r[1] < box.y0 + 2 || r[3] > box.y1 - 2 || hit(r)) continue;
-      taken.push(r);
-      out.set(pt.coin, s);
-      break;
-    }
-  }
-  return out;
 }
