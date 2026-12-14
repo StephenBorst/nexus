@@ -882,5 +882,14 @@ export const PIPELINE_HISTORY = Object.freeze([
     "from": "LEAD",
     "to": "REGISTERED",
     "events": 48
+  },
+  {
+    "at": "2026-12-14T08:47:24.492Z",
+    "read": "level_reclaim",
+    "kind": "judged",
+    "to": "FAIL",
+    "trades": 30,
+    "bps": -68.3,
+    "pct": null
   }
 ]);
