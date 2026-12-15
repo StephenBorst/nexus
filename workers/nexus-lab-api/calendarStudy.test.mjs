@@ -111,3 +111,29 @@ test("the */5 log: folds a read; an unread calendar writes nothing; an unreadabl
   LAB.m.delete(MACRO_LOG_KEY);
   assert.deepEqual((await readMacroIndex(env)).ats, []); // absent = an empty log, nothing covered
 });
+
+test("macroLog health: every stretch since the study start (up to the last read) the log never covered, in hours; none before the start", async () => {
+  const { uncoveredSpans } = await import("./calendarWindows.mjs");
+  const { macroLogHealth } = await import("./calendarStudy.mjs");
+  const H = 3_600_000, S = Date.parse(CALENDAR_STUDY.from);
+  assert.deepEqual(uncoveredSpans([[0, 10], [20, 30]], 5, 40), [[10, 20], [30, 40]]);
+  assert.deepEqual(uncoveredSpans([[0, 50]], 5, 40), []);
+  assert.deepEqual(uncoveredSpans([], 5, 40), [[5, 40]]);
+  assert.deepEqual(uncoveredSpans([[10, 20]], 40, 5), [], "an empty range has no gap");
+  // Reads every 5 min cover overlapping 5h50m spans: no gap. A 7h stall leaves the hours no later read reached.
+  const covered = [[S - 6 * H, S + 24 * H], [S + 31 * H - (6 * H - 10 * 60_000), S + 48 * H]];
+  const h = macroLogHealth({ ats: [S + 2 * H, S - 3 * H], covered, startedAt: S - 6 * H, lastRead: S + 48 * H }, S, S + 50 * H);
+  assert.deepEqual(h.gaps, [{ from: new Date(S + 24 * H).toISOString(), to: new Date(S + 25 * H + 10 * 60_000).toISOString(), hours: 1.2 }]);
+  assert.equal(h.uncoveredHours, 1.2);
+  assert.equal(h.releasesInStudy, 1);
+  assert.equal(h.lastRead, new Date(S + 48 * H).toISOString());
+  // The open tail since the last read isn't a gap (the watcher judges its age); before the start there is nothing.
+  assert.deepEqual(macroLogHealth({ ats: [], covered: [[S - 6 * H, S + H]], startedAt: S - 6 * H, lastRead: S + H }, S, S + 30 * H).gaps, []);
+  assert.deepEqual(macroLogHealth({ ats: [], covered: [], startedAt: null, lastRead: null }, S, S - H).gaps, []);
+  // Served on the study, from the index the build already read.
+  const events = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, { main: [] }]));
+  const reg = Object.fromEntries(CALENDAR_STUDY.reads.map((n) => [n, "2026-11-01T00:00:00Z"]));
+  const s = runCalendarStudy({ events, registeredAt: reg, macroIdx: { ats: [], covered, startedAt: S - 6 * H, lastRead: S + 48 * H }, now: S + 50 * H });
+  assert.equal(s.macroLog.uncoveredHours, 1.2);
+  assert.equal(s.macroLog.gaps.length, 1);
+});

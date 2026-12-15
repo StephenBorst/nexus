@@ -215,3 +215,29 @@ test("receipts: a recorded verdict row (judged) links the watcher's record file"
   const rec = receiptsFor({ kind: "judged", read: "x", at: "2026-12-11T22:47:28.877Z", to: "FAIL" });
   assert.ok(rec.length >= 1);
 });
+
+test("calendar study verdicts: the pooled macro arm is one row with no read (its scope named); weekend rows name their read", async () => {
+  const { STUDY_NAMES } = await import("./pipelineTimeline.mjs");
+  const at = "2027-01-04T03:00:00.000Z";
+  const prev = { asOf: "2027-01-03T00:00:00.000Z", reads: {},
+    calendarMacro: { macro_window: { status: "RIPENING", verdict: null, final: false } },
+    calendarWeekend: { level_reclaim: { status: "RIPENING", verdict: null, final: false }, btc_lead_lag: { status: "ACCRUING", verdict: null, final: false } } };
+  const next = { asOf: at, reads: {},
+    calendarMacro: { macro_window: { status: "JUDGED", verdict: "WORSE_IN_WINDOW", final: true } },
+    calendarWeekend: { level_reclaim: { status: "JUDGED", verdict: "NO_DIFFERENCE", final: true }, btc_lead_lag: { status: "ACCRUING", verdict: null, final: false } } };
+  const ev = timelineEvents(prev, next);
+  assert.deepEqual(ev, [
+    { at, read: null, scope: "13 study reads, pooled", kind: "study", study: "calendar_macro", to: "WORSE_IN_WINDOW" },
+    { at, read: "level_reclaim", kind: "study", study: "calendar_weekend", to: "NO_DIFFERENCE" },
+  ]);
+  assert.deepEqual(timelineEvents(next, next), [], "a recorded final verdict is never a second row");
+  assert.equal(eventLine(ev[0]), `${STUDY_NAMES.calendar_macro} verdict: WORSE_IN_WINDOW.`);
+  assert.equal(eventLine(ev[1]), "Calendar windows study, weekend hours verdict: NO_DIFFERENCE.");
+  assert.equal(eventLine({ kind: "study", study: "stress", to: "NO_DIFFERENCE" }), "Stress-hour study verdict: NO_DIFFERENCE.");
+  assert.equal(eventLine({ kind: "study", study: "trend", to: "AGAINST_WORSE" }), "Trend gate verdict: AGAINST_WORSE.");
+  const rows = timelineRows({ history: appendHistory([], ev), reads: [], rules: [] });
+  assert.equal(rows.find((r) => r.study === "calendar_macro").read, null);
+  assert.equal(filterRows(rows, "all").length, 2);
+  assert.ok(receiptsFor(rows[0]).length > 0, "a watcher-recorded row carries its receipt");
+  assert.match(readFileSync(root("app/pages/proof/Timeline.tsx"), "utf8"), /r\.scope \|\| "Every read"/);
+});
