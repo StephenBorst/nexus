@@ -891,5 +891,20 @@ export const PIPELINE_HISTORY = Object.freeze([
     "trades": 30,
     "bps": -68.3,
     "pct": null
+  },
+  {
+    "at": "2026-12-15T13:54:39.174Z",
+    "read": "session_fade_short",
+    "kind": "lock",
+    "from": "TRADEABLE",
+    "events": 77
+  },
+  {
+    "at": "2026-12-15T13:54:39.174Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "EDGE",
+    "to": "LEAD",
+    "events": 77
   }
 ]);

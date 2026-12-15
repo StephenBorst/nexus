@@ -45,8 +45,8 @@ export const PROMOTION_LOCKS = Object.freeze({
   },
   "session_fade_short": {
     "lostStage": "TRADEABLE",
-    "demotedAt": "2026-12-13T13:53:49.201Z",
-    "eventsAtDemotion": 73,
+    "demotedAt": "2026-12-15T13:54:39.174Z",
+    "eventsAtDemotion": 77,
     "cleanPasses": 0,
     "lastPassAt": null
   },
