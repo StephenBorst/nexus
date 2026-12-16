@@ -2308,6 +2308,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   without diffing. "Signer rejected it" = Bankr's wallet, not our code (test with a trivial sign).
 - borst's local env is Windows PowerShell (use `;`, no `&&`).
 - Before building on a component, grep that something imports it.
+- **One market-count claim** (borst 2026-12-16, `tools/marketCount.test.mjs`): the hardcoded "140+ markets" lives in the store listings, `marketing/`, `public/llms.txt` and `OnboardingModal.jsx`, all pinned to `MARKET_COUNT_CLAIM`; the landing repo pins the same string in its own `tests/marketCount.test.mjs` (tests never touch the network). A bump = both repos in one sitting. The landing's `#stat-mkts` stays live from Orderly.
 - **Tap targets** (borst 2026-11-21, `app/lib/tapTargets.test.mjs`): a trader's avatar AND name open their profile
   (`/feed/trader/:w`) on feed cards, Ranks rows (without toggling the row) and the call page (`ProfileLink` in
   feed/index.tsx: a real `<a>`, stopPropagation). A phone's horizontally scrolling chip row keeps `CHIP_SCROLL_GAP` (10)
