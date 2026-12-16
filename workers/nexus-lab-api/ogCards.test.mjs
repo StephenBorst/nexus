@@ -152,10 +152,10 @@ test("every share card stays mono (borst: not this pass)", () => {
     assert.ok(!CARDS[name].includes("Libre Baskerville"), `${name} references serif`);
   }
   for (const name of MONO_CARDS) {
-    // The board carries the Nexus mark top-left (grok2 settles the frame question: all
-    // six framed, board included). The other mono cards stay mark-less.
-    if (name.startsWith("board")) continue;
-    assert.ok(!CARDS[name].includes(MARK_PNG), `${name} carries the mark`);
+    // Every card carries the real Nexus mark through the one heroBrandRow() (2026-12-16; it used to say
+    // "the other mono cards stay mark-less", from the 2026-11 frame pass).
+    assert.ok(CARDS[name].includes(`href="${MARK_PNG}"`), `${name} has no Nexus mark`);
+    assert.match(CARDS[name], />NEXUS TRADING LABS</, `${name} has no wordmark`);
   }
 });
 

@@ -7,7 +7,7 @@
 // A read that isn't registered = 404. No recorded verdict = an honest "not judged yet" card; an unreadable store = a
 // card that claims nothing. Ink only (no green/red: a verdict is not P&L). Public, read-only, writes nothing.
 import { BRAND } from "../../app/lib/brand.mjs";
-import { heroLight } from "./ogCards.mjs";
+import { heroLight, heroBrandRow } from "./ogCards.mjs";
 import { verdictCard, verdictCardVersion } from "../../app/lib/verdictCard.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { readTitle } from "../../app/lib/agentShowcase.mjs";
@@ -60,10 +60,11 @@ export function buildVerdictCardSvg(card, { fontFamily = "'JetBrains Mono'" } = 
   ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
-  <text x="48" y="86" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">PAPER VERDICT</text>
-  <text x="48" y="112" fill="${MUTED}" font-size="15" letter-spacing="2">${card.state === "recorded" ? `${card.target} TRADES · JUDGED AFTER FEES` : "JUDGED AFTER FEES"} · NEXUS</text>
-  <rect x="${1152 - badgeW}" y="60" width="${badgeW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
-  <text x="${1152 - badgeW / 2}" y="86" fill="${BONE}" font-size="16" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(badge)}</text>
+  ${heroBrandRow(48, 34)}
+  <text x="48" y="108" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">PAPER VERDICT</text>
+  <text x="48" y="132" fill="${MUTED}" font-size="15" letter-spacing="2">${card.state === "recorded" ? `${card.target} TRADES · JUDGED AFTER FEES` : "JUDGED AFTER FEES"}</text>
+  <rect x="${1152 - badgeW}" y="82" width="${badgeW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
+  <text x="${1152 - badgeW / 2}" y="108" fill="${BONE}" font-size="16" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(badge)}</text>
   <text x="48" y="176" fill="${BRIGHT}" font-size="30" font-weight="bold">${esc(cut(card.name, 58))}</text>
 
   <line x1="48" y1="204" x2="1152" y2="204" stroke="${BORDER}" stroke-width="1"/>
