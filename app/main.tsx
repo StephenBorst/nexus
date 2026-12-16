@@ -16,11 +16,33 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import './styles/index.css';
 import { PUSH_SW_SCOPE, listenForPushTaps } from './lib/pushTaps';
+import { routeChunksFor, shareLoad } from './lib/routePreload.mjs';
 
-const IndexPage = lazy(() => import('./pages/Index'));
-const PerpLayout = lazy(() => import('./pages/perp/Layout'));
-const PerpIndex = lazy(() => import('./pages/perp/Index'));
-const PerpSymbol = lazy(() => import('./pages/perp/Symbol'));
+// Phone first load (borst 2026-12-16, app/lib/routePreload.mjs): the routes a cold visit most often lands on share ONE
+// loader between their lazy() component and the boot preload below, so their chunks start downloading beside the wallet
+// connector's instead of after it, and never twice.
+const ROUTE_LOADERS = {
+  index: shareLoad(() => import('./pages/Index')),
+  perpLayout: shareLoad(() => import('./pages/perp/Layout')),
+  perpIndex: shareLoad(() => import('./pages/perp/Index')),
+  perpSymbol: shareLoad(() => import('./pages/perp/Symbol')),
+  tokenLayout: shareLoad(() => import('./pages/token/Layout')),
+  token: shareLoad(() => import('./pages/token/Index')),
+  lab: shareLoad(() => import('./pages/lab')),
+  labLayout: shareLoad(() => import('./pages/lab/Layout')),
+  proof: shareLoad(() => import('./pages/proof')),
+  proofLayout: shareLoad(() => import('./pages/proof/Layout')),
+  paperRun: shareLoad(() => import('./pages/proof/PaperRun')),
+  autopsy: shareLoad(() => import('./pages/proof/Autopsy')),
+  graveyard: shareLoad(() => import('./pages/proof/Graveyard')),
+  timeline: shareLoad(() => import('./pages/proof/Timeline')),
+  studies: shareLoad(() => import('./pages/proof/Studies')),
+};
+
+const IndexPage = lazy(ROUTE_LOADERS.index);
+const PerpLayout = lazy(ROUTE_LOADERS.perpLayout);
+const PerpIndex = lazy(ROUTE_LOADERS.perpIndex);
+const PerpSymbol = lazy(ROUTE_LOADERS.perpSymbol);
 const PortfolioLayout = lazy(() => import('./pages/portfolio/Layout'));
 const PortfolioIndex = lazy(() => import('./pages/portfolio/Index'));
 const PortfolioPositions = lazy(() => import('./pages/portfolio/Positions'));
@@ -39,14 +61,14 @@ const RewardsIndex = lazy(() => import('./pages/rewards/Index'));
 const RewardsAffiliate = lazy(() => import('./pages/rewards/Affiliate'));
 const VaultsLayout = lazy(() => import('./pages/vaults/Layout'));
 const VaultsIndex = lazy(() => import('./pages/vaults/Index'));
-const TokenLayout = lazy(() => import('./pages/token/Layout'));
-const TokenIndex = lazy(() => import('./pages/token/Index'));
+const TokenLayout = lazy(ROUTE_LOADERS.tokenLayout);
+const TokenIndex = lazy(ROUTE_LOADERS.token);
 const PointsLayout = lazy(() => import('./pages/points/Layout'));
 const PointsIndex = lazy(() => import('./pages/points/Index'));
 
 // ✅ LAB PAGE ADDED
-const TheLabPage = lazy(() => import('./pages/lab'));
-const LabLayout = lazy(() => import('./pages/lab/Layout'));
+const TheLabPage = lazy(ROUTE_LOADERS.lab);
+const LabLayout = lazy(ROUTE_LOADERS.labLayout);
 
 // ✅ FEED PAGE
 const FeedPage = lazy(() => import('./pages/feed'));
@@ -62,13 +84,13 @@ const ArenaPage = lazy(() => import('./pages/arena'));
 const ArenaLayout = lazy(() => import('./pages/arena/Layout'));
 
 // ✅ PROOF PAGE (unified track-records hub)
-const ProofPage = lazy(() => import('./pages/proof'));
-const ProofLayout = lazy(() => import('./pages/proof/Layout'));
-const PaperRunPage = lazy(() => import('./pages/proof/PaperRun'));
-const AutopsyPage = lazy(() => import('./pages/proof/Autopsy'));
-const GraveyardPage = lazy(() => import('./pages/proof/Graveyard'));
-const TimelinePage = lazy(() => import('./pages/proof/Timeline'));
-const StudiesPage = lazy(() => import('./pages/proof/Studies'));
+const ProofPage = lazy(ROUTE_LOADERS.proof);
+const ProofLayout = lazy(ROUTE_LOADERS.proofLayout);
+const PaperRunPage = lazy(ROUTE_LOADERS.paperRun);
+const AutopsyPage = lazy(ROUTE_LOADERS.autopsy);
+const GraveyardPage = lazy(ROUTE_LOADERS.graveyard);
+const TimelinePage = lazy(ROUTE_LOADERS.timeline);
+const StudiesPage = lazy(ROUTE_LOADERS.studies);
 const RevenuePage = lazy(() => import('./pages/ops/revenue'));
 const PreflightPage = lazy(() => import('./pages/ops/preflight'));
 const OpsLayout = lazy(() => import('./pages/ops/Layout'));
@@ -303,6 +325,11 @@ const router = createBrowserRouter([
 ], { basename: basePath });
 
 loadRuntimeConfig().then(() => {
+  // Start the landing route's chunks now (after config.js, so no page module evaluates before the runtime config is
+  // in): they download beside the wallet connector's chunk. A failed preload is dropped; the route's lazy() retries.
+  for (const key of routeChunksFor(window.location.pathname, basePath)) {
+    ROUTE_LOADERS[key as keyof typeof ROUTE_LOADERS]?.().catch(() => { /* the route's own lazy() load reports it */ });
+  }
   loadAnalytics();
   
   ReactDOM.createRoot(document.getElementById('root')!).render(

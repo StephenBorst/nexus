@@ -1,0 +1,22 @@
+# Cold phone first-load benchmark
+
+Measures a cold mid-tier-phone load of the built app (`yarn build` → `build/client`): Playwright's Pixel 5, 4× CPU
+slowdown, Slow 4G (Lighthouse mobile: 562.5 ms RTT, 1.44 Mbps down, 675 kbps up), cache off, median of N runs. Uses the
+pre-installed Chromium + Playwright (never `playwright install`). Third-party hosts are aborted, so the numbers cover our
+bundle only (a cloud session can't reach Orderly / og / Privy anyway).
+
+```bash
+# HTTP/1.1 (Chrome's 6-connections-per-host limit applies)
+node tools/perf/phoneLoad/serve.mjs build/client 4173 &
+# HTTP/2 over TLS, like Cloudflare Pages (needs a self-signed key.pem / cert.pem in CERT_DIR or the cwd)
+openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 2 -subj "/CN=localhost"
+node tools/perf/phoneLoad/serve-h2.mjs build/client 4443 &
+
+NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/trace.cjs https://localhost:4443 /,/lab,/proof 3
+NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/earlytap.cjs https://localhost:4443   # coin tap / Ask before overlays mount
+```
+
+Fields (ms from navigation start): `fcp` (the static boot screen), `lcp`, `appAt` (React replaced the boot screen, usually
+with the wallet-connector spinner), `contentAt` (the ROUTE's own content: Orderly's order-entry button on Trade, the
+Lab's tab row, `#proof-reads-table` on /proof). That is the number that matters. `jsBeforeContent` = JS bytes transferred
+(gzip) before it. Phase 1 before/after: PR "Phone first load, Phase 1".
