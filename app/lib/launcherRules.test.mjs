@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { launcherPlacement } from "./launcherRules.mjs";
 
 test("desktop keeps the floating orb on every page", () => {
-  for (const pathname of ["/", "/lab", "/feed", "/proof", "/token", "/token/eth", "/perp", "/perp/PERP_BTC_USDC"]) {
+  for (const pathname of ["/", "/feed", "/proof", "/token", "/token/eth", "/perp", "/perp/PERP_BTC_USDC"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", pathname);
   }
 });
@@ -22,7 +22,7 @@ test("phone hides the launcher on an open Spot token", () => {
 });
 
 test("phone gets the launcher button on the Spot landing and every other page", () => {
-  for (const pathname of ["/token", "/token/", "/lab", "/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
+  for (const pathname of ["/token", "/token/", "/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }
 });
@@ -35,4 +35,20 @@ test("a missing pathname is treated as the root", () => {
 test("a path that only starts with the same letters is not a Trade or Spot token page", () => {
   assert.equal(launcherPlacement({ pathname: "/perpetual", isMobile: true }), "tab");
   assert.equal(launcherPlacement({ pathname: "/tokens", isMobile: true }), "tab");
+});
+
+test("the Lab has no floating launcher on any screen; the header's Ask button opens the still-mounted copilot (2026-12-15)", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const isMobile of [true, false]) for (const pathname of ["/lab", "/lab/", "/LAB", "/lab/anything"]) {
+    assert.equal(launcherPlacement({ pathname, isMobile }), "hidden", `${pathname} mobile=${isMobile}`);
+  }
+  assert.equal(launcherPlacement({ pathname: "/labs", isMobile: false }), "orb", "only /lab itself");
+  const na = readFileSync(new URL("../components/NexusAssistant.tsx", import.meta.url), "utf8");
+  assert.match(na, /addEventListener\("nexus:assistant-open"/, "the copilot listens for the header's open event");
+  assert.match(na, /addEventListener\("nexus:assistant-ask"/, "and still for every Ask Nexus about this button");
+  const hdr = readFileSync(new URL("../pages/lab/LabHeader.tsx", import.meta.url), "utf8");
+  assert.match(hdr, /nexus:assistant-open/);
+  assert.match(hdr, /Ask ◆/);
+  const buttons = hdr.match(/<button[\s\S]*?>/g) || [];
+  assert.ok(buttons.length >= 4);
 });

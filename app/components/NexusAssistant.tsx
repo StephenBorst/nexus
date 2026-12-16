@@ -231,8 +231,11 @@ export default function NexusAssistant() {
       openPanel();
       setTimeout(() => sendRef.current(prompt), 60); // let the panel mount, then ask
     };
+    // No prompt: just open the panel (the Lab header's "Ask ◆" button, where the floating launcher is hidden).
+    const onOpen = () => openPanel();
     window.addEventListener("nexus:assistant-ask", onAsk as EventListener);
-    return () => window.removeEventListener("nexus:assistant-ask", onAsk as EventListener);
+    window.addEventListener("nexus:assistant-open", onOpen);
+    return () => { window.removeEventListener("nexus:assistant-ask", onAsk as EventListener); window.removeEventListener("nexus:assistant-open", onOpen); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

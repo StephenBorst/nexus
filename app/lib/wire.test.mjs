@@ -202,7 +202,7 @@ test("wireSummary: what changed since the last look, counted from the rows on th
     { kind: "FUNDING", t: NOW - 10 * H, coin: "BTC" }, { kind: "NEWS", t: NOW - 5 * H },
   ];
   assert.equal(wireSummary(rows, LOOK, NOW),
-    "Since your last look 3h ago: 2 headlines, 1 paper trade opened or closed by our reads, funding stretched on ETH, 1 wallet move. Funding still stretched: BTC.");
+    "Since your last look 3h ago: 2 headlines, 1 paper trade moved, funding stretched on ETH, 1 wallet move. Funding still stretched: BTC.");
   assert.equal(wireSummary([{ kind: "FUNDING", t: NOW - 10 * H, coin: "BTC" }], LOOK, NOW), "Nothing new since your last look 3h ago. Funding still stretched: BTC.");
   assert.match(wireSummary(rows, null, NOW), /^In the last day: 3 headlines,/, "first visit = the last day, no 'still'");
   assert.doesNotMatch(wireSummary(rows, null, NOW), /still/);
@@ -369,4 +369,16 @@ test("released: no key or secret can reach a brief: the rules read no env and fe
   const rec = { at: NFP, btc: null, items: [{ title: "CPI m/m", actual: "0.3%", forecast: "0.2%", previous: "0.4%", prior: "0.4%", readAt: 1, junk: KEY }], note: KEY };
   assert.ok(!briefText(rec).includes(KEY), "fields the template doesn't name never reach the text");
   assert.ok(!JSON.stringify(nextBrief({ ...rec, btc: { from: 1, to: 1, pct: 0 } }, NFP + 3 * H)).includes(KEY));
+});
+
+test("unreadLine (2026-12-15): news is said in plain words, never a feed's raw name; other boards stay named", async () => {
+  const { unreadLine } = await import("./wire.mjs");
+  assert.equal(unreadLine(["news"]), "News unavailable right now.");
+  assert.equal(unreadLine(["news: CoinDesk", "news: The Block"]), "Some news sources unavailable right now.");
+  assert.equal(unreadLine(["calendar", "news", "news: CoinDesk"]), "Couldn’t load right now: calendar. News unavailable right now.");
+  assert.equal(unreadLine(["your calls"]), "Couldn’t load right now: your calls.");
+  assert.equal(unreadLine([]), "");
+  const ui = readFileSync(new URL("../pages/lab/TheWire.tsx", import.meta.url), "utf8");
+  assert.match(ui, /unreadLine\(/);
+  assert.doesNotMatch(ui, /Couldn’t load right now: \$\{/, "no raw join of the unread keys");
 });

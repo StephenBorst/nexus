@@ -22,6 +22,11 @@ function openPalette() {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
 }
 
+// The copilot's launcher is hidden on /lab (launcherRules.mjs); this opens its panel instead.
+function openAssistant() {
+  window.dispatchEvent(new CustomEvent("nexus:assistant-open"));
+}
+
 // Where the Lab record lives right now, in words. A dot alone never said which state it was.
 function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: SyncState & { isMobile: boolean }) {
   if (!connected) return null;
@@ -64,9 +69,13 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
         {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
         <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
+        <button type="button" onClick={openAssistant} aria-label="Ask Nexus" title="Ask Nexus"
+          style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: isMobile ? 32 : 28, padding: "0 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+          Ask ◆
+        </button>
         {!isMobile && (
           <button type="button" onClick={openPalette} aria-label="Open command palette" title="Command palette"
-            style={{ fontSize: 12, color: C.text.muted, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: 28, padding: "0 9px", cursor: "pointer" }}>
+            style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: 28, padding: "0 9px", cursor: "pointer" }}>
             ⌘K
           </button>
         )}

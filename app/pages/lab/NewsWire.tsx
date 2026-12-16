@@ -43,7 +43,7 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
     return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   }, [wire]);
 
-  if (failed && !wire) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>The news wire is unread right now.</div>;
+  if (failed && !wire) return <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "8px 0" }}>News unavailable right now.</div>;
   if (!wire) return <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "8px 0" }}>Reading the wire…</div>;
 
   const shown = wire.items

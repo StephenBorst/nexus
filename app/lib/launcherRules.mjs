@@ -4,6 +4,7 @@
 // Phone (borst 2026-12-06 phone sweep, revised 2026-12-07): never a floating circle.
 //   - Trade (/perp, /perp/:symbol) and an open Spot token (/token/:query) hold an order book, so the
 //     launcher is hidden outright and can never touch a quantity column.
+//   - The Lab (/lab): hidden on every screen size; its header has an "Ask ◆" button instead.
 //   - Everywhere else (Lab, Feed, Proof, Spot landing, ...) it is a compact floating button inset from
 //     the edge. (Was a slim static pull-tab on the right edge; at 540px it read as a sliver, mostly
 //     off-screen and untappable, so the phone home is a real button, not a tab.)
@@ -13,8 +14,11 @@
  * @returns {"orb" | "tab" | "hidden"}
  */
 export function launcherPlacement({ pathname, isMobile }) {
-  if (!isMobile) return "orb";
   const p = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  // The Lab (2026-12-15): no floating launcher; the Lab header carries "Ask ◆" beside ⌘K. The copilot stays mounted
+  // there (its panel and the `nexus:assistant-ask` listener are what every "Ask Nexus about this" button reaches).
+  if (p === "/lab" || p.startsWith("/lab/")) return "hidden";
+  if (!isMobile) return "orb";
   if (p === "/perp" || p.startsWith("/perp/")) return "hidden";
   if (p.startsWith("/token/")) return "hidden";
   return "tab";

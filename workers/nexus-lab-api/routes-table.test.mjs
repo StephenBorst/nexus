@@ -67,7 +67,7 @@ test("v2: hero + inspect, the v1 fields kept, a v2 cache key", async () => {
   const [row] = t.hero.rows;
   assert.equal(row.key, "oi_div_reversal_4h:BTC");
   assert.equal(row.stage, "Still testing");
-  assert.equal(row.paper, "Open · no close here yet");
+  assert.equal(row.paper, "Open · no R yet");
   assert.ok(t.inspect.BTC && Array.isArray(t.inspect.BTC.raw));
   assert.deepEqual(t.unread, ["regime"], "no regime served = named unread; no confluence key");
   assert.ok(!("confluence" in row));
@@ -78,5 +78,5 @@ test("v2: a scoreboard that doesn't answer = stage unread, named, the rest serve
   const t = await composeTable({ LAB_STORE: kv() }, { futures: async () => FUT, dispatch: dispatch(boards), news, now: NOW });
   assert.ok(t.unread.includes("scoreboard"));
   assert.equal(t.hero.rows[0].stage, "unread");
-  assert.equal(t.hero.rows[0].paper, "Open · no close here yet");
+  assert.equal(t.hero.rows[0].paper, "Open · no R yet");
 });
