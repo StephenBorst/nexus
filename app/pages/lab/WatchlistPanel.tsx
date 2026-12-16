@@ -72,7 +72,7 @@ export function WatchlistPanel() {
     return (
       <section aria-label="Watching" style={{ ...box, display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={label}>Watching</span>
-        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>Tap any coin name, then ☆ Watch. What changes on it since you last looked shows up here.</span>
+        <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>No coins watched yet. Tap a coin, then ☆ Watch. Changes show up here.</span>
       </section>
     );
   }

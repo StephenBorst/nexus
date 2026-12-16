@@ -33,7 +33,7 @@ import { useAccount } from "@orderly.network/hooks";
 import { Link } from "react-router-dom";
 import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
-import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
+import { WIRE_FILTERS, WIRE_CHIPS, WIRE_KINDS, filterWire, wireWhen, myCallRows, withMine, wireSeenSplit, wireSummary, unreadLine, WIRE_SEEN_KEY, WIRE_DEFAULT_FILTER, WIRE_FILTER_KEY, fitUnits } from "@/lib/wire.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
 import { releaseCard } from "@/lib/macroPrints.mjs";
 import { CoinLink } from "@/components/CoinLink";
@@ -206,7 +206,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         {summary && !quietNow && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
         {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
         <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
-          Everything that moved in the last day, newest first. Each row says where it came from and how it was graded.
+          Newest first. Each row names its source and how it was graded.
         </p>
       </div>
 
@@ -384,7 +384,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
             </div>
           )}
           {(wire.unread.length > 0 || (wallet && mine === null)) && (
-            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45, ...pretty }}><Fit text={`Couldn’t load right now: ${[...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])].join(", ")}.`} /></div>
+            <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45, ...pretty }}><Fit text={unreadLine([...wire.unread, ...(wallet && mine === null ? ["your calls"] : [])])} /></div>
           )}
           {onOpenBoard && (
             <div style={{ padding: `${INNER}px ${WIRE_INSET}px 0`, display: "flex", flexWrap: "wrap", gap: "0 14px", alignItems: "center" }}>

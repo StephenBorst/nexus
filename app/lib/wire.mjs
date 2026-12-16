@@ -273,7 +273,7 @@ export function wireSummary(rows, lastSeenAt, now = Date.now()) {
   const news = count(["NEWS"]);
   if (news) parts.push(plural(news, "headline", "headlines"));
   const reads = count(["READ"]);
-  if (reads) parts.push(`${plural(reads, "paper trade", "paper trades")} opened or closed by our reads`);
+  if (reads) parts.push(`${plural(reads, "paper trade", "paper trades")} moved`);
   const fund = fresh.filter((r) => r.kind === "FUNDING");
   if (fund.length) parts.push(coins(fund) ? `funding stretched on ${coins(fund)}` : plural(fund.length, "funding row", "funding rows"));
   const trend = fresh.filter((r) => r.kind === "MOMENTUM");
@@ -293,6 +293,22 @@ export function wireSummary(rows, lastSeenAt, now = Date.now()) {
   const still = looked ? rows.filter((r) => r.kind === "FUNDING" && Number(r?.t) <= since) : [];
   const second = still.length && coins(still) ? ` Funding still stretched: ${coins(still)}.` : "";
   return first + second;
+}
+
+/**
+ * The Wire's "not loaded" line (2026-12-15). News is said in plain words, never as a feed's raw name ("news: CoinDesk"):
+ * the whole news board unread = "News unavailable right now."; only some outlets unread = "Some news sources unavailable
+ * right now." (never claims all of it is down). Every other board is still named, so a failure is never data.
+ */
+export function unreadLine(unread) {
+  const list = Array.isArray(unread) ? unread.filter(Boolean).map(String) : [];
+  const isNews = (u) => /^news(:|$)/i.test(u);
+  const others = list.filter((u) => !isNews(u));
+  const parts = [];
+  if (others.length) parts.push(`Couldn’t load right now: ${others.join(", ")}.`);
+  if (list.some((u) => /^news$/i.test(u))) parts.push("News unavailable right now.");
+  else if (list.some(isNews)) parts.push("Some news sources unavailable right now.");
+  return parts.join(" ");
 }
 
 /** The shared stream with your rows merged in: the public row for a call you were graded on is dropped (it is yours). */

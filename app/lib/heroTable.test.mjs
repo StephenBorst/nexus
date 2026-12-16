@@ -58,10 +58,10 @@ test("order: open runs first (board order, then newest), then 24h closes, then q
 test("an open trade never carries an R; the last close here is one trade's own R", () => {
   const { hero } = build();
   const a = hero.rows.find((r) => r.key === "btc_lead_lag:ARB");
-  assert.equal(a.paper, "Open · last close here +1.50R");
+  assert.equal(a.paper, "Open · no R yet · last close here +1.50R");
   assert.match(a.read, /^Paper short open 3h · 1 more read open here · Funding stretched long/);
-  assert.equal(hero.rows.find((r) => r.key === "level_reclaim:ARB").paper, "Open · no close here yet");
-  assert.equal(hero.rows.find((r) => r.key === "oi_coil_break:SOL").paper, "Closed · −1.00R");
+  assert.equal(hero.rows.find((r) => r.key === "level_reclaim:ARB").paper, "Open · no R yet");
+  assert.equal(hero.rows.find((r) => r.key === "oi_coil_break:SOL").paper, "Closed −1.00R · stop hit");
   for (const r of hero.rows) assert.doesNotMatch(r.paper, /total|sum|avg|average|win rate/i);
 });
 
@@ -170,7 +170,8 @@ test("a card says each fact once: paperShort drops what the read line already sa
   assert.doesNotMatch(open.paperShort, /^Open/);
   const closed = hero.rows.find((r) => r.key === "oi_coil_break:SOL");
   assert.match(closed.read, /closed/);
-  assert.ok(closed.paperShort === null || /^[+−]\d+\.\d{2}R$/.test(closed.paperShort));
+  assert.ok(closed.paperShort === null || /^[+−]\d+\.\d{2}R( · [a-z ]+)?$/.test(closed.paperShort));
+  assert.doesNotMatch(closed.read, /stop|target/, "the exit is said once, in the paper cell");
   assert.equal(hero.rows.find((r) => r.key === "coin:BTC").paperShort, null, "a quiet coin adds nothing on line three");
   assert.equal(hero.rows.find((r) => r.key === "coin:BTC").cardLine, null, "a quiet card is two lines");
   assert.equal(open.cardLine, `${open.stage} · ${open.paperShort}`);
@@ -188,7 +189,7 @@ test("By coin (2026-12-13): one group per market, the open split stated as facts
   assert.equal(arb.reads, "1 long · 1 short", "the open sides side by side, no consensus word");
   assert.equal(arb.axis, null, "several reads: no read is pinned");
   assert.match(arb.stage, /^Lead · 2 open$|^Lead$|^.+ · 2 open$/, "the furthest stage any read on it has reached + the open count");
-  assert.match(arb.paper, /^Open · last close here \+1\.50R$/, "the latest close's own R, never a sum");
+  assert.match(arb.paper, /^Open · no R yet · last close here \+1\.50R$/, "the latest close's own R, never a sum");
   assert.deepEqual(arb.idx.map((i) => hero.rows[i].coin), ["ARB", "ARB"]);
   const sol = all.groups.find((g) => g.coin === "SOL");
   assert.equal(sol.n, 1);

@@ -8,6 +8,7 @@ import {
   fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords,
 } from "@/lib/intelTape.mjs";
 import { pressKey } from "@/utils/a11y";
+import { NOT_GRADED_CHIP } from "@/lib/notGradedChip.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -92,7 +93,7 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT }}>{a.name}</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>{flagLabel(t.kind)}</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FAINT }}>NOT GRADED</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FAINT }}>{NOT_GRADED_CHIP}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: WATCH, fontVariantNumeric: "tabular-nums" }}>{num}</span>

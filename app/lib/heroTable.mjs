@@ -35,6 +35,9 @@ const side = (s) => String(s || "").toLowerCase();
 export const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R` : null);
 export const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
 const exitWord = (t) => EXIT_WORD[t?.reason] || String(t?.reason || t?.outcome || "").toLowerCase();
+// How a closed paper trade ended, in plain words; null when no exit reason exists (never a guess).
+const EXIT_PLAIN = Object.freeze({ target: "target hit", stop: "stop hit", "time stop": "time stop", trail: "trailed out", breakeven: "breakeven" });
+export const exitPlain = (w) => (w ? EXIT_PLAIN[w] || String(w) : null);
 const ms = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? t : null; };
 
 /** "40m" / "3h" / "2d": how long ago, short. */
@@ -113,7 +116,7 @@ export function groupOf(coin, members, flags = []) {
   }
   const lastTxt = latest ? `last close here ${latest._lastR ?? "(R unread)"}` : null;
   const paper = quiet ? first.paper
-    : open.length ? (lastTxt ? `Open · ${lastTxt}` : "Open · no close here yet")
+    : open.length ? (lastTxt ? `Open · no R yet · ${lastTxt}` : "Open · no R yet")
       : cap(lastTxt) || first.paper;
   const stage = quiet ? "—" : open.length ? `${best.stage} · ${open.length} open` : best.stage;
   const sub = quiet ? null : n === 1 ? first.engine : `${n} reads`;
@@ -188,8 +191,8 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
         active.push({
           ...base,
           read: [`Paper ${side(e.open.side)} open${age ? ` ${age}` : ""}`, more > 0 ? `${more} more ${more === 1 ? "read" : "reads"} open here` : null, ...flags].filter(Boolean).join(" · "),
-          paper: lastR ? `Open · last close here ${lastR}` : "Open · no close here yet",
-          paperShort: lastR ? `last close here ${lastR}` : "no close here yet",
+          paper: lastR ? `Open · no R yet · last close here ${lastR}` : "Open · no R yet",
+          paperShort: lastR ? `no R yet · last close here ${lastR}` : "no R yet",
           _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
           _o: order.has(e.axis) ? order.get(e.axis) : 999, _t: ms(e.open.openedAt) ?? 0,
           _open: true, _side: side(e.open.side), _age: age, _core: `Paper ${side(e.open.side)} open${age ? ` ${age}` : ""}`,
@@ -197,15 +200,17 @@ export function heroTable({ table, sc = null, paperRuns = null, judgments = {}, 
         });
       } else if (e.lastHere) {
         const ago = shortAgo(e.lastHere.closedAt, now);
+        const how = exitPlain(e.lastHere.exit);
+        const result = [lastR, how].filter(Boolean).join(" · ");
         recent.push({
           ...base,
-          read: [`Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""} · ${e.lastHere.exit}`, openHere ? `${openHere} ${openHere === 1 ? "read" : "reads"} open here` : null, ...flags].filter(Boolean).join(" · "),
-          paper: lastR ? `Closed · ${lastR}` : "Closed",
-          paperShort: lastR,
+          read: [`Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""}`, openHere ? `${openHere} ${openHere === 1 ? "read" : "reads"} open here` : null, ...flags].filter(Boolean).join(" · "),
+          paper: result ? `Closed ${result}` : "Closed",
+          paperShort: result || null,
           _g: groupFor(e.axis, regBy, { judgments, locks, boardRead }),
           _o: order.has(e.axis) ? order.get(e.axis) : 999, _t: ms(e.lastHere.closedAt) ?? 0,
           _open: false, _side: side(e.lastHere.side), _age: ago,
-          _core: `Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""} · ${e.lastHere.exit}`,
+          _core: `Paper ${side(e.lastHere.side)} closed${ago ? ` ${ago} ago` : ""}${how ? ` · ${how}` : ""}`,
           _lastAt: ms(e.lastHere.closedAt), _lastR: lastR,
         });
       }
