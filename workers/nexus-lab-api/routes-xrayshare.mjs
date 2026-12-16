@@ -11,7 +11,7 @@
 // disagree with the page it links to. The image URL carries a version (newest fill +
 // counts) so a re-share after new fills gets a fresh image; X caches image URLs for days.
 import { BRAND } from "../../app/lib/brand.mjs";
-import { heroLight } from "./ogCards.mjs";
+import { heroLight, heroBrandRow } from "./ogCards.mjs";
 import { makeRateLimiter } from "./keyProxy.mjs";
 import { readTape, syncHlTape } from "./routes-hltape.mjs";
 import { readXrayHist } from "./routes-smart.mjs";
@@ -82,10 +82,11 @@ export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {})
   ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
-  <text x="48" y="86" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">WALLET X-RAY</text>
-  <text x="48" y="112" fill="${MUTED}" font-size="15" letter-spacing="2">${esc(card.who)} · PUBLIC DATA · NEXUS</text>
-  <rect x="${1152 - badgeW}" y="60" width="${badgeW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
-  <text x="${1152 - badgeW / 2}" y="86" fill="${BONE}" font-size="16" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(badge)}</text>
+  ${heroBrandRow(48, 34)}
+  <text x="48" y="108" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">WALLET X-RAY</text>
+  <text x="48" y="132" fill="${MUTED}" font-size="15" letter-spacing="2">${esc(card.who)} · PUBLIC DATA</text>
+  <rect x="${1152 - badgeW}" y="82" width="${badgeW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
+  <text x="${1152 - badgeW / 2}" y="108" fill="${BONE}" font-size="16" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(badge)}</text>
 
   <line x1="48" y1="150" x2="1152" y2="150" stroke="${BORDER}" stroke-width="1"/>
 

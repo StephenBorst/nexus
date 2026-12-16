@@ -106,7 +106,7 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
   <rect x="16" y="16" width="1168" height="598" fill="${PANEL}" stroke="${BORD}" stroke-width="1" rx="10"/>
   ${light.body}
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
-  <text x="60" y="54" fill="${FAINT}" font-size="15" letter-spacing="4">NEXUS TRADING LABS · FUNDING EDGE</text>
+  ${heroBrandRow(60, 34)}
   <text x="1140" y="54" fill="${FOG}" font-size="15" text-anchor="end">trade.nexustradinglabs.com/lab</text>
   <text x="60" y="150" fill="${BONE}" font-size="64" font-weight="bold">${esc(p.coin)}</text>
   <text x="${60 + String(p.coin).length * 42 + 20}" y="150" fill="${FOG}" font-size="30">$${esc(p.markPrice)}</text>
@@ -137,8 +137,8 @@ export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mon
 
   const rankW = m.rank ? m.rank.length * 15 + 40 : 0;
   const rankSvg = m.rank ? `
-  <rect x="${1152 - rankW}" y="60" width="${rankW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
-  <text x="${1152 - rankW / 2}" y="86" fill="${BONE}" font-size="17" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(m.rank)}</text>` : "";
+  <rect x="${1152 - rankW}" y="82" width="${rankW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
+  <text x="${1152 - rankW / 2}" y="108" fill="${BONE}" font-size="17" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(m.rank)}</text>` : "";
 
   // Scale the headline down if long so it never overruns the 1104px content width.
   const hSize = Math.min(58, Math.floor(1090 / (Math.max(m.headline.length, 1) * 0.6)));
@@ -159,8 +159,9 @@ export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mon
   <rect x="16" y="16" width="1168" height="3" fill="${MARK}" rx="1"/>
 
   <!-- header -->
-  <text x="48" y="86" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">// THE LAB</text>
-  <text x="48" y="112" fill="${MUTED}" font-size="15" letter-spacing="2">TRADING IDENTITY · NEXUS</text>${rankSvg}
+  ${heroBrandRow(48, 34)}
+  <text x="48" y="108" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">// THE LAB</text>
+  <text x="48" y="132" fill="${MUTED}" font-size="15" letter-spacing="2">TRADING IDENTITY</text>${rankSvg}
 
   <line x1="48" y1="150" x2="1152" y2="150" stroke="${BORDER}" stroke-width="1"/>
 
@@ -214,11 +215,12 @@ export function heroLight() {
   };
 }
 
-// The mark + wordmark, as on the hero.
-function heroBrandRow() {
+// The mark + wordmark, as on the hero. THE one brand row: every share card draws it through here (x / y = its top-left;
+// the hero's own spot is 64, 52). `label` replaces the wordmark only where a card names its kind in the same line.
+export function heroBrandRow(x = 64, y = 52, label = "NEXUS TRADING LABS") {
   const h = 26, w = Math.round((h * MARK_W) / MARK_H);
-  return `<image x="64" y="52" width="${w}" height="${h}" href="${MARK_PNG}"/>
-  <text x="${64 + w + 14}" y="72" fill="${BRAND.fog}" font-size="14" letter-spacing="3.4">NEXUS TRADING LABS</text>`;
+  return `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${MARK_PNG}"/>
+  <text x="${x + w + 14}" y="${y + 20}" fill="${BRAND.fog}" font-size="14" letter-spacing="3.4">${esc(label)}</text>`;
 }
 
 // A status pill: an outlined rounded rect with a centred label. Bone (or muted) only — never
