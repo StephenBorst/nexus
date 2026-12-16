@@ -57,7 +57,7 @@ Orderly, the ledger anchored to Arbitrum. Recompute it yourself.
 ```
 
 ### Keep as-is (already live + correct)
-- 3 live stats (Volume / OI / 90+ Markets), $NEXUS market strip, treasury banner,
+- 3 live stats (Volume / OI / 140+ Markets), $NEXUS market strip, treasury banner,
   treasury-accumulation counter. Don't re-add the old fabricated TVL number.
 
 ---
