@@ -96,9 +96,12 @@ export function flowStorySummary(points) {
  * Tries 6 discrete positions around the point, penalizing overlap with previously placed labels and dots.
  * @param {Array<{ coin: string, x: number, y: number }>} pts
  * @param {Box} box
+ * @param {{ strict?: boolean, keep?: string | null }} [opts] `strict` (phone, 2026-12-15) = only a collision-free spot counts:
+ *   a crowded point gets NO label (never one on top of another), except the coin named in `keep` (the selected one), which
+ *   still takes the least-bad spot. Default (desktop) is unchanged.
  * @returns {Map<string, { x: number, y: number, anchor: "start" | "end" | "middle" }>}
  */
-export function nudgeFlowLabels(pts, box) {
+export function nudgeFlowLabels(pts, box, opts = {}) {
   const out = new Map();
   if (!Array.isArray(pts) || pts.length === 0) return out;
 
@@ -135,7 +138,7 @@ export function nudgeFlowLabels(pts, box) {
     }
 
     // If all strict non-overlapping spots failed, gently pick the spot with minimal overlap rather than dropping
-    if (!chosen) {
+    if (!chosen && (!opts.strict || (opts.keep && pt.coin === opts.keep))) {
       for (const s of tries) {
         const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
         const r = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];

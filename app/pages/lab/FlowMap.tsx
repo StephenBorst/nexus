@@ -69,6 +69,7 @@ export function FlowMap() {
   const flow = feed.data ?? null;
   const failed = feed.data === null;
   const [boxRef, width] = useWidth();
+  const isMobile = useIsMobile();
   const [sel, setSel] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
@@ -104,7 +105,7 @@ export function FlowMap() {
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} />}
       </div>
 
@@ -237,7 +238,7 @@ function Buckets({ groups }: { groups: Group[] }) {
   );
 }
 
-function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: string | null; onSelect: (coin: string) => void }) {
+function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number; phone: boolean; sel: string | null; onSelect: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
   // The quadrant names live in the bands above and below the box, never inside it.
   const pad = { l: 2, r: 2, t: 34, b: 34 };
@@ -250,7 +251,12 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
   const microFont = { fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em" } as const;
-  const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph });
+  // Phone (2026-12-15): a crowded cluster at the origin stacked seven names on each other. Strict mode labels only the dots that
+  // have clear room (the selected one always), the tap circle shrinks so a tap lands on one dot, and a line says how many are
+  // unlabelled and where to pick them. Desktop keeps the loose pass.
+  const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: sel } : {});
+  const unlabelled = phone ? flow.points.filter((pt) => !labels.has(pt.coin)).length : 0;
+  const hit = phone ? 9 : 14;
   const halfW = pw / 2;
   const halfH = ph / 2;
   const corner = (q: Quad) => {
@@ -260,6 +266,7 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
   };
 
   return (
+    <>
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
       {/* the regime backdrop: vol shades the plot; a macro window dashes its edge */}
       <rect x={pad.l} y={pad.t} width={pw} height={ph} rx={6} fill={W(shade)} stroke={W(flow.regime.macro === "ACTIVE" ? 0.35 : 0.08)} strokeDasharray={flow.regime.macro === "ACTIVE" ? "4 4" : undefined} />
@@ -299,7 +306,7 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
             {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
             <circle cx={px} cy={py} r={on ? 3.4 : 2.7} fill={p.offScale ? "none" : W(0.95)} stroke={W(0.95)} strokeWidth={p.offScale ? 1.1 : 0} />
             {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={W(on ? 1 : 0.75)} style={font}>{p.coin}</text>}
-            <circle cx={px} cy={py} r={14} fill="transparent" role="button" tabIndex={0} aria-pressed={on}
+            <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={on}
               aria-label={`${p.label}. ${p.detail ?? p.line}. ${on ? "Selected: its trail is drawn." : "Shows its trail."}`}
               style={{ cursor: "pointer", outline: "none" }}
               onClick={() => onSelect(p.coin)} onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
@@ -309,5 +316,7 @@ function Plot({ flow, width, sel, onSelect }: { flow: Flow; width: number; sel: 
         );
       })}
     </svg>
+    {unlabelled > 0 && <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{unlabelled} {unlabelled === 1 ? "market is" : "markets are"} crowded near the center and left unlabelled. Pick {unlabelled === 1 ? "it" : "them"} in Buckets.</div>}
+    </>
   );
 }

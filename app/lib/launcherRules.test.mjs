@@ -52,3 +52,10 @@ test("the Lab has no floating launcher on any screen; the header's Ask button op
   const buttons = hdr.match(/<button[\s\S]*?>/g) || [];
   assert.ok(buttons.length >= 4);
 });
+
+test("/proof/studies hides the phone button; desktop keeps its orb; other Proof pages are unchanged (2026-12-15)", () => {
+  for (const pathname of ["/proof/studies", "/proof/studies/", "/PROOF/STUDIES"]) assert.equal(launcherPlacement({ pathname, isMobile: true }), "hidden", pathname);
+  assert.equal(launcherPlacement({ pathname: "/proof/studies", isMobile: false }), "orb");
+  assert.equal(launcherPlacement({ pathname: "/proof", isMobile: true }), "tab");
+  assert.equal(launcherPlacement({ pathname: "/proof/studiesx", isMobile: true }), "tab", "only that page");
+});

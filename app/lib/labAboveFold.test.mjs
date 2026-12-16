@@ -30,8 +30,10 @@ test("onboarding is one compact line by default, expandable, skippable", () => {
   assert.match(s, /lab_onboard_open/);
   assert.match(s, /done<\/span>/);
   assert.match(s, /Next: \{next\.label\}/);
-  assert.match(s, /EXPAND/);
-  assert.match(s, /SKIP/);
+  assert.match(s, /"Expand"/);
+  assert.match(s, /"Skip"/);
+  assert.match(s, /height: 34/, "tap height = the Lab tab pill");
+  assert.match(s, /fontFamily: "var\(--nx-font-ui\)", fontSize: 12\.5, fontWeight: 500, height: 34/);
   assert.match(s, /allDone \|\| !open \? null/, "the full list renders only when opened");
 });
 

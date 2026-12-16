@@ -91,3 +91,25 @@ test("the page formats nothing and wears ink only", () => {
   assert.doesNotMatch(ui, /C\.(up|down|green|red|success|danger|warn)\b|SIGNAL\.|#[0-9a-fA-F]{3,6}\b/);
   assert.doesNotMatch(ui, /\bchop|risk[- ]?on|edge|proven/i);
 });
+
+test("a REFUSED row says why in plain words, never a verdict (2026-12-15)", async () => {
+  const { refusedNote, MIN_SPAN_DAYS } = await import("./studiesView.mjs");
+  assert.equal(MIN_SPAN_DAYS, 14);
+  const t = trendStudyView({ from: "2026-11-17T00:00:00Z", limit: "2027-05-17T00:00:00Z", reads: {
+    btc_lead_lag: { status: "REFUSED", error: "span_too_short", spanH: 327, counts: { WITH: 113, AGAINST: 109 }, verdict: null },
+    a: { status: "REFUSED", error: "no_valid_shift", counts: {} }, b: { status: "REFUSED", error: "no_registration", counts: {} },
+    c: { status: "REFUSED", error: "weird", counts: {} }, d: { status: "JUDGED", verdict: "NO_DIFFERENCE", counts: {} },
+  } });
+  const by = Object.fromEntries(t.reads.map((r) => [r.axis, r]));
+  assert.equal(by.btc_lead_lag.status, "Couldn’t be computed");
+  assert.equal(by.btc_lead_lag.progress, "with 30 / 30 · against 30 / 30", "the sample count stays: it is true, and the note says why it isn't a verdict");
+  assert.match(by.btc_lead_lag.note, /13\.6 days from the study’s start\) is shorter than the 14 days the random-timing test needs/);
+  assert.match(by.a.note, /one side of the window empty/);
+  assert.match(by.b.note, /no registration time/);
+  assert.match(by.c.note, /gave no reason/);
+  assert.equal(by.d.note, null, "a judged row has no refusal note");
+  assert.equal(by.btc_lead_lag.verdict, null);
+  assert.equal(refusedNote({ status: "ACCRUING" }), null);
+  const cal = calendarStudyView({ signature: "signed", from: "2026-12-14T00:00:00Z", limit: "2027-06-14T00:00:00Z", macro: { status: "REFUSED", error: "span_too_short", counts: {} }, weekend: { reads: {} } });
+  assert.match(cal.macro.note, /random-timing test needs/);
+});

@@ -34,7 +34,7 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
     return (
       <button type="button" onClick={onSign}
         title="Sign a message (no funds move) so your calls and notes save to your record. Once a day."
-        style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: SIGNAL.watch, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 6, padding: "0 10px", height: isMobile ? 32 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
+        style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: SIGNAL.watch, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 6, padding: "0 10px", height: isMobile ? 36 : 28, cursor: "pointer", whiteSpace: "nowrap" }}>
         Sign to sync
       </button>
     );
@@ -64,13 +64,15 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
         </h1>
         {inline && <div style={{ minWidth: 0, flex: "0 1 auto" }}>{tabs}</div>}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, alignSelf: inline ? "center" : undefined }}>
+      {/* Phone (QA 2026-12-15): the actions wrap onto a second line, right-aligned, instead of clipping "Ask" off the edge or
+          crowding "The board" into "Sign to sync"; every one is at least 36 px tall. Desktop keeps one row. */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: isMobile ? "wrap" : "nowrap", gap: isMobile ? "8px 12px" : 10, flex: isMobile ? "0 1 auto" : undefined, minWidth: 0, flexShrink: isMobile ? 1 : 0, alignSelf: inline ? "center" : undefined }}>
         {!isMobile && <SimCreditsBadge />}
         {/* The public caller board, always one tap away (the empty "your caller record" banner is gone, 2026-12-06). */}
-        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
+        <Link to="/feed?view=ranks" title="The public caller board" className="nx-text-action" style={{ display: "inline-flex", alignItems: "center", minHeight: isMobile ? 36 : undefined, fontFamily: UI, fontSize: 12, color: C.text.muted, textDecoration: "none", whiteSpace: "nowrap" }}>The board ↗</Link>
         <SyncStatus {...sync} isMobile={isMobile} />
         <button type="button" onClick={openAssistant} aria-label="Ask Nexus" title="Ask Nexus"
-          style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: isMobile ? 32 : 28, padding: "0 9px", cursor: "pointer", whiteSpace: "nowrap" }}>
+          style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, height: isMobile ? 36 : 28, padding: "0 12px", cursor: "pointer", whiteSpace: "nowrap" }}>
           Ask ◆
         </button>
         {!isMobile && (

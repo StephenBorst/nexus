@@ -35,6 +35,25 @@ const STATUS_WORDS = Object.freeze({
   NOT_ENOUGH_STRESS: "Not enough stress",
 });
 
+// WHY a row came back REFUSED, in plain words (2026-12-15). The judge serves `error` on the row; the page used to show only
+// "Couldn’t be computed" beside a full sample count (30 / 30 is the sample, the refusal is the random-timing test). Display
+// only: the judge, its rules and every number are the signed ones; a code we don't know says the judge gave no reason.
+export const MIN_SPAN_DAYS = 14;   // the signed rule: shifts of at least 7 days both ways round the window (trendGrading / calendarGrading)
+export function refusedNote(row) {
+  if (!row || row.status !== "REFUSED") return null;
+  const days = Number.isFinite(Number(row.spanH)) && Number(row.spanH) > 0 ? Math.round((Number(row.spanH) / 24) * 10) / 10 : null;
+  switch (row.error) {
+    case "span_too_short":
+      return `The sample was reached, but the judging window${days != null ? ` (${days} days from the study’s start)` : ""} is shorter than the ${MIN_SPAN_DAYS} days the random-timing test needs, so no verdict can be computed.`;
+    case "no_valid_shift":
+      return "Every random shift left one side of the window empty, so the random-timing test had nothing to compare.";
+    case "no_registration":
+      return "This read has no registration time on record, so its events can’t be counted.";
+    default:
+      return "The judge couldn’t compute it and gave no reason.";
+  }
+}
+
 /** The status word for a row (a judged row still waiting on its Holm family says so). */
 export function statusWord(row) {
   if (!row || typeof row !== "object") return "Unread";
@@ -72,6 +91,7 @@ function populationView(row, minEach) {
       { k: "Random-timing test", v: fmtP(row.p) },
     ] : null,
     verdict: verdictLine(row, CALENDAR_VERDICTS),
+    note: refusedNote(row),
   };
 }
 
@@ -136,6 +156,7 @@ function signedStudyView(block, { title, unreadLine, rule, from, sides, verdicts
       status: statusWord(row),
       progress: `${aWord} ${Math.min(int(c[a]), 30)} / 30 · ${bWord} ${Math.min(int(c[b]), 30)} / 30`,
       verdict: verdictLine(row, verdicts),
+      note: refusedNote(row),
     };
   });
   return { unread: false, title, badge: "Pre-registered · signed", rules: [rule, `Counting from ${day(from) || "unread"} to ${day(block.limit) || "unread"}.`], reads, doc: block.doc || null };

@@ -18,6 +18,9 @@ export function launcherPlacement({ pathname, isMobile }) {
   // The Lab (2026-12-15): no floating launcher; the Lab header carries "Ask ◆" beside ⌘K. The copilot stays mounted
   // there (its panel and the `nexus:assistant-ask` listener are what every "Ask Nexus about this" button reaches).
   if (p === "/lab" || p.startsWith("/lab/")) return "hidden";
+  // /proof/studies (phone QA 2026-12-15): a dense reading page; the phone button sat on its body text while scrolling. Phone only
+  // (desktop's orb is out in the corner). Scroll-fade for every page is parked.
+  if (isMobile && (p === "/proof/studies" || p.startsWith("/proof/studies/"))) return "hidden";
   if (!isMobile) return "orb";
   if (p === "/perp" || p.startsWith("/perp/")) return "hidden";
   if (p.startsWith("/token/")) return "hidden";
