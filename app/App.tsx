@@ -8,10 +8,10 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePill.mjs";
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
-import LiveAlerts from "@/components/LiveAlerts";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
+import { scheduleDeferredMount, catchAssistantIntents } from "@/lib/deferredMount.mjs";
 import { getSEOConfig, getUserLanguage } from "./utils/seo";
 
 // ── Guest Lab ──────────────────────────────────────────────────────────────
@@ -55,25 +55,24 @@ if (guestParam || isPublicRoute) {
 }
 // Page weight: the copilot (~150 KB of app code plus its tool libraries) and the
 // first-visit onboarding modal used to ship in the entry bundle, so every page paid for
-// them before its first paint. Both now load as their own chunks; the copilot waits
-// until the page is idle, so it never competes with the route that's rendering.
+// them before its first paint. Both now load as their own chunks.
 const OnboardingModal = lazy(() => import("@/components/OnboardingModal"));
 const NexusAssistant = lazy(() => import("@/components/NexusAssistant"));
 // One drawer for every coin, opened from any page with openMarket() (app/lib/marketDrawerEvent.mjs).
 const MarketDrawer = lazy(() => import("@/components/MarketDrawer"));
+// "X just opened LONG BTC" toasts: polling, never on screen at first paint.
+const LiveAlerts = lazy(() => import("@/components/LiveAlerts"));
 
-function useIdle(timeoutMs = 2500): boolean {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(() => setIdle(true), { timeout: timeoutMs });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const t = window.setTimeout(() => setIdle(true), 1200);
-    return () => window.clearTimeout(t);
-  }, [timeoutMs]);
-  return idle;
+// Phone first load (borst 2026-12-16, app/lib/deferredMount.mjs): the overlays above mount once the page has LOADED and
+// the browser is idle (they used to mount on a 2.5 s idle timeout, which on a slow phone fired while the route's own chunk
+// was still downloading and competed with it), or at once when someone taps a coin / Bracket / Ask ◆ first. A copilot
+// ask that lands before its panel exists is parked here and replayed when it mounts.
+catchAssistantIntents(typeof window !== "undefined" ? window : null);
+
+function useDeferredOverlays(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => scheduleDeferredMount(window, () => setReady(true)), []);
+  return ready;
 }
 
 const isOnboarded = () => {
@@ -153,7 +152,7 @@ export default function App() {
   // the previous page's scroll onto the new route — clicking a trader from a
   // scrolled-down feed dropped you into the MIDDLE of the profile instead of its top.
   const { pathname } = useLocation();
-  const idle = useIdle();
+  const overlays = useDeferredOverlays();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
@@ -195,10 +194,10 @@ export default function App() {
       <OrderlyProvider>
         <AppResumeReconnect />
         <Outlet />
-        {idle && <Suspense fallback={null}><NexusAssistant /></Suspense>}
-        {idle && <Suspense fallback={null}><MarketDrawer /></Suspense>}
+        {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
+        {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
         <BannerHeightProbe />
-        <LiveAlerts />
+        {overlays && <Suspense fallback={null}><LiveAlerts /></Suspense>}
       </OrderlyProvider>
     </>
   );

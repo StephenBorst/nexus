@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { assistantLive } from "@/lib/deferredMount.mjs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAccount, usePrivateQuery, usePositionStream } from "@orderly.network/hooks";
 import { useRiskDesk } from "@/hooks/useRiskDesk";
@@ -225,17 +226,25 @@ export default function NexusAssistant() {
   const sendRef = useRef<(t?: string) => void>(() => {});
   sendRef.current = (t?: string) => { void send(t); };
   useEffect(() => {
-    const onAsk = (e: Event) => {
-      const prompt = (e as CustomEvent).detail?.prompt;
+    const ask = (prompt: unknown) => {
       if (!prompt || typeof prompt !== "string") return;
       openPanel();
       setTimeout(() => sendRef.current(prompt), 60); // let the panel mount, then ask
     };
+    const onAsk = (e: Event) => ask((e as CustomEvent).detail?.prompt);
     // No prompt: just open the panel (the Lab header's "Ask ◆" button, where the floating launcher is hidden).
     const onOpen = () => openPanel();
     window.addEventListener("nexus:assistant-ask", onAsk as EventListener);
     window.addEventListener("nexus:assistant-open", onOpen);
-    return () => { window.removeEventListener("nexus:assistant-ask", onAsk as EventListener); window.removeEventListener("nexus:assistant-open", onOpen); };
+    // An ask / open that landed before this panel mounted (App mounts it after first paint; deferredMount.mjs parked it).
+    const parked = assistantLive(window, true);
+    if (parked?.kind === "ask") ask(parked.prompt);
+    else if (parked?.kind === "open") onOpen();
+    return () => {
+      assistantLive(window, false);
+      window.removeEventListener("nexus:assistant-ask", onAsk as EventListener);
+      window.removeEventListener("nexus:assistant-open", onOpen);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

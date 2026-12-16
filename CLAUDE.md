@@ -2288,6 +2288,15 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - `amplitudeOptOut()` turns Orderly's Amplitude default tracking + IP off at build; the build fails if the SDK's init
   changes (`tools/amplitudeOptOut.test.mjs`).
 - In cloud sessions don't `pkill` servers (it kills your shell). A build takes ~3 min and ~7 GB.
+- **Phone first load, Phase 1** (borst 2026-12-16, benchmark `tools/perf/phoneLoad/`): every route waits behind the
+  wallet connector (Privy, ~614 KB gzip) in `OrderlyProvider`'s Suspense. (1) The landing route's chunks start right after
+  config.js, beside it: `ROUTE_LOADERS` in main.tsx = ONE `shareLoad` loader per lazy() route component AND the boot
+  preload (`routeChunksFor`, `app/lib/routePreload.mjs`; a failed preload is dropped, lazy() retries fresh; test-pinned
+  to main.tsx). (2) The copilot, coin drawer and LiveAlerts mount via `scheduleDeferredMount` (`app/lib/deferredMount.mjs`):
+  after window `load` AND no `.nx-loading` spinner on screen AND idle (dynamic imports don't hold `load` back), cap 30 s,
+  or at once on an intent event (`nexus:market` / `nexus:bracket` / `nexus:assistant-ask` / `-open`). An ask / open before
+  the copilot mounts is parked (`catchAssistantIntents`) and replayed when it goes live (`assistantLive`); the drawer
+  already takes a parked coin tap. Wallet / Privy startup is untouched (Phase 2 needs borst's go).
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",
