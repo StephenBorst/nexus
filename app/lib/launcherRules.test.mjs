@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { launcherPlacement } from "./launcherRules.mjs";
 
 test("desktop keeps the floating orb on every page", () => {
-  for (const pathname of ["/", "/feed", "/proof", "/token", "/token/eth", "/perp", "/perp/PERP_BTC_USDC"]) {
+  for (const pathname of ["/", "/feed", "/proof", "/perp", "/perp/PERP_BTC_USDC"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", pathname);
   }
 });
@@ -15,14 +15,22 @@ test("phone hides the launcher on Trade", () => {
   assert.equal(launcherPlacement({ pathname: "/PERP/PERP_ETH_USDC", isMobile: true }), "hidden");
 });
 
+test("Spot (landing and every token) has no floating launcher on any screen (2026-12-15)", () => {
+  for (const isMobile of [true, false]) {
+    for (const pathname of ["/token", "/token/", "/token/eth", "/Token/0xabc123"]) {
+      assert.equal(launcherPlacement({ pathname, isMobile }), "hidden", `${pathname} ${isMobile}`);
+    }
+  }
+});
+
 test("phone hides the launcher on an open Spot token", () => {
   assert.equal(launcherPlacement({ pathname: "/token/eth", isMobile: true }), "hidden");
   assert.equal(launcherPlacement({ pathname: "/token/0xabc123", isMobile: true }), "hidden");
   assert.equal(launcherPlacement({ pathname: "/token/So11111111111111111111111111111111111111112", isMobile: true }), "hidden");
 });
 
-test("phone gets the launcher button on the Spot landing and every other page", () => {
-  for (const pathname of ["/token", "/token/", "/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
+test("phone gets the launcher button on every other page", () => {
+  for (const pathname of ["/feed", "/feed/trader/0x1", "/proof", "/proof/graveyard", "/intel", "/arena", "/portfolio", "/markets", "/"]) {
     assert.equal(launcherPlacement({ pathname, isMobile: true }), "tab", pathname);
   }
 });

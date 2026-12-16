@@ -20,6 +20,9 @@ export function launcherPlacement({ pathname, isMobile }) {
   if (p === "/lab" || p.startsWith("/lab/")) return "hidden";
   // /proof/studies (phone QA 2026-12-15): a dense reading page; the phone button sat on its body text while scrolling. Phone only
   // (desktop's orb is out in the corner). Scroll-fade for every page is parked.
+  // Spot (2026-12-15): no floating launcher on /token or an open token, any size; the landing carries a plain "Ask ◆" by its search box,
+  // the token page its own "Ask Nexus about X". The copilot stays mounted for both.
+  if (p === "/token" || p.startsWith("/token/")) return "hidden";
   if (isMobile && (p === "/proof/studies" || p.startsWith("/proof/studies/"))) return "hidden";
   if (!isMobile) return "orb";
   if (p === "/perp" || p.startsWith("/perp/")) return "hidden";

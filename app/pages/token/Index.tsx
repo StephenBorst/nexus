@@ -33,7 +33,7 @@ import { FlashOrders } from "./FlashOrders";
 import { CrossChainCard, hasTransferInFlight } from "./CrossChainCard";
 import { Collapsible } from "@/pages/lab/Collapsible";
 import { addViewed, readViewed, writeViewed, viewedChanged, viewedHref, didYouMean, SPOT_MAJORS, majorHref, needsSolanaFunds, openCallCount, callCountLine, poolCaution,
-  readBrief, fundingPayLine, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, safeLogoUrl,
+  readBrief, fundingPayLine, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, chipIdLine, safeLogoUrl,
   callStrip, openChipLine, labRowLine, readLabOpen, writeLabOpen, EMPTY_STRIP_LINE } from "@/lib/spotDiscovery.mjs";
 import { swapOutcome } from "@/lib/solSwapGuards.mjs";
 import { reportSpotFill } from "@/lib/spotReport";
@@ -119,6 +119,12 @@ function TokenLogo({ src, sym, size = 36 }: { src?: string | null; sym: string; 
       {(sym || "?").slice(0, 1).toUpperCase()}
     </span>
   );
+}
+
+// chain · short address, muted, beside a chip's logo (a copycat can carry the same logo; spotDiscovery.mjs chipIdLine).
+function ChipId({ row }: { row: unknown }) {
+  const id = chipIdLine(row) as string | null;
+  return id ? <span style={{ fontFamily: MONO, fontSize: 10.5, color: FAINT, whiteSpace: "nowrap" }}>{id}</span> : null;
 }
 
 // The plain-text "next action" link used across the token page's empty states and the perp badge row.
@@ -374,7 +380,7 @@ function MajorsRow({ onOpen, viewed }: { onOpen: (href: string) => void; viewed:
       {SPOT_MAJORS.map((m) => (
         <Pill key={m.sym} onClick={() => onOpen(majorHref(m))} title={m.ca ? `${m.sym} · ${m.ca}` : m.sym}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <TokenLogo src={majorLogo(m, viewed) as string | null} sym={m.sym} size={16} />{m.sym}
+            <TokenLogo src={majorLogo(m, viewed) as string | null} sym={m.sym} size={16} />{m.sym}<ChipId row={m} />
           </span>
         </Pill>
       ))}
@@ -1544,6 +1550,7 @@ export default function TokenTerminal() {
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                     <TokenLogo src={v.kind === "spot" ? (v as { img?: string }).img : null} sym={v.sym} size={14} />
                     {v.sym}
+                    <ChipId row={v} />
                     {/* A dot = your open call or your buy (white, not green: it's a marker, not money). */}
                     {dot && <span aria-label={dotTitle} style={{ width: 5, height: 5, borderRadius: "50%", background: C.brand, flexShrink: 0 }} />}
                   </span>
@@ -1557,6 +1564,10 @@ export default function TokenTerminal() {
         {/* ── LANDING (no query) — live MOVERS discovery first, then the blurb + majors ── */}
         {!query && (
           <div>
+            <div style={{ maxWidth: 640, margin: "-8px 0 10px" }}>
+              <button type="button" className="nx-press" onClick={() => askNexus("What can you read for me on Spot: a token, a contract address, or a market?")}
+                style={{ ...NEXT_ACTION, fontWeight: 500, color: FOG, minHeight: 44, padding: "0 2px" }}>Ask ◆</button>
+            </div>
             {/* Majors: Solana names open by their mint, so a guest can't land on a same-ticker copy.
                 No wallet → above Movers (nothing else to start from); a wallet → below, its own chips lead. */}
             {!(wallet || solSigner.address) && <MajorsRow onOpen={(href) => navigate(href)} viewed={viewed} />}

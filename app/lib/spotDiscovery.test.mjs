@@ -5,7 +5,7 @@ import {
   pairsForAddress, didYouMean, sameAddress, SPOT_MAJORS, majorHref,
   needsSolanaFunds, openCallCount, callCountLine,
   isRealMarket, poolFlags, poolCaution,
-  safeLogoUrl, fundingPayLine, readBrief, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo,
+  safeLogoUrl, fundingPayLine, readBrief, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, chipIdLine,
   callStrip, isStripCall, openChipLine, EMPTY_STRIP_LINE, labRowLine, readLabOpen, writeLabOpen, LAB_ROW_KEY, GRADED_WINDOW_MS, CALL_STRIP_MAX,
 } from "./spotDiscovery.mjs";
 
@@ -340,4 +340,21 @@ test("recently viewed follows other tabs: our key or a cleared storage re-reads,
   assert.match(page, /addEventListener\("storage", onStorage\)/);
   assert.match(page, /if \(viewedChanged\(e\)\) reread\(\)/);
   assert.match(page, /addEventListener\("visibilitychange", onVisible\)/);
+});
+
+test("chipIdLine: chain · short address beside a logo; none for a perp chip or a bad row", () => {
+  assert.equal(chipIdLine({ kind: "spot", chain: "solana", ca: RAY }), "solana · 4k3D…kX6R");
+  assert.equal(chipIdLine({ kind: "spot", chain: "Base", ca: EVM }), "base · 0x3D…Dba3");
+  assert.equal(chipIdLine({ kind: "perp", sym: "ETH" }), null);
+  assert.equal(chipIdLine({ kind: "spot", chain: "base", ca: "nope" }), null);
+  assert.equal(chipIdLine({ kind: "spot", ca: EVM }), null);
+  assert.equal(chipIdLine(null), null);
+});
+
+test("every pinned major with an address names its chain, and its id line shows it", () => {
+  for (const m of SPOT_MAJORS) {
+    if (!m.ca) { assert.equal(chipIdLine(m), null); continue; }
+    assert.ok(m.chain, `${m.sym} needs a chain`);
+    assert.match(chipIdLine(m), new RegExp(`^${m.chain} · `));
+  }
 });

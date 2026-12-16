@@ -143,15 +143,28 @@ export function didYouMean(best, alts, { addressQuery = false } = {}) {
 export const SPOT_MAJORS = [
   { sym: "BTC" },
   { sym: "ETH" },
-  { sym: "SOL", ca: "So11111111111111111111111111111111111111112" },
+  { sym: "SOL", ca: "So11111111111111111111111111111111111111112", chain: "solana" },
   { sym: "HYPE" },
-  { sym: "JUP", ca: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
-  { sym: "RAY", ca: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R" },
-  { sym: "BONK", ca: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
-  { sym: "WIF", ca: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
-  { sym: "NEXUS", ca: "0x3D958634ab725B627919EF8F2Ed59227309fDba3" },
+  { sym: "JUP", ca: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", chain: "solana" },
+  { sym: "RAY", ca: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R", chain: "solana" },
+  { sym: "BONK", ca: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", chain: "solana" },
+  { sym: "WIF", ca: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", chain: "solana" },
+  { sym: "NEXUS", ca: "0x3D958634ab725B627919EF8F2Ed59227309fDba3", chain: "base" },
 ];
 export const majorHref = (m) => `/token/${encodeURIComponent(m.ca || m.sym)}`;
+/**
+ * "chain · 0x3D95…Dba3": the chain and short contract address a chip prints beside its logo. A copycat token can
+ * carry the same logo, so a logo never stands alone (the token header says the same). null for a perp-only chip
+ * (opens by ticker, no address) or anything without a valid chain + address.
+ */
+export function chipIdLine(row) {
+  if (!row || typeof row !== "object") return null;
+  const chain = String(row.chain || "").toLowerCase();
+  const ca = String(row.ca || "");
+  if (!CHAIN.test(chain) || !(EVM_CA.test(ca) || SOL_CA.test(ca))) return null;
+  if (row.kind === "perp") return null;
+  return `${chain} · ${ca.slice(0, 4)}…${ca.slice(-4)}`;
+}
 /** A pinned major's logo, if this browser has opened that exact token (by address) before. */
 export function majorLogo(m, viewed) {
   if (!m?.ca) return null;
