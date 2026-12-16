@@ -37,7 +37,11 @@ type Row = ReturnType<typeof readTableRows> extends (infer R)[] | null ? R : nev
 type SortKey = "status" | "read" | "winRate" | "netRecord";
 
 // A row's small lines break only between their " · " pieces, never inside one ("7 / stop" alone on a line, 2026-12-04).
-const Keep = ({ text }: { text: string }) => <>{text.split(" · ").map((piece, i) => <Fragment key={i}>{i ? " " : ""}<span style={{ whiteSpace: "nowrap" }}>{i ? "· " : ""}{piece}</span></Fragment>)}</>;
+// A " · " piece stays whole only while it is short (KEEP_MAX chars, the Wire's fitUnits rule); a long one wraps at its spaces. Unbreakable
+// long pieces ("Paper run (separate, judged at 30): 32 trades (the first 30 judged)", ~400 px) widened the phone row's grid track and
+// pushed the stage pill off the right edge (phone QA 2026-12-15).
+const KEEP_MAX = 26;
+const Keep = ({ text }: { text: string }) => <>{text.split(" · ").map((piece, i) => <Fragment key={i}>{i ? " " : ""}<span style={piece.length <= KEEP_MAX ? { whiteSpace: "nowrap" } : undefined}>{i ? "· " : ""}{piece}</span></Fragment>)}</>;
 const rTone = (v: number | null) => (v == null ? FAINT : v > 0 ? C.pos : v < 0 ? C.neg : FOG);
 
 // "Paper →": jump from the public record to running this read on paper (the one link /lab?tab=agent&paper=<read>, a visitor's own
@@ -60,7 +64,7 @@ function StatusPill({ row }: { row: Row }) {
   const lit = row.cleared;
   return (
     <span title="Its stage on the pipeline. Only CLEARED is a claim." style={{
-      display: "inline-block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap",
+      display: "inline-block", flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap",
       color: lit ? C.canvas : row.failing ? FOG : BRIGHT, background: lit ? C.accent : "transparent",
       border: `1px solid ${lit ? C.accent : row.failing ? C.border : C.borderStrong}`, borderRadius: 4, padding: "3px 7px",
     }}>{row.statusWord}</span>
@@ -99,7 +103,7 @@ function Detail({ row, axis, paper, isMobile, regime, dimWhy }: { row: Row; axis
   const sides = sideLines(axis) as { side: string; trades: number; text: string }[];
   const picked = pickedOnLine(axis);
   return (
-    <div style={{ padding: isMobile ? "4px 0 16px" : "6px 12px 18px", display: "grid", gap: 12 }}>
+    <div style={{ padding: isMobile ? "4px 0 16px" : "6px 12px 18px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
       <ReadBlock read={row.axis} size="compact" paper={paper && !paper.unread ? { count: paper.count, target: paper.target } : undefined} />
       {(row.trendLine || dimWhy) && (
         <div style={{ display: "grid", gap: 2, fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>
@@ -212,7 +216,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                 <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)} title={fit.why ?? undefined}
                   style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "11px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
                   {isMobile ? (
-                    <div style={{ display: "grid", gap: 6 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                         <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: r.failing ? FOG : BRIGHT, lineHeight: 1.3, minWidth: 0 }}>{r.name}</span>
                         <StatusPill row={r} />

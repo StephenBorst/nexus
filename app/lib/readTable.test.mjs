@@ -179,3 +179,10 @@ test("the record names its sample; the paper run is its own line, counts only", 
   assert.equal((ui.match(/<Keep text=\{rowPaper\} \/>/g) || []).length, 2, "the paper line on both rows, kept in pieces");
   assert.match(ui, /const rowPaper = paperCounts\[r\.axis\] \? paperCountLine\(paperCounts\[r\.axis\]\) : null;/);
 });
+
+test("phone row can't outgrow the card: one shrinkable track, a pill that never shrinks, long pieces wrap (phone QA 2026-12-15)", () => {
+  const ui = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
+  assert.match(ui, /display: "grid", gridTemplateColumns: "minmax\(0, 1fr\)", gap: 6/, "the mobile row's track can shrink below its widest word");
+  assert.match(ui, /flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0\.08em"/, "the stage pill keeps its size");
+  assert.match(ui, /piece\.length <= KEEP_MAX \? \{ whiteSpace: "nowrap" \} : undefined/, "only short pieces are unbreakable");
+});

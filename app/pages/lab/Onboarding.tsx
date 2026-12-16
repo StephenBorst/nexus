@@ -103,7 +103,8 @@ export function OnboardingChecklist({
   const toggle = () => setOpen((v) => { const n = !v; try { window.localStorage.setItem("lab_onboard_open", n ? "1" : "0"); } catch { /* private mode */ } return n; });
   const next = steps.find((x) => !x.done);
 
-  const barBtn = { ...navBtnStyle, fontSize: 9, padding: "3px 10px", color: "#a1a1aa" } as const;
+  // Same size as the Lab's tab pills (34 px, 17 radius, UI font; phone QA 2026-12-15): at 9 px mono they were a sliver to tap.
+  const barBtn = { ...navBtnStyle, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500, height: 34, padding: "0 13px", borderRadius: 17, whiteSpace: "nowrap", color: C.text.fog } as const;
   return (
     <div style={{ ...cardStyle, marginBottom: 12, ...(open && !allDone ? {} : { padding: "8px 12px" }), borderColor: allDone ? "#33333a" : "#232327" }}>
       {/* The compact bar: where you are and the one next step, one line (wraps on a phone). Expand opens the full list. */}
@@ -118,8 +119,8 @@ export function OnboardingChecklist({
           )}
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          {!allDone && <button type="button" onClick={toggle} aria-expanded={open} style={barBtn}>{open ? "COLLAPSE" : "EXPAND"}</button>}
-          <button type="button" onClick={dismiss} style={{ ...barBtn, color: "#71717a" }}>{allDone ? "DISMISS" : "SKIP"}</button>
+          {!allDone && <button type="button" onClick={toggle} aria-expanded={open} style={barBtn}>{open ? "Collapse" : "Expand"}</button>}
+          <button type="button" onClick={dismiss} style={{ ...barBtn, color: C.text.muted }}>{allDone ? "Dismiss" : "Skip"}</button>
         </div>
       </div>
       {/* Once every step is done the checklist has served its purpose: the one line above is all that is left (an

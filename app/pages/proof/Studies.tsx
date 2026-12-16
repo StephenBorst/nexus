@@ -21,7 +21,7 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 const GITHUB = "https://github.com/StephenBorst/nexus/blob/main/";
 
 type Stat = { k: string; v: string };
-type Pop = { status: string; progress: string; counts?: string; stats?: Stat[] | null; verdict: string | null };
+type Pop = { status: string; progress: string; counts?: string; stats?: Stat[] | null; verdict: string | null; note?: string | null };
 type ReadRow = Pop & { axis: string; name: string };
 type CalendarView = {
   unread: boolean; line?: string; title: string; badge: string; rules: string[]; notActive: string;
@@ -52,6 +52,7 @@ function PopBlock({ p, title }: { p: Pop; title?: string }) {
           ])}
         </dl>
       ) : null}
+      {p.note ? <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: MUTED, ...wrap }}>{p.note}</div> : null}
       {p.verdict ? <div style={{ marginTop: 6, fontSize: 13.5, color: BRIGHT, ...wrap }}>{p.verdict}</div> : null}
     </div>
   );

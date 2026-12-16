@@ -64,3 +64,19 @@ test("nudgeFlowLabels: lightweight collision-avoidance gently offsets clustered 
     assert.ok(pos.y >= box.y0 && pos.y <= box.y1);
   }
 });
+
+test("nudgeFlowLabels strict (phone): a crowded cluster loses its labels instead of stacking them; the kept coin still has one", () => {
+  const box = { x0: 2, x1: 358, y0: 20, y1: 240 };
+  const coins = ["XRP", "BTC", "NEAR", "ETH", "SOL", "SUI", "ZEC"];
+  const pts = coins.map((coin, i) => ({ coin, x: 180 + (i % 3), y: 130 + (i % 2) }));
+  const loose = nudgeFlowLabels(pts, box);
+  assert.equal(loose.size, 7, "default: every coin keeps a label (desktop unchanged)");
+  const strict = nudgeFlowLabels(pts, box, { strict: true });
+  assert.ok(strict.size < 7, "strict: the crowd is left unlabelled");
+  const rect = (c, l) => { const w = c.length * 5.8; const x0 = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2; return [x0, l.y - 9, x0 + w, l.y + 2]; };
+  const rs = [...strict].map(([c, l]) => rect(c, l));
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) assert.ok(rs[i][0] >= rs[j][2] || rs[i][2] <= rs[j][0] || rs[i][1] >= rs[j][3] || rs[i][3] <= rs[j][1], "no two kept labels overlap");
+  assert.ok(nudgeFlowLabels(pts, box, { strict: true, keep: "ETH" }).has("ETH"), "the selected coin always has its label");
+  const lone = nudgeFlowLabels([{ coin: "BTC", x: 100, y: 100 }], box, { strict: true });
+  assert.equal(lone.size, 1, "an uncrowded point is labelled as before");
+});
