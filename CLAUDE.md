@@ -2296,7 +2296,23 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   after window `load` AND no `.nx-loading` spinner on screen AND idle (dynamic imports don't hold `load` back), cap 30 s,
   or at once on an intent event (`nexus:market` / `nexus:bracket` / `nexus:assistant-ask` / `-open`). An ask / open before
   the copilot mounts is parked (`catchAssistantIntents`) and replayed when it goes live (`assistantLive`); the drawer
-  already takes a parked coin tap. Wallet / Privy startup is untouched (Phase 2 needs borst's go).
+  already takes a parked coin tap.
+- **Phone first load, Phase 2: the wallet loads on demand** (borst 2026-12-16): Privy + wagmi + WalletConnect / AppKit +
+  web3-onboard + the Solana adapters (~0.9 MB gzip) load on a logged-out visitor's first wallet action, not at boot.
+  Who boots it as before = `walletAtBoot` (`app/lib/walletBoot.mjs`, tested + pinned to the installed SDKs): kill switch
+  `VITE_LAZY_WALLET` in public/config.js not "true", unreadable storage, a returning session (`RETURNING_KEYS`: Orderly's
+  stored address / wallet-info / link-device / oauth intent, Privy tokens, wagmi, Solana `walletName`, the MWA cache;
+  `orderly:connectorKey` naming a connector; `wagmi.store` with a connection; a Privy cookie), a `privy_oauth_*` return,
+  or a PHONE with an injected wallet (in-app wallet browsers). Decided once at OrderlyProvider's first render. Otherwise
+  `DeferredPrivy` (`orderlyProvider/deferredWallet.tsx`) fills Orderly's `WalletConnectorContext` with a stand-in whose
+  wallet reads `undefined`, NEVER null (Orderly's app provider disconnects a stored account on a null wallet, removing
+  its address); `connect` / `setChain` download the real `privyConnector` (same component, same props), swapped in
+  inside `flushSync` the microtask the modules evaluated (the Privy package registers its header account menu at load,
+  which works only inside its provider). Everything under OrderlyProvider remounts once (URL + storage survive); the
+  tap is replayed on the real header Connect button (`WalletIntentSlot`), else the real `connect()`. A pill says
+  "Loading wallet…" / "Couldn’t load the wallet · tap to retry". `/token` reads Privy's Solana fields via
+  `usePrivySolana` (`app/hooks/privySolana.ts`, filled inside the Privy provider): no app file outside the connectors
+  may import the wallet stack (test-pinned). Probe: `tools/perf/phoneLoad/walletProbe.cjs`.
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",

@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, lazy, Suspense } from "react";
+import { ReactNode, useCallback, useState, lazy, Suspense } from "react";
 import { OrderlyAppProvider } from "@orderly.network/react-app";
 import { ORDERLY_FEATURES } from "@/lib/orderlyFeatures.mjs";
 import { useOrderlyConfig } from "@/utils/config";
@@ -12,6 +12,8 @@ import { DemoGraduationChecker } from "@/components/DemoGraduationChecker";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import ServiceDisclaimerDialog from "./ServiceDisclaimerDialog";
 import { xcDepositPlugin } from "./xcDepositPlugin";
+import DeferredPrivy, { WalletIntentSlot } from "./deferredWallet";
+import { walletAtBootHere, LAZY_WALLET_FLAG } from "@/lib/walletBoot.mjs";
 // Stable reference (module scope): the provider registers plugins once.
 const XC_PLUGINS = [xcDepositPlugin];
 
@@ -78,6 +80,10 @@ const OrderlyProvider = (props: { children: ReactNode }) => {
 	const networkId = getNetworkId();
 	
 	const privyAppId = getRuntimeConfig('VITE_PRIVY_APP_ID');
+	// Load the wallet stack at boot, or on the first wallet action (app/lib/walletBoot.mjs). Decided once, at the
+	// first render (public/config.js has loaded by then): a returning session, an OAuth return, a phone wallet
+	// browser or the kill switch (VITE_LAZY_WALLET not "true") boots it exactly as before.
+	const [walletAtBoot] = useState(() => walletAtBootHere(getRuntimeConfig(LAZY_WALLET_FLAG)).atBoot);
 	const usePrivy = !!privyAppId;
 
 	const parseChainIds = (envVar: string | undefined): Array<{id: number}> | undefined => {
@@ -177,13 +183,16 @@ const OrderlyProvider = (props: { children: ReactNode }) => {
 			features={ORDERLY_FEATURES}
 		>
 			<DemoGraduationChecker />
+			<WalletIntentSlot />
 			<ServiceDisclaimerDialog />
 			{props.children}
 		</OrderlyAppProvider>
 	);
 
 	const walletConnector = usePrivy
-		? <PrivyConnector networkId={networkId}>{appProvider}</PrivyConnector>
+		? (walletAtBoot
+			? <PrivyConnector networkId={networkId}>{appProvider}</PrivyConnector>
+			: <DeferredPrivy networkId={networkId}>{appProvider}</DeferredPrivy>)
 		: <WalletConnector networkId={networkId}>{appProvider}</WalletConnector>;
 
 	return (

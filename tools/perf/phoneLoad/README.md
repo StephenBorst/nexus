@@ -20,3 +20,14 @@ Fields (ms from navigation start): `fcp` (the static boot screen), `lcp`, `appAt
 with the wallet-connector spinner), `contentAt` (the ROUTE's own content: Orderly's order-entry button on Trade, the
 Lab's tab row, `#proof-reads-table` on /proof). That is the number that matters. `jsBeforeContent` = JS bytes transferred
 (gzip) before it. Phase 1 before/after: PR "Phone first load, Phase 1".
+
+## Deferred wallet (Phase 2)
+
+```bash
+NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/walletProbe.cjs https://localhost:4443 build/client
+```
+
+Cold loads of `/ /lab /proof /token` (wallet-stack chunks requested: 0 expected), a Connect tap on a cold Slow-4G load
+(pill, swap, Privy's connect drawer; page errors + React warnings listed, screenshot `connect-drawer.png`), a failed
+wallet download then the retry pill, and each boot signal (seeded returning-session keys, a `privy_oauth_*` return,
+`VITE_LAZY_WALLET=false`) loading the stack at boot.
