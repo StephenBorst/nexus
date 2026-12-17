@@ -120,6 +120,7 @@ import { handleCallMeta } from "./routes-callmeta.mjs";
 import { handlePulse } from "./routes-pulse.mjs";
 import { handleRuleCheck } from "./routes-rulecheck.mjs";
 import { handleLabSnapshot } from "./routes-labsnapshot.mjs";
+import { handleLabBoot } from "./routes-labboot.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -1479,6 +1480,15 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         waitUntil: (p) => ctx.waitUntil(p),
       });
       if (snapRes) return snapRes;
+    }
+    // ── /lab/boot → the Lab's first paint in ~2 KB: regime line, status line, Active coin groups (routes-labboot.mjs,
+    //    rules app/lib/labBoot.mjs). Read by the /lab page Function before the app boots; a part that didn't read is null.
+    {
+      const bootRes = await handleLabBoot(parts, request, env, {
+        dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: { Origin: request.headers.get("Origin") || "" } }), env, ctx),
+        waitUntil: (p) => ctx.waitUntil(p),
+      });
+      if (bootRes) return bootRes;
     }
     // ── /intel/bell → the Signals bell, each row with its grade (routes-bell.mjs, app/lib/signals.mjs). 60 s cache.
     {

@@ -2321,6 +2321,16 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   $NEXUS balance read (`loadViem`, useNexusTier.ts). `THESIS_DRAFT_KEY` lives in `app/lib/thesisDraft.mjs` (assistantTools
   re-exports it). /lab route JS 622 → 266 KB gzip, /perp and "/" 594 → 531 KB; the rest of /perp's viem is the TWAP
   panel's signer (agentKeys → injectedWallet), left as is.
+- **Phone first load, Phase 3b: the /lab boot layer** (borst 2026-12-17, tests `app/lib/labBoot.test.mjs` +
+  `workers/nexus-lab-api/routes-labboot.test.mjs`): `functions/lab` → `gateLabPage` (seoGate.mjs) reads `GET /lab/boot`
+  (`routes-labboot.mjs`, rules `app/lib/labBoot.mjs`: the regime line + note, `/intel/wire`'s `pipeline.line`, the Runs
+  Active view's count + top 6 coin groups, `builtAt`; ~1 KB; each part in-process via `readPart`, 2 s, Cache API 60 s;
+  an unread part = null + named in `unread`, a stale regime left out) with the 2.5 s budget and draws it
+  (`labBootSnapshot.mjs`) as a FIXED layer BEFORE `<div id="root">` (`bootLayer.mjs withBootLayer`): React never touches
+  it (no hydration, no mismatch, no spinner flash), text only (no links / buttons, no green/red). Removed by
+  `dismissBootLayer()` in a `useLayoutEffect` on the Lab's first commit, the crash screen's and the onboarding modal's;
+  a CSS animation hides it after `BOOT_LAYER_CAP_S` 30 s whatever happens. Any failure = the page as before. /proof
+  still swaps inside #root (proofSnapshot.mjs): moving it to the layer is its own PR.
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",
