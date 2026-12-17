@@ -1,3 +1,4 @@
+import { C } from "@/config/theme";
 // Wallet X-Ray panels: the time-window grade, the decay row, the copy gate, and the
 // open-positions panel. All grading rules live in @/lib/xrayGrade.mjs (tested) — this
 // file only renders them. The grade is shown as its parts; there is no single score.
