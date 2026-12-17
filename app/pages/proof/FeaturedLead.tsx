@@ -60,7 +60,7 @@ export default function FeaturedLead({
   const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
   const { groups: boardRows } = useBoardGroups(scorecard);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const counts = groups ? statusCounts(groups, judgments) : null;
+  const counts = groups ? statusCounts(groups, judgments ?? null) : null;
   const paperRuns = usePaperFeed();
 
   // Dynamic scoreboard stats
