@@ -3,7 +3,6 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
 import { useLabStats } from "@/hooks/useLabStats";
-import { HoldersRoom } from "@/components/HoldersRoom";
 import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
 import { NexusPro } from "@/components/NexusPro";
@@ -19,34 +18,24 @@ import { OI_DIV_4H_DEPLOY, OI_DIV_4H_PAPER_CONFIG } from "@/lib/oiDivReversal.mj
 import { BTC_LEAD_LAG_DEPLOY, BTC_LEAD_LAG_PAPER_CONFIG } from "@/lib/btcLeadLagPaper.mjs";
 import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
-import { AnalyticsView } from "./AnalyticsView";
-import { TradeLogAllView, TradeLogView } from "./TradeLog";
-import { ThesisView, ThesisAnalyticsView } from "./ThesisView";
-import { AgentView } from "./AgentView";
-import { CopiesView } from "./CopiesView";
-import { MarketIntelView } from "./MarketIntel";
-import { NewsWire } from "./NewsWire";
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
 import TimeStopReminder from "@/components/TimeStopReminder";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
-import { MarketTable } from "./MarketTable";
 import { HeroTable } from "./HeroTable";
-import { FlowMap } from "./FlowMap";
+// Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
+import {
+  AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
+  NewsWire, MarketTable, FlowMap, SmartMoneyView, MispricedBoard, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
+  PositioningBoard, FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
+} from "./labTabs.lazy";
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
 import { PaperToasts } from "./PaperToasts";
 import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { MarketTape } from "./MarketTape";
-import { SmartMoneyView } from "./SmartMoneyView";
-import { MispricedBoard } from "./MispricedBoard";
-import { CatalystBoard } from "./CatalystBoard";
-import { ForecastDivergence } from "./ForecastDivergence";
-import { QSignals } from "./QSignals";
-import { DeepBoard } from "./DeepBoard";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
-import { PositioningBoard } from "./PositioningBoard";
 import { Collapsible } from "./Collapsible";
 import { LabWelcome, OnboardingChecklist } from "./Onboarding";
 import { LabStanding } from "./LabStanding";
@@ -56,8 +45,6 @@ import { NexusBriefing } from "./NexusBriefing";
 import { DecisionBoard } from "./DecisionBoard";
 import { WatchlistPanel } from "./WatchlistPanel";
 import { RiskDeskPanel } from "./RiskDeskPanel";
-import { FundingVenues } from "./FundingVenues";
-import { EventsCalendar } from "./EventsCalendar";
 import { LabTitleBar, LabStats, LabTabs, type LabTab } from "./LabHeader";
 import { LabStatsNote } from "./LabStatsNote";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
@@ -75,10 +62,17 @@ const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as
 
 const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
 
+/** While a tab's chunk is still on its way (only before the idle prefetch has fetched it). */
+function TabLoading() {
+  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0" }}>Loading…</div>;
+}
+
 export default function TheLabPage() {
   const [searchParams] = useSearchParams();
   // the deep board open under the market table (one at a time); `/lab?lens=<id>` opens one directly
   const [deepBoard, setDeepBoard] = useState<string | null>(() => initialBoard(searchParams.get("lens")));
+  // Phase 3a: fetch every other tab's chunk once the page has loaded and gone idle, so the first switch is instant.
+  useEffect(() => prefetchLabTabs(), []);
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
   // Runs · Shelf · Tools (borst 2026-12-06): the tab a link names, else ?mode=, else ?lens= (Market boards), else Runs.
   const [activeTab, setActiveTab] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
@@ -368,6 +362,7 @@ export default function TheLabPage() {
         {/* key={activeTab} re-mounts the content on tab switch → the .nx-fade-in
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">
+        <Suspense fallback={<TabLoading />}>
         {activeTab === "analytics" && (
           <AnalyticsView orders={processedTrades} totalPnl={headerNums.lockedIn} winRate={headerNums.winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
         )}
@@ -511,6 +506,7 @@ export default function TheLabPage() {
         )}
         {activeTab === "agent" && <AgentView />}
         {activeTab === "holders" && <HoldersRoom walletAddress={rootWalletAddress} />}
+        </Suspense>
         </div>
         {/* Slim footer — the live $NEXUS price now lives in the top ticker, so the
             bulky 4-stat market card + the lone "verify on Orderly" band were just

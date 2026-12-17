@@ -51,7 +51,9 @@ export interface ToolCtx {
   riskDesk?: unknown;
 }
 
-export const THESIS_DRAFT_KEY = "nexus_thesis_draft";
+// One copy, in app/lib/thesisDraft.mjs (Phase 3a): this re-export keeps every existing import working.
+import { THESIS_DRAFT_KEY } from "@/lib/thesisDraft.mjs";
+export { THESIS_DRAFT_KEY };
 
 export interface ToolDef {
   name: string;

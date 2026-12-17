@@ -2314,6 +2314,14 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `usePrivySolana` (`app/hooks/privySolana.ts`, filled inside the Privy provider): no app file outside the connectors
   may import the wallet stack (test-pinned). Probe: `tools/perf/phoneLoad/walletProbe.cjs`.
 
+- **Phone first load, Phase 3a** (borst 2026-12-17, `app/lib/labTabSplit.test.mjs`): every non-default Lab tab (Thesis,
+  Agent, Smart Money, Flow, Analytics, Trading log, Copies, Holders, every deep board + the raw table) is its own chunk
+  (`app/pages/lab/labTabs.lazy.ts`, one `shareLoad` loader backs lazy() AND the prefetch), fetched one at a time once the
+  page has loaded and gone idle (`scheduleDeferredMount`, skipped on Data Saver); Runs stays static. viem loads on the first
+  $NEXUS balance read (`loadViem`, useNexusTier.ts). `THESIS_DRAFT_KEY` lives in `app/lib/thesisDraft.mjs` (assistantTools
+  re-exports it). /lab route JS 622 → 266 KB gzip, /perp and "/" 594 → 531 KB; the rest of /perp's viem is the TWAP
+  panel's signer (agentKeys → injectedWallet), left as is.
+
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",
   have him retry with Shields down or in clean Chrome, and check the server side (logs/curl). If the server served it,
