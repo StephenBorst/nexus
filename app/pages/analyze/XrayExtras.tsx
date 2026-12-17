@@ -8,7 +8,7 @@ import { ArrowRight as LxArrowRight, X as LxX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
-import { sortWallets, walletStage, recordFacts, STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
+import { sortWallets, walletStage,  STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
 import { compareRows, compareLine } from "@/lib/xrayCompare.mjs";
 import { gradeAllWindows, edgeGate, fillsToClosedTrades, windowComplete } from "@/lib/xrayGrade.mjs";
 import { fetchHLTape, fetchHLPositions } from "@/utils/hyperliquid";
@@ -74,8 +74,7 @@ function HowGradesAccordion() {
         style={{
           width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
           padding: "10px 12px", background: "none", border: "none", cursor: "pointer", color: BRIGHT,
-          fontFamily: UI, fontSize: 13, fontWeight: 600, textAlign: "left",
-        }}
+          fontFamily: UI, fontSize: 13, fontWeight: 600, textAlign: "left" }}
       >
         <span>How X-Ray grades <span style={{ color: MUTED, fontSize: 11 }}>{open ? "▴" : "▾"}</span></span>
         <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED, letterSpacing: "0.1em" }}>4 CRITERIA</span>
@@ -223,12 +222,10 @@ async function readSide(addr: string): Promise<CompareSide> {
       hl30: grades ? grades["30D"] : null,
       watched: track && !(track as { building?: boolean }).building ? track : null,
       hl30CoveredDays: hl.status === "fulfilled" && hl.value.oldestTs && !windowComplete("30D", now, { truncated: hl.value.truncated, oldestTs: hl.value.oldestTs })
-        ? (now - hl.value.oldestTs) / 86400000 : null,
-    }) as CompareSide["gate"],
+        ? (now - hl.value.oldestTs) / 86400000 : null }) as CompareSide["gate"],
     hlLifetime: trades.length ? trades.reduce((s, t) => s + t.pnl, 0) : null,
     orderlyRealized: ox && ox.venues?.length ? Number(ox.totalRealized) || 0 : null,
-    openPositions: pos.status === "fulfilled" ? pos.value.positions.length + orOpen : null,
-  };
+    openPositions: pos.status === "fulfilled" ? pos.value.positions.length + orOpen : null };
 }
 
 export function XrayCompare({ a, aLabel, b, bLabel, onClose, onOpen }: {

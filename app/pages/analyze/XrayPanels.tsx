@@ -6,7 +6,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { XRAY_WINDOWS, GATE_WINDOW, WATCHED_MIN_DAYS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
+import { XRAY_WINDOWS,   fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -44,8 +44,7 @@ const px = (n: number | null | undefined) => {
 
 // ── THE GRADE — window tabs + components + decay row ─────────────────────────
 export function WindowGradeCard({
-  hasTape, grades, active, onPick, fellBack, partialKeys, watched, decay,
-}: {
+  hasTape, grades, active, onPick, fellBack, partialKeys, watched, decay }: {
   hasTape: boolean;
   grades: Record<WindowKey, WindowGrade> | null;
   active: WindowKey;
@@ -70,8 +69,7 @@ export function WindowGradeCard({
                 style={{
                   fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer",
                   padding: "5px 10px", borderRadius: 3, border: `1px solid ${on ? BONE : BORDER}`,
-                  background: on ? BONE : "transparent", color: on ? "#0a0a0b" : MUTED,
-                }}>
+                  background: on ? BONE : "transparent", color: on ? "#0a0a0b" : MUTED }}>
                 {k}
               </button>
             );
@@ -259,8 +257,7 @@ export type PosRow = {
 const COLS = "124px 90px 64px 52px 1fr 1fr 96px 80px 112px";
 
 export function PositionsPanel({
-  rows, gatePass, onCopy, onDraft, hlFailed, hasOrderly, failedDexes = [],
-}: {
+  rows, gatePass, onCopy, onDraft, hlFailed, hasOrderly, failedDexes = [] }: {
   rows: PosRow[]; gatePass: boolean;
   onCopy: (r: PosRow) => void; onDraft: (r: PosRow) => void;
   hlFailed: boolean; hasOrderly: boolean; failedDexes?: string[];
