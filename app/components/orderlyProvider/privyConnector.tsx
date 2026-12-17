@@ -1,5 +1,6 @@
-import { ReactNode } from 'react';
-import { WalletConnectorPrivyProvider, Network } from '@orderly.network/wallet-connector-privy';
+import { ReactNode, useMemo } from 'react';
+import { WalletConnectorPrivyProvider, Network, useWalletConnectorPrivy } from '@orderly.network/wallet-connector-privy';
+import { PrivySolanaContext, type PrivySolana } from '@/hooks/privySolana';
 import type { NetworkId } from "@orderly.network/types";
 import { QueryClient } from "@tanstack/query-core";
 import { getEvmConnectors, getSolanaConfig } from '../../utils/walletConfig';
@@ -18,6 +19,16 @@ if (typeof console !== "undefined" && !(console.warn as { nxFiltered?: boolean }
   };
   (filtered as { nxFiltered?: boolean }).nxFiltered = true;
   console.warn = filtered;
+}
+
+// Hands Spot the Solana fields of Privy's connector context through our own context (app/hooks/privySolana.ts),
+// so /token doesn't import this package. Same hook, same fields as the page read before.
+function PrivySolanaBridge({ children }: { children: ReactNode }) {
+  const ctx = useWalletConnectorPrivy() as unknown as PrivySolana | undefined;
+  const walletSOL = ctx?.walletSOL;
+  const allWalletsSOL = ctx?.allWalletsSOL;
+  const value = useMemo<PrivySolana>(() => ({ walletSOL, allWalletsSOL }), [walletSOL, allWalletsSOL]);
+  return <PrivySolanaContext.Provider value={value}>{children}</PrivySolanaContext.Provider>;
 }
 
 type LoginMethod ="email" | "passkey" | "twitter" | "google";
@@ -72,7 +83,7 @@ const PrivyConnector = ({ children, networkId }: {
         queryClient: new QueryClient(),
       } : undefined}
     >
-      {children}
+      <PrivySolanaBridge>{children}</PrivySolanaBridge>
     </WalletConnectorPrivyProvider>
   );
 };

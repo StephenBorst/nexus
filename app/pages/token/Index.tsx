@@ -42,8 +42,9 @@ import { planSolBuy, planSolSell, executeSolBuy, executeSolSell, getSolWalletCon
 import { getRuntimeConfigBoolean } from "@/utils/runtime-config";
 // The app is Privy-based; a connected Solana wallet is NOT on useWalletConnector().wallet (that's the
 // EVM slot). The Privy connector exposes walletEVM/walletSOL separately — walletSOL carries the Solana
-// signer (provider.signTransaction/sendTransaction). Safe outside the provider (useContext default).
-import { useWalletConnectorPrivy } from "@orderly.network/wallet-connector-privy";
+// signer (provider.signTransaction/sendTransaction). Read through our own context (app/hooks/privySolana.ts,
+// filled inside the Privy provider) so this page never pulls the wallet package in; {} before it loads.
+import { usePrivySolana } from "@/hooks/privySolana";
 import { useEscapeKey } from "@/utils/a11y";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL } from "@/config/theme";
@@ -945,7 +946,7 @@ export default function TokenTerminal() {
   //   2) Privy useWalletConnectorPrivy().walletSOL / allWalletsSOL — secondary. This was the SOLE
   //      source before and came back null when the token page read it (a2cd8d8 still didn't mount on
   //      prod), so it can't be trusted as the only source. The one signing site stays solSwapExec.ts.
-  const _privyCtx = (useWalletConnectorPrivy() as unknown as { walletSOL?: WCWallet | null; allWalletsSOL?: { wallet?: WCWallet }[] }) || {};
+  const _privyCtx = (usePrivySolana() as { walletSOL?: WCWallet | null; allWalletsSOL?: { wallet?: WCWallet }[] }) || {};
   const _isSolAddr = (a: unknown): a is string => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
   const _hasSolSigner = (w?: WCWallet | null): boolean => {
     const p = w?.provider;
