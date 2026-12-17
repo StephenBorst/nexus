@@ -55,6 +55,23 @@ export function fundingHoldItems(waits, recorded = {}) {
   }));
 }
 
+/**
+ * A 30-trade PASS HELD because its random-entry check (badge bar v2) can't read the hourly candle tape (2026-12-17).
+ * Stored as UNREAD the check would be final and the PASS could never clear, so the judge retries every hour and
+ * records nothing meanwhile. `holds` = the stored `pbadgewait:{axis}` records, each { axis, since, heldAt, error };
+ * only one stamped `heldAt` (held across two hourly runs) whose verdict isn't recorded yet needs borst.
+ */
+export function badgeHoldItems(holds, recorded = {}) {
+  return (holds || []).filter((h) => h?.axis && h.heldAt && !recorded[h.axis]).map((h) => {
+    const tape = /candle:hist:[A-Z0-9_]+/.exec(String(h.error || ""))?.[0];
+    return {
+      key: `badgehold:${h.axis}`,
+      text: `${h.axis} passed its 30 trades, but the PASS is HELD: its random-entry check can't read ${tape ? `the recorded ${tape} series` : "the hourly candle tape"} (since ${String(h.since || "").slice(0, 16).replace("T", " ")} UTC). `
+        + "Nothing is recorded until it reads; the judge retries every hour. Check that series in NEXUS_AGENT.",
+    };
+  });
+}
+
 // ── After a recorded 30-trade verdict: what happens next, in order (borst 2026-11-14) ─────────────────────────
 // The judgment's rule 8: "PASS: a written live plan may be signed (its own PR). The house rules still bind: the $10
 // mechanics test first; arming and size are borst's, in person. FAIL: nothing goes live; the gap between graded and

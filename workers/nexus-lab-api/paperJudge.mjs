@@ -30,9 +30,24 @@ export const FUNDWAIT_KEY = (axis) => `pfundwait:${axis}`;
 // Neither starts with "pjudge:" / "pfundwait:", so `recordedVerdicts` and every house-verdict reader never see them.
 export const PJUDGE_WIDE_KEY = (axis) => `pjudgewide:${axis}`;
 export const FUNDWAIT_WIDE_KEY = (axis) => `pfundwaitwide:${axis}`;
+// A PASS held because its random-entry check couldn't READ the hourly candle tape (2026-12-17): { since, heldAt?, error }.
+// Its own prefix (never "pjudge:"), house runs only: the wide-stop runs reach no digest (exit-wide-stop-prereg.md).
+// Written the first held run, stamped `heldAt` once it has lasted BADGE_HOLD_ALERT_MS (two hourly runs, so a one-off
+// KV blip never pages borst); the owner digest lists a stamped one under "Needs you" until the PASS is recorded.
+export const BADGEWAIT_KEY = (axis) => `pbadgewait:${axis}`;
+export const BADGE_HOLD_ALERT_MS = 60 * 60 * 1000;
 // What each set of runs is judged with: its entries, its keys, the exit its PASS's random check replays (rule 8).
-const HOUSE_SET = Object.freeze({ key: PJUDGE_KEY, fundKey: FUNDWAIT_KEY, badgeConfig: () => undefined });
-const WIDE_SET = Object.freeze({ key: PJUDGE_WIDE_KEY, fundKey: FUNDWAIT_WIDE_KEY, badgeConfig: (axis) => housePaperWideConfig(axis) });
+const HOUSE_SET = Object.freeze({ key: PJUDGE_KEY, fundKey: FUNDWAIT_KEY, holdKey: BADGEWAIT_KEY, badgeConfig: () => undefined });
+const WIDE_SET = Object.freeze({ key: PJUDGE_WIDE_KEY, fundKey: FUNDWAIT_WIDE_KEY, holdKey: null, badgeConfig: (axis) => housePaperWideConfig(axis) });
+
+/** Note a PASS held on an unreadable candle tape (BADGEWAIT_KEY). A hold record that can't be read is left alone. */
+async function noteBadgeHold(env, key, error, nowMs) {
+  const stored = await readDoc(env.LAB_STORE, key);
+  if (!stored) return env.LAB_STORE.put(key, JSON.stringify({ since: new Date(nowMs).toISOString(), error }));
+  const since = Date.parse(stored.since);
+  if (stored.heldAt || !Number.isFinite(since) || nowMs - since < BADGE_HOLD_ALERT_MS) return;
+  return env.LAB_STORE.put(key, JSON.stringify({ ...stored, heldAt: new Date(nowMs).toISOString(), error }));
+}
 
 /** Which run each read's judgment reads: the code's entries + the stored paper-wallet claims (a claimed wallet replaces
  *  the read's house run, app/lib/paperJudge.mjs `judgmentsFor`). A store that won't answer = null (the hourly job then
@@ -133,7 +148,15 @@ export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor =
           if (e instanceof SeriesUnread) throw e;
           return { verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 };
         }) : undefined;
-      } catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
+      } catch (e) {
+        out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160), badgeHold: true };
+        console.error("[pjudge]", axis, out[axis].error);
+        if (set.holdKey) {
+          try { await noteBadgeHold(env, set.holdKey(axis), out[axis].error, nowMs()); }
+          catch (err) { console.error("[pjudge] hold note", axis, String(err?.message || err).slice(0, 120)); }
+        }
+        continue;
+      }
       const { fundingWaitStored: _fw, ...rec } = j;
       await env.LAB_STORE.put(set.key(axis), JSON.stringify({ ...rec, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
       out[axis] = { verdict: j.verdict, recorded: true, now: true };

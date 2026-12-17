@@ -300,3 +300,35 @@ test("the wide-stop run with no house judgment (session_momentum) is judged at 3
   assert.deepEqual(r.session_momentum, { verdict: "PASS", recorded: true, now: true });
   assert.equal(JSON.parse(env.LAB_STORE.m.get(PJUDGE_WIDE_KEY("session_momentum"))).trades.length, 30);
 });
+
+test("a held PASS is noted for the owner digest: written once, stamped heldAt after two runs", async () => {
+  const { BADGEWAIT_KEY } = await import("./paperJudge.mjs");
+  const { env, eventsFor, after } = setup(30);
+  const restore = failOn(env.NEXUS_AGENT, (k) => k === "candle:hist:PERP_ETH_USDC");
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after });
+  assert.equal(r.level_reclaim.badgeHold, true);
+  const h1 = JSON.parse(env.LAB_STORE.m.get(BADGEWAIT_KEY("level_reclaim")));
+  assert.deepEqual([h1.since, h1.heldAt], [new Date(after).toISOString(), undefined]);
+  assert.match(h1.error, /candle:hist:PERP_ETH_USDC/);
+  // still held 30 min later (a re-run): nothing rewritten
+  const puts = env.LAB_STORE.puts.length;
+  await runPaperJudge(env, { eventsFor, nowMs: () => after + 30 * 60000 });
+  assert.equal(env.LAB_STORE.puts.length, puts);
+  // the next hourly run: stamped heldAt, once
+  await runPaperJudge(env, { eventsFor, nowMs: () => after + H });
+  const h2 = JSON.parse(env.LAB_STORE.m.get(BADGEWAIT_KEY("level_reclaim")));
+  assert.deepEqual([h2.since, h2.heldAt], [h1.since, new Date(after + H).toISOString()]);
+  await runPaperJudge(env, { eventsFor, nowMs: () => after + 2 * H });
+  assert.equal(JSON.parse(env.LAB_STORE.m.get(BADGEWAIT_KEY("level_reclaim"))).heldAt, h2.heldAt, "stamped once");
+  // reads again: recorded; the hold record stays as history, the digest drops it (verdict recorded)
+  restore();
+  assert.equal((await runPaperJudge(env, { eventsFor, nowMs: () => after + 3 * H })).level_reclaim.recorded, true);
+  // a hold record that can't be read is never overwritten (its `since` survives)
+  const { env: e2, eventsFor: ev2, after: a2 } = setup(30);
+  e2.LAB_STORE.m.set(BADGEWAIT_KEY("level_reclaim"), JSON.stringify({ since: "2026-01-01T00:00:00.000Z" }));
+  failOn(e2.NEXUS_AGENT, (k) => k === "candle:hist:PERP_ETH_USDC");
+  failOn(e2.LAB_STORE, (k) => k === BADGEWAIT_KEY("level_reclaim"));
+  const r2 = await runPaperJudge(e2, { eventsFor: ev2, nowMs: () => a2 });
+  assert.equal(r2.level_reclaim.badgeHold, true, "the hold itself still reported in the run's output");
+  assert.equal(JSON.parse(e2.LAB_STORE.m.get(BADGEWAIT_KEY("level_reclaim"))).since, "2026-01-01T00:00:00.000Z");
+});

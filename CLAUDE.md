@@ -676,7 +676,7 @@ product is what sits on top:
   `workers/nexus-lab-api/badgeReplays.mjs` (`randomEntryCheck`: mulberry32 20261120, entry hour uniform over record start →
   30th exit, the backtest's own `exitLevelsAt`/`openPosition`/`stepExit` on `candle:hist`, 2.5 bps each side, no funding on
   either side; judged side = `exactPriceNetBps` = move − fees; ≤ 10 redraws, < 250 usable = UNREAD; ~130 ms). The hourly
-  judge stores it as `randomCheck` inside `pjudge:{axis}` with a PASS only, once. `isCleared` (signalCard.mjs) requires
+  judge stores it as `randomCheck` inside `pjudge:{axis}` with a PASS only, once. The judge's KV reads are strict (2026-12-17, #719): an unreadable `pjudge` / `pfundwait` skips that read for the hour (never re-judged over); an unreadable candle tape HOLDS the PASS (never stored UNREAD), noted in LAB_STORE `pbadgewait:{axis}` (house runs only) and listed + alerted once by the owner digest after two held runs (`badgeHoldItems`). `isCleared` (signalCard.mjs) requires
   it; `planSignRefusal` refuses `not_cleared`; the digest lists no live steps; the paper page + board row print
   `badgeLine` ("Didn't beat random entries on the same coins and side (N% of 300)"). Only out-of-sample events (after `registeredAt`) count; back-graded history never does. A changed rule
   = a new name + a new dated registration. Stage triggers = `docs/research/pipeline-if-then.md`, applied one PR per
