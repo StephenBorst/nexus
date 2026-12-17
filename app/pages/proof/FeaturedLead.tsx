@@ -58,7 +58,7 @@ export default function FeaturedLead({
 }) {
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
   const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
-  const { groups: boardRows } = useBoardGroups(scorecard);
+  const { groups: boardRows } = useBoardGroups(scorecard ?? null);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
   const counts = groups ? statusCounts(groups, judgments ?? null) : null;
   const paperRuns = usePaperFeed();
