@@ -262,12 +262,57 @@ export function PositionsPanel({
   onCopy: (r: PosRow) => void; onDraft: (r: PosRow) => void;
   hlFailed: boolean; hasOrderly: boolean; failedDexes?: string[];
 }) {
+  const isMobile = useIsMobile();
   return (
     <div className="nx-fade-in" style={card}>
       <div style={{ ...label, marginBottom: 10 }}>◆ OPEN POSITIONS · LIVE</div>
       {rows.length === 0 ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
           No open positions{hlFailed ? " found. Hyperliquid positions couldn't be read right now" : ""}.
+        </div>
+      ) : isMobile ? (
+        <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 2 }}>
+          {rows.map((r) => {
+            const dist = r.liqReported ? liqDistancePct(r.side, r.mark, r.liq) : null;
+            const distColor = dist == null ? FAINT : dist < 10 ? NEG : dist < 25 ? WARN : FOG;
+            return (
+              <div key={r.key} style={{ padding: "10px 0", fontFamily: MONO, fontSize: 11, borderBottom: `1px solid ${SURFACE}` }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+                  <span style={{ color: BRIGHT, fontSize: 12, fontWeight: 700 }}>{r.sym}</span>
+                  <span style={{ color: r.side === "LONG" ? POS : NEG }}>
+                    {r.side}{r.leverage ? ` ${r.leverage}x` : ""}
+                  </span>
+                  <span style={{ color: MUTED, fontSize: 10 }}>{r.venue}</span>
+                  <span style={{ color: r.uPnl >= 0 ? POS : NEG, marginLeft: "auto", fontWeight: 700 }}>{signed(r.uPnl)}</span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 8 }}>
+                  <div>
+                    <div style={{ ...label, fontSize: 8 }}>ENTRY</div>
+                    <div style={{ color: FOG, marginTop: 2 }}>{px(r.entry)}</div>
+                  </div>
+                  <div>
+                    <div style={{ ...label, fontSize: 8 }}>MARK</div>
+                    <div style={{ color: FOG, marginTop: 2 }}>{px(r.mark)}</div>
+                  </div>
+                  <div>
+                    <div style={{ ...label, fontSize: 8 }}>LIQ DIST</div>
+                    <div style={{ color: distColor, marginTop: 2 }}>{dist == null ? "—" : `${dist.toFixed(1)}%`}</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                  <button onClick={() => onDraft(r)} title="Draft a thesis from this position. Plan it yourself"
+                    style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>◆ Draft</button>
+                  {gatePass && r.copySym ? (
+                    <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and grades it on-chain"
+                      style={{ color: BONE, whiteSpace: "nowrap", padding: "3px 10px" }}>⚡ Copy</button>
+                  ) : (
+                    <span title={!gatePass ? "Copy locked. The wallet's grade hasn't cleared the bar" : "Not listed on Orderly. Nothing to copy into"}
+                      style={{ color: MUTED, fontSize: 10, padding: "3px 6px", whiteSpace: "nowrap" }}>{!gatePass ? "🔒 Locked" : "not listed"}</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
