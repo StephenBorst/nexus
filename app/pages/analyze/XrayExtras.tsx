@@ -137,6 +137,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
                 key={r.address}
                 type="button"
                 onClick={() => onPick(r.address, r.name)}
+                className="nx-btn"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -144,9 +145,8 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
                   padding: "5px 10px",
                   borderRadius: 4,
                   border: `1px solid ${C.border}`,
-                  background: C.surface,
+                  background: C.surfaceAlt,
                   color: BRIGHT,
-                  fontFamily: MONO,
                   fontSize: 11,
                   cursor: "pointer",
                   flexShrink: 0,
