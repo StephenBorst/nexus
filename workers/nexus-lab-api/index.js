@@ -162,6 +162,7 @@ import { runAgentWatch } from "./push.mjs";
 import { runMarketWatch } from "./marketWatch.mjs";
 import { buildBoardOgSvg, buildReadOgSvg, buildIdentitySvg, buildThesisOgSvg, buildArenaAgentSvg } from "./ogCards.mjs";
 import { isOgPngRoute, makeEdgeCacheKey, shouldPutEdgeCache, FONT_CACHE_URL } from "./edgeOgCache.mjs";
+import { isPublicJsonCacheEligible, getPublicJsonTtl, makeJsonCacheKey, withCorsHeaders, shouldPutJsonCache, applyEdgeCacheControl } from "./edgeJsonCache.mjs";
 import { loadIdentity, identityCardVersion } from "./identity.mjs";
 import { identityShareText } from "../../app/lib/identityCard.mjs";
 import { handleTheses } from "./routes-theses.mjs";
@@ -6474,31 +6475,51 @@ document.getElementById("btn").addEventListener("click",go);
   },
 };
 
-// ── Wrap worker.fetch with edge caching for GET /og/*.png ─────────────────────
+// ── Wrap worker.fetch with edge caching for GET /og/*.png and public read-only JSON ─────
 const originalFetch = worker.fetch.bind(worker);
 worker.fetch = async function(request, env, ctx) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const isOgPng = isOgPngRoute(request.method, new URL(request.url).pathname);
-  const edgeKey = isOgPng ? makeEdgeCacheKey(request.url) : null;
+  const urlObj = new URL(request.url);
+  const isOgPng = isOgPngRoute(request.method, urlObj.pathname);
+  const isJsonEligible = isPublicJsonCacheEligible(request);
+  const jsonTtl = isJsonEligible ? getPublicJsonTtl(request.method, urlObj.pathname) : null;
 
-  if (cache && isOgPng && edgeKey) {
+  const edgeKey = isOgPng ? makeEdgeCacheKey(request.url)
+    : isJsonEligible ? makeJsonCacheKey(request.url)
+    : null;
+
+  if (cache && edgeKey) {
     try {
       const cached = await cache.match(edgeKey);
-      if (cached) return cached;
+      if (cached) {
+        return isJsonEligible ? withCorsHeaders(cached, request) : cached;
+      }
     } catch { /* edge cache match fail-soft */ }
   }
 
-  const response = await originalFetch(request, env, ctx);
+  let response = await originalFetch(request, env, ctx);
 
-  if (cache && isOgPng && edgeKey && shouldPutEdgeCache(response)) {
-    try {
-      const putPromise = cache.put(edgeKey, response.clone());
-      if (ctx && typeof ctx.waitUntil === "function") {
-        try { ctx.waitUntil(putPromise); } catch { /* fail-soft */ }
-      } else {
-        await putPromise;
-      }
-    } catch { /* edge cache put fail-soft */ }
+  if (cache && edgeKey) {
+    if (isOgPng && shouldPutEdgeCache(response)) {
+      try {
+        const putPromise = cache.put(edgeKey, response.clone());
+        if (ctx && typeof ctx.waitUntil === "function") {
+          try { ctx.waitUntil(putPromise); } catch { /* fail-soft */ }
+        } else {
+          await putPromise;
+        }
+      } catch { /* edge cache put fail-soft */ }
+    } else if (isJsonEligible && shouldPutJsonCache(response) && jsonTtl !== null) {
+      try {
+        response = applyEdgeCacheControl(response, jsonTtl);
+        const putPromise = cache.put(edgeKey, response.clone());
+        if (ctx && typeof ctx.waitUntil === "function") {
+          try { ctx.waitUntil(putPromise); } catch { /* fail-soft */ }
+        } else {
+          await putPromise;
+        }
+      } catch { /* edge cache put fail-soft */ }
+    }
   }
 
   return response;
