@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { gateThesisPage, thesisLookupUrl, lookupVerdict } from "./seoGate.mjs";
+import { gateThesisPage, thesisLookupUrl, lookupVerdict, gateRoutePage, is1200x630Png, injectOgDimensions } from "./seoGate.mjs";
 import { onRequest } from "../../functions/feed/thesis/[wallet]/[id].js";
 
 const SHELL = "<!doctype html><div id=root></div>";
@@ -112,4 +112,25 @@ test("app routes are noindex; the content routes are not", () => {
     assert.ok(matches(rules, p), `${p} should be noindex`);
   for (const p of ["/", "/lab", "/feed", `/feed/thesis/${W}/x`, `/feed/trader/${W}`, "/proof", "/analyze", "/token", "/token/BTC", "/intel", "/arena", "/assets/index-abc.js"])
     assert.ok(!matches(rules, p), `${p} must stay indexable`);
+});
+
+test("is1200x630Png detects 1200x630 PNG cards and rejects non-PNGs/icons", () => {
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08"), true);
+  assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/record.png"), true);
+  assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/board.png"), true);
+  assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/thesis/0x123/456.png?v=ACTIVE"), true);
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/favicon.png"), false);
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/icon-192.png"), false);
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/logo.webp"), false);
+  assert.equal(is1200x630Png(null), false);
+});
+
+test("gateRoutePage emits og:image:width, height, and type on edge-rewritten routes", async () => {
+  const html = "<!doctype html><html><head><title>Nexus Trading Labs</title><meta property=\"og:image\" content=\"https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08\" /></head><body><div id=root></div></body></html>";
+  const res = await gateRoutePage({ pathname: "/token", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
+  assert.equal(res.status, 200);
+  const out = await res.text();
+  assert.match(out, /<meta property="og:image:width" content="1200" \/>/);
+  assert.match(out, /<meta property="og:image:height" content="630" \/>/);
+  assert.match(out, /<meta property="og:image:type" content="image\/png" \/>/);
 });

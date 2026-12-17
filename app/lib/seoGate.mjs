@@ -22,6 +22,37 @@ import { SITE } from "./callPageMeta.mjs";
 export const LAB_API = "https://og.nexustradinglabs.com";
 export const LOOKUP_TIMEOUT_MS = 2500;
 
+export const ROOT_META = Object.freeze({
+  title: "Nexus Trading Labs",
+  headline: "Nexus Trading Labs",
+  description: "An onchain trading terminal. Plan it. Run it. Prove it. Every call graded from public price.",
+  url: "https://trade.nexustradinglabs.com",
+  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08",
+  type: "website",
+  publishedAt: null,
+});
+
+export function is1200x630Png(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") return false;
+  const clean = imageUrl.split("?")[0].toLowerCase();
+  if (!clean.endsWith(".png")) return false;
+  if (clean.includes("favicon") || clean.includes("icon") || clean.includes("logo") || clean.includes("badge")) {
+    return false;
+  }
+  return (
+    clean.includes("embed-mini.png") ||
+    clean.includes("/og/") ||
+    imageUrl.includes("og.nexustradinglabs.com")
+  );
+}
+
+export function injectOgDimensions(html, imageUrl) {
+  if (!html || !is1200x630Png(imageUrl)) return html;
+  let cleanHtml = html.replace(/\s*<meta\s+property="og:image:(?:width|height|type)"[^>]*>/gi, "");
+  const dims = `\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n    <meta property="og:image:type" content="image/png" />`;
+  return cleanHtml.replace(/(<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>)/i, `$1${dims}`);
+}
+
 export function thesisLookupUrl(wallet, id) {
   const w = String(wallet || "").trim();
   const i = String(id || "").trim();
@@ -69,7 +100,8 @@ export async function gateThesisPage({ wallet, id, loadApp, fetchImpl = fetch, t
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.delete("Content-Length");
   headers.delete("ETag");
-  return new Response(injectCallMeta(html, meta), { status: 200, headers });
+  const out = injectOgDimensions(injectCallMeta(html, meta), meta?.image);
+  return new Response(out, { status: 200, headers });
 }
 
 // An indexed app route (/proof, /lab, …): the same app HTML with that route's own title, description and
@@ -77,11 +109,11 @@ export async function gateThesisPage({ wallet, id, loadApp, fetchImpl = fetch, t
 // work on the app's HTML; anything unexpected serves the page exactly as before (fail open).
 export async function gateRoutePage({ pathname, loadApp }) {
   const page = await loadApp();
-  const meta = routeMetaFor(pathname);
+  const meta = routeMetaFor(pathname) || (pathname === "/" || pathname === "" ? ROOT_META : null);
   if (!meta || !page || page.status !== 200) return page;
   let html;
   try { html = await page.clone().text(); } catch { return withStatus(page, 200); }
-  const out = injectCallMeta(html, meta);
+  const out = injectOgDimensions(injectCallMeta(html, meta), meta?.image);
   if (out === html) return withStatus(page, 200);
   const headers = new Headers(page.headers);
   headers.set("Cache-Control", "no-cache");
@@ -170,7 +202,8 @@ export async function gatePaperRunPage({ axis, loadApp, fetchImpl = fetch, timeo
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.delete("Content-Length");
   headers.delete("ETag");
-  return new Response(withSnapshot(injectCallMeta(html, meta), paperRunSnapshotHtml(run)), { status: 200, headers });
+  const out = withSnapshot(injectOgDimensions(injectCallMeta(html, meta), meta?.image), paperRunSnapshotHtml(run));
+  return new Response(out, { status: 200, headers });
 }
 
 // A read's autopsy (/proof/paper/:axis/autopsy, autopsy-rules.md §5): what its 30 judged paper trades looked like. The
@@ -211,7 +244,8 @@ export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeou
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.delete("Content-Length");
   headers.delete("ETag");
-  return new Response(injectCallMeta(html, meta), { status: 200, headers });
+  const out = injectOgDimensions(injectCallMeta(html, meta), meta?.image);
+  return new Response(out, { status: 200, headers });
 }
 
 // The boot screen inside #root (index.html: `<div id="root"><div class="nx-boot" …>…</div></div>`) swapped for
