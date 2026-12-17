@@ -320,7 +320,9 @@ export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, p
     else if (UNCHECKED.has(v)) fills.unchecked++;
     else fills.pending++;
   }
-  const win = judgeWindow(axis, state);
+  // The same table this judgment came from: a wide-stop run (WIDE_JUDGMENTS) or a claimed wallet isn't always in the
+  // PAPER_JUDGMENTS default (session_momentum's wide run has no house entry), and a null window threw at trade 30.
+  const win = judgeWindow(axis, state, { judgments });
   const exactMean = trades.reduce((a, t) => a + t.exactNetBps, 0) / trades.length;
   const meanNetBps = r1(exactMean);
   const numbers = {
