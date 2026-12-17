@@ -2321,6 +2321,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   $NEXUS balance read (`loadViem`, useNexusTier.ts). `THESIS_DRAFT_KEY` lives in `app/lib/thesisDraft.mjs` (assistantTools
   re-exports it). /lab route JS 622 → 266 KB gzip, /perp and "/" 594 → 531 KB; the rest of /perp's viem is the TWAP
   panel's signer (agentKeys → injectedWallet), left as is.
+- **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
+  CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
+  tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.
+  The status bar now renders while reading ("Regime · reading…" / "reading…") and holds its loaded height in EVERY
+  state, lines centred (`STATUS_BAR_MIN_H` 113 phone / 44 desktop; collapsing on unread jumped the page, CLS 0.73 with og
+  down). The Hero Table's reading line holds `HERO_READING_MIN_H_MOBILE` 520 on a phone only while reading (its failure
+  line stays compact). A board added above the Wire on a phone needs the same treatment.
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",
