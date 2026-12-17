@@ -124,21 +124,44 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
   const watched = useMemo(() => (board ? (sortWallets(board, tracked) as Board).slice(0, 8) : []), [board, tracked]);
 
   return (
-    <div className="nx-fade-in" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)", gap: 14, marginTop: 6 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
-        {recent.length > 0 && (
-          <Box title="Your recent X-rays" note="On this device only.">
-            {recent.map((r) => <Row key={r.address} onClick={() => onPick(r.address, r.name)} left={walletLabel(r)} right={r.at ? ago(r.at) : undefined} />)}
-          </Box>
-        )}
-        {starred.length > 0 && (
-          <Box title="Wallets you starred" note="Your Smart Money watchlist on this device.">
-            {starred.map((a) => <Row key={a} onClick={() => onPick(a)} left={short(a)} />)}
-          </Box>
-        )}
-        <HowGradesAccordion />
-      </div>
-      <Box title="Wallets we watch" note={`${STRIP_LINE} Ordered by stage, then days watched.`}>
+    <div className="nx-fade-in" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
+      {recent.length > 0 && (
+        <div style={{ padding: "8px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+            <span style={eyebrow}>YOUR RECENT X-RAYS</span>
+            <span style={{ fontFamily: UI, fontSize: 10, color: MUTED }}>On this device</span>
+          </div>
+          <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, whiteSpace: "nowrap" }}>
+            {recent.map((r) => (
+              <button
+                key={r.address}
+                type="button"
+                onClick={() => onPick(r.address, r.name)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "5px 10px",
+                  borderRadius: 4,
+                  border: `1px solid ${C.border}`,
+                  background: C.surface,
+                  color: BRIGHT,
+                  fontFamily: MONO,
+                  fontSize: 11,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                <span>{walletLabel(r)}</span>
+                {r.at && <span style={{ color: MUTED, fontSize: 10 }}>{ago(r.at)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(0, 1fr)", gap: 14 }}>
+        <Box title="Wallets we watch" note={`${STRIP_LINE} Ordered by stage, then days watched.`}>
         {board === null && !boardFailed && <div style={{ padding: 12, fontFamily: MONO, fontSize: 11, color: MUTED }}>reading the Smart Money board…</div>}
         {boardFailed && <div style={{ padding: 12, fontFamily: UI, fontSize: 12.5, color: MUTED }}>The Smart Money board is unread right now. Paste a wallet above.</div>}
         {watched.map((t) => {
@@ -185,6 +208,15 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
           );
         })}
       </Box>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+        {starred.length > 0 && (
+          <Box title="Wallets you starred" note="Your Smart Money watchlist on this device.">
+            {starred.map((a) => <Row key={a} onClick={() => onPick(a)} left={short(a)} />)}
+          </Box>
+        )}
+        <HowGradesAccordion />
+      </div>
+    </div>
     </div>
   );
 }
