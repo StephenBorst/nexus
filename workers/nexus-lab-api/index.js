@@ -161,6 +161,7 @@ import { runPriceWatch } from "./priceWatch.mjs";
 import { runAgentWatch } from "./push.mjs";
 import { runMarketWatch } from "./marketWatch.mjs";
 import { buildBoardOgSvg, buildReadOgSvg, buildIdentitySvg, buildThesisOgSvg, buildArenaAgentSvg } from "./ogCards.mjs";
+import { isOgPngRoute, makeEdgeCacheKey, shouldPutEdgeCache, FONT_CACHE_URL } from "./edgeOgCache.mjs";
 import { loadIdentity, identityCardVersion } from "./identity.mjs";
 import { identityShareText } from "../../app/lib/identityCard.mjs";
 import { handleTheses } from "./routes-theses.mjs";
@@ -282,14 +283,44 @@ async function ensureResvg() {
   }
 }
 
-// JetBrains Mono TTF — cached per Worker instance, fetched once on first PNG request
-async function getMonoFont() {
+// JetBrains Mono TTF — cached in edge cache (caches.default) + memory, fetched once on cold miss
+async function getMonoFont(ctx) {
   if (fontCache) return fontCache;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const fontReq = makeEdgeCacheKey(FONT_CACHE_URL);
+  if (cache) {
+    try {
+      const match = await cache.match(fontReq);
+      if (match && match.ok) {
+        fontCache = new Uint8Array(await match.arrayBuffer());
+        return fontCache;
+      }
+    } catch { /* edge cache match fail-soft */ }
+  }
   const resp = await fetch(
     "https://github.com/JetBrains/JetBrainsMono/raw/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf"
   );
   if (!resp.ok) throw new Error("font fetch failed: " + resp.status);
-  fontCache = new Uint8Array(await resp.arrayBuffer());
+  const buf = await resp.arrayBuffer();
+  fontCache = new Uint8Array(buf);
+  if (cache && resp.status === 200) {
+    try {
+      const cacheRes = new Response(buf, {
+        status: 200,
+        headers: {
+          "Content-Type": "font/ttf",
+          "Cache-Control": "public, max-age=31536000, immutable",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+      const putPromise = cache.put(fontReq, cacheRes);
+      if (ctx && typeof ctx.waitUntil === "function") {
+        try { ctx.waitUntil(putPromise); } catch { /* fail-soft */ }
+      } else {
+        await putPromise;
+      }
+    } catch { /* edge cache put fail-soft */ }
+  }
   return fontCache;
 }
 
@@ -305,9 +336,9 @@ async function renderHeroPng(svg) {
 }
 
 // SVG → PNG with the shared mono font (the same path every OG card here uses).
-async function renderMonoPng(svg) {
+async function renderMonoPng(svg, ctx) {
   await ensureResvg();
-  const font = await getMonoFont();
+  const font = await getMonoFont(ctx);
   return new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
 }
 
@@ -1315,7 +1346,7 @@ const worker = {
       if (isPng) {
         try {
           await ensureResvg();
-          const font = await getMonoFont();
+          const font = await getMonoFont(ctx);
           const svg = buildBoardOgSvg(rows, asOf, { fontFamily: "'JetBrains Mono'" });
           const png = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
@@ -1369,7 +1400,7 @@ const worker = {
       if (isPng) {
         try {
           await ensureResvg();
-          const font = await getMonoFont();
+          const font = await getMonoFont(ctx);
           const png = new Resvg(buildReadOgSvg(payload, { fontFamily: "'JetBrains Mono'" }), { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } }).render().asPng();
           return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=300, stale-while-revalidate=60", "Access-Control-Allow-Origin": "*" } });
         } catch (e) { console.error("[og read png]", String(e)); }
@@ -1616,7 +1647,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       if (isPng) {
         try {
           await ensureResvg();
-          const font = await getMonoFont();
+          const font = await getMonoFont(ctx);
           const svg = buildIdentitySvg({ profile, record, fontFamily: "'JetBrains Mono'" });
           const resvg = new Resvg(svg, { font: { loadSystemFonts: false, fontBuffers: [font], defaultFontFamily: "JetBrains Mono" } });
           const png = resvg.render().asPng();
@@ -6441,6 +6472,36 @@ document.getElementById("btn").addEventListener("click",go);
         });
     }
   },
+};
+
+// ── Wrap worker.fetch with edge caching for GET /og/*.png ─────────────────────
+const originalFetch = worker.fetch.bind(worker);
+worker.fetch = async function(request, env, ctx) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const isOgPng = isOgPngRoute(request.method, new URL(request.url).pathname);
+  const edgeKey = isOgPng ? makeEdgeCacheKey(request.url) : null;
+
+  if (cache && isOgPng && edgeKey) {
+    try {
+      const cached = await cache.match(edgeKey);
+      if (cached) return cached;
+    } catch { /* edge cache match fail-soft */ }
+  }
+
+  const response = await originalFetch(request, env, ctx);
+
+  if (cache && isOgPng && edgeKey && shouldPutEdgeCache(response)) {
+    try {
+      const putPromise = cache.put(edgeKey, response.clone());
+      if (ctx && typeof ctx.waitUntil === "function") {
+        try { ctx.waitUntil(putPromise); } catch { /* fail-soft */ }
+      } else {
+        await putPromise;
+      }
+    } catch { /* edge cache put fail-soft */ }
+  }
+
+  return response;
 };
 
 export default worker;
