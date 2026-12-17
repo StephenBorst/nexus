@@ -61,7 +61,7 @@ export default function AutopsyPage() {
   const paperHref = `/proof/paper/${encodeURIComponent(axis)}`;
 
   return (
-    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px 64px`, fontFamily: UI, color: BRIGHT }}>
+    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px calc(var(--nx-safe-bottom, 0px) + 96px)`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta title={v.state === "ok" && v.name ? `${v.name}: autopsy` : "Autopsy"} description={v.note} />
       <div style={{ ...kickerStyle, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · <Link to={paperHref} style={{ color: FOG, textDecoration: "none" }}>On paper</Link> · Autopsy
@@ -98,7 +98,7 @@ export default function AutopsyPage() {
                 </div>
                 <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                   {c.groups.map((g) => (
-                    <div key={g.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 10, alignItems: "baseline", padding: "6px 8px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6 }}>
+                    <div key={g.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", padding: "6px 8px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, minWidth: 0, overflow: "hidden" }}>
                       <span style={{ fontSize: 13, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}>{g.label}</span>
                       <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap" }}>{g.trades}</span>
                       <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, whiteSpace: "nowrap" }}>{g.avg}</span>
