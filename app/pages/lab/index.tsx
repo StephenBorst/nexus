@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, lazy, Suspense } from "react";
+import { dismissBootLayer } from "@/lib/bootLayer.mjs";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
@@ -71,6 +72,9 @@ export default function TheLabPage() {
   const [searchParams] = useSearchParams();
   // the deep board open under the market table (one at a time); `/lab?lens=<id>` opens one directly
   const [deepBoard, setDeepBoard] = useState<string | null>(() => initialBoard(searchParams.get("lens")));
+  // The Lab's boot snapshot (functions/lab → labBootSnapshot.mjs) is a fixed layer outside #root: it goes the moment the
+  // Lab's own first render commits, before the browser paints it, so the two are never on screen together.
+  useLayoutEffect(() => { dismissBootLayer(); }, []);
   // Phase 3a: fetch every other tab's chunk once the page has loaded and gone idle, so the first switch is instant.
   useEffect(() => prefetchLabTabs(), []);
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);

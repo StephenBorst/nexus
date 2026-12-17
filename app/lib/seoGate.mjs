@@ -16,6 +16,8 @@ import { routeMetaFor, SITE_TITLE, dailyImage } from "./routeMeta.mjs";
 import { autopsyView } from "./shadowLane.mjs";
 import { paperRunLine, paperRunSnapshotHtml } from "./paperRun.mjs";
 import { proofSnapshotHtml } from "./proofSnapshot.mjs";
+import { labBootSnapshotHtml } from "./labBootSnapshot.mjs";
+import { withBootLayer } from "./bootLayer.mjs";
 import { xraySnapshotHtml, xrayAddressFrom } from "./xraySnapshot.mjs";
 import { SITE } from "./callPageMeta.mjs";
 
@@ -138,6 +140,31 @@ export async function gateProofPage({ pathname, loadApp, fetchImpl = fetch, time
   let html;
   try { html = await page.clone().text(); } catch { return page; }
   const out = withSnapshot(html, snapshot);
+  if (out === html) return page;
+  const headers = new Headers(page.headers);
+  headers.set("Cache-Control", "no-cache");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  return new Response(out, { status: 200, headers });
+}
+
+// /lab: the route's meta (gateRoutePage) plus the Lab's top drawn as a fixed layer OUTSIDE #root (labBootSnapshot.mjs,
+// bootLayer.mjs), from GET /lab/boot cached at the edge for 60 s; the Lab page removes the layer on its first commit and
+// a CSS cap hides it after 30 s. The boot screen inside #root is left as it is. An unreadable reply, a slow one (2.5 s)
+// or any error = the page with its meta only, exactly as gateRoutePage serves it (fail open).
+export async function gateLabPage({ pathname, loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS }) {
+  const page = await gateRoutePage({ pathname, loadApp });
+  if (!page || page.status !== 200) return page;
+  let layer = null;
+  try {
+    const r = await fetchImpl(`${LAB_API}/lab/boot`, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
+    if (r.status >= 200 && r.status < 300) layer = labBootSnapshotHtml(await r.json());
+  } catch { /* fail open */ }
+  if (!layer) return page;
+  let html;
+  try { html = await page.clone().text(); } catch { return page; }
+  const out = withBootLayer(html, layer);
   if (out === html) return page;
   const headers = new Headers(page.headers);
   headers.set("Cache-Control", "no-cache");

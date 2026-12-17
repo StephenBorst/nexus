@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { dismissBootLayer } from '@/lib/bootLayer.mjs';
 import { useRouteError, isRouteErrorResponse } from 'react-router-dom';
 
 export function ErrorBoundary() {
@@ -57,6 +58,8 @@ export function ErrorBoundary() {
   const RELOAD_KEY = 'nexus_chunk_reload_ts';
   const lastReloadAt = Number((typeof sessionStorage !== 'undefined' && sessionStorage.getItem(RELOAD_KEY)) || 0);
   const canSelfHeal = isModuleImportError && (Date.now() - lastReloadAt >= 15000);
+  // never hide the crash screen behind a page's boot snapshot (bootLayer.mjs)
+  useLayoutEffect(() => { dismissBootLayer(); }, []);
   useEffect(() => {
     if (!canSelfHeal) return;
     try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch { /* ignore */ }
