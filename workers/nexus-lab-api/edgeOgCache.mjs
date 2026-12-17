@@ -4,10 +4,8 @@ export const FONT_CACHE_URL = "https://og.nexustradinglabs.com/_internal/font/Je
 
 export function isOgPngRoute(method, pathname) {
   if (method !== "GET") return false;
-  const parts = String(pathname || "").split("/").filter(Boolean);
-  if (parts.length === 0 || parts[0] !== "og") return false;
-  const last = parts[parts.length - 1];
-  return typeof last === "string" && last.endsWith(".png");
+  const p = typeof pathname === "string" ? pathname : "";
+  return p.startsWith("/og/") && p.endsWith(".png");
 }
 
 export function makeEdgeCacheKey(urlStr) {
