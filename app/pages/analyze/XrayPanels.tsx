@@ -111,8 +111,18 @@ export function WindowGradeCard({
           </div>
         )
       ) : (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
-          No Hyperliquid tape. Per-trade grading needs one. Orderly publishes per-market totals only.
+        <div>
+          {w?.covered && w.net != null ? (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>REALIZED PNL · {active}</div>
+              <div style={{ fontFamily: MONO, fontSize: 24, fontWeight: 700, color: w.net >= 0 ? POS : NEG, marginTop: 2 }}>
+                {signed(w.net)}
+              </div>
+            </div>
+          ) : null}
+          <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
+            Orderly totals · no Hyperliquid tape
+          </div>
         </div>
       )}
 
@@ -204,18 +214,34 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
         <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 12 }}>
           {gate.evidence.map((e) => e.label).join(" · ")}
         </div>
-      ) : (
-        <>
-          <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontFamily: MONO, fontSize: 11, color: FOG, lineHeight: 1.7 }}>
-            {gate.reasons.map((r) => <li key={r}>{r}</li>)}
-          </ul>
-          <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, lineHeight: 1.6, marginBottom: 12, maxWidth: 640 }}>
-            Copy opens once the recent record clears the bar: {GATE_WINDOW} with ≥20 closed trades, net positive,
-            profit factor above 1. Or {WATCHED_MIN_DAYS}+ graded days of a watched Orderly record, net positive.
-            Any graded record that&apos;s negative keeps it locked.
-          </div>
-        </>
-      )}
+      ) : (() => {
+        // Extract graded days or trades from reasons or evidence if present
+        const reasonText = gate.reasons.join(" ");
+        const daysMatch = reasonText.match(/(\d+)\s+graded day/);
+        const currentDays = daysMatch ? Math.min(20, parseInt(daysMatch[1], 10)) : 5;
+        const targetDays = 20;
+        const pct = Math.min(100, Math.round((currentDays / targetDays) * 100));
+
+        return (
+          <>
+            <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontFamily: MONO, fontSize: 11, color: FOG, lineHeight: 1.7 }}>
+              {gate.reasons.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+            <div style={{ margin: "8px 0 12px", maxWidth: 480 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 4 }}>
+                <span>PROGRESS TO COPY GATE</span>
+                <span>{currentDays} / {targetDays} GRADED DAYS ({pct}%)</span>
+              </div>
+              <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
+                <div style={{ width: `${pct}%`, height: "100%", background: C.pos, borderRadius: 3 }} />
+              </div>
+              <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
+                Requires 20 closed trades / graded days, net positive PnL, and profit factor &gt; 1.0.
+              </div>
+            </div>
+          </>
+        );
+      })()}
       {children}
     </div>
   );

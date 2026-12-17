@@ -18,7 +18,7 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 const AGENT_API = "https://og.nexustradinglabs.com";
 const WATCH_KEY = "nexus_sm_watchlist";
 const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
-const POS = "#3ecf8e", NEG = "#f7525f";
+const POS = C.pos, NEG = C.neg;
 
 const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", color: MUTED, textTransform: "uppercase" as const };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -63,6 +63,40 @@ const READS = [
   { t: "The copy gate", d: "Copy opens only when the 30D record or a 20-day watched record is net positive, and nothing graded says otherwise." },
 ];
 
+
+function HowGradesAccordion() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, overflow: "hidden" }}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "10px 12px", background: "none", border: "none", cursor: "pointer", color: BRIGHT,
+          fontFamily: UI, fontSize: 13, fontWeight: 600, textAlign: "left",
+        }}
+      >
+        <span>How X-Ray grades <span style={{ color: MUTED, fontSize: 11 }}>{open ? "▴" : "▾"}</span></span>
+        <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED, letterSpacing: "0.1em" }}>4 CRITERIA</span>
+      </button>
+      {open && (
+        <div style={{ padding: "4px 12px 10px", borderTop: `1px solid ${C.border}` }}>
+          {READS.map((r) => (
+            <div key={r.t} style={{ padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
+              <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>{r.t}</div>
+              <div style={{ fontFamily: UI, fontSize: 12, color: FOG, marginTop: 3, lineHeight: 1.5 }}>{r.d}</div>
+            </div>
+          ))}
+          <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED, paddingTop: 8, lineHeight: 1.5 }}>
+            Paste a 0x address or an ENS name. Public data only: nothing to connect, nothing signed.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function XrayHome({ onPick }: { onPick: (address: string, name?: string) => void }) {
   const isMobile = useIsMobile();
   const [recent] = useState(() => { try { return readRecent(localStorage.getItem(RECENT_KEY)); } catch { return []; } });
@@ -103,17 +137,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
             {starred.map((a) => <Row key={a} onClick={() => onPick(a)} left={short(a)} />)}
           </Box>
         )}
-        <Box title="What an X-Ray reads">
-          <div style={{ padding: "4px 12px 8px" }}>
-            {READS.map((r) => (
-              <div key={r.t} style={{ padding: "8px 0", borderBottom: `1px solid ${C.border}` }}>
-                <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>{r.t}</div>
-                <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, marginTop: 3, lineHeight: 1.5 }}>{r.d}</div>
-              </div>
-            ))}
-            <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, paddingTop: 8, lineHeight: 1.5 }}>Paste a 0x address or an ENS name. Public data only: nothing to connect, nothing signed.</div>
-          </div>
-        </Box>
+        <HowGradesAccordion />
       </div>
       <Box title="Wallets we watch" note={`${STRIP_LINE} Ordered by stage, then days watched.`}>
         {board === null && !boardFailed && <div style={{ padding: 12, fontFamily: MONO, fontSize: 11, color: MUTED }}>reading the Smart Money board…</div>}
@@ -121,8 +145,45 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
         {watched.map((t) => {
           const tk = tracked[t.address.toLowerCase()];
           const stage = walletStage(tk) as keyof typeof STAGE_WORD;
-          const facts = (recordFacts(tk) as { text: string }[]).slice(0, 2).map((f) => f.text).join(" · ");
-          return <Row key={t.address} onClick={() => onPick(t.address)} left={`${short(t.address)} · ${t.source === "hl" ? "Hyperliquid" : "Orderly"}`} right={STAGE_WORD[stage]} sub={facts || undefined} />;
+          const net = typeof tk?.netRealized === "number" ? tk.netRealized : null;
+          const gDays = typeof tk?.gradedWindows === "number" ? tk.gradedWindows : 0;
+          const wDays = typeof tk?.winWindows === "number" ? tk.winWindows : 0;
+          const pips = Array.from({ length: 5 }, (_, i) => {
+            if (i < wDays) return POS;
+            if (i < gDays) return NEG;
+            return null; // uncompleted day: border
+          });
+          const netStr = net != null ? `${net >= 0 ? "+" : ""}${Math.abs(net) >= 1e6 ? (net / 1e6).toFixed(1) + "M" : Math.abs(net) >= 1e3 ? (Math.abs(net) / 1e3).toFixed(0) + "K" : Math.round(net)}` : null;
+
+          return (
+            <div key={t.address} role="button" tabIndex={0} onClick={() => onPick(t.address)} onKeyDown={pressKey(() => onPick(t.address))}
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderBottom: `1px solid ${C.border}`, cursor: "pointer", minHeight: 48, boxSizing: "border-box" }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: BRIGHT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {short(t.address)} <span style={{ color: MUTED, fontSize: 11 }}>· {t.source === "hl" ? "Hyperliquid" : "Orderly"}</span>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+                  <div style={{ display: "flex", gap: 3, alignItems: "center" }}>
+                    {pips.map((col, idx) => (
+                      <div key={idx} style={{ width: 10, height: 4, borderRadius: 1, background: col || "transparent", border: col ? "none" : `1px solid ${C.border}` }} />
+                    ))}
+                  </div>
+                  <span style={{ fontFamily: UI, fontSize: 11, color: MUTED }}>
+                    {gDays > 0 ? `${wDays}/${gDays}d green` : "building"} · {STAGE_WORD[stage]}
+                  </span>
+                </div>
+              </div>
+              {netStr && (
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: net != null && net >= 0 ? POS : NEG }}>{netStr}</div>
+                  <div style={{ fontFamily: UI, fontSize: 10, color: MUTED }}>realized</div>
+                </div>
+              )}
+              <span aria-hidden style={{ color: MUTED, flexShrink: 0 }}>
+                <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} />
+              </span>
+            </div>
+          );
         })}
       </Box>
     </div>
