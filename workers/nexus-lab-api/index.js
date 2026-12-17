@@ -162,6 +162,7 @@ import { runAgentWatch } from "./push.mjs";
 import { runMarketWatch } from "./marketWatch.mjs";
 import { buildBoardOgSvg, buildReadOgSvg, buildIdentitySvg, buildThesisOgSvg, buildArenaAgentSvg } from "./ogCards.mjs";
 import { isOgPngRoute, makeEdgeCacheKey, shouldPutEdgeCache, FONT_CACHE_URL } from "./edgeOgCache.mjs";
+import { isPublicJsonCacheEligible, getPublicJsonTtl, makeJsonCacheKey, withCorsHeaders, shouldPutJsonCache, applyEdgeCacheControl } from "./edgeJsonCache.mjs";
 import { loadIdentity, identityCardVersion } from "./identity.mjs";
 import { identityShareText } from "../../app/lib/identityCard.mjs";
 import { handleTheses } from "./routes-theses.mjs";
