@@ -347,3 +347,34 @@ test("gatherFacts lists a funding hold under pending (and only a held one with n
   const f = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents });
   assert.deepEqual(f.pending.filter((x) => x.key.startsWith("funding:")).map((x) => x.key), ["funding:level_reclaim"]);
 });
+
+// 2026-12-17: a PASS held because its random-entry check can't read the candle tape (paperJudge.mjs BADGEWAIT_KEY).
+test("a PASS held on an unreadable candle tape needs borst once it has lasted two runs, until its verdict is recorded", async () => {
+  const { badgeHoldItems } = await import("../../app/lib/opsDigest.mjs");
+  const held = { axis: "btc_lead_lag", since: "2026-12-20T09:47:00.000Z", heldAt: "2026-12-20T10:47:00.000Z", error: "series_unread: candle:hist:PERP_XRP_USDC (kv 503)" };
+  const items = badgeHoldItems([held, { axis: "confluence_follow", since: "2026-12-20T10:47:00.000Z", error: "x" }]);
+  assert.deepEqual(items.map((i) => i.key), ["badgehold:btc_lead_lag"], "a single held run isn't borst's yet");
+  assert.match(items[0].text, /^btc_lead_lag passed its 30 trades, but the PASS is HELD: its random-entry check can't read the recorded candle:hist:PERP_XRP_USDC series \(since 2026-12-20 09:47 UTC\)\. Nothing is recorded until it reads/);
+  assert.deepEqual(badgeHoldItems([held], { btc_lead_lag: true }), [], "recorded since = nothing to do");
+  assert.match(badgeHoldItems([{ ...held, error: "" }])[0].text, /can't read the hourly candle tape/);
+});
+
+test("gatherFacts lists a held PASS under pending; an unreadable hold record says so, never silence", async () => {
+  const e = env();
+  e.LAB_STORE.m.set("pbadgewait:btc_lead_lag", JSON.stringify({ since: "2026-11-14T08:47:00Z", heldAt: "2026-11-14T09:47:00Z", error: "series_unread: candle:hist:PERP_ETH_USDC (kv)" }));
+  e.LAB_STORE.m.set("pbadgewait:spot_absorb", JSON.stringify({ since: "2026-11-14T09:47:00Z" }));
+  e.LAB_STORE.list = async ({ prefix }) => ({ keys: [...e.LAB_STORE.m.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true });
+  const f = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents });
+  assert.deepEqual(f.pending.filter((x) => x.key.startsWith("badgehold:")).map((x) => x.key), ["badgehold:btc_lead_lag"]);
+  // the alert: a new pending item alerts once (the digest's pending rule)
+  const { alertsFor, digestState } = await import("../../app/lib/opsDigest.mjs");
+  const first = alertsFor(null, f).filter((a) => a.key === "pending:badgehold:btc_lead_lag");
+  assert.equal(first.length, 0, "the first digest run is a baseline, never a burst");
+  const before = digestState({ ...f, pending: f.pending.filter((x) => !x.key.startsWith("badgehold:")) });
+  assert.equal(alertsFor(before, f).filter((a) => a.key === "pending:badgehold:btc_lead_lag").length, 1, "alerted once it appears");
+  assert.equal(alertsFor(digestState(f), f).filter((a) => a.key === "pending:badgehold:btc_lead_lag").length, 0, "and not again");
+
+  e.LAB_STORE.m.set("pbadgewait:btc_lead_lag", "{not json");
+  const g = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents });
+  assert.deepEqual(g.pending.filter((x) => x.key.startsWith("badgehold:")).map((x) => x.key), ["badgehold:unread"]);
+});

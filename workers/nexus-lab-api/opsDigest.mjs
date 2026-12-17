@@ -14,7 +14,7 @@ import { paperParity, axisForConfig, parityWindowStart } from "../../app/lib/pap
 import { recordedPause } from "../../app/lib/agentGuardrails.mjs";
 import { quietLine } from "../../app/lib/quietLine.mjs";
 import {
-  DIGEST_STATE_KEY, DIGEST_DAY_KEY, HELLO_TEXT, pendingItems, fundingHoldItems, digestState, alertsFor, alertText, digestText, digestDue, receiversFrom,
+  DIGEST_STATE_KEY, DIGEST_DAY_KEY, HELLO_TEXT, pendingItems, fundingHoldItems, badgeHoldItems, digestState, alertsFor, alertText, digestText, digestDue, receiversFrom,
 } from "../../app/lib/opsDigest.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { readJudgmentSigs } from "./routes-judgesign.mjs";
@@ -23,7 +23,8 @@ import { LIVE_PLAN_TEXT } from "../../app/lib/livePlanText.mjs";
 import { parseLiveLift } from "../../app/lib/liveLift.mjs";
 import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { readRecordedJudgment, FUNDWAIT_KEY } from "./paperJudge.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
+import { readRecordedJudgment, FUNDWAIT_KEY, BADGEWAIT_KEY } from "./paperJudge.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { readRevenue } from "./revenue.mjs";
@@ -151,6 +152,18 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       holds.push(...fundingHoldItems([{ ...w, axis }], rec?.verdict ? { [axis]: true } : {}));
     }
   } catch { holds = [{ key: "funding:unread", text: "The judge's funding holds couldn't be listed this run." }]; }
+  // A PASS held on an unreadable candle tape (its random-entry check): listed and alerted the same way.
+  try {
+    const prefix = BADGEWAIT_KEY("");
+    for (const { name } of await listAllKeys(env.LAB_STORE, prefix)) {
+      const axis = name.slice(prefix.length);
+      // Strict: a hold record that can't be read throws to the line below ("couldn't be listed"), never skipped as "none".
+      const h = await readJsonStrict(env.LAB_STORE, name, { empty: null, isShape: (v) => typeof v === "object" && !Array.isArray(v) });
+      if (!h?.heldAt) continue;
+      const rec = await readRecordedJudgment(env, axis).catch(() => null);
+      holds.push(...badgeHoldItems([{ ...h, axis }], rec?.verdict ? { [axis]: true } : {}));
+    }
+  } catch { holds.push({ key: "badgehold:unread", text: "The judge's held PASSes couldn't be listed this run." }); }
   return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
 }
 
