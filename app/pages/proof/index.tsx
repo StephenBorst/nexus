@@ -10,7 +10,8 @@
 // Every board is fail-soft: sparse at cold-start by design, never broken.
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { dismissBootLayer } from "@/lib/bootLayer.mjs";
 import { useNavigate } from "react-router-dom";
 import { readingShell } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -173,6 +174,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
  * line. /proof itself (the public URL, its link cards and boot snapshot) renders it whole.
  */
 export default function ProofPage({ embedded = false }: { embedded?: boolean } = {}) {
+  useLayoutEffect(() => { dismissBootLayer(); }, []);
   const isMobile = useIsMobile();
   // Phone: a ranks row wraps instead of scrolling sideways — rank · name stay on line 1, the stats drop to line 2.
   // No composite score is printed (callerScore / agentScore are 0–100 blends, not grades): the rows show the record's
