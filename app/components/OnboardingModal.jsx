@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { dismissBootLayer } from "../lib/bootLayer.mjs";
 
 const highlightDepositButton = () => {
   removeDepositHighlight();
@@ -57,6 +58,8 @@ export default function OnboardingModal({ onComplete, onSkip }) {
   const [chainIdx, setChainIdx] = useState(0);
   const modalRef = useRef(null);
 
+  // a page's boot snapshot (bootLayer.mjs) sits above everything: this modal is the first thing a new visitor must see
+  useLayoutEffect(() => { dismissBootLayer(); }, []);
   useEffect(() => { const t = setTimeout(() => setVisible(true), 100); return () => clearTimeout(t); }, []);
   // Own focus: move it INTO the modal (it defaulted to <body>), so the first click
   // isn't consumed as an outside-click by another open layer (the AI popup / dropdowns),
