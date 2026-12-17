@@ -11,12 +11,14 @@
  * whatever chain the user's wallet is currently on — mirrors the
  * window.ethereum/viem pattern in useThesisRegistry.
  *
+ * Phase 3a (borst 2026-12-17): viem (~100 KB gzip with its deps) loads only when a
+ * balance is actually read (`loadViem`), not with every page that shows a tier badge
+ * or the PRO card. The tier constants and `tierForBalance` stay synchronous.
+ *
  * Token: 0x3D958634ab725B627919EF8F2Ed59227309fDba3 (Base)
  */
 
 import { useEffect, useState } from "react";
-import { createPublicClient, http, fallback, formatUnits } from "viem";
-import { base } from "viem/chains";
 
 export const NEXUS_TOKEN_ADDRESS =
   "0x3D958634ab725B627919EF8F2Ed59227309fDba3" as const;
@@ -78,15 +80,29 @@ const ERC20_ABI = [
 // Browser-friendly, CORS-enabled Base RPCs. The chain default (mainnet.base.org)
 // gets rate-limited/CORS-blocked from the browser, which silently hid the badge —
 // fallback() tries each in order until one succeeds.
-const publicClient = createPublicClient({
-  chain: base,
-  transport: fallback([
-    http("https://base.llamarpc.com"),
-    http("https://base-rpc.publicnode.com"),
-    http("https://base.drpc.org"),
-    http(), // chain default, last resort
-  ]),
-});
+function makeClient(v: typeof import("viem"), chains: typeof import("viem/chains")) {
+  return v.createPublicClient({
+    chain: chains.base,
+    transport: v.fallback([
+      v.http("https://base.llamarpc.com"),
+      v.http("https://base-rpc.publicnode.com"),
+      v.http("https://base.drpc.org"),
+      v.http(), // chain default, last resort
+    ]),
+  });
+}
+
+type Viem = { client: ReturnType<typeof makeClient>; formatUnits: typeof import("viem").formatUnits };
+let viemLoad: Promise<Viem> | null = null;
+/** viem + the Base client, downloaded on the first balance read and shared after. A failed download is not kept. */
+function loadViem(): Promise<Viem> {
+  if (!viemLoad) {
+    viemLoad = Promise.all([import("viem"), import("viem/chains")])
+      .then(([v, chains]) => ({ client: makeClient(v, chains), formatUnits: v.formatUnits }))
+      .catch((e) => { viemLoad = null; throw e; });
+  }
+  return viemLoad;
+}
 
 // Module-level cache so repeated profile views don't re-hit the RPC.
 const cache = new Map<string, { balance: number; tier: NexusTier }>();
@@ -98,6 +114,7 @@ export const BURN_ADDRESS =
 let cachedDecimals: number | null = null;
 async function getDecimals(): Promise<number> {
   if (cachedDecimals != null) return cachedDecimals;
+  const { client: publicClient } = await loadViem();
   const d = await publicClient.readContract({
     address: NEXUS_TOKEN_ADDRESS,
     abi: ERC20_ABI,
@@ -117,6 +134,7 @@ export async function fetchNexusTier(
   const key = address.toLowerCase();
   const cached = cache.get(key);
   if (cached) return cached;
+  const { client: publicClient, formatUnits } = await loadViem();
   const [raw, decimals] = await Promise.all([
     publicClient.readContract({
       address: NEXUS_TOKEN_ADDRESS,
@@ -140,6 +158,7 @@ export async function fetchHeldStats(holder: string): Promise<{
   pctHeld: number;
 }> {
   const decimals = await getDecimals();
+  const { client: publicClient, formatUnits } = await loadViem();
   const [rawHeld, rawSupply] = await Promise.all([
     publicClient.readContract({ address: NEXUS_TOKEN_ADDRESS, abi: ERC20_ABI, functionName: "balanceOf", args: [holder as `0x${string}`] }),
     publicClient.readContract({ address: NEXUS_TOKEN_ADDRESS, abi: ERC20_ABI, functionName: "totalSupply" }),
@@ -155,6 +174,7 @@ export async function fetchBurnStats(): Promise<{
   pctBurned: number;
 }> {
   const decimals = await getDecimals();
+  const { client: publicClient, formatUnits } = await loadViem();
   const [burnedRaw, supplyRaw] = await Promise.all([
     publicClient.readContract({
       address: NEXUS_TOKEN_ADDRESS,
@@ -204,6 +224,7 @@ export function useNexusTier(address?: string | null): NexusTierState {
 
     (async () => {
       try {
+        const { client: publicClient, formatUnits } = await loadViem();
         const [raw, decimals] = await Promise.all([
           publicClient.readContract({
             address: NEXUS_TOKEN_ADDRESS,

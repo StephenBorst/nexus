@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAccount, usePositionStream, useOrderStream } from "@orderly.network/hooks";
 import { OrderStatus } from "@orderly.network/types";
 import { positionCallDraft, openPositionOn, orderCallDraft, restingEntryOrderOn } from "@/lib/positionCall.mjs";
-import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
+import { THESIS_DRAFT_KEY } from "@/lib/thesisDraft.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { C, UI } from "@/config/theme";
 

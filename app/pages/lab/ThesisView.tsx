@@ -3,7 +3,7 @@
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
+import { THESIS_DRAFT_KEY } from "@/lib/thesisDraft.mjs";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
 import { FlashBracketButton } from "./FlashBracketButton";
 import { useLabStorage } from "@/hooks/useLabStorage";
