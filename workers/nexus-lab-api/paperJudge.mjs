@@ -20,6 +20,7 @@ import { badgeLine } from "../../app/lib/badgeBar.mjs";
 import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { housePaperWideConfig } from "../../app/lib/housePaper.mjs";
+import { readJsonStrict, readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
 // When a run first waited on unread funding (borst's ruling 2026-12-06, app/lib/paperJudge.mjs FUNDING_RETRY_MS):
@@ -40,10 +41,17 @@ export async function currentJudgments(env) {
   try { return judgmentsFor(parseClaims(await env.LAB_STORE.get(PAPER_CLAIMS_KEY))); } catch { return null; }
 }
 
-const readJson = async (kv, key) => { try { const r = await kv.get(key); return r ? JSON.parse(r) : null; } catch { return null; } };
+// Strict reads (audit 2026-12-17, the silent-error sweep's rule): a key that isn't there reads as null / [], but a get
+// that fails (retried once) or a value that isn't JSON / the right shape THROWS (SeriesUnread). This file used to read
+// every key with `catch { return null; }`, so a KV hiccup on `pjudge:{axis}` read as "not recorded yet": the job
+// re-judged and wrote over a frozen verdict with a new judgedAt, and one on `pfundwait:{axis}` restarted the 6h
+// funding clock. Now a throw skips that read for the hour (runPaperJudge) and the routes answer 503.
+const isDoc = (v) => typeof v === "object" && !Array.isArray(v);
+const readDoc = (kv, key) => readJsonStrict(kv, key, { empty: null, isShape: isDoc });
 
+/** The recorded verdict: null when none is stored; THROWS (SeriesUnread) when the store can't be read. */
 export async function readRecordedJudgment(env, axis, key = PJUDGE_KEY) {
-  return readJson(env.LAB_STORE, key(axis));
+  return readDoc(env.LAB_STORE, key(axis));
 }
 
 /** The judgment as of now, from the live inputs (never the recorded copy). */
@@ -53,7 +61,7 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
   if (!rule) return null;
   const wallet = rule.wallet.toLowerCase();
   const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
-  const state = await readJson(agentKv, `agent:state:${wallet}`);
+  const state = await readDoc(agentKv, `agent:state:${wallet}`);
   const win = judgeWindow(axis, state, { judgments });
   // Before 30 closed trades the answer is a count: nothing else is read.
   if (!win) return judgePaperRun(axis, { state, nowMs, judgments });
@@ -63,18 +71,21 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
   const judged = runRows(state).slice(0, rule.trades);
   const oiHistBySymbol = {};
   for (const sym of [...new Set(judged.map((t) => String(t.symbol || "")))].filter((s) => /^PERP_[A-Z0-9]+_USDC$/.test(s))) {
-    oiHistBySymbol[sym] = (await readJson(agentKv, `oi:hist:${sym}`)) || [];
+    // A funding series that can't be read is UNREAD funding (null), never an empty one: borst's ruling 2026-12-06 sends
+    // it through the 6h funding wait (PENDING → HELD + the owner alert), so it isn't a skip here. Absent = [].
+    try { oiHistBySymbol[sym] = await readSeriesStrict(agentKv, `oi:hist:${sym}`); }
+    catch (e) { if (!(e instanceof SeriesUnread)) throw e; oiHistBySymbol[sym] = null; }
   }
   let parity = null;
   if (nowMs >= win.readableAt) {
-    const config = await readJson(agentKv, `agent:config:${wallet}`);
+    const config = await readDoc(agentKv, `agent:config:${wallet}`);
     if (config) {
       const events = await eventsFor(agentKv, config, axis);
       const openPosition = state.current_position?.paper ? state.current_position : null;
       parity = paperParity({ trades: state.paper_trades || [], events, config, since: win.since, until: win.parityUntil, openPosition, lastReset: state.last_reset ?? null, guard: recordedPause(state) });
     }
   }
-  const wait = await readJson(env.LAB_STORE, fundKey(axis));
+  const wait = await readDoc(env.LAB_STORE, fundKey(axis));
   const waitSince = Date.parse(wait?.since);
   const j0 = judgePaperRun(axis, { state, tape, oiHistBySymbol, parity, nowMs, judgments, fundingWaitSince: Number.isFinite(waitSince) ? waitSince : null });
   const j = j0?.fundingWait ? { ...j0, fundingWaitStored: wait || null } : j0;
@@ -87,7 +98,7 @@ export async function badgeCheckFor(env, j, { config } = {}) {
   const trades = j.trades || [];
   const candlesByCoin = {};
   for (const coin of [...new Set(trades.map((t) => String(t.symbol || "").replace(/^PERP_/, "").replace(/_USDC$/, "")))].filter(Boolean)) {
-    candlesByCoin[coin] = (await readJson(agentKv, `candle:hist:PERP_${coin}_USDC`)) || [];
+    candlesByCoin[coin] = await readSeriesStrict(agentKv, `candle:hist:PERP_${coin}_USDC`);
   }
   const since = Date.parse(j.parityWindow?.since);
   const until = Date.parse(trades[trades.length - 1]?.closedAt);
@@ -102,16 +113,27 @@ export async function runPaperJudge(env, { nowMs = () => Date.now(), eventsFor =
   const judgments = wide ? WIDE_JUDGMENTS : await currentJudgments(env);
   if (!judgments) throw new Error("claims_unread: no verdict recorded this run"); // never judge a house run in place of an unread claim
   for (const axis of Object.keys(judgments)) {
-    const recorded = await readRecordedJudgment(env, axis, set.key);
-    if (recorded) { out[axis] = { verdict: recorded.verdict, recorded: true }; continue; }
-    // One read's inputs unread (its parity events, say) records nothing for it this run and never stops the others.
+    // One read's inputs unread (its recorded verdict, state, funding, parity events, …) records nothing for it this run
+    // and never stops the others. An unreadable RECORDED verdict is never taken for "not recorded": re-judging then
+    // would write over a frozen record.
     let j;
-    try { j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments, fundKey: set.fundKey }); }
-    catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
+    try {
+      const recorded = await readRecordedJudgment(env, axis, set.key);
+      if (recorded) { out[axis] = { verdict: recorded.verdict, recorded: true }; continue; }
+      j = await liveJudgment(env, axis, { nowMs: nowMs(), eventsFor, judgments, fundKey: set.fundKey });
+    } catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
     if (j && FINAL_VERDICTS.includes(j.verdict)) {
       // Badge bar v2 (docs/research/badge-bar-v2.md, signed): a PASS carries its 300 matched random replays, computed
       // here once and stored with the verdict, never redrawn. A FAIL / RESET can't clear, so it carries none.
-      const randomCheck = j.verdict === "PASS" ? await badgeCheckFor(env, j, { config: set.badgeConfig(axis) }).catch((e) => ({ verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 })) : undefined;
+      // A candle series that can't be READ holds the PASS for the next hour (stored as UNREAD it would be final);
+      // any other failure is stored as UNREAD, as before.
+      let randomCheck;
+      try {
+        randomCheck = j.verdict === "PASS" ? await badgeCheckFor(env, j, { config: set.badgeConfig(axis) }).catch((e) => {
+          if (e instanceof SeriesUnread) throw e;
+          return { verdict: "UNREAD", error: String(e?.message || e).slice(0, 120), usable: 0 };
+        }) : undefined;
+      } catch (e) { out[axis] = { verdict: null, error: String(e?.message || e).slice(0, 160) }; console.error("[pjudge]", axis, out[axis].error); continue; }
       const { fundingWaitStored: _fw, ...rec } = j;
       await env.LAB_STORE.put(set.key(axis), JSON.stringify({ ...rec, ...(randomCheck ? { randomCheck } : {}), judgedAt: new Date(nowMs()).toISOString() }));
       out[axis] = { verdict: j.verdict, recorded: true, now: true };
@@ -180,8 +202,15 @@ export async function handlePaperJudge(parts, request, env, { nowMs = Date.now()
   const axis = String(parts[2] || "").slice(0, 64);
   const judgments = (await currentJudgments(env)) || PAPER_JUDGMENTS;
   if (!judgments[axis]) return reply({ ok: false, error: "no_judgment", axis }, 404);
-  const recorded = await readRecordedJudgment(env, axis);
-  const j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments }));
+  let recorded, j;
+  try {
+    recorded = await readRecordedJudgment(env, axis);
+    j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments }));
+  } catch (e) {
+    // Never a live answer in place of a record that couldn't be read (it could show ACCRUING over a recorded FAIL).
+    if (e instanceof SeriesUnread) return reply({ ok: false, error: "judgment_unread", axis }, 503);
+    throw e;
+  }
   return reply({ ok: true, asOf: new Date(nowMs).toISOString(), recorded: !!recorded, ...j, line: judgmentLine(j), badgeLine: recorded ? badgeLine(j) : null });
 }
 
@@ -192,7 +221,13 @@ export async function handlePaperJudgeWide(parts, request, env, { nowMs = Date.n
   if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
   const axis = String(parts[2] || "").slice(0, 64);
   if (!WIDE_JUDGMENTS[axis]) return reply({ ok: false, error: "no_judgment", axis }, 404);
-  const recorded = await readRecordedJudgment(env, axis, PJUDGE_WIDE_KEY);
-  const j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments: WIDE_JUDGMENTS, fundKey: FUNDWAIT_WIDE_KEY }));
+  let recorded, j;
+  try {
+    recorded = await readRecordedJudgment(env, axis, PJUDGE_WIDE_KEY);
+    j = recorded || (await liveJudgment(env, axis, { nowMs, eventsFor, judgments: WIDE_JUDGMENTS, fundKey: FUNDWAIT_WIDE_KEY }));
+  } catch (e) {
+    if (e instanceof SeriesUnread) return reply({ ok: false, error: "judgment_unread", axis }, 503);
+    throw e;
+  }
   return reply({ ok: true, asOf: new Date(nowMs).toISOString(), recorded: !!recorded, contract: "R_CONTRACT_WIDE", ...j, line: judgmentLine(j), badgeLine: recorded ? badgeLine(j) : null });
 }

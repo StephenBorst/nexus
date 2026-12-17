@@ -192,3 +192,111 @@ test("the hourly job: unread funding waits (stored once), turns HELD at 6h, reco
   assert.equal(rec.fundingMissing, 0);
   assert.equal(rec.fundingWaitStored, undefined);
 });
+
+// ── Strict reads (audit 2026-12-17): a failed / corrupt KV read is never taken for "nothing stored" ──────────────────
+const failOn = (store, pred) => {
+  const real = store.get;
+  store.get = async (k) => { if (pred(k)) throw new Error("kv 503"); return real.call(store, k); };
+  return () => { store.get = real; };
+};
+
+test("a recorded verdict that can't be read is never re-judged over: nothing written, the run carries on", async () => {
+  const { env, eventsFor, after } = setup(30);
+  await runPaperJudge(env, { eventsFor, nowMs: () => after });
+  const frozen = env.LAB_STORE.m.get(PJUDGE_KEY("level_reclaim"));
+  assert.equal(JSON.parse(frozen).verdict, "PASS");
+  // The run turns into 30 losers: a re-judge would now write FAIL with a new judgedAt.
+  env.NEXUS_AGENT.m.set(`agent:state:${W}`, JSON.stringify(setup(30, { exit: 90 }).state));
+  const puts = env.LAB_STORE.puts.length;
+
+  const restore = failOn(env.LAB_STORE, (k) => k === PJUDGE_KEY("level_reclaim"));
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after + 5 * H });
+  assert.equal(r.level_reclaim.verdict, null);
+  assert.match(r.level_reclaim.error, /series_unread: pjudge:level_reclaim/);
+  assert.ok(Object.keys(r).length > 1, "the other reads were still visited");
+  assert.equal(env.LAB_STORE.puts.length, puts, "nothing written");
+  assert.equal(env.LAB_STORE.m.get(PJUDGE_KEY("level_reclaim")), frozen, "the frozen record is untouched");
+  // the route answers 503, never a live verdict in the record's place
+  const res = await handlePaperJudge(["signals", "paper-judge", "level_reclaim"], new Request("https://x/"), env);
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { ok: false, error: "judgment_unread", axis: "level_reclaim" });
+  restore();
+
+  // A corrupt record is not "not recorded" either.
+  env.LAB_STORE.m.set(PJUDGE_KEY("level_reclaim"), "{not json");
+  const r2 = await runPaperJudge(env, { eventsFor, nowMs: () => after + 6 * H });
+  assert.match(r2.level_reclaim.error, /corrupt/);
+  assert.equal(env.LAB_STORE.m.get(PJUDGE_KEY("level_reclaim")), "{not json", "never overwritten");
+  assert.equal(env.LAB_STORE.puts.length, puts);
+});
+
+test("a stored record read once after one failed get is still read (the strict read retries once)", async () => {
+  const { env, eventsFor, after } = setup(30);
+  await runPaperJudge(env, { eventsFor, nowMs: () => after });
+  const real = env.LAB_STORE.get;
+  let failed = false;
+  env.LAB_STORE.get = async (k) => { if (k === PJUDGE_KEY("level_reclaim") && !failed) { failed = true; throw new Error("kv blip"); } return real.call(env.LAB_STORE, k); };
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after + H });
+  assert.deepEqual(r.level_reclaim, { verdict: "PASS", recorded: true });
+});
+
+test("an unreadable funding-wait record never restarts the 6h clock: the read is skipped for the hour", async () => {
+  const { FUNDWAIT_KEY } = await import("./paperJudge.mjs");
+  const { env, eventsFor, after } = setup(30);
+  failOn(env.NEXUS_AGENT, (k) => k === "oi:hist:PERP_ETH_USDC"); // funding unread: the wait starts
+  assert.equal((await runPaperJudge(env, { eventsFor, nowMs: () => after })).level_reclaim.verdict, "PENDING");
+  const stored = env.LAB_STORE.m.get(FUNDWAIT_KEY("level_reclaim"));
+  assert.equal(JSON.parse(stored).since, new Date(after).toISOString());
+  const puts = env.LAB_STORE.puts.length;
+
+  // Six hours on, the wait record itself won't read: before, that read as "no wait" and wrote a fresh `since`.
+  const restore = failOn(env.LAB_STORE, (k) => k === FUNDWAIT_KEY("level_reclaim"));
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after + 6 * H });
+  assert.equal(r.level_reclaim.verdict, null);
+  assert.match(r.level_reclaim.error, /series_unread: pfundwait:level_reclaim/);
+  assert.equal(env.LAB_STORE.puts.length, puts, "nothing written");
+  assert.equal(env.LAB_STORE.m.get(FUNDWAIT_KEY("level_reclaim")), stored, "the wait keeps its start");
+  restore();
+  // it reads again: HELD at 6h from the ORIGINAL start
+  assert.equal((await runPaperJudge(env, { eventsFor, nowMs: () => after + 6 * H })).level_reclaim.verdict, "HELD");
+  assert.equal(JSON.parse(env.LAB_STORE.m.get(FUNDWAIT_KEY("level_reclaim"))).since, new Date(after).toISOString());
+});
+
+test("a corrupt funding series is unread funding (the signed wait), never zero funding", async () => {
+  const { env, eventsFor, after } = setup(30);
+  env.NEXUS_AGENT.m.set("oi:hist:PERP_ETH_USDC", "{not json");
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after });
+  assert.equal(r.level_reclaim.verdict, "PENDING");
+  assert.ok(r.level_reclaim.fundingWait, "the funding wait starts");
+  assert.equal(env.LAB_STORE.m.has(PJUDGE_KEY("level_reclaim")), false);
+});
+
+test("a PASS whose candle tape can't be read is held for the next hour, never stored with an UNREAD random check", async () => {
+  const { env, eventsFor, after } = setup(30);
+  const restore = failOn(env.NEXUS_AGENT, (k) => k === "candle:hist:PERP_ETH_USDC");
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after });
+  assert.equal(r.level_reclaim.verdict, null);
+  assert.match(r.level_reclaim.error, /series_unread: candle:hist:PERP_ETH_USDC/);
+  assert.equal(env.LAB_STORE.m.has(PJUDGE_KEY("level_reclaim")), false, "nothing recorded");
+  restore();
+  assert.deepEqual((await runPaperJudge(env, { eventsFor, nowMs: () => after + H })).level_reclaim, { verdict: "PASS", recorded: true, now: true });
+});
+
+test("the wide-stop run with no house judgment (session_momentum) is judged at 30, never a thrown null window", async () => {
+  const { WIDE_JUDGMENTS } = await import("../../app/lib/paperJudge.mjs");
+  const { PJUDGE_WIDE_KEY } = await import("./paperJudge.mjs");
+  assert.ok(WIDE_JUDGMENTS.session_momentum, "a wide run exists");
+  assert.equal(PAPER_JUDGMENTS.session_momentum, undefined, "and no house judgment: the case that threw");
+  const SW = WIDE_JUDGMENTS.session_momentum.wallet.toLowerCase();
+  const { state, eventsFor } = setup(30);
+  const env = {
+    NEXUS_AGENT: kv({ [`agent:state:${SW}`]: state, [`agent:config:${SW}`]: { mode: "PAPER", signalMode: "REGISTERED_READ", read: "session_momentum", symbols: ["PERP_ETH_USDC"], maxTradesPerDay: 24 },
+      "oi:hist:PERP_ETH_USDC": Array.from({ length: 900 }, (_, k) => ({ t: T0 - 20 * H + k * H, funding: 0 })) }),
+    LAB_STORE: kv({ [PTAPE_KEY(SW)]: JSON.parse(setup(30).env.LAB_STORE.m.get(PTAPE_KEY(W))) }),
+  };
+  const after = judgeWindow("session_momentum", state, { judgments: WIDE_JUDGMENTS }).readableAt + 1;
+  const r = await runPaperJudge(env, { eventsFor, nowMs: () => after, wide: true });
+  assert.equal(r.session_momentum.error, undefined);
+  assert.deepEqual(r.session_momentum, { verdict: "PASS", recorded: true, now: true });
+  assert.equal(JSON.parse(env.LAB_STORE.m.get(PJUDGE_WIDE_KEY("session_momentum"))).trades.length, 30);
+});
