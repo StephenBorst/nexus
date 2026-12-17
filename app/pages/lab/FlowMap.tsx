@@ -1,13 +1,7 @@
 // THE FLOW MAP (borst 2026-12-11): every market on the Lab's table by its 4h price change (across) vs its 4h open-interest
 // change (up), from GET /intel/flow (rules app/lib/flowMap.mjs). Its own Lab tab (Runs · Flow · Shelf · Tools). A dumb
 // renderer: the server places each point on [-1, 1] and finishes every string; this file maps those units to pixels and
-// nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal: the
-// note is printed every time, in the one line over the plot.
-// Polish pass (borst 2026-12-11, 360 px): the quadrant names sit OUTSIDE the plot box, so no dot can land on them; a
-// coin's trail shows only once it is tapped (one tap selects: its trail + one line with "Open X →"; the 2×2 pills open
-// the drawer straight away); the legend and the not-drawn list fold, and every reason is still there when opened. The
-// regime backdrop shades the plot (vol) and dashes its edge (a macro window). Colour: white at an opacity for every
-// structural mark (true neutral), amber for its one job (funding past its stated line).
+// nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal.
 import { useEffect, useRef, useState } from "react";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
@@ -44,8 +38,24 @@ const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 0.06 };
 const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
 const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
-// The skew bar's shades, one per quadrant, shared with its labels so the colour and the words always agree.
-const SEG_SHADE: Record<string, number> = { NEW_LONGS: 0.85, SHORT_COVERING: 0.6, NEW_SHORTS: 0.4, LONG_LIQUIDATION: 0.25 };
+
+// Semantic muted colors for each quadrant (matte-black compatible)
+const QUAD_COLOR: Record<string, { dot: string; wash: string; bg: string }> = {
+  NEW_LONGS: { dot: "rgba(52, 211, 153, 0.9)", wash: "rgba(52, 211, 153, 0.06)", bg: "rgba(52, 211, 153, 0.85)" },
+  NEW_SHORTS: { dot: "rgba(244, 63, 94, 0.9)", wash: "rgba(244, 63, 94, 0.06)", bg: "rgba(244, 63, 94, 0.85)" },
+  SHORT_COVERING: { dot: "rgba(245, 158, 11, 0.9)", wash: "rgba(245, 158, 11, 0.06)", bg: "rgba(245, 158, 11, 0.85)" },
+  LONG_LIQUIDATION: { dot: "rgba(167, 139, 250, 0.9)", wash: "rgba(167, 139, 250, 0.06)", bg: "rgba(167, 139, 250, 0.85)" },
+};
+const QUAD_FALLBACK = { dot: W(0.95), wash: W(0.03), bg: W(0.3) };
+
+// Segment colors for summary bar (mapping quadrant ID to background string)
+const SEG_COLOR: Record<string, string> = {
+  NEW_LONGS: "rgba(52, 211, 153, 0.85)",
+  SHORT_COVERING: "rgba(245, 158, 11, 0.85)",
+  NEW_SHORTS: "rgba(244, 63, 94, 0.85)",
+  LONG_LIQUIDATION: "rgba(167, 139, 250, 0.85)",
+};
+
 const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 };
 
 function useWidth() {
@@ -73,7 +83,6 @@ export function FlowMap() {
   const [sel, setSel] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
-  // Chart | Buckets (borst 2026-12-13): the same markets as dots, or as four lists with each coin's own 4h numbers.
   const [view, setView] = useState<"chart" | "buckets">("chart");
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
   const story = flow ? flowStorySummary(flow.points) : null;
@@ -84,9 +93,8 @@ export function FlowMap() {
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
         <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
       </div>
-      <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.bright, fontWeight: 600 }}>{flow?.head ?? flow?.note ?? "A description, not a signal."}</div>
       {story && (
-        <div style={{ marginTop: 4, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{story.text}</div>
+        <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{story.text}</div>
       )}
       {flow && (
         <div role="group" aria-label="How to show the markets" style={{ marginTop: 10, display: "flex", gap: 8 }}>
@@ -113,13 +121,13 @@ export function FlowMap() {
         <div style={{ marginTop: 8 }}>
           <div style={{ height: 6, width: "100%", borderRadius: 999, overflow: "hidden", display: "flex", background: C.border }} role="progressbar" aria-label="Quadrant distribution">
             {story.segments.filter((s) => s.count > 0).map((s) => (
-              <div key={s.id} style={{ width: `${s.pct}%`, height: "100%", background: W(SEG_SHADE[s.id] ?? 0.25) }} title={`${s.label}: ${s.count} (${s.pct}%)`} />
+              <div key={s.id} style={{ width: `${s.pct}%`, height: "100%", background: SEG_COLOR[s.id] ?? W(0.25) }} title={`${s.label}: ${s.count} (${s.pct}%)`} />
             ))}
           </div>
           <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.fog }}>
             {story.segments.map((s) => (
               <span key={s.id} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: W(SEG_SHADE[s.id] ?? 0.25), display: "inline-block" }} />
+                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 2, background: SEG_COLOR[s.id] ?? W(0.25), display: "inline-block" }} />
                 {s.count} {s.label}
               </span>
             ))}
@@ -152,9 +160,7 @@ export function FlowMap() {
                   })()}
                 </span>
               </>
-            ) : (
-              <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Tap a dot to see its trail. Tap a name below to open it.</span>
-            )}
+            ) : null}
           </div>}
 
           {view === "chart" && flow.grid && (
@@ -200,7 +206,6 @@ function QuadCell({ g }: { g: Group }) {
   return (
     <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
       <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
-      <div style={{ fontFamily: UI, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.4, marginTop: 2 }}>{g.line}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
         {g.coins.length === 0
           ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>
@@ -210,8 +215,6 @@ function QuadCell({ g }: { g: Group }) {
   );
 }
 
-// The Buckets view: the four quadrants as lists, each coin with its own 4h price and 4h open-interest change, exactly as
-// the server finished them (biggest price move first). A description, in neutral ink; tapping a coin opens its panel.
 function Buckets({ groups }: { groups: Group[] }) {
   const isMobile = useIsMobile();
   return (
@@ -219,7 +222,6 @@ function Buckets({ groups }: { groups: Group[] }) {
       {groups.map((g) => (
         <div key={g.id} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
           <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
-          <div style={{ fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.muted, marginTop: 2 }}>{g.axes ?? g.line}</div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
             {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>}
             {(g.members ?? []).map((m) => (
@@ -240,22 +242,21 @@ function Buckets({ groups }: { groups: Group[] }) {
 
 function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number; phone: boolean; sel: string | null; onSelect: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
-  // The quadrant names live in the bands above and below the box, never inside it.
   const pad = { l: 2, r: 2, t: 34, b: 34 };
   const pw = width - pad.l - pad.r;
   const ph = H - pad.t - pad.b;
   const cx = pad.l + pw / 2;
   const cy = pad.t + ph / 2;
-  const X = (u: number) => cx + u * (pw / 2 - 12);
-  const Y = (u: number) => cy - u * (ph / 2 - 12);
+
+  // De-crowd center: symmetric sqrt scale sign(v) * sqrt(|v|)
+  const symSqrt = (v: number) => Math.sign(v) * Math.sqrt(Math.abs(v));
+  const X = (u: number) => cx + symSqrt(u) * (pw / 2 - 12);
+  const Y = (u: number) => cy - symSqrt(u) * (ph / 2 - 12);
+
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
   const microFont = { fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em" } as const;
-  // Phone (2026-12-15): a crowded cluster at the origin stacked seven names on each other. Strict mode labels only the dots that
-  // have clear room (the selected one always), the tap circle shrinks so a tap lands on one dot, and a line says how many are
-  // unlabelled and where to pick them. Desktop keeps the loose pass.
   const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: sel } : {});
-  const unlabelled = phone ? flow.points.filter((pt) => !labels.has(pt.coin)).length : 0;
   const hit = phone ? 9 : 14;
   const halfW = pw / 2;
   const halfH = ph / 2;
@@ -268,25 +269,49 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
   return (
     <>
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
-      {/* the regime backdrop: vol shades the plot; a macro window dashes its edge */}
+      <defs>
+        <radialGradient id="grad-tr" cx="100%" cy="0%" r="100%">
+          <stop offset="0%" stopColor="rgb(52, 211, 153)" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="rgb(52, 211, 153)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="grad-tl" cx="0%" cy="0%" r="100%">
+          <stop offset="0%" stopColor="rgb(244, 63, 94)" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="rgb(244, 63, 94)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="grad-bl" cx="0%" cy="100%" r="100%">
+          <stop offset="0%" stopColor="rgb(167, 139, 250)" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="rgb(167, 139, 250)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="grad-br" cx="100%" cy="100%" r="100%">
+          <stop offset="0%" stopColor="rgb(245, 158, 11)" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="rgb(245, 158, 11)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* regime backdrop */}
       <rect x={pad.l} y={pad.t} width={pw} height={ph} rx={6} fill={W(shade)} stroke={W(flow.regime.macro === "ACTIVE" ? 0.35 : 0.08)} strokeDasharray={flow.regime.macro === "ACTIVE" ? "4 4" : undefined} />
-      {/* Subtle neutral quadrant washes */}
-      <rect x={cx} y={pad.t} width={halfW} height={halfH} fill={W(0.04)} />
-      <rect x={pad.l} y={pad.t} width={halfW} height={halfH} fill={W(0.03)} />
-      <rect x={cx} y={cy} width={halfW} height={halfH} fill={W(0.02)} />
-      <rect x={pad.l} y={cy} width={halfW} height={halfH} fill={W(0.035)} />
+      
+      {/* Corner radial tints */}
+      <rect x={cx} y={pad.t} width={halfW} height={halfH} fill="url(#grad-tr)" />
+      <rect x={pad.l} y={pad.t} width={halfW} height={halfH} fill="url(#grad-tl)" />
+      <rect x={pad.l} y={cy} width={halfW} height={halfH} fill="url(#grad-bl)" />
+      <rect x={cx} y={cy} width={halfW} height={halfH} fill="url(#grad-br)" />
+
       <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.16)} />
       <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.16)} />
-      {/* Crosshair edge micro-labels */}
-      <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.4)} style={microFont}>OI ↑</text>
-      <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.4)} style={microFont}>OI ↓</text>
-      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.4)} style={microFont}>← Price</text>
-      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.4)} style={microFont}>Price →</text>
+
+      {/* Minimal corner axis cues */}
+      <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.4)} style={microFont}>+OI</text>
+      <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.4)} style={microFont}>−OI</text>
+      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.4)} style={microFont}>−Price</text>
+      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.4)} style={microFont}>+Price</text>
+
       {flow.quadrants.map((q) => {
         const c = corner(q);
+        const col = (q.id && QUAD_COLOR[q.id]?.bg) || W(0.6);
         return (
           <g key={q.id}>
-            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={W(0.6)} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase" }}>{q.label}</text>
+            <text x={c.x} y={c.y} textAnchor={c.anchor} fill={col} style={{ ...font, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>{q.label}</text>
             {q.axes && <text x={c.x} y={c.y2} textAnchor={c.anchor} fill={W(0.4)} style={{ fontFamily: MONO, fontSize: 9 }}>{q.axes}</text>}
           </g>
         );
@@ -298,14 +323,24 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
         const on = p.coin === sel;
         const lab = labels.get(p.coin);
         const path = [...p.trail, p.pos];
+        const qColors = (p.quadrant && QUAD_COLOR[p.quadrant]) || QUAD_FALLBACK;
+        const dotFill = p.offScale ? "none" : qColors.dot;
+
+        // Dot radius scaled slightly by move magnitude
+        const moveMag = Math.sqrt(p.pos.x * p.pos.x + p.pos.y * p.pos.y);
+        const rSize = on ? 3.8 : Math.max(2.4, Math.min(4.2, 2.4 + moveMag * 1.5));
+
         return (
           <g key={p.coin} opacity={sel && !on ? 0.45 : 1}>
-            {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={W(0.5)} strokeWidth={1.2} />}
-            {on && p.trail.map((t, i) => <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={2} fill={W(0.25 + (0.4 * (i + 1)) / (p.trail.length + 1))} />)}
+            {/* Subtle fading 4h trail dots for all points */}
+            {p.trail.map((t, i) => (
+              <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={1.6} fill={qColors.dot} opacity={0.15 + (0.25 * (i + 1)) / (p.trail.length + 1)} />
+            ))}
+            {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={qColors.dot} strokeWidth={1.2} opacity={0.7} />}
             {p.funding && <circle cx={px} cy={py} r={5.6} fill="none" stroke={p.funding.state === "past" ? SIGNAL.watch : W(0.32)} strokeWidth={1.1} strokeDasharray={p.funding.sign < 0 ? "2 2" : undefined} />}
             {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
-            <circle cx={px} cy={py} r={on ? 3.4 : 2.7} fill={p.offScale ? "none" : W(0.95)} stroke={W(0.95)} strokeWidth={p.offScale ? 1.1 : 0} />
-            {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={W(on ? 1 : 0.75)} style={font}>{p.coin}</text>}
+            <circle cx={px} cy={py} r={rSize} fill={dotFill} stroke={qColors.dot} strokeWidth={p.offScale ? 1.1 : 0} />
+            {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={on ? W(1) : qColors.dot} style={font}>{p.coin}</text>}
             <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={on}
               aria-label={`${p.label}. ${p.detail ?? p.line}. ${on ? "Selected: its trail is drawn." : "Shows its trail."}`}
               style={{ cursor: "pointer", outline: "none" }}
@@ -316,7 +351,6 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
         );
       })}
     </svg>
-    {unlabelled > 0 && <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>{unlabelled} {unlabelled === 1 ? "market is" : "markets are"} crowded near the center and left unlabelled. Pick {unlabelled === 1 ? "it" : "them"} in Buckets.</div>}
     </>
   );
 }
