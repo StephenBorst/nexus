@@ -17,9 +17,10 @@
     <meta name="msapplication-TileColor" content="#000000" />
     <!-- Warm the two API origins every page talks to, so the first data request
          skips DNS + TLS setup (~300ms+ on mobile). -->
-    <link rel="preconnect" href="https://api.orderly.org" crossorigin />
     <link rel="preconnect" href="https://api-evm.orderly.org" crossorigin />
+    <link rel="dns-prefetch" href="https://api-evm.orderly.org" />
     <link rel="preconnect" href="https://og.nexustradinglabs.com" crossorigin />
+    <link rel="dns-prefetch" href="https://og.nexustradinglabs.com" />
     <style>
       html, body { margin: 0; background: #0a0a0b; }
       /* Boot screen: painted by the HTML itself, before any JS arrives. On a phone the
@@ -95,7 +96,7 @@
   </head>
   <body>
     <div id="root"><div class="nx-boot" aria-label="Loading"><div class="nx-atmos" aria-hidden="true"><i class="nx-sheen"></i><i class="nx-low"></i><i class="nx-core"></i><i class="nx-edge"></i></div><div class="nx-boot-mark">// NEXUS TRADING LABS</div><div class="nx-boot-line"></div><div class="nx-boot-sub">Plan it. Run it. Prove it.</div></div></div>
-    <script src="/config.js"></script>
+    <script defer src="/config.js"></script>
     <script type="module" src="/app/main.tsx"></script>
   </body>
 </html>
