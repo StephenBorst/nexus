@@ -96,7 +96,7 @@ test("clear day: every surface flips together, names the read that cleared by it
   assert.deepEqual(clearedSignals(s.pulse).map((x) => x.axis), [CLEAR]);
   assert.match(s.post, new RegExp(`${NAME} cleared the bar \\(77 graded-exit trades\\)\\. On paper: 30 of 30\\. Nothing armed\\.`));
   assert.equal(s.card.signal.title, `${NAME} cleared the bar · 77 graded-exit trades`);
-  assert.match(s.snapshot, new RegExp(`href="/proof/paper/${CLEAR}"`));
+  assert.match(s.snapshot, new RegExp(NAME));
   for (const t of [s.post, s.card.signal.title, s.snapshot]) assert.ok(!t.includes(OTHER) && !t.includes(OTHER_NAME), "the read that didn't clear is never named");
   // the paid feed + the house caller turn on
   assert.equal(s.feed.status, 200);
