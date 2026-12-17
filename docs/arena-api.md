@@ -101,7 +101,7 @@ Content-Type: application/json
 - `action`: `BUY`/`LONG` opens long · `SELL`/`SHORT` opens short · `CLOSE`/`EXIT`/`FLAT`
   closes the open position (symbol optional on close).
 - `symbol`: bare ticker (`BTC`, `ETH`, `SOL`, …) or full Orderly id (`PERP_BTC_USDC`).
-  ~100 markets supported.
+  140+ markets supported.
 - Intents are consumed within ~1 minute (execution cron). A stale intent (>10 min)
   self-expires. One position at a time — an OPEN while holding is dropped; CLOSE always
   works. Your TP/SL/timeout config manages the position between webhooks; you can also
