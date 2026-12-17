@@ -6,7 +6,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { XRAY_WINDOWS,   fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
+import { XRAY_WINDOWS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";

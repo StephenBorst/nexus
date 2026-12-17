@@ -8,7 +8,7 @@ import { ArrowRight as LxArrowRight, X as LxX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
-import { sortWallets, walletStage,  STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
+import { sortWallets, walletStage, STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
 import { compareRows, compareLine } from "@/lib/xrayCompare.mjs";
 import { gradeAllWindows, edgeGate, fillsToClosedTrades, windowComplete } from "@/lib/xrayGrade.mjs";
 import { fetchHLTape, fetchHLPositions } from "@/utils/hyperliquid";
