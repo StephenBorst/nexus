@@ -155,11 +155,10 @@ export default function FeaturedLead({
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {closestRuns.map((r) => (
-              <div key={r.axis} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {closestRuns.map((p) => (
+              <div key={p.axis} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <Link
-                    to={`/proof/paper/${encodeURIComponent(r.axis)}`}
+                  <Link to={`/proof/paper/${encodeURIComponent(p.axis)}`}
                     style={{
                       textDecoration: "none",
                       overflow: "hidden",
@@ -168,11 +167,11 @@ export default function FeaturedLead({
                     }}
                   >
                     <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>
-                      {r.axis}
+                      {p.axis}
                     </span>
                   </Link>
                   <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap" }}>
-                    {r.count} / {r.target} trades
+                    {p.count} / {p.target} trades
                   </span>
                 </div>
                 {/* Visual Progress Bar */}
@@ -188,10 +187,10 @@ export default function FeaturedLead({
                 >
                   <div
                     style={{
-                      width: `${r.pct}%`,
+                      width: `${p.pct}%`,
                       height: "100%",
                       borderRadius: 2,
-                      background: r.pct >= 80 ? C.pos : C.accent,
+                      background: p.pct >= 80 ? C.pos : C.accent,
                     }}
                   />
                 </div>
