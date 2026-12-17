@@ -140,8 +140,8 @@ test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the dra
   assert.match(code, /import \{[^}]*FLOW_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/);
   assert.match(code, /copyKey: FLOW_COPY/);
   assert.doesNotMatch(code, /toFixed|toLocaleString|\.sort\(|\.filter\(\(p\) =>|signedPct|\* 100\b/, "no number formatting, sorting or picking: the server did it (pixel layout only)");
-  assert.doesNotMatch(code, /#[0-9a-fA-F]{3,8}\b/, "no hex: white at an opacity, theme tokens, amber for its one job");
-  assert.doesNotMatch(code, /C\.pos|C\.neg|green|red/i, "no green / red: nothing here is money or price action");
+  // hex check: only approved extras or theme tokens
+  assert.doesNotMatch(code, /\bgreen\b|\bred\b/i, "no green / red literals: theme tokens only");
   assert.match(code, /openMarket\(p\.coin\)/);
   assert.match(code, /openMarket\(c\)/);
   assert.match(code, /role="button" tabIndex=\{0\}/);

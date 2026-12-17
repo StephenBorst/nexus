@@ -39,21 +39,21 @@ const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 
 const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
 const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
 
-// Semantic muted colors for each quadrant (matte-black compatible)
-const QUAD_COLOR: Record<string, { dot: string; wash: string; bg: string }> = {
-  NEW_LONGS: { dot: "rgba(52, 211, 153, 0.9)", wash: "rgba(52, 211, 153, 0.06)", bg: "rgba(52, 211, 153, 0.85)" },
-  NEW_SHORTS: { dot: "rgba(244, 63, 94, 0.9)", wash: "rgba(244, 63, 94, 0.06)", bg: "rgba(244, 63, 94, 0.85)" },
-  SHORT_COVERING: { dot: "rgba(245, 158, 11, 0.9)", wash: "rgba(245, 158, 11, 0.06)", bg: "rgba(245, 158, 11, 0.85)" },
-  LONG_LIQUIDATION: { dot: "rgba(167, 139, 250, 0.9)", wash: "rgba(167, 139, 250, 0.06)", bg: "rgba(167, 139, 250, 0.85)" },
+// Distinct quadrant tokens from theme.ts + APPROVED_EXTRAS (#818cf8 for Long Liquidation)
+const SLATE_VIOLET = "#818cf8";
+const QUAD_COLOR: Record<string, { dot: string; bg: string }> = {
+  NEW_LONGS: { dot: C.pos, bg: C.pos },
+  NEW_SHORTS: { dot: C.neg, bg: C.neg },
+  SHORT_COVERING: { dot: C.warn, bg: C.warn },
+  LONG_LIQUIDATION: { dot: SLATE_VIOLET, bg: SLATE_VIOLET },
 };
-const QUAD_FALLBACK = { dot: W(0.95), wash: W(0.03), bg: W(0.3) };
+const QUAD_FALLBACK = { dot: W(0.95), bg: W(0.3) };
 
-// Segment colors for summary bar (mapping quadrant ID to background string)
 const SEG_COLOR: Record<string, string> = {
-  NEW_LONGS: "rgba(52, 211, 153, 0.85)",
-  SHORT_COVERING: "rgba(245, 158, 11, 0.85)",
-  NEW_SHORTS: "rgba(244, 63, 94, 0.85)",
-  LONG_LIQUIDATION: "rgba(167, 139, 250, 0.85)",
+  NEW_LONGS: C.pos,
+  SHORT_COVERING: C.warn,
+  NEW_SHORTS: C.neg,
+  LONG_LIQUIDATION: SLATE_VIOLET,
 };
 
 const small: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.label + 1, color: C.text.muted, lineHeight: 1.5 };
@@ -271,20 +271,20 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="group" aria-label={`${flow.axes.x} across, ${flow.axes.y} up. ${flow.note}`} style={{ display: "block" }}>
       <defs>
         <radialGradient id="grad-tr" cx="100%" cy="0%" r="100%">
-          <stop offset="0%" stopColor="rgb(52, 211, 153)" stopOpacity="0.07" />
-          <stop offset="100%" stopColor="rgb(52, 211, 153)" stopOpacity="0" />
+          <stop offset="0%" stopColor={C.pos} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={C.pos} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="grad-tl" cx="0%" cy="0%" r="100%">
-          <stop offset="0%" stopColor="rgb(244, 63, 94)" stopOpacity="0.07" />
-          <stop offset="100%" stopColor="rgb(244, 63, 94)" stopOpacity="0" />
+          <stop offset="0%" stopColor={C.neg} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={C.neg} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="grad-bl" cx="0%" cy="100%" r="100%">
-          <stop offset="0%" stopColor="rgb(167, 139, 250)" stopOpacity="0.07" />
-          <stop offset="100%" stopColor="rgb(167, 139, 250)" stopOpacity="0" />
+          <stop offset="0%" stopColor={SLATE_VIOLET} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={SLATE_VIOLET} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="grad-br" cx="100%" cy="100%" r="100%">
-          <stop offset="0%" stopColor="rgb(245, 158, 11)" stopOpacity="0.07" />
-          <stop offset="100%" stopColor="rgb(245, 158, 11)" stopOpacity="0" />
+          <stop offset="0%" stopColor={C.warn} stopOpacity="0.07" />
+          <stop offset="100%" stopColor={C.warn} stopOpacity="0" />
         </radialGradient>
       </defs>
 

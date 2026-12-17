@@ -26,6 +26,7 @@ const BASELINE = join(ROOT, "tools/palette-baseline.json");
 
 // Deliberate exceptions — each one needs a reason.
 const APPROVED_EXTRAS = {
+  "#818cf8": "Flow Map — Long Liquidation quadrant muted slate-violet (distinct 4th quadrant cue)",
   "#6cb6ff": "teaching/discussion accent — Coachmark + Telegram ONLY, never data or labels",
   "#ffffff": "pure white — occasional hard contrast",
   "#000000": "pure black",
