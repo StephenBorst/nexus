@@ -475,11 +475,13 @@ export default function AnalyzePage() {
         note={XRAY_NOTE}
       />
 
-      <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, maxWidth: 640, lineHeight: 1.65, margin: "0 0 22px" }}>
-        Paste any wallet. We read its perp record from <b style={{ color: BRIGHT }}>Hyperliquid</b> and
-        from the <b style={{ color: BRIGHT }}>Orderly network</b> — including Nexus — straight off
-        public data. No login. Then bring your own edge here and prove it on-chain.
-      </p>
+      {!hasResult && (
+        <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, maxWidth: 640, lineHeight: 1.65, margin: "0 0 22px" }}>
+          Paste any wallet. We read its perp record from <b style={{ color: BRIGHT }}>Hyperliquid</b> and
+          from the <b style={{ color: BRIGHT }}>Orderly network</b> — including Nexus — straight off
+          public data. No login. Then bring your own edge here and prove it on-chain.
+        </p>
+      )}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 24 }}>
         <input
