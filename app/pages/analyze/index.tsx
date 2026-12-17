@@ -421,6 +421,9 @@ export default function AnalyzePage() {
 
   // Every open position, both venues, one table. Hyperliquid numbers are venue-reported;
   // Orderly's indexer has no leverage/liq → those stay null ("—"), never estimated.
+    // Every open position, both venues, one table. When live Orderly book is available,
+  // positions read from Orderly's live account API (real-time mark + uPnL) so numbers match.
+  // Falls back to indexer snapshot if live book hasn't loaded or failed.
   const posRows: PosRow[] = useMemo(() => {
     const rows: PosRow[] = hlPos.map((p) => {
       const oc = hlCoinToOrderly(p.coin);
@@ -431,18 +434,37 @@ export default function AnalyzePage() {
         copySym: oc && marks && marks[`PERP_${oc}_USDC`] ? oc : null,
       };
     });
-    for (const v of orderly?.venues ?? []) {
-      for (const s of v.bySymbol) {
-        if (!s.open || !s.side) continue;
+    if (orderlyBook?.found && orderlyBook.positions.length > 0) {
+      for (const p of orderlyBook.positions) {
         rows.push({
-          key: `or:${v.brokerId}:${s.sym}`, venue: `Orderly · ${v.brokerId}`, sym: s.sym, side: s.side,
-          leverage: null, entry: s.entry, mark: marks?.[`PERP_${s.sym}_USDC`] ?? null, uPnl: s.unrealized, valueUsd: s.szUsd,
-          liq: null, liqReported: false, copySym: s.sym,
+          key: `or:${p.account_id}:${p.coin}`,
+          venue: p.account_type === "sub" ? "Orderly · Sub" : "Orderly · Main",
+          sym: p.coin,
+          side: p.side,
+          leverage: p.leverage || null,
+          entry: p.average_open_price,
+          mark: p.mark_price || (marks?.[p.symbol] ?? null),
+          uPnl: p.unrealized_pnl,
+          valueUsd: Math.abs(p.notional),
+          liq: p.est_liq_price > 0 ? p.est_liq_price : null,
+          liqReported: p.est_liq_price > 0,
+          copySym: p.coin,
         });
+      }
+    } else {
+      for (const v of orderly?.venues ?? []) {
+        for (const s of v.bySymbol) {
+          if (!s.open || !s.side) continue;
+          rows.push({
+            key: `or:${v.brokerId}:${s.sym}`, venue: `Orderly · ${v.brokerId}`, sym: s.sym, side: s.side,
+            leverage: null, entry: s.entry, mark: marks?.[ `PERP_${s.sym}_USDC`] ?? null, uPnl: s.unrealized, valueUsd: s.szUsd,
+            liq: null, liqReported: false, copySym: s.sym,
+          });
+        }
       }
     }
     return rows.sort((a, b) => b.valueUsd - a.valueUsd);
-  }, [hlPos, orderly, marks]);
+  }, [hlPos, orderlyBook, orderly, marks]);
   const topCopy = gate.pass ? posRows.find((r) => r.copySym) ?? null : null;
   const copyRow = (r: PosRow) => {
     if (!gate.pass || !r.copySym || !address) return; // belt + braces: never copy past a locked gate
@@ -468,7 +490,7 @@ export default function AnalyzePage() {
   const hasResult = !loading && !!address && ((trades && trades.length > 0) || (orderly && orderly.venues.length > 0));
 
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px 60px" : "32px 24px 80px", color: BRIGHT }}>
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px calc(var(--nx-safe-bottom, 0px) + 96px)" : "32px 24px calc(var(--nx-safe-bottom, 0px) + 96px)", color: BRIGHT }}>
       <SectionHeader
         eyebrow={XRAY_EYEBROW}
         title={XRAY_TITLE}
