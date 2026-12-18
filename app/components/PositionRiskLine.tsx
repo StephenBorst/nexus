@@ -26,9 +26,10 @@ function Inner() {
   return (
     <div role="status" aria-label="Risk on this position"
       style={{
-        fontFamily: UI, fontSize: isMobile ? 11.5 : 12, lineHeight: 1.45, padding: isMobile ? "5px 12px" : "5px 16px",
+        fontFamily: UI, fontSize: isMobile ? 11.5 : 12, lineHeight: 1.45, padding: isMobile ? "6px 12px" : "5px 16px",
         borderBottom: `1px solid ${C.border}`, background: C.surface,
         color: danger ? C.warn : watch ? SIGNAL.watch : C.text.fog,
+        overflowWrap: "anywhere",
       }}>
       {danger ? "▲ " : ""}{riskLine(p)}
     </div>

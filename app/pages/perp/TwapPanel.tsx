@@ -102,19 +102,19 @@ export function TwapPanel({ symbol }: { symbol: string }) {
   const pct = twap ? Math.round((twap.progress.filled / Math.max(1, twap.progress.total)) * 100) : 0;
 
   const inputStyle: React.CSSProperties = {
-    width: "100%", background: C.surfaceAlt, border: `1px solid ${LINE}`, borderRadius: 2,
+    width: "100%", minHeight: 34, boxSizing: "border-box", background: C.surfaceAlt, border: `1px solid ${LINE}`, borderRadius: 2,
     color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 9px", outline: "none",
   };
   const labelStyle: React.CSSProperties = { color: FAINT, fontSize: 9, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4, display: "block" };
 
   return (
-    <div style={{ maxWidth: 940, margin: "0 auto", padding: "0 12px 24px" }}>
+    <div style={{ maxWidth: 940, margin: "0 auto", padding: "0 12px 24px", overflowX: "clip" }}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="nx-press"
         style={{
-          width: "100%", display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
+          width: "100%", minHeight: 38, display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
           background: CARD, border: `1px solid ${LINE}`, borderRadius: 2, padding: "10px 14px",
           color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
         }}
@@ -166,7 +166,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
               <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
                 {(["BUY", "SELL"] as Side[]).map((s) => (
                   <button key={s} type="button" onClick={() => setSide(s)} className="nx-press" style={{
-                    flex: 1, padding: "8px 0", borderRadius: 2, cursor: "pointer",
+                    flex: 1, minHeight: 34, padding: "8px 0", borderRadius: 2, cursor: "pointer",
                     fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
                     background: side === s ? (s === "BUY" ? SIGNAL.posBg : STATUS_TINT.neg.bg) : C.surfaceAlt,
                     border: `1px solid ${side === s ? (s === "BUY" ? POS : NEG) + "88" : LINE}`,

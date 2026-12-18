@@ -108,6 +108,20 @@ html, body {
   .oui-trading-orderBookAndEntry {
     grid-template-columns: 1fr !important;
   }
+  /* 360px mobile polish: ensure trade entry buttons, tab triggers, and order book depths have clean touch targets */
+  .oui-trading-order-entry-tab,
+  .oui-tab-item {
+    min-height: 32px !important;
+  }
+  .oui-trading-order-entry-button,
+  .oui-order-entry-button {
+    min-height: 36px !important;
+  }
+  /* flexShrink: 0 on symbols and depth prices to prevent truncation on 360px */
+  .oui-trading-pair-symbol,
+  .oui-orderbook-price {
+    flex-shrink: 0 !important;
+  }
 }
 
 /* ═══ Nexus design system — CSS layer (driven by app/config/theme.ts) ═══════════
