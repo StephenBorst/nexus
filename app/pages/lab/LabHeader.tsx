@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { C, SIGNAL, LINE, SERIF } from "@/config/theme";
 import type { TabId } from "./types";
@@ -12,7 +12,6 @@ import { SimCreditsBadge } from "./SimCreditsBadge";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui)";
-const SR_ONLY: CSSProperties = { position: "absolute", width: 1, height: 1, margin: -1, padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", border: 0 };
 
 export type LabTab = { id: TabId; label: string; short: string };
 
