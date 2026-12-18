@@ -179,7 +179,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
         <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
         {!embedded && <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>}
       </div>
-      <p style={{ margin: "8px 0 14px", fontFamily: UI, fontSize: 13.5, lineHeight: 1.55, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
+      <p style={{ margin: isMobile ? "6px 0 10px" : "8px 0 14px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
       {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
 
@@ -218,8 +218,8 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                   {isMobile ? (
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                        <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: r.failing ? FOG : BRIGHT, lineHeight: 1.3, minWidth: 0 }}>{r.name}</span>
-                        <StatusPill row={r} />
+                        <span style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: r.failing ? FOG : BRIGHT, lineHeight: 1.3, minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</span>
+                        <span style={{ flexShrink: 0 }}><StatusPill row={r} /></span>
                       </div>
                       <div style={{ display: "flex", alignItems: "baseline", gap: 14, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
                         <span title={COLUMNS[1].tip}><span style={{ fontSize: 20, color: BRIGHT }}>{winCell(r)}</span> <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>win rate</span></span>
