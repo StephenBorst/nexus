@@ -8,7 +8,7 @@ export default function PortfolioIndex() {
   const pageTitle = generatePageTitle("Portfolio");
 
   return (
-    <div className="oui-portfolio-page">
+    <div className="oui-portfolio-page" style={{ width: "100%", overflowX: "clip" }}>
       {renderSEOTags(pageMeta, pageTitle)}
       <OverviewModule.OverviewPage />
     </div>
