@@ -18,6 +18,8 @@ export const MONTH_NAMES = ["January", "February", "March", "April", "May", "Jun
 export const WEEK_NOTE = "A week counts only its days in this month.";
 export const SOURCE_LINE = "Realized P&L on closed positions, as Orderly reports it. Days in your local time.";
 export const SHARE_NOTE = "Self-reported from my Orderly account. Not graded.";
+export const HIDE_MONEY_LABEL = "Hide $";
+export const HIDE_MONEY_HINT = "The card shows win rate and green / red days, no dollar amounts.";
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -32,6 +34,47 @@ export function closedTrades(rows) {
     out.push({ pnl: num(r.realized_pnl), ts });
   }
   return out;
+}
+
+/**
+ * Orderly's position_history rows → the Lab's ProcessedTrade rows (one copy for /portfolio and the Lab). Closed rows
+ * with a close time only, the same filter as closedTrades, so the calendar, the day view and the Lab's tabs count the
+ * same trades. Orderly SIGNS price fields by direction (negative on shorts): prices are abs().
+ */
+export function processTrades(rows) {
+  if (!Array.isArray(rows)) return [];
+  const out = [];
+  for (const o of rows) {
+    if (!o || o.position_status !== "closed") continue;
+    const ts = Number(o.close_timestamp);
+    if (!Number.isFinite(ts) || ts <= 0) continue;
+    out.push({
+      symbol: String(o.symbol ?? ""),
+      direction: String(o.side ?? "").toUpperCase() === "LONG" ? "LONG" : "SHORT",
+      side: String(o.side ?? ""),
+      pnl: num(o.realized_pnl),
+      qty: Math.abs(num(o.closed_position_qty)),
+      price: Math.abs(num(o.avg_close_price)),
+      entryPrice: Math.abs(num(o.avg_open_price)),
+      timestamp: ts,
+      openTimestamp: num(o.open_timestamp),
+      leverage: num(o.leverage),
+    });
+  }
+  return out;
+}
+
+/** Processed trades → the Lab's DayGroup map { "YYYY-M-D": { pnl, trades, wins, tradeList } } (the day view's input). */
+export function dayGroupsOf(processed) {
+  const g = {};
+  for (const t of processed || []) {
+    const k = dayKey(t.timestamp);
+    const row = g[k] || (g[k] = { pnl: 0, trades: 0, wins: 0, tradeList: [] });
+    row.pnl += num(t.pnl); row.trades++;
+    if (outcome(t.pnl) === "WIN") row.wins++;
+    row.tradeList.push(t);
+  }
+  return g;
 }
 
 /** The Lab's day key: local "YYYY-M-D". */
@@ -69,15 +112,23 @@ export function money(v) {
   return `${n > 0 ? "+" : "−"}$${usd(n, 2)}`;
 }
 
-/** A cell's dollars, short: "+$12.30", "+$1.2K", "−$3.4M". `bare` drops the "$" for a phone's narrow cell. */
+/**
+ * A cell's dollars, short: "+$12.30", "+$1.2K", "−$3.4M". `bare` = a phone's narrow cell (≈ 5 characters): no "$",
+ * whole dollars from 10, one decimal under 10 (and on K / M under 10): "+9.5", "+88", "−250", "+1.3K", "−12K".
+ */
 export function moneyShort(v, { bare = false } = {}) {
   const n = num(v), a = Math.abs(n);
   const sign = n > 0 ? "+" : n < 0 ? "−" : "";
-  const $ = bare ? "" : "$";
-  if (a >= 1e6) return `${sign}${$}${(a / 1e6).toFixed(1)}M`;
-  if (a >= 1e3) return `${sign}${$}${(a / 1e3).toFixed(1)}K`;
-  if (bare && a >= 100) return `${sign}${Math.round(a)}`;
-  return `${sign}${$}${a.toFixed(2)}`;
+  if (bare) {
+    // round FIRST, then pick the form, so 9.99 → "10" and 999,999 → "1.0M" (never "10.0" or "1000K")
+    const fit = (x) => (Math.round(x * 10) / 10 < 10 ? (Math.round(x * 10) / 10).toFixed(1) : String(Math.round(x)));
+    if (a >= 999_500) return `${sign}${fit(a / 1e6)}M`;
+    if (a >= 999.5) return `${sign}${fit(a / 1e3)}K`;
+    return a === 0 ? "0" : `${sign}${fit(a)}`;
+  }
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(1)}K`;
+  return `${sign}$${a.toFixed(2)}`;
 }
 
 /** "1 trade" / "11 trades". */
@@ -113,12 +164,12 @@ export function monthCalendar(trades, year, month, { now = Date.now() } = {}) {
       if (d == null) return { day: null, tone: "out" };
       const g = days[`${year}-${month + 1}-${d}`];
       const isToday = isThisMonth && today.getDate() === d;
-      if (!g) return { day: d, tone: "none", isToday, pnl: null, pnlShort: null, pnlBare: null, trades: null, tradesLabel: null };
+      if (!g) return { day: d, key: null, aria: `${MONTH_NAMES[month]} ${d}: no trades.`, tone: "none", isToday, pnl: null, pnlShort: null, pnlBare: null, trades: null, tradesLabel: null };
       wPnl += g.pnl; wTrades += g.trades;
       pnl += g.pnl; count += g.trades; wins += g.wins; active++;
       const tone = toneOf(g.pnl, g.trades);
       if (tone === "pos") green++; else if (tone === "neg") red++; else flat++;
-      return { day: d, tone, isToday, pnl: money(g.pnl), pnlShort: moneyShort(g.pnl), pnlBare: moneyShort(g.pnl, { bare: true }),
+      return { day: d, key: `${year}-${month + 1}-${d}`, aria: `${MONTH_NAMES[month]} ${d}: ${money(g.pnl)}, ${tradesWord(g.trades)}. Open the day.`, tone, isToday, pnl: money(g.pnl), pnlShort: moneyShort(g.pnl), pnlBare: moneyShort(g.pnl, { bare: true }),
         trades: g.trades, tradesLabel: tradesWord(g.trades), tradesShort: `${g.trades}t` };
     });
     const tone = toneOf(wPnl, wTrades);
@@ -142,6 +193,15 @@ export function monthCalendar(trades, year, month, { now = Date.now() } = {}) {
       { id: "red", label: "Red", value: String(red), tone: "none", title: "Days that closed below $0" },
     ],
   };
+}
+
+/**
+ * What a tap on a cell opens: { key, day } for a day that traded (the Lab's day view reads its DayGroup by this key),
+ * null for an empty day, a padding square or a week cell. One rule for the mouse, the keyboard and a phone tap.
+ */
+export function dayTarget(cell) {
+  if (!cell || cell.day == null || !cell.key || cell.tone === "none" || cell.tone === "out") return null;
+  return { key: cell.key, day: cell.day };
 }
 
 /** The month before / after, and whether "next" goes past the current month (nothing there yet). */
@@ -176,23 +236,28 @@ export const capLine = (rowCount) => coverageLine(rowCount, HISTORY_LIMIT);
 /**
  * The share card's text, top to bottom. Self-reported: the card says where the numbers come from and that nothing
  * graded them. No R, no advice. null when the month has no trade (nothing to share).
+ * `hideMoney`: no dollar figure anywhere on the card (headline = green / red days); the counts, the day tints and the
+ * footer stay. Day tints say up / down per day, never how much.
  */
-export function shareCard(cal) {
+export function shareCard(cal, { hideMoney = false } = {}) {
   if (!cal || cal.empty) return null;
   const t = cal.totals;
+  const file = `nexus-${cal.year}-${String(cal.month + 1).padStart(2, "0")}-trading-log${hideMoney ? "-private" : ""}.png`;
   return {
     brand: "NEXUS TRADING LABS",
     title: `${cal.title} · trading log`,
-    pnl: money(t.pnl),
-    tone: t.tone,
+    hideMoney,
+    headline: hideMoney ? `${t.green} green · ${t.red} red ${t.red + t.green === 1 ? "day" : "days"}` : money(t.pnl),
+    headlineLabel: hideMoney ? `${tradesWord(t.trades).toUpperCase()} · DOLLARS HIDDEN` : `MONTH P&L · REALIZED · ${tradesWord(t.trades).toUpperCase()}`,
+    tone: hideMoney ? "none" : t.tone,
     stats: [
       ["Win %", t.winPct == null ? "—" : `${t.winPct}%`],
-      ["Trades", String(t.trades)],
-      ["Green days", String(t.green)],
-      ["Red days", String(t.red)],
+      ["Days", String(t.days)],
+      ["Green", String(t.green)],
+      ["Red", String(t.red)],
     ],
     note: SHARE_NOTE,
-    fileName: `nexus-${cal.year}-${String(cal.month + 1).padStart(2, "0")}-trading-log.png`,
+    fileName: file,
     // one square per day of the month, in order, for the card's strip
     strip: cal.weeks.flatMap((w) => w.cells.filter((c) => c.day != null).map((c) => c.tone)),
   };
