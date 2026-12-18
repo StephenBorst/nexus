@@ -23,6 +23,21 @@ import { fundingWords, otherReadsLine, sideRecordLine, trendWords } from "@/lib/
 import { Link, useSearchParams } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
 import { SectionHeader } from "./components";
+function cleanEventSlug(s?: string): string {
+  if (!s) return s ?? "";
+  const map: Record<string, string> = {
+    macro_window: "Macro window",
+    weekend_drift: "Weekend drift",
+    session_open: "Session open",
+    session_fade: "Session fade",
+    vol_expansion: "Volatility expansion",
+    liquidity_sweep: "Liquidity sweep",
+    basis_dislocation: "Basis dislocation",
+    funding_extreme: "Funding extreme",
+  };
+  return map[s] || s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
+
 import { useIsMobile } from "./useIsMobile";
 import { useFadeFamilyGrade } from "./useFadeFamilyGrade";
 import { fadeFamilyLine } from "@/lib/fadeGrade.mjs";
