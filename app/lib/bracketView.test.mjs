@@ -143,7 +143,7 @@ test("a read is named only when CLEARED; an unread stage is said, never named", 
 
 test("plain words: no code names, no verdicts on the ticket", () => {
   const vs = [ticketView(base), ticketView({ ...base, side: null, hourly: null, mark: null, rules: null, account: { balance: false, positions: false, note: "Connect a wallet so the ticket can read your balance and positions." } })];
-  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined, plan: undefined }))); // the plan is order data, never shown
+  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined, plan: undefined, previewPlan: undefined }))); // the plan is order data, never shown
   assert.doesNotMatch(text, /[a-z]+_[a-z]+|\bedge\b|proven|guarantee|should|\bbuy now\b|\bPR\b/i);
 });
 
