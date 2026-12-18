@@ -1170,6 +1170,17 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `callowner:{id}` = first publisher. Publish refuses ungradeable levels and invalid splits. `DELETE` → 409. The hourly
   pass writes onto a fresh read, copying only `PASS_FIELDS`. A grading change that moves stored stamps bumps `GRADE_V`
   (or `PLAN_V`) in grading.mjs so the pass re-derives them once.
+- **Import from X** (borst 2026-12-18, MVP; rules `app/lib/xCallImport.mjs`, dialog `app/components/XImportDialog.tsx`,
+  read route `GET /x/post/:id` `routes-xpost.mjs`, tested `xCallImport.test.mjs` + `xImport.test.mjs` + `routes-xpost.test.mjs`):
+  "Import from X" on /feed takes a post link (read server-side from api.fxtwitter.com, origin-gated, 20/min/IP, good reads
+  cached 10 min; a failure asks for the text) or pasted text, pre-fills coin / side / entry / stop / target (never
+  invents one: missing = named; both sides = no side; no target = 1.5R, said; extra targets = the first, said), the trader
+  checks every field, and it publishes through `appendToLab` like a Thesis Engine call (`startedFrom: "x-post"`, notes
+  empty). **The grade starts at the Nexus post** (server clock + live mark), never the post's time (which is shown, from
+  the snowflake id): grading the tweet's time would let anyone import only winners. Nexus can't verify authorship: the
+  link is the source, the call is the importer's. `sourcePost` = the canonical `https://x.com/<handle>/status/<id>` only
+  (`cleanSourcePost` in labWrite `withCleanSource`; /feed spreads the call), frozen at publish; cards + the call page show
+  "From X · @handle ↗". Nothing goes on-chain (anchoring is off): never call it "onchain".
 - **Split exit:** `exitPlan:"SPLIT_50"` (half TP1, half TP2, both on the original stop); TP2 = TP1 grades as one target;
   TP2 short of TP1 = INVALID. Rules in `app/lib/callMath.mjs` (`splitPlan`, `callInvalidReason`, `callRR`).
   LATE_ENTRY flags only calls filled at the post. A copy keeps the source's split (`copiedExitPlan`, both Lab copy
