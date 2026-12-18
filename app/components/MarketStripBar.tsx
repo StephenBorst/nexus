@@ -63,11 +63,11 @@ export default function MarketStripBar() {
         )) : <span style={{ color: C.text.muted }}>{loaded ? "Funding, smart money, forecasts and calls on this market: open the read." : `Reading ${coin}…`}</span>}
       </span>
       <button type="button" onClick={() => toggleWatchCoin(coin)} aria-pressed={watched} title={watched ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
-        style={{ flexShrink: 0, fontFamily: UI, fontSize: 12, fontWeight: 600, background: "none", border: "none", padding: "4px 2px", cursor: "pointer", color: watched ? C.text.bright : C.text.muted }}>
+        style={{ flexShrink: 0, minHeight: isMobile ? 32 : undefined, minWidth: isMobile ? 32 : undefined, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: UI, fontSize: 12, fontWeight: 600, background: "none", border: "none", padding: isMobile ? "0 4px" : "4px 2px", cursor: "pointer", color: watched ? C.text.bright : C.text.muted }}>
         {watched ? "★" : "☆"}
       </button>
       <button type="button" onClick={() => openMarket(coin)}
-        style={{ flexShrink: 0, fontFamily: UI, fontSize: 12, fontWeight: 600, background: "none", border: "none", padding: "4px 0", cursor: "pointer", color: C.text.bright }}>
+        style={{ flexShrink: 0, minHeight: isMobile ? 32 : undefined, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: UI, fontSize: 12, fontWeight: 600, background: "none", border: "none", padding: isMobile ? "0 4px" : "4px 0", cursor: "pointer", color: C.text.bright }}>
         {isMobile ? "Read →" : `Read ${coin} →`}
       </button>
     </div>
