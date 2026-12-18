@@ -304,7 +304,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
   const majorsList = (["BTC", "ETH", "SOL"] as const).map((sym) => ({ sym, a: hlAssets?.find((h) => h.name === sym), ctx: contexts[sym], ls: lsRatios[sym] ?? null }));
   const pastCount = stretchedCount(hlAssets ?? []);
   const sectionHead = (title: string, n?: string) => (
-    <div style={{ display: "flex", alignItems: "baseline", gap: "10px", margin: "4px 0 10px" }}>
+    <div style={{ display: "flex", alignItems: "baseline", gap: "8px", margin: "4px 0 8px", minWidth: 0 }}>
       <span style={{ color: BRIGHT, fontFamily: "var(--nx-font-ui)", fontSize: "16px", fontWeight: 600, letterSpacing: "-0.01em" }}>{title}</span>
       {n && <span style={{ color: DIM, fontFamily: "var(--nx-font-mono)", fontSize: "11px" }}>{n}</span>}
       <span style={{ flex: 1, height: 1, background: C.border }} />
@@ -442,7 +442,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
           return isMobile ? (
             <div key={asset.name} role="button" tabIndex={0} onClick={open} onKeyDown={pressKey(open)} style={{ padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontSize: "12px", cursor: "pointer" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                <span style={{ color: BRIGHT, fontWeight: 700 }}>{asset.name}</span>
+                <span style={{ color: BRIGHT, fontWeight: 700, flexShrink: 0 }}>{asset.name}</span>
                 <FlagBadge kind={fl.kind} />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "auto auto minmax(0, 1fr)", alignItems: "center", gap: "4px 12px", color: DIM, fontSize: "11px" }}>
@@ -504,7 +504,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
               <Card>
                 <SectionTitle>ALSO ACTIVE · FUNDING 8H</SectionTitle>
                 {alsoActive.map(a => (
-                  <div key={a.name} role="button" tabIndex={0} onClick={() => openMarket(a.name)} onKeyDown={pressKey(() => openMarket(a.name))} style={{ display: "flex", justifyContent: "space-between", marginBottom: "3px", fontSize: "12px", cursor: "pointer" }}>
+                  <div key={a.name} role="button" tabIndex={0} onClick={() => openMarket(a.name)} onKeyDown={pressKey(() => openMarket(a.name))} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "0 2px", marginBottom: "3px", fontSize: "12px", cursor: "pointer" }}>
                     <span style={{ color: MUTED }}>{a.name}</span>
                     <span style={{ color: fundingPast(a) ? SIGNAL.watch : MUTED }}>{fmtFunding(a.funding)}</span>
                   </div>
@@ -523,7 +523,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
                 href={`https://www.tradingview.com/chart/?symbol=${g.symbol}USDT`}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ display: "flex", justifyContent: "space-between", padding: "2px 4px", textDecoration: "none", cursor: "pointer" }}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "4px", textDecoration: "none", cursor: "pointer" }}
                 onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
@@ -545,7 +545,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
                 href={`https://www.tradingview.com/chart/?symbol=${l.symbol}USDT`}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ display: "flex", justifyContent: "space-between", padding: "2px 4px", textDecoration: "none", cursor: "pointer" }}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "4px", textDecoration: "none", cursor: "pointer" }}
                 onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
               >
