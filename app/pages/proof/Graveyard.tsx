@@ -18,6 +18,7 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { FAILING_READS } from "@/lib/failingReads.mjs";
 import { FAILING_SEEDS } from "@/lib/pipelineWatch.mjs";
 import { graveyard, graveDate, graveyardHeadline, GRAVEYARD_LINE } from "@/lib/graveyard.mjs";
+import { readTitle } from "@/lib/agentShowcase.mjs";
 import { BADGE_BAR } from "@/lib/badgeBar.mjs";
 import { PAPER_MIN_TRADES, STAGE_NAME } from "@/lib/readPipeline.mjs";
 
