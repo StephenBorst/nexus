@@ -116,7 +116,9 @@ export default function ProfileAvatar() {
             border: "1px solid #232327",
             borderRadius: 6,
             padding: 16,
-            width: 260,
+            width: "min(260px, calc(100vw - 16px))",
+            maxWidth: "calc(100vw - 16px)",
+            overflowX: "clip",
             boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
           }}
         >
@@ -146,11 +148,11 @@ export default function ProfileAvatar() {
                 <WalletIcon />
               )}
             </div>
-            <div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", overflowWrap: "anywhere" }}>
                 {nameInput || shortAddr}
               </div>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 2 }}>{shortAddr}</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 2, overflowWrap: "anywhere" }}>{shortAddr}</div>
             </div>
           </div>
 
@@ -206,7 +208,7 @@ export default function ProfileAvatar() {
           />
 
           {saveError && (
-            <div role="alert" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#e0a458", lineHeight: 1.45, marginBottom: 10 }}>{saveError}</div>
+            <div role="alert" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, color: "#e0a458", lineHeight: 1.45, marginBottom: 10, overflowWrap: "anywhere" }}>{saveError}</div>
           )}
           <div style={{ display: "flex", gap: 8 }}>
             <button
@@ -214,6 +216,7 @@ export default function ProfileAvatar() {
               disabled={saving}
               style={{
                 flex: 1,
+                minHeight: 44,
                 background: "#1a1a1e",
                 border: "1px solid #33333a",
                 color: saving ? "#52525b" : "#ededf0",
@@ -229,6 +232,11 @@ export default function ProfileAvatar() {
             <button
               onClick={() => setOpen(false)}
               style={{
+                minHeight: 44,
+                minWidth: 44,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
                 background: "none",
                 border: "1px solid #232327",
                 color: "#71717a",
@@ -237,9 +245,10 @@ export default function ProfileAvatar() {
                 padding: "7px 12px",
                 cursor: "pointer",
                 borderRadius: 3,
+                flexShrink: 0,
               }}
             >
-              <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />
+              <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", flexShrink: 0 }} />
             </button>
           </div>
         </div>

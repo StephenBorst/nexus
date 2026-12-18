@@ -8,19 +8,20 @@ export default function LeaderboardLayout() {
   const { onRouteChange } = useNav();
 
   return (
-    <Scaffold
-      mainNavProps={{
-        ...config.scaffold.mainNavProps,
-        initialMenu: "/points",
-      }}
-      footerProps={config.scaffold.footerProps}
-      routerAdapter={{
-        onRouteChange,
-      }}
-      bottomNavProps={config.scaffold.bottomNavProps}
-    >
-      <Outlet />
-    </Scaffold>
+    <div style={{ width: "100%", overflowX: "clip" }}>
+      <Scaffold
+        mainNavProps={{
+          ...config.scaffold.mainNavProps,
+          initialMenu: "/points",
+        }}
+        footerProps={config.scaffold.footerProps}
+        routerAdapter={{
+          onRouteChange,
+        }}
+        bottomNavProps={config.scaffold.bottomNavProps}
+      >
+        <Outlet />
+      </Scaffold>
+    </div>
   );
 }
-

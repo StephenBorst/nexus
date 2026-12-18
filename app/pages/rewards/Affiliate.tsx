@@ -57,17 +57,17 @@ export default function RewardsAffiliate() {
   }, [refCode, account?.accountId]);
 
   return (
-    <>
+    <div style={{ width: "100%", overflowX: "clip" }}>
       <Helmet>
         <title>{generatePageTitle("Affiliate")}</title>
       </Helmet>
       {bindStatus === "success" && (
-        <div className="oui-bg-green-900/30 oui-border oui-border-green-600 oui-text-green-400 oui-text-sm oui-px-4 oui-py-2 oui-text-center">
+        <div className="oui-bg-green-900/30 oui-border oui-border-green-600 oui-text-green-400 oui-text-sm oui-px-4 oui-py-2 oui-text-center" style={{ overflowWrap: "anywhere" }}>
           {bindMessage}
         </div>
       )}
       {bindStatus === "error" && (
-        <div className="oui-bg-red-900/30 oui-border oui-border-red-600 oui-text-red-400 oui-text-sm oui-px-4 oui-py-2 oui-text-center">
+        <div className="oui-bg-red-900/30 oui-border oui-border-red-600 oui-text-red-400 oui-text-sm oui-px-4 oui-py-2 oui-text-center" style={{ overflowWrap: "anywhere" }}>
           {bindMessage}
         </div>
       )}
@@ -88,6 +88,6 @@ export default function RewardsAffiliate() {
           }}
         />
       </ReferralProvider>
-    </>
+    </div>
   );
 }
