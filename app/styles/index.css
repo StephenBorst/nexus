@@ -243,6 +243,8 @@ html, body {
   --nx-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   /* Phase C: reading/UI font (de-codify). Mono stays for numbers/tickers/addresses. */
   --nx-font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Editorial serif display (docs/design.md hero; index.html loads Libre Baskerville). SERIF / TYPE.displaySerif read it. */
+  --nx-font-serif: 'Libre Baskerville', Georgia, Cambria, 'Times New Roman', serif;
   /* Orderly's announcements card height + clearance, published live by BannerHeightProbe
      (app/hooks/useBannerHeight.ts); 0 when the card is hidden. */
   --nx-banner-height: 0px;
