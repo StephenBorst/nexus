@@ -2,6 +2,7 @@ import { OverviewModule } from "@orderly.network/portfolio";
 import { generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import PnlCalendar from "@/components/PnlCalendar";
 
 export default function PortfolioIndex() {
   const pageMeta = getPageMeta();
@@ -11,6 +12,7 @@ export default function PortfolioIndex() {
     <div className="oui-portfolio-page" style={{ width: "100%", overflowX: "clip" }}>
       {renderSEOTags(pageMeta, pageTitle)}
       <OverviewModule.OverviewPage />
+      <PnlCalendar />
     </div>
   );
 }
