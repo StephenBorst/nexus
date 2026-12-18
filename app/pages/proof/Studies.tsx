@@ -12,7 +12,7 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
-import { readLabels } from "@/lib/agentShowcase.mjs";
+import { readLabels, readTitle } from "@/lib/agentShowcase.mjs";
 import { calendarStudyView, stressStudyView, trendStudyView, STUDIES_LINE } from "@/lib/studiesView.mjs";
 
 const MONO = "var(--nx-font-mono)";
@@ -64,7 +64,7 @@ function ReadList({ reads }: { reads: ReadRow[] }) {
     <div style={{ display: "grid", gap: 0, marginTop: 8 }}>
       {reads.map((r, i) => (
         <div key={r.axis} style={{ padding: "10px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
-          <PopBlock p={r} title={r.name} />
+          <PopBlock p={r} title={readTitle(r.name || r.axis)} />
         </div>
       ))}
     </div>
@@ -91,7 +91,12 @@ export default function StudiesPage() {
   const boardF = useFeed<Board>(BOARD_URL, { everyMs: PROOF_EVERY_MS, copyKey: BOARD_COPY, valid: boardOk, stamp: boardStamp });
   const sc = boardF.data ?? null;
   const state: "loading" | "ok" | "failed" = boardF.data === undefined ? "loading" : boardF.data === null ? "failed" : "ok";
-  const names = useMemo(() => readLabels(sc) as Record<string, string>, [sc]);
+  const names = useMemo(() => {
+    const raw = (readLabels(sc) || {}) as Record<string, string>;
+    const mapped: Record<string, string> = {};
+    for (const [k, v] of Object.entries(raw)) mapped[k] = readTitle(v || k);
+    return mapped;
+  }, [sc]);
   const cal = useMemo(() => calendarStudyView(sc?.calendarStudy, names) as CalendarView, [sc, names]);
   const stress = useMemo(() => stressStudyView(sc?.stressStudy, names) as SignedView, [sc, names]);
   const trend = useMemo(() => trendStudyView(sc?.trendGate, names) as SignedView, [sc, names]);

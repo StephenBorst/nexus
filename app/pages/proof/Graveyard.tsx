@@ -18,6 +18,7 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { FAILING_READS } from "@/lib/failingReads.mjs";
 import { FAILING_SEEDS } from "@/lib/pipelineWatch.mjs";
 import { graveyard, graveDate, graveyardHeadline, GRAVEYARD_LINE } from "@/lib/graveyard.mjs";
+import { readTitle } from "@/lib/agentShowcase.mjs";
 import { BADGE_BAR } from "@/lib/badgeBar.mjs";
 import { PAPER_MIN_TRADES, STAGE_NAME } from "@/lib/readPipeline.mjs";
 
@@ -67,25 +68,25 @@ export default function GraveyardPage() {
   const pad = isMobile ? 16 : 32;
 
   const failingRows: Row[] = g.failing.map((r) => ({
-    key: r.axis, title: r.label, when: r.since ? `failing since ${graveDate(r.since)}` : "dated at the next daily read",
+    key: r.axis, title: readTitle(r.label || r.axis), when: r.since ? `failing since ${graveDate(r.since)}` : "dated at the next daily read",
     lines: [...r.reasons, `Stage now: ${stageWord(r.stage)}. ${r.paperRun ? "Still running on paper; it can recover." : "No paper run; it is still graded on new data and can recover."}${r.sinceSource === "git" ? " Date from the daily watcher’s history." : ""}`],
     link: r.paperRun ? { to: `/proof/paper/${encodeURIComponent(r.axis)}`, text: "Its paper run →" } : undefined,
   }));
   const fellRows: Row[] = g.fellBack.map((r) => ({
-    key: r.axis, title: r.label, when: `fell back ${graveDate(r.on)}`,
+    key: r.axis, title: readTitle(r.label || r.axis), when: `fell back ${graveDate(r.on)}`,
     lines: [r.backAtStage ? `Was ${stageWord(r.lostStage)}, fell, and is back at ${stageWord(r.nowStage)}: still locked.` : `Was ${stageWord(r.lostStage)}; now ${stageWord(r.nowStage)}.`, `${r.eventsAtDemotion ?? "unread"} events when it fell. Locked until 2 clean daily reads a week apart and 15 new events; ${r.cleanPasses} of 2 clean so far.`],
   }));
   const paperRows: Row[] = g.paper.map((r) => ({
-    key: r.axis, title: r.label, when: r.verdict,
+    key: r.axis, title: readTitle(r.label || r.axis), when: r.verdict,
     lines: [r.verdict === "PASS" ? `Passed its ${PAPER_MIN_TRADES} paper trades but didn’t beat ${BADGE_BAR.beatPct}% of random entries on the same coins and side${r.randomPct != null ? ` (${r.randomPct}% of ${BADGE_BAR.runs})` : ""}.` : r.verdict === "RESET" ? "Its paper record was reset after the judgment page was signed. Final." : `Its first ${PAPER_MIN_TRADES} paper trades lost after fees. Final.`],
     link: { to: `/proof/paper/${encodeURIComponent(r.axis)}`, text: `The ${PAPER_MIN_TRADES} trades →` },
   }));
   const historyRows: Row[] = g.history.map((r) => ({
-    key: r.axis, title: r.label, when: "recorded history only",
+    key: r.axis, title: readTitle(r.label || r.axis), when: "recorded history only",
     lines: [`${r.trades ?? "unread"} trades, average ${fmtR(r.meanR)} on the frozen contract.`, `Beat ${r.randomPct ?? "unread"}${r.randomPct != null ? "%" : ""} of random entries. Never registered, so never counted forward.`],
   }));
-  const retiredRows: Row[] = g.retired.map((r) => ({ key: r.axis, title: r.label, when: `retired ${graveDate(r.on)}`, lines: [r.why] }));
-  const droppedRows: Row[] = g.dropped.map((d) => ({ key: d.name, title: d.name, when: `dropped ${graveDate(d.on)}`, lines: [d.why, `Page: ${d.doc}`] }));
+  const retiredRows: Row[] = g.retired.map((r) => ({ key: r.axis, title: readTitle(r.label || r.axis), when: `retired ${graveDate(r.on)}`, lines: [r.why] }));
+  const droppedRows: Row[] = g.dropped.map((d) => ({ key: d.name, title: readTitle(d.name), when: `dropped ${graveDate(d.on)}`, lines: [d.why, `Page: ${d.doc}`] }));
 
   return (
     <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>

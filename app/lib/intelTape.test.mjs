@@ -37,7 +37,7 @@ test("flagLine states the fact and the line, never advice", () => {
   ];
   assert.match(lines[0], /Longs pay \+0\.1200% per 8h on ETH, above the 0\.08% line/);
   assert.match(lines[1], /Shorts pay \+0\.0500% per 8h/);
-  assert.match(lines[2], /3\.0× the last 24h of volume/);
+  assert.match(lines[2], /3\.0× normal 24-hour volume/);
   for (const l of lines) assert.doesNotMatch(l, /size down|trail|careful|squeeze|watch for|tighten|should/i, l);
 });
 

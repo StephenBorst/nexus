@@ -48,7 +48,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
       ...(isMobile ? {} : { position: "sticky" as const, top: 0, zIndex: 5 }),
     }}>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 6 : 28, minWidth: 0 }}>
-        <div style={cell} title="alternative.me Fear & Greed index, 0 to 100.">
+        <div style={cell} title="Market sentiment index from 0 (fear) to 100 (greed).">
           <span style={cap}>Fear / Greed</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: MONO, fontSize: 20, color: f ? (f.extreme ? WATCH : BRIGHT) : FAINT, fontVariantNumeric: "tabular-nums" }}>{f ? f.value : "—"}</span>
@@ -57,7 +57,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           <Rail pos={f ? f.pos : null} dot={f?.extreme ? WATCH : BRIGHT} />
           <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT }}><span>fear 0</span><span>100 greed</span></span>
         </div>
-        <div style={cell} title="Orderly's top markets by open interest, one mark each. Lit = longs pay funding there. A count, not a direction.">
+        <div style={cell} title="Top markets ranked by open interest. Lit indicates long positions paying funding rate.">
           <span style={cap}>Funding · Orderly</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: MONO, fontSize: 20, color: marks.length ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums" }}>{marks.length ? `${pay} of ${marks.length}` : "—"}</span>

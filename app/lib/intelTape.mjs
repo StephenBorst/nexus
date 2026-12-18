@@ -43,8 +43,8 @@ export function marketFlag(a) {
 export const FLAG_LABEL = {
   CROWDED_LONGS: "Funding stretched long",
   CROWDED_SHORTS: "Funding stretched short",
-  HIGH_CONCENTRATION: "OI high vs volume",
-  ELEVATED_OI: "OI building vs volume",
+  HIGH_CONCENTRATION: "Elevated open interest vs volume",
+  ELEVATED_OI: "Building open interest vs volume",
   NONE: "Nothing stretched",
 };
 
@@ -52,8 +52,8 @@ export const FLAG_LABEL = {
 export const FLAG_SHORT = {
   CROWDED_LONGS: "Stretched long",
   CROWDED_SHORTS: "Stretched short",
-  HIGH_CONCENTRATION: "OI high",
-  ELEVATED_OI: "OI > vol",
+  HIGH_CONCENTRATION: "High open interest",
+  ELEVATED_OI: "Building interest",
   NONE: "Nothing stretched",
 };
 
@@ -75,8 +75,8 @@ export function flagLine(name, a) {
   const r = `${ratio.toFixed(1)}×`;
   if (kind === "CROWDED_LONGS") return `Longs pay ${pct4(a.funding)} per 8h on ${name}, above the ${FUNDING_LONGS_PCT}% line.`;
   if (kind === "CROWDED_SHORTS") return `Shorts pay ${pct4(-a.funding)} per 8h on ${name}, past the ${FUNDING_SHORTS_PCT}% line.`;
-  if (kind === "HIGH_CONCENTRATION") return `Open interest is ${r} the last 24h of volume on ${name}, above ${OI_CONC_X}×.`;
-  if (kind === "ELEVATED_OI") return `Open interest is ${r} the last 24h of volume on ${name}, above ${OI_ELEV_X}×.`;
+  if (kind === "HIGH_CONCENTRATION") return `Open interest is ${r} normal 24-hour volume on ${name} (above ${OI_CONC_X}× baseline).`;
+  if (kind === "ELEVATED_OI") return `Open interest is ${r} normal 24-hour volume on ${name} (above ${OI_ELEV_X}× baseline).`;
   return `Funding ${pct4(Number(a?.funding) || 0)}, open interest ${r} 24h volume.`;
 }
 

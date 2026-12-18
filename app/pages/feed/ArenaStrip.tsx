@@ -56,7 +56,7 @@ export default function ArenaStrip() {
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", flexShrink: 0, width: 22 }}>#{i + 1}</span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: "bold", color: "#fff", flexShrink: 0 }}>{a.name}</span>
               {a.builder && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: "#71717a", border: "1px solid #232327", borderRadius: 3, padding: "1px 5px", flexShrink: 0 }}>{a.builder}</span>}
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.06em", color: isLive ? green : "#52525b", flexShrink: 0 }}>{isLive ? "⛓ LIVE" : "PAPER"}</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8.5, letterSpacing: "0.06em", color: isLive ? green : "#52525b", flexShrink: 0 }}>{isLive ? "⛓ Live" : "Paper"}</span>
               {a.currentPosition && (
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{a.currentPosition.direction} {bareTicker(a.currentPosition.symbol)}</span>
               )}
@@ -65,7 +65,7 @@ export default function ArenaStrip() {
                   {s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{usd(s.netPnl)}</span>
                 </span>
               ) : (
-                <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", flexShrink: 0 }}>no closed trades yet</span>
+                <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", flexShrink: 0 }}>No closed trades yet</span>
               )}
             </div>
           );
