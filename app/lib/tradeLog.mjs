@@ -2,7 +2,8 @@
 // The log reads the account's closed positions from Orderly (/v1/position_history, the SDK's private query) and groups
 // them by local day. Before this file the rules lived inline and disagreed with each other:
 //   · a $0 day counted as a WIN in the filter but not in WIN DAYS; now win = P&L > 0, loss = P&L < 0, flat = 0, everywhere,
-//   · the calendar printed the ALL-TIME P&L beside THIS MONTH's day count; `monthStats` reads only the month on screen,
+//   · the calendar printed the ALL-TIME P&L beside THIS MONTH's day count; the month's numbers now come from
+//     pnlCalendar.mjs daySummary (one rule for the Lab's list, the Lab's calendar and /portfolio, 2026-12-18),
 //   · prices printed with toFixed(2), so a $0.0004 coin read "$0.00"; `fmtPrice` keeps 4 significant figures under $1,
 //   · search matched only the raw "2026-11-5" key; `matchesSearch` reads the ticker, "2026-11-05", "nov 5" and "nov",
 //   · Orderly returns at most 500 positions and the log never said so; `coverageLine` says it once it hits the cap.
@@ -49,18 +50,6 @@ export function dayPasses(filter, pnl) {
   if (filter === "wins") return num(pnl) > 0;
   if (filter === "losses") return num(pnl) < 0;
   return true;
-}
-
-/** Only the month on screen: its P&L, its trading days, its winning days. dayGroups keys are "YYYY-M-D" (local). */
-export function monthStats(dayGroups, month, year) {
-  let pnl = 0, days = 0, winDays = 0, trades = 0;
-  for (const [k, g] of Object.entries(dayGroups || {})) {
-    const [y, m] = k.split("-").map(Number);
-    if (y !== year || m - 1 !== month) continue;
-    days++; pnl += num(g?.pnl); trades += num(g?.trades);
-    if (num(g?.pnl) > 0) winDays++;
-  }
-  return { pnl, days, winDays, trades };
 }
 
 /** Search a day by coin ("eth"), date ("2026-11-05", "2026-11-5", "nov 5", "11/5") or month ("nov"). */

@@ -13,7 +13,11 @@ import { C } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { PnlCalendarView, type YearMonth, type CalendarStatus } from "@/components/PnlCalendar";
+import { listSummary, dayAmount, keyTime, toneOf, money } from "@/lib/pnlCalendar.mjs";
 import { dayStats, dayPasses, matchesSearch, fmtPrice, holdText, coverageLine, wonLine } from "@/lib/tradeLog.mjs";
+
+// One colour per tone (the calendar's inks): green / red only when a day or total moved; a $0 day is flat, in fog.
+const TONE_INK: Record<string, string> = { pos: C.pos, neg: C.neg, flat: C.text.fog, none: C.text.bright };
 
 // ─── Trade Log All View ───────────────────────────────────
 export type LogView = "list" | "calendar";
@@ -42,20 +46,16 @@ export function TradeLogAllView({
 
   const sortedDays = useMemo(() =>
     Object.entries(dayGroups)
-      .sort(([a], [b]) => {
-        const toTs = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
-        return toTs(b) - toTs(a);
-      }),
+      .sort(([a], [b]) => keyTime(b) - keyTime(a)),
     [dayGroups]
   );
 
   // One win rule (P&L > 0): the filter used to keep a $0 day under WINS while WIN DAYS didn't count it.
   const filtered = useMemo(() => sortedDays.filter(([key, g]) => dayPasses(filter, g.pnl) && matchesSearch(key, g.tradeList, search)), [sortedDays, filter, search]);
 
-  const totalPnl = useMemo(() => sortedDays.reduce((s, [, g]) => s + g.pnl, 0), [sortedDays]);
-  const totalTrades = useMemo(() => sortedDays.reduce((s, [, g]) => s + g.trades, 0), [sortedDays]);
-  const winDays = useMemo(() => sortedDays.filter(([, g]) => g.pnl > 0).length, [sortedDays]);
-  const coverage = coverageLine(totalTrades);
+  // The summary bar by THE shared rule (pnlCalendar.mjs daySummary): the calendar and /portfolio read the same one.
+  const summary = useMemo(() => listSummary(dayGroups), [dayGroups]);
+  const coverage = coverageLine(summary.totals.trades);
 
   const formatKey = (key: string) => {
     const [y, m, d] = key.split("-").map(Number);
@@ -108,15 +108,10 @@ export function TradeLogAllView({
       {viewToggle}
       {/* ── Summary bar ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8, marginBottom: 16 }}>
-        {[
-          { label: "TOTAL PNL",   value: `${totalPnl >= 0 ? "+" : "-"}$${Math.abs(totalPnl).toFixed(2)}`, color: totalPnl >= 0 ? "#3ecf8e" : "#f7525f" },
-          { label: "TRADING DAYS", value: String(sortedDays.length),  color: "#f4f4f5" },
-          { label: "WIN DAYS",    value: `${winDays} / ${sortedDays.length}`, color: "#ededf0" },
-          { label: "TOTAL TRADES", value: String(totalTrades),         color: "#f4f4f5" },
-        ].map(r => (
-          <div key={r.label} style={cardStyle}>
-            <div style={labelStyle}>{r.label}</div>
-            <div style={{ fontSize: 20, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: r.color }}>{r.value}</div>
+        {summary.kpis.map(k => (
+          <div key={k.id} style={cardStyle} title={k.title}>
+            <div style={labelStyle}>{k.label.toUpperCase()}</div>
+            <div style={{ fontSize: 20, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: TONE_INK[k.tone] }}>{k.value}</div>
           </div>
         ))}
       </div>
@@ -148,19 +143,20 @@ export function TradeLogAllView({
         {filtered.length === 0 && <div style={{ fontSize: 12, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", padding: "12px 2px" }}>No days match{search ? ` “${search}”` : ""}{filter !== "all" ? ` under ${filter.toUpperCase()}` : ""}.</div>}
         {filtered.map(([key, g]) => {
           const st = dayStats(g.tradeList);
+          const amt = dayAmount(g);
           const [, , d] = key.split("-").map(Number);
           const syms = [...new Set(g.tradeList.map(t => bareTicker(t.symbol)))];
           if (isMobile) return (
             <div role="button" tabIndex={0}
               key={key}
               onClick={() => onDaySelect(key, d)} onKeyDown={pressKey(() => onDaySelect(key, d))}
-              style={{ ...cardStyle, cursor: "pointer", padding: "12px 14px", borderColor: g.pnl >= 0 ? "#232327" : "#4a1e22" }}
+              style={{ ...cardStyle, cursor: "pointer", padding: "12px 14px", borderColor: amt.tone === "neg" ? "#4a1e22" : "#232327" }}
             >
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
                 <span style={{ fontSize: 13, color: "#fff", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>
                   {formatKey(key)}{notes[key] && <span style={{ fontSize: 9, color: "#71717a", fontWeight: 400, fontStyle: "italic", marginLeft: 8 }}>≡ note</span>}
                 </span>
-                <span style={{ fontSize: 15, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: g.pnl >= 0 ? "#3ecf8e" : "#f7525f", flexShrink: 0 }}>{g.pnl >= 0 ? "+" : "-"}${Math.abs(g.pnl).toFixed(2)}</span>
+                <span style={{ fontSize: 15, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: TONE_INK[amt.tone], flexShrink: 0 }}>{amt.text}</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
                 <span style={{ display: "flex", gap: 4, flexWrap: "wrap", flex: 1, minWidth: 0 }}>
@@ -182,7 +178,7 @@ export function TradeLogAllView({
                 ...cardStyle, cursor: "pointer", display: "grid",
                 gridTemplateColumns: "180px 1fr repeat(3, 96px) 28px",
                 alignItems: "center", gap: 12,
-                borderColor: g.pnl >= 0 ? "#232327" : "#4a1e22",
+                borderColor: amt.tone === "neg" ? "#4a1e22" : "#232327",
                 transition: "background 0.15s",
               }}
               onMouseEnter={e => (e.currentTarget.style.background = "#1a1a1e")}
@@ -202,7 +198,7 @@ export function TradeLogAllView({
               {/* stats */}
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>PNL</div>
-                <div style={{ fontSize: 14, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: g.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{g.pnl >= 0 ? "+" : "-"}${Math.abs(g.pnl).toFixed(2)}</div>
+                <div style={{ fontSize: 14, fontWeight: "bold", fontFamily: "var(--nx-font-mono)", color: TONE_INK[amt.tone] }}>{amt.text}</div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>TRADES</div>
@@ -253,7 +249,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
       {/* The day in numbers: net, the count, best and worst trade, and net per coin. Orderly's realized P&L. */}
       <div style={{ ...cardStyle, marginBottom: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "baseline" }}>
-          <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>DAY P&L</div><div style={{ fontSize: 20, fontWeight: "bold", color: st.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)" }}>{formatPnl(st.pnl)}</div></div>
+          <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>DAY P&L</div><div style={{ fontSize: 20, fontWeight: "bold", color: TONE_INK[toneOf(st.pnl, st.trades)], fontFamily: "var(--nx-font-mono)" }}>{money(st.pnl)}</div></div>
           <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>WON</div><div style={{ fontSize: 14, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{wonLine(st)}</div></div>
           {st.best && <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>BEST TRADE</div><div style={{ fontSize: 14, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{bareTicker(st.best.symbol)} <span style={{ color: "#3ecf8e" }}>{formatPnl(st.best.pnl)}</span></div></div>}
           {st.worst && <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>WORST TRADE</div><div style={{ fontSize: 14, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{bareTicker(st.worst.symbol)} <span style={{ color: "#f7525f" }}>{formatPnl(st.worst.pnl)}</span></div></div>}
@@ -288,7 +284,7 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
             </div>
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 9, color: "#71717a", letterSpacing: "0.08em", fontFamily: "var(--nx-font-mono)" }}>P&L</div>
-              <div style={{ fontSize: 18, fontWeight: "bold", color: trade.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)" }}>{formatPnl(trade.pnl)}</div>
+              <div style={{ fontSize: 18, fontWeight: "bold", color: TONE_INK[toneOf(trade.pnl, 1)], fontFamily: "var(--nx-font-mono)" }}>{money(trade.pnl)}</div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 24, marginTop: 10, flexWrap: "wrap" }}>

@@ -96,6 +96,59 @@ export function groupByDay(trades) {
   return g;
 }
 
+/**
+ * THE summary of a set of trading days (borst 2026-12-18, one source for the Lab's list view, the Lab's calendar and
+ * /portfolio): total P&L, closed trades, winning trades, days traded, green / red / flat days and the win rate
+ * (winning trades ÷ closed trades). `days` = day groups { pnl, trades, wins } (groupByDay, dayGroupsOf), in the order
+ * to sum them. A day is green / red / flat by toneOf (a $0 day is flat, never green or red). A day group with no trade
+ * counts nowhere. The days come from closedTrades / processTrades, so a closed row with no close time is never in them.
+ */
+export function daySummary(days) {
+  let pnl = 0, trades = 0, wins = 0, active = 0, green = 0, red = 0, flat = 0;
+  for (const g of days || []) {
+    const n = num(g?.trades);
+    if (!(n > 0)) continue;
+    pnl += num(g.pnl); trades += n; wins += num(g.wins); active++;
+    const tone = toneOf(g.pnl, n);
+    if (tone === "pos") green++; else if (tone === "neg") red++; else flat++;
+  }
+  const winPct = trades ? Math.round((wins / trades) * 100) : null;
+  return { pnl, trades, wins, days: active, green, red, flat, winPct, tone: toneOf(pnl, trades) };
+}
+
+/**
+ * The Lab list view's summary bar, finished: every day the log holds (all time, newest first as the list draws them).
+ * The same numbers, words and tones as the calendar's KPIs (monthCalendar), only over a longer span.
+ * @param {Record<string, {pnl:number, trades:number, wins:number}>} dayGroups keyed "YYYY-M-D" (dayGroupsOf)
+ */
+export function listSummary(dayGroups) {
+  const keys = Object.keys(dayGroups || {}).sort((a, b) => keyTime(a) - keyTime(b));
+  const t = daySummary(keys.map((k) => dayGroups[k]));
+  return {
+    totals: t,
+    kpis: [
+      { id: "pnl", label: "Total P&L", value: t.trades ? money(t.pnl) : "—", tone: t.trades ? t.tone : "none" },
+      { id: "win", label: "Win %", value: t.winPct == null ? "—" : `${t.winPct}%`, tone: "none", title: "Winning trades ÷ closed trades" },
+      { id: "days", label: "Days", value: String(t.days), tone: "none", title: "Days with a closed trade" },
+      { id: "green", label: "Green", value: String(t.green), tone: "none", title: "Days that closed above $0" },
+      { id: "red", label: "Red", value: String(t.red), tone: "none", title: "Days that closed below $0" },
+      ...(t.flat ? [{ id: "flat", label: "Flat", value: String(t.flat), tone: "none", title: "Days that closed at exactly $0" }] : []),
+      { id: "trades", label: "Trades", value: String(t.trades), tone: "none", title: "Closed trades" },
+    ],
+  };
+}
+
+/** One day's P&L as the list draws it: the calendar's money() + toneOf, so a $0 day reads "$0.00", flat, never green. */
+export function dayAmount(g) {
+  return { text: money(g?.pnl), tone: toneOf(g?.pnl, num(g?.trades)) };
+}
+
+/** A "YYYY-M-D" day key → its local midnight (sorting only). */
+export function keyTime(k) {
+  const [y, m, d] = String(k).split("-").map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
 /** "pos" / "neg" / "flat" for a day or week that traded; "none" when it didn't. */
 export function toneOf(pnl, trades) {
   if (!(trades > 0)) return "none";
@@ -157,7 +210,7 @@ export function monthCalendar(trades, year, month, { now = Date.now() } = {}) {
   const days = groupByDay(trades);
   const today = new Date(now);
   const isThisMonth = today.getFullYear() === year && today.getMonth() === month;
-  let pnl = 0, count = 0, wins = 0, green = 0, red = 0, flat = 0, active = 0;
+  const monthDays = [];
   const weeks = monthRows(year, month).map((row, i) => {
     let wPnl = 0, wTrades = 0;
     const cells = row.map((d) => {
@@ -166,9 +219,8 @@ export function monthCalendar(trades, year, month, { now = Date.now() } = {}) {
       const isToday = isThisMonth && today.getDate() === d;
       if (!g) return { day: d, key: null, aria: `${MONTH_NAMES[month]} ${d}: no trades.`, tone: "none", isToday, pnl: null, pnlShort: null, pnlBare: null, trades: null, tradesLabel: null };
       wPnl += g.pnl; wTrades += g.trades;
-      pnl += g.pnl; count += g.trades; wins += g.wins; active++;
+      monthDays.push(g);
       const tone = toneOf(g.pnl, g.trades);
-      if (tone === "pos") green++; else if (tone === "neg") red++; else flat++;
       return { day: d, key: `${year}-${month + 1}-${d}`, aria: `${MONTH_NAMES[month]} ${d}: ${money(g.pnl)}, ${tradesWord(g.trades)}. Open the day.`, tone, isToday, pnl: money(g.pnl), pnlShort: moneyShort(g.pnl), pnlBare: moneyShort(g.pnl, { bare: true }),
         trades: g.trades, tradesLabel: tradesWord(g.trades), tradesShort: `${g.trades}t` };
     });
@@ -179,18 +231,19 @@ export function monthCalendar(trades, year, month, { now = Date.now() } = {}) {
       trades: wTrades, tradesLabel: wTrades ? tradesWord(wTrades) : "No trades", tradesShort: `${wTrades}t`,
     };
   });
-  const winPct = count ? Math.round((wins / count) * 100) : null;
-  const monthTone = toneOf(pnl, count);
+  // the month's totals by THE shared rule (daySummary), the same one the Lab's list view reads (listSummary)
+  const totals = daySummary(monthDays);
+  const { pnl, trades: count, winPct, tone: monthTone } = totals;
   return {
     year, month, title: `${MONTH_NAMES[month]} ${year}`, isThisMonth,
-    weeks, hasFlat: flat > 0, empty: count === 0,
-    totals: { pnl, trades: count, wins, days: active, green, red, flat, winPct, tone: monthTone },
+    weeks, hasFlat: totals.flat > 0, empty: count === 0,
+    totals,
     kpis: [
       { id: "pnl", label: "Month P&L", value: count ? money(pnl) : "—", tone: count ? monthTone : "none" },
       { id: "win", label: "Win %", value: winPct == null ? "—" : `${winPct}%`, tone: "none", title: "Winning trades ÷ closed trades this month" },
-      { id: "days", label: "Days", value: String(active), tone: "none", title: "Days with a closed trade" },
-      { id: "green", label: "Green", value: String(green), tone: "none", title: "Days that closed above $0" },
-      { id: "red", label: "Red", value: String(red), tone: "none", title: "Days that closed below $0" },
+      { id: "days", label: "Days", value: String(totals.days), tone: "none", title: "Days with a closed trade" },
+      { id: "green", label: "Green", value: String(totals.green), tone: "none", title: "Days that closed above $0" },
+      { id: "red", label: "Red", value: String(totals.red), tone: "none", title: "Days that closed below $0" },
     ],
   };
 }
