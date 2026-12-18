@@ -588,7 +588,7 @@ product is what sits on top:
   **The four FAILs read together** (2026-12-18, `docs/research/fails-cross-read-2026-12-18.md`, beside the post-mortems of
   funding_basis_split, level_reclaim, oi_div_reversal_4h, confluence_follow): one falling market (0 UP days), longs lost
   in all four, the wide stop worse on all four, plumbing and costs clean. Synthesis only: nothing graded, nothing changed.
-  **Pre-registration template** (2026-12-18, `docs/research/prereg-template.md`, awaiting borst's sign-off): a NEW read's
+  **Pre-registration template** (2026-12-18, `docs/research/prereg-template.md`, SIGNED by borst 2026-12-18): a NEW read's
   page also states what each side is expected to EARN after fees + funding and its count-only cost hurdle, not only what
   it beats; `app/lib/preregTemplate.test.mjs` fails on a new `*-prereg.md` without it (the 41 older pages stay as signed).
 - **Live fills on the tape + $10 preflight** (borst 2026-11-13): the tape checker also checks each exchange-confirmed live
