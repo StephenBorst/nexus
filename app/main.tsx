@@ -101,6 +101,9 @@ const TraderPage = lazy(() => import('./pages/trader'));
 // ✅ THESIS PERMALINK PAGE (Ph22)
 const ThesisPage = lazy(() => import('./pages/thesis'));
 
+// ✅ X HANDLE RECORD PAGE (imported calls by @handle, app/lib/xHandle.mjs)
+const XHandlePage = lazy(() => import('./pages/feed/XHandle'));
+
 // ✅ INTEL PAGE
 const IntelPage   = lazy(() => import('./pages/intel'));
 const IntelLayout = lazy(() => import('./pages/intel/Layout'));
@@ -227,6 +230,7 @@ const router = createBrowserRouter([
           { index: true, element: <FeedPage /> },
           { path: 'trader/:wallet', element: <TraderPage /> },
           { path: 'thesis/:wallet/:id', element: <ThesisPage /> },
+          { path: 'x/:handle', element: <XHandlePage /> },
         ],
       },
 

@@ -1193,6 +1193,16 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   link is the source, the call is the importer's. `sourcePost` = the canonical `https://x.com/<handle>/status/<id>` only
   (`cleanSourcePost` in labWrite `withCleanSource`; /feed spreads the call), frozen at publish; cards + the call page show
   "From X · @handle ↗". Nothing goes on-chain (anchoring is off): never call it "onchain".
+- **X handle records + verified authorship** (borst 2026-12-18; rules `app/lib/xHandle.mjs`, routes `routes-xhandle.mjs`,
+  page `/feed/x/:handle` `app/pages/feed/XHandle.tsx`, also `/feed?x=@handle`; tests `xHandle.test.mjs` + `routes-xhandle.test.mjs`):
+  `GET /x/handle/:handle` = every public imported call naming that handle (any wallet; one row per post, the FIRST Nexus
+  post of it), counts, win rate, net R (sum of each closed call's own R), "Community-imported · unverified" unless bound.
+  Index from one `lab:*` scan, Cache API 5 min. **Claim:** code = "nexus-" + 10 hex of sha256(wallet|handle|issuedAt),
+  24h, in the account's bio or a post FROM it posted after issue; the wallet signs `xClaimMessage` (its own message, not
+  the Lab or trading signature; EVM only); `POST /x/claim` reads X via fxtwitter server-side, 6/min/IP + 10/10min/handle,
+  X down = 502 "try again", nothing written. Bindings LAB_STORE `xhandles:v1` (strict read, NexusLock `xHandles`; a later
+  valid claim by another wallet moves the handle, logged). "Verified author" = the call's wallet IS the bound wallet,
+  worked out on read (/feed sets `sourceVerified`; `withCleanSource` drops any stored / client copy). Grading untouched.
 - **Split exit:** `exitPlan:"SPLIT_50"` (half TP1, half TP2, both on the original stop); TP2 = TP1 grades as one target;
   TP2 short of TP1 = INVALID. Rules in `app/lib/callMath.mjs` (`splitPlan`, `callInvalidReason`, `callRR`).
   LATE_ENTRY flags only calls filled at the post. A copy keeps the source's split (`copiedExitPlan`, both Lab copy

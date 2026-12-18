@@ -16,6 +16,7 @@ import { isHoldersCall, HOLDERS_SIG_TTL_MS } from "../../app/lib/holdersRoom.mjs
 import { listAllKeys } from "./kvList.mjs";
 import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
+import { XHANDLES_KEY, isVerifiedAuthor } from "../../app/lib/xHandle.mjs";
 
 export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
   if (!["feed", "comments", "reactions", "takes"].includes(parts[0])) return null;
@@ -26,6 +27,10 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
     // List all LAB_STORE keys, collect public theses across all wallets
     const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
     const feedItems = [];
+    // Verified X handles (routes-xhandle.mjs): a call imported from @h by the wallet bound to @h is marked
+    // `sourceVerified`. Worked out here on every read, never stored; an unreadable store = no mark on anything.
+    let xHandles = null;
+    try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
 
     for (const key of listed.keys) {
       const raw = await env.LAB_STORE.get(key.name);
@@ -39,13 +44,15 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
 
       // A copy of a call another wallet is proven to have made (callDedupe.mjs) shows once, in its owner's record.
       const publicTheses = (data.theses || []).filter((t) => t.isPublic === true && !t.duplicateOf);
-      for (const thesis of publicTheses) {
-        feedItems.push({
+      for (const { sourceVerified: _sv, ...thesis } of publicTheses) {
+        const item = {
           ...thesis,
           wallet: address,
           pfp: profile.pfp || null,
           displayName: profile.displayName || null,
-        });
+        };
+        if (thesis.sourcePost && isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
+        feedItems.push(item);
       }
     }
 

@@ -35,6 +35,8 @@
 /feed/                    / 200
 /feed/trader/:wallet      / 200
 /feed/trader/:wallet/     / 200
+/feed/x/:handle           / 200
+/feed/x/:handle/          / 200
 /feed/thesis/:wallet/:id  / 200
 /feed/thesis/:wallet/:id/ / 200
 /perp                     / 200

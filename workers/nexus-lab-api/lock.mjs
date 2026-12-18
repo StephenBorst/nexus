@@ -56,6 +56,8 @@ export const LOCK_KEYS = {
   autopsy: (axis) => `autopsy:${axis}`,
   shadowCandidates: () => "shadow:candidates",
   shadowFinal: (id) => `shadow:final:${id}`, // a closed candidate's numbers, frozen once (shadowCount.mjs)
+  // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.
+  xHandles: () => "xhandles",
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;

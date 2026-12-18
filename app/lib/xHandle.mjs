@@ -1,0 +1,235 @@
+// X handle records + verified authorship (borst 2026-12-18, building on "Import from X", xCallImport.mjs).
+//
+// 1. A handle's RECORD = every public call imported from that handle's posts (`sourcePost`), by any wallet, graded like
+//    every call from the Nexus post (never the post's time: #766's rule). Anyone can import anyone's posts, and an
+//    importer chooses WHICH posts, so a record is "Community-imported · unverified" unless said otherwise. One post
+//    imported by several wallets counts once (the first Nexus post of it).
+// 2. VERIFIED AUTHOR: a wallet proves it holds @handle by putting a short code in the handle's X bio or in a post from
+//    it. The code is derived from (wallet, handle, issuedAt), so another wallet's code never matches; it lives
+//    `CLAIM_TTL_MS` (24h) and a proof post must be posted after it was issued. The wallet signs `xClaimMessage`
+//    (its own message, never the Lab or trading signature). The server reads the bio / post itself (api.fxtwitter.com,
+//    the reader's IP never leaves us) and stores the binding. "Verified author" on a call = the call's wallet IS the
+//    wallet bound to the handle its sourcePost names: it says who posted, not that the call was good.
+//
+// Pure rules, one copy for the worker (routes-xhandle.mjs, routes-feed.mjs) and the app.
+
+import { parseXUrl } from "./xCallImport.mjs";
+
+export const CLAIM_TTL_MS = 24 * 3_600_000;
+export const CLAIM_SKEW_MS = 5 * 60_000; // a proof post may be stamped this much before issuedAt (clock skew)
+export const XHANDLES_KEY = "xhandles:v1"; // LAB_STORE: { handles: { [key]: binding }, log: [...] }
+export const XHANDLE_LOG_MAX = 200;
+export const UNVERIFIED_LABEL = "Community-imported · unverified";
+export const VERIFIED_LABEL = "Verified author";
+export const PICKED_LINE = "Anyone can import a post, and importers choose which posts to import. Each call is graded from the moment it was posted on Nexus, never from the post’s time.";
+export const VERIFY_LINE = "Verified means this wallet showed it controls the X account at the time it checked. It doesn’t mean the calls are good.";
+export const XREAD_RETRY = "Couldn’t reach X right now. Nothing was changed. Try again in a minute.";
+
+const HANDLE_RE = /^[A-Za-z0-9_]{1,15}$/;
+const EVM_RE = /^0x[0-9a-f]{40}$/;
+// Paths on x.com that are not accounts (a profile link never starts with these).
+const RESERVED = new Set(["home", "i", "intent", "search", "explore", "settings", "messages", "notifications", "share", "hashtag", "compose", "login", "signup", "tos", "privacy"]);
+
+/**
+ * "@Foo", "foo", "https://x.com/Foo", "x.com/foo/status/1…", "twitter.com/Foo" → { key: "foo", display: "Foo" }.
+ * `key` is the lowercase form every comparison uses (X handles are case-insensitive). Anything else → null.
+ * @param {unknown} input
+ * @returns {{ key: string, display: string } | null}
+ */
+export function normalizeHandle(input) {
+  if (typeof input !== "string") return null;
+  let s = input.trim();
+  if (!s || s.length > 200) return null;
+  const post = parseXUrl(s);
+  if (post) return { key: post.handle.toLowerCase(), display: post.handle };
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/([^/?#\s]+)\/?(?:[?#].*)?$/i);
+  if (m) s = m[1];
+  else if (/[/:.]/.test(s)) return null;
+  s = s.replace(/^@/, "");
+  if (!HANDLE_RE.test(s) || RESERVED.has(s.toLowerCase())) return null;
+  return { key: s.toLowerCase(), display: s };
+}
+
+/** The handle a call's sourcePost names, or null. */
+export function handleOfCall(t) {
+  const p = parseXUrl(typeof t?.sourcePost === "string" ? t.sourcePost : "");
+  return p ? { key: p.handle.toLowerCase(), display: p.handle, id: p.id, url: p.url } : null;
+}
+
+const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+async function sha256Hex(text) {
+  return hex(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+
+/**
+ * The code a wallet puts in the bio / a post: "nexus-" + 10 hex of sha256("nexus/xclaim/v1|wallet|handle|issuedAt").
+ * Deterministic, so the server recomputes it from the signed fields and nothing is stored before the check.
+ * @returns {Promise<string|null>}
+ */
+export async function claimCode(wallet, handle, issuedAt) {
+  const w = String(wallet || "").toLowerCase();
+  const h = normalizeHandle(String(handle || ""));
+  const t = Number(issuedAt);
+  if (!EVM_RE.test(w) || !h || !Number.isSafeInteger(t) || t <= 0) return null;
+  return "nexus-" + (await sha256Hex(`nexus/xclaim/v1|${w}|${h.key}|${t}`)).slice(0, 10);
+}
+
+/** What the wallet signs to bind a handle. Its own message: it moves no money and touches no Lab record. */
+export function xClaimMessage(handle, wallet, code, issuedAt) {
+  return "Nexus Trading Labs: verify X handle\n"
+    + `Handle: @${String(handle).toLowerCase()}\nWallet: ${String(wallet).toLowerCase()}\nCode: ${code}\nIssued: ${Number(issuedAt)}\n`
+    + "This links the X account to this wallet on Nexus. It moves no funds.";
+}
+
+/** Is the code in the text as its own word? Case-insensitive; "xnexus-ab12…" or "nexus-ab12…9" never count. */
+export function codeInText(text, code) {
+  if (typeof text !== "string" || typeof code !== "string" || !/^nexus-[0-9a-f]{10}$/.test(code)) return false;
+  return new RegExp(`(?<![A-Za-z0-9_-])${code}(?![A-Za-z0-9_-])`, "i").test(text);
+}
+
+/** Is issuedAt inside the code's life at `now`? */
+export const claimFresh = (issuedAt, now) => Number.isSafeInteger(Number(issuedAt)) && Number(issuedAt) <= now + CLAIM_SKEW_MS && now - Number(issuedAt) <= CLAIM_TTL_MS;
+
+/**
+ * Judge a proof the server read. `proof` = { via: "bio", handle, text, userId? } (the account's bio) or
+ * { via: "post", handle, text, postedAt, url } (one post). Pure: the caller does the reading and the signature.
+ * @returns {{ ok: true } | { ok: false, error: string, hint: string }}
+ */
+export function judgeProof({ handleKey, code, issuedAt, proof, now }) {
+  if (!proof || typeof proof !== "object") return { ok: false, error: "unread", hint: XREAD_RETRY };
+  if (String(proof.handle || "").toLowerCase() !== handleKey) {
+    return { ok: false, error: "wrong_author", hint: `That ${proof.via === "post" ? "post" : "account"} isn’t @${handleKey}. The code has to come from the account you’re claiming.` };
+  }
+  if (proof.via === "post") {
+    if (!Number.isFinite(proof.postedAt) || proof.postedAt < Number(issuedAt) - CLAIM_SKEW_MS) {
+      return { ok: false, error: "post_too_old", hint: "That post is older than your code. Post the code in a new post or reply." };
+    }
+    if (proof.postedAt > now + CLAIM_SKEW_MS) return { ok: false, error: "post_too_old", hint: "That post’s time doesn’t read right. Post the code again." };
+  }
+  if (!codeInText(proof.text, code)) {
+    return { ok: false, error: "code_not_found", hint: proof.via === "post" ? `The code ${code} isn’t in that post.` : `The code ${code} isn’t in @${handleKey}’s bio yet. X can take a minute to update.` };
+  }
+  return { ok: true };
+}
+
+const isClosed = (t) => t?.gradedOutcome === "WIN" || t?.gradedOutcome === "LOSS";
+const isExpired = (t) => t?.fillState === "EXPIRED" || t?.status === "EXPIRED";
+const rNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+
+/**
+ * Every public imported call → one row per post. Input = { wallet, ...thesis } rows (the /feed shape); output keeps
+ * only what a record needs. A post imported by several wallets counts ONCE: the first Nexus post of it (by the server's
+ * publishedAt, else createdAt; ties by wallet), so a later importer can't re-time it.
+ */
+export function importedCalls(rows) {
+  const byPost = new Map();
+  for (const t of Array.isArray(rows) ? rows : []) {
+    if (!t || t.isPublic !== true || t.duplicateOf || t.holdersOnly === true || t.resolution || t.agent) continue;
+    const h = handleOfCall(t);
+    if (!h || typeof t.wallet !== "string") continue;
+    const at = Number(t.publishedAt) || Number(t.createdAt) || 0;
+    const row = {
+      handle: h.key, display: h.display, postId: h.id, sourcePost: h.url,
+      wallet: t.wallet.toLowerCase(), id: String(t.id ?? ""), symbol: String(t.symbol || ""), direction: t.direction === "SHORT" ? "SHORT" : "LONG",
+      entry: rNum(t.entryPrice), stop: rNum(t.stopLoss), target: rNum(t.takeProfit), publishedAt: at || null,
+      outcome: isClosed(t) ? t.gradedOutcome : isExpired(t) ? "EXPIRED" : "OPEN",
+      r: isClosed(t) ? rNum(t.gradedR) : null, exitReason: typeof t.exitReason === "string" ? t.exitReason : null,
+    };
+    const prev = byPost.get(h.id);
+    if (!prev || (row.publishedAt || Infinity) < (prev.publishedAt || Infinity) || (row.publishedAt === prev.publishedAt && row.wallet < prev.wallet)) byPost.set(h.id, row);
+  }
+  return [...byPost.values()].sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+}
+
+/** Counts for a set of rows. winRate / netR null with nothing closed; netR = the sum of each closed call's own R. */
+export function recordStats(rows) {
+  const closed = rows.filter((r) => r.outcome === "WIN" || r.outcome === "LOSS");
+  const wins = closed.filter((r) => r.outcome === "WIN").length;
+  const withR = closed.filter((r) => r.r != null);
+  return {
+    total: rows.length,
+    closed: closed.length,
+    wins,
+    losses: closed.length - wins,
+    open: rows.filter((r) => r.outcome === "OPEN").length,
+    expired: rows.filter((r) => r.outcome === "EXPIRED").length,
+    winRate: closed.length ? wins / closed.length : null,
+    netR: withR.length ? Math.round(withR.reduce((s, r) => s + r.r, 0) * 100) / 100 : null,
+  };
+}
+
+/**
+ * One handle's record. `binding` = the stored verified binding or null. `author` = the same counts over the calls the
+ * VERIFIED wallet imported itself (null when unverified): the part of the record the account holder posted.
+ */
+export function handleRecord(index, handleKey, binding = null) {
+  const rows = index.filter((r) => r.handle === handleKey);
+  const verifiedWallet = binding && binding.handle === handleKey && EVM_RE.test(binding.wallet || "") ? binding.wallet : null;
+  const calls = rows.map((r) => ({ ...r, byAuthor: !!verifiedWallet && r.wallet === verifiedWallet }));
+  return {
+    handle: handleKey,
+    display: rows[0]?.display || handleKey,
+    stats: recordStats(rows),
+    author: verifiedWallet ? recordStats(calls.filter((c) => c.byAuthor)) : null,
+    importers: new Set(rows.map((r) => r.wallet)).size,
+    verified: verifiedWallet ? { wallet: verifiedWallet, at: binding.at ?? null, via: binding.via ?? null } : null,
+    label: verifiedWallet ? VERIFIED_LABEL : UNVERIFIED_LABEL,
+    calls,
+  };
+}
+
+/** Is this call by the verified holder of the handle its sourcePost names? Unread bindings = false. */
+export function isVerifiedAuthor(t, handles) {
+  const h = handleOfCall(t);
+  const b = h && handles && typeof handles === "object" ? handles[h.key] : null;
+  return !!b && typeof t?.wallet === "string" && b.wallet === t.wallet.toLowerCase();
+}
+
+/** Bind a handle in the stored doc (pure; returns a new doc). A later valid claim by another wallet moves it, logged. */
+export function bindHandle(doc, { handleKey, display, wallet, via, proofUrl = null, userId = null, now }) {
+  const handles = { ...(doc?.handles || {}) };
+  const log = Array.isArray(doc?.log) ? [...doc.log] : [];
+  const prev = handles[handleKey];
+  handles[handleKey] = { handle: handleKey, display, wallet, via, proofUrl, userId, at: now };
+  log.push({ handle: handleKey, wallet, via, at: now, ...(prev && prev.wallet !== wallet ? { from: prev.wallet } : {}) });
+  return { handles, log: log.slice(-XHANDLE_LOG_MAX) };
+}
+
+/** "Community-imported · unverified" / "Verified author · 0x12…cd" and the words under a record's numbers. */
+export function recordLines(rec) {
+  const s = rec.stats;
+  const parts = [`${s.total} imported call${s.total === 1 ? "" : "s"}`, `${s.closed} closed`];
+  if (s.open) parts.push(`${s.open} open`);
+  if (s.expired) parts.push(`${s.expired} expired unfilled`);
+  const who = rec.importers === 1 ? "1 wallet" : `${rec.importers} wallets`;
+  return {
+    label: rec.verified ? `${VERIFIED_LABEL} · ${rec.verified.wallet.slice(0, 6)}…${rec.verified.wallet.slice(-4)}` : UNVERIFIED_LABEL,
+    counts: parts.join(" · "),
+    importers: `Imported by ${who}.`,
+    winRate: s.winRate == null ? "—" : `${Math.round(s.winRate * 100)}%`,
+    netR: s.netR == null ? "—" : `${s.netR > 0 ? "+" : ""}${s.netR.toFixed(2)}R`,
+  };
+}
+
+const toHexBytes = (s) => "0x" + Array.from(new TextEncoder().encode(s), (x) => x.toString(16).padStart(2, "0")).join("");
+
+/**
+ * Sign the claim with the CONNECTED wallet (EIP-1193 personal_sign), as the Holders Room does. Throws a readable Error.
+ * @returns {Promise<string>} the signature
+ */
+export async function signXClaim(handle, address, wallet, code, issuedAt) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(String(address || ""))) throw new Error("Claiming a handle needs an EVM wallet for now.");
+  const provider = wallet?.provider;
+  if (!provider || typeof provider.request !== "function") throw new Error("Connect your wallet to claim this handle.");
+  const lower = address.toLowerCase();
+  const accounts = (await provider.request({ method: "eth_accounts" }).catch(() => [])) || [];
+  const account = accounts.find((a) => typeof a === "string" && a.toLowerCase() === lower)
+    || (typeof wallet?.address === "string" && wallet.address.toLowerCase() === lower ? wallet.address : null);
+  if (!account) throw new Error(`Switch your wallet to ${address.slice(0, 6)}…${address.slice(-4)} to claim.`);
+  const sig = await provider.request({ method: "personal_sign", params: [toHexBytes(xClaimMessage(handle, lower, code, issuedAt)), account] });
+  if (typeof sig !== "string" || !/^0x[0-9a-fA-F]+$/.test(sig)) throw new Error("The wallet returned no signature.");
+  return sig;
+}
+
+/** The device keeps the issue time per wallet + handle, so a reload shows the same code until it expires. */
+export const claimStoreKey = (wallet, handle) => `nx_xclaim_v1:${String(wallet).toLowerCase()}:${String(handle).toLowerCase()}`;

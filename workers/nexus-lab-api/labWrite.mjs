@@ -18,8 +18,9 @@ export const MAX_NEW_PUBLISHES_PER_SAVE = 25;
  * /feed spreads the stored call, so nothing else may ride in either field.
  */
 export function withCleanSource(t) {
-  if (!t || typeof t !== "object" || !("startedFrom" in t || "sourcePost" in t)) return t;
-  const { startedFrom: rawFrom, sourcePost: rawPost, ...rest } = t;
+  if (!t || typeof t !== "object" || !("startedFrom" in t || "sourcePost" in t || "sourceVerified" in t)) return t;
+  // sourceVerified is worked out on read (/feed, from the verified X handles), never taken from a client or stored.
+  const { startedFrom: rawFrom, sourcePost: rawPost, sourceVerified: _sv, ...rest } = t;
   const out = rest;
   if ("startedFrom" in t) { const v = cleanStartedFrom(rawFrom); if (v) out.startedFrom = v; }
   if ("sourcePost" in t) { const v = cleanSourcePost(rawPost); if (v) out.sourcePost = v; }
