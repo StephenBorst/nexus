@@ -2365,6 +2365,17 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `dismissBootLayer()` in a `useLayoutEffect` on the Lab's first commit, the crash screen's and the onboarding modal's;
   a CSS animation hides it after `BOOT_LAYER_CAP_S` 30 s whatever happens. Any failure = the page as before. /proof
   still swaps inside #root (proofSnapshot.mjs): moving it to the layer is its own PR.
+- **Per-route bundle budget** (borst 2026-12-18, `tools/perf/bundleBudget.mjs`, tested; PR check "Bundle budget"): the build
+  writes `build/bundle-graph.json` (`bundleGraphPlugin`, `tools/perf/bundleGraph.mjs`; beside build/client, never
+  deployed); per route (/lab /proof /intel /perp, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
+  cold load downloads before drawing = entry + route chunks + their static imports, raw + gzip 9. Fails past
+  `tools/perf/bundleBudget.json` + max(1.5%, 4 KB gz / 16 KB raw); intended growth = `--write` on purpose; `--breakdown
+  /lab` = by package (estimate). At writing /lab 1,118 KB gz, /perp 1,375; ~865 KB of every route is the shared vendor
+  chunk (Orderly hooks/ui/scaffold, ethers, Solana + LayerZero via the default Solana adapter, Amplitude, markdown-it via
+  ui-notification). No Trade-only widget (trading, order entry, positions, TradingView, prediction, transfer) reaches /lab.
+  **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
+  scanner's first frame (null = "no code this frame", the loop retries; pinned in firstLoadTrims.test.mjs): −46 KB gz on
+  every route.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.

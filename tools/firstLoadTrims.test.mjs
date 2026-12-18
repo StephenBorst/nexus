@@ -88,3 +88,18 @@ test("the stand-in reaches only the top-level Amplitude client, never a nested c
   assert.ok(!re.test("/repo/node_modules/woofi-swap-widget-kit/node_modules/@amplitude/analytics-browser/lib/esm/browser-client.js"));
   assert.match(cfg, /AUTOCAPTURE_IMPORTERS = \[AUTOCAPTURE_IMPORTER\]/);
 });
+
+// ── jsqr (ui-scaffold's link-device QR scanner) ─────────────────────────────────────────────
+// The lazy stand-in (app/lib/jsqrLazy.mjs) answers null until the real decoder loads. That is only safe while the SDK
+// calls jsQR inside its per-frame scan loop and treats a null result as "keep scanning".
+test("ui-scaffold imports jsqr once as a default and only calls it in the per-frame scan loop", () => {
+  const src = read("@orderly.network/ui-scaffold/dist/index.mjs");
+  assert.deepEqual([...src.matchAll(/import\s+([\w$]+)\s+from\s+['"]jsqr['"]/g)].map((m) => m[1]), ["jsQR"]);
+  assert.equal([...src.matchAll(/\bjsQR\b/g)].length, 2, "jsQR is used somewhere new: re-check the lazy stand-in");
+  const call = src.indexOf("jsQR(");
+  const loop = src.slice(call, call + 400);
+  assert.match(loop, /if \(res\?\.data\)/, "a null result must just skip this frame");
+  assert.match(loop, /requestAnimationFrame\(tick\)/, "the scan must retry on the next frame");
+  assert.ok(cfg.includes("@orderly\\.network\\/ui-scaffold\\/dist\\/index\\.mjs"), "vite.config.ts redirects ui-scaffold's jsqr");
+  assert.match(cfg, /source === "jsqr" && JSQR_LAZY_IMPORTERS/);
+});
