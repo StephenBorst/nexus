@@ -661,8 +661,11 @@ product is what sits on top:
   (basisFade.mjs) picks the same nearest-rank value with `kthSmallest` (`app/lib/orderStat.mjs`), and explorerReads'
   `quantile` uses `quantileFloor`. Pinned equal to the per-row path / the old sort; the whole scoreboard output hashed
   identical before and after. The group contexts (basket, basis group) were already built ONCE per build and shared by
-  the main card and the holdout line (`basketCtxOf` / `basisCtxOf` caches): no win there. Next hotspot: `h4Atr14Frac`
-  (atr.mjs, ~0.33 s), the ruler exec and the brain size stops with: its own PR.
+  the main card and the holdout line (`basketCtxOf` / `basisCtxOf` caches): no win there.
+  **`h4Atr14Frac` in one pass (2026-12-18, ~4.7× a call, ~−7% scoreboard CPU, output hashed identical):** the ruler exec,
+  the brain, the Lab and the grader size stops with. In-order input (every caller's) fills the 4h bars in one pass, the
+  same float ops in the same order; anything else runs `h4Atr14FracReference`, the original body word for word.
+  `atr.test.mjs` pins fast = reference with `Object.is` on 8000+ seeded tapes + every 81-hour window of a long one.
 - `GET /intel/axis-backtest` (`axisbt.mjs runScorecard`, cached; bump the `axisbt:vN` key when the payload changes) →
   /proof and the Feed SIGNALS tab. Forward returns, no lookahead, pooled across the recorded markets, half-vs-half
   stability, horizons 4/12/24h, R on a frozen contract (1.2×ATR stop, 1.5R, 168h).
