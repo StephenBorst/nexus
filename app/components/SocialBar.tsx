@@ -48,7 +48,7 @@ function Action({ icon, label, onClick, active, href }: {
   const style: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none",
     color: active ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 500,
-    cursor: "pointer", padding: "6px 8px", borderRadius: 6, textTransform: "none", letterSpacing: 0,
+    cursor: "pointer", padding: "6px 8px", borderRadius: 6, textTransform: "none", letterSpacing: 0, minHeight: 32, display: "inline-flex", alignItems: "center",
     textDecoration: "none", whiteSpace: "nowrap",
   };
   const body = (

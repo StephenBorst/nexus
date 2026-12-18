@@ -7,7 +7,8 @@ export default function FeedLayout() {
   const config = useOrderlyConfig();
   const { onRouteChange } = useNav();
   return (
-    <Scaffold
+    <div style={{ width: "100%", overflowX: "clip" }}>
+      <Scaffold
       mainNavProps={{
         ...config.scaffold.mainNavProps,
         initialMenu: "/feed",
@@ -20,5 +21,6 @@ export default function FeedLayout() {
     >
       <Outlet />
     </Scaffold>
+    </div>
   );
 }
