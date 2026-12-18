@@ -585,6 +585,9 @@ product is what sits on top:
   one step = the post-mortem `docs/research/postmortem-<read>.md`, done once listed in `app/lib/postmortems.mjs`; a
   verdict with every step done leaves "Needs you". Past its target a run reads "34 trades (the first 30 judged)"
   (`ofTarget`, paperRun.mjs), never "34 of 30". A FAIL ends nothing: stage, record and paper run carry on.
+  **The four FAILs read together** (2026-12-18, `docs/research/fails-cross-read-2026-12-18.md`, beside the post-mortems of
+  funding_basis_split, level_reclaim, oi_div_reversal_4h, confluence_follow): one falling market (0 UP days), longs lost
+  in all four, the wide stop worse on all four, plumbing and costs clean. Synthesis only: nothing graded, nothing changed.
 - **Live fills on the tape + $10 preflight** (borst 2026-11-13): the tape checker also checks each exchange-confirmed live
   fill in `state.live_slip` (`liveLegs`, keys `l:{order_id}`, kind `live_<kind>`), counted APART from paper
   (`tapeView().live`, `liveTapeLine`). `GET /agent/:a/preflight` (`routes-preflight.mjs`, rule `app/lib/livePreflight.mjs`,
