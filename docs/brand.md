@@ -63,5 +63,6 @@ by its URL, so a new image at the same URL can keep showing the old card for day
 
 The hero (`public/embed-mini.png`, 1200×630) is Grok-owned, not a render of `previews.html`:
 drop in the Grok render Stephen supplies, crop to 1200×630, commit, and bump the `?v=`
-(currently `2026-12-08`). Everything is sans now — no serif left in any shipped visual — so
-do not re-render the hero from `previews.html`.
+(currently `2026-12-08`). Editorial serif display headlines (`--nx-font-serif`, Libre Baskerville) are
+restored for flagship page heroes (/feed, /proof) to establish strong editorial hierarchy,
+while link preview renders and dense data tables stay cleanly sans/mono.
