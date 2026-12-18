@@ -19,8 +19,6 @@ import {
 import type { NetworkId } from "@orderly.network/types";
 import injectedOnboard from "@web3-onboard/injected-wallets";
 import { getRuntimeConfig } from "./runtime-config";
-import { toast } from "@orderly.network/ui";
-import { walletErrorAction, MWA_APP_IDENTITY } from "@/lib/solanaWalletErrors.mjs";
 import walletConnectOnboard from "@web3-onboard/walletconnect";
 import binanceWallet from "@binance/w3w-blocknative-connector";
 
@@ -64,9 +62,7 @@ export const getSolanaWallets = (networkId: NetworkId) => {
     new LedgerWalletAdapter(),
     new SolanaMobileWalletAdapter({
       addressSelector: createDefaultAddressSelector(),
-      // name + icon are what the wallet shows on its approve screen (MWA spec: icon is relative to uri).
       appIdentity: {
-        ...MWA_APP_IDENTITY,
         uri: `${location.protocol}//${location.host}`,
       },
       authorizationResultCache: createDefaultAuthorizationResultCache(),
@@ -85,18 +81,8 @@ export const getSolanaWallets = (networkId: NetworkId) => {
 export const getSolanaConfig = (networkId: NetworkId) => {
   return {
     wallets: getSolanaWallets(networkId),
-    // Supplying onError switches off wallet-adapter-react's own fallback, so every case is handled here
-    // (rules + reasons in app/lib/solanaWalletErrors.mjs).
     onError: (error: WalletError, adapter?: Adapter) => {
       console.log("-- error", error, adapter);
-      const action = walletErrorAction(error, adapter, {
-        userAgent: navigator.userAgent,
-        href: window.location.href,
-        origin: window.location.origin,
-      });
-      if (action.kind === "navigate") window.location.href = action.url;
-      else if (action.kind === "open") window.open(action.url, "_blank");
-      else if (action.kind === "message") toast.error(action.text, { id: "solana-wallet-error", duration: 8000 });
     },
   };
 };
