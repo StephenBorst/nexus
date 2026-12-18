@@ -417,12 +417,7 @@ export default function ThesisPage() {
             </div>
           </div>
 
-          {xSource && (
-            <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", lineHeight: 1.5 }}>
-              <a href={xSource.url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "#a1a1aa", textDecoration: "none" }}>{xSource.label} ↗</a>
-              <span> · imported. Graded from when it was posted here, not from the post’s time. The link is the source, not proof of who wrote it.</span>
-            </div>
-          )}
+          {xSource && <XSourceLine url={xSource.url} handle={xSource.handle} label={xSource.label} wallet={String(wallet || "")} />}
 
           {/* Symbol + direction */}
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 20 }}>
@@ -637,6 +632,31 @@ export default function ThesisPage() {
           />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** "From X · @handle ↗" on a call imported from X: who the link names, whether THIS wallet verified that handle
+ * (lab-api GET /x/handle/:handle, app/lib/xHandle.mjs), and the handle's record on Nexus. Unread = says nothing extra. */
+function XSourceLine({ url, handle, label, wallet }: { url: string; handle: string; label: string; wallet: string }) {
+  const navigate = useNavigate();
+  const [verified, setVerified] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    setVerified(null);
+    fetch(`${API_BASE}/x/handle/${encodeURIComponent(handle)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (live && j && !j.verifiedUnread) setVerified(!!j.verified && j.verified.wallet === wallet.toLowerCase()); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [handle, wallet]);
+  const record = `/feed/x/${encodeURIComponent(handle)}`;
+  return (
+    <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, overflowWrap: "anywhere" }}>
+      <a href={url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "#a1a1aa", textDecoration: "none" }}>{label} ↗</a>
+      <span>{verified ? " · Verified author: posted by the wallet that verified this handle." : " · Community-imported. The link is the source, not proof of who wrote it."}</span>
+      <span> Graded from when it was posted here, not from the post’s time. </span>
+      <a href={record} onClick={(e) => { e.preventDefault(); navigate(record); }} style={{ color: "#a1a1aa", textDecoration: "none" }}>@{handle}’s record →</a>
     </div>
   );
 }

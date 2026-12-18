@@ -45,6 +45,7 @@ import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { C, LINE, SIGNAL } from "@/config/theme";
 import { Button } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
+import { normalizeHandle } from "@/lib/xHandle.mjs";
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -72,15 +73,24 @@ const REGIME_LABEL: Record<string, string> = {
 };
 
 /** "From X · @handle": the post a call was imported from. Only the canonical x.com link is ever drawn (sourcePostLink). */
-function FromXLink({ value, compact }: { value?: string; compact?: boolean }) {
+function FromXLink({ value, compact, verified }: { value?: string; compact?: boolean; verified?: boolean }) {
+  const navigate = useNavigate();
   const link = sourcePostLink(value);
   if (!link) return null;
+  const record = `/feed/x/${encodeURIComponent(link.handle)}`;
+  const quiet: React.CSSProperties = { color: C.text.fog, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
   return (
-    <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
-      title={`Imported from @${link.handle}’s post on X. Graded from when it was posted on Nexus, not from the post’s time.`}
-      style={{ color: C.text.fog, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
-      · {compact ? "From X ↗" : `${link.label} ↗`}
-    </a>
+    <>
+      <a href={record} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(record); }}
+        title={verified
+          ? `Posted by the wallet that verified @${link.handle}. Open @${link.handle}’s record on Nexus.`
+          : `Imported from @${link.handle}’s post on X by this wallet (community-imported, not verified). Graded from when it was posted on Nexus. Open @${link.handle}’s record.`}
+        style={quiet}>
+        · {compact ? `@${link.handle}` : link.label}{verified ? (compact ? " ✓" : " · ✓ Verified author") : ""}
+      </a>
+      <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
+        title="Open the original post on X" aria-label={`Open @${link.handle}’s post on X`} style={{ ...quiet, flexShrink: 0 }}>↗</a>
+    </>
   );
 }
 
@@ -123,6 +133,7 @@ type FeedThesis = {
   // The base rate this call was taken against, frozen at publish (rides the wholesale
   // thesis spread from /feed) — the version other people see; weak-hist honesty made public.
   sourcePost?: string;   // imported from this post on X (xCallImport.mjs); server keeps only the canonical link
+  sourceVerified?: boolean; // server, on read: posted by the wallet that verified the post’s @handle (app/lib/xHandle.mjs)
   startedFrom?: string;
   baseRateAtEntry?: { hitRate?: number; expectancyR?: number; revertedPct?: number; samples: number; tier?: string };
   // Append-only lifecycle timeline (app/lib/lifecycle.mjs). Rides the feed payload
@@ -629,7 +640,7 @@ function FeedCard({
             <span style={{ flexShrink: 0 }}>{thesis.agent ? "autonomous agent" : thesis.displayName ? shortAddr : "wallet"}</span>
             <span aria-hidden>·</span>
             <span>{timeAgo}</span>
-            <FromXLink value={thesis.sourcePost} compact={isMobile} />
+            <FromXLink value={thesis.sourcePost} compact={isMobile} verified={thesis.sourceVerified === true} />
             {thesis.onChainId !== undefined && (
               thesis.onChainTxHash ? (
                 <a href={`https://arbiscan.io/tx/${thesis.onChainTxHash}`} target="_blank" rel="noopener noreferrer"
@@ -1410,6 +1421,13 @@ export default function FeedPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<FeedThesis | null>(null);
   const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">("feed");
+  // /feed?x=@handle (a shareable short form) opens that handle's record page (xHandle.mjs).
+  const feedNav = useNavigate();
+  useEffect(() => {
+    const x = new URLSearchParams(window.location.search).get("x");
+    const h = x ? normalizeHandle(x) : null;
+    if (h) feedNav(`/feed/x/${encodeURIComponent(h.key)}`, { replace: true });
+  }, [feedNav]);
   // Your coins (2026-11-14): the coins this device watches (☆ in any coin's drawer), kept in step with the drawer.
   const [watchCoins, setWatchCoins] = useState<string[]>(() => readWatch().coins);
   useEffect(() => {

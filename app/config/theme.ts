@@ -30,7 +30,7 @@ export const MONO = "var(--nx-font-mono)";
 // keep MONO for numbers, prices, tickers, addresses, dense data tables.
 export const UI = "var(--nx-font-ui)";
 // Editorial serif display font for flagship heroes and top-of-page headlines.
-export const SERIF = "var(--nx-font-serif)";
+export const SERIF = "var(--nx-font-serif, 'Libre Baskerville', Georgia, 'Times New Roman', serif)"; // index.html loads Libre Baskerville; no stylesheet defines --nx-font-serif, so the fallback is what renders
 
 // ── Responsive — single breakpoint (matches useIsMobile) ─────────────────────
 export const BP = { mobile: 768 } as const;
