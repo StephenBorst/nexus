@@ -13,6 +13,7 @@ import { readingShell } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { errText } from "@/pages/lab/helpers";
+import XHandleShareButton from "@/components/XHandleShareCard";
 import { bareTicker } from "@/utils/utils";
 import {
   normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY,
@@ -92,6 +93,7 @@ export default function XHandlePage() {
           <a href={`https://x.com/${encodeURIComponent(h.key)}`} target="_blank" rel="noopener noreferrer nofollow" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, textDecoration: "none" }}>
             @{shown} on X ↗
           </a>
+          {rec && <XHandleShareButton rec={rec} />}
         </div>
 
         {err && (

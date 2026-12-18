@@ -233,3 +233,51 @@ export async function signXClaim(handle, address, wallet, code, issuedAt) {
 
 /** The device keeps the issue time per wallet + handle, so a reload shows the same code until it expires. */
 export const claimStoreKey = (wallet, handle) => `nx_xclaim_v1:${String(wallet).toLowerCase()}:${String(handle).toLowerCase()}`;
+
+// ── Share card (borst 2026-12-18): a PNG drawn in the browser from the record this page already read ────────────────
+export const CARD_GRADED_LINE = "Graded from the moment each call was posted on Nexus, never from the X post’s time.";
+export const CARD_PICKED_LINE = "Importers choose which posts to import.";
+export const CARD_VERIFY_LINE = "Verified = the wallet showed it controls this X account. Not that the calls are good.";
+export const CARD_UNREAD_LABEL = "Verification unread · shown as unverified";
+
+const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+const rText = (v) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}R`);
+const statsRow = (s) => [["Imported", String(s.total)], ["Closed", String(s.closed)], ["Win %", pct(s.winRate)], ["Net R", rText(s.netR)]];
+const toneR = (v) => (v == null || v === 0 ? "none" : v > 0 ? "pos" : "neg");
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/**
+ * The card's text, top to bottom, or null when nothing was imported (nothing to share).
+ * VERIFIED: the stats row is the verified wallet's OWN calls (what the account holder posted), badge "Verified author";
+ * the whole community record rides one line under it, named as such. UNVERIFIED (or the binding couldn't be read):
+ * the whole record under "Community-imported · unverified", never a claim the account made these calls.
+ * No closed call yet: Win % and Net R print "—" and the status line says so. Never "onchain" (anchoring is off).
+ * @param {object} rec  the /x/handle/:handle reply (handleRecord + verifiedUnread)
+ * @param {{ now?: number }} [opts]
+ */
+export function handleShareCard(rec, { now = Date.now() } = {}) {
+  if (!rec || !rec.stats || !(rec.stats.total > 0)) return null;
+  const display = String(rec.display || rec.handle || "");
+  const verified = !!rec.verified && !rec.verifiedUnread && !!rec.author;
+  const s = verified ? rec.author : rec.stats;
+  const status = s.closed === 0
+    ? (s.total === 0 ? "No calls posted by the verified wallet yet" : `No closed calls yet · ${s.open} open${s.expired ? ` · ${s.expired} expired unfilled` : ""}`)
+    : `${s.wins} won · ${s.losses} lost${s.open ? ` · ${s.open} open` : ""}`;
+  const whole = rec.stats;
+  return {
+    brand: "NEXUS TRADING LABS",
+    handle: `@${display}`,
+    verified,
+    badge: verified ? "Verified author" : rec.verifiedUnread ? CARD_UNREAD_LABEL : UNVERIFIED_LABEL,
+    slice: verified ? "POSTED BY THE VERIFIED WALLET" : `IMPORTED BY ${plural(rec.importers || 0, "WALLET").toUpperCase()}`,
+    stats: statsRow(s),
+    netTone: toneR(s.netR),
+    status,
+    whole: verified
+      ? `Whole record, community imports included: ${whole.total} imported · ${whole.closed} closed · ${pct(whole.winRate)} won · ${rText(whole.netR)}`
+      : null,
+    footer: [CARD_GRADED_LINE, verified ? CARD_VERIFY_LINE : CARD_PICKED_LINE],
+    asOf: new Date(now).toISOString().slice(0, 10),
+    fileName: `nexus-x-${String(rec.handle || display).toLowerCase()}-record.png`,
+  };
+}
