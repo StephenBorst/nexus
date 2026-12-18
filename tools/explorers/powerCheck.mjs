@@ -16,6 +16,8 @@
 //             2026-12-18) and prints each generator's time per pass. Every ctx but batch 6's carries ctx.basket24, the
 //             11 main-card coins' median 24h move (relativeReversal.mjs basketContext: built from the main-card sets only,
 //             so a holdout coin is measured against it and never joins it).
+//   --batch=11 counts the UNREGISTERED batch-11 drafts (explorerDrafts11.mjs) and prints each generator's time per pass.
+//             Their ctx adds `b11` (batch11Context: the group's median basis, 24h OI change and 72h move, main-card sets only).
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
@@ -34,6 +36,7 @@ import { DRAFT_GENS_5 } from "../../workers/nexus-lab-api/explorerDrafts5.mjs";
 import { DRAFT_GENS_6 } from "../../workers/nexus-lab-api/explorerDrafts6.mjs";
 import { DRAFT_GENS_7 } from "../../workers/nexus-lab-api/explorerDrafts7.mjs";
 import { DRAFT_GENS_10 } from "../../workers/nexus-lab-api/explorerDrafts10.mjs";
+import { DRAFT_GENS_11, batch11Context } from "../../workers/nexus-lab-api/explorerDrafts11.mjs";
 import { basketContext } from "../../workers/nexus-lab-api/relativeReversal.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
@@ -123,6 +126,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch6 = process.argv.includes("--batch=6");
   const batch7 = process.argv.includes("--batch=7");
   const batch10 = process.argv.includes("--batch=10");
+  const batch11 = process.argv.includes("--batch=11");
   const hurdle = process.argv.includes("--hurdle");
   const dir = args[0];
   const days = Number(args[1] || 60);
@@ -131,13 +135,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points"),
     smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const reads = batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const reads = batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
-  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets) };
+  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
   const res = powerCheck(sets, { days, now, reads, ctx, hurdle });
   const ms = {};
-  if (batch7 || batch10) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
+  if (batch7 || batch10 || batch11) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);

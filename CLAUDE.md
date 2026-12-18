@@ -775,6 +775,12 @@ product is what sits on top:
   page's rules word for word, rule 3's cut-off 2026-12-18; pinned by `app/lib/paperJudgeRelativeReversal.test.mjs`), house
   id `0xc1fa…2282` in `HOUSE_PAPER_IDS`, its `PAPER_JUDGMENTS` entry (`HOUSE_JUDGMENT_DOC_RELATIVE_REVERSAL`), skip line
   gone. Starts at 0 trades at the first hourly setup job after deploy; the stamped record start is appended in its own PR.
+- **Batch 11 · basis_relative_fade: DRAFT, unsigned** (2026-12-18, the first page from the signed template;
+  `docs/research/batch11-basis-relative-fade-prereg.md`, drafts `workers/nexus-lab-api/explorerDrafts11.mjs`, counted by
+  `powerCheck.mjs --batch=11 --hurdle`): a coin's OKX basis minus the basket's median basis (≥ 7 of the 9 basis coins),
+  ranked in its own prior 30 days, ≤ p3 → LONG, ≥ p97 → SHORT, 24h cooldown. 319 main-card events / 60d, 53% long.
+  relative_oi_breakout (41% long, overlaps oi_trend_confirm) and relative_strength_pullback (85 events, overlaps
+  funding_basis_split) skipped. Off the scoreboard until signed (`explorerDrafts11.test.mjs`).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
