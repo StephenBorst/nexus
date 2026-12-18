@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanEventSlug, EVENT_SLUG_LABELS, humanSignalMode, SIGNAL_MODE_LABELS } from "../app/config/displayLabels.ts";
+import { cleanEventSlug, humanSignalMode } from "../app/config/displayLabels.ts";
 
 test("cleanEventSlug maps known event slugs to clean plain-English titles", () => {
   assert.equal(cleanEventSlug("macro_window"), "Macro window");
