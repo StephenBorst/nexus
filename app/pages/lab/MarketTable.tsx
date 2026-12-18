@@ -212,12 +212,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 {on ? "★" : "☆"}
               </button>
               <CoinLogo coin={r.coin} size={15} />
-              <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright }}>
+              <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 600, color: C.text.bright, flexShrink: 0 }}>
                 {r.coin}
               </span>
-              {marks[r.coin]?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ fontSize: 9, color: C.text.bright }}>●</span>}
-              {marks[r.coin]?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ fontSize: 9, color: C.text.fog }}>○</span>}
-              <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, marginLeft: 2 }}>
+              {marks[r.coin]?.call && <span title="You have an open public call on it" aria-label="your open call" style={{ fontSize: 9, color: C.text.bright, flexShrink: 0 }}>●</span>}
+              {marks[r.coin]?.position && <span title="You hold an open position in it on Orderly" aria-label="your open position" style={{ fontSize: 9, color: C.text.fog, flexShrink: 0 }}>○</span>}
+              <span style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.muted, marginLeft: 1, whiteSpace: "nowrap" }}>
                 {price(r.price)}
               </span>
               {r.change24hPct != null && (

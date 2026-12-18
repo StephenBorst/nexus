@@ -963,10 +963,10 @@ export function MispricedBoard() {
       />
 
       {/* One explainer, said once (it was a paragraph + a "How to read this" box saying the same thing). */}
-      <p style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.6, maxWidth: 720, margin: "0 0 18px" }}>
-        Funding is what one side of the crowd pays to hold a perp. A big number means that side is crowded, and crowding
-        often unwinds, so the <b style={{ color: C.text.bright }}>fade bets the other way</b>: a mechanical rule, not graded yet.
-        Ranked by how stretched each market is against its own range. Green/red is just today’s price move. Tap a market to open it.
+      <p style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.5, maxWidth: 720, margin: isMobile ? "0 0 10px" : "0 0 18px" }}>
+        {isMobile
+          ? "Funding shows crowd crowding; the fade bets the unwinding side. Ranked by stretch."
+          : <>Funding is what one side of the crowd pays to hold a perp. A big number means that side is crowded, and crowding often unwinds, so the <b style={{ color: C.text.bright }}>fade bets the other way</b>: a mechanical rule, not graded yet. Ranked by how stretched each market is against its own range. Green/red is just today’s price move. Tap a market to open it.</>}
       </p>
 
       {markets === null ? (
@@ -1065,7 +1065,7 @@ export function MispricedBoard() {
                 {fair.map((m, i) => (
                   <div role="button" tabIndex={0} key={m.symbol} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))}
                     className="nx-card-interactive"
-                    style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(44px, auto) minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 10 : 12, alignItems: "center", padding: "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
+                    style={{ display: "grid", gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 8 : 12, alignItems: "center", padding: isMobile ? "7px 10px" : "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
                     <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{coinLabel(m.coin)}</span>
                     {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
                       <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
