@@ -4,34 +4,42 @@
 import { agentExitMap } from "./agentExitMap.mjs";
 import { TIME_STOP_H } from "./bracketTicket.mjs";
 
+export function exitMapProps(plan, mark) {
+  if (!plan) return null;
+  const slPct = Math.abs(plan.entry - plan.stop) / plan.entry * 100;
+  const tpPct = Math.abs(plan.target - plan.entry) / plan.entry * 100;
+  const currentPrice = mark ?? plan.entry;
+  const pnlPercent = plan.side === "SHORT"
+    ? ((plan.entry - currentPrice) / plan.entry) * 100
+    : ((currentPrice - plan.entry) / plan.entry) * 100;
+
+  return {
+    position: {
+      symbol: plan.symbol,
+      direction: plan.side,
+      entry_price: plan.entry,
+      current_price: currentPrice,
+      slPercent: slPct,
+      takeProfits: [{ pct: tpPct, sizePct: 100 }],
+      opened_at: Date.now(),
+      pnl_percent: pnlPercent,
+      paper: true,
+    },
+    config: {
+      maxHoldHours: TIME_STOP_H,
+      slPercent: slPct,
+      tpPercent: tpPct,
+    },
+  };
+}
+
 export function bracketExitMap({ symbol, side, entry, stop, target, mark, now = Date.now() }) {
   if (!symbol || !side || !entry || !stop || !target) return null;
-  const slPct = Math.abs(entry - stop) / entry * 100;
-  const tpPct = Math.abs(target - entry) / entry * 100;
-  const currentPrice = mark ?? entry;
-  const pnlPercent = side === "SHORT"
-    ? ((entry - currentPrice) / entry) * 100
-    : ((currentPrice - entry) / entry) * 100;
+  const props = exitMapProps({ symbol, side, entry, stop, target }, mark);
+  if (!props) return null;
+  props.position.opened_at = now;
 
-  const position = {
-    symbol,
-    direction: side,
-    entry_price: entry,
-    current_price: currentPrice,
-    slPercent: slPct,
-    takeProfits: [{ pct: tpPct, sizePct: 100 }],
-    opened_at: now,
-    pnl_percent: pnlPercent,
-    paper: true,
-  };
-
-  const config = {
-    maxHoldHours: TIME_STOP_H,
-    slPercent: slPct,
-    tpPercent: tpPct,
-  };
-
-  const map = agentExitMap({ position, config, now });
+  const map = agentExitMap({ position: props.position, config: props.config, now });
   if (!map) return null;
 
   const timeRowIndex = map.rows.findIndex((r) => r.k === "time");

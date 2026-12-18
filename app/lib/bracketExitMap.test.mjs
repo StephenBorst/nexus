@@ -1,13 +1,29 @@
 // Unit tests for Bracket Ticket exit map adapter (borst 2026-12-18)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bracketExitMap } from "./bracketExitMap.mjs";
+import { bracketExitMap, exitMapProps } from "./bracketExitMap.mjs";
 
 test("bracketExitMap: returns null when required level fields are missing", () => {
   assert.equal(bracketExitMap({ symbol: "PERP_ETH_USDC", side: null, entry: 100, stop: 90, target: 115 }), null);
   assert.equal(bracketExitMap({ symbol: "PERP_ETH_USDC", side: "LONG", entry: null, stop: 90, target: 115 }), null);
   assert.equal(bracketExitMap({ symbol: "PERP_ETH_USDC", side: "LONG", entry: 100, stop: null, target: 115 }), null);
   assert.equal(bracketExitMap({ symbol: "PERP_ETH_USDC", side: "LONG", entry: 100, stop: 90, target: null }), null);
+});
+
+test("exitMapProps: extracts precomputed props for AgentExitMap with zero component math", () => {
+  const p = exitMapProps({
+    symbol: "PERP_BTC_USDC",
+    side: "LONG",
+    entry: 45000,
+    stop: 44100,
+    target: 46800,
+  }, 45000);
+
+  assert.ok(p);
+  assert.equal(p.position.symbol, "PERP_BTC_USDC");
+  assert.equal(p.position.direction, "LONG");
+  assert.equal(p.position.paper, true);
+  assert.equal(p.config.maxHoldHours, 168);
 });
 
 test("bracketExitMap: maps active LONG bracket levels to exit map track and rows", () => {

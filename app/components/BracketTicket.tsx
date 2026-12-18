@@ -21,6 +21,7 @@ import {
 import { submitLock, confirmLines, outcomeView, closeResult, brokenRunView, CONFIRM_TTL_MS } from "@/lib/bracketExec.mjs";
 import { errText } from "@/pages/lab/helpers";
 import { AgentExitMap } from "@/pages/lab/AgentExitMap";
+import { exitMapProps } from "@/lib/bracketExitMap.mjs";
 import { useRegime } from "@/pages/lab/RegimeLine";
 
 type Outcome = { tone: "ok" | "alarm" | "info"; title: string; lines: string[]; close: { qty: number; label: string } | null };
@@ -208,35 +209,24 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
         </>
       )}
       {v.impactNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 8 }}>{v.impactNote}</div>}
-      {v.plan && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ ...label, marginBottom: 2 }}>Exit map & time stop</div>
-          <AgentExitMap
-            position={{
-              symbol,
-              direction: v.plan.side,
-              entry_price: v.plan.entry,
-              current_price: r.mark ?? v.plan.entry,
-              slPercent: Math.abs(v.plan.entry - v.plan.stop) / v.plan.entry * 100,
-              takeProfits: [{ pct: Math.abs(v.plan.target - v.plan.entry) / v.plan.entry * 100, sizePct: 100 }],
-              opened_at: Date.now(),
-              pnl_percent: v.plan.side === "SHORT"
-                ? (((v.plan.entry - (r.mark ?? v.plan.entry)) / v.plan.entry) * 100)
-                : ((((r.mark ?? v.plan.entry) - v.plan.entry) / v.plan.entry) * 100),
-              paper: true,
-            }}
-            config={{
-              maxHoldHours: 168,
-              slPercent: Math.abs(v.plan.entry - v.plan.stop) / v.plan.entry * 100,
-              tpPercent: Math.abs(v.plan.target - v.plan.entry) / v.plan.entry * 100,
-            }}
-            isMobile={true}
-          />
-          <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.45, color: C.text.muted, marginTop: 6 }}>
-            Orderly has no native time stop. If neither level trades, the call is graded at hour 168’s close; the position stays open until you close it.
+      {v.plan && (() => {
+        const exitProps = exitMapProps(v.plan, r.mark);
+        return (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ ...label, marginBottom: 2 }}>Exit map & time stop</div>
+            {exitProps && (
+              <AgentExitMap
+                position={exitProps.position}
+                config={exitProps.config}
+                isMobile={true}
+              />
+            )}
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.45, color: C.text.muted, marginTop: 6 }}>
+              Orderly has no native time stop. If neither level trades, the call is graded at hour 168’s close; the position stays open until you close it.
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {(v.reading || v.unread || v.stale || v.accountNote || v.blockers.length > 0) && (
         <div role="status" style={{ marginTop: 12, padding: "10px 12px", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, background: C.inset }}>
