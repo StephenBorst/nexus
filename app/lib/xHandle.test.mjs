@@ -166,3 +166,90 @@ test("handleOfCall reads only the canonical link", () => {
   assert.deepEqual(handleOfCall({ sourcePost: `https://x.com/TraderJoe/status/${ID1}` }), { key: "traderjoe", display: "TraderJoe", id: ID1, url: `https://x.com/TraderJoe/status/${ID1}` });
   assert.equal(handleOfCall({}), null);
 });
+
+// ── Share card ────────────────────────────────────────────────────────────────────────────────────────────────────
+import { handleShareCard, CARD_GRADED_LINE, CARD_PICKED_LINE, CARD_VERIFY_LINE, CARD_UNREAD_LABEL } from "./xHandle.mjs";
+
+const NOW_CARD = Date.UTC(2026, 11, 18, 12);
+const stats = (o) => ({ total: 0, closed: 0, wins: 0, losses: 0, open: 0, expired: 0, winRate: null, netR: null, ...o });
+const recOf = (o) => ({ handle: "apextape", display: "ApexTape", importers: 3, stats: stats({ total: 12, closed: 10, wins: 6, losses: 4, open: 2, winRate: 0.6, netR: 3.25 }), author: null, verified: null, verifiedUnread: false, calls: [], ...o });
+const drawn = (c) => [c.brand, c.handle, c.badge, c.slice, c.status, c.whole, ...c.footer, ...c.stats.flat(), c.asOf].filter(Boolean).join(" | ");
+
+test("share card: unverified = the whole record, labelled community-imported, never a self-claim", () => {
+  const c = handleShareCard(recOf({}), { now: NOW_CARD });
+  assert.equal(c.handle, "@ApexTape");
+  assert.equal(c.verified, false);
+  assert.equal(c.badge, "Community-imported · unverified");
+  assert.equal(c.slice, "IMPORTED BY 3 WALLETS");
+  assert.deepEqual(c.stats, [["Imported", "12"], ["Closed", "10"], ["Win %", "60%"], ["Net R", "+3.25R"]]);
+  assert.equal(c.netTone, "pos");
+  assert.equal(c.status, "6 won · 4 lost · 2 open");
+  assert.equal(c.whole, null);
+  assert.deepEqual(c.footer, [CARD_GRADED_LINE, CARD_PICKED_LINE]);
+  assert.doesNotMatch(drawn(c), /verified author/i, "an unverified card never says verified author");
+  assert.equal(c.fileName, "nexus-x-apextape-record.png");
+  assert.equal(c.asOf, "2026-12-18");
+  assert.equal(handleShareCard(recOf({ importers: 1 }), { now: NOW_CARD }).slice, "IMPORTED BY 1 WALLET");
+});
+
+test("share card: verified leads with the author's own slice + the badge; the whole record is one named line", () => {
+  const c = handleShareCard(recOf({
+    verified: { wallet: "0x" + "ab".repeat(20), at: NOW_CARD - 86_400_000, via: "bio" },
+    author: stats({ total: 4, closed: 3, wins: 1, losses: 2, open: 1, winRate: 1 / 3, netR: -0.5 }),
+  }), { now: NOW_CARD });
+  assert.equal(c.verified, true);
+  assert.equal(c.badge, "Verified author");
+  assert.equal(c.slice, "POSTED BY THE VERIFIED WALLET");
+  assert.deepEqual(c.stats, [["Imported", "4"], ["Closed", "3"], ["Win %", "33%"], ["Net R", "−0.50R"]], "the author's slice, not the community's better one");
+  assert.equal(c.netTone, "neg");
+  assert.equal(c.status, "1 won · 2 lost · 1 open");
+  assert.match(c.whole, /^Whole record, community imports included: 12 imported · 10 closed · 60% won · \+3\.25R$/);
+  assert.deepEqual(c.footer, [CARD_GRADED_LINE, CARD_VERIFY_LINE]);
+  assert.match(CARD_VERIFY_LINE, /Not that the calls are good/);
+});
+
+test("share card: an unread binding is never shown as verified", () => {
+  const c = handleShareCard(recOf({ verifiedUnread: true, verified: null }), { now: NOW_CARD });
+  assert.equal(c.verified, false);
+  assert.equal(c.badge, CARD_UNREAD_LABEL);
+  assert.match(c.badge, /shown as unverified/);
+  // a binding with no author slice can't lead with one either
+  assert.equal(handleShareCard(recOf({ verified: { wallet: "0x" + "ab".repeat(20) }, author: null }), { now: NOW_CARD }).verified, false);
+});
+
+test("share card: zero closed calls print dashes and say so; nothing imported = no card", () => {
+  const open = handleShareCard(recOf({ stats: stats({ total: 3, open: 2, expired: 1 }) }), { now: NOW_CARD });
+  assert.deepEqual(open.stats, [["Imported", "3"], ["Closed", "0"], ["Win %", "—"], ["Net R", "—"]]);
+  assert.equal(open.netTone, "none");
+  assert.equal(open.status, "No closed calls yet · 2 open · 1 expired unfilled");
+  assert.doesNotMatch(drawn(open), /0%|0\.00R/, "no closed call never reads as 0% or 0R");
+  // verified wallet that hasn't posted its own call yet: its slice is empty, said plainly; the whole record still shows
+  const v = handleShareCard(recOf({ verified: { wallet: "0x" + "cd".repeat(20) }, author: stats({}) }), { now: NOW_CARD });
+  assert.equal(v.verified, true);
+  assert.equal(v.status, "No calls posted by the verified wallet yet");
+  assert.deepEqual(v.stats.map(([, x]) => x), ["0", "0", "—", "—"]);
+  assert.match(v.whole, /12 imported/);
+  assert.equal(handleShareCard(recOf({ stats: stats({}) })), null);
+  assert.equal(handleShareCard(null), null);
+  assert.equal(handleShareCard(recOf({ stats: stats({ total: 2, closed: 2, wins: 1, losses: 1, winRate: 0.5, netR: 0 }) }), { now: NOW_CARD }).netTone, "none", "a 0R net is ink");
+});
+
+test("share card: never says onchain, proven or edge; the page mounts the button", async () => {
+  const cards = [
+    handleShareCard(recOf({}), { now: NOW_CARD }),
+    handleShareCard(recOf({ verified: { wallet: "0x" + "ab".repeat(20) }, author: stats({ total: 1, closed: 1, wins: 1, winRate: 1, netR: 1.5 }) }), { now: NOW_CARD }),
+  ];
+  for (const c of cards) {
+    const words = drawn(c).toLowerCase();
+    for (const bad of ["onchain", "on-chain", "anchored", "proven", "edge", "guaranteed"]) assert.ok(!words.includes(bad), bad);
+    assert.match(words, /posted on nexus, never from the x post/);
+  }
+  const { readFile } = await import("node:fs/promises");
+  const page = await readFile(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
+  assert.match(page, /<XHandleShareButton rec=\{rec\} \/>/);
+  const comp = await readFile(new URL("../components/XHandleShareCard.tsx", import.meta.url), "utf8");
+  assert.match(comp, /handleShareCard\(/, "the card's words come from the tested rules");
+  assert.match(comp, /logo-mark\.png/, "the real Nexus mark");
+  assert.match(comp, /Libre Baskerville/, "the handle in the serif");
+  assert.doesNotMatch(comp, /#[0-9a-fA-F]{6}\b/, "theme tokens only");
+});
