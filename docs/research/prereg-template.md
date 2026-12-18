@@ -1,6 +1,6 @@
 # Read pre-registration template
 
-**Ready for sign-off by borst (2026-12-18). Not signed yet.** Once signed, every NEW read pre-registration
+**Signed by borst (2026-12-18).** Every NEW read pre-registration
 (`docs/research/<name>-prereg.md`) is drafted from this page, and `app/lib/preregTemplate.test.mjs` fails on a new page
 without the "Expected after fees, each side" section. Pages that existed before this template are left exactly as signed
 (`LEGACY_PREREG_PAGES` in that test); nothing here re-opens a signed page, a rule, a bar or a stage.

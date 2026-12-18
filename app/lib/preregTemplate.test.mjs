@@ -96,9 +96,9 @@ test("the new section asks each side what it earns after fees, the cost hurdle, 
   assert.match(body, /license nothing, change no bar and are never a gate/);
 });
 
-test("the template is marked for borst's sign-off and re-opens no signed page", () => {
+test("the template carries borst's sign-off and re-opens no signed page", () => {
   const t = templateText();
-  assert.match(t, /Ready for sign-off by borst \(2026-12-18\)\. Not signed yet\./);
+  assert.match(t, /\*\*Signed by borst \(2026-12-18\)\.\*\*/);
   assert.match(t, /nothing here re-opens a signed page, a rule, a bar or a stage/);
 });
 
