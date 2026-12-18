@@ -1644,7 +1644,7 @@ export default function FeedPage() {
 
       {/* Editorial header — leads the page; tabs below act as sub-nav. */}
       <div style={readingShell(isMobile, isMobile ? { top: 18, bottom: 2 } : { top: 26, bottom: 4 })}>
-        <SectionHeader eyebrow={feedHead.eyebrow} title={feedHead.title} />
+        <SectionHeader eyebrow={feedHead.eyebrow} title={feedHead.title} editorial />
         {view === "feed" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, rowGap: 8, flexWrap: "wrap", margin: "-8px 0 14px" }}>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, flex: "1 1 260px", minWidth: 0 }}>
