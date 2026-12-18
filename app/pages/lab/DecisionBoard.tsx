@@ -382,7 +382,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           symbol: r.sym, direction: dir,
           entryPrice: String(lv.entryPrice), stopLoss: String(lv.stopLoss), takeProfit1: String(lv.takeProfit1),
           targetWindow: `${lv.holdDays}d`,
-          catalyst: why,
+          catalyst: cleanEventSlug(why),
           notes: `${r.play.label}. The crowd is stretched ${crowd}. Frozen: entry at mark, stop ${R_CONTRACT.atrMult}× H4 ATR(14), TP +${lv.riskReward}R, ${lv.holdDays}-day time-stop. Graded first-touch vs the tape.`,
         }
       : {
@@ -390,7 +390,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           // Prefill the entry from the live mark so the read arrives one field closer to armed —
           // the engine's BUILD sets the frozen stop from live volatility, the trader sets target.
           entryPrice: r.price != null ? String(r.price) : "",
-          catalyst: why,
+          catalyst: cleanEventSlug(why),
           notes: `${r.play.label}. The crowd is stretched ${crowd}. BUILD sets a 1.2× H4 ATR stop from live volatility; set your target, then it grades first-touch vs the tape.`,
         };
     try { window.localStorage.setItem("nexus_thesis_draft", JSON.stringify(draft)); } catch { /* private mode */ }
