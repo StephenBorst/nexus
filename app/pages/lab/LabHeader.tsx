@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { C, SIGNAL, LINE } from "@/config/theme";
+import { C, SIGNAL, LINE, SERIF } from "@/config/theme";
 import type { TabId } from "./types";
 import { CountUp } from "./components";
 import { SimCreditsBadge } from "./SimCreditsBadge";
@@ -56,12 +56,17 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
 export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync: SyncState; tabs?: ReactNode }) {
   const inline = !isMobile && !!tabs;
   return (
-    <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px" }}>
+    <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "16px 20px 0" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 32, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
-        {/* The tagline left the bar (borst 2026-12-13): the four tabs own the row. The page keeps its h1 for screen readers. */}
-        <h1 style={inline ? SR_ONLY : { margin: 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 17 : 20, fontWeight: 600, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
-          The Lab
-        </h1>
+        {/* Editorial hero: Mono eyebrow → serif headline. Tabs stay docked along the bottom baseline on desktop. */}
+        <div style={inline ? { display: "flex", flexDirection: "column", justifyContent: "flex-end", minWidth: 0 } : { minWidth: 0 }}>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 4 }}>
+            The Lab · Decision Engine
+          </div>
+          <h1 style={{ margin: 0, flexShrink: 0, fontFamily: SERIF, fontSize: isMobile ? 24 : 30, fontWeight: 400, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
+            The Lab
+          </h1>
+        </div>
         {inline && <div style={{ minWidth: 0, flex: "0 1 auto" }}>{tabs}</div>}
       </div>
       {/* Phone (QA 2026-12-15): the actions wrap onto a second line, right-aligned, instead of clipping "Ask" off the edge or
