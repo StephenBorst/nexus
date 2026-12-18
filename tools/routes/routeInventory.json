@@ -62,6 +62,7 @@
     "if (!(parts[0] === \"v2\" && parts[1] === \"key\")) return null;": 1,
     "if (!(parts[0] === \"v2\" && parts[1] === \"session\")) return null;": 1,
     "if (!(parts[0] === \"verify\" && parts.length === 3)) return null;": 1,
+    "if (!(parts[0] === \"x\" && parts[1] === \"post\")) return null;": 1,
     "if (!(parts[0] === \"xc\" && parts[1] === \"settlement\")) return null;": 1,
     "if (!(parts[0] === \"xray\" && parts[1] === \"hltape\" && request.method === \"GET\")) return null;": 1,
     "if (!(parts[2] === \"end-all\" && parts.length === 3)) return json({ error: \"not_found\" }, request, 404);": 1,

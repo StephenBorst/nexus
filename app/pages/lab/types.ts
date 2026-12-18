@@ -14,6 +14,8 @@ export interface ThesisTrade {
   id: string;
   /** Where the call started (callLink.mjs CALL_SOURCES id). Frozen at the first publish; the server keeps known ids only. */
   startedFrom?: string;
+  /** The post on X this call was imported from (xCallImport.mjs). Only the canonical x.com link is kept. */
+  sourcePost?: string;
   symbol: string;
   direction: "LONG" | "SHORT";
   entryPrice: number;

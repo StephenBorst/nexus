@@ -8,15 +8,22 @@ import { marksForPublishes } from "./publishMark.mjs";
 import { readLensBoards, lensesForPublishes } from "./publishLens.mjs";
 import { indexPublishedCalls } from "./minuteIndex.mjs";
 import { cleanStartedFrom } from "../../app/lib/callLink.mjs";
+import { cleanSourcePost } from "../../app/lib/xCallImport.mjs";
 
 export const MAX_NEW_PUBLISHES_PER_SAVE = 25;
 
-/** A call with `startedFrom` kept only when it is a known source id (dropped otherwise). */
+/**
+ * A call with `startedFrom` kept only when it is a known source id, and `sourcePost` (the X post a call was imported
+ * from, xCallImport.mjs) only when it is the exact canonical https://x.com/<handle>/status/<id> link; dropped otherwise.
+ * /feed spreads the stored call, so nothing else may ride in either field.
+ */
 export function withCleanSource(t) {
-  if (!t || typeof t !== "object" || !("startedFrom" in t)) return t;
-  const v = cleanStartedFrom(t.startedFrom);
-  const { startedFrom: _drop, ...rest } = t;
-  return v ? { ...rest, startedFrom: v } : rest;
+  if (!t || typeof t !== "object" || !("startedFrom" in t || "sourcePost" in t)) return t;
+  const { startedFrom: rawFrom, sourcePost: rawPost, ...rest } = t;
+  const out = rest;
+  if ("startedFrom" in t) { const v = cleanStartedFrom(rawFrom); if (v) out.startedFrom = v; }
+  if ("sourcePost" in t) { const v = cleanSourcePost(rawPost); if (v) out.sourcePost = v; }
+  return out;
 }
 // Owner-index claims for a wallet's LEGACY public calls, made once when its registry is first
 // built. Best-effort and capped: each is a KV read + write, and one request can only make so many.
