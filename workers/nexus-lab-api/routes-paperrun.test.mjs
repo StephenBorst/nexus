@@ -38,9 +38,9 @@ test("every read with a run gets a count; house runs are marked; an unread state
   assert.deepEqual(runs.btc_lead_lag_short, { wallet: HOUSE_PAPER_IDS.btc_lead_lag_short, house: true, unread: true }, "signed 2026-12-07: the house run is wired, no state stored yet");
   assert.deepEqual(runs.spot_lead_basis, { wallet: HOUSE_PAPER_IDS.spot_lead_basis, house: true, unread: true }, "signed 2026-12-07: the house run is wired, no state stored yet");
   assert.deepEqual(runs.spot_buys_crowded_perp, { wallet: HOUSE_PAPER_IDS.spot_buys_crowded_perp, house: true, unread: true }, "signed 2026-12-07: the house run is wired, no state stored yet");
-  assert.equal(runs.relative_reversal, undefined, "house run pending: no run yet (batch 10, 2026-12-18)");
-  // every registered read but session_momentum (retired: no run) and relative_reversal (house run pending)
-  assert.equal(Object.keys(runs).length, REGISTERED_READS.length - 2);
+  assert.deepEqual(runs.relative_reversal, { wallet: HOUSE_PAPER_IDS.relative_reversal, house: true, unread: true }, "signed 2026-12-18: the house run is wired, no state stored yet");
+  // every registered read but session_momentum (retired: no run)
+  assert.equal(Object.keys(runs).length, REGISTERED_READS.length - 1);
   // counts only: no R, no P&L, no size reaches the reply (`wins` is a count of those closed trades, 2026-12-04;
   // openCoin / openSide name where the open trade is, 2026-12-11)
   for (const r of Object.values(runs)) for (const k of Object.keys(r)) assert.ok(["wallet", "house", "count", "wins", "exits", "target", "open", "openCoin", "openSide", "unread"].includes(k), k);

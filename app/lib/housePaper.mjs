@@ -47,15 +47,13 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   liquidation_flush_absorb: "0xd4c02135875fa7db1ee46edf0b7ce3b53ec0b9e2",
   sfp_oi_trap: "0x70c48c1c9b17dd800bd3a97a95262469ea41226d",
   oi_coil_break_v2: "0x600bc5b54f45fb0c95ec1265fb2c80546aceb95f",
+  relative_reversal: "0xc1fad854d87a081854e493db78fd7ccf699a2282",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({
   level_reclaim: "has its own paper wallet",
   oi_div_reversal_4h: "has its own paper wallet",
   session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
-  // borst 2026-12-18: registered without a house run; the run is its own PR, after its own signed judgment page (the
-  // signed house-runs pages name their runs and can't grow). That PR removes this line.
-  relative_reversal: "house run pending: its own PR after its own signed judgment page (borst 2026-12-18)",
 });
 
 // ── The wide-stop runs (docs/research/exit-wide-stop-prereg.md Part 2, signed by borst 2026-12-11) ──────────────────────
