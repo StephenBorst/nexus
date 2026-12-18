@@ -2379,15 +2379,6 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
   scanner's first frame (null = "no code this frame", the loop retries; pinned in firstLoadTrims.test.mjs): −46 KB gz on
   every route.
-- **Orderly's Solana stack off first paint** (borst 2026-12-18, `app/lib/solanaAdapterLazy.mjs` + `.browser.mjs`,
-  `app/lib/solanaPublicKeyLite.mjs`, tested + pinned to the installed SDK): hooks build a `DefaultSolanaWalletAdapter`
-  at startup and core imports web3.js's `PublicKey` for one byte conversion, which kept web3.js, LayerZero's Solana SDK
-  (+ ethers v5), Anchor, spl-token and polyfills in vendor. firstLoadTrims hands hooks a stand-in (extends core's
-  `BaseWalletAdapter`, mirrors address / chainId / provider like the real `setConfig`; every Solana method is async in
-  the real adapter and awaits it, built once with that state; `active` / `update` start the download, a failed one
-  retries) and core a 32-byte base58 PublicKey (equal to web3.js on 1000 seeded keys). EVM-only visitors never fetch it.
-  −262 KB gz on /lab /proof /intel, −165 on /perp (ui-transfer keeps web3.js there); phone contentAt −1.8 s on /lab +
-  /proof, −1.0 s Trade. An SDK bump that adds a member / makes one sync fails `solanaAdapterLazy.test.mjs`.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.

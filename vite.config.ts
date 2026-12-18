@@ -99,10 +99,6 @@ export function vendorChunk(): Rollup.ManualChunksOption {
 // - Amplitude's click-capture plugin (2026-10-23): imported up front, never built (see AUTOCAPTURE_IMPORTERS).
 // - jsqr (2026-12-18, ~44 KB gzip on every route): ui-scaffold's QR decoder for the link-device camera dialog. It
 //   gets app/lib/jsqrLazy.mjs, which loads the real decoder on the dialog's first frame (see JSQR_LAZY_IMPORTERS).
-// - Orderly's Solana stack (2026-12-18, ~125 KB gzip on every route): hooks build a DefaultSolanaWalletAdapter at
-//   startup and core imports web3.js's PublicKey for one byte conversion. Hooks get a stand-in that loads the real
-//   adapter when a Solana wallet connects (app/lib/solanaAdapterLazy.mjs), core a 32-byte base58 PublicKey
-//   (app/lib/solanaPublicKeyLite.mjs). See SOLANA_ADAPTER_LAZY_IMPORTERS / SOLANA_PUBKEY_LITE_IMPORTERS.
 // All are allowlists by importer path: a new SDK version that imports more needs a look here.
 export const LITE_CRYPTO_IMPORTERS = [
   /node_modules\/@layerzerolabs\/lz-solana-sdk-v2\/dist\/index\.mjs$/,
@@ -122,21 +118,11 @@ export const LODASH_ES_IMPORTERS = [
 export const JSQR_LAZY_IMPORTERS = [
   /node_modules\/@orderly\.network\/ui-scaffold\/dist\/index\.mjs$/,
 ];
-// Only hooks' copy: the stand-in imports the real package and must reach it.
-export const SOLANA_ADAPTER_LAZY_IMPORTERS = [
-  /node_modules\/@orderly\.network\/hooks\/dist\/index\.mjs$/,
-];
-// Only core's copy: it uses PublicKey for nothing but `new PublicKey(address).toBytes()`.
-export const SOLANA_PUBKEY_LITE_IMPORTERS = [
-  /node_modules\/@orderly\.network\/core\/dist\/index\.mjs$/,
-];
 const isNodeCrypto = (s: string) => s === "crypto" || s === "node:crypto" || /crypto-browserify(\/index\.js)?$/.test(s);
 export function firstLoadTrims(): Plugin {
   const lite = fileURLToPath(new URL("./app/lib/nodeCryptoLite.mjs", import.meta.url));
   const autocaptureOff = fileURLToPath(new URL("./app/lib/amplitudeAutocaptureOff.mjs", import.meta.url));
   const jsqrLazy = fileURLToPath(new URL("./app/lib/jsqrLazy.mjs", import.meta.url));
-  const solanaAdapterLazy = fileURLToPath(new URL("./app/lib/solanaAdapterLazy.browser.mjs", import.meta.url));
-  const solanaPubkeyLite = fileURLToPath(new URL("./app/lib/solanaPublicKeyLite.mjs", import.meta.url));
   return {
     name: "nexus-first-load-trims",
     enforce: "pre",
@@ -147,8 +133,6 @@ export function firstLoadTrims(): Plugin {
       if (isNodeCrypto(source) && LITE_CRYPTO_IMPORTERS.some((r) => r.test(from))) return lite;
       if (source === "@amplitude/plugin-autocapture-browser" && AUTOCAPTURE_IMPORTERS.some((r) => r.test(from))) return autocaptureOff;
       if (source === "jsqr" && JSQR_LAZY_IMPORTERS.some((r) => r.test(from))) return jsqrLazy;
-      if (source === "@orderly.network/default-solana-adapter" && SOLANA_ADAPTER_LAZY_IMPORTERS.some((r) => r.test(from))) return solanaAdapterLazy;
-      if (source === "@solana/web3.js" && SOLANA_PUBKEY_LITE_IMPORTERS.some((r) => r.test(from))) return solanaPubkeyLite;
       if (source === "lodash" && LODASH_ES_IMPORTERS.some((r) => r.test(from))) {
         return this.resolve("lodash-es", importer, { skipSelf: true });
       }
