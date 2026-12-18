@@ -2351,13 +2351,6 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `usePrivySolana` (`app/hooks/privySolana.ts`, filled inside the Privy provider): no app file outside the connectors
   may import the wallet stack (test-pinned). Probe: `tools/perf/phoneLoad/walletProbe.cjs`.
 
-- **Solana wallet errors are ours to show** (borst 2026-12-18, `app/lib/solanaWalletErrors.mjs`, tested): our `solanaConfig.onError`
-  switches OFF wallet-adapter-react's own fallback, and MWA's `connect()` resolves before its session, so its later errors
-  reach ONLY that handler (both pinned to the installed libraries). Phantom tile in mobile Chrome (not injected) → Phantom's
-  open-in-app link `phantom.app/ul/browse/<page>?ref=<origin>`; desktop without the extension → the install page; every MWA
-  failure (wallet didn't answer, Local Network Access blocked, no MWA wallet, session closed) → a toast in plain words,
-  closing MWA's modal = nothing. MWA's `appIdentity` carries name + icon. The MWA hang after picking Phantom is not
-  reproduced here (emulators can't run the wallet side): check it on a phone before calling it fixed.
 - **Phone first load, Phase 3a** (borst 2026-12-17, `app/lib/labTabSplit.test.mjs`): every non-default Lab tab (Thesis,
   Agent, Smart Money, Flow, Analytics, Trading log, Copies, Holders, every deep board + the raw table) is its own chunk
   (`app/pages/lab/labTabs.lazy.ts`, one `shareLoad` loader backs lazy() AND the prefetch), fetched one at a time once the
