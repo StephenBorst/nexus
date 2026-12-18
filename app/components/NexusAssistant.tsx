@@ -663,7 +663,7 @@ export default function NexusAssistant() {
       <div
         ref={launcherRef}
         style={{
-          position: "fixed", zIndex: 99998, display: "flex", alignItems: "center", gap: 10,
+          position: "fixed", zIndex: 900, display: "flex", alignItems: "center", gap: 10,
           // The shared anchor wins on phone and desktop alike (borst 2026-12-07: the phone button
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
