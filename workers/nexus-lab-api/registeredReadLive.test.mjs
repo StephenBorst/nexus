@@ -16,6 +16,7 @@ import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { deriveSignal, signalSourceT } from "../nexus-agent-brain/logic.mjs";
 import { brainSignalKey } from "../nexus-agent-exec/logic.mjs";
 import { axisForConfig } from "../../app/lib/paperParity.mjs";
+import { BASKET_READS } from "./relativeReversal.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 8, 1); // a Tuesday, UTC midnight
@@ -144,16 +145,21 @@ test("the coin set carries every series the scoreboard loads, under the same KV 
   assert.match(be, /const pmapOf = \(cs\) => \(coinMaps\(cs\)\.pmap \?\?= priceByHour\(cs\.oiHist\)\);/);
   assert.match(be, /c = \{ btcMap: btcRegimeByHour\(btcSeries\), btcPrice: priceByHour\(btcSeries\), btcCandles: candlesByHour\(btcCs\.candleHist\) \};/);
   assert.match(be, /const btcSeries = priceSeries\(btcCs\);/);
-  assert.match(be, /gen\(cs, pmapOf\(cs\), btcCtxOf\(btcCs\)\)/);
+  // (2026-12-18: a basket read gets BTC's context + the 11-coin basket; every other read BTC's context object, as before.
+  // The basket read's own parity walk is relativeReversal.test.mjs.)
+  assert.match(be, /const ctxOf = \(\) => \(BASKET_GENS\.has\(gen\) \? basketCtxOf\(btcCs, basketSets\) : btcCtxOf\(btcCs\)\);/);
+  assert.match(be, /gen\(cs, pmapOf\(cs\), ctxOf\(\)\)/);
+  assert.match(be, /const make = \(\) => \(\{ \.\.\.btcCtxOf\(btcCs\), basket24: basketContext\(basketSets\)\.basket24 \}\);/);
   assert.match(be, /const pmap = pmapOf\(cs\);\s+if \(pmap\.size < 2\) return;/);
-  assert.match(be, /genEventsOf\(signalGen, cs, btcCs\)/);
+  assert.match(be, /genEventsOf\(signalGen, cs, btcCs, basketSets\)/);
   // the brain passes BTC's candles only: no shared body reads the other two context fields
   const er = readFileSync(new URL("./explorerReads.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(er, /btcMap|btcPrice/);
 });
 
 test("parity, read by read: ticked hour by hour on what the brain has stored, it fires exactly the graded events", () => {
-  for (const read of BRAIN_READS) {
+  // a basket read needs all 11 main-card coins on the tape: its own hour-by-hour walk is relativeReversal.test.mjs
+  for (const read of BRAIN_READS.filter((r) => !BASKET_READS.includes(r))) {
     const ref = graded(AXES.find((a) => a.name === read).gen, SETS); // what the scoreboard grades
     const all = Object.entries(ref).flatMap(([coin, ev]) => ev.map((e) => ({ ...e, coin })));
     assert.ok(all.length > 0, `${read}: the tape must make it fire`);

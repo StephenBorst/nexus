@@ -12,12 +12,18 @@
 // PAPER ONLY, by construction: there is no live lift for this mode. Going live with a read is its own review, after
 // its paper run has been judged (live-money-review.md).
 //
+// relative_reversal (batch 10, 2026-12-18) reads the 11 main-card coins' median 24h move (ctx.basket24). The brain builds
+// it from the same 11 coins' oi:hist (it loads them for this read whatever the config watches: `coinsFor`) with `asOf`:
+// an hour counts only once its rows are final (relativeReversal.mjs), so the brain never fires on a median the
+// scoreboard won't see. Any of the 11 not loaded (or unread in the tick) = the read sits out on every coin, said.
+//
 // rsi_reset_deep (2026-11-19): its rule moved unchanged to app/lib/rsiReset.mjs; the brain runs it through
 // rsiResetDeepAtStamp, which emits each event at its own row instead of one row later (the generator's loop bound),
 // exactly the events the generator emits once the next row lands (rsiReset.test.mjs).
 import { EXPLORER_GENS, EXPLORER_READS } from "./explorerReads.mjs";
 import { rsiResetDeepAtStamp } from "../../app/lib/rsiReset.mjs";
 import { hourBucket, priceByHour } from "../../app/lib/basisStack.mjs";
+import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./relativeReversal.mjs";
 
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
@@ -39,6 +45,13 @@ export const READ_SERIES = Object.freeze({
 });
 
 export const usesRegisteredRead = (config) => config?.signalMode === REGISTERED_READ_MODE;
+/** The coins a tick must load to run these reads on the watched coins: the watched ones, BTC (context), and the 11
+ * main-card coins when a read needs the basket. */
+export function coinsFor(reads, watched) {
+  const need = new Set([...(watched || []).map((c) => String(c).toUpperCase()), "BTC"]);
+  if ((reads || []).some((r) => BASKET_READS.includes(r))) for (const c of BASKET_COINS) need.add(c);
+  return [...need];
+}
 /** null = the brain may run it for this config; else why it sits out. */
 export function registeredReadRefusal(config) {
   if (!usesRegisteredRead(config)) return null;
@@ -81,6 +94,17 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
   const btc = sets.find((cs) => String(cs.coin).toUpperCase() === "BTC");
   const ctx = btc ? { btcCandles: candlesByHour(btc.candleHist) } : {};
   const out = {};
+  if (BASKET_READS.includes(read)) {
+    const have = BASKET_COINS.filter((c) => sets.some((cs) => String(cs.coin).toUpperCase() === c));
+    // all 11 or none: a median of the coins that loaded isn't the scoreboard's median (a coin with no rows recorded
+    // still counts as loaded: the scoreboard sees it empty too)
+    if (have.length < BASKET_COINS.length) {
+      const missing = BASKET_COINS.filter((c) => !have.includes(c));
+      for (const cs of sets) out[cs.coin] = { side: null, t: null, reason: `11-coin basket not loaded (${missing.join(", ")} missing)` };
+      return out;
+    }
+    ctx.basket24 = basketContext(sets, RELATIVE_REVERSAL, { asOf: now }).basket24;
+  }
   for (const cs of sets) {
     const pmap = priceByHour(cs.oiHist);
     // the scoreboard skips a coin with no OI price spine (buildEvents), so the brain does too

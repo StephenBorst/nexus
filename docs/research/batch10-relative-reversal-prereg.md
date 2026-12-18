@@ -1,6 +1,8 @@
 # `relative_reversal` · pre-registration
 
-**DRAFT · UNSIGNED · 2026-12-18.** Nothing here is graded, traded or shown until borst signs it. Batch 10 (borst 2026-12-18:
+**SIGNED.** Signed by borst in session on 2026-12-18 ("Signed as written. Keep the overlap pairs to oi_div_reversal and
+oi_div_reversal_4h"). **Out-of-sample events start at 2026-12-19T00:00:00Z**, the next 00:00 UTC after the registration
+PR merges. The registration PR wired it (below); its house run waits for its own signed judgment page. Batch 10 (borst 2026-12-18:
 "C1 (relative_reversal) is the one … Draft C1 on the frozen outright contract … Don't build a new multi-leg basket-hedging
 contract before the signal proves itself against same-side randoms").
 
@@ -21,9 +23,9 @@ in both halves: killed). No return, hit rate or R of any of them was computed.
 
 ## Shared terms
 
-- **Code.** The rule is `relativeReversalEvents` in `workers/nexus-lab-api/explorerDrafts10.mjs` (`DRAFT_READS_10`), off
-  the scoreboard. On signing it moves UNCHANGED into `explorerReads.mjs` and onto the scoreboard; a changed rule is a new
-  name.
+- **Code.** The rule is `relativeReversalEvents` in `workers/nexus-lab-api/relativeReversal.mjs`, registered in
+  `explorerReads.mjs` (`EXPLORER_READS`) and graded on the scoreboard. The body moved UNCHANGED from
+  `explorerDrafts10.mjs`, where it was counted before signing; a changed rule is a new name.
 - **Grading.** The frozen R contract: stop 1.2× H4 ATR-14, target 1.5× the stop, 168h. Plus the as-traded graded-exit
   line (fees in), counted from registration.
 - **Out of sample only.** Events count from the next 00:00 UTC after the registration PR merges. The recorded history
@@ -130,8 +132,16 @@ Local node, public series, cold:
 
 ## Sign-off
 
-(Unsigned.)
+Signed by borst in session on 2026-12-18: the rule as written, traded outright on the frozen contract, holdout line
+included, overlap pairs `oi_div_reversal` and `oi_div_reversal_4h` only (btc_lead_lag and session_momentum stay unpaired).
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-18 by the registration PR on branch claude/register-relative-reversal. Counted start:
+2026-12-19T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 19 only if merged Dec 18 UTC). Signed by
+borst in session on 2026-12-18 ("Signed as written"). Fingerprint: 90 events, sha256
+`5c976ff2089e7ea487ce19f279a0992c1400ff0a04489bea9c886255fa2959fb` (on tape set 3: set 1's tapes with the 11-coin basket
+in their context). The registered body counts what the draft counted on the same series (178 main-card events, 84 long;
+97 holdout). The house run is not wired: it waits for its own signed judgment page, like the batch 7–9 and wave-1 reads.

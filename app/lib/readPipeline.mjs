@@ -349,6 +349,20 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 10, signed by borst in session 2026-12-18 (batch10-relative-reversal-prereg.md, "Signed as written"): a coin's
+  // 24h move minus the 11 main-card coins' median 24h move, at its own 3rd / 97th percentile of 30 days, faded. Two-sided,
+  // each side against its own random entries. Traded OUTRIGHT on the frozen contract (the page's beta caveat). Holdout
+  // line included: each holdout coin is measured against the main card's 11-coin median and never joins it.
+  // Overlaps oi_div_reversal and oi_div_reversal_4h (OVERLAP_PAIRS): one bet with each, never stacked.
+  Object.freeze({
+    axis: "relative_reversal",
+    side: "BOTH",
+    registeredAt: "2026-12-19T00:00:00Z",
+    doc: "docs/research/batch10-relative-reversal-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

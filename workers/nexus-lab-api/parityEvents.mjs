@@ -4,6 +4,7 @@
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
 import { READ_SERIES, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
+import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 
 const coinOf = (s) => String(s).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
@@ -34,7 +35,8 @@ export async function parityEvents(kv, config, axis) {
 // A REGISTERED_READ config (house paper runs, registeredReadLive.mjs) trades any registered read, so its parity events
 // come from every series the scoreboard loads (READ_SERIES, the same KV keys), called as axisbt buildEvents calls the
 // generator: a coin needs an OI price spine, and BTC's set is the context (btc_lead_lag reads it). Only the config's
-// coins are returned; BTC is read for context whether or not it is traded.
+// coins are returned; BTC is read for context whether or not it is traded. A basket read (relative_reversal) also reads
+// the 11 main-card coins for its median, as the scoreboard builds it (every hour, no `asOf`: the graded view).
 async function registeredReadEvents(readJson, config, gen) {
   const coins = [...new Set((config?.symbols || []).map(coinOf))];
   const load = async (coin) => {
@@ -47,6 +49,11 @@ async function registeredReadEvents(readJson, config, gen) {
   const btcCs = sets.find((c) => c.coin === "BTC") || (await load("BTC"));
   const btcSeries = priceSeries(btcCs);
   const ctx = { btcMap: btcRegimeByHour(btcSeries), btcPrice: priceByHour(btcSeries), btcCandles: candlesByHour(btcCs.candleHist) };
+  if (BASKET_READS.includes(config?.read)) {
+    const basket = [];
+    for (const c of BASKET_COINS) basket.push(sets.find((s) => s.coin === c) || (c === "BTC" ? btcCs : await load(c)));
+    ctx.basket24 = basketContext(basket).basket24;
+  }
   const events = [];
   for (const cs of sets) {
     const pmap = priceByHour(cs.oiHist);

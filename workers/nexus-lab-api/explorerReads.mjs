@@ -17,6 +17,7 @@ import { levelReclaimEvents } from "../../app/lib/levelReclaim.mjs";
 // regime → explorerReads import (hourMap, trend4hByHour) stays a deferred-use cycle.
 import { regimeInputs, regimeAt } from "./regime.mjs";
 import { volAtFrom } from "./closeWrapVol.mjs";
+import { relativeReversalEvents } from "./relativeReversal.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -1164,5 +1165,9 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "sfp_oi_trap", label: "24h extreme swept on an OI jump, close back inside within 2 bars: fade the failed sweep", gen: sfpOiTrapShared }),
   // registered <signing> (oi-coil-break-v2-prereg.md): oi_coil_break with the cooldown applied in break order
   Object.freeze({ name: "oi_coil_break_v2", label: "OI builds into a flat tape, range break followed (breaks taken in time order)", gen: oiCoilBreakV2Events }),
+  // batch 10, registered 2026-12-18 (batch10-relative-reversal-prereg.md, signed by borst in session): the coin's 24h
+  // move against the 11 main-card coins' median, at its own 3rd / 97th percentile, faded. Body relativeReversal.mjs;
+  // reads the 11-coin basket from its context (axisbt buildEvents builds it from the main card only).
+  Object.freeze({ name: "relative_reversal", label: "Coin pushed to an extreme against the 11-coin group, faded", gen: relativeReversalEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

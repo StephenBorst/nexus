@@ -22,7 +22,8 @@ import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/l
 import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
-import { registeredReadLive, registeredReadRefusal, READ_SERIES, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
+import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
+import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
 import { parseLiveLift, liveLifted, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 
 // The markets we ALWAYS record oi:hist for. ⚠️ Keep this in step with
@@ -150,15 +151,16 @@ export default {
       // ── Any registered read, on paper (house paper runs, borst 2026-11-17) ─────────────────────────
       // Computed ONLY when worker var REGISTERED_READ_PAPER = "true" AND a PAPER config names the read
       // (registeredReadRefusal). Each read runs ONCE a tick on the series this tick already appended, for every
-      // watched coin + BTC (its context), through the scoreboard's own generator. Off ⇒ no raw.registeredReads
-      // ⇒ those configs sit out and say so.
+      // watched coin + BTC (its context) + the 11 main-card coins when a read needs the basket (relative_reversal,
+      // `coinsFor`), through the scoreboard's own generator. Off ⇒ no raw.registeredReads ⇒ those configs sit out and
+      // say so.
       const readsInUse = env.REGISTERED_READ_PAPER === "true"
         ? [...new Set(Object.values(userConfigs).filter(({ config }) => config.signalMode === REGISTERED_READ_MODE && !registeredReadRefusal(config)).map(({ config }) => config.read))]
         : [];
       if (readsInUse.length) {
         const t0 = Date.now();
         const bareOf = (sym) => String(sym).replace(/^PERP_/, "").replace(/_USDC$/, "");
-        const coins = [...new Set([...[...symbolSet].map(bareOf), "BTC"])];
+        const coins = coinsFor(readsInUse, [...symbolSet].map(bareOf));
         const sets = [];
         for (const coin of coins) {
           const cs = { coin };
@@ -171,6 +173,8 @@ export default {
         // a coin whose series couldn't be read sits out with the reason (never run on a partial set)
         const unreadCoins = new Set(sets.filter((cs) => Object.keys(READ_SERIES).some((k) => cs[k] === null)).map((cs) => cs.coin));
         const readable = sets.filter((cs) => !unreadCoins.has(cs.coin));
+        // a basket read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
+        const basketUnread = BASKET_COINS.filter((c) => unreadCoins.has(c));
         for (const read of readsInUse) {
           let byCoin = {};
           try { byCoin = registeredReadLive(read, readable); }
@@ -180,6 +184,8 @@ export default {
             const coin = bareOf(symbol);
             const v = unreadCoins.has(coin) || (coin !== "BTC" && unreadCoins.has("BTC") && read === "btc_lead_lag")
               ? { side: null, t: null, reason: "history read failed" }
+              : BASKET_READS.includes(read) && basketUnread.length
+              ? { side: null, t: null, reason: `11-coin basket history read failed (${basketUnread.join(", ")})` }
               : byCoin[coin] || { side: null, t: null, reason: `${read} not computed` };
             rawBySymbol[symbol].registeredReads = { ...(rawBySymbol[symbol].registeredReads || {}), [read]: v };
           }

@@ -11,6 +11,10 @@ export const TAPES_SHA256 = "8b452c55974a11794127a4b31426cd251e5288e5cbf2decdb5d
 // series. Set 1 lacks liq:hist and must never be edited, so a read that needs liq:hist is fingerprinted on set 2.
 export const TAPES2_SHA256 = "31e0de9338f6317eee8d94afbf6bc475161d33f37c3bc18817c7c19f57eae7dd";
 
+// Tape set 3 (fingerprintTapes3): set 1's tapes with the 11-coin basket in their context, built from set 1's ETH / SOL /
+// ARB tapes, BTC's, and seven more seeded tapes. For reads that need the whole main card (relative_reversal).
+export const TAPES3_SHA256 = "20f8b751b4c10235db721ef12904376482116cc9537d9dd7cd56ae8a0a8e84a1";
+
 export const READ_FINGERPRINTS = Object.freeze({
   rsi_reset_deep: Object.freeze({ at: "2026-11-20", events: 48, sha256: "d683ee0b625b1a642f65853960ee425b18716fffd7310b7e0ee1f472e5e1ffb3" }),
   level_reclaim: Object.freeze({ at: "2026-11-20", events: 85, sha256: "4ee72442a922259aac81cf3bd394ef78901637d8a4b5b1df0dc900891400678b" }),
@@ -51,4 +55,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // oi_coil_break_v2 (oi-coil-break-v2-prereg.md): oi_coil_break with the cooldown applied in break order. Same event
   // count as v1 on tape set 1 (82), a different hash: the events that move are the ones v1 let a later break erase.
   oi_coil_break_v2: Object.freeze({ at: "2026-12-12", events: 82, sha256: "6febf1ef2cdc5dde9c6317fa5a118582360243d1877788743535433a60378897" }),
+  // batch 10, registered 2026-12-18 (signed by borst in session): the coin's 24h move against the 11-coin median, at its
+  // own 3rd / 97th percentile, faded. Fingerprinted on tape set 3 (it needs the whole main card in its context).
+  relative_reversal: Object.freeze({ at: "2026-12-18", events: 90, sha256: "5c976ff2089e7ea487ce19f279a0992c1400ff0a04489bea9c886255fa2959fb" }),
 });

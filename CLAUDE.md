@@ -737,15 +737,21 @@ product is what sits on top:
   volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. The scoreboard CPU limit is 30 s (no `limits`, raising it = billing). A registration adds its read
   to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
   `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
-- **Batch 10 · relative_reversal: DRAFT, UNSIGNED** (borst 2026-12-18, `docs/research/batch10-relative-reversal-prereg.md`,
-  body `workers/nexus-lab-api/explorerDrafts10.mjs`, tests `explorerDrafts10.test.mjs`, count `powerCheck.mjs --batch=10`): a
-  coin's 24h move minus the 11 main-card coins' median 24h move (`basketContext`, built from the main-card sets only, ≥ 8 of
-  11; a holdout coin is measured against it and never joins it), ranked in its own prior 30 days: ≤ p3 → LONG, ≥ p97 →
-  SHORT, 24h cooldown. Found by a count-only scan for a read that isn't a bear-market short (178 events / 60d, 47% long;
-  the relative funding fade was skipped, the one-sided liquidation fade killed). Traded OUTRIGHT on the frozen contract
-  (borst: no basket hedge before it beats same-side randoms); the page states the beta caveat. Its `OVERLAP_PAIRS`
-  (× oi_div_reversal, × oi_div_reversal_4h) go in with the registration, never on a draft (test-pinned). Nothing grades,
-  trades or imports it until signed.
+- **Batch 10 · relative_reversal: REGISTERED** (signed by borst in session 2026-12-18, "Signed as written"; counts from
+  2026-12-19T00:00Z; `docs/research/batch10-relative-reversal-prereg.md` pinned above Results by
+  `workers/nexus-lab-api/relativeReversal.test.mjs`; body `relativeReversal.mjs`, `explorerDrafts10.mjs` now empty): a coin's
+  24h move minus the 11 main-card coins' median 24h move (`basketContext`, `BASKET_COINS`), ranked in its own prior 30 days:
+  ≤ p3 → LONG, ≥ p97 → SHORT, 24h cooldown; traded OUTRIGHT on the frozen contract (the page's beta caveat). **One basket,
+  three users:** axisbt `buildEvents` builds it from the graded + context sets (main-card coins only, first of each wins)
+  and hands it ONLY to a basket read (`BASKET_GENS`; every other read gets BTC's context object as before); the holdout
+  line's `ctxSets` = the main card's 11 (index.js), so a holdout coin is measured against them and never joins; the brain
+  loads the 11 for this read whatever the run watches (`coinsFor`), sits out if any is unread / missing ("all 11 or
+  none"), and builds the median with `asOf`: an hour counts only once FINAL (every coin with its row 24h earlier has this
+  hour's row, or h + `OI_ROW_FINAL_MS` 30 min, the brain's oi:hist write window), so it never fires on a 10-coin median the
+  scoreboard won't grade (the test shows the naive way does); parity (`parityEvents`) reads the same 11. Fingerprinted on
+  tape set 3 (`TAPES3_SHA256`: set 1 + the basket). `OVERLAP_PAIRS` × oi_div_reversal, × oi_div_reversal_4h only (borst:
+  btc_lead_lag / session_momentum unpaired). House run pending (`HOUSE_PAPER_SKIP`): its own PR after its own signed
+  judgment page.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
