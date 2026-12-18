@@ -135,9 +135,9 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
         role="dialog" aria-modal="true"
         aria-label="Command palette"
         style={{
-          width: "min(560px, 92vw)", background: "#0f0f11",
+          width: "min(560px, calc(100vw - 16px))", maxWidth: "calc(100vw - 16px)", background: "#0f0f11",
           border: "1px solid #33333a", borderRadius: 8,
-          boxShadow: "0 24px 60px rgba(0,0,0,0.6)", overflow: "hidden",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.6)", overflow: "hidden", overflowX: "clip",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", borderBottom: "1px solid #232327" }}>
@@ -164,7 +164,8 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
             style={{
               fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a",
               background: "none", border: "1px solid #232327", borderRadius: 3,
-              padding: "2px 6px", cursor: "pointer",
+              padding: "4px 8px", minHeight: 32, minWidth: 32, cursor: "pointer", flexShrink: 0,
+              display: "inline-flex", alignItems: "center", justifyContent: "center",
               transition: "color 170ms var(--nx-ease), border-color 170ms var(--nx-ease)",
             }}
             onMouseEnter={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#33333a"; }}
@@ -189,19 +190,19 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
                 onClick={() => runAt(i)}
                 onKeyDown={pressKey(() => runAt(i))}
                 style={{
-                  display: "flex", alignItems: "center", justifyContent: "space-between",
-                  padding: "9px 10px", borderRadius: 4, cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
+                  padding: "9px 10px", minHeight: 36, borderRadius: 4, cursor: "pointer",
                   background: i === active ? "#1a1a1e" : "transparent",
                   border: `1px solid ${i === active ? "#33333a" : "transparent"}`,
                 }}
               >
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: i === active ? "#f4f4f5" : "#a1a1aa" }}>{c.label}</span>
-                {c.hint && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>{c.hint}</span>}
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: i === active ? "#f4f4f5" : "#a1a1aa", overflowWrap: "anywhere" }}>{c.label}</span>
+                {c.hint && <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>{c.hint}</span>}
               </div>
             ))
           )}
         </div>
-        <div style={{ display: "flex", gap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", rowGap: 4, columnGap: 12, padding: "8px 14px", borderTop: "1px solid #232327", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
           <span>&#8593;&#8595; navigate</span>
           <span>&#8629; select</span>
           <span style={{ marginLeft: "auto" }}>&#8984;K / &nbsp;/&nbsp; toggle</span>
