@@ -41,7 +41,7 @@ export function FundingVenues() {
 
   return (
     <div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5, marginBottom: 10 }}>
+      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}>
         Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average.
         {board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
       </div>
@@ -55,7 +55,7 @@ export function FundingVenues() {
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, padding: "10px 0" }}>No other venue lists these markets right now.</div>
       ) : shown.map((r) => (
         <div key={r.coin} style={{ display: "grid", gridTemplateColumns: cols, gap: isMobile ? "0 4px" : "0 8px", alignItems: "baseline", padding: "9px 0", borderBottom: `1px solid ${C.border}` }}>
-          <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: C.text.bright }}><CoinLink coin={r.coin}>{r.coin}</CoinLink></span>
+          <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: C.text.bright, flexShrink: 0 }}><CoinLink coin={r.coin}>{r.coin}</CoinLink></span>
           <span style={num}>{cell(r.orderly)}</span>
           {venues.map((v) => <span key={v.id} style={num}>{cell(r[v.id as "hyperliquid" | "okx"])}</span>)}
           <span style={{ ...num, color: Math.abs(r.gap ?? 0) >= 5 ? C.text.bright : C.text.muted, fontWeight: Math.abs(r.gap ?? 0) >= 5 ? 700 : 400 }}>{r.gap == null ? "—" : signed(r.gap)}</span>

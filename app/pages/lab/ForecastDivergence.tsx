@@ -343,20 +343,22 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
 // Every other price-target market: one row, crowd vs history as numbers.
 function ForecastRow({ m }: { m: ForecastMarket }) {
   const state = forecastChip(m);
+  const isMobile = useIsMobile();
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, lineHeight: 1.4, padding: "7px 0", borderTop: `1px solid ${BORDER}`, flexWrap: "wrap" }}>
-      <span style={{ color: state.watch ? WATCH : FAINT, fontSize: 9, width: 10 }}>{state.watch ? "◆" : "·"}</span>
-      <span style={{ color: BONE, fontWeight: 700, minWidth: 34 }}><CoinLink coin={m.coin} /></span>
-      <span style={{ color: FOG, flex: "1 1 180px", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.question}</span>
-      <span style={{ color: BONE, whiteSpace: "nowrap" }}>crowd {Math.round(m.forecastProbPct)}%</span>
-      <span style={{ color: FOG, whiteSpace: "nowrap" }}>history {m.history ? `${m.history.pct < 1 && m.history.pct > 0 ? m.history.pct.toFixed(1) : Math.round(m.history.pct)}%` : "unread"}</span>
-      <span style={{ color: state.watch ? WATCH : DIM, whiteSpace: "nowrap" }}>{state.word}</span>
+    <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, lineHeight: 1.4, padding: "7px 0", borderTop: `1px solid ${BORDER}`, flexWrap: "wrap" }}>
+      <span style={{ color: state.watch ? WATCH : FAINT, fontSize: 9, width: 10, flexShrink: 0 }}>{state.watch ? "◆" : "·"}</span>
+      <span style={{ color: BONE, fontWeight: 700, minWidth: 34, flexShrink: 0 }}><CoinLink coin={m.coin} /></span>
+      <span style={{ color: FOG, flex: "1 1 120px", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.question}</span>
+      <span style={{ color: BONE, whiteSpace: "nowrap", flexShrink: 0 }}>crowd {Math.round(m.forecastProbPct)}%</span>
+      <span style={{ color: FOG, whiteSpace: "nowrap", flexShrink: 0 }}>history {m.history ? `${m.history.pct < 1 && m.history.pct > 0 ? m.history.pct.toFixed(1) : Math.round(m.history.pct)}%` : "unread"}</span>
+      <span style={{ color: state.watch ? WATCH : DIM, whiteSpace: "nowrap", flexShrink: 0 }}>{state.word}</span>
       <CallPick m={m} compact />
     </div>
   );
 }
 
 export function ForecastDivergence() {
+  const isMobile = useIsMobile();
   const [markets, setMarkets] = useState<ForecastMarket[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -397,7 +399,7 @@ export function ForecastDivergence() {
           </div>
         ) : (
           <>
-            <div style={{ color: FOG, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.55, marginBottom: 12 }}>
+            <div style={{ color: FOG, fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 12 : 12.5, lineHeight: 1.45, marginBottom: isMobile ? 8 : 12 }}>
               Each price target next to how often the coin itself made that move in the time left, over its last year. A gap
               of 10+ points is a lean. {strikes.length ? (divergent ? `${divergent} of ${strikes.length} lean${divergent === 1 ? "s" : ""} against funding.` : `None of ${strikes.length} lean${strikes.length === 1 ? "s" : ""} against funding right now.`) : ""}
             </div>

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useWalletConnector } from "@orderly.network/hooks";
 import { C } from "@/config/theme";
 import { SectionHeader } from "./components";
+import { useIsMobile } from "./useIsMobile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { TIER_NAME, PRO_HOLDER_TIER, PRO_MONTHLY_USDC, nexusDiscountedPrice } from "@/config/subscription";
 import { loadQuotientDirect, type Eip1193 } from "./qpay";
@@ -83,6 +84,7 @@ function ConvergenceBar({ qPct, mktPct }: { qPct: number; mktPct: number }) {
 }
 
 function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal) => void; onStake: (x: QSignal) => void }) {
+  const isMobile = useIsMobile();
   const tc = tierColor(s.convictionTier);
   const link = s.quotientUrl || s.url;
   return (
@@ -118,12 +120,12 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
             <b style={{ color: BONE }}>{s.perp.direction}</b>
           </span>
           <span style={{ color: FAINT, fontFamily: MF, fontSize: 8.5, letterSpacing: "0.08em" }}>Q READ → PERP</span>
-          <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+          <div style={{ display: "flex", gap: 6, marginLeft: "auto", width: isMobile ? "100%" : "auto", marginTop: isMobile ? 6 : 0 }}>
             <button onClick={() => onTrade(s)} className="nx-press"
-              style={{ background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 2, padding: "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: ACCENT, color: CANVAS, border: `1px solid ${ACCENT}`, borderRadius: 2, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
             >⚡ Trade</button>
             <button onClick={() => onStake(s)} className="nx-press"
-              style={{ background: "transparent", color: BONE, border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}
+              style={{ flex: isMobile ? 1 : "initial", textAlign: "center", background: "transparent", color: BONE, border: `1px solid ${BORDER_STRONG}`, borderRadius: 2, padding: isMobile ? "6px 12px" : "3px 11px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}
             >Post a call</button>
           </div>
         </div>
