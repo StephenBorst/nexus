@@ -9,21 +9,7 @@ import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { C } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
-function cleanEventSlug(s: string): string {
-  if (!s) return s;
-  const map: Record<string, string> = {
-    macro_window: "Macro window",
-    weekend_drift: "Weekend drift",
-    session_open: "Session open",
-    session_fade: "Session fade",
-    vol_expansion: "Volatility expansion",
-    liquidity_sweep: "Liquidity sweep",
-    basis_dislocation: "Basis dislocation",
-    funding_extreme: "Funding extreme",
-  };
-  return map[s] || s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
-}
-
+import { cleanEventSlug } from "@/config/displayLabels";
 import { R_CONTRACT } from "@/lib/rContract.mjs";
 import { frozenLevelsFor } from "@/lib/frozenDraft";
 
