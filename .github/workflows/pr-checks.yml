@@ -72,3 +72,48 @@ jobs:
       # Lint ratchet: legacy style/a11y debt is baselined per rule (tools/lint-baseline.json);
       # a PR fails only if it ADDS errors, or brings back no-undef / rules-of-hooks (pinned at 0).
       - run: node tools/check-lint.mjs
+
+  # Per-route cold-load JS budget (tools/perf/bundleBudget.mjs): builds the app and fails if the JS a cold load of
+  # /lab, /proof, /intel or /perp must download before drawing grows past tools/perf/bundleBudget.json by more than
+  # the tolerance (1.5%, at least 4 KB gzip / 16 KB raw). Intended growth = rewrite the baseline on purpose:
+  # `yarn build && node tools/perf/bundleBudget.mjs --write`. See what a route pays for: `--breakdown /lab`.
+  bundle-budget:
+    name: Bundle budget
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add swap space
+        run: |
+          # Same as deploy.yml: the minified build peaks at ~7.3 GB. Never fail over swap setup.
+          set +e
+          CUR=$(free -m | awk '/Swap/{print $2}')
+          if [ "${CUR:-0}" -lt 4000 ]; then
+            sudo fallocate -l 4G /mnt/nexus-swapfile \
+              && sudo chmod 600 /mnt/nexus-swapfile \
+              && sudo mkswap /mnt/nexus-swapfile \
+              && sudo swapon /mnt/nexus-swapfile
+          fi
+          free -m
+          exit 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          corepack enable
+          n=0
+          until [ "$n" -ge 3 ]; do
+            yarn install --frozen-lockfile && break
+            n=$((n+1))
+            echo "::warning::yarn install failed (attempt $n/3) — retrying in 10s"
+            sleep 10
+          done
+          [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
+      - name: Build
+        run: yarn tsx scripts/generate-manifest.ts && yarn vite build
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+      - run: node tools/perf/bundleBudget.mjs
+      - name: What each route pays for (report only)
+        if: always()
+        run: for r in /lab /proof /intel /perp; do node tools/perf/bundleBudget.mjs --breakdown "$r" 15 || true; done

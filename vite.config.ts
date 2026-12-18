@@ -7,6 +7,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { isOrderlyHooksDist, patchAmplitudeInit, AUTOCAPTURE_IMPORTER } from "./tools/amplitudeOptOut.mjs";
+import { bundleGraphPlugin } from "./tools/perf/bundleGraph.mjs";
 
 function loadConfigTitle(): string {
   try {
@@ -96,6 +97,8 @@ export function vendorChunk(): Rollup.ManualChunksOption {
 //   CommonJS, so the whole library (~565 KB raw) shipped. Those two ESM importers get lodash-es,
 //   which tree-shakes to the functions they name.
 // - Amplitude's click-capture plugin (2026-10-23): imported up front, never built (see AUTOCAPTURE_IMPORTERS).
+// - jsqr (2026-12-18, ~44 KB gzip on every route): ui-scaffold's QR decoder for the link-device camera dialog. It
+//   gets app/lib/jsqrLazy.mjs, which loads the real decoder on the dialog's first frame (see JSQR_LAZY_IMPORTERS).
 // All are allowlists by importer path: a new SDK version that imports more needs a look here.
 export const LITE_CRYPTO_IMPORTERS = [
   /node_modules\/@layerzerolabs\/lz-solana-sdk-v2\/dist\/index\.mjs$/,
@@ -111,10 +114,15 @@ export const LODASH_ES_IMPORTERS = [
   /node_modules\/@orderly\.network\/hooks\/dist\/index\.mjs$/,
   /node_modules\/@orderly\.network\/wallet-connector\/dist\/index\.mjs$/,
 ];
+// Only ui-scaffold's copy: the stand-in itself imports "jsqr" and must reach the real package.
+export const JSQR_LAZY_IMPORTERS = [
+  /node_modules\/@orderly\.network\/ui-scaffold\/dist\/index\.mjs$/,
+];
 const isNodeCrypto = (s: string) => s === "crypto" || s === "node:crypto" || /crypto-browserify(\/index\.js)?$/.test(s);
 export function firstLoadTrims(): Plugin {
   const lite = fileURLToPath(new URL("./app/lib/nodeCryptoLite.mjs", import.meta.url));
   const autocaptureOff = fileURLToPath(new URL("./app/lib/amplitudeAutocaptureOff.mjs", import.meta.url));
+  const jsqrLazy = fileURLToPath(new URL("./app/lib/jsqrLazy.mjs", import.meta.url));
   return {
     name: "nexus-first-load-trims",
     enforce: "pre",
@@ -124,6 +132,7 @@ export function firstLoadTrims(): Plugin {
       const from = importer.split("?")[0];
       if (isNodeCrypto(source) && LITE_CRYPTO_IMPORTERS.some((r) => r.test(from))) return lite;
       if (source === "@amplitude/plugin-autocapture-browser" && AUTOCAPTURE_IMPORTERS.some((r) => r.test(from))) return autocaptureOff;
+      if (source === "jsqr" && JSQR_LAZY_IMPORTERS.some((r) => r.test(from))) return jsqrLazy;
       if (source === "lodash" && LODASH_ES_IMPORTERS.some((r) => r.test(from))) {
         return this.resolve("lodash-es", importer, { skipSelf: true });
       }
@@ -163,6 +172,7 @@ export default defineConfig(() => {
       tsconfigPaths(),
       htmlTitlePlugin(),
       notFoundPage(),
+      bundleGraphPlugin(),
       cjsInterop({
         dependencies: ["bs58", "@coral-xyz/anchor", "lodash"],
       }),
