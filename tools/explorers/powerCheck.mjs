@@ -16,8 +16,10 @@
 //             2026-12-18) and prints each generator's time per pass. Every ctx but batch 6's carries ctx.basket24, the
 //             11 main-card coins' median 24h move (relativeReversal.mjs basketContext: built from the main-card sets only,
 //             so a holdout coin is measured against it and never joins it).
-//   --batch=11 counts the UNREGISTERED batch-11 drafts (explorerDrafts11.mjs) and prints each generator's time per pass.
-//             Their ctx adds `b11` (batch11Context: the group's median basis, 24h OI change and 72h move, main-card sets only).
+//   --batch=11 counts the UNREGISTERED batch-11 drafts (explorerDrafts11.mjs: the two skipped ones since
+//             basis_relative_fade registered, 2026-12-19) and prints each generator's time per pass. Their ctx adds `b11`
+//             (batch11Context: the group's median 24h OI change and 72h move, main-card sets only). Every ctx but batch 6's
+//             also carries ctx.basisGroup (basisRelativeFade.mjs, the nine basis coins' median basis) for the registered read.
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
@@ -38,6 +40,7 @@ import { DRAFT_GENS_7 } from "../../workers/nexus-lab-api/explorerDrafts7.mjs";
 import { DRAFT_GENS_10 } from "../../workers/nexus-lab-api/explorerDrafts10.mjs";
 import { DRAFT_GENS_11, batch11Context } from "../../workers/nexus-lab-api/explorerDrafts11.mjs";
 import { basketContext } from "../../workers/nexus-lab-api/relativeReversal.mjs";
+import { basisGroupContext } from "../../workers/nexus-lab-api/basisRelativeFade.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -138,7 +141,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const reads = batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
-  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
+  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...basisGroupContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
   const res = powerCheck(sets, { days, now, reads, ctx, hurdle });
   const ms = {};
   if (batch7 || batch10 || batch11) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }

@@ -12,7 +12,8 @@ export const TAPES_SHA256 = "8b452c55974a11794127a4b31426cd251e5288e5cbf2decdb5d
 export const TAPES2_SHA256 = "31e0de9338f6317eee8d94afbf6bc475161d33f37c3bc18817c7c19f57eae7dd";
 
 // Tape set 3 (fingerprintTapes3): set 1's tapes with the 11-coin basket in their context, built from set 1's ETH / SOL /
-// ARB tapes, BTC's, and seven more seeded tapes. For reads that need the whole main card (relative_reversal).
+// ARB tapes, BTC's, and seven more seeded tapes. For reads that need the whole main card (relative_reversal; and
+// basis_relative_fade, whose context adds the nine basis coins' median basis built from the same tapes).
 export const TAPES3_SHA256 = "20f8b751b4c10235db721ef12904376482116cc9537d9dd7cd56ae8a0a8e84a1";
 
 export const READ_FINGERPRINTS = Object.freeze({
@@ -58,4 +59,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 10, registered 2026-12-18 (signed by borst in session): the coin's 24h move against the 11-coin median, at its
   // own 3rd / 97th percentile, faded. Fingerprinted on tape set 3 (it needs the whole main card in its context).
   relative_reversal: Object.freeze({ at: "2026-12-18", events: 90, sha256: "5c976ff2089e7ea487ce19f279a0992c1400ff0a04489bea9c886255fa2959fb" }),
+  // batch 11, registered 2026-12-19 (signed by borst, PR #764): the coin's basis against the nine basis coins' median
+  // basis, at its own 3rd / 97th percentile, faded. Fingerprinted on tape set 3 (the basis group in its context).
+  basis_relative_fade: Object.freeze({ at: "2026-12-18", events: 81, sha256: "042b1eaebb0f2f6999b700362c7bf24e0ae045357f3a7fbddc225c7c953c10a5" }),
 });

@@ -136,8 +136,9 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   for (const r of REGISTERED_READS) assert.ok(shelfConfig({ kind: "read", id: r.axis }), `${r.axis} loads on paper`);
   const noRun = REGISTERED_READS.filter((r) => !paperRun(r.axis, null)).map((r) => r.axis);
   // the wave-1 read's house run was wired by its own signed judgment page's PR, like batch 7's (#583, signed 2026-12-07);
-  // relative_reversal (batch 10, 2026-12-18) waits for its own the same way
-  assert.deepEqual(noRun, ["session_momentum"], "the reads with no run of their own");
+  // relative_reversal (batch 10, 2026-12-18) waited for its own the same way; basis_relative_fade (batch 11, 2026-12-19)
+  // waits for its own now
+  assert.deepEqual(noRun, ["session_momentum", "basis_relative_fade"], "the reads with no run of their own");
   const prefill = code("../utils/agentPrefill.ts");
   assert.match(prefill, /const href = canRunOnPaper\(axis\) \? paperHref\(axis\) : null;\s*if \(!href\) return false;/);
   const lab = code("../pages/lab/index.tsx");

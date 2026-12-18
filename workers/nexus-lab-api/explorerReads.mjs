@@ -18,6 +18,7 @@ import { levelReclaimEvents } from "../../app/lib/levelReclaim.mjs";
 import { regimeInputs, regimeAt } from "./regime.mjs";
 import { volAtFrom } from "./closeWrapVol.mjs";
 import { relativeReversalEvents } from "./relativeReversal.mjs";
+import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -1169,5 +1170,9 @@ export const EXPLORER_READS = Object.freeze([
   // move against the 11 main-card coins' median, at its own 3rd / 97th percentile, faded. Body relativeReversal.mjs;
   // reads the 11-coin basket from its context (axisbt buildEvents builds it from the main card only).
   Object.freeze({ name: "relative_reversal", label: "Coin pushed to an extreme against the 11-coin group, faded", gen: relativeReversalEvents }),
+  // batch 11, registered 2026-12-19 (batch11-basis-relative-fade-prereg.md, signed by borst, PR #764): the coin's OKX
+  // basis against the nine basis coins' median basis, at its own 3rd / 97th percentile, faded. Body basisRelativeFade.mjs
+  // (moved unchanged from the drafts file); reads the basis group from its context (axisbt builds it from the main card).
+  Object.freeze({ name: "basis_relative_fade", label: "Coin's perp basis at an extreme against the 9-coin group's median basis, faded", gen: basisRelativeFadeEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

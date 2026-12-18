@@ -1,4 +1,6 @@
 // ── Explorer reads, batch 11 — DRAFTS (2026-12-18) ─────────────────────────────────────────────
+// C1 basis_relative_fade was SIGNED by borst (PR #764) and moved UNCHANGED to basisRelativeFade.mjs (registered, counts
+// from 2026-12-19T00:00Z). The two left here (C2, C3) were skipped at counting (the page's "Drafted, not registered").
 // The first batch drafted under the signed pre-registration template (docs/research/prereg-template.md) and counted with
 // `powerCheck.mjs --batch=11 --hurdle`. Every number below was written BEFORE any count and is not changed after it.
 // NOT registered: the scoreboard (axisbt AXES) must not import this file and nothing trades what it lists
@@ -21,10 +23,7 @@ export const BATCH11 = Object.freeze({
   lookbackH: 720,      // the coin's own prior 30 days
   minHistory: 360,     // at least 360 ranked hours before anything fires
   cooldownH: 24,       // one event per coin per 24h
-  // C1 basis_relative_fade
-  basisMinGroup: 7,    // the group's median basis needs at least 7 of the 9 basket coins that carry basis (ARB, WLD have none)
-  basisLo: 0.03,       // basis gap at or below the coin's own 3rd percentile → LONG (perp cheap vs the group)
-  basisHi: 0.97,       // at or above its 97th → SHORT (perp rich vs the group)
+  // C1 basis_relative_fade: registered, its numbers live in basisRelativeFade.mjs (BASIS_RELATIVE_FADE)
   // C2 relative_oi_breakout
   oiMinGroup: 8,       // the group's median 24h OI change needs at least 8 of the 11
   oiMoveLo: 0.10,      // relative 24h move at or below the coin's own 10th percentile …
@@ -42,14 +41,6 @@ function spine(oiHist) {
   const rows = [...(oiHist || [])].filter((p) => p && Number.isFinite(p.price) && p.price > 0 && Number.isFinite(Number(p.t)))
     .sort((a, b) => Number(a.t) - Number(b.t));
   for (const p of rows) { const h = hourBucket(p.t); if (!m.has(h)) m.set(h, { price: p.price, oi: Number(p.oi), t: Number(p.t) }); }
-  return m;
-}
-// Flow series: the LAST row in an hour wins (sideAtHour's semantics for flow), keeping its time.
-function lastByHour(points, key) {
-  const m = new Map();
-  const rows = [...(points || [])].filter((p) => p && Number.isFinite(Number(p[key])) && Number.isFinite(Number(p.t)))
-    .sort((a, b) => Number(a.t) - Number(b.t));
-  for (const p of rows) m.set(hourBucket(p.t), { v: Number(p[key]), t: Number(p.t) });
   return m;
 }
 const change = (sp, h, back, field) => {
@@ -73,19 +64,16 @@ function groupMedian(byCoin, at, min) {
 }
 
 const _ctx = new WeakMap();
-/** The batch's group context from the MAIN-CARD sets only: hour → { med, t, n } for basis, 24h OI change, 72h move. */
+/** The batch's group context from the MAIN-CARD sets only: hour → { med, t, n } for the 24h OI change and 72h move. */
 export function batch11Context(sets, p = BATCH11) {
   if (_ctx.has(sets)) return _ctx.get(sets);
-  const sp = new Map(), bs = new Map();
+  const sp = new Map();
   for (const cs of sets || []) {
     const c = String(cs?.coin || "").toUpperCase();
     if (!BASKET_COINS.includes(c) || sp.has(c)) continue;
     sp.set(c, spine(cs.oiHist));
-    const b = lastByHour(cs.basisHist, "basisPct");
-    if (b.size) bs.set(c, b);
   }
   const ctx = Object.freeze({
-    basis: groupMedian(bs, (m, h) => { const x = m.get(h); return x ? { r: x.v, t: x.t } : null; }, p.basisMinGroup),
     oi24: groupMedian(sp, (m, h) => change(m, h, 24, "oi"), p.oiMinGroup),
     move72: groupMedian(sp, (m, h) => change(m, h, 72, "price"), p.rsMinGroup),
   });
@@ -112,20 +100,6 @@ function walk(rows, p, decide) {
     last = rows[i].h;
   }
   return ev;
-}
-
-// ── C1 basis_relative_fade ───────────────────────────────────────────────────────────────────────
-// The coin's OKX spot-perp basis minus the group's median basis at the same hour, ranked in its own prior 30 days:
-// ≤ 3rd percentile → LONG (its perp is unusually cheap against the group), ≥ 97th → SHORT (unusually rich). The group
-// median takes the market-wide perp discount out, which is why the zero-anchored basis fade only ever fired long.
-export function basisRelativeFadeEvents(cs, _pmap, ctx, p = BATCH11) {
-  const g = ctx?.b11?.basis;
-  if (!(g instanceof Map) || !g.size) return [];
-  const b = lastByHour(cs?.basisHist, "basisPct");
-  const rows = [];
-  for (const h of [...b.keys()].sort((x, y) => x - y)) { const m = g.get(h); if (m) rows.push({ h, t: Math.max(b.get(h).t, m.t), a: b.get(h).v - m.med }); }
-  const a = rows.map((r) => r.a);
-  return walk(rows, p, (i, lo) => { const q = rankOf(a, lo, i); return q <= p.basisLo ? "LONG" : q >= p.basisHi ? "SHORT" : null; });
 }
 
 // ── C2 relative_oi_breakout ──────────────────────────────────────────────────────────────────────
@@ -173,7 +147,6 @@ export function relativeStrengthPullbackEvents(cs, _pmap, ctx, p = BATCH11) {
 }
 
 export const DRAFT_READS_11 = Object.freeze([
-  { name: "basis_relative_fade", gen: basisRelativeFadeEvents },
   { name: "relative_oi_breakout", gen: relativeOiBreakoutEvents },
   { name: "relative_strength_pullback", gen: relativeStrengthPullbackEvents },
 ]);

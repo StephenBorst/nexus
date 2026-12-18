@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { AXES } from "./axisbt.mjs";
 import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
 import { basketContext } from "./relativeReversal.mjs";
+import { basisGroupContext } from "./basisRelativeFade.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 6, 1, 0, 0, 0);
@@ -131,11 +132,14 @@ export function fingerprintTapes3() {
     ...set1.map((t) => t.cs),
     ...BASKET_EXTRA.map(([coin, seed]) => ({ coin, ...tapeA(3000, seed) })),
   ];
-  const ctx = { ...set1[0].ctx, basket24: basketContext(basketSets).basket24 };
+  // + the basis group (basis_relative_fade, 2026-12-19): basisRelativeFade.mjs basisGroupContext from the same 11 tapes,
+  // which takes only the nine basis coins (WLD's seeded basis here is ignored, ARB's tape B has none). The tapes and
+  // TAPES3_SHA256 are unchanged; relative_reversal reads only basket24, so its fingerprint can't move.
+  const ctx = { ...set1[0].ctx, basket24: basketContext(basketSets).basket24, basisGroup: basisGroupContext(basketSets).basisGroup };
   cached3 = { tapes: set1.map((t) => ({ ...t, ctx })), basketSets };
   return cached3;
 }
-const TAPE_SET_3 = new Set(["relative_reversal"]);
+const TAPE_SET_3 = new Set(["relative_reversal", "basis_relative_fade"]);
 
 /** sha256 over tape set 3's inputs (the 11 basket tapes): pinned like the other sets. */
 export function tape3Sha256() {
