@@ -737,6 +737,15 @@ product is what sits on top:
   volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. The scoreboard CPU limit is 30 s (no `limits`, raising it = billing). A registration adds its read
   to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
   `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
+- **Batch 10 · relative_reversal: DRAFT, UNSIGNED** (borst 2026-12-18, `docs/research/batch10-relative-reversal-prereg.md`,
+  body `workers/nexus-lab-api/explorerDrafts10.mjs`, tests `explorerDrafts10.test.mjs`, count `powerCheck.mjs --batch=10`): a
+  coin's 24h move minus the 11 main-card coins' median 24h move (`basketContext`, built from the main-card sets only, ≥ 8 of
+  11; a holdout coin is measured against it and never joins it), ranked in its own prior 30 days: ≤ p3 → LONG, ≥ p97 →
+  SHORT, 24h cooldown. Found by a count-only scan for a read that isn't a bear-market short (178 events / 60d, 47% long;
+  the relative funding fade was skipped, the one-sided liquidation fade killed). Traded OUTRIGHT on the frozen contract
+  (borst: no basket hedge before it beats same-side randoms); the page states the beta caveat. Its `OVERLAP_PAIRS`
+  (× oi_div_reversal, × oi_div_reversal_4h) go in with the registration, never on a draft (test-pinned). Nothing grades,
+  trades or imports it until signed.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),

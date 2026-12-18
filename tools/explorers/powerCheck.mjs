@@ -12,6 +12,9 @@
 //   --batch=7 counts the UNREGISTERED batch-7 drafts (explorerDrafts7.mjs). They also read sm_<COIN>.json and
 //             spotcvd_<COIN>.json ({points}) from /agent/flow-history/sm|spotcvd/<COIN> when present, and print each
 //             generator's time per pass (the scoreboard's CPU rule).
+//   --batch=10 counts the UNREGISTERED batch-10 draft (explorerDrafts10.mjs, relative_reversal). It also gets ctx.basket24,
+//             the 11 main-card coins' median 24h move (basketContext: built from the main-card sets only, so a holdout
+//             coin is measured against it and never joins it), and prints the generator's time per pass.
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
@@ -24,6 +27,7 @@ import { DRAFT_GENS_4 } from "../../workers/nexus-lab-api/explorerDrafts4.mjs";
 import { DRAFT_GENS_5 } from "../../workers/nexus-lab-api/explorerDrafts5.mjs";
 import { DRAFT_GENS_6 } from "../../workers/nexus-lab-api/explorerDrafts6.mjs";
 import { DRAFT_GENS_7 } from "../../workers/nexus-lab-api/explorerDrafts7.mjs";
+import { DRAFT_GENS_10, basketContext } from "../../workers/nexus-lab-api/explorerDrafts10.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 
@@ -73,6 +77,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch5 = process.argv.includes("--batch=5");
   const batch6 = process.argv.includes("--batch=6");
   const batch7 = process.argv.includes("--batch=7");
+  const batch10 = process.argv.includes("--batch=10");
   const dir = args[0];
   const days = Number(args[1] || 60);
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
@@ -80,11 +85,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points"),
     smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const reads = batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
-  const ctx = batch6 ? ethCtx(sets) : btcCtx(sets);
+  const reads = batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const ctx = batch10 ? { ...btcCtx(sets), ...basketContext(sets) } : batch6 ? ethCtx(sets) : btcCtx(sets);
   const res = powerCheck(sets, { days, now, reads, ctx });
   const ms = {};
-  if (batch7) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
+  if (batch7 || batch10) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);
