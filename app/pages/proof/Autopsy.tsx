@@ -6,6 +6,7 @@
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { readTitle } from "@/lib/agentShowcase.mjs";
 import { C } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -62,7 +63,7 @@ export default function AutopsyPage() {
 
   return (
     <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px calc(var(--nx-safe-bottom, 0px) + 96px)`, fontFamily: UI, color: BRIGHT }}>
-      <PageMeta title={v.state === "ok" && v.name ? `${v.name}: autopsy` : "Autopsy"} description={v.note} />
+      <PageMeta title={v.state === "ok" && v.name ? `${readTitle(v.name)}: autopsy` : "Autopsy"} description={v.note} />
       <div style={{ ...kickerStyle, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · <Link to={paperHref} style={{ color: FOG, textDecoration: "none" }}>On paper</Link> · Autopsy
       </div>
@@ -116,7 +117,7 @@ export default function AutopsyPage() {
             {v.candidatesLine && <p style={{ margin: "0 0 8px", fontSize: 14, color: BRIGHT, lineHeight: 1.5 }}>{v.candidatesLine}</p>}
             {(v.candidates || []).map((c) => (
               <div key={c.key} style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", alignItems: "baseline", padding: "6px 0", borderTop: `1px solid ${C.border}` }}>
-                <span style={{ fontSize: 14, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}>{c.name}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}>{readTitle(c.name)}</span>
                 {c.started && <span style={{ fontSize: 12.5, color: FOG }}>{c.started}</span>}
               </div>
             ))}
