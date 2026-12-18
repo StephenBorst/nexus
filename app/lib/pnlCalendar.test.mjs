@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   closedTrades, groupByDay, toneOf, money, moneyShort, tradesWord, monthRows, monthCalendar,
   shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, DAY_HEADS,
-  processTrades, dayGroupsOf, dayKey, dayTarget, SHARE_NOTE,
+  processTrades, dayGroupsOf, dayKey, dayTarget, SHARE_NOTE, daySummary, listSummary, dayAmount, keyTime,
 } from "./pnlCalendar.mjs";
 
 // Local-time stamps, so the tests hold in any TZ (days are local, like the Lab's getDayKey).
@@ -266,4 +266,96 @@ test("the shared component wires the tap, the keyboard and the privacy switch", 
   const portfolio = readFileSync(new URL("../components/PortfolioCalendar.tsx", import.meta.url), "utf8");
   assert.match(portfolio, /<PnlCalendarView/);
   assert.match(portfolio, /<TradeLogView/, "a tap on /portfolio opens the Lab's own day view");
+});
+
+// ── One summary for the Lab's list, the Lab's calendar and /portfolio (2026-12-18) ─────────────────────────────────
+// Every test below feeds the SAME position_history rows down both paths the app takes: the Lab's list
+// (processTrades → dayGroupsOf → listSummary) and the calendar (closedTrades → monthCalendar). They must agree.
+
+const row = (pnl, ts, extra = {}) => ({ position_status: "closed", realized_pnl: pnl, close_timestamp: ts, symbol: "PERP_ETH_USDC", side: "LONG", ...extra });
+// the list's day groups for ONE month (the list holds all time; the calendar shows one month)
+const monthOf = (groups, y, m) => Object.fromEntries(Object.entries(groups).filter(([k]) => { const [ky, km] = k.split("-").map(Number); return ky === y && km - 1 === m; }));
+
+test("list summary = calendar totals, month by month, on 400 seeded trade sets (incl. $0 days, wins, losses, flat trades)", () => {
+  let s = 20261218;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  for (let set = 0; set < 400; set++) {
+    const rows = [];
+    const n = Math.floor(rnd() * 60);
+    for (let i = 0; i < n; i++) {
+      const m = 8 + Math.floor(rnd() * 4), d = 1 + Math.floor(rnd() * 28), h = Math.floor(rnd() * 24);
+      const r = rnd();
+      const pnl = r < 0.15 ? 0 : r < 0.2 ? "bad" : Math.round((rnd() - 0.45) * 50000) / 100; // flat, unreadable (= $0), win / loss
+      rows.push(row(pnl, new Date(2026, m, d, h, Math.floor(rnd() * 60)).getTime()));
+      if (rnd() < 0.1) { rows.push(row(-pnl, new Date(2026, m, d, h).getTime())); } // a day that nets to exactly $0
+      if (rnd() < 0.05) rows.push(row(7, 0)); // closed with no close time: never counted anywhere
+      if (rnd() < 0.05) rows.push({ ...row(9, new Date(2026, m, d).getTime()), position_status: "open" });
+    }
+    const groups = dayGroupsOf(processTrades(rows));
+    const trades = closedTrades(rows);
+    for (let m = 8; m < 12; m++) {
+      const cal = monthCalendar(trades, 2026, m, { now: NOW });
+      const list = listSummary(monthOf(groups, 2026, m));
+      assert.deepEqual(list.totals, cal.totals, `set ${set} month ${m}`);
+      // the shared KPIs read the same words and tones
+      // (titles differ on purpose: the calendar says "this month", the list covers all time)
+      const pick = (k) => k && { id: k.id, label: k.label, value: k.value, tone: k.tone };
+      for (const id of ["win", "days", "green", "red"]) assert.deepEqual(pick(list.kpis.find((k) => k.id === id)), pick(cal.kpis.find((k) => k.id === id)), `${id} set ${set} month ${m}`);
+      const lp = list.kpis.find((k) => k.id === "pnl"), cp = cal.kpis.find((k) => k.id === "pnl");
+      assert.equal(lp.value, cp.value); assert.equal(lp.tone, cp.tone);
+    }
+    // all time: the list's totals are the months' totals added up (day counts exactly; P&L to the cent)
+    const all = listSummary(groups).totals;
+    const months = [8, 9, 10, 11].map((m) => monthCalendar(trades, 2026, m, { now: NOW }).totals);
+    for (const k of ["trades", "wins", "days", "green", "red", "flat"]) assert.equal(all[k], months.reduce((a, t) => a + t[k], 0), `${k} set ${set}`);
+    assert.equal(money(all.pnl), money(months.reduce((a, t) => a + t.pnl, 0)));
+  }
+});
+
+test("a $0 day is flat in the list, the calendar and the day row: never green, never red", () => {
+  const rows = [row(25, at(2026, 11, 3)), row(-25, at(2026, 11, 3, 15)), row(10, at(2026, 11, 4)), row(-4, at(2026, 11, 5))];
+  const groups = dayGroupsOf(processTrades(rows));
+  const list = listSummary(groups), cal = monthCalendar(closedTrades(rows), 2026, 11, { now: NOW });
+  assert.deepEqual({ green: list.totals.green, red: list.totals.red, flat: list.totals.flat }, { green: 1, red: 1, flat: 1 });
+  assert.deepEqual(list.totals, cal.totals);
+  assert.deepEqual(dayAmount(groups["2026-12-3"]), { text: "$0.00", tone: "flat" });
+  assert.deepEqual(dayAmount(groups["2026-12-4"]), { text: "+$10.00", tone: "pos" });
+  assert.deepEqual(dayAmount(groups["2026-12-5"]), { text: "−$4.00", tone: "neg" });
+  assert.ok(list.kpis.some((k) => k.id === "flat" && k.value === "1"), "the list names its flat days when it has any");
+  // a whole log that nets to $0: "$0.00", no tone (not "+$0.00" in green)
+  const even = listSummary(dayGroupsOf(processTrades([row(5, at(2026, 11, 1)), row(-5, at(2026, 11, 2))])));
+  assert.deepEqual(even.kpis[0], { id: "pnl", label: "Total P&L", value: "$0.00", tone: "flat" });
+  assert.equal(even.totals.winPct, 50);
+});
+
+test("a closed trade with no close time is never filed under today (or any day) on either path", () => {
+  const rows = [row(50, 0), row(50, null), row(50, undefined), row(50, "x"), row(3, at(2026, 11, 18, 9))];
+  const groups = dayGroupsOf(processTrades(rows));
+  assert.deepEqual(Object.keys(groups), ["2026-12-18"]);
+  assert.equal(listSummary(groups).totals.pnl, 3);
+  const cal = monthCalendar(closedTrades(rows), 2026, 11, { now: NOW });
+  assert.equal(cal.totals.pnl, 3);
+  assert.equal(cal.weeks.flatMap((w) => w.cells).find((c) => c.isToday).pnl, "+$3.00");
+});
+
+test("an empty log claims nothing: no P&L, no win rate", () => {
+  const e = listSummary({});
+  assert.deepEqual(e.totals, { pnl: 0, trades: 0, wins: 0, days: 0, green: 0, red: 0, flat: 0, winPct: null, tone: "none" });
+  assert.equal(e.kpis[0].value, "—"); assert.equal(e.kpis.find((k) => k.id === "win").value, "—");
+  assert.ok(!e.kpis.some((k) => k.id === "flat"));
+  assert.deepEqual(daySummary([{ pnl: 5, trades: 0, wins: 0 }]).days, 0, "a group with no trade counts nowhere");
+  assert.ok(keyTime("2026-12-3") < keyTime("2026-12-10"), "keys sort by date, not as text");
+});
+
+test("the Lab's list view reads the shared summary and draws no P&L of its own", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../pages/lab/TradeLog.tsx", import.meta.url), "utf8");
+  assert.match(src, /listSummary\(dayGroups\)/);
+  assert.match(src, /summary\.kpis\.map/);
+  assert.match(src, /dayAmount\(g\)/);
+  assert.doesNotMatch(src, /pnl >= 0/, "no green for a $0 day or total");
+  assert.doesNotMatch(src, /\.reduce\(\(s, \[, g\]\) => s \+ g\.(pnl|trades)/, "no summary math of its own");
+  assert.doesNotMatch(src, /toFixed\(2\)/, "dollars come finished from pnlCalendar.mjs");
+  const lib = readFileSync(new URL("./tradeLog.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(lib, /export function monthStats/, "the old second copy of the month's numbers stays gone");
 });

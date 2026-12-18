@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dayStats, dayPasses, monthStats, matchesSearch, fmtPrice, holdText, coverageLine, wonLine, outcome } from "./tradeLog.mjs";
+import { dayStats, dayPasses, matchesSearch, fmtPrice, holdText, coverageLine, wonLine, outcome } from "./tradeLog.mjs";
 
 const t = (symbol, pnl, extra = {}) => ({ symbol, pnl, timestamp: 0, ...extra });
 
@@ -29,13 +29,6 @@ test("a day counted: wins, losses, flat, best and worst trade, net per coin (big
   assert.equal(none.winRate, null);
   assert.equal(wonLine(none), "no trades");
   assert.equal(dayStats([t("PERP_ETH_USDC", -1)]).best, null, "no winning trade = no best, never the least-bad loss");
-});
-
-test("the calendar's numbers are the month on screen, not the whole history", () => {
-  const g = { "2026-11-3": { pnl: 40, trades: 2 }, "2026-11-20": { pnl: -10, trades: 1 }, "2026-10-31": { pnl: 500, trades: 9 } };
-  assert.deepEqual(monthStats(g, 10, 2026), { pnl: 30, days: 2, winDays: 1, trades: 3 });
-  assert.deepEqual(monthStats(g, 9, 2026), { pnl: 500, days: 1, winDays: 1, trades: 9 });
-  assert.deepEqual(monthStats(g, 0, 2027), { pnl: 0, days: 0, winDays: 0, trades: 0 });
 });
 
 test("search: a coin, a day in any common form, or a month", () => {

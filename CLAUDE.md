@@ -1310,6 +1310,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   print all-time P&L beside the month's days); TODAY works; prices via `fmtPrice` (4 sig figs under $1, never "$0.00");
   search = coin, "2026-11-05" / "nov 5" / "11/5", or a month; the day view = net, best / worst trade, net per coin, hold
   time; `coverageLine` names Orderly's 500 cap. Direction in ink, no decorative dots, no filling bar.
+  **One summary, three views** (borst 2026-12-18): the list view's bar, the calendar's month and /portfolio read ONE rule,
+  `daySummary` / `listSummary` / `dayAmount` in `app/lib/pnlCalendar.mjs` (P&L, win %, days, green / red / flat; a $0 day or
+  total = flat "$0.00", never green; a row with no close time counts nowhere); `monthStats` is gone. Parity on 400 seeded
+  trade sets in `pnlCalendar.test.mjs`.
 - **Analytics tab** (`AnalyticsView.tsx`, borst 2026-11-26, rules `app/lib/analyticsRules.mjs`, tested): rows sorted
   oldest → newest once (`chronological`; the curve + bars plotted Orderly's own order under an "oldest → newest"
   label); every dollar signed (`perfRows`: avg loss / worst trade used to print "$13.70"); NO Sharpe / Sortino (uneven
