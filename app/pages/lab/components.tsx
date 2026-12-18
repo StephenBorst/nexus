@@ -3,7 +3,7 @@
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { thinSeries, bucketBars, extent } from "@/lib/chartThin.mjs";
-import { C } from "@/config/theme";
+import { C, SERIF } from "@/config/theme";
 
 // ─── Count-up number ─────────────────────────────────────
 // Animates from 0 → value once on mount (and on value change) with an ease-out
@@ -52,13 +52,20 @@ export function CountUp({ value, format, durationMs = 620 }: {
 // Mono eyebrow → sans headline, the same shape as the page titles (Lab, Proof), so every
 // section on every surface reads as one system. The note sits right on desktop and wraps
 // under the title when there's no room.
-export function SectionHeader({ eyebrow, title, note }: { eyebrow?: string; title: string; note?: React.ReactNode }) {
+export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: string; title: string; note?: React.ReactNode; editorial?: boolean }) {
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: 16, width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "6px 16px", flexWrap: "wrap" }}>
         <div style={{ minWidth: 0 }}>
           {eyebrow && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>{eyebrow}</div>}
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1.15 }}>{title}</div>
+          <div style={{
+            fontFamily: editorial ? SERIF : "var(--nx-font-ui)",
+            fontSize: editorial ? "clamp(26px, 3.2vw, 36px)" : "clamp(20px, 2.6vw, 26px)",
+            fontWeight: editorial ? 400 : 600,
+            color: C.text.bright,
+            letterSpacing: "-0.02em",
+            lineHeight: 1.15,
+          }}>{title}</div>
         </div>
         {note && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.muted, paddingBottom: 3 }}>{note}</div>}
       </div>

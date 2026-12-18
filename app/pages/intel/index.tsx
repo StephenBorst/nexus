@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { usePrivateQuery } from "@orderly.network/hooks";
 import { deployToAgent } from "@/utils/agentPrefill";
 import { Sparkline } from "@/pages/lab/components";
-import { C, SIGNAL } from "@/config/theme";
+import { C, SIGNAL, SERIF } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import type { OrderlyPositionRow } from "@/utils/orderlyTypes";
@@ -318,18 +318,27 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
       {/* Standalone: an editorial header (eyebrow → serif), matching the rest of the Lab.
           Embedded in the Lab, MarketIntelView already provides the header — so we show only
           a thin live-status line here (no duplicate title). */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
-        {embedded ? (
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "14px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>Market snapshot</div>
-        ) : (
-          <div>
-            <div style={{ fontSize: "9px", color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "5px" }}>Read the tape</div>
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "24px", fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Market Terminal</div>
+      <div style={{ marginBottom: "16px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px 16px" }}>
+          {embedded ? (
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "14px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>Market snapshot</div>
+          ) : (
+            <div style={{ minWidth: 0, flex: "1 1 300px" }}>
+              <div style={{ fontSize: "10px", color: C.text.muted, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "6px" }}>
+                Market Intel · Live Signals
+              </div>
+              <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: "clamp(26px, 3.2vw, 36px)", fontWeight: 400, color: C.text.bright, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+                Market Terminal
+              </h1>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, lineHeight: 1.5, marginTop: "6px" }}>
+                Crowd positioning, open interest, and funding across Orderly markets.
+              </div>
+            </div>
+          )}
+          <div style={{ color: DIM, fontSize: "10px", fontFamily: "var(--nx-font-mono)", display: "flex", alignItems: "center", gap: "8px", letterSpacing: "0.05em", flexShrink: 0, paddingTop: embedded ? 0 : 4 }}>
+            {timestamp && <span>updated {timestamp}</span>}
+            {loading ? <span style={{ color: TEAL }}>⟳ live</span> : <span>{countdown}s</span>}
           </div>
-        )}
-        <div style={{ color: DIM, fontSize: "10px", fontFamily: "var(--nx-font-mono)", display: "flex", alignItems: "center", gap: "8px", letterSpacing: "0.05em" }}>
-          {timestamp && <span>updated {timestamp}</span>}
-          {loading ? <span style={{ color: TEAL }}>⟳ live</span> : <span>{countdown}s</span>}
         </div>
       </div>
 
