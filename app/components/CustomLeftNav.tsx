@@ -55,6 +55,7 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
       <SheetContent
         side="left"
         className="oui-w-[276px] oui-bg-base-8"
+        style={{ maxWidth: "calc(100vw - 32px)", overflowX: "clip" }}
         closeable
         closeableSize={24}
         closeOpacity={0.54}
@@ -121,13 +122,13 @@ const NavItem: FC<NavItemProps> = ({ item, onLinkClick }) => {
       to={href}
       onClick={onLinkClick}
       className="oui-flex oui-items-center oui-px-3 oui-w-full hover:oui-bg-base-7 oui-no-underline"
-      style={{ paddingTop: 10, paddingBottom: 10 }}
+      style={{ minHeight: 36, paddingTop: 8, paddingBottom: 8, display: "flex", flexShrink: 0 }}
     >
-      <div>{icon}</div>
-      <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80">
+      <div style={{ flexShrink: 0 }}>{icon}</div>
+      <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80" style={{ overflowWrap: "anywhere" }}>
         {name}
       </div>
-      {trailing}
+      {trailing && <div style={{ flexShrink: 0 }}>{trailing}</div>}
     </Link>
   );
 };
@@ -147,8 +148,9 @@ const ExternalNavItem: FC<ExternalNavItemProps> = ({ item }) => {
       target={item.target || "_blank"}
       rel="noopener noreferrer"
       className="oui-flex oui-items-center oui-justify-between oui-px-3 oui-py-4 oui-w-full hover:oui-bg-base-7 oui-no-underline"
+      style={{ minHeight: 36, paddingTop: 8, paddingBottom: 8, display: "flex", flexShrink: 0 }}
     >
-      <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80">
+      <div className="oui-text-base oui-font-semibold oui-text-base-contrast-80" style={{ overflowWrap: "anywhere" }}>
         {item.name}
       </div>
       <ExternalLink className="oui-w-4 oui-h-4 oui-text-base-contrast-54 oui-flex-shrink-0" />

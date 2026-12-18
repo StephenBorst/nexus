@@ -354,10 +354,11 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
 
     mainNavProps.customRender = (components) => {
       return (
-        <Flex justify="between" className="oui-w-full">
+        <Flex justify="between" className="oui-w-full" style={{ overflowX: "clip" }}>
           <Flex
             itemAlign={"center"}
             className={cn("oui-gap-3", "oui-overflow-hidden")}
+            style={{ flexShrink: 0 }}
           >
             {isMobile && (
               <CustomLeftNav
@@ -386,7 +387,7 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
               desktop-oriented ones (balance summary, device-linking QR flows, the
               sub-account switcher) and keep the essentials — signals, messages,
               language (no hamburger alternative), network, wallet, identity. */}
-          <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"}>
+          <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"} style={{ flexShrink: 0, overflowX: "clip" }}>
             {!isMobile && <WithWallet>{components.accountSummary}</WithWallet>}
             <SignalsNavButton />
             <WithWallet><MessagesNavButton /></WithWallet>

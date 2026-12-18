@@ -7,6 +7,35 @@
 @tailwind utilities;
 
 
+/* 360px mobile polish for global header, navigation, and wallet modal */
+@media (max-width: 500px) {
+  .oui-testid-nav-bar-address-btn {
+    max-width: 104px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .oui-testid-nav-bar-connectWallet-btn {
+    min-height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  .oui-dialog-content,
+  .oui-sheet-content,
+  .oui-wallet-connect-dialog-content {
+    max-width: calc(100vw - 16px) !important;
+    overflow-x: clip !important;
+  }
+  /* Primary wallet actions: 44px touch targets */
+  .oui-wallet-connect-dialog-content button.oui-button-primary,
+  .oui-dialog-content button.oui-button-primary,
+  .oui-wallet-dialog-disconnect-btn,
+  .oui-wallet-dialog-switch-btn {
+    min-height: 44px !important;
+  }
+}
+
+
 /* 360px mobile polish for Portfolio views */
 @media (max-width: 767px) {
   .oui-portfolio-page,
