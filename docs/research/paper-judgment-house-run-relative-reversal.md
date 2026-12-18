@@ -103,3 +103,10 @@ Signed by borst on 2026-12-18 ("Signed as written"), in session, after reviewing
 2026-12-18). No trade had been opened: the house run is wired by the PR that records this signature, and it starts at
 0 trades at the house setup job's first hourly run after that PR deploys. The record start it stamps is appended here
 in its own PR. The read's own out-of-sample events count from 2026-12-19T00:00:00Z.
+
+### 2026-12-18 · record start stamped
+
+The house setup job's first run after the PR that wired the run (#735, merged 2026-12-18 02:30 UTC, deployed 02:40 UTC)
+stamped the record start: `started_at` 2026-12-18T03:17:21.387Z, read live from GET /signals/paper-run/relative_reversal.
+The run counts from that start: the first 30 paper trades closed after it, 0 closed so far, no open position. The read's
+own out-of-sample events count from 2026-12-19T00:00:00Z.
