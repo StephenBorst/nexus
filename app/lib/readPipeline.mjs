@@ -363,6 +363,20 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 11, signed by borst 2026-12-18 (batch11-basis-relative-fade-prereg.md, PR #764): a coin's OKX spot-perp basis
+  // minus the median basis of the nine main-card coins that carry one (at least 7 of them), at its own 3rd / 97th
+  // percentile of 30 days, faded. Two-sided, each side against its own random entries; traded OUTRIGHT on the frozen
+  // contract. Holdout line included: each holdout coin is measured against the main card's median, never joins it.
+  // No overlap pair (borst: not paired with funding_basis_split).
+  Object.freeze({
+    axis: "basis_relative_fade",
+    side: "BOTH",
+    registeredAt: "2026-12-19T00:00:00Z",
+    doc: "docs/research/batch11-basis-relative-fade-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

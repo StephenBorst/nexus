@@ -1,9 +1,10 @@
 # `basis_relative_fade` · pre-registration
 
-**DRAFT · unsigned. Ready for borst's sign-off.** Batch 11 (2026-12-18), the first page drafted from the signed
-template (`docs/research/prereg-template.md`) and counted with `powerCheck.mjs --batch=11 --hurdle`. Nothing is
-registered, graded or traded until borst signs it in session. Once signed, out-of-sample events start at the next
-00:00 UTC after the registration PR merges.
+**SIGNED.** Signed by borst on 2026-12-18 ("PR #764 (basis_relative_fade) is signed by borst and merged to main (no
+overlap pairing with funding_basis_split)"). **Out-of-sample events start at 2026-12-19T00:00:00Z**, the next 00:00 UTC
+after the registration PR merges. The registration PR wired it (below); its house run waits for its own signed judgment
+page. Batch 11 (2026-12-18), the first page drafted from the signed template (`docs/research/prereg-template.md`) and
+counted with `powerCheck.mjs --batch=11 --hurdle`.
 
 Everything above "Results" is fixed once signed. A changed rule is a new registration under a new name.
 
@@ -173,8 +174,20 @@ Local node, public series, cold, median of 5 runs:
 
 ## Sign-off
 
-*Awaiting borst's words, in session, with the date.*
+Signed by borst on 2026-12-18 (PR #764, merged): the rule as written, traded outright on the frozen contract, holdout
+line included, no overlap pair (not paired with `funding_basis_split`).
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-18 by the registration PR on branch feat/register-basis-relative-fade. Counted start:
+2026-12-19T00:00:00Z (the next 00:00 UTC after the registration PR merges; Dec 19 only if merged Dec 18 UTC). Signed by
+borst on 2026-12-18 (PR #764, no overlap pair). Fingerprint: 81 events, sha256
+`042b1eaebb0f2f6999b700362c7bf24e0ae045357f3a7fbddc225c7c953c10a5` (on tape set 3: set 1's tapes with the nine basis
+coins' median basis in their context). The registered body, run through the scoreboard's own `buildReadEvents`, counts
+what the draft counted on the same series (319 main-card events, 168 long; 226 holdout; the same per-coin split). The
+group is named as the nine basis coins (`BASIS_GROUP_COINS`); on recorded data it is the draft's group exactly, since ARB
+and WLD carry no basis. The brain acts on a basis hour only once it has closed (h + 30 min: the last row in an hour wins,
+so an open hour could still change), for the group and the coin alike, and sits out unless all nine coins read. The house
+run is not wired: it waits for its own signed judgment page.

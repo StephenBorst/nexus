@@ -24,6 +24,7 @@ import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclai
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
 import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
 import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
+import { BASIS_GROUP_COINS, BASIS_GROUP_READS } from "../nexus-lab-api/basisRelativeFade.mjs";
 import { parseLiveLift, liveLifted, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 
 // The markets we ALWAYS record oi:hist for. ⚠️ Keep this in step with
@@ -175,6 +176,8 @@ export default {
         const readable = sets.filter((cs) => !unreadCoins.has(cs.coin));
         // a basket read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
         const basketUnread = BASKET_COINS.filter((c) => unreadCoins.has(c));
+        // the basis group (basis_relative_fade) the same way: all nine basis coins read this tick, or it sits out
+        const basisUnread = BASIS_GROUP_COINS.filter((c) => unreadCoins.has(c));
         for (const read of readsInUse) {
           let byCoin = {};
           try { byCoin = registeredReadLive(read, readable); }
@@ -186,6 +189,8 @@ export default {
               ? { side: null, t: null, reason: "history read failed" }
               : BASKET_READS.includes(read) && basketUnread.length
               ? { side: null, t: null, reason: `11-coin basket history read failed (${basketUnread.join(", ")})` }
+              : BASIS_GROUP_READS.includes(read) && basisUnread.length
+              ? { side: null, t: null, reason: `9-coin basis history read failed (${basisUnread.join(", ")})` }
               : byCoin[coin] || { side: null, t: null, reason: `${read} not computed` };
             rawBySymbol[symbol].registeredReads = { ...(rawBySymbol[symbol].registeredReads || {}), [read]: v };
           }

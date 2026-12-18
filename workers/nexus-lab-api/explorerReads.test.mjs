@@ -27,7 +27,7 @@ test("an explorer is on the scoreboard only once registered, and every registrat
   const registered = new Set(REGISTERED_READS.map((r) => r.axis));
   for (const n of Object.keys(EXPLORER_GENS)) assert.ok(!graded.has(n) || registered.has(n), `${n} is graded but not registered`);
   for (const n of registered) assert.ok(graded.has(n), `${n} is registered but not on the scoreboard`);
-  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2", "relative_reversal").sort());
+  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2", "relative_reversal", "basis_relative_fade").sort());
   assert.ok(!("vol_breakout" in EXPLORER_GENS), "dropped for v1");
 });
 
@@ -181,6 +181,9 @@ test("no lookahead: for every read, the future never changes past events", () =>
     // relative_reversal reads the 11-coin basket, which one tape can't carry: its own no-lookahead test (relativeReversal.test.mjs)
     // cuts all 11 coins' tapes together.
     if (name === "relative_reversal") continue;
+    // basis_relative_fade reads the nine basis coins' median basis, likewise: its own no-lookahead test
+    // (basisRelativeFade.test.mjs) cuts every coin's tapes together.
+    if (name === "basis_relative_fade") continue;
     const all = gen(full, null, ctx);
     assert.ok(all.length > 0, `${name}: the tape must make it fire`);
     for (const cutH of [900, 1200, 1500]) {

@@ -17,6 +17,10 @@
 // an hour counts only once its rows are final (relativeReversal.mjs), so the brain never fires on a median the
 // scoreboard won't see. Any of the 11 not loaded (or unread in the tick) = the read sits out on every coin, said.
 //
+// basis_relative_fade (batch 11, 2026-12-19) reads the nine basis coins' median basis (ctx.basisGroup, basisRelativeFade.mjs).
+// The brain loads the nine for it (`coinsFor`) and runs it on CLOSED basis hours only (h + 30 min): a basis hour takes its
+// LAST row, so it is read only once no row can join it. All nine or none, said.
+//
 // rsi_reset_deep (2026-11-19): its rule moved unchanged to app/lib/rsiReset.mjs; the brain runs it through
 // rsiResetDeepAtStamp, which emits each event at its own row instead of one row later (the generator's loop bound),
 // exactly the events the generator emits once the next row lands (rsiReset.test.mjs).
@@ -24,6 +28,7 @@ import { EXPLORER_GENS, EXPLORER_READS } from "./explorerReads.mjs";
 import { rsiResetDeepAtStamp } from "../../app/lib/rsiReset.mjs";
 import { hourBucket, priceByHour } from "../../app/lib/basisStack.mjs";
 import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./relativeReversal.mjs";
+import { BASIS_GROUP_COINS, BASIS_GROUP_READS, BASIS_RELATIVE_FADE, basisGroupContext, finalBasisRows } from "./basisRelativeFade.mjs";
 
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
@@ -46,10 +51,11 @@ export const READ_SERIES = Object.freeze({
 
 export const usesRegisteredRead = (config) => config?.signalMode === REGISTERED_READ_MODE;
 /** The coins a tick must load to run these reads on the watched coins: the watched ones, BTC (context), and the 11
- * main-card coins when a read needs the basket. */
+ * main-card coins when a read needs the basket, the nine basis coins when a read needs the basis group. */
 export function coinsFor(reads, watched) {
   const need = new Set([...(watched || []).map((c) => String(c).toUpperCase()), "BTC"]);
   if ((reads || []).some((r) => BASKET_READS.includes(r))) for (const c of BASKET_COINS) need.add(c);
+  if ((reads || []).some((r) => BASIS_GROUP_READS.includes(r))) for (const c of BASIS_GROUP_COINS) need.add(c);
   return [...need];
 }
 /** null = the brain may run it for this config; else why it sits out. */
@@ -105,6 +111,19 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
     }
     ctx.basket24 = basketContext(sets, RELATIVE_REVERSAL, { asOf: now }).basket24;
   }
+  // basis_relative_fade: the nine basis coins' median basis. All nine or none (as the basket), and only CLOSED hours, for
+  // the group AND the coin itself: a basis hour takes its LAST row, so an hour still open (before h + 30 min) could be
+  // replaced by a later row and the scoreboard would grade a different value (basisRelativeFade.mjs BASIS_ROW_FINAL_MS).
+  const basisRead = BASIS_GROUP_READS.includes(read);
+  if (basisRead) {
+    const have = BASIS_GROUP_COINS.filter((c) => sets.some((cs) => String(cs.coin).toUpperCase() === c));
+    if (have.length < BASIS_GROUP_COINS.length) {
+      const missing = BASIS_GROUP_COINS.filter((c) => !have.includes(c));
+      for (const cs of sets) out[cs.coin] = { side: null, t: null, reason: `9-coin basis group not loaded (${missing.join(", ")} missing)` };
+      return out;
+    }
+    ctx.basisGroup = basisGroupContext(sets, BASIS_RELATIVE_FADE, { asOf: now }).basisGroup;
+  }
   for (const cs of sets) {
     const pmap = priceByHour(cs.oiHist);
     // the scoreboard skips a coin with no OI price spine (buildEvents), so the brain does too
@@ -113,7 +132,8 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
     const lastOi = Math.max(...cs.oiHist.map((r) => Number(r.t)));
     const newest = Math.max(lastCandle, lastOi);
     if (now - newest > p.staleMs) { out[cs.coin] = { side: null, t: null, reason: `history stale (${Math.round((now - newest) / H)}h)` }; continue; }
-    const fresh = (gen(cs, pmap, ctx) || []).filter((e) => e && (e.side === "LONG" || e.side === "SHORT") && e.t <= now && now - e.t < p.maxAgeMs);
+    const input = basisRead ? { ...cs, basisHist: finalBasisRows(cs.basisHist, now) } : cs;
+    const fresh = (gen(input, pmap, ctx) || []).filter((e) => e && (e.side === "LONG" || e.side === "SHORT") && e.t <= now && now - e.t < p.maxAgeMs);
     if (!fresh.length) { out[cs.coin] = { side: null, t: null, reason: `no ${read} event this hour` }; continue; }
     const e = fresh.reduce((a, b) => (b.t >= a.t ? b : a)); // the newest
     out[cs.coin] = { side: e.side, t: e.t, reason: `${read} · ${LABEL[read] || read}` };

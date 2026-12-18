@@ -54,6 +54,7 @@ export const HOUSE_PAPER_SKIP = Object.freeze({
   level_reclaim: "has its own paper wallet",
   oi_div_reversal_4h: "has its own paper wallet",
   session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
+  basis_relative_fade: "house run pending: its own PR after its own signed judgment page (borst 2026-12-18)",
 });
 
 // ── The wide-stop runs (docs/research/exit-wide-stop-prereg.md Part 2, signed by borst 2026-12-11) ──────────────────────

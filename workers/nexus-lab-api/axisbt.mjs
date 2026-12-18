@@ -21,6 +21,7 @@ import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
+import { BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
 import { openPosition, stepExit, closedPnlPct, DEFAULT_FEE_BPS, BASELINE_RUNS, BASELINE_MIN_TRADES, baselineVerdict, mulberry32, tradesToSeparate } from "./backtest.mjs";
 
 // hourBucket + the oi:hist price spine live in app/lib/basisStack.mjs (shared with the
@@ -851,16 +852,33 @@ function basketCtxOf(btcCs, basketSets) {
   if (!m.has(key)) m.set(key, make());
   return m.get(key);
 }
+// The basis group (basis_relative_fade, batch 11, registered 2026-12-19): the same main-card sets, read by
+// basisGroupContext, which takes only the nine basis coins from them (ARB / WLD have no basis; a holdout coin never joins).
+// Only a basis-group read gets it, like the basket.
+const BASIS_GENS = new Set(EXPLORER_READS.filter((r) => BASIS_GROUP_READS.includes(r.name)).map((r) => r.gen));
+const _basisCtxs = new WeakMap();
+/** BTC's context + `basisGroup` (the nine basis coins' median basis by hour): one object per (BTC set, basket sets). */
+function basisCtxOf(btcCs, basketSets) {
+  const make = () => ({ ...btcCtxOf(btcCs), basisGroup: basisGroupContext(basketSets).basisGroup });
+  if (!BUILD_CACHES) return make();
+  const anchor = basketSets[0] || btcCs || NO_BTC;
+  let m = _basisCtxs.get(anchor);
+  if (!m) { m = new Map(); _basisCtxs.set(anchor, m); }
+  const key = `${btcCs ? idOf(btcCs) : 0}|${basketSets.map(idOf).join(",")}`;
+  if (!m.has(key)) m.set(key, make());
+  return m.get(key);
+}
 const _genRuns = new WeakMap();
-/** A read's events on one coin, under one BTC context (+ one basket for a basket read): run once per build, then reused. */
+/** A read's events on one coin, under one BTC context (+ one basket / basis group for those reads): run once per build. */
 function genEventsOf(gen, cs, btcCs, basketSets = []) {
-  const ctxOf = () => (BASKET_GENS.has(gen) ? basketCtxOf(btcCs, basketSets) : btcCtxOf(btcCs));
+  const ctxOf = () => (BASKET_GENS.has(gen) ? basketCtxOf(btcCs, basketSets)
+    : BASIS_GENS.has(gen) ? basisCtxOf(btcCs, basketSets) : btcCtxOf(btcCs));
   if (!BUILD_CACHES) return gen(cs, pmapOf(cs), ctxOf()) || [];
   let byCs = _genRuns.get(gen);
   if (!byCs) { byCs = new WeakMap(); _genRuns.set(gen, byCs); }
   let byCtx = byCs.get(cs);
   if (!byCtx) { byCtx = new Map(); byCs.set(cs, byCtx); }
-  const key = BASKET_GENS.has(gen) ? ctxOf() : btcCs || NO_BTC;
+  const key = BASKET_GENS.has(gen) || BASIS_GENS.has(gen) ? ctxOf() : btcCs || NO_BTC;
   if (!byCtx.has(key)) byCtx.set(key, gen(cs, pmapOf(cs), ctxOf()) || []);
   return byCtx.get(key);
 }

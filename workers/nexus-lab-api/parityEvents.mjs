@@ -5,6 +5,7 @@ import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "
 import { READ_SERIES, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
+import { BASIS_GROUP_COINS, BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
 
 const coinOf = (s) => String(s).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
@@ -53,6 +54,12 @@ async function registeredReadEvents(readJson, config, gen) {
     const basket = [];
     for (const c of BASKET_COINS) basket.push(sets.find((s) => s.coin === c) || (c === "BTC" ? btcCs : await load(c)));
     ctx.basket24 = basketContext(basket).basket24;
+  }
+  if (BASIS_GROUP_READS.includes(config?.read)) {
+    // the nine basis coins, read as the scoreboard reads them (basisRelativeFade.mjs; ARB / WLD carry no basis)
+    const group = [];
+    for (const c of BASIS_GROUP_COINS) group.push(sets.find((s) => s.coin === c) || (c === "BTC" ? btcCs : await load(c)));
+    ctx.basisGroup = basisGroupContext(group).basisGroup;
   }
   const events = [];
   for (const cs of sets) {

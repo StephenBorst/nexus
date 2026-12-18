@@ -213,7 +213,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v40:min${min}`; // v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v41:min${min}`; // v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -773,7 +773,8 @@ async function buildAxisScorecard(env, min) {
   const holdout = {
     signedOff: HOLDOUT_SIGNED_OFF, listed: [...HOLDOUT_COINS],
     // The main card's 11 coins ride along as CONTEXT only (ctxSets: never graded, never pooled): btc_lead_lag reads
-    // BTC's tape, relative_reversal measures each holdout coin against the 11's median (a holdout coin never joins it).
+    // BTC's tape, relative_reversal measures each holdout coin against the 11's median and basis_relative_fade against the
+    // nine basis coins' median basis (a holdout coin never joins either).
     ...runHoldoutScorecard(holdoutSets, { horizons: [4, 12, 24], minSamples: min, axes: [...HOLDOUT_AXES, ...holdoutRegs.map((x) => x.axis)], registered: holdoutRegs, tests, ctxSets: coinSets.filter((c) => BASKET_COINS.includes(c.coin)) }),
     note: "Coins the basis read was never looked at on, picked on liquidity only and recorded from the sign-off date. Graded by the same code, never pooled into the main card. Accrues: basis needs 48h of history before it can fire, and the R grade needs hourly prices recorded since the sign-off. See docs/research/holdout-universe-prereg.md.",
   };
