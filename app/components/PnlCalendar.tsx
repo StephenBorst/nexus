@@ -5,7 +5,7 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { errText } from "@/pages/lab/helpers";
 import { pressKey } from "@/utils/a11y";
 import {
-  closedTrades, monthCalendar, shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, dayTarget,
+  CARD_SQUARE_ALPHA, closedTrades, monthCalendar, shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, dayTarget,
   DAY_HEADS, WEEK_NOTE, SOURCE_LINE, HIDE_MONEY_LABEL, HIDE_MONEY_HINT,
 } from "@/lib/pnlCalendar.mjs";
 
@@ -30,6 +30,9 @@ const TINT: Record<Tone, { bg: string; border: string; ink: string }> = {
   none: { bg: C.inset, border: C.border, ink: C.text.faint },
   out:  { bg: "transparent", border: "transparent", ink: C.text.faint },
 };
+
+// The share card's day squares (card only): green / red days in the money colours, flat in fog.
+const CARD_SQUARE_INK: Record<string, string> = { pos: C.pos, neg: C.neg, flat: C.text.fog };
 
 const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase" as const };
 
@@ -218,12 +221,23 @@ async function shareCardImage(card: ShareCard): Promise<string> {
     g.fillStyle = C.text.bright; g.font = `600 40px ${mono}`; g.fillText(v, x, 400);
     g.fillStyle = C.text.muted; g.font = `500 18px ${mono}`; g.fillText(k.toUpperCase(), x, 430);
   });
-  const sq = 26, sgap = 6;
+  // Card-only squares: the money colour at CARD_SQUARE_ALPHA with a full-colour 2 px edge, so green / red days read at
+  // card size. The on-screen calendar keeps TINT.
+  const sq = 30, sgap = 4;
   card.strip.forEach((tone: string, i: number) => {
-    const t = TINT[tone as Tone] || TINT.none;
-    g.fillStyle = t.bg; g.fillRect(64 + i * (sq + sgap), 480, sq, sq);
-    g.strokeStyle = t.border; g.lineWidth = 1; g.strokeRect(64.5 + i * (sq + sgap), 480.5, sq - 1, sq - 1);
+    const x = 64 + i * (sq + sgap), y = 476;
+    const ink = CARD_SQUARE_INK[tone];
+    const alpha = CARD_SQUARE_ALPHA[tone as keyof typeof CARD_SQUARE_ALPHA];
+    if (ink && alpha != null) {
+      g.globalAlpha = alpha; g.fillStyle = ink; g.fillRect(x, y, sq, sq);
+      g.globalAlpha = 1; g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, sq - 2, sq - 2);
+    } else {
+      const t = TINT[tone as Tone] || TINT.none;
+      g.fillStyle = t.bg; g.fillRect(x, y, sq, sq);
+      g.strokeStyle = t.border; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, sq - 1, sq - 1);
+    }
   });
+  g.globalAlpha = 1;
   g.fillStyle = C.text.muted; g.font = `500 18px ${mono}`; g.fillText(card.note, 64, 572);
 
   const blob: Blob | null = await new Promise((res) => cv.toBlob(res, "image/png"));

@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   closedTrades, groupByDay, toneOf, money, moneyShort, tradesWord, monthRows, monthCalendar,
   shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, DAY_HEADS,
+  monthDirection, DIRECTION_TONE, CARD_SQUARE_ALPHA,
   processTrades, dayGroupsOf, dayKey, dayTarget, SHARE_NOTE,
 } from "./pnlCalendar.mjs";
 
@@ -192,8 +194,9 @@ test("privacy: Hide $ leaves no dollar figure on the card, keeps the counts, tin
   assert.match(JSON.stringify(open), /\$/, "the normal card does show dollars");
   assert.doesNotMatch(JSON.stringify(priv), /\$|1,250|12,000|12\.0K|−\d/, "no dollar sign, amount or signed number");
   assert.equal(priv.hideMoney, true);
-  assert.equal(priv.headline, "2 green · 2 red days");
-  assert.equal(priv.tone, "none", "a hidden headline carries no money colour");
+  assert.equal(priv.headline, "Month: down", "−$10,780.00 net: the direction, never the size");
+  assert.equal(priv.direction, "down");
+  assert.equal(priv.tone, "neg");
   assert.deepEqual(priv.stats, open.stats, "WIN %, DAYS, GREEN, RED are the same in both");
   assert.deepEqual(priv.stats.map(([k]) => k), ["Win %", "Days", "Green", "Red"]);
   assert.deepEqual(priv.strip, open.strip, "the green / red day tints stay");
@@ -201,8 +204,10 @@ test("privacy: Hide $ leaves no dollar figure on the card, keeps the counts, tin
   assert.match(priv.note, /Self-reported.*Not graded/);
   assert.equal(priv.fileName, "nexus-2026-12-trading-log-private.png");
   assert.match(priv.headlineLabel, /DOLLARS HIDDEN/);
+  assert.match(priv.headlineLabel, /DIRECTION ONLY/);
   const one = shareCard(monthCalendar([{ pnl: 5, ts: at(2026, 11, 3) }], 2026, 11, { now: NOW }), { hideMoney: true });
-  assert.equal(one.headline, "1 green · 0 red day");
+  assert.equal(one.headline, "Month: up");
+  assert.equal(open.direction, null, "the normal card has its dollars, no direction line");
   assert.equal(shareCard(monthCalendar([], 2026, 11, { now: NOW }), { hideMoney: true }), null);
 });
 
@@ -266,4 +271,73 @@ test("the shared component wires the tap, the keyboard and the privacy switch", 
   const portfolio = readFileSync(new URL("../components/PortfolioCalendar.tsx", import.meta.url), "utf8");
   assert.match(portfolio, /<PnlCalendarView/);
   assert.match(portfolio, /<TradeLogView/, "a tap on /portfolio opens the Lab's own day view");
+});
+
+
+test("month direction: up / down / flat from the sign of realized P&L, at the cent", () => {
+  assert.equal(monthDirection(12.5), "up");
+  assert.equal(monthDirection(-0.01), "down");
+  assert.equal(monthDirection(0), "flat");
+  assert.equal(monthDirection(0.004), "flat", "under a cent prints $0.00: flat, never up");
+  assert.equal(monthDirection(-0.0000001), "flat", "a float crumb is flat");
+  assert.equal(monthDirection(0.005), "up");
+  assert.equal(monthDirection(undefined), "flat");
+  assert.deepEqual(DIRECTION_TONE, { up: "pos", down: "neg", flat: "none" });
+});
+
+test("private card: more green days but a net-red month says Month: down, with no dollar anywhere", () => {
+  // 5 green days of +$100, 1 red day of −$2,000: 5 green · 1 red, 83% of days green, the month is down $1,500
+  const trades = [1, 2, 3, 4, 5].map((d) => ({ pnl: 100, ts: at(2026, 11, d) })).concat([{ pnl: -2000, ts: at(2026, 11, 8) }]);
+  const cal = monthCalendar(trades, 2026, 11, { now: NOW });
+  assert.ok(cal.totals.green > cal.totals.red, "green days are the majority");
+  const priv = shareCard(cal, { hideMoney: true });
+  assert.equal(priv.headline, "Month: down");
+  assert.equal(priv.tone, "neg");
+  assert.deepEqual(priv.stats, [["Win %", "83%"], ["Days", "6"], ["Green", "5"], ["Red", "1"]]);
+  // every string drawn on the image (the file name isn't drawn)
+  const drawn = [priv.brand, priv.title, priv.headline, priv.headlineLabel, priv.note, ...priv.stats.flat()].join(" | ");
+  assert.doesNotMatch(drawn, /\$|1,500|1\.5K|2,000|2\.0K|[+−-]\d/, "no dollar sign, amount or signed number");
+  assert.match(priv.note, /^Self-reported.*Not graded\.$/);
+  // and the mirror: more red days, net green = Month: up
+  const up = shareCard(monthCalendar([1, 2, 3].map((d) => ({ pnl: -10, ts: at(2026, 11, d) })).concat([{ pnl: 500, ts: at(2026, 11, 9) }]), 2026, 11, { now: NOW }), { hideMoney: true });
+  assert.equal(up.headline, "Month: up");
+  // a month that nets exactly zero is flat, in ink
+  const flat = shareCard(monthCalendar([{ pnl: 40, ts: at(2026, 11, 2) }, { pnl: -40, ts: at(2026, 11, 3) }], 2026, 11, { now: NOW }), { hideMoney: true });
+  assert.equal(flat.headline, "Month: flat");
+  assert.equal(flat.tone, "none");
+});
+
+test("private card: every string on it is dollar-free across 200 seeded months", () => {
+  let seed = 20261218;
+  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  for (let i = 0; i < 200; i++) {
+    const trades = Array.from({ length: 1 + Math.floor(rand() * 40) }, () => ({
+      pnl: Math.round((rand() - 0.5) * 10 ** (1 + rand() * 5) * 100) / 100, ts: at(2026, 11, 1 + Math.floor(rand() * 31)),
+    }));
+    const card = shareCard(monthCalendar(trades, 2026, 11, { now: NOW }), { hideMoney: true });
+    const strings = [card.brand, card.headline, card.headlineLabel, card.note, card.title, ...card.stats.flat()];
+    for (const str of strings) assert.doesNotMatch(str, /\$|[+−]\d|\d[.,]\d{2}\b|\d(\.\d)?[KM]\b/, `leak: ${str}`);
+    assert.match(card.headline, /^Month: (up|down|flat)$/);
+  }
+});
+
+test("card squares are brighter than the screen tints; the screen tints are unchanged", async () => {
+  const theme = await readFile(new URL("../config/theme.ts", import.meta.url), "utf8");
+  const hex = (re) => theme.match(re)[1];
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const over = (fg, a, bg) => fg.map((c, i) => Math.round(c * a + bg[i] * (1 - a)));
+  const canvas = rgb(hex(/canvas:\s*"(#[0-9a-f]{6})"/));
+  const pos = rgb(hex(/\bpos:\s*"(#[0-9a-f]{6})"/)), neg = rgb(hex(/\bneg:\s*"(#[0-9a-f]{6})"/));
+  const screenPos = rgb(hex(/posBg:\s*"(#[0-9a-f]{6})"/)), screenNeg = rgb(hex(/neg:\s*\{\s*color:\s*C\.neg,\s*bg:\s*"(#[0-9a-f]{6})"/));
+  const cardPos = over(pos, CARD_SQUARE_ALPHA.pos, canvas), cardNeg = over(neg, CARD_SQUARE_ALPHA.neg, canvas);
+  assert.ok(contrast(cardPos, canvas) >= 3, `card green vs black ${contrast(cardPos, canvas).toFixed(2)}`);
+  assert.ok(contrast(cardNeg, canvas) >= 3, `card red vs black ${contrast(cardNeg, canvas).toFixed(2)}`);
+  assert.ok(contrast(cardPos, canvas) > 2 * contrast(screenPos, canvas), "card green is well past the screen tint");
+  assert.ok(contrast(cardNeg, canvas) > 2 * contrast(screenNeg, canvas), "card red is well past the screen tint");
+  const src = await readFile(new URL("../components/PnlCalendar.tsx", import.meta.url), "utf8");
+  assert.match(src, /pos:\s+\{ bg: SIGNAL\.posBg, border: LINE\.pos, ink: C\.pos \}/, "screen green tint unchanged");
+  assert.match(src, /neg:\s+\{ bg: STATUS_TINT\.neg\.bg, border: LINE\.neg, ink: C\.neg \}/, "screen red tint unchanged");
+  assert.match(src, /CARD_SQUARE_ALPHA\[/, "the canvas reads the card alphas");
 });
