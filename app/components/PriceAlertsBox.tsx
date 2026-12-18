@@ -62,8 +62,8 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
 
   const mine = (alerts || []).filter((a) => a.coin === coin).sort((a, b) => (b.firedAt || b.setAt) - (a.firedAt || a.setAt));
   const armedAll = (alerts || []).filter(isArmed).length;
-  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, padding: "4px 8px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.fog, cursor: "pointer", minHeight: 30 };
-  const small: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, padding: "4px 9px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.bright, cursor: "pointer", minHeight: 30 };
+  const chip: React.CSSProperties = { fontFamily: MONO, fontSize: 11.5, padding: "4px 8px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.fog, cursor: "pointer", minHeight: 32 };
+  const small: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, padding: "4px 9px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.bright, cursor: "pointer", minHeight: 32 };
   const toggle = (on: boolean, set: (v: boolean) => void, label: string) => (
     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: UI, fontSize: 12.5, color: on ? C.text.bright : C.text.muted, cursor: "pointer" }}>
       <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {label}

@@ -48,6 +48,40 @@
   }
 }
 
+
+/* 360px mobile polish for /feed and Alerts surface */
+@media (max-width: 767px) {
+  .nx-feed-wrapper,
+  .nx-alerts-drawer,
+  .nx-alerts-panel {
+    width: 100% !important;
+    overflow-x: clip !important;
+  }
+  /* Feed card labels, timestamps, and badges: flexShrink: 0 */
+  .nx-feed-pill,
+  .nx-feed-badge,
+  .nx-feed-time,
+  .nx-feed-ticker {
+    flex-shrink: 0 !important;
+  }
+  /* Clean 32px touch target on reaction chips and social triggers */
+  .nx-social-chip,
+  .nx-reaction-btn {
+    min-height: 32px !important;
+  }
+  /* Primary feed actions: 44px touch targets */
+  .nx-feed-copy-btn,
+  .nx-feed-cta-primary {
+    min-height: 44px !important;
+  }
+  /* Long titles, messages, and wallet addresses */
+  .nx-feed-title,
+  .nx-feed-msg,
+  .nx-feed-body {
+    overflow-wrap: anywhere !important;
+  }
+}
+
 /* hide trading rewards on mobile */
 .oui-portfolio-page .oui-box.oui-flex.oui-flex-nowrap > div:nth-child(2).oui-box.oui-flex.oui-justify-start.oui-flex-nowrap.oui-relative {
   display: none;

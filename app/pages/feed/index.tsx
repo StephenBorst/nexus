@@ -1546,10 +1546,11 @@ export default function FeedPage() {
     fontFamily: "var(--nx-font-ui)",
     fontSize: 12.5,
     fontWeight: active ? 600 : 500,
-    height: 30,
+    minHeight: 32,
+    height: 32,
     padding: "0 12px",
     cursor: "pointer",
-    borderRadius: 15,
+    borderRadius: 16,
     whiteSpace: "nowrap",
   });
 
@@ -1591,7 +1592,7 @@ export default function FeedPage() {
   };
 
   return (
-    <div className="nx-sheen" style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
+    <div className="nx-sheen" style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0, width: "100%", overflowX: "clip" }}>
       {/* Live market tape — same Wall-Street ticker as the Lab, up top. */}
       <NexusTicker />
       {/* Copy modal */}

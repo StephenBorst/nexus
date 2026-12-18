@@ -30,7 +30,11 @@ const btn = (primary: boolean): React.CSSProperties => ({
   borderRadius: 4,
   fontFamily: "var(--nx-font-ui)",
   fontSize: 12,
-  padding: "5px 10px",
+  padding: primary ? "8px 14px" : "6px 12px",
+  minHeight: primary ? 44 : 32,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
   cursor: "pointer",
 });
 

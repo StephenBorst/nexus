@@ -139,7 +139,7 @@ export default function SignalsNavButton() {
         onClick={toggle}
         title={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
         aria-label={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
-        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, background: "none", border: "none", cursor: "pointer", color: "var(--oui-color-base-contrast-54, #d4d4d8)", padding: 0 }}
+        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 32, minHeight: 32, width: 32, height: 32, background: "none", border: "none", cursor: "pointer", color: "var(--oui-color-base-contrast-54, #d4d4d8)", padding: 0 }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -155,7 +155,7 @@ export default function SignalsNavButton() {
       {open && (
         // Anchored to the VIEWPORT (fixed), not the button — so the panel can never
         // overflow off-screen on mobile where the bell sits mid-nav.
-        <div className="nx-fade-in" style={{ position: "fixed", top: 54, right: 8, zIndex: 9500, width: "min(360px, calc(100vw - 16px))", maxHeight: "72vh", overflowY: "auto", background: "#0f0f11", border: "1px solid #33333a", borderRadius: 10, boxShadow: "0 16px 50px rgba(0,0,0,0.6)" }}>
+        <div className="nx-fade-in" style={{ position: "fixed", top: 54, right: 8, zIndex: 9500, width: "min(360px, calc(100vw - 16px))", maxWidth: "calc(100vw - 16px)", maxHeight: "72vh", overflowY: "auto", overflowX: "clip", background: "#0f0f11", border: "1px solid #33333a", borderRadius: 10, boxShadow: "0 16px 50px rgba(0,0,0,0.6)" }}>
           <div role="tablist" style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 10px", borderBottom: "1px solid #232327", position: "sticky", top: 0, background: "#0f0f11", zIndex: 1 }}>
             {(["yours", "signals"] as const).map((t) => {
               const on = tab === t;
@@ -202,9 +202,9 @@ export default function SignalsNavButton() {
                   {r.share && (
                     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                       <button type="button" onClick={() => window.open(`https://x.com/intent/post?text=${encodeURIComponent(r.share!.text)}&url=${encodeURIComponent(r.share!.url)}`, "_blank", "noopener")}
-                        style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#ededf0", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 30 }}>Share on 𝕏</button>
+                        style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#ededf0", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 32 }}>Share on 𝕏</button>
                       <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(r.share!.url); setCopied(r.id); } catch { /* clipboard blocked */ } }}
-                        style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#a1a1aa", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 30 }}>{copied === r.id ? "Copied" : "Copy link"}</button>
+                        style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#a1a1aa", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 32 }}>{copied === r.id ? "Copied" : "Copy link"}</button>
                     </div>
                   )}
                 </div>
