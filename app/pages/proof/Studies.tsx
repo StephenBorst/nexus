@@ -12,7 +12,7 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
-import { readLabels } from "@/lib/agentShowcase.mjs";
+import { readLabels, readTitle } from "@/lib/agentShowcase.mjs";
 import { calendarStudyView, stressStudyView, trendStudyView, STUDIES_LINE } from "@/lib/studiesView.mjs";
 
 const MONO = "var(--nx-font-mono)";
