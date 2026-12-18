@@ -2,6 +2,7 @@ import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SectionHeader } from "./components";
+import { useIsMobile } from "./useIsMobile";
 import { handOffCall } from "@/lib/callHandoff";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { fusePositioning, positioningRead } from "@/lib/positioning.mjs";
@@ -45,6 +46,7 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
   const [mineOnly, setMineOnly] = useState(false);
   const navigate = useNavigate();
   const liveRows = useLiveRows();
+  const isMobile = useIsMobile();
 
   // Your realized record per coin (for the "your edge" filter + per-row tag). Net overall
   // and per side, so we can tell whether the row's actionable direction is a side you win on.
@@ -118,10 +120,10 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
         title="Crowd vs. smart money"
         note={confluence > 0 ? `${confluence} SAME WAY` : "FUNDING VS WALLETS"}
       />
-      <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.6, maxWidth: 640, marginBottom: 14 }}>
-        Two boards, one read. The funding board says where the <b style={{ color: BONE }}>crowd</b> is over-extended and which way to fade it;
-        the sharp wallets say where the <b style={{ color: BONE }}>smart money</b> sits. This shows when they point the <b style={{ color: BONE }}>same way</b>,
-        and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). The two reads are not graded together. The deep boards are below.
+      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13.5, color: FOG, lineHeight: 1.5, maxWidth: 640, marginBottom: isMobile ? 10 : 14 }}>
+        {isMobile
+          ? "Two inputs, one read: where the crowd is stretched vs. where sharp wallets sit. Sides in ink."
+          : <>Two boards, one read. The funding board says where the <b style={{ color: BONE }}>crowd</b> is over-extended and which way to fade it; the sharp wallets say where the <b style={{ color: BONE }}>smart money</b> sits. This shows when they point the <b style={{ color: BONE }}>same way</b>, and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). The two reads are not graded together. The deep boards are below.</>}
       </div>
 
       {recordByCoin.size > 0 && (
@@ -153,26 +155,34 @@ export function PositioningBoard({ trades }: { trades?: ProcessedTrade[] } = {})
             const v = verdictStyle[r.verdict];
             const actionable = r.verdict === "CONFLUENCE" || r.verdict === "CROWD";
             return (
-              <div key={r.coin} style={{ border: `1px solid ${r.verdict === "CONFLUENCE" ? "#33333a" : BORDER}`, background: C.surfaceAlt, borderRadius: 8, padding: "11px 13px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: v.color, background: v.bg, border: `1px solid ${v.color}44`, borderRadius: 3, padding: "2px 7px" }}>{v.label}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{coinLabel(r.coin)}</span>
-                  {r.crowdFade && (
-                    <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>crowd → fade <b style={{ color: dirColor(r.crowdFade) }}>{r.crowdFade}</b>{r.fundingAnnualPct != null ? ` · ${r.fundingAnnualPct}%/yr` : ""}</span>
-                  )}
-                  {r.smartSide && (
-                    <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>smart <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> <b style={{ color: dirColor(r.smartSide) }}>{r.smartSide}</b> · {r.smartTraders} sharp</span>
-                  )}
-                  {recordByCoin.has(r.coin) && (() => {
-                    const rec = recordByCoin.get(r.coin)!; const mine = isMine(r);
-                    return <span style={{ fontFamily: MONO, fontSize: 8.5, color: mine ? BONE : FAINT, border: `1px solid ${mine ? "#33333a" : BORDER}`, borderRadius: 3, padding: "1px 6px" }}>your {coinLabel(r.coin)} {rec.net >= 0 ? "+" : "-"}${Math.abs(Math.round(rec.net))} · {rec.n}t</span>;
-                  })()}
+              <div key={r.coin} style={{ border: `1px solid ${r.verdict === "CONFLUENCE" ? "#33333a" : BORDER}`, background: C.surfaceAlt, borderRadius: 8, padding: isMobile ? "9px 11px" : "11px 13px" }}>
+                <div style={{ display: "flex", alignItems: isMobile ? "flex-start" : "center", justifyContent: "space-between", gap: 8, flexDirection: isMobile ? "column" : "row" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 10, flexWrap: "wrap", minWidth: 0 }}>
+                    <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.1em", color: v.color, background: v.bg, border: `1px solid ${v.color}44`, borderRadius: 3, padding: "2px 7px", flexShrink: 0 }}>{v.label}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{coinLabel(r.coin)}</span>
+                    {r.crowdFade && (
+                      <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>fade <b style={{ color: dirColor(r.crowdFade) }}>{r.crowdFade}</b>{r.fundingAnnualPct != null ? ` · ${r.fundingAnnualPct}%/yr` : ""}</span>
+                    )}
+                    {r.smartSide && (
+                      <span style={{ fontFamily: MONO, fontSize: 9.5, color: FOG }}>smart <b style={{ color: dirColor(r.smartSide) }}>{r.smartSide}</b>{isMobile ? "" : ` · ${r.smartTraders} sharp`}</span>
+                    )}
+                    {recordByCoin.has(r.coin) && (() => {
+                      const rec = recordByCoin.get(r.coin)!; const mine = isMine(r);
+                      return <span style={{ fontFamily: MONO, fontSize: 8.5, color: mine ? BONE : FAINT, border: `1px solid ${mine ? "#33333a" : BORDER}`, borderRadius: 3, padding: "1px 6px" }}>{rec.net >= 0 ? "+" : "-"}${Math.abs(Math.round(rec.net))}</span>;
+                    })()}
+                  </div>
                   {actionable && (
                     <button type="button" onClick={() => draftFade(r)} className="nx-press"
-                      style={{ marginLeft: "auto", color: BONE, background: "transparent", border: "1px solid #33333a", borderRadius: 4, padding: "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer" }}>Draft a call <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
+                      style={{
+                        width: isMobile ? "100%" : "auto",
+                        marginTop: isMobile ? 4 : 0,
+                        textAlign: "center",
+                        justifyContent: "center",
+                        color: BONE, background: "transparent", border: "1px solid #33333a", borderRadius: 4, padding: isMobile ? "6px 10px" : "3px 10px", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer"
+                      }}>Draft a call <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
                   )}
                 </div>
-                <div style={{ fontFamily: UI, fontSize: 12, color: r.verdict === "SPLIT" ? WATCH : FOG, lineHeight: 1.5, marginTop: 7 }}>{positioningRead(r)}</div>
+                <div style={{ fontFamily: UI, fontSize: 11.5, color: r.verdict === "SPLIT" ? WATCH : FOG, lineHeight: 1.45, marginTop: isMobile ? 5 : 7 }}>{positioningRead(r)}</div>
               </div>
             );
           })}
