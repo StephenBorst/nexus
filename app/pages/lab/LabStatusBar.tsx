@@ -1,8 +1,9 @@
 // ONE status bar under the Lab header: the market regime on the left, the strategies' summary on the right
 // ("0 cleared · 2 leads · 15 still testing", the line /proof prints, served by /intel/wire `pipeline`), on a single rule.
 // The PAPER OPEN chips left this bar (borst 2026-12-06, the Lab synthesis pass): open paper runs have ONE home, the Hero
-// Table. Both reads come from the Lab feed (useFeed): one request per URL. Nothing graded, ink only. Renders nothing while both are
-// unread / reading.
+// Table. Both reads come from the Lab feed (useFeed): one request per URL. Nothing graded, ink only. The bar holds its loaded
+// height in every state, its lines centred (labReserve.mjs), so a read landing or failing moves nothing under it (the /lab
+// CLS pass).
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
@@ -11,6 +12,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { useRegime, RegimeText } from "./RegimeLine";
+import { statusBarMinHeight } from "@/lib/labReserve.mjs";
 
 type Pipeline = { line: string } | null;
 
@@ -28,15 +30,17 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
   const isMobile = useIsMobile();
   const regime = useRegime();
   const pipeline = usePipelineLine();
-  if (regime === undefined && pipeline === undefined) return null;
   const line = pipeline === undefined ? "reading…" : pipeline ? pipeline.line : "strategies unread right now";
   return (
     <div style={{ borderBottom: `1px solid ${C.border}` }}>
       <div style={{
         ...terminalStrip(isMobile, { top: 6, bottom: 6 }),
-        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "6px 12px" : "4px 24px",
+        minHeight: statusBarMinHeight(isMobile),
+        display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "space-between", gap: isMobile ? "6px 12px" : "4px 24px",
       }}>
-        <RegimeText r={regime} />
+        {regime === undefined
+          ? <span role="status" style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Regime · reading…</span>
+          : <RegimeText r={regime} />}
         {onProof ? (
           <span style={{ display: "inline-flex", alignItems: "baseline", minHeight: 32, alignContent: "center", flexWrap: "wrap" }}><span style={{ fontFamily: MONO, fontSize: 12, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" }}>{line}</span></span>
         ) : (
