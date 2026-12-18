@@ -10,7 +10,47 @@
 //
 // Input: an array of hourly candles [{ t, h, l, c }] with t in SECONDS (callers normalize —
 // tv/history is already seconds; candle:hist stores ms, so divide by 1000). Pure + fail-soft.
+//
+// Speed (2026-12-18, the scoreboard's next hotspot after #778): every caller hands in candles already in time order
+// (axisbt atrPctH4At walks the hours upward; tv/history and candle:hist are ascending). For that input the copy, the
+// sort, the Map and the key sort do nothing, so one in-order pass fills the 4h bars straight into arrays: the same
+// Math.max / Math.min / last close per bucket, the same buckets in the same order, the same 14 true ranges summed in
+// the same order. Anything else (out of order, a missing or non-finite t, a null row) goes through the original body,
+// kept below word for word as h4Atr14FracReference. Bit-identical: atr.test.mjs runs both on seeded tapes.
+const H4_S = 4 * 3600;
 export function h4Atr14Frac(hourly) {
+  if (!Array.isArray(hourly) || hourly.length < 15) return null;
+  // in order? (non-decreasing finite t, no null rows: the stable sort would leave such input as it is)
+  let prevT = -Infinity;
+  for (let i = 0; i < hourly.length; i++) {
+    const c = hourly[i];
+    if (!c) return h4Atr14FracReference(hourly);
+    const t = Number(c.t);
+    if (!Number.isFinite(t) || t < prevT) return h4Atr14FracReference(hourly);
+    prevT = t;
+  }
+  const H = [], L = [], C = [];
+  let n = 0, key = NaN;
+  for (let i = 0; i < hourly.length; i++) {
+    const c = hourly[i];
+    if (!(Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c))) continue;
+    const b = Math.floor(Number(c.t) / H4_S);
+    if (b !== key) { H[n] = c.h; L[n] = c.l; C[n] = c.c; n++; key = b; }
+    else { const j = n - 1; H[j] = Math.max(H[j], c.h); L[j] = Math.min(L[j], c.l); C[j] = c.c; }
+  }
+  if (n < 15) return null;
+  let trSum = 0;
+  for (let i = n - 14; i < n; i++) {
+    trSum += Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1]));
+  }
+  const atr = trSum / 14;
+  const px = C[n - 1];
+  return px > 0 && Number.isFinite(atr) ? atr / px : null;
+}
+
+// The original body, unchanged: the reference the fast path is tested against, and the path for any input that isn't
+// in time order.
+export function h4Atr14FracReference(hourly) {
   if (!Array.isArray(hourly) || hourly.length < 15) return null;
   const sorted = [...hourly].sort((a, b) => Number(a.t) - Number(b.t));
   const buckets = new Map();
