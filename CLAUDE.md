@@ -2303,6 +2303,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   worker's source files in `tools/routes/routeInventory.json` and checks every exported `handle*` is called from another
   file (`routeInventory.test.mjs`). A pure move passes; a dropped or rewritten route fails until
   `node tools/routes/routeInventory.mjs --write` on purpose.
+- **360px viewport gate** (borst 2026-12-18, locks in the #734–#756 mobile sweep; own workflow `.github/workflows/viewport-360.yml`,
+  rules `tools/viewport/viewportRules.mjs`, tested): the BUILT app at 360×800 in headless Chromium on /lab /proof /intel
+  /perp /token (Spot; /spot is not a route) /portfolio /feed fails on `scrollWidth > clientWidth` (after load and scrolled
+  to the bottom; the widest offenders are named), any `pageerror`, or any console error not in `BENIGN_CONSOLE`. OFFLINE:
+  every non-local request + WebSocket is aborted, so the pages render their unread states and CI never depends on Orderly
+  / og. Allowlist = abort noise + TradingView's ignored `unload` listener; a new entry needs a stated reason. Playwright is
+  global (no lockfile change). Local: `yarn build && NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs [routes] [--shots dir]`.
 - `git add` new files and check `git status` before trusting a local build (CI builds a clean checkout).
 - **Price-feed pill** (borst 2026-12-11, `app/lib/pricePill.mjs`, hook `useAppResumeReconnect.ts`, tested): when
   Orderly's price socket goes quiet after a resume, a button under the header (`PRICE_PILL_TOP`) reads "Live prices

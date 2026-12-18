@@ -1,0 +1,68 @@
+# 360px mobile viewport gate, standalone on purpose (touches neither deploy.yml nor pr-checks.yml).
+# Builds the app, loads /lab /proof /intel /perp /token /portfolio /feed in headless Chromium at 360×800, and fails if
+# a page scrolls sideways or the app throws / logs an error. Offline: every non-local request is aborted, so the
+# result never depends on Orderly / og / Privy being up. Rules: tools/viewport/viewportRules.mjs.
+# Run it locally: `yarn build && NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs`.
+name: Viewport 360
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: viewport-360-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  viewport-360:
+    name: Mobile 360px viewport
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add swap space
+        run: |
+          # Same as deploy.yml: the minified build peaks at ~7.3 GB. Never fail over swap setup.
+          set +e
+          CUR=$(free -m | awk '/Swap/{print $2}')
+          if [ "${CUR:-0}" -lt 4000 ]; then
+            sudo fallocate -l 4G /mnt/nexus-swapfile \
+              && sudo chmod 600 /mnt/nexus-swapfile \
+              && sudo mkswap /mnt/nexus-swapfile \
+              && sudo swapon /mnt/nexus-swapfile
+          fi
+          free -m
+          exit 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          corepack enable
+          n=0
+          until [ "$n" -ge 3 ]; do
+            yarn install --frozen-lockfile && break
+            n=$((n+1))
+            echo "::warning::yarn install failed (attempt $n/3) — retrying in 10s"
+            sleep 10
+          done
+          [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
+      # Playwright is installed globally, pinned, so yarn.lock never changes for it.
+      - name: Install Playwright + Chromium
+        run: |
+          npm i -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+      - name: Build
+        run: yarn tsx scripts/generate-manifest.ts && yarn vite build
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+      - name: 360px check
+        run: NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs --shots viewport-shots
+      - name: Screenshots (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewport-360-shots
+          path: viewport-shots
+          if-no-files-found: ignore
