@@ -84,6 +84,8 @@ Start from `docs/research/prereg-template.md` (borst 2026-12-18, after the four-
 read must BEAT, a new page states what each side is expected to EARN after fees and funding, plus the count-only cost
 hurdle. It changes no bar and licenses nothing; `app/lib/preregTemplate.test.mjs` fails on a new `*-prereg.md` without
 it. Pages signed before the template stay as signed.
+Its cost-hurdle numbers come from `node tools/explorers/powerCheck.mjs <dir> [days] [--batch=…] --hurdle` (each side's
+median stop in bps, fees in R and break-even win rate on the 1.5R contract; count-only, no price after an event).
 
 ## Measurement changes
 
