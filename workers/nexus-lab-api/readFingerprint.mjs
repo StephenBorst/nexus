@@ -17,6 +17,7 @@
 import { createHash } from "node:crypto";
 import { AXES } from "./axisbt.mjs";
 import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
+import { basketContext } from "./relativeReversal.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 6, 1, 0, 0, 0);
@@ -115,6 +116,34 @@ export function fingerprintTapes2() {
 // Reads whose fingerprint runs on tape set 2 (they need a series set 1 lacks).
 const TAPE_SET_2 = new Set(["liquidation_flush_absorb"]);
 
+// Tape set 3 (2026-12-18, relative_reversal): set 1's three tapes and BTC's, plus seven more seeded tapes (tape A, its
+// own seeds) so the 11 main-card coins are all there, and the context carries their basket (ctx.basket24, built by
+// relativeReversal.mjs basketContext from these 11). Set 1 must never be edited, so a read that needs the whole main card
+// is fingerprinted here (TAPES3_SHA256 in app/lib/readFingerprints.mjs). Same three fingerprinted tapes, same ids.
+const BASKET_EXTRA = Object.freeze([["XRP", 29], ["DOGE", 31], ["BNB", 37], ["AVAX", 41], ["LINK", 43], ["HYPE", 47], ["WLD", 53]]);
+let cached3 = null;
+/** Tape set 3: set 1's tapes with the 11-coin basket in their context, and the basket's own tapes. */
+export function fingerprintTapes3() {
+  if (cached3) return cached3;
+  const set1 = fingerprintTapes();
+  const basketSets = [
+    { coin: "BTC", ...tapeA(3000, 3) },
+    ...set1.map((t) => t.cs),
+    ...BASKET_EXTRA.map(([coin, seed]) => ({ coin, ...tapeA(3000, seed) })),
+  ];
+  const ctx = { ...set1[0].ctx, basket24: basketContext(basketSets).basket24 };
+  cached3 = { tapes: set1.map((t) => ({ ...t, ctx })), basketSets };
+  return cached3;
+}
+const TAPE_SET_3 = new Set(["relative_reversal"]);
+
+/** sha256 over tape set 3's inputs (the 11 basket tapes): pinned like the other sets. */
+export function tape3Sha256() {
+  const h = createHash("sha256");
+  for (const cs of fingerprintTapes3().basketSets) h.update(`${cs.coin}\n${JSON.stringify(cs)}\n`);
+  return h.digest("hex");
+}
+
 /** sha256 over the tape set 2 tapes themselves: pinned, so a fingerprint can't move because its inputs did. */
 export function tape2Sha256() {
   const h = createHash("sha256");
@@ -130,11 +159,12 @@ export function tapeSha256() {
 }
 
 /** The events a read fires on the fixed tapes, as `tape|t|side` lines, and their sha256. Reads in TAPE_SET_2
- * run on tape set 2 (they need liq:hist, which set 1 lacks); every other read runs on set 1. */
+ * run on tape set 2 (they need liq:hist, which set 1 lacks), TAPE_SET_3 on set 3 (the 11-coin basket); every other
+ * read runs on set 1. */
 export function readFingerprint(name) {
   const axis = AXES.find((a) => a.name === name);
   if (!axis) throw new Error(`${name} is not on the scoreboard`);
-  const tapes = TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
+  const tapes = TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
   const lines = [];
   for (const t of tapes) {
     for (const e of axis.gen(t.cs, priceByHour(t.cs.oiHist), t.ctx) || []) if (e) lines.push(`${t.id}|${e.t}|${e.side}`);

@@ -20,6 +20,7 @@ import { GRADED_EXIT, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
+import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { openPosition, stepExit, closedPnlPct, DEFAULT_FEE_BPS, BASELINE_RUNS, BASELINE_MIN_TRADES, baselineVerdict, mulberry32, tradesToSeparate } from "./backtest.mjs";
 
 // hourBucket + the oi:hist price spine live in app/lib/basisStack.mjs (shared with the
@@ -792,8 +793,9 @@ export function windowTide(pools) {
 // Every event a read fires on these coin sets, with what grading needs (price spine, candles,
 // funding, market key). ONE builder: scoreEvents grades these, and the stress-hour study
 // (stressStudy.mjs, via eventsWithR) labels the same events with the same R.
-// `ctxSets` = coin sets passed as CONTEXT only, never graded: the holdout line has no BTC, so the main card's
-// BTC set rides along there for the reads that read BTC (btc_lead_lag). A BTC set in coinSets wins.
+// `ctxSets` = coin sets passed as CONTEXT only, never graded: the holdout line has no BTC or main-card coin, so the main
+// card's 11 sets ride along there: BTC for the reads that read BTC (btc_lead_lag), all 11 for the basket
+// (relative_reversal). A set in coinSets wins.
 // ── One build, many passes (2026-11-21, speed; identical output) ────────────────────────────────
 // A scoreboard build runs the same read on the same coin's series several times: the main row, its out-of-sample grade,
 // a registered test, the overlap block and the two conditioner studies. Each pass used to rebuild the coin's price /
@@ -820,16 +822,46 @@ function btcCtxOf(btcCs) {
   }
   return c;
 }
+// The 11-coin basket (relative_reversal, batch 10, registered 2026-12-18): the main card's 11 coin sets, taken from the
+// graded sets and the context sets together, first of each coin wins. A holdout coin is never one of them (BASKET_COINS
+// names the main card only), so the holdout line measures its coins against the main card's median and never joins it.
+function basketSetsOf(coinSets, ctxSets) {
+  const seen = new Set(), out = [];
+  for (const cs of [...(coinSets || []), ...(ctxSets || [])]) {
+    const c = String(cs?.coin || "").toUpperCase();
+    if (BASKET_COINS.includes(c) && !seen.has(c)) { seen.add(c); out.push(cs); }
+  }
+  return out;
+}
+// Only the reads that read the basket get it (the page: "keep it out of every other read's context"); every other read
+// gets BTC's context object exactly as before.
+const BASKET_GENS = new Set(EXPLORER_READS.filter((r) => BASKET_READS.includes(r.name)).map((r) => r.gen));
+const _ids = new WeakMap();
+let _nextId = 1;
+const idOf = (o) => { let i = _ids.get(o); if (!i) { i = _nextId++; _ids.set(o, i); } return i; };
+const _basketCtxs = new WeakMap();
+/** BTC's context + `basket24` (the basket's median 24h move by hour): one object per (BTC set, basket sets) in a build. */
+function basketCtxOf(btcCs, basketSets) {
+  const make = () => ({ ...btcCtxOf(btcCs), basket24: basketContext(basketSets).basket24 });
+  if (!BUILD_CACHES) return make();
+  const anchor = basketSets[0] || btcCs || NO_BTC;
+  let m = _basketCtxs.get(anchor);
+  if (!m) { m = new Map(); _basketCtxs.set(anchor, m); }
+  const key = `${btcCs ? idOf(btcCs) : 0}|${basketSets.map(idOf).join(",")}`;
+  if (!m.has(key)) m.set(key, make());
+  return m.get(key);
+}
 const _genRuns = new WeakMap();
-/** A read's events on one coin, under one BTC context: run once per build, then reused. */
-function genEventsOf(gen, cs, btcCs) {
-  if (!BUILD_CACHES) return gen(cs, pmapOf(cs), btcCtxOf(btcCs)) || [];
+/** A read's events on one coin, under one BTC context (+ one basket for a basket read): run once per build, then reused. */
+function genEventsOf(gen, cs, btcCs, basketSets = []) {
+  const ctxOf = () => (BASKET_GENS.has(gen) ? basketCtxOf(btcCs, basketSets) : btcCtxOf(btcCs));
+  if (!BUILD_CACHES) return gen(cs, pmapOf(cs), ctxOf()) || [];
   let byCs = _genRuns.get(gen);
   if (!byCs) { byCs = new WeakMap(); _genRuns.set(gen, byCs); }
   let byCtx = byCs.get(cs);
   if (!byCtx) { byCtx = new Map(); byCs.set(cs, byCtx); }
-  const key = btcCs || NO_BTC;
-  if (!byCtx.has(key)) byCtx.set(key, gen(cs, pmapOf(cs), btcCtxOf(btcCs)) || []);
+  const key = BASKET_GENS.has(gen) ? ctxOf() : btcCs || NO_BTC;
+  if (!byCtx.has(key)) byCtx.set(key, gen(cs, pmapOf(cs), ctxOf()) || []);
   return byCtx.get(key);
 }
 const isBtcSet = (c) => String(c?.coin || "").toUpperCase() === "BTC";
@@ -840,6 +872,7 @@ export { buildEvents as buildReadEvents }; // the wide stop's Part 1 (wideStopPa
 function buildEvents(coinSets, signalGen, ctxSets = null, fromMs = null) {
   // BTC context (regime map + price map) for the RS/veto gens — built once, passed to every gen.
   const btcCs = (coinSets || []).find(isBtcSet) || (ctxSets || []).find(isBtcSet);
+  const basketSets = basketSetsOf(coinSets, ctxSets);
   const all = [];
   (coinSets || []).forEach((cs, i) => {
     const pmap = pmapOf(cs);
@@ -847,7 +880,7 @@ function buildEvents(coinSets, signalGen, ctxSets = null, fromMs = null) {
     const cbh = cbhOf(cs); // for R grading (first-touch needs highs/lows)
     const mkt = mktKey(cs, i); // the SAME key buildRandomPools uses, so a replay redraws on this market
     const fmap = fmapOf(cs); // hourly per-8h funding (graded exit's "net of funding" line only)
-    for (const e of genEventsOf(signalGen, cs, btcCs)) {
+    for (const e of genEventsOf(signalGen, cs, btcCs, basketSets)) {
       if (!e || (fromMs != null && !(e.t >= fromMs))) continue;
       if (e.side === "LONG" || e.side === "SHORT") all.push({ t: e.t, side: e.side, coin: cs.coin, mkt, pmap, cbh, fmap, rs: typeof e.rs === "number" ? e.rs : null });
     }
@@ -1121,6 +1154,12 @@ export const OVERLAP_PAIRS = Object.freeze([
   ["oi_coil_break_v2", "oi_trend_confirm"],
   ["oi_coil_break_v2", "or_squeeze_break"],
   ["oi_coil_break_v2", "disbelief_squeeze_long"],
+  // batch 10 (2026-12-18, batch10-relative-reversal-prereg.md "Overlap", signed as written): relative_reversal fades a
+  // coin's extreme 24h move against the 11-coin median; both OI-divergence reads fade an extreme move too. 32% of its
+  // main-card events have an oi_div_reversal event within 24h (18% at chance), 43% an oi_div_reversal_4h one (30%).
+  // btc_lead_lag (51 vs 40) and session_momentum (56 vs 43) sit near their base rates: borst kept them unpaired.
+  ["oi_div_reversal", "relative_reversal"],
+  ["oi_div_reversal_4h", "relative_reversal"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
@@ -1132,11 +1171,12 @@ export function readOverlap(coinSets, nameA, nameB, { windowH = 24 } = {}) {
   const gA = genOf(nameA), gB = genOf(nameB);
   if (!gA || !gB) return { a: nameA, b: nameB, error: "unknown axis" };
   const btcCs = (coinSets || []).find(isBtcSet);
+  const basketSets = basketSetsOf(coinSets, null); // the same basket buildEvents hands relative_reversal on this card
   const evs = (gen) => {
     const out = [];
     for (const cs of coinSets || []) {
       if (pmapOf(cs).size < 2) continue;
-      for (const e of genEventsOf(gen, cs, btcCs)) if (e && (e.side === "LONG" || e.side === "SHORT")) out.push({ coin: cs.coin, side: e.side, h: hourBucket(e.t) });
+      for (const e of genEventsOf(gen, cs, btcCs, basketSets)) if (e && (e.side === "LONG" || e.side === "SHORT")) out.push({ coin: cs.coin, side: e.side, h: hourBucket(e.t) });
     }
     return out;
   };

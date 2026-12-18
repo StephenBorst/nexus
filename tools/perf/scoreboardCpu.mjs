@@ -10,6 +10,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runScorecard, runHoldoutScorecard, withoutHoldoutFlow, OVERLAP_PAIRS } from "../../workers/nexus-lab-api/axisbt.mjs";
+import { BASKET_COINS } from "../../workers/nexus-lab-api/relativeReversal.mjs";
 import { HOLDOUT_AXES, isHoldoutCoin, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { REGIME_WINDOW, regimeFromMs } from "../../app/lib/regimeWindow.mjs";
@@ -38,7 +39,7 @@ export function buildOnce(main, hold) {
   const sc = runScorecard(main, { horizons: [4, 12, 24], minSamples: 20, registered, oosExclude: isHoldoutCoin, tests, overlapPairs: OVERLAP_PAIRS });
   t.mainCard = cpu() - t0; t0 = cpu();
   const holdoutRegs = registered.filter((x) => REGISTERED_READS.find((r) => r.axis === x.axis)?.holdout);
-  runHoldoutScorecard(hold, { horizons: [4, 12, 24], minSamples: 20, axes: [...HOLDOUT_AXES, ...holdoutRegs.map((x) => x.axis)], registered: holdoutRegs, tests, ctxSets: main.filter((c) => c.coin === "BTC") });
+  runHoldoutScorecard(hold, { horizons: [4, 12, 24], minSamples: 20, axes: [...HOLDOUT_AXES, ...holdoutRegs.map((x) => x.axis)], registered: holdoutRegs, tests, ctxSets: main.filter((c) => BASKET_COINS.includes(c.coin)) }); // as index.js (2026-12-18)
   t.holdout = cpu() - t0; t0 = cpu();
   const studyMain = main.filter((c) => !isHoldoutCoin(c.coin));
   const ev = studyEventsFor([...new Set([...STRESS_STUDY.reads, ...TREND_GATE_STUDY.reads])], { mainSets: studyMain, holdoutSets: hold, ctxSets: main.filter((c) => c.coin === "BTC") });

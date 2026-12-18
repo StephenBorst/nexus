@@ -27,7 +27,7 @@ test("an explorer is on the scoreboard only once registered, and every registrat
   const registered = new Set(REGISTERED_READS.map((r) => r.axis));
   for (const n of Object.keys(EXPLORER_GENS)) assert.ok(!graded.has(n) || registered.has(n), `${n} is graded but not registered`);
   for (const n of registered) assert.ok(graded.has(n), `${n} is registered but not on the scoreboard`);
-  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2").sort());
+  assert.deepEqual(Object.keys(EXPLORER_GENS).sort(), ["confluence_follow", "level_reclaim", "level_reclaim_tight", "oi_coil_break", "oi_div_reversal", "oi_div_reversal_4h", "session_fade", "session_momentum", "spot_absorb"].concat("btc_lead_lag", "funding_basis_split", "smart_consensus_2x", "shelf_breakdown_short", "bb_rsi_momentum", "session_fade_short", "oi_div_reversal_4h_long", "oi_trend_confirm", "or_squeeze_break", "btc_lead_lag_short", "spot_lead_basis", "spot_buys_crowded_perp", "session_momentum_down_extreme", "session_fade_up_normal", "disbelief_squeeze_long", "liquidation_flush_absorb", "sfp_oi_trap", "oi_coil_break_v2", "relative_reversal").sort());
   assert.ok(!("vol_breakout" in EXPLORER_GENS), "dropped for v1");
 });
 
@@ -178,6 +178,9 @@ test("no lookahead: for every read, the future never changes past events", () =>
     // shelf_breakdown_short is rare by design (four gates, down regime only) and never fires on this tape: it has its
     // own no-lookahead test below, on a tape where it fires four times.
     if (name === "shelf_breakdown_short") continue;
+    // relative_reversal reads the 11-coin basket, which one tape can't carry: its own no-lookahead test (relativeReversal.test.mjs)
+    // cuts all 11 coins' tapes together.
+    if (name === "relative_reversal") continue;
     const all = gen(full, null, ctx);
     assert.ok(all.length > 0, `${name}: the tape must make it fire`);
     for (const cutH of [900, 1200, 1500]) {
@@ -406,10 +409,11 @@ test("btc_lead_lag on the holdout line: BTC rides along as context only, its own
   assert.deepEqual(withBtc.coins, ["ZEC", "INJ"], "BTC is not one of the graded coins");
 });
 
-test("the holdout scorecard passes BTC as context only (index.js)", async () => {
+test("the holdout scorecard passes the main card's 11 coins (BTC among them) as context only (index.js)", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /runHoldoutScorecard\(holdoutSets, \{[^}]*ctxSets: coinSets\.filter\(\(c\) => c\.coin === "BTC"\) \}\)/);
+  // 2026-12-18: BTC alone → the 11 main-card coins, for relative_reversal's basket (relativeReversal.test.mjs)
+  assert.match(src, /runHoldoutScorecard\(holdoutSets, \{[^}]*ctxSets: coinSets\.filter\(\(c\) => BASKET_COINS\.includes\(c\.coin\)\) \}\)/);
 });
 
 // ── funding_basis_split (registered 2026-11-07, funding-basis-split-prereg.md) ────────────────────────
