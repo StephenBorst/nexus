@@ -139,7 +139,7 @@ export async function gateProofPage({ pathname, loadApp, fetchImpl = fetch, time
   if (!snapshot) return page;
   let html;
   try { html = await page.clone().text(); } catch { return page; }
-  const out = withSnapshot(html, snapshot);
+  const out = withBootLayer(html, snapshot);
   if (out === html) return page;
   const headers = new Headers(page.headers);
   headers.set("Cache-Control", "no-cache");

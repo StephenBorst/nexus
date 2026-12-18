@@ -1,9 +1,9 @@
-// /proof's instant first paint: the static header written over the boot screen (proofSnapshot.mjs, applied by
+// /proof's instant first paint: the static header drawn as a fixed layer over the boot screen (proofSnapshot.mjs, applied by
 // seoGate.mjs gateProofPage from functions/proof/index.js). Run: node --test app/lib/proofSnapshot.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { proofSnapshotHtml, pulseCountsLine } from "./proofSnapshot.mjs";
+import { proofSnapshotHtml, pulseCountsLine, PROOF_BOOT_LAYER_ID } from "./proofSnapshot.mjs";
 import { gateProofPage } from "./seoGate.mjs";
 import { HEADLINE_DEFAULT, PROOF_BAR_LINE } from "./proofCopy.mjs";
 import { BRAND } from "./brand.mjs";
@@ -25,7 +25,7 @@ test("the header as the live page writes it: headline, paper count, the gate, th
   assert.match(s, /68 trades, net positive after fees\. As of Nov 13\./);
   assert.match(s, /On paper: 6 of 30 trades\./);
   assert.match(s, /A live plan is written only after 30 paper trades, net positive after fees, that also beat 90% of random entries\. Nothing is armed\./);
-  assert.match(s, /href="\/proof\/paper\/level_reclaim"/);
+  assert.doesNotMatch(s, /<a[\s>]|href=|<button/i, "zero links or buttons inside the static layer");
   assert.ok(s.includes(PROOF_BAR_LINE));
 });
 
@@ -57,7 +57,7 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
 test("served text is escaped", () => {
   const s = proofSnapshotHtml({ ...PULSE, headline: { ...PULSE.headline, axes: ["a\"><script>"], title: "<img src=x onerror=alert(1)>" }, signals: [{ ...PULSE.signals[0], axis: "a\"><script>" }] });
   assert.doesNotMatch(s, /<img|<script/);
-  assert.match(s, /href="\/proof\/paper\/a%22%3E%3Cscript%3E"/);
+  assert.doesNotMatch(s, /<a[\s>]|href=/);
 });
 
 test("the Function: meta + snapshot over the real index.html's boot screen, pulse read through the edge cache", async () => {
@@ -67,8 +67,9 @@ test("the Function: meta + snapshot over the real index.html's boot screen, puls
   const html = await res.text();
   assert.equal(f.calls[0].url, "https://og.nexustradinglabs.com/calls/pulse");
   assert.deepEqual(f.calls[0].init.cf, { cacheTtl: 60, cacheEverything: true });
-  assert.match(html, /<div id="root"><div class="nx-proof-snapshot"/, "the boot screen is replaced inside #root (React's createRoot clears it on mount)");
-  assert.doesNotMatch(html, /class="nx-boot-sub"/);
+  assert.match(html, new RegExp(`id="${PROOF_BOOT_LAYER_ID}"[\\s\\S]*data-nx-boot-layer=""`), "the boot layer is written before #root");
+  assert.match(html, /<div id="root">\s*<div class="nx-boot"/, "React's root is untouched");
+  assert.match(html, /class="nx-boot-sub"/, "the boot screen stays under the layer");
   assert.match(html, /<title>Proof: the public record \| Nexus Trading Labs<\/title>/);
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
 });
