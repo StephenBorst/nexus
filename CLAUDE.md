@@ -2158,6 +2158,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   pools, safe logo hosts, read brief, callers line). No long/short split on callers until the board has a net-positive caller.
   Recent views follow other tabs (2026-11-22): the Spot page re-reads `nx_spot_viewed_v1` on another tab's `storage` write
   (`viewedChanged`) and when it comes back into view; a coin opened from the Lab in another tab used to need a reload.
+  **Solana buy dots** (2026-12-18): a confirmed Solana buy now lights its Recent chip's buy dot like an EVM buy
+  (`recordSolBuy` / `readSolBuys` in spotDiscovery.mjs, store `nexus_spot_sol_buys_<wallet>`, base58 kept exactly; written only
+  after `executeSolBuy` confirms). EVM recents in holdings.ts stay EVM-only (they feed the balanceOf probe).
 - Local live checks: Node's fetch ignores HTTPS_PROXY here; use `NODE_USE_ENV_PROXY=1`.
 
 ## x402 patterns

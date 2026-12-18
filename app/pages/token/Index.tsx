@@ -32,7 +32,7 @@ import { tickerLabel } from "@/lib/tickerLabel.mjs";
 import { FlashOrders } from "./FlashOrders";
 import { CrossChainCard, hasTransferInFlight } from "./CrossChainCard";
 import { Collapsible } from "@/pages/lab/Collapsible";
-import { addViewed, readViewed, writeViewed, viewedChanged, viewedHref, didYouMean, SPOT_MAJORS, majorHref, needsSolanaFunds, openCallCount, callCountLine, poolCaution,
+import { readSolBuys, recordSolBuy, addViewed, readViewed, writeViewed, viewedChanged, viewedHref, didYouMean, SPOT_MAJORS, majorHref, needsSolanaFunds, openCallCount, callCountLine, poolCaution,
   readBrief, fundingPayLine, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, chipIdLine, safeLogoUrl,
   callStrip, openChipLine, labRowLine, readLabOpen, writeLabOpen, EMPTY_STRIP_LINE } from "@/lib/spotDiscovery.mjs";
 import { swapOutcome } from "@/lib/solSwapGuards.mjs";
@@ -1112,8 +1112,9 @@ export default function TokenTerminal() {
   const chipDots = useMemo(() => chipMarks(viewed, {
     openCoins: openCoins ?? undefined,
     listed: perpSet,
-    buys: wallet ? getRecents(wallet) : [],
-  }) as Record<string, { call: boolean; buy: boolean }>, [viewed, openCoins, perpSet, wallet, holdings]); // eslint-disable-line react-hooks/exhaustive-deps
+    // EVM buys from holdings.ts recents + Solana buys from their own store (base58, case kept).
+    buys: [...(wallet ? getRecents(wallet) : []), ...(solSigner.address ? readSolBuys(window.localStorage, solSigner.address) : [])],
+  }) as Record<string, { call: boolean; buy: boolean }>, [viewed, openCoins, perpSet, wallet, holdings, solSigner.address, solDone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── "Post a call on X" ── opens the Lab's call draft with the entry at the Orderly mark (read now), so a
   // call published from it fills at the post. No side, no levels: the trader sets those. A failed mark read
@@ -1426,6 +1427,10 @@ export default function TokenTerminal() {
           addCostLot(solSigner.address, pair.chainId, pair.baseAddress, { ts: Date.now(), usd, tokens });
           setCostLots(getCostBasis(solSigner.address, pair.chainId, pair.baseAddress));
         }
+      }
+      // The Recent chip's buy dot, as the EVM path's addRecent gives it: confirmed buys only.
+      if (confirmed && pair?.chainId === "solana" && pair.baseAddress && solSigner.address) {
+        try { recordSolBuy(window.localStorage, solSigner.address, { ca: pair.baseAddress, sym: pair.baseSymbol }); } catch { /* storage blocked */ }
       }
     } catch (e) {
       const m = (e as Error)?.message || "swap failed";
