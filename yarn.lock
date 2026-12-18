@@ -3849,34 +3849,34 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orderly.network/affiliate@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/affiliate@npm:3.4.0"
+"@orderly.network/affiliate@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/affiliate@npm:3.5.0"
   dependencies:
-    "@orderly.network/chart": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/chart": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/7f13804bd0f37332242bceade0871bd6a0711045c2b64e604fce885f9219cdd994535c5cf94bdc3e2a7914660748096e941ebf0bc8514947b2e95f489894ac6e
+  checksum: 10c0/1cf8a84b4e25894298891395ef24a6e8e8e31d7cfe37d7af428045bd1dc39b30c948cc4be53fc610593827c70da6ccf391c0006456354b843594d87f74dbf1ec
   languageName: node
   linkType: hard
 
-"@orderly.network/chart@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/chart@npm:3.4.0"
+"@orderly.network/chart@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/chart@npm:3.5.0"
   dependencies:
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     d3-array: "npm:^3.2.4"
     d3-axis: "npm:^3.0.0"
     d3-scale: "npm:^4.0.2"
@@ -3886,73 +3886,73 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/147552314489b72f4d4c6b6461b5e47adcf1e2e3d3e62172f583a612f40bade252fd7ad6a2d843645d54d11f9dd7bf7a6545f13dd82ec85c1bc1a2693f79af89
+  checksum: 10c0/ac2b7f694b0137c485023b24877ec503719c87f7da290715698f36a0838f15ad8afedd5bab802c08fffc7d253b06ccca038649216c42c42b501414b8e9d65685
   languageName: node
   linkType: hard
 
-"@orderly.network/core@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/core@npm:3.4.0"
+"@orderly.network/core@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/core@npm:3.5.0"
   dependencies:
     "@noble/ed25519": "npm:^2.0.0"
-    "@orderly.network/types": "npm:3.4.0"
+    "@orderly.network/types": "npm:3.5.0"
     "@solana/web3.js": "npm:^1.95.3"
     bs58: "npm:^5.0.0"
     ethers: "npm:^6.17.0"
     ethers-decode-error: "npm:^2.1.3"
     eventemitter3: "npm:^5.0.1"
     lodash.merge: "npm:^4.6.2"
-  checksum: 10c0/82864fdb9d58db7190d79fecd9847d50f69d5d5a26807129483e0761263ab610c586f4f75cbc3853de9e8ae991ff17439fda177529df27e37e5b45e648d45101
+  checksum: 10c0/8b4fd610a870e73a2ea7de28f47dadf289f001157c3c4b895004e3b4ce33842dcd3afec4b67eb8c9c4aba1b8fad4422ea1161eb1ff04e02a04b4a6c8b65e3c61
   languageName: node
   linkType: hard
 
-"@orderly.network/default-evm-adapter@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/default-evm-adapter@npm:3.4.0"
+"@orderly.network/default-evm-adapter@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/default-evm-adapter@npm:3.5.0"
   dependencies:
     "@noble/ed25519": "npm:^2.0.0"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
     bs58: "npm:^5.0.0"
-  checksum: 10c0/c2e2b06d1abbb0bacb677f6f603dda6b51712b8471c30d4b885c42eddffea301953a101509934c0857cd6f971a39505d62a52403c26c4a85f2739351e59daa80
+  checksum: 10c0/b9d2f737dcfe2cad238f1b47cc4ed2eb0d0de926d561711466be74ebadf49dd9c6d00a22cc1a05c9b488777ee67bf67258591fd2da600680f5ef2e8139b633cb
   languageName: node
   linkType: hard
 
-"@orderly.network/default-solana-adapter@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/default-solana-adapter@npm:3.4.0"
+"@orderly.network/default-solana-adapter@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/default-solana-adapter@npm:3.5.0"
   dependencies:
     "@coral-xyz/anchor": "npm:0.29.0"
     "@layerzerolabs/lz-solana-sdk-v2": "npm:2.3.45-oft-rc.0"
     "@layerzerolabs/lz-v2-utilities": "npm:2.3.45-oft-rc.0"
     "@noble/ed25519": "npm:^2.0.0"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
     "@solana/spl-token": "npm:0.4.8"
     "@solana/wallet-adapter-base": "npm:0.9.23"
     "@solana/web3.js": "npm:^1.95.3"
     bs58: "npm:^5.0.0"
     ethereum-cryptography: "npm:2.2.1"
     ethers: "npm:^6.17.0"
-  checksum: 10c0/cea24ba1fcdbfb2bb62080256cb9f8f0e9bebe312b4bed5b45aca62eda50bbe782b9de948f1cb2af3ccc110d43d21206ccc76bc61eb8b0b9858c9dcaf50cae28
+  checksum: 10c0/19d624d86f16844c2676192ee60d07950948900e15833b4d2e3c03c96316a684ff84e61926e82f129aeee0bd7917be61cef5b819f5481296f654cef40e22b8cd
   languageName: node
   linkType: hard
 
-"@orderly.network/hooks@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/hooks@npm:3.4.0"
+"@orderly.network/hooks@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/hooks@npm:3.5.0"
   dependencies:
     "@akamfoad/qr": "npm:^0.4.0"
     "@amplitude/analytics-browser": "npm:2.11.13"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/default-evm-adapter": "npm:3.4.0"
-    "@orderly.network/default-solana-adapter": "npm:3.4.0"
-    "@orderly.network/net": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
-    "@orderly.network/web3-provider-ethers": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/default-evm-adapter": "npm:3.5.0"
+    "@orderly.network/default-solana-adapter": "npm:3.5.0"
+    "@orderly.network/net": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    "@orderly.network/web3-provider-ethers": "npm:3.5.0"
     immer: "npm:^10.1.1"
     lodash: "npm:^4.18.1"
     ramda: "npm:^0.29.0"
@@ -3963,13 +3963,13 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/f32e1d534688462a3773c99913580b36ec79863d59183903e16d2acf89332f5dd8afebee60b5f0fd8680b544710d95b892edab7064d248be9ee32e1324a7d027
+  checksum: 10c0/9471e73b1b8e94f698277f25e07c994a9065695062d64ea06ffbaccafdb647f6abe9a81536a482be91a38703f57fb5e739e5e8b10a1e22d35cacd6a29dabd413
   languageName: node
   linkType: hard
 
-"@orderly.network/i18n@npm:3.4.0, @orderly.network/i18n@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/i18n@npm:3.4.0"
+"@orderly.network/i18n@npm:3.5.0, @orderly.network/i18n@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/i18n@npm:3.5.0"
   dependencies:
     fs-extra: "npm:^11.2.0"
     i18next: "npm:^24.2.2"
@@ -3981,102 +3981,102 @@ __metadata:
     react-dom: ">=18"
   bin:
     i18n: bin/cli.js
-  checksum: 10c0/799a82c179ceebe8bbeecec054a5839628f57dddc53eeb5d9f967176deb21870f1e378b6ed7388edaf2762f81c8f314ca46ae5f6f107c2b7f0924e2c9b57b795
+  checksum: 10c0/609c223ac589d5ca7f23f25528f382b07d5d3eb998998ff6d0cb9ccc3785d3debc804bc017f66a9c130fab509959453503bbc732876767f75df08a82cfe1a433
   languageName: node
   linkType: hard
 
-"@orderly.network/markets-core@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/markets-core@npm:3.4.0"
+"@orderly.network/markets-core@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/markets-core@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     ramda: "npm:^0.31.3"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/523bd976d80b45bf90e362979617e116abd46a7d3e535ee0f6643ed6b6f6ff258dc269006adfadfb8ac8ae983ec822e64765e768efb7012ab3403a0d1c8fe9ac
+  checksum: 10c0/17c4eb272899e54878b6a531d6048cef9d86fb1552f0bed48505ae5ffb48be39d03aba012d113b31fa7eca5ee9e7cc03f55fda7ec23c3f97fa6a9e7a2faad1ea
   languageName: node
   linkType: hard
 
-"@orderly.network/markets@npm:3.4.0, @orderly.network/markets@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/markets@npm:3.4.0"
+"@orderly.network/markets@npm:3.5.0, @orderly.network/markets@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/markets@npm:3.5.0"
   dependencies:
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/markets-core": "npm:3.4.0"
-    "@orderly.network/prediction": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/markets-core": "npm:3.5.0"
+    "@orderly.network/prediction": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/96216a9e37b70e925b7c183cf903dc46e44d7a3fddb5d4cd58fdae7202c4ff8fa20f56f7a7aa04694aa56dac1100b9ce29ef1dd51394e72db9ca91751c91c5df
+  checksum: 10c0/9bff1e10c5c4f3846a993a8f9d825038dcb7edac6f8e1ce59cb8a7610e6553039048ac45588e12ca97d05ce0683979089611e8e264c119b342c757755cd7dd41
   languageName: node
   linkType: hard
 
-"@orderly.network/net@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/net@npm:3.4.0"
+"@orderly.network/net@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/net@npm:3.5.0"
   dependencies:
     eventemitter3: "npm:^5.0.1"
-  checksum: 10c0/008a448fd1d961750b4f2f12ed7ba84a89255f86f3429a2552862568f4d487fbc9cdb5555fbb7deba387ada6541dcdf2400493955465b80b255ed894a22642e1
+  checksum: 10c0/a9cc0bfa1cf6306cc261e4af29305b7bb96e46f15cc8508a9a7bc6da9e61876e2dbca61f2de8b6ec703dfdc227c341a47247609f267913ec040b02b5f052d28a
   languageName: node
   linkType: hard
 
-"@orderly.network/perp@npm:5.4.0":
-  version: 5.4.0
-  resolution: "@orderly.network/perp@npm:5.4.0"
+"@orderly.network/perp@npm:5.5.0":
+  version: 5.5.0
+  resolution: "@orderly.network/perp@npm:5.5.0"
   dependencies:
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
-  checksum: 10c0/f0549367fc6053b672052c79ce7b38273705524a5037c3531ecbddc9fed76f5478d9dafa97168460f9779a1d17f3d681d95944e3d29ac9730c699f85abcf71cd
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+  checksum: 10c0/6ff533c499f942b7725ea102d8b6c3cc12ac8cd19c8d75a83087367ba2b583b169b40534ea671d7f74413bd6ecf64087b3e900468e03f3ca6fae32a958b5f4ee
   languageName: node
   linkType: hard
 
-"@orderly.network/plugin-core@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/plugin-core@npm:3.4.0"
+"@orderly.network/plugin-core@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/plugin-core@npm:3.5.0"
   dependencies:
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     react-error-boundary: "npm:^4.0.13"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/c562ad3ca4ebd7fd35c4fda81baa5396a8a39c28b8e7dc155fb8fb96aba512f038d3caf7c315555e91053782514e16b50cb888e38dd5125004fd86f6946aacad
+  checksum: 10c0/95f4d90dea71e0d624e724c5bce207da8f981f6c4dfcfb8d2716a2d8e1820c1f0dfecf39f75b4163b1ce956b930ebe4efd299c78b5cc88630f3dd08906304953
   languageName: node
   linkType: hard
 
-"@orderly.network/portfolio@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/portfolio@npm:3.4.0"
+"@orderly.network/portfolio@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/portfolio@npm:3.5.0"
   dependencies:
-    "@orderly.network/chart": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/prediction": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-assets": "npm:3.4.0"
-    "@orderly.network/ui-chain-selector": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-leverage": "npm:3.4.0"
-    "@orderly.network/ui-orders": "npm:3.4.0"
-    "@orderly.network/ui-positions": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/ui-share": "npm:3.4.0"
-    "@orderly.network/ui-transfer": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/chart": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/prediction": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-assets": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-leverage": "npm:3.5.0"
+    "@orderly.network/ui-orders": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-transfer": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     immer: "npm:^10.1.1"
     lodash: "npm:^4.18.1"
@@ -4084,69 +4084,69 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/d63c8696bd5ff0da4824746caad5a1d791b2e4c002dd0638635e2c41d2e16306ef38cbc3a2280fb19ab6a9ece37d37cd92d67d5b603446d418b39b3c58b83095
+  checksum: 10c0/3df2027b52adf8c1b586ecebb54066dcbd6faa855a6ce4f9475bafa3cae2e73a1f7041b0869bc202fb758bc6b11e444b2c8d4be2679a17d8047b1aa16f153cc0
   languageName: node
   linkType: hard
 
-"@orderly.network/prediction@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/prediction@npm:3.4.0"
+"@orderly.network/prediction@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/prediction@npm:3.5.0"
   dependencies:
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/markets-core": "npm:3.4.0"
-    "@orderly.network/net": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/trading-shared": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-assets": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-order-entry": "npm:3.4.0"
-    "@orderly.network/ui-orders": "npm:3.4.0"
-    "@orderly.network/ui-positions": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/markets-core": "npm:3.5.0"
+    "@orderly.network/net": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/trading-shared": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-assets": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-order-entry": "npm:3.5.0"
+    "@orderly.network/ui-orders": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/b8625f767b6261c5c53f54d3754e1d4a5760245aea5db00ae57f21c76c41ecb429579fbbeee0a8dc16daa2a79790d28b1b726f853f000df42d568e1b03f0886f
+  checksum: 10c0/06a85faf691c6cafb8ec63dcc798f4f6d81b0876db08ddfdbfe599b64878d3f55f5ca0c19ea5de42f5b882760bab9ba223888796b642462750d3187d09c6722e
   languageName: node
   linkType: hard
 
-"@orderly.network/react-app@npm:3.4.0, @orderly.network/react-app@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/react-app@npm:3.4.0"
+"@orderly.network/react-app@npm:3.5.0, @orderly.network/react-app@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/react-app@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
-  checksum: 10c0/2e933ecd88cd7a80f12dd51e14a0cf606c5aed0ec98943eab54bfd704a5f43590d3026d4179d8400dfa9930b4fb2ea7ee37d8772cc046fe88132c77e44378882
+  checksum: 10c0/4387eee90689d8743e67a6c829d2ef841a8313f85c6c6e20544b8a4a8f38492a0bbd9b9048f8c1dfef51dfdcce15b5208d3e6e365c036d4d7413ee655f2b3a17
   languageName: node
   linkType: hard
 
-"@orderly.network/trading-leaderboard@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/trading-leaderboard@npm:3.4.0"
+"@orderly.network/trading-leaderboard@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/trading-leaderboard@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     ramda: "npm:^0.29.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/8f66f62858b408364327d4e115f477c05c7749f8c08d6b7922465d217de95fca83dfe3ff34e13a2bb9e9c2794dd1a3d288d5c87eb9641f563fb01a507704f0c6
+  checksum: 10c0/ebe6c75e7651baf24b8a1774ec22549b5df1990019f4ed985e57b51da2c4f38ee99acdfb9ab6d1fe9d872ac9bd531a5e8355b8e5485f5e5a224c1b8217602dd6
   languageName: node
   linkType: hard
 
@@ -4169,322 +4169,322 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orderly.network/trading-shared@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/trading-shared@npm:3.4.0"
+"@orderly.network/trading-shared@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/trading-shared@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/markets-core": "npm:3.4.0"
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-positions": "npm:3.4.0"
-    "@orderly.network/ui-share": "npm:3.4.0"
-    "@orderly.network/ui-tradingview": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/markets-core": "npm:3.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-tradingview": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/d2dbc5a07f24ad27a1d1f1f57a6c036c6352a42838db52b030a6089b8f1ac4bebaecfd7782df83d9114935490441b49b524ad0900aa020a506464c5cdb47d701
+  checksum: 10c0/ea2f5b2a8f4d96af2d1ce4d3a4c0bcc44d596cd7b57e9c33c806d2bf3d929947b8ff89b5b7dc390c9bdd4f04facf80b429e75925265ce601604e52486456c710
   languageName: node
   linkType: hard
 
-"@orderly.network/trading@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/trading@npm:3.4.0"
+"@orderly.network/trading@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/trading@npm:3.5.0"
   dependencies:
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/modifiers": "npm:^9.0.0"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/markets": "npm:3.4.0"
-    "@orderly.network/prediction": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/trading-shared": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-assets": "npm:3.4.0"
-    "@orderly.network/ui-chain-selector": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-leverage": "npm:3.4.0"
-    "@orderly.network/ui-order-entry": "npm:3.4.0"
-    "@orderly.network/ui-orders": "npm:3.4.0"
-    "@orderly.network/ui-positions": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/ui-share": "npm:3.4.0"
-    "@orderly.network/ui-tradingview": "npm:3.4.0"
-    "@orderly.network/ui-transfer": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/markets": "npm:3.5.0"
+    "@orderly.network/prediction": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/trading-shared": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-assets": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-leverage": "npm:3.5.0"
+    "@orderly.network/ui-order-entry": "npm:3.5.0"
+    "@orderly.network/ui-orders": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-tradingview": "npm:3.5.0"
+    "@orderly.network/ui-transfer": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     "@uiw/react-split": "npm:5.9.3"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/6d0add3ba10505c155f36a990058be10f836b31e16d31434ba697e2a1edca6eb3a6b46f43ddfe75cac717d2e108b24c5b502a512f579f6a047a0d12f6c36f1e2
+  checksum: 10c0/ada05704ff40644934831652636ef24df0e98577d8c4a7fc8d2d7d7c1a0fb39bd328e0889ddf8b0d8cc1a784310fe3e180d3e8506d92da146bcfc2c1ce3e93a0
   languageName: node
   linkType: hard
 
-"@orderly.network/types@npm:3.4.0, @orderly.network/types@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/types@npm:3.4.0"
+"@orderly.network/types@npm:3.5.0, @orderly.network/types@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/types@npm:3.5.0"
   dependencies:
     superstruct: "npm:^2.0.2"
-  checksum: 10c0/55a7ef9e15926af623f4d0eb69632d5f0c7d3eafe667ffe43789d46ad1e97005f496c0f4cd5510861aad06920391208c02882aa2857f29761e816c1c70ce0d32
+  checksum: 10c0/598db4db15f6da2c119f62abd355d64355c2158d4101d8f16cc94a50a9d835cd2a9f030be65e7f8072c424ff7e1faa71f335add0b175754ab8546c18c2cc1c06
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-assets@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-assets@npm:3.4.0"
+"@orderly.network/ui-assets@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-assets@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-order-entry": "npm:3.4.0"
-    "@orderly.network/ui-transfer": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-order-entry": "npm:3.5.0"
+    "@orderly.network/ui-transfer": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     immer: "npm:^10.1.1"
     ramda: "npm:^0.29.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/dcc9c6929c5b7951a43d5417ef1c013c80a685e4914414e6e5658e92350cf74f37b1e0baee57f587b781198e387e782e378f4df134594eaab8c1ccf6489dfa96
+  checksum: 10c0/99f064be93fde5e2292e265550c9b08d0df306033ec391efdcee0c70d9603671cd3c06524eea0bbda2bc97ff25eba8ab4d4130643c868c4aa98bbc216cb094b8
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-chain-selector@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-chain-selector@npm:3.4.0"
+"@orderly.network/ui-chain-selector@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-chain-selector@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/ee53710132d398040be9ad25d7dd41ce92a71b9563bb38a042d37840fd29d28ade7fbc6e89466e3e35d29337ce9ab1a6f8ca01f268837d7d02f86d9716030358
+  checksum: 10c0/706915f950cef30f3df4c29d23203bdfccd0787f6c8cf3c667e7bdb0f71a1b83d600ba7f80f50e80c191c16f1b855a690952743abd25a30c9118d47f6ad8d4e1
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-connector@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-connector@npm:3.4.0"
+"@orderly.network/ui-connector@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-connector@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-chain-selector": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/7e79d20561843bdc424803ef35a4030b8e2056e4db39962d5a730a71ab0bc2e8725b14ff7d952e12f6dd463015651ce38eb073cf2c7141c5463366f978f1f961
+  checksum: 10c0/9669dae249f55015b5c18a2387525f657cd27fdcb5fc3ed947be8fca727e412925f61713210083d724ef94b9438d0c482bafa075539048ecb70c2e16df0eac69
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-leverage@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-leverage@npm:3.4.0"
+"@orderly.network/ui-leverage@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-leverage@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/2fc402b07b922653a231be901979ee31789ffaf5d873199fa9986d827e687688d49ae36d7dfb686b977f6f74807f684eeda44c958d77715736d2566a56c137ca
+  checksum: 10c0/fd83262a4c8b1f963ba1759dfd3cd09821022b810edf9a6c461cad49c1525928a060436a4c87a0a12779f39324bac5a00aa3c5c03dafa15ad19de982f3d2b9c3
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-notification@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-notification@npm:3.4.0"
+"@orderly.network/ui-notification@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-notification@npm:3.5.0"
   dependencies:
     "@date-fns/utc": "npm:1.2.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     immer: "npm:^10.1.1"
     markdown-it: "npm:^14.2.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/8aaac96a5adb4fd196dbda2c110f847a467418722b676108c538b2b8219ca9d057c77f5a7eb69bc018cd508c9657bb8a760a98c20e54ce77dd4c71a0b563122b
+  checksum: 10c0/aef3ee727c5ddb4e293ffb8f7548a446831b77211172bc51effa45efb60eba1ce21c7d5d5f4bd5e7460ebc2f5070e17d12b1aef2491d24e2ba9c72bce85b425e
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-order-entry@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-order-entry@npm:3.4.0"
+"@orderly.network/ui-order-entry@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-order-entry@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-leverage": "npm:3.4.0"
-    "@orderly.network/ui-scaffold": "npm:3.4.0"
-    "@orderly.network/ui-tpsl": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-leverage": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/ui-tpsl": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     ramda: "npm:^0.31.3"
-  checksum: 10c0/e1927047c7fe5210764794bc030c68fbe0b6c4de39ec51bc09926f12b4bf2a05c187304aad640a8eb8c0ceb6aed307806212ab80dc6f34ada288627c57a09524
+  checksum: 10c0/c63e08088dd53d441ffd2b5267930cb6d7f6e1933e9b96e4550058f64e2eac0b96c441e53d531e128c515f738d9eeb173850846e52c1b14792b5860c4b8a6b20
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-orders@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-orders@npm:3.4.0"
+"@orderly.network/ui-orders@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-orders@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-share": "npm:3.4.0"
-    "@orderly.network/ui-tpsl": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-tpsl": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
-  checksum: 10c0/4b4e5c38b1154508d070566d98a746f96f871b4cb2e22837860c893a89ab80f76d94c6d7f0048bd13be06e95b3abd5a06206db81d4eaccd77a7503f89b6f0a3b
+  checksum: 10c0/6014fa3e9567af81c4fb394808c45880c5274ce22e8cf654191b7b3cc45de2f60a7fbac712f56fdcae6d9132c0f8374b3a11fa363089c778af39793c44f5aee2
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-positions@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-positions@npm:3.4.0"
+"@orderly.network/ui-positions@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-positions@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-leverage": "npm:3.4.0"
-    "@orderly.network/ui-share": "npm:3.4.0"
-    "@orderly.network/ui-tpsl": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-leverage": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-tpsl": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     immer: "npm:^10.1.1"
     ramda: "npm:^0.29.0"
-  checksum: 10c0/614f323d88c82a21fe7fc326a87b7a25d851cfb516b2d61584a7b33e4451b63338e99ba83869c2bc8a803f4618a095cfdc834e1344651cb1006596a000bb89cf
+  checksum: 10c0/173feb71b2c45664f1ec535b7a40b694d254097b9a12e5896457f50f62f52be8307e012a3b46c0251cc2b3937a831411d009b7e6aafe135016a5804639f3c6f8
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-scaffold@npm:3.4.0, @orderly.network/ui-scaffold@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-scaffold@npm:3.4.0"
+"@orderly.network/ui-scaffold@npm:3.5.0, @orderly.network/ui-scaffold@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-scaffold@npm:3.5.0"
   dependencies:
     "@akamfoad/qr": "npm:^0.4.0"
     "@date-fns/utc": "npm:1.2.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-chain-selector": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-notification": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-notification": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     immer: "npm:^10.1.1"
     jsqr: "npm:^1.4.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/d531f9f9ee6ac6986e755eb91dce8a40bc08661b79755041a69fce4e4efac39bc5357f27ef22d04fbdc7e929c5e5bf5adba2dc6dde78d207dd4445178cc87b33
+  checksum: 10c0/361d690f962a3db90c9d63569af73c22a4ecf9fbd6719c3f652cf77c569974256bbc7641ea1dc1e9d915f26de14884b8cbfb46d697965d585b91375590b5faf6
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-share@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-share@npm:3.4.0"
+"@orderly.network/ui-share@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-share@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/07b0522433a1a76d5108f79c41aafbd496d2bee2ffb11221149bfa7dc75c879c5e69678234fd0c028cd6d81f85df396c06f459f9bd20b9cc46073dd569fe1ecc
+  checksum: 10c0/7db7aebe53b0f83b350219dfa733a9138bf7fe16ed3a1e0615866ea8c240af8237409e63ceb1b228bbf9682da9b9c2cad55035fb60deede5d4b2ab223f1e7cd7
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-tpsl@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-tpsl@npm:3.4.0"
+"@orderly.network/ui-tpsl@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-tpsl@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
-  checksum: 10c0/f6c59daf87b68171142faed36b9e6946c61cab84f952e6fcca8c94fd53a203f3801d536a5ec96a0350ca15b6ce415d737fef82027110e96ca3c961d756b1d150
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+  checksum: 10c0/926acdd8b7aac1347ff7edecb0a188eb54271ab090a5c1047caa59db8efa58d1b69813e06c3544bc26b1255e0055cfe6d9865bd531cd9be4853b2220364d2f97
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-tradingview@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-tradingview@npm:3.4.0"
+"@orderly.network/ui-tradingview@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-tradingview@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/net": "npm:3.4.0"
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-positions": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/net": "npm:3.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
-  checksum: 10c0/c2ad64adb65cc39f0a18d03c725be89ea5d79f92e62e543872ee343f821e682c0af74028e180d12a884e0f1a6cd1e719093d917848ed721d010a3878d0318360
+  checksum: 10c0/a219b34115856705f1661371b7e6e6c213d684bfd7bbaab8d104d17475dbb19de1935f2d611eb2c57eb79cfe2e461c3b32cf68fbf219baf90075d8c5ae5432d3
   languageName: node
   linkType: hard
 
-"@orderly.network/ui-transfer@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui-transfer@npm:3.4.0"
+"@orderly.network/ui-transfer@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-transfer@npm:3.5.0"
   dependencies:
     "@akamfoad/qr": "npm:^0.4.0"
     "@layerzerolabs/scan-client": "npm:^0.0.8"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/perp": "npm:5.4.0"
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-chain-selector": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     "@solana/web3.js": "npm:^1.95.3"
     axios: "npm:^1.19.0"
     ethers: "npm:^6.17.0"
@@ -4492,16 +4492,16 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/340f38c5313020cc60909816765d454dc095a9e894ac6d0c3f5bc9084eb3847a8121ba4928f87dd2b8a73191bf686afec1360ffc41f7a99a4738c4f46fe91e49
+  checksum: 10c0/de346c4c89994906a94f3aac06bcf02fa58eade013f626b19deb3514362c1b45d0920e0d5d558e8122919d8c7586c968db7bb4e651946b844b90b89bcaa23082
   languageName: node
   linkType: hard
 
-"@orderly.network/ui@npm:3.4.0, @orderly.network/ui@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/ui@npm:3.4.0"
+"@orderly.network/ui@npm:3.5.0, @orderly.network/ui@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/ui@npm:3.5.0"
   dependencies:
-    "@orderly.network/plugin-core": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     "@radix-ui/react-avatar": "npm:^1.0.3"
     "@radix-ui/react-checkbox": "npm:^1.0.4"
     "@radix-ui/react-collapsible": "npm:^1.0.3"
@@ -4531,56 +4531,56 @@ __metadata:
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/078682a7add3f2fa578e746376e5f32456ee077aa164bde73b425b9da401994825ab5f47819a7dd4761f5c15f9e9f3370e707567a16abaa265d9bab053517dbe
+  checksum: 10c0/1e2da63f37e422c925301764903baa562b70a7c721c1adfdbd41f4ee5a5203c1ce59a6069e99aa7da9dfcfb0d1e376f47145a3e48541e80f69543d66f32272bb
   languageName: node
   linkType: hard
 
-"@orderly.network/utils@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/utils@npm:3.4.0"
+"@orderly.network/utils@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/utils@npm:3.5.0"
   dependencies:
-    "@orderly.network/types": "npm:3.4.0"
+    "@orderly.network/types": "npm:3.5.0"
     dayjs: "npm:^1.11.9"
     decimal.js-light: "npm:^2.5.1"
-  checksum: 10c0/7631e65bcff50241763f36947302b621c4ed7bc001b55a8010075fb9ef790aec77d7d5f74eac121388afc071035f0085c9c1b20cd0ce416852c9563faa179e1e
+  checksum: 10c0/93a8075a9cf8aa251dbbb88189412d45dafb2313cd07c190fb5e8158b5b049e4437cc5f47fb5a432c59a8fc010f0fbfc96aba0e3f771de37b693392129f1a25a
   languageName: node
   linkType: hard
 
-"@orderly.network/vaults@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/vaults@npm:3.4.0"
+"@orderly.network/vaults@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/vaults@npm:3.5.0"
   dependencies:
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/react-app": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/ui-transfer": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-transfer": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     date-fns: "npm:^3.6.0"
     ramda: "npm:^0.29.0"
     zustand: "npm:^4.5.5"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/160444bd7bd319b6edd4cd722d914a36bd511f778989d012088408b462ddaaf6a587b63069ddd36e9ef4a3486e75a1b11e23b20c8598d631a37a4c90b8fdd271
+  checksum: 10c0/67074d95417381f1e4b03f1e27fd4dc9a203f64241c547e9b78c7a61810409eb41ae742957a0d692ed5bad12a64f2ce43ebb3efe601d1fc28b4032432583a371
   languageName: node
   linkType: hard
 
-"@orderly.network/wallet-connector-privy@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/wallet-connector-privy@npm:3.4.0"
+"@orderly.network/wallet-connector-privy@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/wallet-connector-privy@npm:3.5.0"
   dependencies:
     "@abstract-foundation/agw-client": "npm:^1.6.2"
     "@abstract-foundation/agw-react": "npm:^1.6.4"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/i18n": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/ui-connector": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     "@privy-io/react-auth": "npm:^2.25.0"
     "@solana-mobile/wallet-adapter-mobile": "npm:^2.1.4"
     "@solana/wallet-adapter-base": "npm:^0.9.23"
@@ -4599,20 +4599,20 @@ __metadata:
     zustand: "npm:^4.5.5"
   peerDependencies:
     react: ">=18"
-  checksum: 10c0/a4e19f1f47522705d70d475003f4648f922d53fb696f0fbad208411ad6acd81ec071928bbc5fe25692fcdac032ea37eebb176028a9e416329526b73801aa25dd
+  checksum: 10c0/fcd47b481774925b71baef983e83ef67029b7b2ffc8fa47b829d7c46720af522edc795e5994e238ac966c880bee77349209da99ce64e767c37e6d97f070866e4
   languageName: node
   linkType: hard
 
-"@orderly.network/wallet-connector@npm:^3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/wallet-connector@npm:3.4.0"
+"@orderly.network/wallet-connector@npm:^3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/wallet-connector@npm:3.5.0"
   dependencies:
     "@binance/w3w-blocknative-connector": "npm:^1.1.12"
-    "@orderly.network/core": "npm:3.4.0"
-    "@orderly.network/hooks": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
-    "@orderly.network/ui": "npm:3.4.0"
-    "@orderly.network/utils": "npm:3.4.0"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
     "@solana-mobile/wallet-adapter-mobile": "npm:^2.1.4"
     "@solana/spl-token": "npm:0.4.8"
     "@solana/wallet-adapter-base": "npm:^0.9.23"
@@ -4628,19 +4628,19 @@ __metadata:
     rxjs: "npm:^7.5.5"
   peerDependencies:
     react: ">=18"
-  checksum: 10c0/67e3eb717d02be4bc705c855846fdde6842c7f70fcba637126e1845323fed70d07bcdc0638212a3b2edcef89982fadbe4224b176cd9ce2e56e0ca2d490034a28
+  checksum: 10c0/81522e0d89f792a7c3f8a879c8e3f58dc48fa0c805b310304221dfd9d854a4f25fe4c34c3f7a020ee492f489f1de4581d424117b1551b321c847684e97e80a6d
   languageName: node
   linkType: hard
 
-"@orderly.network/web3-provider-ethers@npm:3.4.0":
-  version: 3.4.0
-  resolution: "@orderly.network/web3-provider-ethers@npm:3.4.0"
+"@orderly.network/web3-provider-ethers@npm:3.5.0":
+  version: 3.5.0
+  resolution: "@orderly.network/web3-provider-ethers@npm:3.5.0"
   dependencies:
-    "@orderly.network/default-evm-adapter": "npm:3.4.0"
-    "@orderly.network/types": "npm:3.4.0"
+    "@orderly.network/default-evm-adapter": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
     ethers: "npm:^6.17.0"
     ethers-decode-error: "npm:^2.1.3"
-  checksum: 10c0/9f005bbb76ae97b2f44a7c988fcd2a6949a46576aaf41582602658f5d2e1cb909dc11b146aa44cd1cd0f7f3a6bde7c70261ad9244f7375e0afda94fa1aa9dba9
+  checksum: 10c0/a699410ca53ae0f6bd992dd7f9f183d051c85a20b14ae221e92518137de0329e8102935c59cee7a2aafefc9864a6bfc5e128c61f5081209351c1beb1b47a0f03
   languageName: node
   linkType: hard
 
@@ -15321,20 +15321,20 @@ __metadata:
     "@fontsource/ibm-plex-mono": "npm:^5.2.7"
     "@noble/ed25519": "npm:2.3.0"
     "@noble/hashes": "npm:1.8.0"
-    "@orderly.network/affiliate": "npm:^3.4.0"
-    "@orderly.network/i18n": "npm:^3.4.0"
-    "@orderly.network/markets": "npm:^3.4.0"
-    "@orderly.network/portfolio": "npm:^3.4.0"
-    "@orderly.network/react-app": "npm:^3.4.0"
-    "@orderly.network/trading": "npm:^3.4.0"
-    "@orderly.network/trading-leaderboard": "npm:^3.4.0"
+    "@orderly.network/affiliate": "npm:^3.5.0"
+    "@orderly.network/i18n": "npm:^3.5.0"
+    "@orderly.network/markets": "npm:^3.5.0"
+    "@orderly.network/portfolio": "npm:^3.5.0"
+    "@orderly.network/react-app": "npm:^3.5.0"
+    "@orderly.network/trading": "npm:^3.5.0"
+    "@orderly.network/trading-leaderboard": "npm:^3.5.0"
     "@orderly.network/trading-points": "npm:^2.0.2"
-    "@orderly.network/types": "npm:^3.4.0"
-    "@orderly.network/ui": "npm:^3.4.0"
-    "@orderly.network/ui-scaffold": "npm:^3.4.0"
-    "@orderly.network/vaults": "npm:^3.4.0"
-    "@orderly.network/wallet-connector": "npm:^3.4.0"
-    "@orderly.network/wallet-connector-privy": "npm:^3.4.0"
+    "@orderly.network/types": "npm:^3.5.0"
+    "@orderly.network/ui": "npm:^3.5.0"
+    "@orderly.network/ui-scaffold": "npm:^3.5.0"
+    "@orderly.network/vaults": "npm:^3.5.0"
+    "@orderly.network/wallet-connector": "npm:^3.5.0"
+    "@orderly.network/wallet-connector-privy": "npm:^3.5.0"
     "@privy-io/cross-app-connect": "npm:^0.2.1"
     "@scure/base": "npm:1.2.6"
     "@solana-mobile/wallet-adapter-mobile": "npm:^2.2.0"

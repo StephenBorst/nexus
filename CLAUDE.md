@@ -2287,9 +2287,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw = `0x6F7a…D203` in the body).
 
 ## Perp page (SDK widgets)
-- **SDK = 3.4.0** (all `@orderly.network/*` aligned; `trading-points` stays 2.0.2). Since 3.3 every SDK feature is ON
+- **SDK = 3.5.0** (all `@orderly.network/*` aligned; `trading-points` stays 2.0.2). Since 3.3 every SDK feature is ON
   unless explicitly false: **Orderly Predict is OFF** via `features={ORDERLY_FEATURES}` (`app/lib/orderlyFeatures.mjs`,
-  test-pinned). **Skipped (borst, 2026-11-06): don't pitch or build it.** Read then: BTC 5-min binary rounds, ~1.5% taker
+  test-pinned). Orderly sunset Predict 2026-12-25: 3.5.0 hard-codes `useFeatureEnabled("prediction")` false (the flag is
+  @deprecated, kept; the test fails if a later SDK drops the hard-code). `@orderly.network/prediction` is still a
+  transitive dep. We never built a Predict screen; `/predict` + `/prediction` 301 to `/perp` (`_redirects`, the only
+  permanent redirects, pinned by appRoutes.test.mjs). **Skipped (borst, 2026-11-06): don't pitch or build it.** Read then: BTC 5-min binary rounds, ~1.5% taker
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
