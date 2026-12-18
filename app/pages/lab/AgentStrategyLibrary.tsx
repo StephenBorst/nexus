@@ -12,6 +12,19 @@
 // here, in the config handed to the editor, so a clone can never arrive live.
 import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
+function humanSignalMode(mode: string): string {
+  if (!mode) return mode;
+  const map: Record<string, string> = {
+    MOMENTUM: "Momentum",
+    MEAN_REVERSION: "Mean Reversion",
+    BREAKOUT: "Breakout",
+    TREND_FOLLOWING: "Trend Following",
+    CROSSOVER: "Crossover",
+    VOLATILITY: "Volatility",
+  };
+  return map[mode] || mode.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+}
+
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
 
@@ -62,7 +75,7 @@ export function AgentStrategyLibrary({
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: "#d4d4d8", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
-                    <span style={{ color: "#d4d4d8" }}>{deriveStyle(s.config)}</span> · {s.config.signalMode} · {s.config.mode} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}
+                    <span style={{ color: "#d4d4d8" }}>{deriveStyle(s.config)}</span> · {humanSignalMode(s.config.signalMode)} · {s.config.mode} · {s.config.leverage}x · TP{s.config.tpPercent}/SL{s.config.slPercent}
                     {s.config.dcaEnabled ? " · DCA" : ""}
                     {s.stats ? <span style={{ color: s.stats.netUsd >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  60d ${s.stats.netUsd >= 0 ? "+" : ""}$${s.stats.netUsd}`}</span> : ""}
                   </div>
@@ -115,7 +128,7 @@ export function AgentStrategyLibrary({
                     })()}
                   </div>
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
-                    by {s.owner.slice(0, 6)}…{s.owner.slice(-4)} · {s.config.signalMode} · {s.config.leverage}x
+                    by {s.owner.slice(0, 6)}…{s.owner.slice(-4)} · {humanSignalMode(s.config.signalMode)} · {s.config.leverage}x
                     {s.author && s.author.trades > 0
                       ? <span style={{ color: s.author.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  graded ${s.author.winRate}% win, ${s.author.netPnl >= 0 ? "+" : ""}$${s.author.netPnl} (${s.author.trades}t)`}</span>
                       : <span style={{ color: "#71717a" }}>  ·  author unproven</span>}
