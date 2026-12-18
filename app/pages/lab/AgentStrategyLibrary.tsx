@@ -12,8 +12,8 @@
 // here, in the config handed to the editor, so a clone can never arrive live.
 import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
-function humanSignalMode(mode: string): string {
-  if (!mode) return mode;
+function humanSignalMode(mode?: string): string {
+  if (!mode) return mode ?? "";
   const map: Record<string, string> = {
     MOMENTUM: "Momentum",
     MEAN_REVERSION: "Mean Reversion",
