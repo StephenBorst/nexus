@@ -908,10 +908,54 @@ export const PIPELINE_HISTORY = Object.freeze([
     "events": 77
   },
   {
+    "at": "2026-12-16T09:47:24.478Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "judged",
+    "to": "FAIL",
+    "trades": 30,
+    "bps": -37.2,
+    "pct": null
+  },
+  {
+    "at": "2026-12-17T23:47:29.149Z",
+    "read": "confluence_follow",
+    "kind": "judged",
+    "to": "FAIL",
+    "trades": 30,
+    "bps": -31.3,
+    "pct": null
+  },
+  {
     "at": "2026-12-18T01:48:04.000Z",
     "read": "relative_reversal",
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-18T14:17:55.492Z",
+    "read": "oi_coil_break",
+    "kind": "study",
+    "study": "trend",
+    "to": "NO_DIFFERENCE"
+  },
+  {
+    "at": "2026-12-18T14:17:55.492Z",
+    "read": "oi_div_reversal",
+    "kind": "failing_off"
+  },
+  {
+    "at": "2026-12-18T14:17:55.492Z",
+    "read": "rsi_reset_deep",
+    "kind": "failing",
+    "note": "main card: 104 events, mean R -0.48, worse than random"
+  },
+  {
+    "at": "2026-12-18T14:17:55.492Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "EDGE",
+    "events": 87
   }
 ]);

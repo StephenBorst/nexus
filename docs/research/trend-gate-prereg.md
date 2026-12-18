@@ -171,3 +171,9 @@ spot_absorb · **NO_DIFFERENCE** · d = +0.52R (WITH +0.25R − AGAINST −0.27R
 42 WITH / 59 AGAINST · judged at 2026-12-12T20:00:04.883Z (30/30 cutoff 2026-12-05T20:00:04.883Z + 168h). Recorded by the
 daily pipeline watcher from `/intel/axis-backtest` (asOf 2026-12-13T13:53:49Z). No gate for this read; nothing else
 changes. Holdout (display only): d −0.29R, p 0.279, 57 WITH / 56 AGAINST.
+
+### 2026-12-18 · oi_coil_break: NO_DIFFERENCE (final)
+
+oi_coil_break · **NO_DIFFERENCE** · d = +0.25R (WITH +0.16R − AGAINST −0.08R) · p = 0.626 · Holm threshold 0.01667 ·
+58 WITH / 38 AGAINST · judged at 2026-12-17T09:00:00.000Z. Recorded by the daily pipeline watcher from
+`/intel/axis-backtest` (asOf 2026-12-18T14:17:55.492Z). No gate for this read; nothing else changes.
