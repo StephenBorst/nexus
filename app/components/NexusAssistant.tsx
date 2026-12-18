@@ -758,7 +758,7 @@ export default function NexusAssistant() {
         // the message list (flex:1, overflowY:auto) scrolls within the panel.
         width: panelW, height: panelH, maxWidth: "100vw", maxHeight: "calc(100dvh - 32px)",
         background: "#0f0f11", border: `1px solid ${GREEN}`,
-        borderRadius: compact ? "10px 10px 0 0" : 8, overflow: "hidden",
+        borderRadius: compact ? "10px 10px 0 0" : 8, overflow: "hidden", overflowX: "clip",
         display: "flex", flexDirection: "column",
         boxShadow: "0 0 24px rgba(0,0,0,0.6)",
       }}
@@ -776,7 +776,7 @@ export default function NexusAssistant() {
         <span style={{ fontFamily: mono, fontSize: 9.5, fontWeight: 500, color: "#a1a1aa" }}>{hostedActive ? `Hosted · ${HOSTED_TIERS.find((t) => t.id === hostedModel)?.label ?? hostedModel}` : `${PROVIDERS[provider].label.split(" ")[0]} · ${model}`}</span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           <button onClick={() => { setMessages([]); setError(null); }} title="New chat" aria-label="New chat"
-            style={{ ...btn(false), width: "auto", padding: "0 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, gap: 4 }}>+ New Chat</button>
+            style={{ ...btn(false), width: "auto", padding: "0 9px", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, gap: 4, flexShrink: 0 }}>+ New Chat</button>
           <button onClick={() => setView(view === "settings" ? "chat" : "settings")} title="Settings" aria-label="Settings"
             style={btn(view === "settings")}><LxSettings size={13} strokeWidth={2} aria-hidden /></button>
           <button onClick={() => setOpen(false)} title="Close" aria-label="Close" style={btn(false)}><LxX size={13} strokeWidth={2} aria-hidden /></button>
@@ -818,7 +818,7 @@ export default function NexusAssistant() {
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
                   {pageSuggestions.map((s) => (
                     <button key={s} onClick={() => setInput(s)} disabled={!ready}
-                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: ready ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "6px 9px", cursor: ready ? "pointer" : "default" }}>
+                      style={{ textAlign: "left", background: "#141416", border: "1px solid #33333a", borderRadius: 4, color: ready ? "#ededf0" : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "8px 10px", minHeight: 34, cursor: ready ? "pointer" : "default", overflowWrap: "anywhere" }}>
                       → {s}
                     </button>
                   ))}
@@ -843,7 +843,7 @@ export default function NexusAssistant() {
                   border: `1px solid ${m.role === "user" ? "#33333a" : "#232327"}`,
                   borderRadius: 8, padding: "8px 11px",
                   fontFamily: mono, fontSize: 11, lineHeight: 1.55,
-                  color: m.role === "user" ? GREEN : "#d4d4d8", whiteSpace: "pre-wrap", wordBreak: "break-word",
+                  color: m.role === "user" ? GREEN : "#d4d4d8", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "anywhere",
                 }}>
                   {m.role === "assistant" ? renderRich(m.content) : m.content}
                 </div>
@@ -872,14 +872,14 @@ export default function NexusAssistant() {
             />
             {loading ? (
               <button onClick={stop} title="Stop"
-                style={{ background: "#241012", border: "1px solid #f7525f", borderRadius: 4, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 12px", cursor: "pointer" }}>■</button>
+                style={{ background: "#241012", border: "1px solid #f7525f", borderRadius: 4, color: "#f7525f", fontFamily: "var(--nx-font-ui)", fontSize: 13, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>■</button>
             ) : (
               <button onClick={() => send()} disabled={!input.trim()}
                 style={{
                   background: input.trim() ? "#141416" : "#0f0f11",
                   border: `1px solid ${input.trim() ? GREEN : "#232327"}`,
                   borderRadius: 4, color: input.trim() ? GREEN : "#71717a",
-                  fontFamily: "var(--nx-font-ui)", fontSize: 14, padding: "8px 12px", cursor: input.trim() ? "pointer" : "default",
+                  fontFamily: "var(--nx-font-ui)", fontSize: 14, padding: "8px 14px", minHeight: 44, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: input.trim() ? "pointer" : "default", flexShrink: 0,
                 }}>↑</button>
             )}
           </div>
@@ -897,7 +897,7 @@ function CopyBtn({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}
-      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "1px 0" }}
+      style={{ alignSelf: "flex-start", background: "none", border: "none", color: copied ? GREEN : "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "4px 0", minHeight: 32, display: "inline-flex", alignItems: "center" }}
     >
       {copied ? "✓ copied" : "⧉ copy"}
     </button>
@@ -908,7 +908,7 @@ function btn(active: boolean): React.CSSProperties {
   return {
     background: active ? "#141416" : "none", border: `1px solid ${active ? "#ededf0" : "#33333a"}`,
     borderRadius: 3, color: active ? "#ededf0" : "#a1a1aa", fontFamily: mono, fontSize: 11,
-    width: 24, height: 24, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+    minWidth: 32, minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
   };
 }
 
@@ -942,7 +942,7 @@ function SettingsView({
             disabled={!isPro}
             title={isPro ? "Toggle hosted inference" : "PRO required"}
             style={{
-              flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, borderRadius: 3, padding: "6px 14px",
+              flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, borderRadius: 3, padding: "6px 14px", minHeight: 32,
               cursor: isPro ? "pointer" : "default",
               background: useHosted && isPro ? "#ededf015" : "#141416",
               border: `1px solid ${useHosted && isPro ? GREEN : "#33333a"}`,
@@ -1034,7 +1034,7 @@ function SettingsView({
       </Field>
 
       <button onClick={onDone}
-        style={{ background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 4, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, padding: "9px", cursor: "pointer" }}>
+        style={{ background: "#141416", border: `1px solid ${GREEN}`, borderRadius: 4, color: GREEN, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, padding: "10px 14px", minHeight: 44, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
         {apiKey.trim() ? "Done →" : "Save key to continue"}
       </button>
     </div>
