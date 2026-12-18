@@ -1,13 +1,14 @@
 // relative_reversal's house-run judgment page (docs/research/paper-judgment-house-run-relative-reversal.md, DRAFTED
-// 2026-12-18, UNSIGNED): the signed oi_coil_break_v2 page's rules word for word except rule 3's cut-off date, the right
-// house id, the read's recorded fingerprint, and no run wired or judged before the signature.
+// 2026-12-18, SIGNED by borst 2026-12-18 "Signed as written", recorded under Results): the signed oi_coil_break_v2 page's
+// rules word for word except rule 3's cut-off date, the right house id, the read's recorded fingerprint, and the run wired
+// to exactly that page.
 // Run: node --test app/lib/paperJudgeRelativeReversal.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP } from "./housePaper.mjs";
-import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
+import { PAPER_JUDGMENTS, HOUSE_JUDGMENT_DOC_RELATIVE_REVERSAL } from "./paperJudge.mjs";
 import { READ_FINGERPRINTS } from "./readFingerprints.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 
@@ -33,10 +34,18 @@ test("draft: names relative_reversal with its sha256 house id, its fingerprint a
   assert.ok(PAGE.includes(`counts from ${reg.registeredAt.replace(".000", "")}`));
 });
 
-test("draft: unsigned, and nothing runs or judges before the signature", () => {
-  assert.match(PAGE, /\*\*Signature: pending\.\*\*/);
-  assert.ok(PAGE.endsWith("## Results\n\n(Append below. Never edit above this line.)\n"), "nothing under Results yet");
-  assert.match(HOUSE_PAPER_SKIP[AXIS], /^house run pending/, "the house run stays skipped until the signed page's own PR");
-  assert.equal(HOUSE_PAPER_IDS[AXIS], undefined);
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined, "no code entry before the signature");
+test("signed: recorded under Results, and the run wired to this page", () => {
+  const results = PAGE.slice(PAGE.indexOf("## Results"));
+  assert.match(results, /Signed by borst on 2026-12-18 \("Signed as written"\)/);
+  assert.match(results, /starts at\s+0 trades/);
+  const id = "0x" + createHash("sha256").update(`nexus/house-paper/v1/${AXIS}`).digest("hex").slice(0, 40);
+  assert.equal(HOUSE_PAPER_IDS[AXIS], id);
+  assert.equal(HOUSE_PAPER_SKIP[AXIS], undefined, "the skip line is gone");
+  const j = PAPER_JUDGMENTS[AXIS];
+  assert.ok(j, "the code entry exists");
+  assert.equal(j.doc, HOUSE_JUDGMENT_DOC_RELATIVE_REVERSAL);
+  assert.equal(j.doc, "docs/research/paper-judgment-house-run-relative-reversal.md");
+  assert.equal(j.wallet, id);
+  assert.equal(j.signedAt, "2026-12-18T00:00:00Z", "rule 3's cut-off, as the page states it");
+  assert.equal(j.signature, "signed");
 });

@@ -98,3 +98,8 @@ Not covered: every other house run (each has its own signed page or none), and t
 ## Results
 
 (Append below. Never edit above this line.)
+
+Signed by borst on 2026-12-18 ("Signed as written"), in session, after reviewing the draft in PR #733 (merged
+2026-12-18). No trade had been opened: the house run is wired by the PR that records this signature, and it starts at
+0 trades at the house setup job's first hourly run after that PR deploys. The record start it stamps is appended here
+in its own PR. The read's own out-of-sample events count from 2026-12-19T00:00:00Z.

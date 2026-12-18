@@ -147,7 +147,7 @@ test("registered: on the scoreboard with this very body, counted from 2026-12-19
   assert.equal(EXPLORER_GENS.relative_reversal, relativeReversalEvents);
   assert.ok(BRAIN_READS.includes("relative_reversal"), "the brain can run it on paper (REGISTERED_READ)");
   assert.deepEqual([...BASKET_READS], ["relative_reversal"]);
-  assert.match(HOUSE_PAPER_SKIP.relative_reversal, /^house run pending: its own PR after its own signed judgment page/);
+  assert.equal(HOUSE_PAPER_SKIP.relative_reversal, undefined, "its house run is wired since its judgment page was signed (borst 2026-12-18)");
 });
 
 test("overlap: exactly the two pairs the page signed (oi_div_reversal, oi_div_reversal_4h); btc_lead_lag and session_momentum left unpaired", () => {
