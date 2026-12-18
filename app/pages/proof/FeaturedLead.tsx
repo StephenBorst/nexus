@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { statusCounts } from "@/lib/proofLayout.mjs";
+import { readTitle } from "@/lib/agentShowcase.mjs";
 import { useBoardGroups } from "./SignalBoard";
 import Fold from "./Fold";
 import type { Scorecard } from "./SignalBoard";
@@ -167,7 +168,7 @@ export default function FeaturedLead({
                     }}
                   >
                     <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>
-                      {p.axis}
+                      {readTitle(p.axis)}
                     </span>
                   </Link>
                   <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap" }}>
