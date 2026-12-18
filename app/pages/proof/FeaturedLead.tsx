@@ -5,7 +5,7 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
-import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
+import { PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { statusCounts } from "@/lib/proofLayout.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import { useBoardGroups } from "./SignalBoard";
@@ -58,7 +58,6 @@ export default function FeaturedLead({
   shareHref?: string | null;
 }) {
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
-  const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
   const { groups: boardRows } = useBoardGroups(scorecard ?? null);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
   const counts = groups ? statusCounts(groups, judgments ?? null) : null;
