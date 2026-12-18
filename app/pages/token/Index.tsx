@@ -1493,10 +1493,10 @@ export default function TokenTerminal() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div className="nx-sheen" style={{ background: BG, minHeight: "100dvh" }}>
+      <div className="nx-sheen" style={{ background: BG, minHeight: "100dvh", overflowX: "clip" }}>
         {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
             Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
-        <div style={readingShell(isMobile, isMobile ? { top: 20, bottom: 96 } : { top: 32, bottom: 80 })}>
+        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 80 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
         <SectionHeader title="Trade any token." />
         {/* Back to the Spot landing (movers + majors + search) — a token detail otherwise had no
             way home except leaving Spot and returning. Shows on any resolved/searching state. */}
@@ -1541,7 +1541,7 @@ export default function TokenTerminal() {
                 style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: MUT, fontFamily: "var(--nx-font-ui)", fontSize: 15, lineHeight: 1, cursor: "pointer", borderRadius: 6 }}>✕</button>
             )}
           </div>
-          <button type="submit" style={{ flexShrink: 0, background: BRIGHT, color: "#0a0a0b", border: "none", borderRadius: 10, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "0 20px", cursor: "pointer" }}>Search</button>
+          <button type="submit" style={{ flexShrink: 0, minHeight: 38, background: BRIGHT, color: "#0a0a0b", border: "none", borderRadius: 10, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "0 20px", cursor: "pointer" }}>Search</button>
         </form>
         {/* ── RECENTLY VIEWED ── the last tokens opened in this browser, reopened by contract address. */}
         {viewedChips.length > 0 && (
@@ -1553,9 +1553,9 @@ export default function TokenTerminal() {
               return (
                 <Pill key={v.kind === "perp" ? `perp:${v.sym}` : `${v.chain}:${v.ca}`} size="sm" onClick={() => navigate(viewedHref(v))}
                   title={`${v.kind === "perp" ? `${v.sym} · Nexus perp` : `${v.sym} · ${v.chain} · ${v.ca}`}${dotTitle ? ` · ${dotTitle}` : ""}`}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: isMobile ? 24 : undefined }}>
                     <TokenLogo src={v.kind === "spot" ? (v as { img?: string }).img : null} sym={v.sym} size={14} />
-                    {v.sym}
+                    <span style={{ flexShrink: 0 }}>{v.sym}</span>
                     <ChipId row={v} />
                     {/* A dot = your open call or your buy (white, not green: it's a marker, not money). */}
                     {dot && <span aria-label={dotTitle} style={{ width: 5, height: 5, borderRadius: "50%", background: C.brand, flexShrink: 0 }} />}
@@ -1563,7 +1563,7 @@ export default function TokenTerminal() {
                 </Pill>
               );
             })}
-            <button type="button" onClick={clearViewed} style={{ background: "none", border: "none", color: FAINT, fontFamily: UI, fontSize: 12, cursor: "pointer", padding: "4px 6px" }}>Clear</button>
+            <button type="button" onClick={clearViewed} style={{ background: "none", border: "none", color: FAINT, fontFamily: UI, fontSize: 12, cursor: "pointer", padding: isMobile ? "0 8px" : "4px 6px", minHeight: isMobile ? 32 : undefined, display: "inline-flex", alignItems: "center" }}>Clear</button>
           </div>
         )}
 
@@ -1672,12 +1672,12 @@ export default function TokenTerminal() {
                     {isPerp && <button type="button" onClick={() => postCall(pair.baseSymbol)} disabled={postingCall} title="Open a call draft in the Lab, entry at the Orderly mark"
                       style={{ ...NEXT_ACTION, fontSize: 12, padding: "0 2px", alignSelf: "center" }}>{postingCall ? "Reading the mark…" : `Post a call on ${pair.baseSymbol} →`}</button>}
                   </div>
-                  <div style={{ fontFamily: UI, fontSize: 12.5, color: MUT, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200, marginTop: 2 }}>{pair.baseName}</div>
+                  <div style={{ fontFamily: UI, fontSize: 12.5, color: MUT, whiteSpace: isMobile ? "normal" : "nowrap", overflow: "hidden", textOverflow: isMobile ? "clip" : "ellipsis", overflowWrap: "anywhere", maxWidth: isMobile ? "100%" : 200, marginTop: 2 }}>{pair.baseName}</div>
                 </div>
               </div>
 
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontFamily: UI, fontSize: 26, fontWeight: 600, color: BRIGHT, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>{fmtPrice(pair.priceUsd)}</span>
+                <span style={{ fontFamily: UI, fontSize: 26, fontWeight: 600, color: BRIGHT, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{fmtPrice(pair.priceUsd)}</span>
                 {pair.priceChange24h != null && <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: pair.priceChange24h > 0 ? POS : pair.priceChange24h < 0 ? NEG : MUT }}>{pair.priceChange24h > 0 ? "+" : ""}{pair.priceChange24h.toFixed(2)}%</span>}
               </div>
 
@@ -2040,7 +2040,7 @@ export default function TokenTerminal() {
                         {/* Best price routes the main BUY: spanDEX by default, Flash when it nets clearly more
                             after gas on this exact ticket (routeFor). Either way a confirm screen quotes again. */}
                         <button onClick={buyRoute === "flash" ? () => setFlashNonce((n) => n + 1) : openSwap} disabled={planning}
-                          style={{ display: "block", width: "100%", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: POS, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
+                          style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: POS, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
                           {planning ? "Building route…" : buyRoute === "flash" ? `Buy ${pair.baseSymbol} · best price via Flash →` : `Buy ${pair.baseSymbol} in-app →`}
                         </button>
                         <div style={{ textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 12.5, color: MUT }}>
@@ -2057,7 +2057,7 @@ export default function TokenTerminal() {
                     {side === "sell" && swapState.kind === "quote" && canInAppSell && (
                       <>
                         <button onClick={openSell} disabled={planning}
-                          style={{ display: "block", width: "100%", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
+                          style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
                           {planning ? "Building route…" : sellOut ? `Sell ${pair.baseSymbol} → ${sellOut.sym} in-app →` : `Sell ${pair.baseSymbol} in-app →`}
                         </button>
                         <a href={swapState.href} target="_blank" rel="noopener noreferrer"
@@ -2071,7 +2071,7 @@ export default function TokenTerminal() {
                         deep-link below stays as the fallback (same pattern as the Solana buy). */}
                     {side === "sell" && canInAppSolSell && (
                       <button onClick={openSolSell} disabled={solPlanning}
-                        style={{ display: "block", width: "100%", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: solPlanning ? "wait" : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
+                        style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: solPlanning ? "wait" : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
                         {solPlanning ? "Building route…" : `Sell ${pair.baseSymbol} → USDC in-app →`}
                       </button>
                     )}
@@ -2086,7 +2086,7 @@ export default function TokenTerminal() {
                           {/* input-token toggle — spend native SOL or USDC */}
                           <span style={{ display: "flex", gap: 4 }}>
                             {(["sol", "usdc"] as const).map((p) => (
-                              <button key={p} onClick={() => { setSolPayWith(p); setSolAmt(""); }} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: solPayWith === p ? BRIGHT : FAINT, background: solPayWith === p ? "#ededf012" : "none", border: `1px solid ${solPayWith === p ? "#ededf033" : BORD}`, borderRadius: 5, padding: "3px 7px", cursor: "pointer" }}>{p === "usdc" ? "USDC" : "SOL"}</button>
+                              <button key={p} onClick={() => { setSolPayWith(p); setSolAmt(""); }} style={{ minHeight: 32, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: solPayWith === p ? BRIGHT : FAINT, background: solPayWith === p ? "#ededf012" : "none", border: `1px solid ${solPayWith === p ? "#ededf033" : BORD}`, borderRadius: 5, padding: "3px 7px", cursor: "pointer" }}>{p === "usdc" ? "USDC" : "SOL"}</button>
                             ))}
                           </span>
                         </div>
@@ -2145,7 +2145,7 @@ export default function TokenTerminal() {
                             : "Insufficient SOL";
                           return (
                             <button onClick={openSolBuy} disabled={disabled}
-                              style={{ display: "block", width: "100%", textAlign: "center", fontFamily: UI, fontSize: 14, fontWeight: 600, color: insufficient ? FAINT : "#0a0a0b", background: insufficient ? "none" : POS, border: insufficient ? `1px solid ${BORD}` : "none", borderRadius: 9, padding: "12px 0", cursor: disabled ? (solPlanning ? "wait" : "not-allowed") : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
+                              style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", fontFamily: UI, fontSize: 14, fontWeight: 600, color: insufficient ? FAINT : "#0a0a0b", background: insufficient ? "none" : POS, border: insufficient ? `1px solid ${BORD}` : "none", borderRadius: 9, padding: "12px 0", cursor: disabled ? (solPlanning ? "wait" : "not-allowed") : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
                               {solPlanning ? "Building route…" : insufficient ? insufLabel : `Buy ${pair.baseSymbol} with ${solInputDesc.sym} →`}
                             </button>
                           );
