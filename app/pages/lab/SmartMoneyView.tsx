@@ -467,9 +467,9 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
     doCopy(sym, side, refPrice, lev, leader);
   };
 
-  const tradeBtn = (onClick: () => void) => (
+  const tradeBtn = (onClick: () => void, fullWidth?: boolean) => (
     <button onClick={onClick} title="Copy this move. The agent enters your direction and manages the exit, on paper first."
-      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 3, padding: fullWidth ? "6px 8px" : "3px 8px", cursor: "pointer", flex: fullWidth ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
       ⚡ Trade
     </button>
   );
@@ -514,10 +514,8 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           one idea.) */}
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 22, fontWeight: 600, color: C.text.bright, lineHeight: 1.1 }}>Smart Money</div>
-        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", marginTop: 6, lineHeight: 1.55, maxWidth: 660 }}>
-          Top traders on Orderly and Hyperliquid, from public on-chain data. Agreement matters more than any one whale,
-          and smart money is often early and often wrong: treat it as context. Copy a move and your agent manages the exit;
-          star ★ a wallet to track it.
+        <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", marginTop: 6, lineHeight: 1.45, maxWidth: 660 }}>
+          Top traders on Orderly and Hyperliquid from public on-chain data. Context, not signals.
         </div>
       </div>
 
@@ -643,29 +641,29 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                 {/* Open positions: coin · side · size · Trade. */}
                 {t.positions.length > 0 ? (
                   <div style={{ display: "flex", flexDirection: "column" }}>
-                    {t.positions.slice(0, 5).map((p, j) => (
-                      <div key={j} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 0", borderTop: "1px solid #1a1a1e" }}>
-                        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f4f4f5", flex: "1 1 0", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.coin}</span>
-                        <span style={{ ...SIDE_PILL, fontSize: 11, fontWeight: 600 }}>{p.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}{lev(p)}</span>
-                        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", flexShrink: 0, minWidth: 64, textAlign: "right" }}>{usd(p.szUsd)}</span>
-                        <span style={{ flexShrink: 0 }}>
-                          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          {(() => {
-                            const b = bracketOffer(p.coin);
-                            return b ? (
+                    {t.positions.slice(0, 5).map((p, j) => {
+                      const b = bracketOffer(p.coin);
+                      return (
+                        <div key={j} style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 6 : 10, padding: "7px 0", borderTop: "1px solid #1a1a1e" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 0", minWidth: 0 }}>
+                            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f4f4f5", fontWeight: 600, flexShrink: 0 }}>{p.coin}</span>
+                            <span style={{ ...SIDE_PILL, fontSize: 11, fontWeight: 600, flexShrink: 0 }}>{p.side === "LONG" ? <><LxArrowUp size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />LONG</> : <><LxArrowDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} />SHORT</>}{lev(p)}</span>
+                            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", marginLeft: "auto", flexShrink: 0, textAlign: "right" }}>{usd(p.szUsd)}</span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, width: isMobile ? "100%" : "auto" }}>
+                            {b ? (
                               <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin)}
-                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "2px 6px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
+                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: isMobile ? "6px 8px" : "2px 6px", cursor: "pointer", flex: isMobile ? 1 : "initial", textAlign: "center", whiteSpace: "nowrap" }}>
                                 {b.label}
                               </button>
-                            ) : null;
-                          })()}
-                          {p.tradeable && p.sym
-                            ? tradeBtn(() => copy(p.sym as string, p.side, p.entry, p.lev, t.address, t.source))
-                            : <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", whiteSpace: "nowrap" }}>HL-only</span>}
-                        </span>
-                        </span>
-                      </div>
-                    ))}
+                            ) : null}
+                            {p.tradeable && p.sym
+                              ? tradeBtn(() => copy(p.sym as string, p.side, p.entry, p.lev, t.address, t.source), isMobile)
+                              : <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", whiteSpace: "nowrap", flex: isMobile ? 1 : "initial", textAlign: "center" }}>HL-only</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>No open positions.</div>
@@ -724,7 +722,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             </button>
           </div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
-            {SCORE_LINE} Star ★ a wallet for a note when its Orderly positions open or close (bell; phone under Wallets in alerts).
+            Star ★ a wallet for a note when its Orderly positions open or close (bell; phone under Wallets in alerts).
           </div>
           {watchOnly && base.length === 0 && (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", padding: "16px 0", textAlign: "center" }}>No watched traders in the current board. Star ★ any trader to track them.</div>
