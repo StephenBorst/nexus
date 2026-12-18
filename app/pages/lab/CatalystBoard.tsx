@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { SectionHeader } from "./components";
+import { useIsMobile } from "./useIsMobile";
 import { C } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { R_CONTRACT } from "@/lib/rContract.mjs";
@@ -122,6 +123,7 @@ function CatalystCard({ c, verdicts }: { c: Catalyst; verdicts: Record<string, V
 }
 
 export function CatalystBoard() {
+  const isMobile = useIsMobile();
   const [board, setBoard] = useState<Board | null>(null);
   const [err, setErr] = useState(false);
   // The funding verdict per coin — the gate for drafting. From /signals (the SAME source The
@@ -153,7 +155,7 @@ export function CatalystBoard() {
   return (
     <div>
       <SectionHeader eyebrow="CATALYSTS" title="World events and the markets they touch" note="EVENT → MARKET, BY A FIXED RULE" />
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.6, maxWidth: 680, marginBottom: 14 }}>
+      <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, maxWidth: 680, marginBottom: isMobile ? 8 : 14 }}>
         Liquid prediction-market events (rates, the economy, geopolitics), each mapped to the markets it touches on Nexus by a fixed rule, written on each chip.
         The mapping is not graded. Where the market has a funding verdict on the board, one tap drafts a call you can publish (mark, 1.2× ATR stop, 1.5R, 7d); a published call is graded like any other.
       </div>

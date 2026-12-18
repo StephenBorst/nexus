@@ -57,7 +57,7 @@ export function EventsCalendar() {
             const past = e.at < now;
             const high = e.kind === "MACRO" && e.impact === "High";
             return (
-              <div key={`${e.at}-${i}`} style={{ display: "grid", gridTemplateColumns: isMobile ? "52px minmax(0, 1fr)" : "64px minmax(0, 1fr) 110px", gap: isMobile ? 8 : 12, padding: "8px 0", borderTop: `1px solid ${C.border}`, opacity: past ? 0.6 : 1 }}>
+              <div key={`${e.at}-${i}`} style={{ display: "grid", gridTemplateColumns: isMobile ? "46px minmax(0, 1fr)" : "64px minmax(0, 1fr) 110px", gap: isMobile ? 8 : 12, padding: "8px 0", borderTop: `1px solid ${C.border}`, opacity: past ? 0.6 : 1 }}>
                 <span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.fog }}>{e.kind === "MARKET" ? "close" : time(e.at)}</span>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: high ? 700 : 500, color: C.text.bright, lineHeight: 1.4 }}>

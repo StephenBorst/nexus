@@ -85,8 +85,8 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
       <div style={{ display: "flex", flexDirection: "column", marginTop: coin ? 0 : 10 }}>
         {shown.map((s) => (
           <article key={s.id} style={{ padding: "12px 0", borderTop: `1px solid ${C.border}` }}>
-            <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted }}>
-              <span style={{ color: C.text.fog }}>{s.source}</span>
+            <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap", fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.muted }}>
+              <span style={{ color: C.text.fog, flexShrink: 0 }}>{s.source}</span>
               <span>{newsAge(s, now)}</span>
               {(s.coins ?? []).map((c) => (
                 <span key={c} style={{ color: C.text.bright }}><CoinLink coin={c} /></span>
