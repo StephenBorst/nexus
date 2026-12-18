@@ -6,6 +6,48 @@
 @tailwind components;
 @tailwind utilities;
 
+
+/* 360px mobile polish for Portfolio views */
+@media (max-width: 767px) {
+  .oui-portfolio-page,
+  .oui-portfolio-layout {
+    width: 100% !important;
+    overflow-x: clip !important;
+  }
+  /* Primary deposit / withdraw / transfer action buttons: clean 44px tap targets */
+  .oui-portfolio-action-button,
+  .oui-portfolio-action-btn,
+  .oui-transfer-dialog-button,
+  .oui-portfolio-page button.oui-button-primary,
+  .oui-portfolio-page [data-testid="deposit-button"],
+  .oui-portfolio-page [data-testid="withdraw-button"],
+  .oui-portfolio-page [data-testid="transfer-button"] {
+    min-height: 44px !important;
+  }
+  /* Tab triggers & subnav pills: 32px touch targets */
+  .oui-portfolio-tab,
+  .oui-portfolio-page .oui-tab-item,
+  .oui-portfolio-page .oui-tabs-trigger {
+    min-height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  /* Numeric readouts, tickers, and badges: prevent awkward truncation */
+  .oui-portfolio-symbol,
+  .oui-portfolio-ticker,
+  .oui-portfolio-balance-value,
+  .oui-portfolio-pnl-value,
+  .oui-asset-symbol {
+    flex-shrink: 0 !important;
+  }
+  /* Long addresses, transaction hashes, and labels */
+  .oui-portfolio-address,
+  .oui-portfolio-tx-hash,
+  .oui-portfolio-label {
+    overflow-wrap: anywhere !important;
+  }
+}
+
 /* hide trading rewards on mobile */
 .oui-portfolio-page .oui-box.oui-flex.oui-flex-nowrap > div:nth-child(2).oui-box.oui-flex.oui-justify-start.oui-flex-nowrap.oui-relative {
   display: none;

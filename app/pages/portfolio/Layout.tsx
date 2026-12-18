@@ -11,7 +11,8 @@ export default function PortfolioLayout() {
   const config = useOrderlyConfig();
 
   return (
-    <PortfolioLayoutWidget
+    <div style={{ width: "100%", overflowX: "clip" }}>
+      <PortfolioLayoutWidget
       classNames={{ leftSidebar: "nexus-portfolio-side" }}
       footerProps={config.scaffold.footerProps}
       mainNavProps={{
@@ -28,6 +29,7 @@ export default function PortfolioLayout() {
     >
       <Outlet />
     </PortfolioLayoutWidget>
+    </div>
   );
 }
 

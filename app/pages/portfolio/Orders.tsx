@@ -21,6 +21,7 @@ export default function PortfolioOrders() {
           minHeight: 379,
           maxHeight: 2560,
           overflow: "hidden",
+          overflowX: "clip",
           height: "calc(100dvh - 48px - 29px - 48px)",
         }}
       >
