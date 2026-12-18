@@ -5,7 +5,7 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
-import { PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
+import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { statusCounts } from "@/lib/proofLayout.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import { useBoardGroups } from "./SignalBoard";
@@ -58,6 +58,8 @@ export default function FeaturedLead({
   shareHref?: string | null;
 }) {
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
+  // The headline is a claim computed from the served stage, never typed (proofCopy.test.mjs pins this).
+  const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
   const { groups: boardRows } = useBoardGroups(scorecard ?? null);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
   const counts = groups ? statusCounts(groups, judgments ?? null) : null;
@@ -97,10 +99,10 @@ export default function FeaturedLead({
           The proof · Live pipeline
         </div>
         <h1 style={{ margin: 0, fontFamily: "var(--nx-font-serif)", fontSize: isMobile ? 26 : 36, fontWeight: 400, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-          Every read. Graded by the tape.
+          {head.title}
         </h1>
         <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, marginTop: 6, lineHeight: 1.5 }}>
-          Every read is graded against public price, first touch of target or stop. The tape marks it, not the model.
+          {head.sub} Every read is graded against public price, first touch of target or stop. The tape marks it, not the model.
         </div>
       </div>
 
