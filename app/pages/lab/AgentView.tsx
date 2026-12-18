@@ -19,6 +19,7 @@ import { AgentShowcase } from "./AgentShowcase";
 import { Collapsible } from "./Collapsible";
 import { AgentAccordion } from "./AgentAccordion";
 import { AgentBreakers } from "./AgentBreakers";
+import { AgentExitMap } from "./AgentExitMap";
 import { guardrailSummary } from "@/lib/agentGuardrails.mjs";
 import { formatAgentBlueprint, detectAgentPreset, applyAgentPreset, presetModeNote, AGENT_PRESETS, AGENT_PRESET_ORDER } from "@/lib/agentBlueprint.mjs";
 import { SharePoster, type PosterData } from "./SharePoster";
@@ -2165,9 +2166,8 @@ export function AgentView() {
                   </div>
                 </div>
               </div>
-              <div style={{ marginTop: 8, color: C.text.muted, fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>
-                HELD FOR: {formatAgentTime(Date.now() - (agentState.current_position.opened_at ?? Date.now()))} / {config.maxHoldHours}h max
-              </div>
+              {/* Where it closes: stop → target track + the levels, R, time stop and backstop (app/lib/agentExitMap.mjs). */}
+              <AgentExitMap position={agentState.current_position as unknown as Record<string, unknown>} config={config as unknown as Record<string, unknown>} isMobile={isMobile} />
             </div>
           )}
 

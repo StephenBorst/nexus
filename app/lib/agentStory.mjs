@@ -4,6 +4,7 @@
 // stands against today's caps. Built from the state GET /agent/:a already returns. Display only; pure, tested.
 import { quietLine, quietAgeText } from "./quietLine.mjs";
 import { holdLine } from "./agentGuardrails.mjs";
+import { agentExitMap } from "./agentExitMap.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const side = (d) => (d === "LONG" ? "long" : d === "SHORT" ? "short" : String(d ?? "").toLowerCase());
@@ -90,6 +91,9 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
       text: `Holding a ${pos.paper ? "paper " : ""}${side(pos.direction)} on ${bare(pos.symbol)}${opened > 0 ? ` since ${agoText(now - opened)}` : ""}, entered at ${px(pos.entry_price)}${Number.isFinite(move) ? ` (${move >= 0 ? "+" : "−"}${Math.abs(move).toFixed(2)}% so far)` : ""}.`,
       tone: Number.isFinite(move) ? (move >= 0 ? "pos" : "neg") : undefined,
     });
+    // Where it closes (app/lib/agentExitMap.mjs: exec's own thresholds, in prices, R and UTC clock time). Ink.
+    const map = agentExitMap({ position: pos, config, now });
+    if (map?.summary) lines.push({ k: "exits", text: map.summary });
   } else if (state?.active) {
     const q = quietLine(state?.last_signal ?? null, now);
     if (q) lines.push({ k: "now", text: `Flat. ${q.text[0].toUpperCase()}${q.text.slice(1)} (${quietAgeText(q)}).`, tone: q.stale ? "watch" : undefined });

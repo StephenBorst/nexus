@@ -330,6 +330,16 @@ product is what sits on top:
   (`/paper-costs`, one shared request with `PaperCostLine`): ≤ 0 = says so, > 0 = "a reason to look closer, not proof" +
   one button, ASSISTED. It never offers AUTONOMOUS (the mode picker keeps its GO LIVE confirm). State, guardrail caps
   (ink → SIGNAL.watch → C.warn), exit reasons and stop levels in ink; green/red stays on P&L.
+- **Exit map** (borst 2026-12-18, rules `app/lib/agentExitMap.mjs`, UI `app/pages/lab/AgentExitMap.tsx`, tested
+  `agentExitMap.test.mjs`): the CURRENT POSITION card shows where the agent's open position closes: a dot on a stop →
+  target track (entry + every target as ticks, an armed break-even / trail as a bold tick, a hollow dot past either end),
+  then stop / target(s) in price + R, break-even + trail (waiting: where it arms; armed: where it sits), the time stop as
+  a UTC clock time (opened_at + `config.maxHoldHours`, the live config exec reads), and on LIVE the exchange backstop as
+  exec recorded it (resting / the owner's own / placing n of 5 / not placed). One sentence of it rides "What your agent is
+  doing" (`exits`). Levels = exec's own thresholds: the test walks 300 seeded positions across each printed level through
+  the DEPLOYED `evaluateExit` / `computePnl` / `breakevenArmed` and pins `BACKSTOP_MULT` / `BACKSTOP_MAX_TRIES` to
+  backstop.mjs. DCA positions say they run on the blended average (nothing mapped). Display only, ink only; the component
+  formats nothing (every string and mark position comes finished). The old "HELD FOR … / Nh max" line is gone (test-pinned).
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
   trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.
