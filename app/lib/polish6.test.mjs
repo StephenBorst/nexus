@@ -29,10 +29,10 @@ test("forecast charts stack on every screen", () => {
 });
 
 test("flag badges: short words on the cell, the full label kept for the title, the old labels untouched", () => {
-  assert.equal(flagShort("ELEVATED_OI"), "OI > vol");
+  assert.equal(flagShort("ELEVATED_OI"), "Building interest");
   assert.equal(flagShort("CROWDED_LONGS"), "Stretched long");
   assert.equal(flagShort("nope"), "Nothing stretched");
-  assert.equal(flagLabel("ELEVATED_OI"), "OI building vs volume");
+  assert.equal(flagLabel("ELEVATED_OI"), "Building open interest vs volume");
   assert.deepEqual(Object.keys(FLAG_SHORT), Object.keys(FLAG_LABEL));
   const v = src("app/pages/intel/IntelVisuals.tsx");
   assert.match(v, /title=\{flagLabel\(kind\)\}/);
