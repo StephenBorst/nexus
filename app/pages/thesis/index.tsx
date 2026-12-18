@@ -16,6 +16,7 @@ import { useLivePrices, calcUnrealizedPnl, distancePct } from "@/hooks/useLivePr
 import { showsLivePnl, callPollMs } from "@/lib/callLifecycle.mjs";
 import { isMinuteGraded } from "@/lib/minuteGrade.mjs";
 import { callRR, runnerRR, fmtRR, liveMove, fmtLiveMove, splitRunnerStopped, timeExitLabel, expiredLabel, runnerExitLabel } from "@/lib/callMath.mjs";
+import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { thesisCardVersion } from "@/lib/callPageMeta.mjs";
 import { AwaitingFill, awaitingLabel } from "@/components/AwaitingFill";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -58,6 +59,7 @@ type FeedThesis = {
   displayName: string | null;
   onChainId?: number;
   onChainTxHash?: string;
+  sourcePost?: string;   // imported from this post on X (xCallImport.mjs); only the canonical link is kept
 };
 
 type GradeRead = { outcome: "WIN" | "LOSS" | "PENDING" | "INVALID"; r: number; awaitingEntry?: boolean };
@@ -305,6 +307,7 @@ export default function ThesisPage() {
   const ticker = bareTicker(thesis.symbol);
   const shortAddr = `${thesis.wallet.slice(0, 6)}…${thesis.wallet.slice(-4)}`;
   const traderName = thesis.displayName ?? shortAddr;
+  const xSource = sourcePostLink(thesis.sourcePost);
   const timeAgo = (() => {
     const diff = Date.now() - thesis.createdAt;
     const h = Math.floor(diff / 3600000);
@@ -413,6 +416,13 @@ export default function ThesisPage() {
               </div>
             </div>
           </div>
+
+          {xSource && (
+            <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", lineHeight: 1.5 }}>
+              <a href={xSource.url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "#a1a1aa", textDecoration: "none" }}>{xSource.label} ↗</a>
+              <span> · imported. Graded from when it was posted here, not from the post’s time. The link is the source, not proof of who wrote it.</span>
+            </div>
+          )}
 
           {/* Symbol + direction */}
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 20 }}>

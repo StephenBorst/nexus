@@ -24,6 +24,7 @@ export const CALL_SOURCES = Object.freeze({
   "crowd-smart": "Crowd vs smart money",
   "bracket-ticket": "Bracket ticket", // the one-tap house-contract ticket (bracketTicket.mjs, borst 2026-12-11)
   "proof": "Proof",                    // a read's open paper trade on /proof's table (borst 2026-12-11, PR B)
+  "x-post": "Post on X",               // imported from a post on X, link kept as `sourcePost` (xCallImport.mjs, 2026-12-18)
 });
 
 /** The facts each source may carry (short keys keep the URL readable). Anything else is dropped. */
@@ -38,6 +39,7 @@ export const FACT_KEYS = Object.freeze({
   "market-table": ["f8", "ov", ...REGIME_KEYS], // funding %/8h, open interest ÷ 24h volume, the regime
   "proof": ["g", ...REGIME_KEYS],              // the read's board group (never its name: see startedFromLine), the regime
   "bracket-ticket": [],                        // none: the ticket's numbers are on the call it posts
+  "x-post": [],                                // none: the post's link rides on the call itself (`sourcePost`)
 });
 
 const MARKET_RE = /^PERP_([A-Za-z0-9]+)_USDC(_[A-Za-z0-9]+)?$/i;

@@ -1,0 +1,233 @@
+// "Import from X" (borst 2026-12-18, MVP; rules app/lib/xCallImport.mjs, read route lab-api GET /x/post/:id).
+// Paste a post's link → we read the post (server-side, so no third party sees the reader) and pre-fill the setup →
+// the trader checks every field → "Post call" publishes through appendToLab, the Thesis Engine's own path. The call is
+// graded by the same grader from the moment it is posted HERE; the post's time is shown as a fact, never graded.
+// Nothing posts without the trader's tap. A bottom sheet on a phone, a centred dialog elsewhere. Ink only: a side is
+// not money, so no green / red.
+
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useEscapeKey } from "@/utils/a11y";
+import { C } from "@/config/theme";
+import { Button } from "@/components/ui";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { useLiveRows } from "@/hooks/useLivePrices";
+import { useLabWallet, appendToLab } from "@/hooks/useLabAuth";
+import { errText } from "@/pages/lab/helpers";
+import {
+  parseXUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
+} from "@/lib/xCallImport.mjs";
+
+const API = "https://og.nexustradinglabs.com";
+const MONO = "var(--nx-font-mono)";
+const UI = "var(--nx-font-ui)";
+
+type Side = "LONG" | "SHORT" | null;
+type Fields = { coin: string; side: Side; entry: string; stop: string; target: string };
+type Source = { url: string; handle: string; id: string; postedAt: number };
+const EMPTY: Fields = { coin: "", side: null, entry: "", stop: "", target: "" };
+
+const READ_ERRORS: Record<string, string> = {
+  not_found: "That post couldn’t be found. It may be deleted or from a private account. Paste its text below.",
+  rate_limited: "Too many reads in a minute. Wait a moment, or paste the post’s text below.",
+  bad_id: "That link doesn’t point to a post.",
+};
+
+export function XImportDialog({ walletAddress, onClose }: { walletAddress: string | null; onClose: () => void }) {
+  useEscapeKey(onClose);
+  const isMobile = useIsMobile();
+  const navigate = useNavigate();
+  const labWallet = useLabWallet();
+  const rows = useLiveRows();
+
+  const [link, setLink] = useState("");
+  const [text, setText] = useState("");
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState("");
+  const [fields, setFields] = useState<Fields>(EMPTY);
+  const [read, setRead] = useState<{ notes: string[]; missing: string[]; targetDefaulted: boolean; extraTargets: number } | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [postErr, setPostErr] = useState("");
+  const [posted, setPosted] = useState<string | null>(null);
+
+  // The source is the link as typed now: editing the link after a read can't leave an old post attached.
+  const source = useMemo(() => parseXUrl(link) as Source | null, [link]);
+  const rowsRead = Object.keys(rows).length > 0;
+  const coin = fields.coin.trim().toUpperCase();
+  const mark = coin ? Number(rows[`PERP_${coin}_USDC`]?.mark_price) || null : null;
+  const problems = useMemo(
+    () => importProblems(fields, { source, listed: rowsRead ? (c: string) => !!rows[`PERP_${c}_USDC`] : null }),
+    [fields, source, rowsRead, rows],
+  );
+
+  function fillFrom(postText: string) {
+    const p = parseCallText(postText);
+    const d = draftFromParse(p);
+    setFields({ coin: d.coin, side: d.side as Side, entry: d.entry, stop: d.stop, target: d.target });
+    setRead({ notes: p.notes, missing: p.missing, targetDefaulted: d.targetDefaulted, extraTargets: d.extraTargets });
+  }
+
+  async function readPost() {
+    const p = parseXUrl(link);
+    setReadNote("");
+    if (!p) { setReadNote("Paste a link to a post on x.com, like x.com/name/status/123…"); return; }
+    setReading(true);
+    try {
+      const res = await fetch(`${API}/x/post/${p.id}`);
+      const body = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+      if (res.ok && typeof body?.text === "string") {
+        setText(body.text);
+        fillFrom(body.text);
+      } else {
+        setReadNote(READ_ERRORS[body?.error ?? ""] ?? "X didn’t answer. Paste the post’s text below and we’ll read the setup from it.");
+      }
+    } catch (e) {
+      setReadNote(`Couldn’t reach the server (${errText(e)}). Paste the post’s text below.`);
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function post() {
+    if (!walletAddress || !source || problems.length || posting) return;
+    setPosting(true);
+    setPostErr("");
+    try {
+      const call = importedCall(fields, source);  // the server re-checks the link and the levels at publish
+      const r = await appendToLab(walletAddress, labWallet, call);
+      if (r.ok) setPosted(call.id);
+      else setPostErr(r.error);
+    } catch (e) {
+      setPostErr(errText(e));
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  const set = (k: keyof Fields) => (v: string) => setFields((f) => ({ ...f, [k]: v }));
+  const lines = [
+    source ? postTimeLine(source.postedAt) : null,
+    entryVsMarkLine(fields.entry, mark),
+    read?.targetDefaulted ? "The post has no target: we set one at 1.5R (1.5× the stop distance). Change it if the post meant another." : null,
+    read && read.extraTargets > 0 ? `The post lists ${read.extraTargets + 1} targets. A call is graded on one: we used the first. Change it if you like.` : null,
+    ...(read?.notes ?? []),
+    read && read.missing.length ? `Couldn’t read the ${read.missing.join(", ")} from the post. Fill ${read.missing.length > 1 ? "them" : "it"} in.` : null,
+  ].filter(Boolean) as string[];
+
+  const input = (label: string, value: string, onChange: (v: string) => void, opts: { decimal?: boolean; placeholder?: string } = {}) => (
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted }}>{label}</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} inputMode={opts.decimal ? "decimal" : "text"}
+        placeholder={opts.placeholder} autoCapitalize={opts.decimal ? "off" : "characters"} autoCorrect="off" spellCheck={false}
+        style={{ width: "100%", boxSizing: "border-box", minWidth: 0, background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4,
+          padding: "10px 10px", color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
+    </label>
+  );
+
+  const sideBtn = (s: "LONG" | "SHORT") => {
+    const on = fields.side === s;
+    return (
+      <button type="button" aria-pressed={on} onClick={() => setFields((f) => ({ ...f, side: s }))} className="nx-press"
+        style={{ flex: 1, minHeight: 44, borderRadius: 4, cursor: "pointer", fontFamily: UI, fontSize: 14, fontWeight: 600,
+          background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}` }}>
+        {s === "LONG" ? "↑ Long" : "↓ Short"}
+      </button>
+    );
+  };
+
+  return (
+    <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex",
+        alignItems: isMobile ? "flex-end" : "center", justifyContent: "center", padding: isMobile ? 0 : 16 }}>
+      <div role="dialog" aria-modal="true" aria-label="Import a call from X"
+        style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: isMobile ? "12px 12px 0 0" : 6, padding: isMobile ? 16 : 20,
+          width: "100%", maxWidth: isMobile ? "100%" : 460, maxHeight: isMobile ? "92vh" : "90vh", overflowY: "auto", boxSizing: "border-box" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 600, color: C.text.bright }}>Import a call from X</div>
+            <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>
+              Turn a setup you posted on X into a graded call here.
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="nx-press"
+            style={{ flexShrink: 0, width: 44, height: 44, background: "none", border: "none", color: C.text.fog, fontSize: 20, cursor: "pointer" }}>×</button>
+        </div>
+
+        {posted ? (
+          <div style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, lineHeight: 1.6 }}>
+            <div style={{ marginBottom: 6 }}>Posted. Your {coin} {fields.side?.toLowerCase()} is live and graded from now.</div>
+            <div style={{ fontSize: 12.5, color: C.text.muted, marginBottom: 14 }}>It shows on the feed with a “From X” link to the post.</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Button variant="primary" onClick={() => { onClose(); navigate(`/feed/thesis/${walletAddress}/${posted}`); }}>Open the call</Button>
+              <Button onClick={onClose}>Done</Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* 1. The post */}
+            <label style={{ display: "block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, marginBottom: 4 }} htmlFor="x-import-link">LINK TO YOUR POST</label>
+            <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+              <input id="x-import-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="x.com/you/status/…"
+                inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+                onKeyDown={(e) => { if (e.key === "Enter") void readPost(); }}
+                style={{ flex: 1, minWidth: 0, background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "10px 10px",
+                  color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
+              <Button onClick={() => void readPost()} disabled={reading || !link.trim()} style={{ flexShrink: 0, minHeight: 44 }}>
+                {reading ? "Reading…" : "Read post"}
+              </Button>
+            </div>
+            {readNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginBottom: 8, lineHeight: 1.5 }}>{readNote}</div>}
+
+            <label style={{ display: "block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, margin: "10px 0 4px" }} htmlFor="x-import-text">THE POST’S TEXT</label>
+            <textarea id="x-import-text" value={text} onChange={(e) => setText(e.target.value)} rows={3}
+              placeholder="Shorted $BTC here $45,060, Stops 45,510"
+              style={{ width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: 10,
+                color: C.text.fog, fontFamily: UI, fontSize: isMobile ? 16 : 13, lineHeight: 1.5, resize: "vertical" }} />
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
+              <Button size="sm" onClick={() => fillFrom(text)} disabled={!text.trim()} style={{ minHeight: 44 }}>Read the setup</Button>
+            </div>
+
+            {/* 2. Check every field */}
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, margin: "14px 0 8px" }}>CHECK EVERY FIELD</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>{sideBtn("LONG")}{sideBtn("SHORT")}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {input("COIN", fields.coin, (v) => set("coin")(v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12)), { placeholder: "BTC" })}
+              {input("ENTRY", fields.entry, set("entry"), { decimal: true })}
+              {input("STOP", fields.stop, set("stop"), { decimal: true })}
+              {input("TARGET", fields.target, set("target"), { decimal: true })}
+            </div>
+
+            {lines.length > 0 && (
+              <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
+                {lines.map((l) => <li key={l} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, lineHeight: 1.5 }}>{l}</li>)}
+              </ul>
+            )}
+
+            {/* 3. What posting means */}
+            <div style={{ marginTop: 14, padding: 12, border: `1px solid ${C.border}`, borderRadius: 4, background: C.surfaceAlt, fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.55 }}>
+              Graded like every call here: from public price, the first touch of target or stop. The grade starts when you post, not at the post’s time on X.
+              Nexus can’t confirm who wrote the post, so the call goes on your record with a link back to it. A posted call can’t be edited or deleted.
+            </div>
+
+            {problems.length > 0 && (fields.coin || fields.entry || source) && (
+              <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
+                {problems.map((p) => <li key={p} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, lineHeight: 1.5 }}>· {p}</li>)}
+              </ul>
+            )}
+            {postErr && <div role="alert" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.bright, marginTop: 10 }}>{postErr}</div>}
+
+            <div style={{ marginTop: 14 }}>
+              {walletAddress ? (
+                <Button variant="primary" full size="lg" onClick={() => void post()} disabled={posting || problems.length > 0}>
+                  {posting ? "Posting…" : "Post call"}
+                </Button>
+              ) : (
+                <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Connect a wallet to post the call. It goes on that wallet’s record.</div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

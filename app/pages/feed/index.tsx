@@ -6,7 +6,7 @@
  * Phase 7: RANKS view — thesis leaderboard aggregated from feed data.
  */
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { feedRecords, recordLine, watchedFeed } from "@/lib/feedRecord.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { readingShell } from "@/lib/pageShell.mjs";
@@ -44,6 +44,8 @@ import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { C, LINE, SIGNAL } from "@/config/theme";
 import { Button } from "@/components/ui";
+import { sourcePostLink } from "@/lib/xCallImport.mjs";
+const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
 
@@ -68,6 +70,19 @@ const REGIME_LABEL: Record<string, string> = {
   "vol:NORMAL": "normal vol",
   "vol:VOLATILE": "volatile tape",
 };
+
+/** "From X · @handle": the post a call was imported from. Only the canonical x.com link is ever drawn (sourcePostLink). */
+function FromXLink({ value, compact }: { value?: string; compact?: boolean }) {
+  const link = sourcePostLink(value);
+  if (!link) return null;
+  return (
+    <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
+      title={`Imported from @${link.handle}’s post on X. Graded from when it was posted on Nexus, not from the post’s time.`}
+      style={{ color: C.text.fog, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
+      · {compact ? "From X ↗" : `${link.label} ↗`}
+    </a>
+  );
+}
 
 type FeedThesis = {
   id: string;
@@ -107,6 +122,8 @@ type FeedThesis = {
   agent?: boolean; // autonomous-agent call (surfaced from agent:feed:* by lab-api)
   // The base rate this call was taken against, frozen at publish (rides the wholesale
   // thesis spread from /feed) — the version other people see; weak-hist honesty made public.
+  sourcePost?: string;   // imported from this post on X (xCallImport.mjs); server keeps only the canonical link
+  startedFrom?: string;
   baseRateAtEntry?: { hitRate?: number; expectancyR?: number; revertedPct?: number; samples: number; tier?: string };
   // Append-only lifecycle timeline (app/lib/lifecycle.mjs). Rides the feed payload
   // via the wholesale thesis spread. Narrative only — never affects the grade.
@@ -612,6 +629,7 @@ function FeedCard({
             <span style={{ flexShrink: 0 }}>{thesis.agent ? "autonomous agent" : thesis.displayName ? shortAddr : "wallet"}</span>
             <span aria-hidden>·</span>
             <span>{timeAgo}</span>
+            <FromXLink value={thesis.sourcePost} compact={isMobile} />
             {thesis.onChainId !== undefined && (
               thesis.onChainTxHash ? (
                 <a href={`https://arbiscan.io/tx/${thesis.onChainTxHash}`} target="_blank" rel="noopener noreferrer"
@@ -1411,6 +1429,7 @@ export default function FeedPage() {
   // Get connected wallet address
   const { state: accountState } = useAccount();
   const walletAddress = (accountState as { address?: string })?.address ?? null;
+  const [importOpen, setImportOpen] = useState(false);
   // Auto-size copies: pull the connected trading balance so the copy modal computes
   // your size instead of making you type an account number.
   const { availableBalance } = useCollateral();
@@ -1609,9 +1628,17 @@ export default function FeedPage() {
       <div style={readingShell(isMobile, isMobile ? { top: 18, bottom: 2 } : { top: 26, bottom: 4 })}>
         <SectionHeader eyebrow={feedHead.eyebrow} title={feedHead.title} />
         {view === "feed" && (
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, margin: "-8px 0 14px", lineHeight: 1.5 }}>
-            Every call is graded from public price, first touch of target or stop. The tape marks it, not the trader.
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, rowGap: 8, flexWrap: "wrap", margin: "-8px 0 14px" }}>
+            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, flex: "1 1 260px", minWidth: 0 }}>
+              Every call is graded from public price, first touch of target or stop. The tape marks it, not the trader.
+            </div>
+            <Button size="sm" onClick={() => setImportOpen(true)} style={{ flexShrink: 0, minHeight: 36 }}>Import from X</Button>
           </div>
+        )}
+        {importOpen && (
+          <Suspense fallback={null}>
+            <XImportDialog walletAddress={walletAddress} onClose={() => setImportOpen(false)} />
+          </Suspense>
         )}
       </div>
 
