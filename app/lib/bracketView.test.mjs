@@ -143,7 +143,7 @@ test("a read is named only when CLEARED; an unread stage is said, never named", 
 
 test("plain words: no code names, no verdicts on the ticket", () => {
   const vs = [ticketView(base), ticketView({ ...base, side: null, hourly: null, mark: null, rules: null, account: { balance: false, positions: false, note: "Connect a wallet so the ticket can read your balance and positions." } })];
-  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined, plan: undefined }))); // the plan is order data, never shown
+  const text = JSON.stringify(vs.map((v) => ({ ...v, sources: undefined, plan: undefined, previewPlan: undefined }))); // the plan is order data, never shown
   assert.doesNotMatch(text, /[a-z]+_[a-z]+|\bedge\b|proven|guarantee|should|\bbuy now\b|\bPR\b/i);
 });
 
@@ -172,4 +172,27 @@ test("wiring: the Hero Table and the coin panel open it; the ticket formats noth
   assert.doesNotMatch(ui, /C\.pos|C\.neg|SIGNAL|#[0-9a-f]{3,6}\b/i, "ink only: theme tokens, no green / red / amber");
   const hook = src("hooks/useBracketTicket.ts");
   assert.doesNotMatch(hook, /useMutation|useOrderEntry|submit\(|\/v1\/order|algo\/order|method:\s*"POST"/, "the reads place nothing");
+});
+
+test("ticketView: provides previewPlan even when balance is $0 or account is disconnected, while submission stays disabled", () => {
+  const zeroBalanceView = ticketView({
+    ...base,
+    freeCollateral: 0,
+  });
+  assert.equal(zeroBalanceView.ready, false);
+  assert.equal(zeroBalanceView.button.enabled, false);
+  assert.equal(zeroBalanceView.plan, null);
+  assert.ok(zeroBalanceView.previewPlan);
+  assert.equal(zeroBalanceView.previewPlan.side, "LONG");
+  assert.equal(zeroBalanceView.previewPlan.symbol, "PERP_ETH_USDC");
+
+  const disconnectedView = ticketView({
+    ...base,
+    account: { balance: false, positions: false, note: "Connect a wallet" },
+    freeCollateral: 0,
+  });
+  assert.equal(disconnectedView.ready, false);
+  assert.equal(disconnectedView.button.enabled, false);
+  assert.equal(disconnectedView.plan, null);
+  assert.ok(disconnectedView.previewPlan);
 });

@@ -209,8 +209,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
         </>
       )}
       {v.impactNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 8 }}>{v.impactNote}</div>}
-      {v.plan && (() => {
-        const exitProps = exitMapProps(v.plan, r.mark);
+      {(v.plan || v.previewPlan) && (() => {
+        const exitProps = exitMapProps(v.plan || v.previewPlan, r.mark);
         return (
           <div style={{ marginTop: 12 }}>
             <div style={{ ...label, marginBottom: 2 }}>Exit map & time stop</div>
