@@ -20,6 +20,11 @@
 //   /agent/oi-history/PERP_<COIN>_USDC and /agent/candle-history/PERP_<COIN>_USDC, and optionally
 //   b_<COIN>.json ({points}) from /agent/basis-history/<COIN> (read only by funding_basis_split).
 //   Every generator gets the scoreboard's ctx.btcCandles (BTC's hour → candle map).
+//   --hurdle also prints, per side on the main card, the cost hurdle the pre-registration template asks for
+//             (docs/research/prereg-template.md, "Expected after fees, each side"): the median stop distance in bps
+//             (the house contract's 1.2× H4 ATR-14, read at each event's own hour from candles that end AT that hour,
+//             axisbt's atrPctH4At), fees in R (2.5 bps each side, BADGE_BAR.feeBps) and the break-even win rate on the
+//             1.5R contract, (1 + fees in R) ÷ 2.5, time exits ignored. Still count-only: no price after an event is read.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { EXPLORER_GENS } from "../../workers/nexus-lab-api/explorerReads.mjs";
@@ -32,6 +37,29 @@ import { DRAFT_GENS_10 } from "../../workers/nexus-lab-api/explorerDrafts10.mjs"
 import { basketContext } from "../../workers/nexus-lab-api/relativeReversal.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
+import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
+import { R_CONTRACT } from "../../app/lib/rContract.mjs";
+import { BADGE_BAR } from "../../app/lib/badgeBar.mjs";
+
+// Round-trip taker fees in bps: the judged trades' own 2.5 bps on entry + 2.5 bps on exit.
+export const ROUND_TRIP_FEE_BPS = 2 * BADGE_BAR.feeBps;
+
+// The house contract's stop distance in bps at an event's hour (1.2× H4 ATR-14 off candles ending AT that hour), or null.
+export function stopBpsAt(cbh, t, contract = R_CONTRACT) {
+  const atr = atrPctH4At(cbh, hourBucket(t));
+  return Number.isFinite(atr) && atr > 0 ? atr * contract.atrMult * 1e4 : null;
+}
+
+// The template's cost hurdle from a list of stop distances (bps): median stop, fees in R, break-even win rate on the
+// contract's target (a win pays rMultiple R, a loss 1 R; time exits ignored). null with no usable stop.
+export function costHurdle(stops, { feeBps = ROUND_TRIP_FEE_BPS, contract = R_CONTRACT } = {}) {
+  const xs = (stops || []).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  if (!xs.length) return null;
+  const mid = xs.length >> 1;
+  const medianStopBps = xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
+  const feesR = feeBps / medianStopBps;
+  return { n: xs.length, medianStopBps, feesR, breakEvenWin: (1 + feesR) / (1 + contract.rMultiple) };
+}
 
 const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", "HYPE", "SUI", "WLD"];
 // The reads to count. A new explorer is counted here BEFORE it is registered (add its generator
@@ -50,9 +78,10 @@ export function btcCtx(sets) {
 // Batch 6's eth_lead_lag reads ETH's tape too (count only; the scoreboard passes BTC's alone today).
 export const ethCtx = (sets) => ({ ...btcCtx(sets), ethCandles: candlesOf(sets, "ETH") });
 
-export function powerCheck(sets, { days = 60, now = Date.now(), reads = READS, ctx = btcCtx(sets) } = {}) {
+export function powerCheck(sets, { days = 60, now = Date.now(), reads = READS, ctx = btcCtx(sets), hurdle = false } = {}) {
   const from = now - days * 86400000;
   const out = {};
+  const cbhOf = new Map();
   for (const [name, gen] of Object.entries(reads)) {
     const per = {};
     for (const cs of sets) {
@@ -66,10 +95,24 @@ export function powerCheck(sets, { days = 60, now = Date.now(), reads = READS, c
         longs: evs.filter((e) => e.side === "LONG").length,
       };
       if (ts.length) per[cs.coin].coveredDays = Math.round((Math.max(...ts) - Math.min(...ts)) / 864e5);
+      if (hurdle) {
+        if (!cbhOf.has(cs)) cbhOf.set(cs, candlesByHour(cs.candleHist));
+        const cbh = cbhOf.get(cs);
+        const stops = { LONG: [], SHORT: [] };
+        for (const e of evs) { const b = stopBpsAt(cbh, e.t); if (b != null && stops[e.side]) stops[e.side].push(b); }
+        per[cs.coin].stopBps = stops;
+      }
     }
     out[name] = per;
   }
   return out;
+}
+
+// One printed line per side: the numbers the template's "Cost hurdle (count-only)" line asks for.
+export function hurdleLine(side, stops) {
+  const h = costHurdle(stops);
+  if (!h) return `${side.toLowerCase()}: no event with a readable stop (cost hurdle unread)`;
+  return `${side.toLowerCase()}: cost hurdle · median stop ${Math.round(h.medianStopBps)} bps over ${h.n} event${h.n === 1 ? "" : "s"} · fees ${h.feesR.toFixed(3)} R · break-even win rate ${(h.breakEvenWin * 100).toFixed(1)}% on the ${R_CONTRACT.rMultiple}R contract (time exits ignored)`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -80,6 +123,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch6 = process.argv.includes("--batch=6");
   const batch7 = process.argv.includes("--batch=7");
   const batch10 = process.argv.includes("--batch=10");
+  const hurdle = process.argv.includes("--hurdle");
   const dir = args[0];
   const days = Number(args[1] || 60);
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
@@ -91,7 +135,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
   const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets) };
-  const res = powerCheck(sets, { days, now, reads, ctx });
+  const res = powerCheck(sets, { days, now, reads, ctx, hurdle });
   const ms = {};
   if (batch7 || batch10) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
@@ -103,5 +147,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`  main ${main.length} · fired ${sum(main, "events")} (longs ${sum(main, "longs")}) · gradeable today ${sum(main, "gradeable")} · avg ${rateMain.toFixed(1)}/coin/${days}d`);
     console.log(`  holdout ${hold.length} · fired ${sum(hold, "events")} over recorded history (holdout counts only from registration)`);
     console.log(`  per coin: ${main.map((c) => `${c} ${per[c].events}/${per[c].gradeable}`).join(" · ")}`);
+    if (hurdle) for (const side of ["LONG", "SHORT"]) console.log(`  ${hurdleLine(side, main.flatMap((c) => per[c]?.stopBps?.[side] || []))}`);
   }
 }
