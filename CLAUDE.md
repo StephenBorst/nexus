@@ -1210,6 +1210,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   X down = 502 "try again", nothing written. Bindings LAB_STORE `xhandles:v1` (strict read, NexusLock `xHandles`; a later
   valid claim by another wallet moves the handle, logged). "Verified author" = the call's wallet IS the bound wallet,
   worked out on read (/feed sets `sourceVerified`; `withCleanSource` drops any stored / client copy). Grading untouched.
+- **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,
+  route `GET /x/leaderboard` routes-xhandle.mjs, UI `app/pages/feed/XAuthorsBoard.tsx` = Ranks → "Verified X", beside
+  "Callers", never merged): CLAIMED handles only, each on its verified wallet's OWN slice (`handleRecord(...).author`, the
+  exact numbers /feed/x/:handle prints; community imports never rank). Ranks from `X_RANK_MIN_CLOSED` 5 closed calls (the
+  callers board's floor); below it = "Needs N more closed calls to rank.", unranked. Order Net R → more closed → win rate
+  → handle; losses included (no net-positive filter). Same 5-min cached index as /x/handle (`cachedImportIndex`, one
+  key); unread bindings / records = 503, never an empty board. A row opens /feed/x/:handle.
 - **Split exit:** `exitPlan:"SPLIT_50"` (half TP1, half TP2, both on the original stop); TP2 = TP1 grades as one target;
   TP2 short of TP1 = INVALID. Rules in `app/lib/callMath.mjs` (`splitPlan`, `callInvalidReason`, `callRR`).
   LATE_ENTRY flags only calls filled at the post. A copy keeps the source's split (`copiedExitPlan`, both Lab copy

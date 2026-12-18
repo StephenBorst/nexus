@@ -281,3 +281,60 @@ export function handleShareCard(rec, { now = Date.now() } = {}) {
     fileName: `nexus-x-${String(rec.handle || display).toLowerCase()}-record.png`,
   };
 }
+
+// ── Verified X authors leaderboard (borst 2026-12-18) ─────────────────────────────────────────────────────────────────
+// Ranks ONLY claimed handles, and only on the VERIFIED WALLET'S OWN slice (`handleRecord(...).author`, the same function
+// /feed/x/:handle prints), so the board and the handle page can't disagree. Community imports never count here.
+// A handle ranks from `X_RANK_MIN_CLOSED` closed calls (the same floor as the callers board, /theses/leaderboard: 5
+// graded); below it, it's listed unranked with what it still needs. Order: Net R, then more closed calls, then win
+// rate, then the handle (a stable tie-break). Losses included: no net-positive filter, it's a record, not a podium.
+export const X_RANK_MIN_CLOSED = 5;
+export const X_BOARD_LINE = "Verified authors only, ranked on the calls their own verified wallet posted. Each call is graded from the moment it was posted on Nexus, never from the X post’s time. Community-imported calls are never ranked.";
+
+/** "Needs 3 more closed calls to rank." */
+export const needsLine = (closed, min = X_RANK_MIN_CLOSED) => {
+  const n = Math.max(0, min - (Number(closed) || 0));
+  return `Needs ${n} more closed call${n === 1 ? "" : "s"} to rank.`;
+};
+
+const byRank = (a, b) => ((b.netR ?? -Infinity) - (a.netR ?? -Infinity))
+  || (b.closed - a.closed) || ((b.winRate ?? -1) - (a.winRate ?? -1)) || (a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0);
+const byProgress = (a, b) => (b.closed - a.closed) || (b.total - a.total) || (a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0);
+
+/**
+ * @param {Array} index    importedCalls(...) rows (the shared, cached index)
+ * @param {object} handles the stored bindings ({ [key]: binding })
+ * @param {{ min?: number }} [opts]
+ * @returns {{ ranked: Array, unranked: Array, min: number }}
+ */
+export function verifiedLeaderboard(index, handles, { min = X_RANK_MIN_CLOSED } = {}) {
+  const rows = [];
+  for (const [key, b] of Object.entries(handles && typeof handles === "object" ? handles : {})) {
+    if (!b || b.handle !== key || !EVM_RE.test(b.wallet || "")) continue;
+    const rec = handleRecord(index, key, b);
+    if (!rec.verified || !rec.author) continue;
+    const a = rec.author;
+    rows.push({
+      handle: key, display: b.display || rec.display || key, wallet: rec.verified.wallet,
+      total: a.total, closed: a.closed, wins: a.wins, losses: a.losses, open: a.open, winRate: a.winRate, netR: a.netR,
+    });
+  }
+  const ranked = rows.filter((r) => r.closed >= min).sort(byRank).map((r, i) => ({ ...r, rank: i + 1 }));
+  const unranked = rows.filter((r) => r.closed < min).sort(byProgress).map((r) => ({ ...r, rank: null, needs: min - r.closed, needsLine: needsLine(r.closed, min) }));
+  return { ranked, unranked, min };
+}
+
+/** One board row in finished words (the component formats nothing). */
+export function xBoardRowView(r) {
+  return {
+    key: r.handle,
+    rank: r.rank != null ? `#${r.rank}` : "—",
+    handle: `@${r.display || r.handle}`,
+    href: `/feed/x/${encodeURIComponent(r.display || r.handle)}`,
+    closed: String(r.closed),
+    winRate: r.winRate == null ? "—" : `${Math.round(r.winRate * 100)}%`,
+    netR: rText(r.netR),
+    netTone: toneR(r.netR),
+    note: r.rank != null ? null : (r.needsLine || needsLine(r.closed)),
+  };
+}
