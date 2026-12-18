@@ -318,13 +318,15 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
       {/* Standalone: an editorial header (eyebrow → serif), matching the rest of the Lab.
           Embedded in the Lab, MarketIntelView already provides the header — so we show only
           a thin live-status line here (no duplicate title). */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
-        {!embedded ? (
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
+        {embedded ? (
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "14px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>Market snapshot</div>
+        ) : (
           <div>
             <div style={{ fontSize: "9px", color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "5px" }}>Read the tape</div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "24px", fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Market Terminal</div>
           </div>
-        ) : <span />}
+        )}
         <div style={{ color: DIM, fontSize: "10px", fontFamily: "var(--nx-font-mono)", display: "flex", alignItems: "center", gap: "8px", letterSpacing: "0.05em" }}>
           {timestamp && <span>updated {timestamp}</span>}
           {loading ? <span style={{ color: TEAL }}>⟳ live</span> : <span>{countdown}s</span>}

@@ -47,7 +47,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
       background: C.canvas, borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, padding: "12px 0", marginBottom: 14,
       ...(isMobile ? {} : { position: "sticky" as const, top: 0, zIndex: 5 }),
     }}>
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1.2fr 0.8fr", gap: isMobile ? 14 : 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 8 : 28 }}>
         <div style={cell} title="alternative.me Fear & Greed index, 0 to 100.">
           <span style={cap}>Fear / Greed</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -76,7 +76,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           </span>
         </div>
       </div>
-      <div style={{ marginTop: 10, fontFamily: UI, fontSize: 12, color: MUTED }}>Public inputs. Nothing graded here.</div>
+      <div style={{ marginTop: isMobile ? 6 : 8, fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED }}>Public inputs. Nothing graded here.</div>
     </section>
   );
 }
