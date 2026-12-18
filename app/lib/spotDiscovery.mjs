@@ -281,6 +281,36 @@ export function chipMarks(viewed, { openCoins, buys, listed } = {}) {
 }
 export const chipKey = (v) => viewedKey(v);
 
+// ── Solana buys for the chip dots ────────────────────────────────────────────────────────────────
+// The EVM buy path remembers each confirmed buy in holdings.ts recents (EVM-only by design: they feed
+// the balanceOf probe). A confirmed Solana buy recorded only its cost lot, so its chip never got a dot.
+// This is the Solana side: per Solana wallet, the mints it bought here, written ONLY after an on-chain
+// confirmation. Base58 is case-sensitive: wallet and mint are kept exactly as given (never lowercased).
+export const SOL_BUYS_MAX = 12;
+export const solBuysKey = (addr) => `nexus_spot_sol_buys_${addr}`;
+const validSolBuy = (r) => !!r && typeof r === "object" && SOL_CA.test(String(r.ca || "")) && SYM.test(String(r.sym || ""));
+/** The new buy first, one row per mint, capped. A malformed row (or wallet) changes nothing. */
+export function addSolBuy(list, row) {
+  const prev = (Array.isArray(list) ? list : []).filter(validSolBuy);
+  if (!validSolBuy(row)) return prev.slice(0, SOL_BUYS_MAX);
+  const next = { chain: "solana", ca: row.ca, sym: row.sym };
+  return [next, ...prev.filter((r) => r.ca !== row.ca).map((r) => ({ chain: "solana", ca: r.ca, sym: r.sym }))].slice(0, SOL_BUYS_MAX);
+}
+/** The wallet's recorded Solana buys, shaped for `chipMarks` (`{ chain, ca }` rows). Unreadable = []. */
+export function readSolBuys(storage, addr) {
+  if (!SOL_CA.test(String(addr || ""))) return [];
+  try {
+    const raw = storage?.getItem(solBuysKey(addr));
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(validSolBuy).map((r) => ({ chain: "solana", ca: r.ca, sym: r.sym })).slice(0, SOL_BUYS_MAX) : [];
+  } catch { return []; }
+}
+/** Record one confirmed Solana buy. Fail-soft: blocked storage or a bad wallet writes nothing. */
+export function recordSolBuy(storage, addr, row) {
+  if (!SOL_CA.test(String(addr || ""))) return;
+  try { storage?.setItem(solBuysKey(addr), JSON.stringify(addSolBuy(readSolBuys(storage, addr), row))); } catch { /* storage blocked */ }
+}
+
 // ── public calls strip (Spot home, above Movers) ─────────────────────────────────────────────────
 // One chip per coin, from the public /feed rows. No sides and no lean (borst, 2026-10-12: not until
 // the verified board has a net-positive caller): a chip is a count. "Open" means what the cards mean

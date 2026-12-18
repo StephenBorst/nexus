@@ -5,7 +5,7 @@ import {
   pairsForAddress, didYouMean, sameAddress, SPOT_MAJORS, majorHref,
   needsSolanaFunds, openCallCount, callCountLine,
   isRealMarket, poolFlags, poolCaution,
-  safeLogoUrl, fundingPayLine, readBrief, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, chipIdLine,
+  safeLogoUrl, fundingPayLine, readBrief, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, addSolBuy, readSolBuys, recordSolBuy, solBuysKey, SOL_BUYS_MAX, chipIdLine,
   callStrip, isStripCall, openChipLine, EMPTY_STRIP_LINE, labRowLine, readLabOpen, writeLabOpen, LAB_ROW_KEY, GRADED_WINDOW_MS, CALL_STRIP_MAX,
 } from "./spotDiscovery.mjs";
 
@@ -209,6 +209,60 @@ test("chip dots: an open call on a listed coin, or a buy of that exact token", (
   const unlisted = chipMarks(viewed, { openCoins: new Set(["RAY"]), listed: new Set(), buys: [] });
   assert.equal(unlisted[chipKey(viewed[0])], undefined);
   assert.deepEqual(chipMarks(viewed, {}), {});
+});
+
+// ── Solana buy dots (a confirmed Solana buy used to record only its cost lot, so its chip had no dot) ──
+const solStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
+const SOL_WALLET = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+
+test("solana buy dots: a recorded Solana buy lights its chip, base58 kept exactly", () => {
+  const store = solStore();
+  recordSolBuy(store, SOL_WALLET, { ca: RAY, sym: "RAY" });
+  const buys = readSolBuys(store, SOL_WALLET);
+  assert.deepEqual(buys, [{ chain: "solana", ca: RAY, sym: "RAY" }]);
+  assert.ok(store.m.has(solBuysKey(SOL_WALLET)), "keyed by the wallet exactly as given (no lowercasing)");
+  const viewed = [{ kind: "spot", chain: "solana", ca: RAY, sym: "RAY" }, { kind: "spot", chain: "solana", ca: RAY.toLowerCase(), sym: "RAY" }];
+  const m = chipMarks(viewed, { buys });
+  assert.deepEqual(m[chipKey(viewed[0])], { call: false, buy: true });
+  assert.equal(m[chipKey(viewed[1])], undefined, "a different-case mint is a different mint on Solana");
+  // EVM + Solana buys together, as the page passes them
+  const both = chipMarks([viewed[0], { kind: "spot", chain: "base", ca: EVM, sym: "NEXUS" }], { buys: [{ chain: "base", ca: EVM.toLowerCase() }, ...buys] });
+  assert.equal(Object.values(both).filter((d) => d.buy).length, 2);
+});
+
+test("solana buy dots: newest first, one row per mint, capped; bad input writes nothing", () => {
+  let list = [];
+  for (let i = 0; i < SOL_BUYS_MAX + 3; i++) list = addSolBuy(list, { ca: RAY.slice(0, -2) + String(10 + i), sym: `T${i}` });
+  assert.equal(list.length, SOL_BUYS_MAX);
+  assert.equal(list[0].sym, `T${SOL_BUYS_MAX + 2}`);
+  const again = addSolBuy(list, { ca: list[3].ca, sym: list[3].sym });
+  assert.equal(again[0].ca, list[3].ca);
+  assert.equal(again.filter((r) => r.ca === list[3].ca).length, 1, "a re-buy moves the mint to the front, never twice");
+  assert.deepEqual(addSolBuy(list, { ca: "0x" + "a".repeat(40), sym: "EVM" }), list, "an EVM address is not a Solana mint");
+  assert.deepEqual(addSolBuy([], { ca: RAY, sym: "<script>" }), []);
+  const store = solStore();
+  recordSolBuy(store, "0x" + "b".repeat(40), { ca: RAY, sym: "RAY" });
+  recordSolBuy(store, "", { ca: RAY, sym: "RAY" });
+  assert.equal(store.m.size, 0, "no Solana wallet, nothing written");
+  store.setItem(solBuysKey(SOL_WALLET), "{not json");
+  assert.deepEqual(readSolBuys(store, SOL_WALLET), [], "a corrupt store reads as no buys");
+  store.setItem(solBuysKey(SOL_WALLET), JSON.stringify([{ ca: RAY, sym: "RAY" }, { ca: "nope", sym: "X" }, null]));
+  assert.deepEqual(readSolBuys(store, SOL_WALLET).map((r) => r.ca), [RAY], "edited rows are dropped");
+  const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+  assert.deepEqual(readSolBuys(throwing, SOL_WALLET), []);
+  assert.doesNotThrow(() => recordSolBuy(throwing, SOL_WALLET, { ca: RAY, sym: "RAY" }));
+});
+
+test("solana buy dots: the page records only after an on-chain confirmation and reads both stores", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/token/Index.tsx", import.meta.url), "utf8");
+  const calls = page.match(/recordSolBuy\(/g) || [];
+  assert.equal(calls.length, 1, "one writer");
+  const at = page.indexOf("recordSolBuy(");
+  const guard = page.lastIndexOf("if (", at);
+  assert.match(page.slice(guard, at), /^if \(confirmed && pair\?\.chainId === "solana"/, "written only on a confirmed Solana buy");
+  assert.ok(page.slice(page.indexOf("const confirmSolBuy"), at).includes("executeSolBuy("), "inside the Solana buy's own confirm path");
+  assert.match(page, /buys: \[\.\.\.\(wallet \? getRecents\(wallet\) : \[\]\), \.\.\.\(solSigner\.address \? readSolBuys\(window\.localStorage, solSigner\.address\) : \[\]\)\]/);
 });
 
 // ── public calls strip ──
