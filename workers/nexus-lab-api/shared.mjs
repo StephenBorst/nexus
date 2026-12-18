@@ -27,9 +27,28 @@ export const ALLOWED_ORIGINS = [
   "http://localhost:3000",
 ];
 
+// Our Cloudflare Pages project. Its production alias (nexus-trading-lab.pages.dev) and every preview
+// (pr-<n>.nexus-trading-lab.pages.dev, <hash>.nexus-trading-lab.pages.dev, deployed by pr-checks.yml) are
+// ours: only a deploy with our Cloudflare token can put a page on this name. Before 2026-12-18 cors() echoed
+// only ALLOWED_ORIGINS, so a page served from any pages.dev URL got the production origin back and the
+// browser refused every lab-api read (boards empty on a preview). Requests are non-credentialed and every
+// mutation is authed by a signature in the body, so this widens no write path.
+export const PAGES_HOST = "nexus-trading-lab.pages.dev";
+
+/** True for an origin our own app is served from: ALLOWED_ORIGINS, or https on our Pages project. */
+export function originAllowed(origin) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  let u;
+  try { u = new URL(origin); } catch { return false; }
+  if (u.protocol !== "https:" || u.port !== "" || u.username || u.password) return false;
+  if (origin !== `https://${u.hostname}`) return false; // an Origin is scheme + host, nothing after it
+  return u.hostname === PAGES_HOST || u.hostname.endsWith(`.${PAGES_HOST}`);
+}
+
 export function cors(request) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const allowed = originAllowed(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS",

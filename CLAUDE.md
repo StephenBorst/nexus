@@ -123,6 +123,16 @@ product is what sits on top:
   changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor is a
   manual `npx wrangler deploy`.
 - `wrangler pages deploy` compiles `./functions` from the repo root (the call-permalink Function).
+- **PR previews** (borst 2026-12-18; guardrails pinned by `tools/prPreview.test.mjs`): pr-checks.yml's "Preview deploy"
+  job takes the Bundle budget job's build (same command as deploy.yml, an artifact kept 1 day) and runs `wrangler pages
+  deploy --branch=pr-<n>` → `https://pr-<n>.nexus-trading-lab.pages.dev` + ONE sticky PR comment (marker
+  `<!-- nexus-pr-preview -->`) edited on each push. Same-repo PRs only (forks get no preview and no token); never
+  `--branch=main`, never a worker; nothing from the PR's title / branch reaches a shell; a failed preview never fails
+  the PR. Token `CF_PAGES_PREVIEW_TOKEN` (Pages-only, if set) else `CF_API_TOKEN`. A new push cancels the PR's older
+  checks run (`pr-checks-<n>`). `pr-preview-cleanup.yml` deletes the PR's PREVIEW deployments on close. A preview is
+  the production backend and mainnet: real money. lab-api's CORS answers `https://*.nexus-trading-lab.pages.dev`
+  (`originAllowed`, shared.mjs; the key proxies use the same rule); before this, any pages.dev page got the prod
+  origin back and every board read failed. Branch URLs 404'd before because nothing ever deployed a non-main branch.
 - "pages build and deployment" runs = GitHub's own Pages workflow, not Cloudflare (Settings → Pages → Source: None stops them).
 - A deploy run failing in ~21s is almost always a `yarn install` flake.
 - **Deploys queue in commit order** (2026-12-04, `concurrency: deploy-production`, cancel-in-progress false;

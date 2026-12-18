@@ -1,0 +1,70 @@
+# Deletes a PR's preview deployments when the PR closes (merged or not), so pr-<number>.nexus-trading-lab.pages.dev
+# stops serving an old build. Deploys come from the "Preview deploy" job in pr-checks.yml (2026-12-18).
+# Only PREVIEW deployments on the branch pr-<number> are touched: the filter checks the environment AND the branch,
+# and a production deployment can never match it. Best effort: a failure here moves nothing and blocks nothing.
+name: PR preview cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Shares the preview job's group: closing the PR cancels a preview deploy still in flight, so none lands after this.
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    name: Delete preview deployments
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Delete pr-<number> preview deployments
+        id: delete
+        continue-on-error: true
+        env:
+          CF_TOKEN: ${{ secrets.CF_PAGES_PREVIEW_TOKEN || secrets.CF_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          case "$PR_NUMBER" in ''|*[!0-9]*) echo "::error::bad PR number"; exit 1;; esac
+          BRANCH="pr-$PR_NUMBER"
+          if [ -z "${CF_TOKEN:-}" ] || [ -z "${CF_ACCOUNT:-}" ]; then echo "::notice::No Cloudflare token: nothing deleted."; exit 0; fi
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/nexus-trading-lab/deployments"
+          # Collect every id first, then delete (deleting while paging would shift the pages).
+          : > /tmp/ids
+          for page in $(seq 1 40); do
+            curl -sf -H "Authorization: Bearer $CF_TOKEN" "$API?env=preview&per_page=25&page=$page" > /tmp/page.json
+            n=$(jq '.result | length' /tmp/page.json)
+            jq -r --arg b "$BRANCH" '.result[] | select(.environment == "preview" and .deployment_trigger.metadata.branch == $b) | .id' /tmp/page.json >> /tmp/ids
+            [ "$n" -ge 25 ] || break
+          done
+          echo "deleting $(wc -l < /tmp/ids) preview deployment(s) of $BRANCH"
+          while read -r id; do
+            [ -n "$id" ] || continue
+            curl -sf -X DELETE -H "Authorization: Bearer $CF_TOKEN" "$API/$id?force=true" > /dev/null && echo "deleted $id" || echo "::warning::couldn't delete $id"
+          done < /tmp/ids
+
+      - name: Mark the preview comment
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OUTCOME: ${{ steps.delete.outcome }}
+        run: |
+          set -euo pipefail
+          MARK='<!-- nexus-pr-preview -->'
+          filter='[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty'
+          id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" | jq -r --arg m "$MARK" "$filter")
+          [ -n "$id" ] || { echo "no preview comment"; exit 0; }
+          if [ "$OUTCOME" = success ]; then line="Preview removed: the PR is closed."; else line="The PR is closed; deleting its preview failed ($OUTCOME), so it may still answer."; fi
+          body=$(printf '%s\n' "$MARK" "### Preview" "" "$line")
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null

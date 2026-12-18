@@ -6,6 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only token by default; only the preview job may comment on the PR.
+permissions:
+  contents: read
+
+# A new push to a PR cancels that PR's older run (checks + preview), so CI never spends minutes on a stale
+# commit. Production deploys (deploy.yml) queue in their own group and are never touched.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   palette:
     name: Palette drift
@@ -109,11 +119,153 @@ jobs:
             sleep 10
           done
           [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
+      # The same build command as deploy.yml (manifest before and after), so the preview below serves
+      # exactly what production would.
       - name: Build
-        run: yarn tsx scripts/generate-manifest.ts && yarn vite build
+        run: yarn tsx scripts/generate-manifest.ts && yarn vite build && yarn tsx scripts/generate-manifest.ts
         env:
           NODE_OPTIONS: '--max-old-space-size=6144'
+      # Hands the built site to the preview job (same-repo PRs only: a fork PR gets no preview).
+      - name: Keep the build for the preview
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-site
+          path: build/client
+          retention-days: 1
+          if-no-files-found: error
       - run: node tools/perf/bundleBudget.mjs
       - name: What each route pays for (report only)
         if: always()
         run: for r in /lab /proof /intel /perp; do node tools/perf/bundleBudget.mjs --breakdown "$r" 15 || true; done
+
+  # PR preview (2026-12-18): the build above, put on Cloudflare Pages as a PREVIEW deployment of the same
+  # project production uses, under the alias pr-<number>.nexus-trading-lab.pages.dev, and linked in ONE PR
+  # comment that each push updates. Rules (pinned by tools/prPreview.test.mjs):
+  #   * Same-repo PRs only. A fork PR never reaches this job, so no Cloudflare token goes near fork code.
+  #   * --branch is always pr-<number>, never main: a non-production branch can't change the live site.
+  #   * Pages only. No worker is deployed: the preview talks to the PRODUCTION lab-api and Orderly mainnet.
+  #   * Nothing from the PR's title, branch name or body is put in a shell command (only its number + sha).
+  #   * Token: CF_PAGES_PREVIEW_TOKEN if set (scope it to Pages:Edit only), else the deploy token.
+  #   * The run still passes when it can't deploy (no token, a Cloudflare hiccup): a preview is a convenience,
+  #     never a gate. Closing the PR deletes its previews (pr-preview-cleanup.yml).
+  preview:
+    name: Preview deploy
+    needs: bundle-budget
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: pr-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The Pages Functions (functions/, compiled by wrangler at deploy) import app/lib only: no install needed.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            functions
+            app/lib
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-site
+          path: build/client
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy to Cloudflare Pages (preview)
+        id: deploy
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_PREVIEW_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          case "$PR_NUMBER" in ''|*[!0-9]*) echo "::error::bad PR number"; exit 1;; esac
+          BRANCH="pr-$PR_NUMBER"
+          [ "$BRANCH" != main ] || { echo "::error::refusing to deploy a preview as main"; exit 1; }
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::notice::No Cloudflare token for this run: no preview."; echo "url=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          npx --yes wrangler@3 pages deploy build/client --project-name=nexus-trading-lab \
+            --branch="$BRANCH" --commit-hash="$HEAD_SHA" --commit-message="PR #$PR_NUMBER preview" --commit-dirty=true \
+            2>&1 | tee /tmp/wrangler.log
+          url=$(grep -oE 'https://[a-z0-9-]+\.nexus-trading-lab\.pages\.dev' /tmp/wrangler.log | grep -v "^https://$BRANCH\." | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "alias=https://$BRANCH.nexus-trading-lab.pages.dev" >> "$GITHUB_OUTPUT"
+
+      # Reads the preview LIVE: real routes 200 and the alias serves THIS build. Warns, never fails.
+      - name: Check the preview answers
+        if: steps.deploy.outputs.alias != ''
+        continue-on-error: true
+        env:
+          ALIAS: ${{ steps.deploy.outputs.alias }}
+        run: |
+          entry=$(grep -o 'src="/assets/[^"]*\.js"' build/client/index.html | head -1 | sed 's/^src="//;s/"$//')
+          for _ in 1 2 3 4 5 6; do
+            curl -s -o /tmp/lab.html "$ALIAS/lab" || true
+            grep -q "$entry" /tmp/lab.html && break
+            sleep 10
+          done
+          if grep -q "$entry" /tmp/lab.html; then echo "alias serves this build ✓"; else echo "::warning::$ALIAS/lab doesn't reference this build's entry yet"; fi
+          for r in /lab /proof /perp/PERP_BTC_USDC /token; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' "$ALIAS$r"); echo "$r → $c"
+            [ "$c" = 200 ] || echo "::warning::preview route $r answered $c"
+          done
+          o=$(curl -s -D - -o /dev/null -H "Origin: $ALIAS" https://og.nexustradinglabs.com/intel/regime | grep -i '^access-control-allow-origin' | tr -d '\r' || true)
+          echo "lab-api CORS for the preview → ${o:-none}"
+          case "$o" in *"$ALIAS"*) ;; *) echo "::warning::lab-api doesn't allow the preview origin yet (boards stay empty until lab-api with the pages.dev CORS rule is deployed)";; esac
+
+      # ONE comment per PR, found by its marker and edited in place on every push.
+      - name: Post or update the preview comment
+        if: always() && steps.deploy.conclusion != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ALIAS: ${{ steps.deploy.outputs.alias }}
+          URL: ${{ steps.deploy.outputs.url }}
+          OUTCOME: ${{ steps.deploy.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          MARK='<!-- nexus-pr-preview -->'
+          short=${HEAD_SHA:0:7}
+          tick='`'
+          if [ "$OUTCOME" = success ] && [ -n "$ALIAS" ]; then
+            commit=${URL:-"(not read from the deploy output)"}
+            body=$(printf '%s\n' \
+              "$MARK" \
+              "### Preview · ${tick}${short}${tick}" \
+              "" \
+              "**$ALIAS** (follows this PR's newest commit)" \
+              "" \
+              "| Open | |" "|---|---|" \
+              "| Lab | $ALIAS/lab |" \
+              "| Proof | $ALIAS/proof |" \
+              "| Trade | $ALIAS/perp/PERP_BTC_USDC |" \
+              "| Spot | $ALIAS/token |" \
+              "" \
+              "This commit only: $commit" \
+              "" \
+              "- **Production data, real money.** The preview talks to the live lab-api and Orderly mainnet. Anything you sign here is real." \
+              "- **Pages only.** Worker changes in this PR are NOT in the preview; they deploy on merge." \
+              "- Not indexed (Cloudflare marks preview deployments noindex). Deleted when the PR closes." \
+              "- Wallet logins check their own allowed domains (Privy, WalletConnect): if one refuses, add ${tick}https://*.nexus-trading-lab.pages.dev${tick} in its dashboard.")
+          elif [ "$OUTCOME" = success ]; then
+            body=$(printf '%s\n' "$MARK" "### Preview · ${tick}${short}${tick}" "" "No preview for this run: no Cloudflare token reached it. [Run log]($RUN_URL)")
+          else
+            body=$(printf '%s\n' "$MARK" "### Preview · ${tick}${short}${tick}" "" "The preview deploy failed for this commit ($OUTCOME). Checks are unaffected. [Run log]($RUN_URL)")
+          fi
+          filter='[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty'
+          id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" | jq -r --arg m "$MARK" "$filter")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null && echo "updated comment $id"
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null && echo "posted the preview comment"
+          fi

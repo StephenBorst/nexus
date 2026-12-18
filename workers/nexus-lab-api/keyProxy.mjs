@@ -6,17 +6,11 @@
 //   2. A per-IP budget per window, kept in isolate memory (best-effort: each Worker isolate has
 //      its own counter — it bounds a burst, it isn't a billing-grade meter).
 // Neither can touch user funds: every order still needs the user's own wallet signature.
-import { ALLOWED_ORIGINS } from "./shared.mjs";
+import { originAllowed } from "./shared.mjs";
 
-const PAGES_HOST = "nexus-trading-lab.pages.dev";
-
+// The same rule as lab-api's CORS (shared.mjs originAllowed): our origins + our Pages project.
 export function keyProxyOriginOk(origin) {
-  if (!origin) return false;
-  if (ALLOWED_ORIGINS.includes(origin)) return true;
-  let u;
-  try { u = new URL(origin); } catch { return false; }
-  if (u.protocol !== "https:") return false;
-  return u.hostname === PAGES_HOST || u.hostname.endsWith(`.${PAGES_HOST}`);
+  return originAllowed(origin);
 }
 
 // Fixed-window counter. Returns true when this hit is OVER the limit.
