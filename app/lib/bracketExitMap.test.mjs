@@ -68,3 +68,20 @@ test("bracketExitMap: maps SHORT bracket levels correctly", () => {
   assert.ok(map.track.nowAt);
   assert.equal(map.rows.some((r) => r.k === "backstop"), false);
 });
+
+test("exitMapProps & ticketView preview: renders preview levels when usable balance is $0 or wallet disconnected", () => {
+  const preview = {
+    symbol: "PERP_BTC_USDC",
+    side: "LONG",
+    entry: 45000,
+    stop: 44000,
+    target: 46500,
+  };
+  const props = exitMapProps(preview, 45000);
+  assert.ok(props);
+  assert.equal(props.position.symbol, "PERP_BTC_USDC");
+  assert.equal(props.position.direction, "LONG");
+  assert.equal(props.position.entry_price, 45000);
+  assert.equal(props.position.paper, true);
+  assert.equal(props.config.maxHoldHours, 168);
+});

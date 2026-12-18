@@ -173,3 +173,26 @@ test("wiring: the Hero Table and the coin panel open it; the ticket formats noth
   const hook = src("hooks/useBracketTicket.ts");
   assert.doesNotMatch(hook, /useMutation|useOrderEntry|submit\(|\/v1\/order|algo\/order|method:\s*"POST"/, "the reads place nothing");
 });
+
+test("ticketView: provides previewPlan even when balance is $0 or account is disconnected, while submission stays disabled", () => {
+  const zeroBalanceView = ticketView({
+    ...base,
+    freeCollateral: 0,
+  });
+  assert.equal(zeroBalanceView.ready, false);
+  assert.equal(zeroBalanceView.button.enabled, false);
+  assert.equal(zeroBalanceView.plan, null);
+  assert.ok(zeroBalanceView.previewPlan);
+  assert.equal(zeroBalanceView.previewPlan.side, "LONG");
+  assert.equal(zeroBalanceView.previewPlan.symbol, "PERP_ETH_USDC");
+
+  const disconnectedView = ticketView({
+    ...base,
+    account: { balance: false, positions: false, note: "Connect a wallet" },
+    freeCollateral: 0,
+  });
+  assert.equal(disconnectedView.ready, false);
+  assert.equal(disconnectedView.button.enabled, false);
+  assert.equal(disconnectedView.plan, null);
+  assert.ok(disconnectedView.previewPlan);
+});

@@ -192,9 +192,13 @@ export function ticketView(o) {
   const stale = (Array.isArray(o.stale) ? o.stale : []).filter((k) => reads[k] && STALE_WORDS[k]);
   const ready = readiness.ready && stale.length === 0;
   const button = submitGate({ ready, side, stale, inFlight: !!o.inFlight, started: !!o.started, confirming: !!o.confirming });
-  const plan = ready ? {
-    coin: o.coin, symbol: o.symbol, side, qty: size.qty, stop: levels.stop, target: levels.target, leverage: o.leverage,
+  const previewPlan = levels?.ok && side ? {
+    coin: o.coin, symbol: o.symbol, side, entry: levels.entry, stop: levels.stop, target: levels.target, leverage: o.leverage,
     entryText: tickPrice(levels.entry, tick), stopText: tickPrice(levels.stop, tick), targetText: tickPrice(levels.target, tick),
+  } : null;
+  const plan = ready ? {
+    ...previewPlan,
+    qty: size.qty,
   } : null;
   return {
     coin,
@@ -216,6 +220,7 @@ export function ticketView(o) {
     ready,
     button,
     plan,
+    previewPlan,
     live: LIVE_LINE,
     sources: TICKET_SOURCES,
   };
