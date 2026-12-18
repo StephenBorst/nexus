@@ -51,14 +51,14 @@ export function VerdictShare({ axis, judgment }: { axis: string; judgment?: obje
   };
 
   return (
-    <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: isMobile ? "8px 12px" : "8px 18px", fontSize: 13 }}>
-      <a href={verdictTweetHref(text, link)} target="_blank" rel="noopener noreferrer" style={{ color: BRIGHT }}>𝕏 Post the verdict ({card.verdict})</a>
+    <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: isMobile ? "8px 12px" : "8px 18px", fontSize: 13, overflowX: "clip" }}>
+      <a href={verdictTweetHref(text, link)} target="_blank" rel="noopener noreferrer" style={{ color: BRIGHT, minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>𝕏 Post the verdict ({card.verdict})</a>
       <button type="button" onClick={copy}
-        style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 6, color: FOG, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer" }}>
+        style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 6, color: FOG, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
         Copy post + link
       </button>
-      <a href={image} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>See the card</a>
-      {copied && <span role="status" style={{ color: MUTED, fontSize: 12.5 }}>{copied}</span>}
+      <a href={image} target="_blank" rel="noopener noreferrer" style={{ color: FOG, minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>See the card</a>
+      {copied && <span role="status" style={{ color: MUTED, fontSize: 12.5, overflowWrap: "anywhere" }}>{copied}</span>}
     </div>
   );
 }
