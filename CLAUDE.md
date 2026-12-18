@@ -656,6 +656,13 @@ product is what sits on top:
   shared with `basisExtremeSide`, pinned to the per-row loop in basisFade.test.mjs). `axisbt.memo.test.mjs` pins the
   whole scorecard equal with the caches on / off / warm (`_setBuildCaches`, tests only). No lookback or rule was cut: a
   faster body must fire identical events. Never shorten history to save CPU (that moves grades).
+  **Order statistic, not a sort (2026-12-18, −18% local, 5.07 → 4.14 s median):** `basis_dev` re-sorted a week of
+  deviations every hour (its trailing mean moves, so it can't slide like `basisExtremeSeries`); `basisDeviationSeries`
+  (basisFade.mjs) picks the same nearest-rank value with `kthSmallest` (`app/lib/orderStat.mjs`), and explorerReads'
+  `quantile` uses `quantileFloor`. Pinned equal to the per-row path / the old sort; the whole scoreboard output hashed
+  identical before and after. The group contexts (basket, basis group) were already built ONCE per build and shared by
+  the main card and the holdout line (`basketCtxOf` / `basisCtxOf` caches): no win there. Next hotspot: `h4Atr14Frac`
+  (atr.mjs, ~0.33 s), the ruler exec and the brain size stops with: its own PR.
 - `GET /intel/axis-backtest` (`axisbt.mjs runScorecard`, cached; bump the `axisbt:vN` key when the payload changes) →
   /proof and the Feed SIGNALS tab. Forward returns, no lookahead, pooled across the recorded markets, half-vs-half
   stability, horizons 4/12/24h, R on a frozen contract (1.2×ATR stop, 1.5R, 168h).

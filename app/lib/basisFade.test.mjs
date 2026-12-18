@@ -117,3 +117,31 @@ test("basisExtremeSeries = basisExtremeSide row by row on the strictly-prior win
   assert.ok(basisExtremeSeries(cases[0]).some(Boolean), "the walk fires");
   assert.ok(!basisExtremeSeries(cases[3]).some(Boolean), "flat never fires");
 });
+
+test("basisDeviationSeries = basisDeviationSide row by row on the strictly-prior window (kept reference, 2026-12-18)", async () => {
+  const { basisDeviationSeries, basisDeviationSide: side } = await import("./basisFade.mjs");
+  // the per-row path the scoreboard's basis_dev used before (axisbt basisDevEventsRun), kept here as the reference
+  const perRow = (rows, { window = 168, minWarmup = 48, pct = 0.9 } = {}) =>
+    rows.map((r, i) => side(rows.slice(Math.max(0, i - window), i).map((x) => x.basisPct), r.basisPct, { minWarmup, pct }));
+  let s = 20261218;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  const series = (n, fn) => Array.from({ length: n }, (_, i) => ({ t: i * 3600_000, basisPct: fn(i) }));
+  let walk = 0;
+  const cases = [
+    series(900, () => { walk += (rnd() - 0.5) * 0.02; return walk; }),            // a random walk around zero
+    series(700, (i) => (i % 7 === 0 ? 0 : (rnd() - 0.6) * 0.1)),                    // zeros (+0 and −0) and a discount bias
+    series(600, (i) => -0.05 + Math.round((rnd() - 0.5) * 20) / 1000),              // heavy ties around the OKX discount
+    series(400, () => -0.05),                                                       // flat: never fires (the float floor)
+    series(500, (i) => (i % 2 ? 0.1 : -0.1) + (i % 97 === 0 ? 0.5 : 0)),            // alternating with spikes
+    series(30, () => rnd()),                                                        // under warmup: never fires
+  ];
+  cases[1][14].basisPct = -0;
+  for (const rows of cases) {
+    for (const cfg of [{}, { window: 24, minWarmup: 12, pct: 0.8 }, { window: 1, minWarmup: 1, pct: 0.5 }, { window: 168, minWarmup: 0, pct: 1 }]) {
+      assert.deepEqual(basisDeviationSeries(rows, cfg), perRow(rows, cfg));
+    }
+  }
+  assert.ok(basisDeviationSeries(cases[0]).some(Boolean), "the walk fires");
+  assert.ok(basisDeviationSeries(cases[0]).includes("LONG") && basisDeviationSeries(cases[0]).includes("SHORT"), "both sides fire");
+  assert.ok(!basisDeviationSeries(cases[3]).some(Boolean), "flat never fires");
+});
