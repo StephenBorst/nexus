@@ -708,8 +708,12 @@ product is what sits on top:
   (`docs/research/lens-reads-prereg.md`, signed by borst in session 2026-11-14): `smart_consensus_2x` (sm:hist row, lead
   ≥ 2, > the other, ≥ `CONSENSUS_RATIO` 2× it → follow; 24h) from 2026-11-15, the drawer's smart lens at its exact rule
   (the drawer prints its own oos count, `fadeGrade.mjs exactLine`); B forecast_divergence waits for 14 days of
-  `forecast:hist:{COIN}` (`forecastHist.mjs`, hourly from 2026-11-14, recording only, the deepest 6 price-target markets
-  a coin; read-only `GET /intel/forecast-history/:coin`; axisbt/explorerReads must not read it, test-pinned). Registered
+  `forecast:hist:{COIN}` v2 rows (`forecastHist.mjs`, hourly from 2026-11-14, recording only, the deepest 6 price-target
+  markets a coin + every market with a lean, ≤ 15000 rows; read-only `GET /intel/forecast-history/:coin`; axisbt/explorerReads
+  must not read it, test-pinned). **v2 rows (borst 2026-12-18)** also keep what the board computed that hour (`kind`,
+  `historyPct`, `gapPts`, `lean`, `divergent`, `v: 2`): v1 rows can't rebuild the crowd-vs-history rule (no question, and
+  its 365-day base rate needs Orderly daily bars we don't record). B's count, `--hurdle` and its template page wait for
+  14 days of v2 rows. Registered
   bodies live in `explorerReads.mjs`; unregistered drafts in `explorerDraftsB.mjs` (batch 2, `explorer-drafts-b.md`; tests
   fail if a draft is graded or axisbt imports it) and `explorerDrafts4.mjs` (batch 4, `explorer-drafts-4.md`: settled, A + D
   registered, B funding_settle_snap + C level_reclaim_weekly DROPPED; generators get axisbt's `ctx.btcCandles`;

@@ -6,11 +6,19 @@
 // read serves both), one row per price-target market on a coin: the inputs B's rule reads (YES %, the strike, the
 // strike's direction, its distance from the mark, the funding lean), plus the market id and volume so a later rule
 // can pick "the liquid one" without guessing. A market with no strike (not a price target) is not recorded.
+//
+// v2 rows (2026-12-18, borst: "recorder fix now"): B's rule is now the board's crowd-vs-history rule
+// (app/lib/forecastOdds.mjs, 2026-11-23), not the old fold, and that rule can't be rebuilt from v1 rows: they carry no
+// question (touch vs close) and the 365-day base rate reads Orderly daily bars our recorded candles don't reach. So each
+// row also keeps what the board itself computed at that hour: `kind`, `historyPct` (+ its windows / days), `gapPts`,
+// `lean` (crowd vs history, set only past GAP_PTS) and `divergent`. Forward only: v1 rows stay as they were (no `v`).
+// A market with a lean is always kept, beside the deepest FORECAST_HIST_PER_COIN (the deep ones are mostly far strikes).
 
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 
 export const FORECAST_HIST_PREFIX = "forecast:hist:";
-export const FORECAST_HIST_MAX_ROWS = 6000; // ≈ 60 days at 4 markets a coin
+export const FORECAST_HIST_MAX_ROWS = 15000; // ≈ 90 days at 7 rows a coin an hour (6000 held ~41 days of BTC)
+export const FORECAST_HIST_ROW_V = 2;
 export const FORECAST_HIST_PER_COIN = 6; // deepest markets per coin per hour
 const HOURLY_GUARD_MS = 55 * 60 * 1000;
 
@@ -34,10 +42,20 @@ export function forecastHistRows(board, t) {
       fundingLean: m.fundingLean === "UP" || m.fundingLean === "DOWN" ? m.fundingLean : null,
       volumeUsd: num(m.volumeUsd) ?? 0,
       endDate: typeof m.endDate === "string" ? m.endDate : null,
+      v: FORECAST_HIST_ROW_V,
+      kind: m.history?.kind === "touch" || m.history?.kind === "close" ? m.history.kind : null,
+      historyPct: num(m.history?.pct),
+      historyWindows: num(m.history?.windows),
+      historyDays: num(m.history?.days),
+      gapPts: num(m.crowdGapPts),
+      lean: m.forecastLean === "UP" || m.forecastLean === "DOWN" ? m.forecastLean : null,
+      divergent: m.divergence === true,
     });
   }
   for (const c of Object.keys(byCoin)) {
-    byCoin[c] = byCoin[c].sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, FORECAST_HIST_PER_COIN);
+    const deep = byCoin[c].sort((a, b) => b.volumeUsd - a.volumeUsd);
+    const keep = new Set(deep.slice(0, FORECAST_HIST_PER_COIN));
+    byCoin[c] = deep.filter((r) => keep.has(r) || r.lean); // a leaning market is what B reads: never cut for depth
   }
   return byCoin;
 }
