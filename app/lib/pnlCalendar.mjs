@@ -19,7 +19,25 @@ export const WEEK_NOTE = "A week counts only its days in this month.";
 export const SOURCE_LINE = "Realized P&L on closed positions, as Orderly reports it. Days in your local time.";
 export const SHARE_NOTE = "Self-reported from my Orderly account. Not graded.";
 export const HIDE_MONEY_LABEL = "Hide $";
-export const HIDE_MONEY_HINT = "The card shows win rate and green / red days, no dollar amounts.";
+export const HIDE_MONEY_HINT = "The card shows whether the month was up or down, win rate and green / red days. No dollar amounts.";
+
+/**
+ * The month's direction for the private card: the SIGN of realized P&L, never its size. Read at the cent, the way the
+ * card would print the dollars, so a float crumb (+0.0000001) is "flat", never "up". A month with more green days can
+ * still be down (one big red day); this line is what keeps the day count from saying otherwise.
+ */
+export function monthDirection(pnl) {
+  const cents = Math.round(num(pnl) * 100);
+  return cents > 0 ? "up" : cents < 0 ? "down" : "flat";
+}
+export const DIRECTION_TONE = { up: "pos", down: "neg", flat: "none" };
+
+/**
+ * The private card's day squares are brighter than the screen's: a 26 px square on a phone feed needs more than the
+ * screen's near-black tint. Opacity of the money colour (C.pos / C.neg) over the card's black; the stroke is the colour
+ * itself. Red sits higher than green (it is darker), so both clear 3:1 on black. Card only: the calendar on /portfolio and the Lab keeps its own tints.
+ */
+export const CARD_SQUARE_ALPHA = { pos: 0.55, neg: 0.7, flat: 0.3 };
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -236,20 +254,23 @@ export const capLine = (rowCount) => coverageLine(rowCount, HISTORY_LIMIT);
 /**
  * The share card's text, top to bottom. Self-reported: the card says where the numbers come from and that nothing
  * graded them. No R, no advice. null when the month has no trade (nothing to share).
- * `hideMoney`: no dollar figure anywhere on the card (headline = green / red days); the counts, the day tints and the
- * footer stay. Day tints say up / down per day, never how much.
+ * `hideMoney`: no dollar figure anywhere on the card. The headline becomes the month's direction ("Month: down"), so
+ * 5 green days can't read as a winning month when one red day lost more; the counts, the day tints and the footer stay.
+ * Day tints say up / down per day, never how much.
  */
 export function shareCard(cal, { hideMoney = false } = {}) {
   if (!cal || cal.empty) return null;
   const t = cal.totals;
+  const dir = monthDirection(t.pnl);
   const file = `nexus-${cal.year}-${String(cal.month + 1).padStart(2, "0")}-trading-log${hideMoney ? "-private" : ""}.png`;
   return {
     brand: "NEXUS TRADING LABS",
     title: `${cal.title} · trading log`,
     hideMoney,
-    headline: hideMoney ? `${t.green} green · ${t.red} red ${t.red + t.green === 1 ? "day" : "days"}` : money(t.pnl),
-    headlineLabel: hideMoney ? `${tradesWord(t.trades).toUpperCase()} · DOLLARS HIDDEN` : `MONTH P&L · REALIZED · ${tradesWord(t.trades).toUpperCase()}`,
-    tone: hideMoney ? "none" : t.tone,
+    direction: hideMoney ? dir : null,
+    headline: hideMoney ? `Month: ${dir}` : money(t.pnl),
+    headlineLabel: hideMoney ? `REALIZED P&L, DIRECTION ONLY · ${tradesWord(t.trades).toUpperCase()} · DOLLARS HIDDEN` : `MONTH P&L · REALIZED · ${tradesWord(t.trades).toUpperCase()}`,
+    tone: hideMoney ? DIRECTION_TONE[dir] : t.tone,
     stats: [
       ["Win %", t.winPct == null ? "—" : `${t.winPct}%`],
       ["Days", String(t.days)],
