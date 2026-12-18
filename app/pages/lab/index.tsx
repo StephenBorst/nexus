@@ -8,7 +8,7 @@ import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
 import { NexusPro } from "@/components/NexusPro";
 import type { TabId, DayGroup, ProcessedTrade } from "./types";
-import { getDayKey } from "./helpers";
+import { processTrades, dayGroupsOf } from "@/lib/pnlCalendar.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { deployToAgent, runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
 import { parsePaperLink, parseBracketLink } from "@/lib/callLink.mjs";
@@ -172,47 +172,17 @@ export default function TheLabPage() {
   const { state: rootAccountState } = useAccount();
   const rootWalletAddress = (rootAccountState as { address?: string })?.address ?? null;
   const { theses, notes, saveNote, syncing, synced, authState, signToSync } = useLabStorage(rootWalletAddress);
-  const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [viewYear, setViewYear] = useState(today.getFullYear());
+  // The Trading Log calendar's month + list/calendar choice live here so Back from a day lands where you were.
+  const [logMonth, setLogMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
+  const [logView, setLogView] = useState<"list" | "calendar">("list");
 
-  const { data: positionHistory } = usePrivateQuery("/v1/position_history?limit=500");
+  const { data: positionHistory, error: positionHistoryError } = usePrivateQuery("/v1/position_history?limit=500");
   const { availableBalance } = useCollateral();
 
-  const processedTrades = useMemo<ProcessedTrade[]>(() => {
-    if (!positionHistory || !Array.isArray(positionHistory)) return [];
-    return (positionHistory as Record<string, unknown>[])
-      .filter((o) => o.position_status === "closed")
-      .map((o) => ({
-        symbol: String(o.symbol ?? ""),
-        direction: (String(o.side ?? "").toUpperCase() === "LONG" ? "LONG" : "SHORT") as "LONG" | "SHORT",
-        side: String(o.side ?? ""),
-        pnl: parseFloat(String(o.realized_pnl ?? 0)),
-        // ⚠️ Orderly SIGNS the price fields by direction — avg_open_price and
-        // avg_close_price come back NEGATIVE on shorts (verified on prod: 91 of 136
-        // rows negative, exactly the 91 short trades). A price is never negative;
-        // direction already lives in `side`/`direction`. Without abs(), volume summed
-        // to −$20,087 and rendered "—" instead of $42,464, and every short showed a
-        // negative entry/exit price.
-        qty: Math.abs(parseFloat(String(o.closed_position_qty ?? 0))),
-        price: Math.abs(parseFloat(String(o.avg_close_price ?? 0))),
-        entryPrice: Math.abs(parseFloat(String(o.avg_open_price ?? 0))),
-        timestamp: Number(o.close_timestamp ?? Date.now()),
-        openTimestamp: Number(o.open_timestamp ?? 0),
-        leverage: parseFloat(String(o.leverage ?? 0)),
-      }));
-  }, [positionHistory]);
-
-  const dayGroups = useMemo<Record<string, DayGroup>>(() => {
-    const groups: Record<string, DayGroup> = {};
-    processedTrades.forEach((trade) => {
-      const key = getDayKey(trade.timestamp);
-      if (!groups[key]) groups[key] = { pnl: 0, trades: 0, wins: 0, tradeList: [] };
-      groups[key].pnl += trade.pnl; groups[key].trades += 1;
-      if (trade.pnl > 0) groups[key].wins += 1;
-      groups[key].tradeList.push(trade);
-    });
-    return groups;
-  }, [processedTrades]);
+  // One rule set with /portfolio's calendar (app/lib/pnlCalendar.mjs): closed rows with a close time, prices abs()
+  // (Orderly signs them by direction), local "YYYY-M-D" days. The calendar and the day view read these same groups.
+  const processedTrades = useMemo<ProcessedTrade[]>(() => processTrades(positionHistory) as ProcessedTrade[], [positionHistory]);
+  const dayGroups = useMemo<Record<string, DayGroup>>(() => dayGroupsOf(processedTrades) as Record<string, DayGroup>, [processedTrades]);
 
   // The header's closed-trade numbers are computed by the worker (POST /lab/:address/stats, app/lib/labStats.mjs) and
   // only shown here. The browser works out none of them: no worker answer (no signature yet, no trading key, an error)
@@ -224,10 +194,6 @@ export default function TheLabPage() {
   // AnalyticsView and NexusBriefing take headerNums.winRate and headerNums.lockedIn (as totalPnl) as props, so they carry the
   // header's null rule: null (a dash) with no worker answer, null when finished is 0. Never 0 as a stand-in for "no answer".
 
-  const handleDayClick = (key: string, day: number) => { setSelectedDayKey(key); setSelectedDay(day); setActiveTab("tradelog"); };
-  const prevMonth = () => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); };
-  const nextMonth = () => { if (viewMonth === 11) { setViewMonth(0); setViewYear((y) => y + 1); } else setViewMonth((m) => m + 1); };
-  const goToday = () => { const now = new Date(); setViewMonth(now.getMonth()); setViewYear(now.getFullYear()); };
 
   const isMobile = useIsMobile();
   const wide = !useIsMobile(1280); // the side-by-side terminal (Wire · table · one coin)
@@ -258,7 +224,6 @@ export default function TheLabPage() {
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
 
-  const calendarProps = { dayGroups, onDayClick: handleDayClick, viewMonth, viewYear, onPrevMonth: prevMonth, onNextMonth: nextMonth, onToday: goToday };
 
   const connected = !!rootWalletAddress;
   // "Run this on paper" from anywhere = ONE link, /lab?tab=agent&paper=<read> (callLink.mjs paperHref, borst 2026-12-05).
@@ -383,7 +348,9 @@ export default function TheLabPage() {
                 dayGroups={dayGroups}
                 onDaySelect={(key, day) => { setSelectedDayKey(key); setSelectedDay(day); }}
                 notes={notes}
-                calendarProps={calendarProps}
+                history={{ rows: Array.isArray(positionHistory) ? positionHistory : undefined, status: connected ? "ready" : "connect", error: positionHistoryError, month: logMonth, onMonthChange: setLogMonth }}
+                view={logView}
+                onViewChange={setLogView}
               />
         )}
         {activeTab === "thesis" && (

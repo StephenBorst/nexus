@@ -68,12 +68,12 @@ test("hold time and the 500-position cap", () => {
 
 test("the log screen uses these rules, wires TODAY, and paints direction in ink (green/red = money only)", () => {
   const src = readFileSync(new URL("../pages/lab/TradeLog.tsx", import.meta.url), "utf8");
-  for (const fn of ["dayStats(", "dayPasses(", "monthStats(", "matchesSearch(", "fmtPrice(", "holdText(", "coverageLine("]) assert.ok(src.includes(fn), fn);
-  assert.match(src, /onClick=\{onToday\}/, "the TODAY button used to do nothing");
+  for (const fn of ["dayStats(", "dayPasses(", "matchesSearch(", "fmtPrice(", "holdText(", "coverageLine("]) assert.ok(src.includes(fn), fn);
+  assert.match(src, /<PnlCalendarView/, "the calendar is the shared one (its This month pill replaced TODAY)");
   assert.doesNotMatch(src, /toFixed\(2\) \?\? "—"/);
   assert.doesNotMatch(src, /direction === "SHORT" \? "#f7525f"/, "direction is not money");
   assert.doesNotMatch(src, /background: "#fbbf24"/, "the decorative traffic-light dots are gone");
   assert.doesNotMatch(src, /height: `\$\{winRate\}%`/, "no filling bar");
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.match(lab, /onToday/);
+  assert.match(lab, /onMonthChange: setLogMonth/);
 });

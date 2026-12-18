@@ -1,97 +1,44 @@
-// Trade Log tab — calendar heatmap + day-by-day journal (CalendarView is used
-// internally by TradeLogAllView's list⇄calendar toggle). Extracted from index.tsx.
+// Trade Log tab — the day-by-day journal + the calendar. The calendar is the ONE shared month view
+// (app/components/PnlCalendar.tsx, the same one /portfolio shows: Sun → Sat + a WEEK rollup); a tapped day
+// opens TradeLogView below (also /portfolio's day view). Extracted from index.tsx.
 // Rules (win = P&L > 0 everywhere, the month's own numbers, prices, search, hold time, the 500 cap) live in
 // app/lib/tradeLog.mjs (tested). Green/red only on P&L; direction is ink.
 import { useState, useMemo } from "react";
 import type { DayGroup } from "./types";
 import { cardStyle, labelStyle, navBtnStyle, inputStyle } from "./styles";
-import { formatPnl, daysInMonth, firstDayOfMonth, MONTH_NAMES } from "./helpers";
+import { formatPnl } from "./helpers";
 import { EmptyState } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { C } from "@/config/theme";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
-import { dayStats, dayPasses, monthStats, matchesSearch, fmtPrice, holdText, coverageLine, wonLine } from "@/lib/tradeLog.mjs";
-
-function CalendarView({ dayGroups, onDayClick, viewMonth, viewYear, onPrevMonth, onNextMonth, onToday }: { dayGroups: Record<string, DayGroup>; onDayClick: (key: string, day: number) => void; viewMonth: number; viewYear: number; onPrevMonth: () => void; onNextMonth: () => void; onToday: () => void; totalPnl?: number; }) {
-  const isMobile = useIsMobile();
-  const cellH = isMobile ? 60 : 80; // fixed cell height → every day is the same size
-  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  const totalDays = daysInMonth(viewMonth, viewYear);
-  const firstDay = firstDayOfMonth(viewMonth, viewYear);
-  const today = new Date();
-  // The month on screen only: the card used to print the ALL-TIME P&L beside this month's day count.
-  const month = monthStats(dayGroups, viewMonth, viewYear);
-  const cells = Array.from({ length: 42 }, (_, i) => { const d = i - firstDay + 1; return d >= 1 && d <= totalDays ? d : null; });
-
-  return (
-    <div>
-      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "center", justifyContent: "space-between", gap: isMobile ? 12 : 0, marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <button style={navBtnStyle} onClick={onPrevMonth}>&#8592;</button>
-          <button style={{ ...navBtnStyle, background: "#ededf0", color: "#0f0f11", border: "none", fontWeight: "bold" }} onClick={onToday}>TODAY</button>
-          <button style={navBtnStyle} onClick={onNextMonth}>&#8594;</button>
-          <span style={{ fontSize: 20, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{MONTH_NAMES[viewMonth]} {viewYear}</span>
-        </div>
-        <div style={{ ...cardStyle, display: "flex", gap: 20, padding: "10px 16px" }}>
-          <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{"MONTH P&L"}</div><div style={{ fontSize: 16, color: month.days ? (month.pnl >= 0 ? "#3ecf8e" : "#f7525f") : "#71717a", fontFamily: "var(--nx-font-mono)" }}>{month.days ? formatPnl(month.pnl) : "—"}</div></div>
-          <div style={{ width: 1, background: "#232327" }} />
-          <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{"DAYS"}</div><div style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{month.days}</div></div>
-          <div style={{ width: 1, background: "#232327" }} />
-          <div><div style={{ fontSize: 9, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{"WIN DAYS"}</div><div style={{ fontSize: 16, color: "#ededf0", fontFamily: "var(--nx-font-mono)" }}>{month.days ? `${month.winDays} / ${month.days}` : "—"}</div></div>
-        </div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 4 }}>
-        {days.map((d) => <div key={d} style={{ fontSize: 10, color: "#71717a", textAlign: "center", padding: "6px 0", fontFamily: "var(--nx-font-mono)" }}>{d}</div>)}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
-        {cells.map((cellDay, i) => {
-          if (!cellDay) return <div key={i} style={{ height: cellH }} />;
-          const key = `${viewYear}-${viewMonth + 1}-${cellDay}`;
-          const data = dayGroups[key];
-          const isToday = cellDay === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
-          return (
-            <div key={i} role={data ? "button" : undefined} tabIndex={data ? 0 : -1}
-              onClick={() => data && onDayClick(key, cellDay)}
-              onKeyDown={(e) => e.key === "Enter" && data && onDayClick(key, cellDay)}
-              style={{ background: data ? "#141416" : "#0a0a0b", border: `1px solid ${isToday ? "#33333a" : data ? "#232327" : "#141416"}`, borderRadius: 4, height: cellH, padding: isMobile ? "3px 4px" : "6px 8px", cursor: data ? "pointer" : "default", fontFamily: "var(--nx-font-mono)", overflow: "hidden", boxSizing: "border-box" }}>
-              <div style={{ fontSize: isMobile ? 9 : 11, color: "#71717a" }}>{cellDay}</div>
-              {data && (isMobile ? (
-                <div>
-                  <div style={{ fontSize: 10, color: data.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: "bold", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{formatPnl(data.pnl)}</div>
-                  <div style={{ fontSize: 8, color: "#71717a" }}>{data.trades}T · {data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ fontSize: 13, color: data.pnl >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: "bold" }}>{formatPnl(data.pnl)}</div>
-                  <div style={{ fontSize: 9, color: "#71717a" }}>{data.trades}T</div>
-                  <div style={{ fontSize: 9, color: "#71717a" }}>{data.trades ? `${Math.round((data.wins / data.trades) * 100)}%` : ""}</div>
-                </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+import { PnlCalendarView, type YearMonth, type CalendarStatus } from "@/components/PnlCalendar";
+import { dayStats, dayPasses, matchesSearch, fmtPrice, holdText, coverageLine, wonLine } from "@/lib/tradeLog.mjs";
 
 // ─── Trade Log All View ───────────────────────────────────
+export type LogView = "list" | "calendar";
+
 export function TradeLogAllView({
   dayGroups,
   onDaySelect,
   notes,
-  calendarProps,
+  history,
+  view,
+  onViewChange,
 }: {
   dayGroups: Record<string, DayGroup>;
   onDaySelect: (key: string, day: number) => void;
   notes: Record<string, string>;
-  calendarProps: React.ComponentProps<typeof CalendarView>;
+  // The shared calendar's input: the same position_history rows dayGroups were built from, the read's state, and the
+  // month on screen (kept by the Lab so Back from a day lands on the same month).
+  history: { rows: unknown[] | undefined; status: CalendarStatus; error?: unknown; month: YearMonth; onMonthChange: (ym: YearMonth) => void };
+  view: LogView;                  // kept by the Lab so Back from a day returns to the calendar, not the list
+  onViewChange: (v: LogView) => void;
 }) {
   const isMobile = useIsMobile();
   const [filter, setFilter] = useState<"all" | "wins" | "losses">("all");
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<"list" | "calendar">("list");
+  const setView = onViewChange;
 
   const sortedDays = useMemo(() =>
     Object.entries(dayGroups)
@@ -141,7 +88,8 @@ export function TradeLogAllView({
     return (
       <div>
         {viewToggle}
-        <CalendarView {...calendarProps} />
+        <PnlCalendarView rows={history.rows} status={history.status} error={history.error} framed={false}
+          month={history.month} onMonthChange={history.onMonthChange} onOpenDay={onDaySelect} />
       </div>
     );
   }
@@ -321,14 +269,14 @@ export function TradeLogView({ dayKey, data, onBack, initialNote, onSaveNote }: 
         )}
         <div style={{ fontSize: 10, color: "#71717a", fontFamily: "var(--nx-font-mono)", marginTop: 10 }}>Realized P&L as Orderly reports each closed position.</div>
       </div>
-      <div style={{ ...cardStyle, marginBottom: 12 }}>
+      {onSaveNote && <div style={{ ...cardStyle, marginBottom: 12 }}>
         <div style={{ fontSize: 10, color: "#71717a", letterSpacing: "0.08em", marginBottom: 8, fontFamily: "var(--nx-font-mono)" }}>&#9632; NOTES</div>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add notes about this trading day..."
           style={{ width: "100%", background: "#0f0f11", border: "1px solid #232327", borderRadius: 3, color: "#ededf0", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: "10px 12px", resize: "none", height: 80, outline: "none" }} />
         <button onClick={saveNote} style={{ ...navBtnStyle, marginTop: 8, color: saved ? "#ededf0" : "#71717a" }}>
           &#9632; {saved ? "SAVED!" : "SAVE NOTE"}
         </button>
-      </div>
+      </div>}
       {trades.map((trade, i) => (
         <div key={i} style={{ ...cardStyle, marginBottom: 8 }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>

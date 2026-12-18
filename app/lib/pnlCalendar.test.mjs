@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   closedTrades, groupByDay, toneOf, money, moneyShort, tradesWord, monthRows, monthCalendar,
   shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, DAY_HEADS,
+  processTrades, dayGroupsOf, dayKey, dayTarget, SHARE_NOTE,
 } from "./pnlCalendar.mjs";
 
 // Local-time stamps, so the tests hold in any TZ (days are local, like the Lab's getDayKey).
@@ -130,6 +131,18 @@ test("money always signed; short form for cells", () => {
   assert.equal(moneyShort(12.3), "+$12.30");
   assert.equal(moneyShort(-250, { bare: true }), "−250");
   assert.equal(moneyShort(1500, { bare: true }), "+1.5K");
+  // a phone cell holds ~5 characters: never "+12.0K" or "+9.50"
+  assert.equal(moneyShort(9.5, { bare: true }), "+9.5");
+  assert.equal(moneyShort(88, { bare: true }), "+88");
+  assert.equal(moneyShort(-12000, { bare: true }), "−12K");
+  assert.equal(moneyShort(-3_400_000, { bare: true }), "−3.4M");
+  assert.equal(moneyShort(0, { bare: true }), "0");
+  assert.equal(moneyShort(9999, { bare: true }), "+10K");
+  assert.equal(moneyShort(999_999, { bare: true }), "+1.0M");
+  assert.equal(moneyShort(9.99, { bare: true }), "+10");
+  for (const v of [0.01, 9.99, 99.5, 999, 9999, 99_999, 999_999, -0.5, -999_999]) {
+    assert.ok(moneyShort(v, { bare: true }).length <= 5, `${v} → ${moneyShort(v, { bare: true })}`);
+  }
   assert.equal(tradesWord(1), "1 trade");
   assert.equal(tradesWord(11), "11 trades");
 });
@@ -156,13 +169,101 @@ test("states: a failed read is never an empty month", () => {
 test("share card: self-reported, signed P&L, one square per day", () => {
   const cal = monthCalendar([{ pnl: -5, ts: at(2026, 11, 2) }, { pnl: 8, ts: at(2026, 11, 2) }], 2026, 11, { now: NOW });
   const card = shareCard(cal);
-  assert.equal(card.pnl, "+$3.00");
+  assert.equal(card.headline, "+$3.00");
+  assert.equal(card.hideMoney, false);
   assert.equal(card.tone, "pos");
   assert.match(card.note, /Not graded/);
   assert.equal(card.strip.length, 31);
   assert.equal(card.strip[1], "pos");
   assert.equal(card.fileName, "nexus-2026-12-trading-log.png");
-  assert.deepEqual(card.stats[0], ["Win %", "50%"]);
+  assert.deepEqual(card.stats, [["Win %", "50%"], ["Days", "1"], ["Green", "1"], ["Red", "0"]]);
   const words = JSON.stringify(card).toLowerCase();
   for (const bad of ["proven", "edge", "graded on", "guaranteed"]) assert.ok(!words.includes(bad), bad);
+});
+
+test("privacy: Hide $ leaves no dollar figure on the card, keeps the counts, tints and footer", () => {
+  const trades = [
+    { pnl: 1250.5, ts: at(2026, 11, 1) }, { pnl: -40, ts: at(2026, 11, 2) },
+    { pnl: 9.5, ts: at(2026, 11, 4) }, { pnl: -12000, ts: at(2026, 11, 9) },
+  ];
+  const cal = monthCalendar(trades, 2026, 11, { now: NOW });
+  const open = shareCard(cal);
+  const priv = shareCard(cal, { hideMoney: true });
+  assert.match(JSON.stringify(open), /\$/, "the normal card does show dollars");
+  assert.doesNotMatch(JSON.stringify(priv), /\$|1,250|12,000|12\.0K|−\d/, "no dollar sign, amount or signed number");
+  assert.equal(priv.hideMoney, true);
+  assert.equal(priv.headline, "2 green · 2 red days");
+  assert.equal(priv.tone, "none", "a hidden headline carries no money colour");
+  assert.deepEqual(priv.stats, open.stats, "WIN %, DAYS, GREEN, RED are the same in both");
+  assert.deepEqual(priv.stats.map(([k]) => k), ["Win %", "Days", "Green", "Red"]);
+  assert.deepEqual(priv.strip, open.strip, "the green / red day tints stay");
+  assert.equal(priv.note, SHARE_NOTE);
+  assert.match(priv.note, /Self-reported.*Not graded/);
+  assert.equal(priv.fileName, "nexus-2026-12-trading-log-private.png");
+  assert.match(priv.headlineLabel, /DOLLARS HIDDEN/);
+  const one = shareCard(monthCalendar([{ pnl: 5, ts: at(2026, 11, 3) }], 2026, 11, { now: NOW }), { hideMoney: true });
+  assert.equal(one.headline, "1 green · 0 red day");
+  assert.equal(shareCard(monthCalendar([], 2026, 11, { now: NOW }), { hideMoney: true }), null);
+});
+
+test("day selection: only a traded day opens, with the key the day view reads", () => {
+  const rows = [
+    { position_status: "closed", symbol: "PERP_ETH_USDC", side: "SHORT", realized_pnl: "12.5", closed_position_qty: "-2",
+      avg_close_price: "-3000", avg_open_price: "-3050", close_timestamp: at(2026, 11, 4, 23), open_timestamp: at(2026, 11, 4, 20), leverage: "5" },
+    { position_status: "closed", symbol: "PERP_BTC_USDC", side: "LONG", realized_pnl: -3, close_timestamp: at(2026, 11, 4, 1) },
+    { position_status: "closed", symbol: "PERP_SOL_USDC", side: "LONG", realized_pnl: 1 }, // no close time: counted nowhere
+    { position_status: "open", symbol: "PERP_SOL_USDC", realized_pnl: 9, close_timestamp: at(2026, 11, 4) },
+  ];
+  const processed = processTrades(rows);
+  assert.equal(processed.length, 2, "the same rows as closedTrades");
+  assert.equal(closedTrades(rows).length, processed.length);
+  assert.deepEqual(
+    { dir: processed[0].direction, qty: processed[0].qty, price: processed[0].price, entry: processed[0].entryPrice, lev: processed[0].leverage },
+    { dir: "SHORT", qty: 2, price: 3000, entry: 3050, lev: 5 }, "prices are abs(): Orderly signs them by direction");
+
+  const groups = dayGroupsOf(processed);
+  const cal = monthCalendar(closedTrades(rows), 2026, 11, { now: NOW });
+  const cells = cal.weeks.flatMap((w) => w.cells);
+  const dec4 = cells.find((c) => c.day === 4);
+  const target = dayTarget(dec4);
+  assert.deepEqual(target, { key: dayKey(at(2026, 11, 4)), day: 4 });
+  assert.equal(target.key, "2026-12-4", "the Lab's getDayKey format");
+  assert.ok(groups[target.key], "the key opens a day group");
+  assert.equal(groups[target.key].trades, dec4.trades);
+  assert.equal(groups[target.key].wins, 1);
+  assert.match(dec4.aria, /^December 4: \+\$9\.50, 2 trades\. Open the day\.$/);
+
+  const empty = cells.find((c) => c.day === 5);
+  assert.equal(dayTarget(empty), null, "an empty day opens nothing");
+  assert.equal(empty.key, null);
+  assert.equal(dayTarget(cells.find((c) => c.day == null)), null, "a padding square opens nothing");
+  assert.equal(dayTarget(null), null);
+  // a flat ($0) day traded, so it opens
+  const flat = monthCalendar([{ pnl: 0, ts: at(2026, 11, 7) }], 2026, 11, { now: NOW }).weeks.flatMap((w) => w.cells).find((c) => c.day === 7);
+  assert.deepEqual(dayTarget(flat), { key: "2026-12-7", day: 7 });
+});
+
+test("every traded cell's key is a day group and every day group in the month is a cell", () => {
+  const trades = [];
+  for (let i = 0; i < 60; i++) trades.push({ pnl: ((i * 37) % 11) - 5, ts: at(2026, 11, 1 + (i % 31), i % 24) });
+  const groups = dayGroupsOf(trades.map((t) => ({ pnl: t.pnl, timestamp: t.ts })));
+  const cal = monthCalendar(trades, 2026, 11, { now: NOW });
+  const keys = cal.weeks.flatMap((w) => w.cells).map(dayTarget).filter(Boolean).map((t) => t.key);
+  assert.deepEqual([...keys].sort(), Object.keys(groups).sort());
+});
+
+test("the shared component wires the tap, the keyboard and the privacy switch", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/PnlCalendar.tsx", import.meta.url), "utf8");
+  assert.match(src, /dayTarget\(/);
+  assert.match(src, /onKeyDown=\{pressKey\(/, "Enter / Space open a day");
+  assert.match(src, /role=\{target \? "button"/);
+  assert.match(src, /hideMoney/);
+  assert.match(src, /<Pill size="sm" active=\{hideMoney\}/, "the switch is a Pill (aria-pressed)");
+  const lab = readFileSync(new URL("../pages/lab/TradeLog.tsx", import.meta.url), "utf8");
+  assert.match(lab, /<PnlCalendarView/, "the Lab renders the shared calendar");
+  assert.doesNotMatch(lab, /function CalendarView/, "the old Lab calendar is gone");
+  const portfolio = readFileSync(new URL("../components/PortfolioCalendar.tsx", import.meta.url), "utf8");
+  assert.match(portfolio, /<PnlCalendarView/);
+  assert.match(portfolio, /<TradeLogView/, "a tap on /portfolio opens the Lab's own day view");
 });
