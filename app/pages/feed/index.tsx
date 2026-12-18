@@ -38,12 +38,13 @@ import Resolved, { type ResolutionEvent } from "./Resolved";
 import LeakReport from "./LeakReport";
 import { lifecycleState, describeUpdate, updateKind } from "@/lib/lifecycle.mjs";
 import Desks from "./Desks";
+import XAuthorsBoard from "./XAuthorsBoard";
 import ArenaStrip from "./ArenaStrip";
 import WatchOnlyBanner from "./WatchOnlyBanner";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { C, LINE, SIGNAL } from "@/config/theme";
-import { Button } from "@/components/ui";
+import { Button, Pill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
@@ -1421,6 +1422,8 @@ export default function FeedPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<FeedThesis | null>(null);
   const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">("feed");
+  // Ranks has two separate boards, never merged: callers graded by wallet, and verified X authors (XAuthorsBoard).
+  const [ranksBoard, setRanksBoard] = useState<"callers" | "x">("callers");
   // /feed?x=@handle (a shareable short form) opens that handle's record page (xHandle.mjs).
   const feedNav = useNavigate();
   useEffect(() => {
@@ -1755,8 +1758,15 @@ export default function FeedPage() {
                 callers. It leads so the eye flows straight from a Feed call to WHO ranks.
                 Everything below is supporting ecosystem context. */}
             {!loading && !error && (
+              <div role="group" aria-label="Which board" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "2px 0 12px" }}>
+                <Pill active={ranksBoard === "callers"} onClick={() => setRanksBoard("callers")}>Callers</Pill>
+                <Pill active={ranksBoard === "x"} onClick={() => setRanksBoard("x")}>Verified X</Pill>
+              </div>
+            )}
+            {!loading && !error && ranksBoard === "callers" && (
               <LeaderboardView feed={feed} walletAddress={walletAddress} onCopy={setCopyTarget} />
             )}
+            {!loading && !error && ranksBoard === "x" && <XAuthorsBoard />}
             {/* Bridge to the unified Proof hub — /proof is every trustless record (callers,
                 agents, arena, desks) under the on-chain ledger, in one place. */}
             {!loading && !error && (

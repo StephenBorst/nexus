@@ -4,6 +4,7 @@
 //      first Nexus post of it), counts, and the verified binding if any. Built from one scan of the public Lab records,
 //      kept 5 min in Cache API (the same read /feed does). An unreadable binding store = `verifiedUnread: true`, never
 //      "unverified".
+// GET  /x/leaderboard  → verified X authors, ranked on each verified wallet's own calls (same cached index).
 // POST /x/claim {handle, wallet, issuedAt, sig, postUrl?} → bind @handle to the wallet once the code derived from
 //      (wallet, handle, issuedAt) is found in the account's X bio (default) or in `postUrl`, a post FROM that account
 //      posted after the code was issued. The wallet signs xClaimMessage (EVM personal_sign). X is read server-side via
@@ -21,13 +22,14 @@ import { FX_API, shapeXPost } from "./routes-xpost.mjs";
 import { parseXUrl } from "../../app/lib/xCallImport.mjs";
 import {
   XHANDLES_KEY, XREAD_RETRY, normalizeHandle, claimCode, xClaimMessage, claimFresh, judgeProof, importedCalls,
-  handleRecord, bindHandle,
+  handleRecord, bindHandle, verifiedLeaderboard,
 } from "../../app/lib/xHandle.mjs";
 
 export const FX_USER_API = "https://api.fxtwitter.com/";
 export const XHANDLE_INDEX_TTL_S = 300;
 const TIMEOUT_MS = 5_000;
 const HANDLE_RE = /^[A-Za-z0-9_]{1,15}$/;
+const RECORDS_UNREAD = "Couldn’t read the calls right now. Try again in a minute.";
 
 const readLimiter = makeRateLimiter({ limit: 60, windowMs: 60_000 });
 const claimIpLimiter = makeRateLimiter({ limit: 6, windowMs: 60_000 });
@@ -50,6 +52,25 @@ export async function buildImportIndex(env) {
     for (const t of data?.theses || []) if (t && t.sourcePost && t.isPublic === true) rows.push({ ...t, wallet });
   }
   return importedCalls(rows);
+}
+
+/**
+ * The shared index, kept 5 min in Cache API under ONE key: /x/handle/:handle and /x/leaderboard both read it, so a
+ * handle page and the board are built from the same rows. Throws when the Lab records can't be read.
+ */
+export async function cachedImportIndex(env, cache, waitUntil) {
+  const key = new Request("https://cache.nexus.internal/x/imported/v1");
+  let index = null;
+  if (cache) {
+    try { const hit = await cache.match(key); if (hit) index = await hit.json(); } catch { index = null; }
+  }
+  if (Array.isArray(index)) return index;
+  index = await buildImportIndex(env);
+  if (cache) {
+    const put = cache.put(key, new Response(JSON.stringify(index), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${XHANDLE_INDEX_TTL_S}` } })).catch(() => {});
+    if (waitUntil) waitUntil(put); else await put;
+  }
+  return index;
 }
 
 /** The stored handle bindings, or throws (strict: a failed read is never "nobody verified"). */
@@ -82,10 +103,23 @@ export async function handleXHandle(parts, request, env, {
   fetchImpl = fetch, cache = defaultCache(), waitUntil, now = Date.now, timeoutMs = TIMEOUT_MS,
   overRead = readLimiter, overClaimIp = claimIpLimiter, overClaimHandle = claimHandleLimiter, lock = withLock,
 } = {}) {
-  if (parts[0] !== "x" || (parts[1] !== "handle" && parts[1] !== "claim")) return null;
+  if (parts[0] !== "x" || (parts[1] !== "handle" && parts[1] !== "claim" && parts[1] !== "leaderboard")) return null;
   const origin = request.headers.get("Origin");
   if (origin && !originAllowed(origin)) return json({ error: "origin" }, request, 403);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+
+  // GET /x/leaderboard → verified authors only, each on its verified wallet's own slice (xHandle.mjs
+  // verifiedLeaderboard). Unreadable bindings = 503, never an empty board.
+  if (parts[1] === "leaderboard") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, request, 405);
+    if (parts.length !== 2) return json({ error: "not_found" }, request, 404);
+    if (overRead(ip)) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
+    let index;
+    try { index = await cachedImportIndex(env, cache, waitUntil); } catch { return json({ error: "records_unread", hint: RECORDS_UNREAD }, request, 503); }
+    let doc;
+    try { doc = await readBindings(env); } catch { return json({ error: "verified_unread", hint: "Couldn’t read which handles are verified right now. Nothing is ranked until it can be." }, request, 503); }
+    return json({ ...verifiedLeaderboard(index, doc.handles || {}), builtAt: now() }, request);
+  }
 
   if (parts[1] === "handle") {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, request, 405);
@@ -93,18 +127,8 @@ export async function handleXHandle(parts, request, env, {
     if (!h) return json({ error: "bad_handle" }, request, 400);
     if (overRead(ip)) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
 
-    const key = new Request("https://cache.nexus.internal/x/imported/v1");
-    let index = null;
-    if (cache) {
-      try { const hit = await cache.match(key); if (hit) index = await hit.json(); } catch { index = null; }
-    }
-    if (!Array.isArray(index)) {
-      try { index = await buildImportIndex(env); } catch { return json({ error: "records_unread", hint: "Couldn’t read the calls right now. Try again in a minute." }, request, 503); }
-      if (cache) {
-        const put = cache.put(key, new Response(JSON.stringify(index), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${XHANDLE_INDEX_TTL_S}` } })).catch(() => {});
-        if (waitUntil) waitUntil(put); else await put;
-      }
-    }
+    let index;
+    try { index = await cachedImportIndex(env, cache, waitUntil); } catch { return json({ error: "records_unread", hint: RECORDS_UNREAD }, request, 503); }
     let binding = null, verifiedUnread = false;
     try { binding = (await readBindings(env)).handles?.[h.key] || null; } catch { verifiedUnread = true; }
     const rec = handleRecord(index, h.key, binding);

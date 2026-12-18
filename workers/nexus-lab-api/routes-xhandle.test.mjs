@@ -220,3 +220,67 @@ test("a client can never store sourceVerified", () => {
   assert.equal("sourceVerified" in withCleanSource({ id: "x", sourceVerified: true }), false);
   assert.equal(withCleanSource({ id: "x", sourcePost: "junk", sourceVerified: true }).sourcePost, undefined);
 });
+
+// ── GET /x/leaderboard ───────────────────────────────────────────────────────────────────────────────────────────────
+function memCache() {
+  const m = new Map();
+  return { m, match: async (k) => (m.has(k.url) ? new Response(m.get(k.url)) : undefined), put: async (k, r) => { m.set(k.url, await r.text()); } };
+}
+const closedCalls = (handle, n, r, from = 1) => Array.from({ length: n }, (_, i) =>
+  thesis({ id: `${handle}${i}`, sourcePost: `https://x.com/${handle}/status/19500000000000${String(from + i).padStart(5, "0")}`, publishedAt: 100 + i, gradedOutcome: r > 0 ? "WIN" : "LOSS", gradedR: r }));
+const BOARD_LAB = {
+  [`lab:${W}`]: { theses: [...closedCalls("TraderJoe", 5, 1.5), thesis({ id: "open1", sourcePost: `https://x.com/TraderJoe/status/1950000000000099999`, publishedAt: 500 })] },
+  // W2 imports TraderJoe's posts too (community) + is the verified author of @slowhand with 2 closed calls.
+  [`lab:${W2}`]: { theses: [...closedCalls("TraderJoe", 6, -1, 100), ...closedCalls("SlowHand", 2, 1.5, 200), ...closedCalls("NoClaim", 9, 1.5, 300)] },
+  [XHANDLES_KEY]: { handles: {
+    traderjoe: { handle: "traderjoe", display: "TraderJoe", wallet: W, via: "bio", at: 1 },
+    slowhand: { handle: "slowhand", display: "SlowHand", wallet: W2, via: "post", at: 2 },
+  }, log: [] },
+};
+
+test("GET /x/leaderboard: verified authors only, on their own slice; the floor; same numbers as /x/handle", async () => {
+  const env = { LAB_STORE: kv(BOARD_LAB) };
+  const r = await call("/x/leaderboard", env);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.min, 5);
+  assert.deepEqual(r.body.ranked.map((x) => [x.rank, x.handle, x.closed, x.open, x.netR]), [[1, "traderjoe", 5, 1, 7.5]]);
+  assert.deepEqual(r.body.unranked.map((x) => [x.handle, x.closed, x.needsLine]), [["slowhand", 2, "Needs 3 more closed calls to rank."]]);
+  assert.ok(![...r.body.ranked, ...r.body.unranked].some((x) => x.handle === "noclaim"), "unclaimed handles never appear");
+  // W2's six community imports of @TraderJoe (−6R) are in the handle's whole record but never in its rank.
+  const page = await call("/x/handle/traderjoe", env);
+  assert.equal(page.body.stats.netR, 1.5);
+  assert.deepEqual([page.body.author.closed, page.body.author.netR, page.body.author.winRate], [r.body.ranked[0].closed, r.body.ranked[0].netR, r.body.ranked[0].winRate]);
+});
+
+test("GET /x/leaderboard: reads the SAME cached index as /x/handle (one build in 5 min)", async () => {
+  const store = kv(BOARD_LAB);
+  let scans = 0;
+  const list = store.list;
+  store.list = async (o) => { if (o.prefix === "lab:") scans++; return list(o); };
+  const cache = memCache();
+  await call("/x/handle/traderjoe", { LAB_STORE: store }, { cache });
+  const board = await call("/x/leaderboard", { LAB_STORE: store }, { cache });
+  assert.equal(scans, 1, "the board reused the handle page's cached index");
+  assert.equal(board.body.ranked[0].handle, "traderjoe");
+  assert.equal(cache.m.size, 1);
+});
+
+test("GET /x/leaderboard: unreadable bindings or records = 503, never an empty board; GET only; origin + rate limit", async () => {
+  const store = kv(BOARD_LAB);
+  const get = store.get;
+  store.get = async (k) => { if (k === XHANDLES_KEY) throw new Error("kv down"); return get(k); };
+  const r = await call("/x/leaderboard", { LAB_STORE: store });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "verified_unread");
+  assert.equal(r.body.ranked, undefined);
+  const broken = kv(BOARD_LAB);
+  broken.list = async () => { throw new Error("list down"); };
+  assert.equal((await call("/x/leaderboard", { LAB_STORE: broken })).body.error, "records_unread");
+  const env = { LAB_STORE: kv(BOARD_LAB) };
+  assert.equal((await call("/x/leaderboard", env, {}, { method: "POST", body: {} })).status, 405);
+  assert.equal((await call("/x/leaderboard/extra", env)).status, 404);
+  assert.equal((await call("/x/leaderboard", env, {}, { origin: "https://evil.example" })).status, 403);
+  assert.equal((await call("/x/leaderboard", env, { overRead: () => true })).status, 429);
+  const empty = await call("/x/leaderboard", { LAB_STORE: kv({}) });
+  assert.deepEqual([empty.status, empty.body.ranked, empty.body.unranked], [200, [], []]);
+});

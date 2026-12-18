@@ -1500,7 +1500,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       const xRes = await handleXPost(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (xRes) return xRes;
     }
-    // ── GET /x/handle/:handle (an X handle's imported record) · POST /x/claim (verify a handle) → routes-xhandle.mjs.
+    // ── GET /x/handle/:handle (an X handle's imported record) · GET /x/leaderboard (verified authors) · POST /x/claim (verify a handle) → routes-xhandle.mjs.
     {
       const xhRes = await handleXHandle(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (xhRes) return xhRes;

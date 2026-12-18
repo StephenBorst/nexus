@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   normalizeHandle, handleOfCall, claimCode, xClaimMessage, codeInText, claimFresh, judgeProof, importedCalls,
   recordStats, handleRecord, isVerifiedAuthor, bindHandle, recordLines, CLAIM_TTL_MS, UNVERIFIED_LABEL, VERIFIED_LABEL,
-  XHANDLE_LOG_MAX,
+  XHANDLE_LOG_MAX, verifiedLeaderboard, xBoardRowView, needsLine, X_RANK_MIN_CLOSED,
 } from "./xHandle.mjs";
 
 const A = "0x" + "a".repeat(40);
@@ -252,4 +252,90 @@ test("share card: never says onchain, proven or edge; the page mounts the button
   assert.match(comp, /logo-mark\.png/, "the real Nexus mark");
   assert.match(comp, /Libre Baskerville/, "the handle in the serif");
   assert.doesNotMatch(comp, /#[0-9a-fA-F]{6}\b/, "theme tokens only");
+});
+
+// ── Verified X authors leaderboard ───────────────────────────────────────────────────────────────────────────────────
+const C1 = "0x" + "c".repeat(40), D1 = "0x" + "d".repeat(40), E1 = "0x" + "e".repeat(40);
+let postSeq = 1n;
+const pid = () => String(1_868_100_000_000_000_000n + postSeq++);
+// n closed calls on @handle by `wallet`, each with its own R (an array) or WIN/LOSS by sign; `open` adds open ones.
+function calls(handle, wallet, rs, { open = 0, at = 100 } = {}) {
+  const out = rs.map((r, i) => ({
+    wallet, isPublic: true, id: `${handle}-${wallet.slice(2, 4)}-${i}`, sourcePost: `https://x.com/${handle}/status/${pid()}`, publishedAt: at + i,
+    symbol: "PERP_BTC_USDC", direction: "LONG", gradedOutcome: r > 0 ? "WIN" : "LOSS", gradedR: r,
+  }));
+  for (let i = 0; i < open; i++) out.push({ wallet, isPublic: true, id: `${handle}-o${i}`, sourcePost: `https://x.com/${handle}/status/${pid()}`, publishedAt: at + 50 + i, symbol: "PERP_ETH_USDC", direction: "SHORT" });
+  return out;
+}
+const bind = (handle, wallet, display = handle) => [handle.toLowerCase(), { handle: handle.toLowerCase(), display, wallet, via: "bio", at: 1 }];
+
+test("verifiedLeaderboard: only claimed handles, ranked on the verified wallet's OWN calls; community imports never count", () => {
+  const index = importedCalls([
+    ...calls("Alice", A, [1.5, 1.5, -1, 1.5, -1]),            // Alice's own: 5 closed, +2.5R
+    ...calls("Alice", B, [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]),     // community imports of Alice: +9R, must NOT count
+    ...calls("Ghost", C1, [1.5, 1.5, 1.5, 1.5, 1.5, 1.5]),    // never claimed: never listed
+    ...calls("Bob", D1, [-1, -1, -1, 1.5, -1]),               // Bob's own: −2.5R
+  ]);
+  const board = verifiedLeaderboard(index, Object.fromEntries([bind("Alice", A), bind("Bob", D1)]));
+  assert.deepEqual(board.ranked.map((r) => [r.handle, r.rank, r.closed, r.netR]), [["alice", 1, 5, 2.5], ["bob", 2, 5, -2.5]]);
+  assert.equal(board.unranked.length, 0);
+  assert.ok(![...board.ranked, ...board.unranked].some((r) => r.handle === "ghost"), "an unclaimed handle is never listed");
+  // The board's numbers ARE the handle page's verified slice (one function, so they can't disagree).
+  const page = handleRecord(index, "alice", Object.fromEntries([bind("Alice", A)]).alice);
+  assert.equal(board.ranked[0].netR, page.author.netR);
+  assert.equal(board.ranked[0].closed, page.author.closed);
+  assert.equal(board.ranked[0].winRate, page.author.winRate);
+  assert.notEqual(page.stats.netR, page.author.netR, "the whole (community) record differs and is not what ranks");
+  // Losses included: no net-positive filter.
+  assert.ok(board.ranked.some((r) => r.netR < 0));
+});
+
+test("verifiedLeaderboard: the closed-call floor; open and expired calls don't count toward it", () => {
+  assert.equal(X_RANK_MIN_CLOSED, 5);
+  const index = importedCalls([
+    ...calls("Four", A, [1.5, 1.5, 1.5, 1.5], { open: 3 }),   // 4 closed + 3 open = unranked
+    ...calls("Five", B, [-1, -1, -1, -1, -1]),                // 5 closed = ranked, even at −5R
+  ]);
+  const board = verifiedLeaderboard(index, Object.fromEntries([bind("Four", A), bind("Five", B), bind("Empty", C1)]));
+  assert.deepEqual(board.ranked.map((r) => r.handle), ["five"]);
+  assert.deepEqual(board.unranked.map((r) => [r.handle, r.closed, r.needs, r.rank]), [["four", 4, 1, null], ["empty", 0, 5, null]]);
+  assert.equal(board.unranked[0].needsLine, "Needs 1 more closed call to rank.");
+  assert.equal(board.unranked[1].needsLine, "Needs 5 more closed calls to rank.");
+  assert.equal(needsLine(2, 3), "Needs 1 more closed call to rank.");
+  // A floor of 3 (one constant) moves the line without touching anything else.
+  assert.deepEqual(verifiedLeaderboard(index, Object.fromEntries([bind("Four", A)]), { min: 3 }).ranked.map((r) => r.handle), ["four"]);
+});
+
+test("verifiedLeaderboard: ties break on Net R, then more closed calls, then win rate, then the handle", () => {
+  const index = importedCalls([
+    ...calls("zed", A, [1, 1, 1, 1, -1]),               // +3R, 5 closed, 80%
+    ...calls("amy", B, [1, 1, 1, 1, -1]),               // +3R, 5 closed, 80% → beats zed on the handle
+    ...calls("max", C1, [1.5, 1.5, 1.5, 1.5, -1, -1, -1]), // +3R, 7 closed at 57% → first among the +3R (count before win rate)
+    ...calls("kim", D1, [2, 2, 1, -1, -1]),             // +3R, 5 closed, 60% → after amy/zed
+    ...calls("top", E1, [1.5, 1.5, 1.5, 1.5, 1.5]),     // +7.5R
+  ]);
+  const handles = Object.fromEntries([bind("zed", A), bind("amy", B), bind("max", C1), bind("kim", D1), bind("top", E1)]);
+  assert.deepEqual(verifiedLeaderboard(index, handles).ranked.map((r) => r.handle), ["top", "max", "amy", "zed", "kim"]);
+  // Same input, any key order → same board.
+  const shuffled = Object.fromEntries(Object.entries(handles).reverse());
+  assert.deepEqual(verifiedLeaderboard(index, shuffled).ranked.map((r) => r.rank + r.handle), ["1top", "2max", "3amy", "4zed", "5kim"]);
+});
+
+test("verifiedLeaderboard: a moved handle ranks only the NEW wallet's calls; a broken binding is skipped", () => {
+  const index = importedCalls([...calls("Moved", A, [1.5, 1.5, 1.5, 1.5, 1.5]), ...calls("Moved", B, [-1, 1.5])]);
+  const board = verifiedLeaderboard(index, Object.fromEntries([bind("Moved", B), ["bad", { handle: "bad", wallet: "nope" }], ["mismatch", { handle: "other", wallet: A }]]));
+  assert.deepEqual(board.ranked, []);
+  assert.deepEqual(board.unranked.map((r) => [r.handle, r.closed, r.netR]), [["moved", 2, 0.5]]);
+  assert.deepEqual(verifiedLeaderboard(index, null), { ranked: [], unranked: [], min: 5 });
+});
+
+test("xBoardRowView: finished words, links to the handle page, Net R signed", () => {
+  const v = xBoardRowView({ handle: "alice", display: "Alice", closed: 7, winRate: 4 / 7, netR: 2.5, rank: 1 });
+  assert.deepEqual(v, { key: "alice", rank: "#1", handle: "@Alice", href: "/feed/x/Alice", closed: "7", winRate: "57%", netR: "+2.50R", netTone: "pos", note: null });
+  const u = xBoardRowView({ handle: "bob", display: "Bob", closed: 2, winRate: 0, netR: -2, rank: null, needsLine: "Needs 3 more closed calls to rank." });
+  assert.equal(u.rank, "—");
+  assert.equal(u.netR, "−2.00R");
+  assert.equal(u.netTone, "neg");
+  assert.equal(u.note, "Needs 3 more closed calls to rank.");
+  assert.equal(xBoardRowView({ handle: "e", closed: 0, winRate: null, netR: null, rank: null }).winRate, "—");
 });
