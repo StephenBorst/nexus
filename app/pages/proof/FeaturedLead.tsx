@@ -92,9 +92,17 @@ export default function FeaturedLead({
   }, [paperRuns, isMobile]);
 
   return (
-    <header style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 10 }}>
-        The proof · Live pipeline
+    <header style={{ marginBottom: 16, width: "100%", overflowX: "clip" }}>
+      <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 14 }}>
+        <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>
+          The proof · Live pipeline
+        </div>
+        <h1 style={{ margin: 0, fontFamily: "var(--nx-font-serif)", fontSize: isMobile ? 26 : 36, fontWeight: 400, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+          Every read. Graded by the tape.
+        </h1>
+        <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, marginTop: 6, lineHeight: 1.5 }}>
+          Every read is graded against public price, first touch of target or stop. The tape marks it, not the model.
+        </div>
       </div>
 
       {/* 1. Scoreboard summary cards */}
@@ -204,11 +212,7 @@ export default function FeaturedLead({
       {/* 3. Collapsible methodology / explainer copy */}
       <Fold title="How the proof is measured & graded" note="Methodology, tradeable claims & the Oct 15 receipts">
         <div style={{ paddingTop: 8 }}>
-          <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 28, fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
-            {head.title}
-            <span style={{ display: "block", color: FOG, fontSize: isMobile ? 15 : 18, marginTop: 4 }}>{head.sub}</span>
-          </h2>
-          <p style={{ margin: "12px 0 0", fontFamily: UI, fontSize: 14, color: FOG, lineHeight: 1.55, maxWidth: 640 }}>
+          <p style={{ margin: 0, fontFamily: UI, fontSize: 14, color: FOG, lineHeight: 1.55, maxWidth: 640 }}>
             {PROOF_BAR_LINE}
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginTop: 12 }}>
