@@ -19,6 +19,7 @@ import { regimeInputs, regimeAt } from "./regime.mjs";
 import { volAtFrom } from "./closeWrapVol.mjs";
 import { relativeReversalEvents } from "./relativeReversal.mjs";
 import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
+import { quantileFloor } from "../../app/lib/orderStat.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -33,12 +34,10 @@ function byHour(rows, ok) {
 const candleMap = (candleHist) => byHour(candleHist, (c) => [c.o, c.h, c.l, c.c].every(Number.isFinite) && c.c > 0);
 const oiMap = (oiHist) => byHour(oiHist, (p) => Number.isFinite(p.price) && p.price > 0);
 
-// q-th quantile of a numeric array (sorted copy, floor index), as the basis read does.
-function quantile(arr, q) {
-  if (!arr.length) return null;
-  const s = [...arr].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * (s.length - 1))))];
-}
+// q-th quantile of a numeric array (floor index), as the basis read does. The value a sorted copy holds at that index,
+// picked by order statistic (app/lib/orderStat.mjs, 2026-12-18, scoreboard CPU; the old sort is pinned equal there).
+// Every caller passes finite numbers and only compares the result.
+function quantile(arr, q) { return quantileFloor(arr, q); }
 function median(arr) { return quantile(arr, 0.5); }
 // Percentile rank of x among arr, ties counted half (mid-rank): 0 = below everything, 1 = above.
 // "In the bottom 20%" = rank ≤ 0.2; "≥ the 90th percentile" = rank ≥ 0.9. A flat history (every value

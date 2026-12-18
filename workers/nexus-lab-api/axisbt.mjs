@@ -14,7 +14,7 @@
 import { hourBucket, priceByHour, cvdSideForRow, smByHour, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
 import { h4Atr14Frac } from "../../app/lib/atr.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
-import { trailingPct, basisDeviationSide, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
+import { trailingPct, basisDeviationSeries, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
 import { GRADED_EXIT, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
@@ -180,12 +180,11 @@ export function basisDevEvents(cs, _pmap, { window = 168, minWarmup = 48, pct = 
 }
 function basisDevEventsRun(cs, window, minWarmup, pct) {
   const rows = (cs.basisHist || []).filter((b) => b && Number.isFinite(b.basisPct)).sort((a, b) => (a.t || 0) - (b.t || 0));
+  // basisDeviationSide at every row on the `window` rows strictly before it, picked by order statistic instead of a sort
+  // per row (app/lib/basisFade.mjs basisDeviationSeries; equal to the per-row loop, test-pinned).
+  const sides = basisDeviationSeries(rows, { window, minWarmup, pct });
   const ev = [];
-  for (let i = 0; i < rows.length; i++) {
-    const trail = rows.slice(Math.max(0, i - window), i).map((r) => r.basisPct); // raw, strictly before i
-    const side = basisDeviationSide(trail, rows[i].basisPct, { minWarmup, pct });
-    if (side) ev.push({ t: rows[i].t, side });
-  }
+  for (let i = 0; i < rows.length; i++) if (sides[i]) ev.push({ t: rows[i].t, side: sides[i] });
   return ev;
 }
 export function basisDevXcvdEvents(cs, pmap) {

@@ -15,6 +15,8 @@
 // scoreboard measures forward returns of the READ; it says nothing about entries,
 // exits, fees or sizing. Anything built on this stays PAPER until it earns a record.
 
+import { kthSmallest } from "./orderStat.mjs";
+
 export const BASIS_FADE_DEFAULTS = Object.freeze({ window: 168, minWarmup: 48, pct: 0.9 });
 
 // Nearest-rank quantile. Lives here (not in axisbt) so grading and trading share it.
@@ -126,6 +128,34 @@ export function basisDeviationSide(trailRaw, basisPct, { minWarmup, pct } = {}) 
   // otherwise "detect" an extreme in pure rounding noise (the test caught it).
   if (!(thr > DEV_EPS) || !(Math.abs(dev) > thr)) return null; // strictly ABOVE — a flat regime has no extreme
   return dev > 0 ? "SHORT" : "LONG";
+}
+
+/**
+ * basisDeviationSide at EVERY row of a series, the way the scoreboard grades basis_dev: row i's trail = basisPct of the
+ * `window` rows strictly before it. The same mean (summed in the same order), the same nearest-rank threshold on
+ * |v − mean|, the same comparisons; only the threshold is picked as the k-th smallest (orderStat.mjs) instead of by
+ * sorting a week of rows each hour (2026-12-18, scoreboard CPU; pinned equal to the per-row path by basisFade.test.mjs).
+ * The mean moves with every row, so the deviations can't slide like basisExtremeSeries' sorted window.
+ * `rows` = sorted by time, every basisPct finite.
+ * @returns {(("LONG"|"SHORT")|null)[]}
+ */
+export function basisDeviationSeries(rows, { window, minWarmup, pct } = {}) {
+  const cfg = { window: window ?? BASIS_FADE_DEFAULTS.window, minWarmup: minWarmup ?? BASIS_FADE_DEFAULTS.minWarmup, pct: pct ?? BASIS_FADE_DEFAULTS.pct };
+  const out = new Array(rows.length).fill(null);
+  const buf = new Float64Array(Math.max(1, cfg.window));
+  for (let i = 0; i < rows.length; i++) {
+    const lo = Math.max(0, i - cfg.window), n = i - lo, x = rows[i].basisPct;
+    if (!Number.isFinite(x) || n < cfg.minWarmup || n < 1) continue;
+    let s = 0;
+    for (let k = lo; k < i; k++) s += rows[k].basisPct;
+    const mean = s / n;
+    for (let k = lo; k < i; k++) buf[k - lo] = Math.abs(rows[k].basisPct - mean);
+    const thr = kthSmallest(buf, n, Math.min(n - 1, Math.max(0, Math.ceil(cfg.pct * n) - 1)));
+    const dev = x - mean;
+    if (!(thr > DEV_EPS) || !(Math.abs(dev) > thr)) continue;
+    out[i] = dev > 0 ? "SHORT" : "LONG";
+  }
+  return out;
 }
 
 // The two-sided read as the BRAIN takes it: same series prep, staleness guard and strictly-prior
