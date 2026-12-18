@@ -47,7 +47,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
       background: C.canvas, borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, padding: "12px 0", marginBottom: 14,
       ...(isMobile ? {} : { position: "sticky" as const, top: 0, zIndex: 5 }),
     }}>
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 8 : 28 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 6 : 28, minWidth: 0 }}>
         <div style={cell} title="alternative.me Fear & Greed index, 0 to 100.">
           <span style={cap}>Fear / Greed</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -91,9 +91,9 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
     <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not graded. Tap to read every lens on ${a.name}.`}
       style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10, cursor: "pointer", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT }}>{a.name}</span>
+        <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, flexShrink: 0 }}>{a.name}</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>{flagLabel(t.kind)}</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FAINT }}>{NOT_GRADED_CHIP}</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FAINT, flexShrink: 0 }}>{NOT_GRADED_CHIP}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: WATCH, fontVariantNumeric: "tabular-nums" }}>{num}</span>
@@ -108,9 +108,9 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
       </div>
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" onClick={(e) => { e.stopPropagation(); onTrade(); }}
-          style={{ flex: 1, background: "none", border: `1px solid ${C.borderStrong}`, color: C.accent, fontFamily: UI, fontSize: 12, fontWeight: 600, padding: "7px", borderRadius: 6, cursor: "pointer" }}>Trade {a.name} →</button>
+          style={{ flex: 1, background: "none", border: `1px solid ${C.borderStrong}`, color: C.accent, fontFamily: UI, fontSize: 12, fontWeight: 600, minHeight: 32, padding: "7px 10px", borderRadius: 6, cursor: "pointer" }}>Trade {a.name} →</button>
         <button type="button" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${a.name}. It trades your rules.`}
-          style={{ background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, padding: "7px 10px", borderRadius: 6, cursor: "pointer" }}>⚡ Agent</button>
+          style={{ background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, minHeight: 32, padding: "7px 10px", borderRadius: 6, cursor: "pointer", flexShrink: 0 }}>⚡ Agent</button>
       </div>
     </div>
   );
@@ -159,7 +159,7 @@ export function MajorCard({ sym, a, ctx, ls, onOpen, onAgent }: { sym: string; a
         </span>
       </div>
       <button type="button" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${sym}. It trades your rules.`}
-        style={{ alignSelf: "flex-start", background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, padding: "4px 9px", borderRadius: 6, cursor: "pointer" }}>⚡ Agent</button>
+        style={{ alignSelf: "flex-start", background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, minHeight: 32, padding: "6px 12px", borderRadius: 6, cursor: "pointer" }}>⚡ Agent</button>
     </div>
   );
 }
@@ -178,5 +178,5 @@ export function RatioCell({ ratio, past }: { ratio: number; past: boolean }) {
 /** The flag as a badge (the label words, in the state colour), or a faint dash. */
 export function FlagBadge({ kind }: { kind: string }) {
   if (kind === "NONE") return <span style={{ fontFamily: MONO, fontSize: 11, color: FAINT }}>—</span>;
-  return <span title={flagLabel(kind)} style={{ display: "inline-block", maxWidth: "100%", boxSizing: "border-box", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.06em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH, whiteSpace: "nowrap" }}>{flagShort(kind).toUpperCase()}</span>;
+  return <span title={flagLabel(kind)} style={{ display: "inline-block", maxWidth: "100%", boxSizing: "border-box", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.06em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH, whiteSpace: "nowrap", flexShrink: 0 }}>{flagShort(kind).toUpperCase()}</span>;
 }
