@@ -26,7 +26,7 @@ function GroupCol({ g, isMobile }: { g: Group; isMobile: boolean }) {
   const stat = (label: string, value: string) => (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
       <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>{label}</span>
-      <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, whiteSpace: "nowrap" }}>{value}</span>
+      <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, whiteSpace: "nowrap", flexShrink: 0 }}>{value}</span>
     </div>
   );
   return (

@@ -42,7 +42,7 @@ function Section({ title, note, rows, empty }: { title: string; note: string; ro
             <div key={r.key} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", background: C.surface }}>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 12px", alignItems: "baseline" }}>
                 <span style={{ fontSize: 15, fontWeight: 600, color: BRIGHT, overflowWrap: "anywhere" }}>{r.title}</span>
-                <span style={{ fontFamily: MONO, fontSize: 11.5, color: FOG }}>{r.when}</span>
+                <span style={{ fontFamily: MONO, fontSize: 11.5, color: FOG, flexShrink: 0 }}>{r.when}</span>
               </div>
               {r.lines.map((l, i) => <p key={i} style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.5, color: i === 0 ? BRIGHT : FOG, overflowWrap: "anywhere" }}>{l}</p>)}
               {r.link ? <Link to={r.link.to} style={{ display: "inline-block", marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>{r.link.text}</Link> : null}

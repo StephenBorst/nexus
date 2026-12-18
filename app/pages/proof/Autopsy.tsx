@@ -98,10 +98,10 @@ export default function AutopsyPage() {
                 </div>
                 <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
                   {c.groups.map((g) => (
-                    <div key={g.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", padding: "6px 8px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, minWidth: 0, overflow: "hidden" }}>
+                    <div key={g.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: isMobile ? 6 : 8, alignItems: "baseline", padding: isMobile ? "5px 7px" : "6px 8px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, minWidth: 0, overflow: "hidden" }}>
                       <span style={{ fontSize: 13, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}>{g.label}</span>
-                      <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap" }}>{g.trades}</span>
-                      <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, whiteSpace: "nowrap" }}>{g.avg}</span>
+                      <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap", flexShrink: 0 }}>{g.trades}</span>
+                      <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, whiteSpace: "nowrap", flexShrink: 0 }}>{g.avg}</span>
                     </div>
                   ))}
                 </div>
