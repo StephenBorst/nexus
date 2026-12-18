@@ -76,7 +76,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           </span>
         </div>
       </div>
-      
+      <div style={{ marginTop: isMobile ? 6 : 8, fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED }}>Public inputs. Nothing graded here.</div>
     </section>
   );
 }
