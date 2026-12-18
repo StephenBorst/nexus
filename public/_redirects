@@ -81,3 +81,11 @@
 /intel/                   / 200
 /messages                 / 200
 /messages/                / 200
+
+# Orderly Predict was never on here (off since SDK 3.4.0; Orderly sunset it 2026-12-25, SDK 3.5.0).
+# The SDK's old menus linked /predict and its route name is /prediction: send any stale link to
+# the perp page, not a 404. Permanent (301). appRoutes.test.mjs pins this exact list.
+/predict                  /perp 301
+/predict/                 /perp 301
+/prediction               /perp 301
+/prediction/              /perp 301

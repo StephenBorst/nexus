@@ -30,9 +30,26 @@ function routerPaths() {
   return out;
 }
 
-function redirectRules() {
+function allRules() {
   return read("../../public/_redirects").split("\n").filter((l) => l.startsWith("/")).map((l) => l.trim().split(/\s+/));
 }
+// Permanent redirects for routes we never serve. Orderly Predict (sunset 2026-12-25, SDK 3.5.0):
+// the SDK's old menus linked /predict, its route name is /prediction; both go to /perp.
+const PERMANENT = [
+  ["/predict", "/perp"], ["/predict/", "/perp"], ["/prediction", "/perp"], ["/prediction/", "/perp"],
+];
+const isPermanent = (r) => r[2] === "301";
+function redirectRules() {
+  return allRules().filter((r) => !isPermanent(r));
+}
+
+test("the only permanent redirects are the named ones, and none shadows a router path", () => {
+  const got = allRules().filter(isPermanent).map(([src, to]) => [src, to]);
+  assert.deepEqual(got, PERMANENT);
+  const paths = routerPaths();
+  for (const [src] of PERMANENT) assert.ok(!paths.has(src.replace(/\/$/, "")), `${src} is a live route: don't redirect it`);
+  assert.ok(paths.has("/perp"), "the redirect target /perp must be a router path");
+});
 
 test("every router path has a 200 rewrite to / (and a trailing-slash twin)", () => {
   const rules = redirectRules();
