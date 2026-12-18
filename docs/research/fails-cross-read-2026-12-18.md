@@ -1,6 +1,6 @@
 # The four paper FAILs, read together
 
-Written 2026-12-18. **Signature: pending.** A synthesis of four post-mortems, not a study: nothing here was
+Written 2026-12-18. **Signed off by borst 2026-12-18.** A synthesis of four post-mortems, not a study: nothing here was
 pre-registered, nothing is graded, and nothing changes a rule, a stage, a bar or a paper run. A pattern found here is
 an idea for a NEW read, registered on its own dated page and counted forward from zero.
 
@@ -134,4 +134,5 @@ Each line is a thing NOT to do next, with the numbers that say why.
 
 Nothing above changes the pipeline. The four reads, their records, their paper runs and their locks carry on.
 
-**Decision (borst): pending.**
+**Signed off by borst 2026-12-18** (in session, on PR #738), together with the three new post-mortems: nothing
+changes.

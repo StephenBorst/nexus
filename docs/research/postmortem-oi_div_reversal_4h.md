@@ -1,7 +1,7 @@
 # oi_div_reversal_4h · post-mortem of its 30-trade paper FAIL
 
-Written 2026-12-18, two days after the verdict was recorded. **Signature: pending.** borst's sign-off is recorded here
-in the same PR that lists the page in `app/lib/postmortems.mjs`, which clears the owner digest's step.
+Written 2026-12-18, two days after the verdict was recorded. **Signed off by borst 2026-12-18** and listed in
+`app/lib/postmortems.mjs`, which clears the owner digest's step.
 
 A post-mortem changes no rule and no stage. The read keeps its stage, its record since registration, its promotion
 lock and its paper run, which keeps trading as data. Anything below that looks like a fix is a NEW read: its own dated
@@ -87,7 +87,10 @@ Nothing goes live. Nothing changes on this read: rule, stage, lock, paper run an
 - **A short-only split.** Not recommended. The shorts trail random shorts at 4%.
 - **Nothing.**
 
-**Recommendation: nothing.** **Decision (borst): pending.**
+**Recommendation: nothing.**
+
+**Decision (borst, 2026-12-18): do nothing.** Signed off in session on PR #738. The FAIL stands as it was judged; the
+read, its record and its paper run carry on unchanged.
 
 ## Sources
 

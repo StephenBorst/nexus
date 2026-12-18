@@ -1,7 +1,7 @@
 # confluence_follow · post-mortem of its 30-trade paper FAIL
 
-Written 2026-12-18, the day after the verdict was recorded. **Signature: pending.** borst's sign-off is recorded here
-in the same PR that lists the page in `app/lib/postmortems.mjs`, which clears the owner digest's step.
+Written 2026-12-18, the day after the verdict was recorded. **Signed off by borst 2026-12-18** and listed in
+`app/lib/postmortems.mjs`, which clears the owner digest's step.
 
 A post-mortem changes no rule and no stage. The read keeps its stage, its record since registration and its paper
 run, which keeps trading as data. Anything below that looks like a fix is a NEW read: its own dated page, graded from
@@ -89,7 +89,10 @@ The options, each as its own registration if wanted:
   short-only split was declined on 2026-12-11.
 - **Nothing.** The read fails on both lines, its longs trail random longs, and it pays funding by design.
 
-**Recommendation: nothing.** **Decision (borst): pending.**
+**Recommendation: nothing.**
+
+**Decision (borst, 2026-12-18): do nothing.** Signed off in session on PR #738. The FAIL stands as it was judged; the
+read, its record and its paper run carry on unchanged.
 
 ## Sources
 
