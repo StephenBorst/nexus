@@ -78,6 +78,13 @@ the same block. The full-history row next to it is in-sample.
 The four explorers are two-sided, so each is judged on the pooled random result. vol_breakout was dropped for v1 at
 the power check. Definitions and counts are in `docs/research/explorer-drafts.md`.
 
+## Drafting a new read
+
+Start from `docs/research/prereg-template.md` (borst 2026-12-18, after the four-FAIL cross-read). Beside what a
+read must BEAT, a new page states what each side is expected to EARN after fees and funding, plus the count-only cost
+hurdle. It changes no bar and licenses nothing; `app/lib/preregTemplate.test.mjs` fails on a new `*-prereg.md` without
+it. Pages signed before the template stay as signed.
+
 ## Measurement changes
 
 A change to how the grader measures, rather than to a read's rule, is logged here with its date. It applies to every
