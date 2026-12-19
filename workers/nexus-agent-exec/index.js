@@ -12,6 +12,8 @@
 // ═══════════════════════════════════════════════════════════
 
 import { orderlyGet } from "../nexus-lab-api/orderlyGet.mjs";
+import { recordFunnelEvent } from "../nexus-lab-api/funnelStore.mjs";
+import { liveFunnelId } from "../../app/lib/funnel.mjs";
 import * as ed from "@noble/ed25519";
 import bs58 from "bs58";
 import { accruePaperAgg } from "../../app/lib/paperStats.mjs";
@@ -47,6 +49,16 @@ const BROWSER_HEADERS = {
 // Before, a JSON 429 came back as data: callers crashed on `data.data.…` (tick lost, unlogged) or
 // fell back to defaults. Other JSON error bodies still come back as data, as they did.
 const orderlyPublicGet = (url) => orderlyGet(url, { httpErrors: "return" });
+
+// Funnel (app/lib/funnel.mjs): a wallet's first LIVE agent order, counted once under a one-way hash of the wallet. Best-effort:
+// a failed count never touches the trade, and the flag keeps it to one attempt per agent.
+async function reportFirstLiveOrder(env, address, state) {
+  if (state.funnel_live_sent) return;
+  try {
+    await recordFunnelEvent(env.NEXUS_AGENT, { step: "first_order_submitted", id: await liveFunnelId(address), vp: "s", detail: "agent_live" });
+    state.funnel_live_sent = true;
+  } catch { /* analytics never touches a trade */ }
+}
 
 // ── Agent → public Feed bridge ────────────────────────────────────────────────
 // Surfaces the bot's real autonomous trades on the public feed so it has a live
@@ -1102,6 +1114,7 @@ async function enterPosition(address, state, config, signal, env, cache) {
     }
     orderId = order.data?.order_id;
     entryFill = await readFill(keyData, orderId, markPrice);
+    await reportFirstLiveOrder(env, address, state);
     state.live_slip = pushSlip(state.live_slip, slipRecord({ t: Date.now(), symbol, direction: signal.direction, kind: "entry", mark: markPrice, fill: entryFill, orderId }));
   }
 

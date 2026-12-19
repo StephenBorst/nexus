@@ -9,6 +9,7 @@ import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePi
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
+import FunnelTracker from "@/components/FunnelTracker";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
 import { scheduleDeferredMount, catchAssistantIntents } from "@/lib/deferredMount.mjs";
@@ -193,6 +194,7 @@ export default function App() {
       )}
       <OrderlyProvider>
         <AppResumeReconnect />
+        <FunnelTracker />
         <Outlet />
         {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
