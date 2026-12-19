@@ -33,15 +33,33 @@ test("only the two X-loop views take the clearance; the shared feed shell is unc
   assert.doesNotMatch(src("../components/orderlyProvider/deferredWallet.tsx"), /readingShellClearLauncher/);
 });
 
-test("/feed: the verified pill is drawn from the server's sourceVerified flag, in theme tokens only", () => {
-  assert.match(feed, /verified=\{thesis\.sourceVerified === true\}/);
-  const from = feed.slice(feed.indexOf("function FromXLink"), feed.indexOf("type FeedThesis"));
-  assert.match(from, /\{verified && \(\s*<span title=/);
-  assert.match(from, /C\.borderStrong/);
-  assert.match(from, /C\.text\.bright/);
-  assert.match(from, /✓\{compact \? " VERIFIED" : " VERIFIED AUTHOR"\}/);
-  assert.doesNotMatch(from, /#[0-9a-fA-F]{6}\b/, "theme tokens only");
-  assert.doesNotMatch(from, /· ✓ Verified author/, "the old inline text is gone, not doubled");
+test("/feed: the verified pill is its own component, drawn once from the server's sourceVerified flag with or without a post, in theme tokens only", () => {
+  assert.match(feed, /verified=\{thesis\.sourceVerified === true\}/, "FromXLink keeps the flag only to word its tooltip");
+  const from = feed.slice(feed.indexOf("function FromXLink"), feed.indexOf("/** The ✓ VERIFIED / ✓ VERIFIED AUTHOR pill"));
+  assert.doesNotMatch(from, /VERIFIED/, "FromXLink draws no pill: it is only for calls that have a sourcePost");
+  assert.doesNotMatch(from, /\{verified && \(/);
+  const pill = feed.slice(feed.indexOf("function VerifiedPill"), feed.indexOf("type FeedThesis"));
+  assert.match(pill, /flexShrink: 0/, "the pill never shrinks: the handle text gives way first at 360px");
+  assert.match(pill, /C\.borderStrong/);
+  assert.match(pill, /C\.text\.bright/);
+  assert.match(pill, /✓\{compact \? " VERIFIED" : " VERIFIED AUTHOR"\}/);
+  assert.doesNotMatch(pill, /#[0-9a-fA-F]{6}\b/, "theme tokens only");
+  assert.doesNotMatch(pill, /· ✓ Verified author/, "the old inline text is gone, not doubled");
+  // one render site, gated on the flag alone (not on sourcePost), so an imported call is not drawn twice
+  assert.equal((feed.match(/<VerifiedPill/g) || []).length, 1);
+  assert.match(feed, /\{thesis\.sourceVerified === true && \(\s*<VerifiedPill value=\{thesis\.sourcePost\} compact=\{isMobile\} \/>\s*\)\}/);
+  assert.doesNotMatch(feed, /sourcePost &&[^\n]*VerifiedPill/);
+  // after FromXLink in the header row: an imported call reads "· @handle ↗ ✓ VERIFIED", a native one "· ✓ VERIFIED"
+  const row = feed.slice(feed.indexOf("<FromXLink value={thesis.sourcePost}"));
+  assert.ok(row.indexOf("<VerifiedPill") > 0 && row.indexOf("<VerifiedPill") < row.indexOf("thesis.onChainId !== undefined"));
+});
+
+test("sourceVerified type comment states #815's contract: author wallet holds a verified handle, imported calls keep the post-handle match", () => {
+  const line = feed.split("\n").find((l) => l.includes("sourceVerified?: boolean"));
+  assert.ok(line);
+  assert.match(line, /author wallet holds a verified X handle/);
+  assert.match(line, /imported call/);
+  assert.doesNotMatch(line, /posted by the wallet that verified the post’s @handle \(app/);
 });
 
 test("bio reminder: the exact line, only for the wallet that just verified, and not also baked into the claim message", () => {
