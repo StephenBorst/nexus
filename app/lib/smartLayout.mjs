@@ -76,6 +76,17 @@ export function sortWallets(board, trackMap = {}) {
   return (board || []).map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || days(b.t) - days(a.t) || a.i - b.i).map((x) => x.t);
 }
 
+/**
+ * The strip's bar: one segment per stage that has wallets, best first, sized by its share of the board (pct, one
+ * decimal). A stage with none gets no segment, so the bar never shows a sliver for nothing.
+ */
+export function stripSegments(counts) {
+  const by = counts?.byStage || {};
+  const total = STAGES.reduce((a, s) => a + (num(by[s]) > 0 ? by[s] : 0), 0);
+  if (!total) return [];
+  return STAGES.filter((s) => num(by[s]) > 0).map((s) => ({ stage: s, word: STAGE_WORD[s], count: by[s], pct: Math.round((by[s] / total) * 1000) / 10 }));
+}
+
 /** The strip: wallets on the board (by venue) and how many sit at each stage. One source: the board + its records. */
 export function stripCounts(board, trackMap = {}) {
   const list = board || [];

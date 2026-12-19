@@ -23,7 +23,7 @@ import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
 import { scoredWalletConsensus } from "@/lib/smartMoneyConsensus.mjs";
 import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
-import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
+import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, stripSegments, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
 import Fold from "@/pages/proof/Fold";
 import { resolvePerpSymbol, coinLabel } from "@/lib/ticker.mjs";
 import { useLiveRows } from "@/hooks/useLivePrices";
@@ -231,19 +231,34 @@ const STAGE_INK: Record<Stage, { text: string; border: string; dot: string }> = 
 
 // The top strip: how many wallets are on the board (by venue) and one mark per wallet coloured by its stage, then
 // the counts. A count, never a verdict on copying them.
-function WalletStrip({ counts, stages }: { counts: StripCounts; stages: Stage[] }) {
+// The bar's tones: muted, one per stage, from the theme (the Flow Map's breakdown bar uses the same 6px / 2px-gap build).
+const STAGE_TONE: Record<Stage, { color: string; opacity: number }> = {
+  CONSISTENT: { color: C.pos, opacity: 0.8 },
+  POSITIVE: { color: C.text.fog, opacity: 1 },
+  TRACKED: { color: C.text.muted, opacity: 1 },
+  UNTIERED: { color: C.neg, opacity: 0.7 },
+  BUILDING: { color: C.text.faint, opacity: 1 },
+};
+
+function WalletStrip({ counts }: { counts: StripCounts }) {
   const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "BUILDING"];
+  const segments = stripSegments(counts) as { stage: Stage; word: string; count: number; pct: number }[];
   return (
     <section aria-label="The wallets on the board" style={{ borderTop: "1px solid #232327", borderBottom: "1px solid #232327", padding: "12px 0", marginBottom: 14, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 22, color: "#ededf0", fontVariantNumeric: "tabular-nums" }}>{counts.total}</span>
         <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#71717a" }}>wallets watched · Orderly {counts.orderly} · Hyperliquid {counts.hl}</span>
       </div>
-      <span aria-hidden style={{ display: "flex", gap: 2, height: 12, alignItems: "center", maxWidth: 520 }}>
-        {stages.map((st, i) => <span key={i} title={STAGE_WORD[st]} style={{ flex: 1, height: st === "BUILDING" ? 4 : 10, borderRadius: 1, background: STAGE_INK[st].dot }} />)}
-      </span>
+      <div role="img" aria-label={segments.map((g) => `${g.count} ${g.word}`).join(", ")} style={{ display: "flex", gap: 2, height: 6, width: "100%", maxWidth: 520 }}>
+        {segments.map((g) => <span key={g.stage} title={`${g.word}: ${g.count}`} style={{ flex: `${g.count} 1 0`, minWidth: 3, height: "100%", borderRadius: 3, background: STAGE_TONE[g.stage].color, opacity: STAGE_TONE[g.stage].opacity }} />)}
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
-        {order.map((st) => <span key={st} style={{ color: counts.byStage[st] ? STAGE_INK[st].text : "#52525b" }}>{STAGE_WORD[st]} {counts.byStage[st]}</span>)}
+        {order.map((st) => (
+          <span key={st} style={{ display: "inline-flex", alignItems: "center", gap: 5, color: counts.byStage[st] ? STAGE_INK[st].text : C.text.faint }}>
+            <span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: STAGE_TONE[st].color, opacity: counts.byStage[st] ? STAGE_TONE[st].opacity : 0.35 }} />
+            {STAGE_WORD[st]} {counts.byStage[st]}
+          </span>
+        ))}
       </div>
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a" }}>{STRIP_LINE}</div>
     </section>
@@ -520,7 +535,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       </div>
 
       {/* The strip (visual pass 2026-11-21): the wallets on the board, one mark each by stage. One source: the board + its records. */}
-      {board && board.length > 0 && <WalletStrip counts={stripCounts(board, trackMap) as StripCounts} stages={(sortWallets(board, trackMap) as SmTrader[]).map((t) => walletStage(trackMap[t.address.toLowerCase()]) as Stage)} />}
+      {board && board.length > 0 && <WalletStrip counts={stripCounts(board, trackMap) as StripCounts} />}
 
       {/* Scored-wallet consensus strip */}
       {scoredConsensus.length > 0 && (

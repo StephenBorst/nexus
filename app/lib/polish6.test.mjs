@@ -24,7 +24,7 @@ test("the projection header is one flex row with non-shrinking chips; the cone l
   assert.match(s, /30d realized vol · not a forecast/);
 });
 
-test("forecast charts stack on every screen", () => {
+test("forecast charts stack below 1024px (the desktop two-column card is pinned in labDesktopPolish.test.mjs)", () => {
   assert.match(src("app/pages/lab/ForecastDivergence.tsx"), /gridTemplateColumns: "minmax\(0,1fr\)", gap: isMobile \? 0 : 14/);
 });
 
