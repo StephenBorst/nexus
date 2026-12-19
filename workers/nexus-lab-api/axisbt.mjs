@@ -808,6 +808,16 @@ const coinMaps = (cs) => { if (!BUILD_CACHES) return {}; let d = _coinMaps.get(c
 const pmapOf = (cs) => (coinMaps(cs).pmap ??= priceByHour(cs.oiHist));
 const cbhOf = (cs) => (coinMaps(cs).cbh ??= candlesByHour(cs.candleHist));
 const fmapOf = (cs) => (coinMaps(cs).fmap ??= fundingByHour(cs.oiHist));
+// A coin's drift over h hours depends only on its price spine, never on the read: every read on the same coin in one
+// build used to re-walk the whole spine per horizon. Cached per spine (pmap, itself built once per coin set) + h.
+const _drift = new WeakMap();
+function coinDriftOf(pmap, h) {
+  if (!BUILD_CACHES) return coinDrift(pmap, h);
+  let m = _drift.get(pmap);
+  if (!m) { m = new Map(); _drift.set(pmap, m); }
+  if (!m.has(h)) m.set(h, coinDrift(pmap, h));
+  return m.get(h);
+}
 const NO_BTC = {};
 const _btcCtx = new WeakMap();
 // BTC context off the DEEPEST btc series (candle closes preferred) so the RS/veto reaches back over the candle-depth
@@ -941,8 +951,10 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
   const medT = times[Math.floor(times.length / 2)];
   const horizonsOut = horizons.map((h) => {
     const pnls = [], fst = [], snd = [];
-    for (const e of all) {
-      const fr = forwardReturn(e.pmap, e.t, h);
+    const frs = new Array(all.length); // each event's forward return, read once and reused by the drift pass below
+    for (let i = 0; i < all.length; i++) {
+      const e = all[i];
+      const fr = frs[i] = forwardReturn(e.pmap, e.t, h);
       if (fr == null) continue;
       const pnl = callPnl(fr, e.side);
       pnls.push(pnl); (e.t <= medT ? fst : snd).push(pnl);
@@ -954,12 +966,12 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
     const bySide = { LONG: [], SHORT: [] };
     const base = [], ex = [], exF = [], exS = [], exBySide = { LONG: [], SHORT: [] }, baseBySide = { LONG: [], SHORT: [] };
     const driftOf = new Map(); // per coin, once per horizon
-    for (const e of all) {
-      const fr = forwardReturn(e.pmap, e.t, h);
+    for (let i = 0; i < all.length; i++) {
+      const e = all[i], fr = frs[i];
       if (fr == null) continue;
       const pnl = callPnl(fr, e.side);
       bySide[e.side].push(pnl);
-      if (!driftOf.has(e.pmap)) driftOf.set(e.pmap, coinDrift(e.pmap, h));
+      if (!driftOf.has(e.pmap)) driftOf.set(e.pmap, coinDriftOf(e.pmap, h));
       const d = driftOf.get(e.pmap);
       if (d == null) continue;
       const b = callPnl(d, e.side), x = pnl - b;
