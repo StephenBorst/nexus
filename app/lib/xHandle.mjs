@@ -36,6 +36,20 @@ const RESERVED = new Set(["home", "i", "intent", "search", "explore", "settings"
  * @param {unknown} input
  * @returns {{ key: string, display: string } | null}
  */
+/**
+ * Validate and normalize a user-typed X handle for lookup (/feed/x/:handle).
+ * Strips whitespace and leading '@', validates basic characters ([A-Za-z0-9_]{1,15}),
+ * and returns the normalized handle (e.g. "@elonmusk" -> "elonmusk"), or null if invalid.
+ * @param {unknown} input
+ * @returns {string | null}
+ */
+export function parseHandleLookup(input) {
+  if (typeof input !== "string") return null;
+  const s = input.trim().replace(/^@+/, "");
+  if (!HANDLE_RE.test(s) || RESERVED.has(s.toLowerCase())) return null;
+  return s;
+}
+
 export function normalizeHandle(input) {
   if (typeof input !== "string") return null;
   let s = input.trim();

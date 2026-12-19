@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizeHandle, handleOfCall, claimCode, xClaimMessage, codeInText, claimFresh, judgeProof, importedCalls,
+  normalizeHandle, parseHandleLookup, handleOfCall, claimCode, xClaimMessage, codeInText, claimFresh, judgeProof, importedCalls,
   recordStats, handleRecord, isVerifiedAuthor, bindHandle, recordLines, CLAIM_TTL_MS, UNVERIFIED_LABEL, VERIFIED_LABEL,
   XHANDLE_LOG_MAX, verifiedLeaderboard, xBoardRowView, needsLine, X_RANK_MIN_CLOSED,
 } from "./xHandle.mjs";
@@ -338,4 +338,29 @@ test("xBoardRowView: finished words, links to the handle page, Net R signed", ()
   assert.equal(u.netTone, "neg");
   assert.equal(u.note, "Needs 3 more closed calls to rank.");
   assert.equal(xBoardRowView({ handle: "e", closed: 0, winRate: null, netR: null, rank: null }).winRate, "—");
+});
+
+
+test("parseHandleLookup: strip leading @ and whitespace, validate [A-Za-z0-9_]{1,15}, reject invalid/reserved", () => {
+  assert.equal(parseHandleLookup("@elonmusk"), "elonmusk");
+  assert.equal(parseHandleLookup("@@elonmusk"), "elonmusk");
+  assert.equal(parseHandleLookup("  trader_01  "), "trader_01");
+  assert.equal(parseHandleLookup("@TraderJoe_99"), "TraderJoe_99");
+  assert.equal(parseHandleLookup("a"), "a");
+  assert.equal(parseHandleLookup("123456789012345"), "123456789012345"); // 15 chars
+
+  // Invalid / non-handles
+  assert.equal(parseHandleLookup(""), null);
+  assert.equal(parseHandleLookup("   "), null);
+  assert.equal(parseHandleLookup("@"), null);
+  assert.equal(parseHandleLookup("@@"), null);
+  assert.equal(parseHandleLookup(null), null);
+  assert.equal(parseHandleLookup(123), null);
+  assert.equal(parseHandleLookup("toolonghandletoolong"), null); // > 15 chars
+  assert.equal(parseHandleLookup("trader.joe"), null); // invalid char dot
+  assert.equal(parseHandleLookup("trader-joe"), null); // invalid char hyphen
+  assert.equal(parseHandleLookup("trader joe"), null); // whitespace inside
+  assert.equal(parseHandleLookup("@home"), null); // reserved
+  assert.equal(parseHandleLookup("search"), null); // reserved
+  assert.equal(parseHandleLookup("https://x.com/traderjoe"), null); // full URL not raw handle
 });
