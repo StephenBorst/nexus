@@ -218,6 +218,7 @@ export interface AgentState {
   cooldown_until?: number;
   cooldown_losses?: number;
   last_skip?: { by: string; reason: string; at: number; until: number | null } | null;
+  live_slip?: unknown[]; // exec's record of live fills (app/lib/slippage.mjs); empty = nothing has traded live yet
   paper_trades?: AgentTrade[];
   current_position: {
     symbol: string;

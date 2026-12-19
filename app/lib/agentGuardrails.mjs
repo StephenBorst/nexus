@@ -175,6 +175,10 @@ export function capHold(cap, state, config, now) {
   const s = state ?? {};
   const until = dayResetsAt(s);
   const resets = `resets ${until ? utcClock(until, now) : "24h after the day began"}`;
+  if (cap.reason === "limits invalid") {
+    // liveArming.mjs capsRefusal: a live agent without real limits opens nothing until they're fixed.
+    return { allowed: false, blockedBy: "limits_invalid", reason: cap.detail || "The agent’s risk limits are missing or invalid", until: null };
+  }
   if (cap.reason === "max trades reached") {
     return { allowed: false, blockedBy: "daily_trades", reason: `Daily trade cap reached: ${num(s.trades_today) || 0} of ${plain(num(config?.maxTradesPerDay) || 0)} · ${resets}`, until };
   }

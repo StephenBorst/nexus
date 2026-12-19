@@ -49,6 +49,9 @@ import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
+import LiveArmingConfirm from "./LiveArmingConfirm";
+import { armingStamp, needsLiveConfirm, firstOrderLine, LIVE_CONFIRM } from "@/lib/liveArming.mjs";
+import { agentRequest } from "@/lib/agentRequest.mjs";
 import { coinLabel } from "@/lib/ticker.mjs";
 
 // The status card's money line (2026-12-04): green / red only when money moved, ink at zero; the sign always printed.
@@ -74,6 +77,12 @@ export function AgentView() {
   const [pending, setPending] = useState<AgentPendingThesis[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Paper → live (liveArming.mjs): the config waiting on the confirm step, and what the server has stored + whether it
+  // runs (read on every poll), so the step opens exactly when the server would ask for it.
+  const [pendingLive, setPendingLive] = useState<{ cfg: AgentConfig; kind: "activate" | "save" } | null>(null);
+  const serverAgentRef = useRef<{ config: AgentConfig | null; active: boolean }>({ config: null, active: false });
+  // KILL has its own busy flag: a slow save must never leave the kill button disabled.
+  const [killing, setKilling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   // Persistent (until dismissed) expectation banner, set when a prefill arrives from
@@ -161,11 +170,12 @@ export function AgentView() {
       if (directiveEntry === "LIMIT") dir.entryPrice = parseFloat(directiveLimitPrice) || directiveDraft.entryPrice;
       const payload: Record<string, unknown> = { directive: dir, mode: directiveMode, walletSig };
       if (directiveMode === "AUTONOMOUS") payload.confirm = "GO LIVE";
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/directive`, {
+      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.hint || data.error || "Could not arm directive"); return; }
+      }, { fallback: "Could not arm directive" });
+      if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
+      const data = (r.data || {}) as { directive?: ActiveDirective | null; error?: string };
+      if (!r.ok) { setError(r.line || data.error || "Could not arm directive"); return; }
       setActiveDirective(data.directive || null);
       setDirectiveDraft(null);
       setSuccess(directiveMode === "AUTONOMOUS"
@@ -231,6 +241,7 @@ export function AgentView() {
             }
           }
         } catch { /* ignore */ }
+        serverAgentRef.current = { config: data.config || null, active: data.state?.active === true };
         if (data.state) setAgentState(data.state);
         if (data.trades) setTrades(data.trades);
         if (data.pending) setPending(data.pending);
@@ -257,16 +268,24 @@ export function AgentView() {
     } catch { /* fail-soft */ }
   }
 
-  async function activateAgent(override?: AgentConfig): Promise<boolean> {
+  // A refusal that means "review your limits" opens the confirm step instead of a dead-end error line.
+  const reviewAgain = (r: { data?: { error?: string } | null }) => r.data?.error === "confirm_required" || r.data?.error === "limits_changed";
+
+  async function activateAgent(override?: AgentConfig, confirmed = false): Promise<boolean> {
     const cfg = override ?? config;
     if (!walletAddress) { setError("Connect wallet first"); return false; }
     // PAPER mode never places real orders, so it doesn't need a trading key.
     if (cfg.mode !== "PAPER" && !tradingKey) { setError("No Orderly trading key found — place at least one trade first to generate it"); return false; }
+    // Going live (or live again after a stop) passes the confirm step first; the server refuses it otherwise.
+    const srv = serverAgentRef.current;
+    if (cfg.mode === "AUTONOMOUS" && !confirmed && needsLiveConfirm(srv.active ? srv.config : null, cfg)) {
+      setError(null); setPendingLive({ cfg, kind: "activate" }); return false;
+    }
     setSaving(true);
     setError(null);
     try {
       const walletSig = await getAgentSig(walletAddress);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}`, {
+      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -274,10 +293,16 @@ export function AgentView() {
           tradingKey,
           accountId: getOrderlyKeyStore()?.accountId || "",
           walletSig,
+          ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}),
         }),
-      });
-      if (!res.ok) { const j = await res.json().catch(() => null); throw new Error(j?.hint || "Failed to activate agent"); }
-      setSuccess("Agent activated");
+      }, { fallback: "Failed to activate agent" });
+      if (r.unknown) { setError(r.line); void fetchAgentData(); return false; }
+      if (!r.ok) {
+        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "activate" }); }
+        throw new Error(r.line);
+      }
+      setPendingLive(null);
+      setSuccess(cfg.mode === "AUTONOMOUS" ? "Live. The agent places real orders from its next signal." : "Agent activated");
       setAgentState((prev) => prev ? { ...prev, active: true } : { active: true, daily_pnl: 0, trades_today: 0, current_position: null, last_signal: null });
       setTimeout(() => setSuccess(null), 3000);
       return true;
@@ -468,14 +493,15 @@ export function AgentView() {
     setSaving(true);
     try {
       const walletSig = await getAgentSig(walletAddress);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}`, {
+      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ walletSig }),
-      });
-      if (!res.ok) throw new Error("Failed to deactivate");
+      }, { fallback: "Failed to deactivate" });
+      if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
+      if (!r.ok) throw new Error(r.line);
       // The server's line wins: it also names an old backstop that may still rest (staleStops).
-      const reply = await res.json().catch(() => ({}));
+      const reply = (r.data || {}) as { warning?: string };
       const said = typeof reply?.warning === "string" && reply.warning ? reply.warning : deactivatedMessage(openPos);
       setAgentState((prev) => prev ? { ...prev, active: false, current_position: null } : null);
       setSuccess(said);
@@ -487,17 +513,29 @@ export function AgentView() {
     }
   }
 
-  async function saveConfig() {
+  async function saveConfig(confirmed = false) {
     if (!walletAddress) return;
+    const cfg = config;
+    // A live config whose limits change (or a switch to live) passes the confirm step first; the server refuses it otherwise.
+    if (cfg.mode === "AUTONOMOUS" && !confirmed && needsLiveConfirm(serverAgentRef.current.config, cfg)) {
+      setError(null); setPendingLive({ cfg, kind: "save" }); return;
+    }
     setSaving(true);
+    setError(null);
     try {
       const walletSig = await getAgentSig(walletAddress);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/config`, {
+      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, walletSig }),
-      });
-      if (!res.ok) { const j = await res.json().catch(() => null); throw new Error(j?.hint || "Failed to save config"); }
+        body: JSON.stringify({ config: cfg, walletSig, ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}) }),
+      }, { fallback: "Failed to save config" });
+      if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
+      if (!r.ok) {
+        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "save" }); }
+        throw new Error(r.line);
+      }
+      setPendingLive(null);
+      serverAgentRef.current = { ...serverAgentRef.current, config: cfg };
       setSuccess("Config saved");
       setTimeout(() => setSuccess(null), 3000);
     } catch (e) {
@@ -623,22 +661,25 @@ export function AgentView() {
   async function killSwitch() {
     if (!walletAddress) return;
     if (!window.confirm("KILL SWITCH. Closes any open position and deactivates the agent. Continue?")) return;
-    setSaving(true);
+    setKilling(true);
+    setError(null);
     try {
       const walletSig = await getAgentSig(walletAddress);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/kill`, {
+      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/kill`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ walletSig }),
-      });
-      if (!res.ok) throw new Error("Kill switch failed");
+      }, { fallback: "Kill switch failed" });
+      // No answer: the kill may have landed. Say so, re-read, and leave KILL tappable to send it again.
+      if (r.unknown) { setError("No answer to KILL in time. It may have gone through: re-reading your agent. If it still shows active, tap KILL again."); void fetchAgentData(); return; }
+      if (!r.ok) throw new Error(r.line);
       setAgentState((prev) => prev ? { ...prev, active: false } : null);
       setSuccess("Kill sent. Within about a minute the agent closes its position, stops, and removes its key.");
       setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
       setError(errText(e));
     } finally {
-      setSaving(false);
+      setKilling(false);
     }
   }
 
@@ -767,6 +808,11 @@ export function AgentView() {
   return (
     <div>
       {posterData && <SharePoster data={posterData} onClose={() => setPosterData(null)} />}
+      {pendingLive && walletAddress && (
+        <LiveArmingConfirm apiBase={AGENT_API} walletAddress={walletAddress} config={pendingLive.cfg} busy={saving}
+          onCancel={() => setPendingLive(null)}
+          onConfirm={() => { const p = pendingLive; if (p.kind === "activate") void activateAgent(p.cfg, true); else void saveConfig(true); }} />
+      )}
       {liveHalt?.halted && config.mode !== "PAPER" && (
         <div role="status" style={{ border: `1px solid ${SIGNAL.watch}`, borderRadius: 4, padding: "10px 12px", marginBottom: 12, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontWeight: 600, color: SIGNAL.watch, letterSpacing: "0.08em" }}>LIVE ENTRIES PAUSED</span>
@@ -1875,6 +1921,17 @@ export function AgentView() {
             </div>
           )}
 
+          {(() => {
+            // After going live: what the first live order is doing (liveArming.mjs firstOrderLine, exec's own record).
+            const first = firstOrderLine(agentState, isActive ? serverAgentRef.current.config : null);
+            return first ? (
+              <div role="status" style={{ marginTop: 12, padding: "8px 10px", border: `1px solid ${C.border}`, borderRadius: 3,
+                fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5, color: first.tone === "done" ? C.text.bright : C.text.fog }}>
+                {first.line}
+              </div>
+            ) : null;
+          })()}
+
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             {!isActive ? (
               <>
@@ -1885,13 +1942,13 @@ export function AgentView() {
                 }}>
                   {saving ? "ACTIVATING..." : "▶ ACTIVATE AGENT"}
                 </button>
-                <button onClick={saveConfig} disabled={saving} style={{ ...agentBtnStyle(false), flex: 0 }}>
+                <button onClick={() => saveConfig()} disabled={saving} style={{ ...agentBtnStyle(false), flex: 0 }}>
                   SAVE CONFIG
                 </button>
               </>
             ) : (
               <>
-                <button onClick={saveConfig} disabled={saving} style={{ ...agentBtnStyle(true), flex: 1 }}>
+                <button onClick={() => saveConfig()} disabled={saving} style={{ ...agentBtnStyle(true), flex: 1 }}>
                   {saving ? "SAVING..." : "UPDATE CONFIG"}
                 </button>
                 <button onClick={deactivateAgent} disabled={saving} style={{
@@ -1901,7 +1958,7 @@ export function AgentView() {
                 }}>
                   ■ DEACTIVATE
                 </button>
-                <button onClick={killSwitch} disabled={saving} style={{
+                <button onClick={killSwitch} disabled={killing} style={{
                   background: "#f7525f20",
                   border: "1px solid #f7525f",
                   borderRadius: 4,
@@ -1911,7 +1968,7 @@ export function AgentView() {
                   padding: "8px 16px",
                   cursor: "pointer",
                 }}>
-                  ⚡ Kill
+                  {killing ? "Killing…" : "⚡ Kill"}
                 </button>
               </>
             )}

@@ -5,6 +5,8 @@
 // Everything here is pure (no I/O, no env) and deterministic.
 // ═══════════════════════════════════════════════════════════
 
+import { capsRefusal } from "../../app/lib/liveArming.mjs";
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -91,6 +93,20 @@ export function dailyCapBlocked(state, config) {
     return { blocked: true, reason: "max daily loss reached" };
   }
   return { blocked: false, reason: null };
+}
+
+/**
+ * exec's entry gate: the daily caps, after a live agent's limits are checked to be real (app/lib/liveArming.mjs,
+ * 2026-12-19). dailyCapBlocked's comparisons are false against undefined / NaN, so a live config with a missing cap
+ * used to trade with NO cap. Live (any mode but PAPER) with an invalid cap = held; paper is unchanged. The backtest
+ * keeps calling dailyCapBlocked directly (its configs carry no mode).
+ */
+export function entryCapBlocked(state, config) {
+  if (config?.mode !== "PAPER") {
+    const bad = capsRefusal(config);
+    if (bad) return { blocked: true, reason: "limits invalid", detail: bad };
+  }
+  return dailyCapBlocked(state, config);
 }
 
 /** Direction-aware realized P&L for a position. */

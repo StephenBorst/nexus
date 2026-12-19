@@ -12,16 +12,16 @@ const at = (needle) => { const i = body.indexOf(needle); assert.ok(i > 0, `missi
 test("daily caps gate entries only: they come after the position monitor and ghost adoption", () => {
   // Before 2026-11-06 the cap check ran first, so the day's last allowed trade went unmanaged until
   // the 24h reset (trades_today is bumped at entry). No SL, TP or timeout on a live position.
-  const cap = at("dailyCapBlocked(state, config)");
+  const cap = at("entryCapBlocked(state, config)");
   assert.ok(at("await monitorPosition(") < cap, "an open position is managed even when capped");
   assert.ok(at("adoptOrphanPosition(") < cap, "a ghost position is adopted even when capped");
   assert.ok(at('wh.action === "CLOSE"') < cap, "an external CLOSE works even when capped");
-  assert.equal(body.split("dailyCapBlocked(").length - 1, 1, "one cap check");
+  assert.equal(body.split("entryCapBlocked(").length - 1, 1, "one cap check");
 });
 
 test("the kill branch runs before everything else", () => {
   const kill = at("if (killRaw || state.kill_requested)");
-  for (const later of ["if (!state.active) return;", "dailyCapBlocked(", "await monitorPosition("]) assert.ok(kill < at(later), later);
+  for (const later of ["if (!state.active) return;", "entryCapBlocked(", "await monitorPosition("]) assert.ok(kill < at(later), later);
 });
 
 test("a live safety order or partial TP with no key books nothing (fails closed)", () => {
@@ -74,4 +74,9 @@ test("circuit breakers gate entries only, with the caps; their counters move at 
   const counters = close.indexOf("guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd");
   assert.ok(daily > 0 && counters > daily, "counted on the whole position, right after the day's P&L");
   assert.ok(counters < close.indexOf("state.current_position = null;"));
+});
+
+test("live entries go through entryCapBlocked: a live agent with a missing cap is held, not uncapped (2026-12-19)", () => {
+  assert.doesNotMatch(body, /dailyCapBlocked\(/, "processUser never calls the bare cap check");
+  assert.match(src, /const cap = entryCapBlocked\(state, config\);/);
 });
