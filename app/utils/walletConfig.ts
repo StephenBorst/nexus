@@ -21,6 +21,7 @@ import injectedOnboard from "@web3-onboard/injected-wallets";
 import { getRuntimeConfig } from "./runtime-config";
 import walletConnectOnboard from "@web3-onboard/walletconnect";
 import binanceWallet from "@binance/w3w-blocknative-connector";
+import { isSolanaMobileGated } from "@/lib/solanaMobileGate.mjs";
 
 export const getEvmConnectors = (): CreateConnectorFn[] => {
   const walletConnectProjectId = getRuntimeConfig(
@@ -56,11 +57,15 @@ export const getSolanaWallets = (networkId: NetworkId) => {
     return [];
   }
 
+  // Temporary mobile gate (see app/lib/solanaMobileGate.mjs): Phantom and Mobile Wallet
+  // Adapter dead-end on mobile main, so they are not offered there. Desktop untouched.
+  const gated = isSolanaMobileGated(window);
+
   return [
-    new PhantomWalletAdapter(),
+    ...(gated ? [] : [new PhantomWalletAdapter()]),
     new SolflareWalletAdapter(),
     new LedgerWalletAdapter(),
-    new SolanaMobileWalletAdapter({
+    ...(gated ? [] : [new SolanaMobileWalletAdapter({
       addressSelector: createDefaultAddressSelector(),
       appIdentity: {
         uri: `${location.protocol}//${location.host}`,
@@ -74,7 +79,7 @@ export const getSolanaWallets = (networkId: NetworkId) => {
         console.log("-- mobile wallet adapter", adapter);
         return Promise.reject(new WalletNotReadyError("wallet not ready"));
       },
-    }),
+    })]),
   ];
 };
 
