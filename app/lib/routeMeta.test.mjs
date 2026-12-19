@@ -83,8 +83,9 @@ test("one Function per named route, each calling the shared gate; no Function fo
     assert.ok(existsSync(new URL(f, root)), f);
     const src = read(f);
     // /proof's, /analyze's and /lab's gates run gateRoutePage first, then add their snapshot (proofSnapshot / xraySnapshot /
-    // the /lab boot layer, labBootSnapshot.mjs).
-    const gate = { "/proof": "gateProofPage", "/analyze": "gateAnalyzePage", "/lab": "gateLabPage" }[r] || "gateRoutePage";
+    // the /lab boot layer, labBootSnapshot.mjs). /feed's runs gateRoutePage too, unless ?board=x (the Verified X board's card,
+    // xHandleMeta.mjs).
+    const gate = { "/proof": "gateProofPage", "/analyze": "gateAnalyzePage", "/lab": "gateLabPage", "/feed": "gateFeedPage" }[r] || "gateRoutePage";
     assert.match(src, new RegExp(`import \\{ ${gate} \\} from "\\.\\./\\.\\./app/lib/seoGate\\.mjs";`), `${f} calls ${gate}`);
     assert.match(src, /try \{ return await loadApp\(\); \} catch \{ return next\(\); \}/, `${f} fails open`);
   }

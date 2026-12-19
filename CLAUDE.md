@@ -1220,6 +1220,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   X down = 502 "try again", nothing written. Bindings LAB_STORE `xhandles:v1` (strict read, NexusLock `xHandles`; a later
   valid claim by another wallet moves the handle, logged). "Verified author" = the call's wallet IS the bound wallet,
   worked out on read (/feed sets `sourceVerified`; `withCleanSource` drops any stored / client copy). Grading untouched.
+- **X link cards** (borst 2026-12-19, rules `app/lib/xHandleMeta.mjs`, tested `xHandleMeta.test.mjs`): `functions/feed/x/[handle].js`
+  (`gateXHandlePage`) writes the handle's record into the head from `GET /x/handle/:handle` (edge 60 s, 2.5 s): verified = "@h ·
+  Verified on Nexus" + the VERIFIED WALLET'S OWN slice (never the community record); unverified = "Community-imported" + "Unverified:"
+  in the description; bindings unread = neither claimed; nothing imported / any failure = "@h on Nexus" + no numbers, always 200.
+  `/feed?board=x` gets the board's static card (`gateFeedPage`). Image = the site card (no per-handle PNG yet).
 - **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,
   route `GET /x/leaderboard` routes-xhandle.mjs, UI `app/pages/feed/XAuthorsBoard.tsx` = Ranks → "Verified X", beside
   "Callers", never merged): CLAIMED handles only, each on its verified wallet's OWN slice (`handleRecord(...).author`, the

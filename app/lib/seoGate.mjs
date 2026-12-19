@@ -20,6 +20,7 @@ import { labBootSnapshotHtml } from "./labBootSnapshot.mjs";
 import { withBootLayer } from "./bootLayer.mjs";
 import { xraySnapshotHtml, xrayAddressFrom } from "./xraySnapshot.mjs";
 import { SITE } from "./callPageMeta.mjs";
+import { xHandleMeta, xBoardMeta, xHandleLookupUrl } from "./xHandleMeta.mjs";
 
 export const LAB_API = "https://og.nexustradinglabs.com";
 export const LOOKUP_TIMEOUT_MS = 2500;
@@ -123,6 +124,46 @@ export async function gateRoutePage({ pathname, loadApp }) {
   headers.delete("Content-Length");
   headers.delete("ETag");
   return new Response(out, { status: 200, headers });
+}
+
+// The app's HTML with `meta` in its head (one set of tags), as a fresh 200. Anything unexpected = the page as it came.
+async function withMeta(page, meta) {
+  if (!meta || !page || page.status !== 200) return page;
+  let html;
+  try { html = await page.clone().text(); } catch { return withStatus(page, 200); }
+  const out = injectOgDimensions(injectCallMeta(html, meta), meta?.image);
+  if (out === html) return withStatus(page, 200);
+  const headers = new Headers(page.headers);
+  headers.set("Cache-Control", "no-cache");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  return new Response(out, { status: 200, headers });
+}
+
+// /feed: the route's own meta, or the Verified X board's for ?board=x (xHandleMeta.mjs). No fetch, so no wait.
+export async function gateFeedPage({ pathname, search = "", loadApp }) {
+  const board = xBoardMeta(search);
+  if (!board) return gateRoutePage({ pathname, loadApp });
+  return withMeta(await loadApp(), board);
+}
+
+// /feed/x/:handle: the handle's record in the head (xHandleMeta.mjs) from GET /x/handle/:handle, cached at the edge for
+// 60 s (lab-api keeps the index 5 min). Verified = that wallet's own slice; unverified = labelled; nothing imported, a
+// miss, a 4xx/5xx, a slow reply (2.5 s) or any error = the plain "@handle on Nexus" card. Never a 404 or a 500: the
+// page is the app either way. A path that isn't a handle = the page as it came.
+export async function gateXHandlePage({ handle, loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS }) {
+  const page = await loadApp();
+  const url = xHandleLookupUrl(LAB_API, handle);
+  if (!url) return page;
+  let reply = null;
+  try {
+    const r = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
+    if (r.status >= 200 && r.status < 300) reply = await r.json();
+  } catch { /* fail open: the fallback card */ }
+  let meta = null;
+  try { meta = xHandleMeta(handle, reply); } catch { meta = xHandleMeta(handle, null); }
+  return withMeta(page, meta);
 }
 
 // /proof: the route's meta (gateRoutePage) plus a static copy of the page's header in place of the boot screen
