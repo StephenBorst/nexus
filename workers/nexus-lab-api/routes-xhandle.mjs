@@ -39,6 +39,10 @@ const claimHandleLimiter = makeRateLimiter({ limit: 10, windowMs: 10 * 60_000 })
 const defaultCache = () => {
   try { return globalThis.caches?.default || null; } catch { return null; }
 };
+// decodeURIComponent throws URIError on "%E0%A4%A": a bad path is just not a handle (400 bad_handle).
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+export const CLAIM_BODY_MAX = 4_096;
+const SIG_RE = /^0x[0-9a-fA-F]{130}$/;
 const isDoc = (v) => !!v && typeof v === "object" && !Array.isArray(v) && (v.handles == null || typeof v.handles === "object");
 
 /** Every public Lab call imported from X, one row per post (xHandle.mjs importedCalls). */
@@ -127,7 +131,7 @@ export async function handleXHandle(parts, request, env, {
   // while the trader checks the fields and ignores it when slow.
   if (parts[1] === "verified") {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, request, 405);
-    const h = parts.length === 3 ? normalizeHandle(decodeURIComponent(parts[2] || "")) : null;
+    const h = parts.length === 3 ? normalizeHandle(safeDecode(parts[2] || "")) : null;
     if (!h) return json({ error: "bad_handle" }, request, 400);
     if (overRead(ip)) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
     let doc;
@@ -137,7 +141,7 @@ export async function handleXHandle(parts, request, env, {
 
   if (parts[1] === "handle") {
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, request, 405);
-    const h = parts.length === 3 ? normalizeHandle(decodeURIComponent(parts[2] || "")) : null;
+    const h = parts.length === 3 ? normalizeHandle(safeDecode(parts[2] || "")) : null;
     if (!h) return json({ error: "bad_handle" }, request, 400);
     if (overRead(ip)) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
 
@@ -154,11 +158,14 @@ export async function handleXHandle(parts, request, env, {
   if (request.method !== "POST") return json({ error: "use_post" }, request, 405);
   if (!origin) return json({ error: "origin" }, request, 403);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "bad_json" }, request, 400); }
+  let rawBody;
+  try { rawBody = await request.text(); } catch { return json({ error: "bad_json" }, request, 400); }
+  if (rawBody.length > CLAIM_BODY_MAX) return json({ error: "too_large" }, request, 413);
+  try { body = JSON.parse(rawBody); } catch { return json({ error: "bad_json" }, request, 400); }
   const h = normalizeHandle(String(body?.handle || ""));
   const wallet = String(body?.wallet || "").toLowerCase();
   const issuedAt = Number(body?.issuedAt);
-  const sig = typeof body?.sig === "string" ? body.sig : "";
+  const sig = typeof body?.sig === "string" && SIG_RE.test(body.sig) ? body.sig : ""; // anything else = no signature = 401 below
   if (!h) return json({ error: "bad_handle", hint: "That isn’t an X handle." }, request, 400);
   if (!/^0x[0-9a-f]{40}$/.test(wallet)) return json({ error: "evm_only", hint: "Claiming a handle needs an EVM wallet for now." }, request, 400);
   if (overClaimIp(ip)) return json({ error: "rate_limited", hint: "Too many checks. Wait a minute and try again.", retryAfterSec: 60 }, request, 429);

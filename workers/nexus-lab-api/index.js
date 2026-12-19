@@ -127,6 +127,7 @@ import { handleLabBoot } from "./routes-labboot.mjs";
 import { handleXPost } from "./routes-xpost.mjs";
 import { handleXHandle } from "./routes-xhandle.mjs";
 import { handleXHandleCard } from "./routes-xhandlecard.mjs";
+import { unhandledResponse } from "./safeError.mjs";
 import { handleXBoardCard } from "./routes-xboardcard.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
@@ -6544,10 +6545,7 @@ document.getElementById("btn").addEventListener("click",go);
     // ── /lab/:address (routes-lab.mjs) — the last route: anything else is a 404 there ──
     return await handleLab(parts, request, env);
     } catch (topErr) {
-      return new Response(JSON.stringify({ error: "worker unhandled exception", detail: String(topErr), stack: topErr?.stack }), {
-        status: 500,
-        headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-        });
+      return unhandledResponse(topErr, request);
     }
   },
 };
