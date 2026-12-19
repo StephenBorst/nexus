@@ -33,6 +33,7 @@ import type { TabId } from "./types";
 import { R_CONTRACT } from "@/lib/rContract.mjs";
 import { frozenLevelsFor } from "@/lib/frozenDraft";
 import { bareTicker } from "@/utils/utils";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const FUTURES = "https://api-evm.orderly.org/v1/public/futures";
@@ -435,7 +436,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
         const fund = shareRow.fundingAnnual != null ? ` · funding ${fundLabel(shareRow.fundingAnnual, "%/yr")}` : "";
         const text = `${shareRow.sym} · ${v}${fund}. A positioning read from public funding, not graded yet.`;
         const url = `https://og.nexustradinglabs.com/share/read/${encodeURIComponent(shareRow.sym)}`;
-        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
+        window.open(xShareHref(text, url), "_blank", "noopener");
       }}
       title={shareRow ? `Share the ${shareRow.sym} verdict as a card on X` : "Share the live read on X"}
       className="nx-press"

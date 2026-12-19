@@ -17,6 +17,7 @@ import { C, SIGNAL } from "@/config/theme";
 import PushAlertsPanel from "@/components/PushAlertsPanel";
 import { cachedLabAuth, sendSigned, useLabWallet } from "@/hooks/useLabAuth";
 import { inboxRows, unreadCount, ago } from "@/lib/inbox.mjs";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 type InboxRow = ReturnType<typeof inboxRows>[number];
 
@@ -201,7 +202,7 @@ export default function SignalsNavButton() {
                   )}
                   {r.share && (
                     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                      <button type="button" onClick={() => window.open(`https://x.com/intent/post?text=${encodeURIComponent(r.share!.text)}&url=${encodeURIComponent(r.share!.url)}`, "_blank", "noopener")}
+                      <button type="button" onClick={() => window.open(xShareHref(r.share!.text, r.share!.url), "_blank", "noopener")}
                         style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#ededf0", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 32 }}>Share on 𝕏</button>
                       <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(r.share!.url); setCopied(r.id); } catch { /* clipboard blocked */ } }}
                         style={{ appearance: "none", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#a1a1aa", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, minHeight: 32 }}>{copied === r.id ? "Copied" : "Copy link"}</button>

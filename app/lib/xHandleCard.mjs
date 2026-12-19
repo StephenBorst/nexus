@@ -10,6 +10,7 @@
 
 import { normalizeHandle } from "./xHandle.mjs";
 import { SITE } from "./callPageMeta.mjs";
+import { xShareHref } from "./xShare.mjs";
 
 export const OG_HOST = "https://og.nexustradinglabs.com";
 export const CARD_FOOTER = "Graded from Nexus post time, never the X post’s time.";
@@ -133,7 +134,7 @@ export function xHandleTweetHref(view) {
   const text = xHandleShareText(view);
   const link = xHandleShareLink(view);
   if (!text || !link) return null;
-  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`;
+  return xShareHref(text, link);
 }
 
 /** What X counts: the text, a space, the link as 23. */

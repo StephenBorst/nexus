@@ -26,6 +26,7 @@ import { MessageTraderButton } from "@/components/MessageTraderButton";
 import { SocialBar } from "@/components/SocialBar";
 import { Button, TEXT_ACTION, TEXT_ACTION_BAR } from "@/components/ui";
 import { bareTicker } from "@/utils/utils";
+import { xShareHref } from "@/lib/xShare.mjs";
 import { PageMeta } from "@/components/PageMeta";
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -343,7 +344,7 @@ export default function ThesisPage() {
       : `${ticker} ${thesis.direction} ${thesis.leverage.toFixed(1)}x.\n\n` +
         `Entry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
         `Graded against public price on Nexus Trading Labs.`;
-  const shareX = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+  const shareX = xShareHref(shareText, shareUrl);
 
   return (
     <div style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>

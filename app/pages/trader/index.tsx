@@ -30,6 +30,7 @@ import { RiskRecordCard, type RecordRisk } from "@/components/RiskRecordCard";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { pressKey } from "@/utils/a11y";
 import { useEscapeKey } from "@/utils/a11y";
+import { xShareHref } from "@/lib/xShare.mjs";
 import type { SavedStrategy } from "@/pages/lab/agentTypes";
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -714,7 +715,7 @@ export default function TraderPage() {
           const text = `${displayName ?? shortAddr} on Nexus.\n\n${identityShareText(record, merit)}`;
           return (
             <>
-              <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" title="Share on X" className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>𝕏 Share</a>
+              <a href={xShareHref(text, url)} target="_blank" rel="noopener noreferrer" title="Share on X" className={TEXT_ACTION_CLASS} style={TEXT_ACTION}>𝕏 Share</a>
             </>
           );
         })()}

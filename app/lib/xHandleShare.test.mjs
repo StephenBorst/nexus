@@ -27,7 +27,7 @@ test("verified: the verified wallet's own numbers, the @handle, the versioned pa
   assert.ok(!text.includes("15 closed"), "never the community record");
   assert.equal(xHandleShareLink(v), `https://trade.nexustradinglabs.com/feed/x/kai?v=${xHandleCardVersion(v)}`);
   const href = new URL(xHandleTweetHref(v));
-  assert.equal(href.origin + href.pathname, "https://twitter.com/intent/tweet");
+  assert.equal(href.origin + href.pathname, "https://x.com/intent/tweet");
   assert.equal(href.searchParams.get("text"), text);
   assert.equal(href.searchParams.get("url"), xHandleShareLink(v));
 });

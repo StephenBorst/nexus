@@ -22,6 +22,7 @@ import { autopsyHref } from "@/lib/shadowLane.mjs";
 import { VerdictShare } from "@/components/VerdictShare";
 import { WideStopSection } from "@/components/WideStopSection";
 import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -346,7 +347,7 @@ export default function PaperRunPage() {
           </section>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 28, fontSize: 13 }}>
-            <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pageUrl)}`} target="_blank" rel="noopener noreferrer" style={{ color: BRIGHT }}>𝕏 Share this run</a>
+            <a href={xShareHref(shareText, pageUrl)} target="_blank" rel="noopener noreferrer" style={{ color: BRIGHT }}>𝕏 Share this run</a>
             <a href={`${AGENT_API}/agent/${run.wallet}/parity`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>Parity check: does the paper agent trade what the grade grades?</a>
             <a href={`${AGENT_API}/signals/paper-run/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The raw record (JSON)</a>
             <Link to="/proof" style={{ color: FOG }}>Back to the proof</Link>

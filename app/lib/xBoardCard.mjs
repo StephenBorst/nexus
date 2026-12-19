@@ -8,6 +8,7 @@
 
 import { xBoardRowView } from "./xHandle.mjs";
 import { OG_HOST } from "./xHandleCard.mjs";
+import { xShareHref } from "./xShare.mjs";
 
 export const XBOARD_TOP = 5;
 export const XBOARD_FOOTER = "Verified X handles only · Graded from Nexus post time";
@@ -83,5 +84,5 @@ export function xBoardShareUrl(origin, reply) {
 
 /** The x.com compose link: the plain-English text plus the board link (both percent-encoded). */
 export function xBoardShareIntent(url, text = XBOARD_SHARE_TEXT) {
-  return "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
+  return xShareHref(text, url);
 }
