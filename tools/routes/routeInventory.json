@@ -80,6 +80,7 @@
     "if (parts[0] !== \"alerts\" || parts[1] !== \"price\" || !parts[2]) return null;": 1,
     "if (parts[0] !== \"arena\") return null;": 1,
     "if (parts[0] !== \"lab\" || !parts[1])": 1,
+    "if (parts[0] !== \"og\" || parts.length !== 2 || !/^xboard(\\.png)?$/i.test(parts[1])) return null;": 1,
     "if (parts[0] !== \"og\" || parts[1] !== \"xhandle\" || parts.length !== 3) return null;": 1,
     "if (parts[0] !== \"proof\" || parts[1] !== \"weekly\") return null;": 1,
     "if (parts[0] !== \"push\") return null;": 1,

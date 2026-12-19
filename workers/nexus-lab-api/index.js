@@ -125,6 +125,7 @@ import { handleLabBoot } from "./routes-labboot.mjs";
 import { handleXPost } from "./routes-xpost.mjs";
 import { handleXHandle } from "./routes-xhandle.mjs";
 import { handleXHandleCard } from "./routes-xhandlecard.mjs";
+import { handleXBoardCard } from "./routes-xboardcard.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -1510,6 +1511,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const xcRes = await handleXHandleCard(parts, request, env, { renderPng: renderMonoPng, waitUntil: (p) => ctx.waitUntil(p) });
       if (xcRes) return xcRes;
+    }
+    // ── GET /og/xboard(.png) → the Verified X board's top 5 as the link card /feed?board=x points at (routes-xboardcard.mjs).
+    {
+      const xbRes = await handleXBoardCard(parts, request, env, { renderPng: renderMonoPng, waitUntil: (p) => ctx.waitUntil(p) });
+      if (xbRes) return xbRes;
     }
     // ── /intel/bell → the Signals bell, each row with its grade (routes-bell.mjs, app/lib/signals.mjs). 60 s cache.
     {

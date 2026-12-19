@@ -1249,6 +1249,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   callers board's floor); below it = "Needs N more closed calls to rank.", unranked. Order Net R → more closed → win rate
   → handle; losses included (no net-positive filter). Same 5-min cached index as /x/handle (`cachedImportIndex`, one
   key); unread bindings / records = 503, never an empty board. A row opens /feed/x/:handle.
+  **Its link card** (borst 2026-12-19; view `app/lib/xBoardCard.mjs`, route `GET /og/xboard(.png)` `routes-xboardcard.mjs`, tests
+  `routes-xboardcard.test.mjs`): the top 5 ranked by the board's own words (#, @handle, closed, win %, Net R green / red),
+  footer "Verified X handles only · Graded from Nexus post time". `/feed?board=x`'s gate (`gateFeedPage`) reads
+  `/x/leaderboard` (2.5 s, edge 60 s) and points og / twitter:image at `/og/xboard.png?v=<fnv1a of what's printed>` only
+  while ≥ 1 author ranks; empty / error / slow = the site card, words unchanged, never a 500. Cache as /og/xhandle:
+  current `v` 1 day, else 60 s; unread = a plain card, PNG failure = SVG.
 - **Split exit:** `exitPlan:"SPLIT_50"` (half TP1, half TP2, both on the original stop); TP2 = TP1 grades as one target;
   TP2 short of TP1 = INVALID. Rules in `app/lib/callMath.mjs` (`splitPlan`, `callInvalidReason`, `callRR`).
   LATE_ENTRY flags only calls filled at the post. A copy keeps the source's split (`copiedExitPlan`, both Lab copy

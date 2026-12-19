@@ -15,6 +15,7 @@ import { SITE } from "./callPageMeta.mjs";
 import { SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { normalizeHandle } from "./xHandle.mjs";
 import { xHandleView, xHandleImageUrl } from "./xHandleCard.mjs";
+import { xBoardImageUrl } from "./xBoardCard.mjs";
 
 const SUFFIX = ` | ${SITE_TITLE}`;
 export const GRADED_FROM_NEXUS = "Graded from the moment each call was posted on Nexus, never from the X post’s time.";
@@ -77,21 +78,32 @@ export function xHandleMeta(handleParam, reply) {
     `Unverified: ${at} hasn’t claimed this record. ${counts}.${by} ${GRADED_FROM_NEXUS}`, img);
 }
 
-/** /feed?board=x → the Verified X board's head; any other /feed search → null (the route's own meta). */
-export function xBoardMeta(search) {
-  let board = null;
-  try { board = new URLSearchParams(String(search || "")).get("board"); } catch { /* none */ }
-  if (board !== "x") return null;
+/** True for /feed?board=x (the only search that gets the board's head). */
+export function isXBoardSearch(search) {
+  try { return new URLSearchParams(String(search || "")).get("board") === "x"; } catch { return false; }
+}
+
+/**
+ * /feed?board=x → the Verified X board's head; any other /feed search → null (the route's own meta).
+ * `reply` = GET /x/leaderboard's JSON, or null (miss, error, timeout, non-2xx): the picture is the board's own card
+ * (GET /og/xboard.png, versioned) only while at least one author ranks; otherwise the site card. The words never change.
+ */
+export function xBoardMeta(search, reply = null) {
+  if (!isXBoardSearch(search)) return null;
+  let image = null;
+  try { image = xBoardImageUrl(reply); } catch { image = null; }
   return {
     title: `${X_BOARD_TITLE}${SUFFIX}`,
     headline: X_BOARD_TITLE,
     description: X_BOARD_DESCRIPTION,
     url: `${SITE}/feed?board=x`,
-    image: DEFAULT_IMAGE,
+    image: image || DEFAULT_IMAGE,
     type: "website",
     publishedAt: null,
   };
 }
+
+export const xBoardLookupUrl = (labApi) => `${labApi}/x/leaderboard`;
 
 export const xHandleLookupUrl = (labApi, handleParam) => {
   let raw = String(handleParam ?? "");

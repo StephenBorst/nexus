@@ -82,7 +82,7 @@ test("the display name only comes from a reply for the SAME handle", () => {
   assert.equal(xHandleMeta("kai", { ...UNVERIFIED, display: "Someone" }).headline, "@kai · Community-imported on Nexus");
 });
 
-test("board: ?board=x only; static, no fetch", () => {
+test("board: ?board=x only; the same words with or without a leaderboard reply", () => {
   const m = xBoardMeta("?board=x&foo=1");
   assert.equal(m.headline, X_BOARD_TITLE);
   assert.equal(m.title, "Verified X Leaderboard · Nexus | Nexus Trading Labs");
@@ -90,6 +90,7 @@ test("board: ?board=x only; static, no fetch", () => {
   assert.match(m.description, /posted on Nexus/);
   assert.equal(m.url, "https://trade.nexustradinglabs.com/feed?board=x");
   for (const s of ["", "?board=callers", "?board=X", "?x=@kai"]) assert.equal(xBoardMeta(s), null, s);
+  assert.match(m.image, /embed-mini\.png/, "no reply = the site card");
 });
 
 test("copy: no claims, no emoji, ’ not '", () => {
@@ -152,9 +153,11 @@ test("gate: a non-handle path asks nothing and serves the app as it came", async
 });
 
 test("feed gate: ?board=x gets the board card; plain /feed keeps the route's own", async () => {
-  let html = await (await gateFeedPage({ pathname: "/feed", search: "?board=x", loadApp: appRes() })).text();
+  let html = await (await gateFeedPage({ pathname: "/feed", search: "?board=x", loadApp: appRes(), fetchImpl: jsonRes({ ranked: [], unranked: [], min: 5 }) })).text();
   assert.equal(unesc(tag(html, "property", "og:title")), "Verified X Leaderboard · Nexus | Nexus Trading Labs");
-  html = await (await gateFeedPage({ pathname: "/feed", search: "", loadApp: appRes() })).text();
+  let asked = false;
+  html = await (await gateFeedPage({ pathname: "/feed", search: "", loadApp: appRes(), fetchImpl: async () => { asked = true; } })).text();
+  assert.equal(asked, false, "plain /feed asks nothing");
   assert.match(unesc(tag(html, "property", "og:title")), /^Feed: traders’ calls, graded/);
 });
 
