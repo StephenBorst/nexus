@@ -13,6 +13,7 @@ import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
 import { scheduleDeferredMount, catchAssistantIntents } from "@/lib/deferredMount.mjs";
 import { getSEOConfig, getUserLanguage } from "./utils/seo";
+import FunnelTracker from "@/components/FunnelTracker";
 
 // ── Guest Lab ──────────────────────────────────────────────────────────────
 // The map is the product; the marketing funnel must not stand in front of it.
@@ -193,6 +194,7 @@ export default function App() {
       )}
       <OrderlyProvider>
         <AppResumeReconnect />
+        <FunnelTracker />
         <Outlet />
         {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
