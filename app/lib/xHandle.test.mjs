@@ -362,7 +362,7 @@ test("parseHandleLookup: strip leading @ and whitespace, validate [A-Za-z0-9_]{1
   assert.equal(parseHandleLookup("trader joe"), null); // whitespace inside
   assert.equal(parseHandleLookup("@home"), null); // reserved
   assert.equal(parseHandleLookup("search"), null); // reserved
-  assert.equal(parseHandleLookup("https://x.com/traderjoe"), null); // full URL not raw handle
+  assert.equal(parseHandleLookup("https://x.com/traderjoe"), "traderjoe"); // a pasted profile link opens it too
 });
 
 // ── Import from X: verified badge before submit ──
@@ -475,4 +475,14 @@ test("wiring: the claim box says the earlier-imports line only after a fresh cla
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
   assert.match(page, /mine && justVerified[\s\S]{0,400}earlierImportsLine\(authorTotal, display\)/);
+});
+
+test("parseHandleLookup: pasted profile and post links, trailing slash, typed case kept, reserved paths still rejected", () => {
+  assert.equal(parseHandleLookup("https://x.com/TraderJoe_99/"), "TraderJoe_99");
+  assert.equal(parseHandleLookup("x.com/traderjoe"), "traderjoe");
+  assert.equal(parseHandleLookup("https://twitter.com/traderjoe?s=20"), "traderjoe");
+  assert.equal(parseHandleLookup("https://x.com/traderjoe/status/1234567890123456789"), "traderjoe");
+  assert.equal(parseHandleLookup("https://x.com/home"), null);
+  assert.equal(parseHandleLookup("https://x.com/i/status/1234567890123456789"), null);
+  assert.equal(parseHandleLookup("https://evil.com/traderjoe"), null);
 });
