@@ -58,6 +58,26 @@ export function parseXUrl(input) {
 }
 
 /** What the server keeps as a call's `sourcePost`: the canonical link, or null (dropped). Exact match only. */
+/**
+ * Pull a valid x.com/twitter.com status URL out of text (e.g. mobile share blobs)
+ * and normalize it to canonical https://x.com/<handle>/status/<id>, stripping tracking params.
+ * Returns the canonical URL string, or null if no valid status link is found.
+ */
+export function extractXStatusUrl(input) {
+  if (typeof input !== "string") return null;
+  const s = input.trim();
+  if (!s || s.length > 1000) return null;
+  const direct = parseXUrl(s);
+  if (direct) return direct.url;
+  const match = s.match(/(?:https?:\/\/)?(?:(?:www\.|mobile\.)?(?:x\.com|twitter\.com))\/(?:#!\/)?([A-Za-z0-9_]{1,15})\/statuse?s?\/([0-9]{1,20})/i);
+  if (!match) return null;
+  const [, handle, id] = match;
+  if (!HANDLE_RE.test(handle) || !ID_RE.test(id) || /^0+$/.test(id)) return null;
+  const postedAt = snowflakeTime(id);
+  if (postedAt == null) return null;
+  return `https://x.com/${handle}/status/${id}`;
+}
+
 export function cleanSourcePost(v) {
   if (typeof v !== "string") return null;
   const p = parseXUrl(v);
