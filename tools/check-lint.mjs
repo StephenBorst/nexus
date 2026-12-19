@@ -58,6 +58,25 @@ if (failures.length) {
   console.error("✗ lint ratchet failed:\n  " + failures.join("\n  "));
   process.exit(1);
 }
+
+// Dead imports / unused locals in app/**/*.mjs (same check as `yarn check:unused`, #818).
+// The eslint run above only reaches .mjs through the workers/ and tools/ override globs,
+// so app/ was never linted. Wired in here instead of a pr-checks.yml step so CI covers it
+// without a workflow-file edit. Same no-unused-vars options as .eslintrc.cjs.
+const unused = spawnSync(process.execPath, [
+  "node_modules/eslint/bin/eslint.js",
+  "--no-eslintrc",
+  "--parser-options", "ecmaVersion:latest",
+  "--parser-options", "sourceType:module",
+  "--env", "es2022",
+  "--rule", JSON.stringify({ "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_", ignoreRestSiblings: true }] }),
+  "app/**/*.mjs",
+], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+if (unused.status !== 0) {
+  console.error("✗ check:unused failed (dead import / unused local in app/**/*.mjs):\n" + (unused.stdout || "") + (unused.stderr || ""));
+  process.exit(1);
+}
+console.log("✓ no unused vars in app/**/*.mjs");
 const total = Object.values(counts).reduce((a, b) => a + b, 0);
 const base = Object.values(baseline).reduce((a, b) => a + b, 0);
 console.log(`✓ no new lint errors (${total} legacy, baseline ${base}${total < base ? " — run --update to lock the drop" : ""})`);
