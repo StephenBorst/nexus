@@ -98,6 +98,7 @@ import { handleHlTape, sweepHlTapes } from "./routes-hltape.mjs";
 import { handleXrayShare } from "./routes-xrayshare.mjs";
 import { handleRevenue, freshRevenue } from "./routes-revenue.mjs";
 import { handleHalt } from "./routes-halt.mjs";
+import { handleFunnel } from "./routes-funnel.mjs";
 import { handlePaperClaim, readPaperClaims } from "./routes-paperclaim.mjs";
 import { handleSealed } from "./routes-sealed.mjs";
 import { handleJudgeSign } from "./routes-judgesign.mjs";
@@ -1268,6 +1269,11 @@ const worker = {
     {
       const sealedRes = await handleSealed(parts, request, env);
       if (sealedRes) return sealedRes;
+    }
+    {
+      // POST /funnel/event + GET /admin/funnel — first visit to first trade, counted (routes-funnel.mjs).
+      const funnelRes = await handleFunnel(parts, request, env, { ctx });
+      if (funnelRes) return funnelRes;
     }
     {
       const revenueRes = await handleRevenue(parts, request, env, { nexusPrice: getNexusPriceUsd });

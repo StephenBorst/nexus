@@ -18,6 +18,7 @@ import {
 } from "../../app/lib/opsDigest.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { readJudgmentSigs } from "./routes-judgesign.mjs";
+import { funnelDigestLine } from "./funnelStore.mjs";
 import { readPlanSigs } from "./routes-plansign.mjs";
 import { LIVE_PLAN_TEXT } from "../../app/lib/livePlanText.mjs";
 import { parseLiveLift } from "../../app/lib/liveLift.mjs";
@@ -164,7 +165,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
       holds.push(...badgeHoldItems([{ ...h, axis }], rec?.verdict ? { [axis]: true } : {}));
     }
   } catch { holds.push({ key: "badgehold:unread", text: "The judge's held PASSes couldn't be listed this run." }); }
-  return { asOf: nowMs, boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
+  const funnel = await funnelDigestLine(env, nowMs); // yesterday's funnel (funnelStore.mjs); null = nothing counted
+  return { asOf: nowMs, ...(funnel ? { funnel } : {}), boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
 }
 
 /** Send one message to the owner's chat. Returns true only on Telegram's ok. */

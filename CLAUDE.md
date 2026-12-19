@@ -2560,6 +2560,15 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   (`ogCards.test.mjs` pins both).
   `ogCards.test.mjs` enforces card colours.
 
+## Funnel instrumentation (2026-12-19)
+- Five steps, first visit to first trade, each counted once per anonymous id: landing_cta_click, app_entry (/proof /lab /perp /token=spot),
+  wallet_connected, orderly_key_enabled, first_order_submitted (perp | spot | agent_live). Rules, enums and rollup math: `app/lib/funnel.mjs`.
+- Browser: `app/lib/funnelClient.mjs` (sendBeacon, fire-and-forget, honors DNT/GPC) + `app/components/FunnelTracker.tsx`. Perp orders ride the SDK's
+  place_order_success event; spot is `reportSpotFill`; live-agent orders are reported by nexus-agent-exec (a hash of the wallet, never the address).
+- lab-api: `POST /funnel/event` (own origins, bots dropped, 1 KB, per-IP budget), `GET /admin/funnel?days=14` (header x-admin-token = secret
+  FUNNEL_ADMIN_TOKEN, fail closed). KV counters are sharded (8 keys, summed on read), approximate under concurrency; cohort rates can't pass 100%.
+- Yesterday's funnel is a line in the daily owner digest. Landing clicks live in nexus-landing (`funnel.js`), a separate id space.
+
 ## Settled — don't re-raise
 - Cold start / feed liveness is behind us. In-app EVM buy/sell is live and tested. The mini app is parked. Orderly Predict
   is skipped (2026-11-06).
