@@ -36,6 +36,7 @@ import { NumberField, AgentTrackRecord, AgentToggleCard, PaperBlotter, PaperCost
 import { gradedExitRefusal } from "@/lib/gradedExit.mjs";
 import { riskSizingRefusal, RISK_PER_TRADE_MAX_USD } from "@/lib/riskSizing.mjs";
 import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
+import { trackFunnel } from "@/lib/funnelClient";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
@@ -278,6 +279,8 @@ export function AgentView() {
       });
       if (!res.ok) { const j = await res.json().catch(() => null); throw new Error(j?.hint || "Failed to activate agent"); }
       setSuccess("Agent activated");
+      // Funnel step 5, surface agent_live (borst 2026-12-19): a LIVE agent armed (an order comes later, from exec); PAPER is not counted.
+      if (cfg.mode !== "PAPER") trackFunnel("first_order_submitted", { surface: "agent_live" });
       setAgentState((prev) => prev ? { ...prev, active: true } : { active: true, daily_pnl: 0, trades_today: 0, current_position: null, last_signal: null });
       setTimeout(() => setSuccess(null), 3000);
       return true;
