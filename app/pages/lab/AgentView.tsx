@@ -54,6 +54,7 @@ import LiveArmingConfirm from "./LiveArmingConfirm";
 import { armingStamp, needsLiveConfirm, firstOrderLine, LIVE_CONFIRM } from "@/lib/liveArming.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { coinLabel } from "@/lib/ticker.mjs";
+import { apiErrorText } from "@/lib/apiError.mjs";
 
 // The status card's money line (2026-12-04): green / red only when money moved, ink at zero; the sign always printed.
 const pnlTone = (v: number) => (v > 0 ? C.pos : v < 0 ? C.neg : C.text.bright);
@@ -348,7 +349,7 @@ export function AgentView() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.hint || data.error || "Backtest failed");
+      if (!res.ok) throw new Error(apiErrorText(data, "Backtest failed", { hintFirst: true }));
       setBacktest(data);
     } catch (e) { setError(errText(e)); } finally { setBacktesting(false); }
   }
@@ -364,7 +365,7 @@ export function AgentView() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.hint || data.error || "Sweep failed");
+      if (!res.ok) throw new Error(apiErrorText(data, "Sweep failed", { hintFirst: true }));
       setSweep(data);
     } catch (e) { setError(errText(e)); } finally { setSweeping(false); }
   }
@@ -381,7 +382,7 @@ export function AgentView() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.hint || data.error || "Validation failed");
+      if (!res.ok) throw new Error(apiErrorText(data, "Validation failed", { hintFirst: true }));
       setValidation(data);
     } catch (e) { setError(errText(e)); } finally { setValidating(false); }
   }

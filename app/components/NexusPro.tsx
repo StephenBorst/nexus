@@ -16,6 +16,7 @@ import {
 } from "@/config/subscription";
 import { NexusTierBadge } from "@/components/NexusTierBadge";
 import { BuyNexusButton } from "@/components/BuyNexusButton";
+import { apiErrorText } from "@/lib/apiError.mjs";
 
 const card: React.CSSProperties = { background: "#141416", border: "1px solid #33333a", borderRadius: 6, padding: 16 };
 const mono = "var(--nx-font-mono)";
@@ -93,7 +94,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
         setTimeout(() => window.location.reload(), 1800);
       } else {
         setSubStatus("err");
-        setSubMsg(d.error || "Verification failed.");
+        setSubMsg(apiErrorText(d, "Verification failed."));
       }
     } catch {
       setSubStatus("err"); setSubMsg("Network error. Try again.");
