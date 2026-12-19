@@ -66,3 +66,22 @@ export function xBoardImageUrl(reply) {
   if (m.state !== "ranked") return null;
   return `${OG_HOST}/og/xboard.png?v=${xBoardCardVersion(m)}`;
 }
+
+// ── Share the board on X (borst 2026-12-19) ───────────────────────────────────────────────────────────────────────────────────────────────────
+// X caches a link's card per URL, so the shared link carries the card's own version (?v=, the same fingerprint as
+// /og/xboard.png?v=) while at least one author ranks: when the top 5 changes the URL changes and X reads the new card.
+// The gate only looks at `board`, so the extra param changes nothing about the page. Nothing ranked = the plain link.
+export const XBOARD_SHARE_TEXT = "Verified X Leaderboard on Nexus — graded from Nexus post time, never the X post’s time.";
+const SHARE_ORIGIN_FALLBACK = "https://trade.nexustradinglabs.com";
+
+/** The board's shareable link: <origin>/feed?board=x, plus &v=<card version> while someone ranks. `reply` = GET /x/leaderboard's JSON. */
+export function xBoardShareUrl(origin, reply) {
+  const base = (String(origin || "").trim().replace(/\/+$/, "") || SHARE_ORIGIN_FALLBACK) + "/feed?board=x";
+  const m = xBoardCardModel(reply);
+  return m.state === "ranked" ? base + "&v=" + xBoardCardVersion(m) : base;
+}
+
+/** The x.com compose link: the plain-English text plus the board link (both percent-encoded). */
+export function xBoardShareIntent(url, text = XBOARD_SHARE_TEXT) {
+  return "https://x.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
+}
