@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { h4Atr14Frac, h4Atr14FracReference } from "./atr.mjs";
+import { h4Atr14Frac, h4Atr14FracReference, h4Atr14FracAt, h4WindowAt } from "./atr.mjs";
 
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 // the same answer, bit for bit (Object.is: null vs null, NaN never, -0 vs 0 told apart), or the same throw
@@ -80,4 +80,43 @@ test("the reference body stays the original, word for word", () => {
     "const seg = bars.slice(-15); // 15 bars → 14 true ranges",
     "trSum += Math.max(seg[i].h - seg[i].l, Math.abs(seg[i].h - seg[i - 1].c), Math.abs(seg[i].l - seg[i - 1].c));",
   ]) assert.ok(body.includes(line), line);
+});
+
+test("h4Atr14FracAt (a recorded tape's hour → candle map, t in ms) = h4Atr14Frac on the built window = the original body, every hour", () => {
+  const r = rng(20261219);
+  let read = 0, checked = 0;
+  for (let k = 0; k < 40; k++) {
+    const rows = tape(r, 300 + Math.floor(r() * 300), { gaps: r() * 0.2, bad: r() < 0.4 ? 0.05 : 0, ties: 0 });
+    const cbh = new Map();
+    for (const row of rows) cbh.set(Math.floor(row.t / 3600), { ...row, t: row.t * 1000 + (r() < 0.05 ? 17 * 60000 : 0) });
+    if (k % 5 === 0) { const ks = [...cbh.keys()]; cbh.get(ks[Math.floor(r() * ks.length)]).t = [NaN, "x", undefined][k % 3]; } // a broken t: the built-window path
+    if (k % 7 === 0) { const ks = [...cbh.keys()]; const i = 5 + Math.floor(r() * (ks.length - 10)); cbh.get(ks[i]).t = cbh.get(ks[i - 2]).t - 1; } // out of order
+    const hs = [...cbh.keys()];
+    for (let h = Math.min(...hs) - 3; h <= Math.max(...hs) + 3; h++) {
+      for (const lb of [80, 40]) {
+        const want = h4Atr14FracReference(h4WindowAt(cbh, h, lb));
+        const got = h4Atr14FracAt(cbh, h, lb);
+        assert.ok(Object.is(got, want), `map ${k} hour ${h} lookback ${lb}: ${got} vs ${want}`);
+        assert.ok(Object.is(h4Atr14Frac(h4WindowAt(cbh, h, lb)), want));
+        checked++; if (want != null) read++;
+      }
+    }
+  }
+  assert.ok(read > 5000 && read < checked, `values and nulls both compared (${read} of ${checked})`);
+  assert.equal(h4Atr14FracAt(new Map(), 1000), null);
+});
+
+test("h4Atr14FracAt's hour view: a sparse or non-integer-key map uses the built window; a map that grows is re-read", () => {
+  const r = rng(5);
+  const rows = tape(r, 200, { gaps: 0.1 });
+  const sparse = new Map(rows.map((row, i) => [Math.floor(row.t / 3600) + (i === 199 ? 1e7 : 0), { ...row, t: row.t * 1000 }])); // one far key
+  const odd = new Map(rows.map((row) => [Math.floor(row.t / 3600) + 0.5, { ...row, t: row.t * 1000 }]));
+  for (const m of [sparse, odd]) for (const h of [...m.keys()].slice(80, 120)) assert.ok(Object.is(h4Atr14FracAt(m, h), h4Atr14FracReference(h4WindowAt(m, h))));
+  const grow = new Map(); const ks = [];
+  for (const row of rows) { const k = Math.floor(row.t / 3600); grow.set(k, { ...row, t: row.t * 1000 }); ks.push(k); }
+  const last = ks[ks.length - 1];
+  const before = h4Atr14FracAt(grow, last + 4);
+  grow.set(last + 1, { t: (last + 1) * 3600000, h: 1e6, l: 1, c: 2 }); // size changes: the view is rebuilt
+  assert.ok(Object.is(h4Atr14FracAt(grow, last + 4), h4Atr14FracReference(h4WindowAt(grow, last + 4))));
+  assert.notEqual(h4Atr14FracAt(grow, last + 4), before);
 });

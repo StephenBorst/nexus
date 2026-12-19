@@ -12,7 +12,7 @@
 // live behavior. Pure + tested. Fed entirely by the self-logged series (oi/cvd/sm/basis/
 // liq:hist) — which is why it only becomes meaningful as that history matures (~Sept 14).
 import { hourBucket, priceByHour, cvdSideForRow, smByHour, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
-import { h4Atr14Frac } from "../../app/lib/atr.mjs";
+import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { trailingPct, basisDeviationSeries, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
@@ -358,12 +358,7 @@ export function atrPctH4At(cbh, hour, lookbackH = 80) {
   return m.get(k);
 }
 function atrPctH4AtRun(cbh, hour, lookbackH) {
-  const hourly = [];
-  for (let h = hour - lookbackH; h <= hour; h++) {
-    const c = cbh.get(h);
-    if (c) hourly.push({ t: Number(c.t) / 1000, h: c.h, l: c.l, c: c.c });
-  }
-  return h4Atr14Frac(hourly);
+  return h4Atr14FracAt(cbh, hour, lookbackH);
 }
 
 // ── Roadmap #2: FUTURES-VOLUME ROTATION as a regime input to the BTC veto ──────

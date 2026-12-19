@@ -251,7 +251,7 @@ function lfaRuleAlone(cs) {
   return ev;
 }
 // H4 ATR-14 as a fraction of price at `hour`, plainly: 4h buckets over the prior 80 hours, true range per bucket,
-// mean of the last 14, over the last bucket's close (h4AtrAtHour's exact arithmetic, re-derived here).
+// mean of the last 14, over the last bucket's close (h4Atr14FracAt's exact arithmetic, re-derived here; the read's private copy h4AtrAtHour was retired 2026-12-19).
 function atrFrac(cbh, hour) {
   const hours = [...cbh.keys()].filter((x) => x >= hour - 80 && x <= hour).sort((a, b) => a - b);
   if (hours.length < 15) return null;

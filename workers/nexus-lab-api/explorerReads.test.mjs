@@ -7,12 +7,12 @@ import {
   oiDivReversalEvents, sessionMomentumEvents, levelReclaimEvents, confluenceFollowEvents,
   oiDivReversal4hEvents, oiCoilBreakEvents, EXPLORER_GENS, OI_DIV, OI_DIV_4H, OI_COIL, CONFLUENCE,
   sessionFadeEvents, levelReclaimTightEvents, spotAbsorbEvents, LEVEL_TIGHT, SPOT_ABSORB, SESSION,
-  btcLeadLagEvents, LEAD_LAG, fundingBasisSplitEvents, SPLIT, h4AtrAtHour, denseHours,
+  btcLeadLagEvents, LEAD_LAG, fundingBasisSplitEvents, SPLIT,
   smartConsensus2xEvents, CONSENSUS_2X,
   shelfBreakdownShortEvents, bbRsiMomentumEvents, trend4hByHour, rsiByHour, SHELF, BBM,
   sessionFadeShortEvents, oiDivReversal4hLongEvents,
 } from "./explorerReads.mjs";
-import { h4Atr14Frac } from "../../app/lib/atr.mjs";
+import { h4Atr14Frac, h4Atr14FracAt } from "../../app/lib/atr.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { AXES } from "./axisbt.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
@@ -562,9 +562,45 @@ test("the 30-day windows include the hour exactly 30 days back (boundary pinned 
   assert.deepEqual(fundingBasisSplitEvents({ oiHist, basisHist }, null, null, { ...q, minHistory: 721 }), []);
 });
 
-// ── Performance rewrite (2026-11-13): level_reclaim_tight reads its H4 ATR through h4AtrAtHour (a dense hour array,
-// no per-call copy/sort/Map) and caches it by hour. It must fire EXACTLY the registered body's events, and the helper
-// must equal h4Atr14Frac on the same 81 hours everywhere. The registered body is kept here verbatim as the reference.
+// ── level_reclaim_tight's ruler (2026-11-13 rewrite, 2026-12-19 retirement): the read cached its H4 ATR by hour through a
+// private copy, h4AtrAtHour (a dense hour array). Once the shared ruler got its in-order pass (#781), that copy was retired
+// for h4Atr14FracAt (app/lib/atr.mjs), the window builder the grader uses. The read must fire EXACTLY the registered body's
+// events, and the shared helper must equal BOTH the original window (REF_TIGHT.atrWindow) and the retired copy, kept below
+// word for word, at every hour. The registered body is kept here verbatim as the reference.
+const RETIRED = (() => {
+  const ATR_SPAN_H = 80, ATR_BARS = 15;
+  const atrH = new Float64Array(ATR_SPAN_H + 1), atrL = new Float64Array(ATR_SPAN_H + 1), atrC = new Float64Array(ATR_SPAN_H + 1);
+  function denseHours(cbh) {
+    if (!cbh.size) return { dense: [], h0: 0 };
+    let h0 = Infinity, h1 = -Infinity;
+    for (const h of cbh.keys()) { if (h < h0) h0 = h; if (h > h1) h1 = h; }
+    const dense = new Array(h1 - h0 + 1).fill(null);
+    for (const [h, c] of cbh) dense[h - h0] = c;
+    return { dense, h0 };
+  }
+  function h4AtrAtHour({ dense, h0 }, hour) {
+    let n = 0, count = 0, key = NaN;
+    const from = Math.max(hour - ATR_SPAN_H, h0), to = Math.min(hour, h0 + dense.length - 1);
+    for (let h = from; h <= to; h++) {
+      const c = dense[h - h0];
+      if (!c) continue;
+      count++;
+      if (!(Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c))) continue;
+      const b = Math.floor((Number(c.t) / 1000) / (4 * 3600));
+      if (b !== key) { atrH[n] = c.h; atrL[n] = c.l; atrC[n] = c.c; n++; key = b; }
+      else { const i = n - 1; atrH[i] = Math.max(atrH[i], c.h); atrL[i] = Math.min(atrL[i], c.l); atrC[i] = c.c; }
+    }
+    if (count < ATR_BARS || n < ATR_BARS) return null;
+    let trSum = 0;
+    for (let i = n - ATR_BARS + 1; i < n; i++) {
+      trSum += Math.max(atrH[i] - atrL[i], Math.abs(atrH[i] - atrC[i - 1]), Math.abs(atrL[i] - atrC[i - 1]));
+    }
+    const atr = trSum / 14;
+    const px = atrC[n - 1];
+    return px > 0 && Number.isFinite(atr) ? atr / px : null;
+  }
+  return { denseHours, h4AtrAtHour };
+})();
 const REF_TIGHT = (() => {
   const byHour = (rows, ok) => { const m = new Map(); for (const r of [...(rows || [])].sort((a, b) => Number(a.t) - Number(b.t))) if (r && ok(r)) m.set(hourBucket(r.t), r); return m; };
   const candleMap = (c) => byHour(c, (x) => [x.o, x.h, x.l, x.c].every(Number.isFinite) && x.c > 0);
@@ -593,7 +629,7 @@ const REF_TIGHT = (() => {
   return { tight, candleMap, atrWindow };
 })();
 
-test("the faster level_reclaim_tight fires exactly the registered body's events; h4AtrAtHour == h4Atr14Frac at every hour", () => {
+test("level_reclaim_tight fires exactly the registered body's events; h4Atr14FracAt == the original window == the retired h4AtrAtHour at every hour", () => {
   let fired = 0, hoursChecked = 0, nonNull = 0;
   for (const seed of [1, 3, 7, 11, 29, 101, 2024]) {
     const base = tape(1900, seed);
@@ -608,18 +644,29 @@ test("the faster level_reclaim_tight fires exactly the registered body's events;
         fired += ref.length;
       }
       const cbh = REF_TIGHT.candleMap(cs.candleHist);
-      const dh = denseHours(cbh);
+      const dh = RETIRED.denseHours(cbh);
       const hs = [...cbh.keys()];
       for (let h = Math.min(...hs) - 5; h <= Math.max(...hs) + 5; h++) {
         const want = REF_TIGHT.atrWindow(cbh, h);
-        assert.equal(h4AtrAtHour(dh, h), want, `hour ${h} seed ${seed}`);
+        assert.ok(Object.is(h4Atr14FracAt(cbh, h), want), `shared helper, hour ${h} seed ${seed}`);
+        assert.ok(Object.is(RETIRED.h4AtrAtHour(dh, h), want), `retired copy, hour ${h} seed ${seed}`);
         hoursChecked++; if (want != null) nonNull++;
       }
     }
   }
   assert.ok(fired > 20, `the tapes fire (${fired}): an all-empty comparison would prove nothing`);
   assert.ok(nonNull > 1000 && nonNull < hoursChecked, "both a value and null (too few bars) are compared");
-  assert.equal(h4AtrAtHour(denseHours(new Map()), 500000), null, "no candles = null, as h4Atr14Frac");
+  assert.equal(h4Atr14FracAt(new Map(), 500000), null, "no candles = null, as h4Atr14Frac");
+  assert.equal(RETIRED.h4AtrAtHour(RETIRED.denseHours(new Map()), 500000), null);
+});
+
+test("h4AtrAtHour is retired: one window builder for the ruler, in app/lib/atr.mjs", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const er = src("./explorerReads.mjs");
+  assert.doesNotMatch(er, /function h4AtrAtHour|function denseHours|Float64Array\(ATR_SPAN_H/, "no private copy of the ruler");
+  assert.match(er, /h4Atr14FracAt\(cbh, hour\)/);
+  assert.match(src("./axisbt.mjs"), /return h4Atr14FracAt\(cbh, hour, lookbackH\)/, "the grader reads the same window builder");
 });
 
 const LENS_READS_PAGE_SHA256 = "93571252efdd2e0fe15218a824992514ff00990b89608348153876286fcb6cbe";
