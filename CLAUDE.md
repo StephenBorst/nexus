@@ -1229,7 +1229,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`gateXHandlePage`) writes the handle's record into the head from `GET /x/handle/:handle` (edge 60 s, 2.5 s): verified = "@h ·
   Verified on Nexus" + the VERIFIED WALLET'S OWN slice (never the community record); unverified = "Community-imported" + "Unverified:"
   in the description; bindings unread = neither claimed; nothing imported / any failure = "@h on Nexus" + no numbers, always 200.
-  `/feed?board=x` gets the board's static card (`gateFeedPage`). Image = the site card (no per-handle PNG yet).
+  `/feed?board=x` gets the board's static card (`gateFeedPage`). **The picture** (borst 2026-12-19): `GET /og/xhandle/:handle(.png)`
+  (`routes-xhandlecard.mjs`, view `app/lib/xHandleCard.mjs` `xHandleView`, the ONE split both the words and the picture read):
+  mono (cards stay mono), Net R the only green/red; records unread = a plain card that says so, never "no calls". og:image points
+  there only when the shown slice has calls (`xHandleImageUrl`, `?v=` = state + numbers: a current `v` cached 1 day, else 60 s).
 - **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,
   route `GET /x/leaderboard` routes-xhandle.mjs, UI `app/pages/feed/XAuthorsBoard.tsx` = Ranks → "Verified X", beside
   "Callers", never merged): CLAIMED handles only, each on its verified wallet's OWN slice (`handleRecord(...).author`, the

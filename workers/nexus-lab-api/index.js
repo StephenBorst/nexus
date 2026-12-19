@@ -124,6 +124,7 @@ import { handleLabSnapshot } from "./routes-labsnapshot.mjs";
 import { handleLabBoot } from "./routes-labboot.mjs";
 import { handleXPost } from "./routes-xpost.mjs";
 import { handleXHandle } from "./routes-xhandle.mjs";
+import { handleXHandleCard } from "./routes-xhandlecard.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -1504,6 +1505,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const xhRes = await handleXHandle(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (xhRes) return xhRes;
+    }
+    // ── GET /og/xhandle/:handle(.png) → an X handle's record as the link card /feed/x/:handle points at (routes-xhandlecard.mjs).
+    {
+      const xcRes = await handleXHandleCard(parts, request, env, { renderPng: renderMonoPng, waitUntil: (p) => ctx.waitUntil(p) });
+      if (xcRes) return xcRes;
     }
     // ── /intel/bell → the Signals bell, each row with its grade (routes-bell.mjs, app/lib/signals.mjs). 60 s cache.
     {

@@ -14,6 +14,7 @@
 import { SITE } from "./callPageMeta.mjs";
 import { SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { normalizeHandle } from "./xHandle.mjs";
+import { xHandleView, xHandleImageUrl } from "./xHandleCard.mjs";
 
 const SUFFIX = ` | ${SITE_TITLE}`;
 export const GRADED_FROM_NEXUS = "Graded from the moment each call was posted on Nexus, never from the X post’s time.";
@@ -38,18 +39,20 @@ export function statsLine(s) {
   return parts.join(" · ");
 }
 
-const base = (h, title, description) => ({
+const base = (h, title, description, image = null) => ({
   title: `${title}${SUFFIX}`,
   headline: title,
   description,
   url: `${SITE}/feed/x/${encodeURIComponent(h.key)}`,
-  image: DEFAULT_IMAGE,
+  image: image || DEFAULT_IMAGE,
   type: "website",
   publishedAt: null,
 });
 
 /**
  * The head for /feed/x/:handle. `reply` = the /x/handle/:handle JSON, or null (miss, error, timeout, non-2xx).
+ * The split (verified slice / community / unread / empty) is xHandleView's, the same one the picture draws; the picture
+ * (GET /og/xhandle/:handle.png) is used only when the shown slice has calls, else the site card.
  * @returns {object|null} injectCallMeta's shape; null only for a path that isn't a handle (the page is then served as is)
  */
 export function xHandleMeta(handleParam, reply) {
@@ -57,23 +60,21 @@ export function xHandleMeta(handleParam, reply) {
   try { raw = decodeURIComponent(raw); } catch { /* keep as typed */ }
   const h = normalizeHandle(raw);
   if (!h) return null;
-  const rec = reply && typeof reply === "object" && reply.stats && typeof reply.stats === "object" ? reply : null;
-  const shown = normalizeHandle(String(rec?.display || ""))?.key === h.key ? rec.display : h.display;
-  const at = `@${shown}`;
-  const total = num(rec?.stats?.total);
-
-  if (rec && rec.verified && rec.author && !rec.verifiedUnread) {
+  const v = xHandleView(h.key, reply);
+  const at = `@${v.key === h.key && reply ? v.display : h.display}`;
+  const img = xHandleImageUrl(v);
+  if (v.state === "verified") {
     return base(h, `${at} · Verified on Nexus`,
-      `${statsLine(rec.author)}, on the calls ${at}’s verified wallet posted. ${GRADED_FROM_NEXUS}`);
+      `${statsLine(v.stats)}, on the calls ${at}’s verified wallet posted. ${GRADED_FROM_NEXUS}`, img);
   }
-  if (!rec || total === 0) return base(h, `${at} on Nexus`, FALLBACK_DESCRIPTION);
-  const counts = `${plural(total, "imported call")} · ${statsLine(rec.stats)}`;
-  const by = num(rec.importers) ? ` Imported by ${plural(num(rec.importers), "wallet")}.` : "";
-  if (rec.verifiedUnread) {
-    return base(h, `${at} on Nexus`, `Verification couldn’t be read; shown as unverified. ${counts}.${by} ${GRADED_FROM_NEXUS}`);
+  if (v.state === "empty") return base(h, `${at} on Nexus`, FALLBACK_DESCRIPTION);
+  const counts = `${plural(v.community.total, "imported call")} · ${statsLine(v.community)}`;
+  const by = v.importers ? ` Imported by ${plural(v.importers, "wallet")}.` : "";
+  if (v.state === "unread") {
+    return base(h, `${at} on Nexus`, `Verification couldn’t be read; shown as unverified. ${counts}.${by} ${GRADED_FROM_NEXUS}`, img);
   }
   return base(h, `${at} · Community-imported on Nexus`,
-    `Unverified: ${at} hasn’t claimed this record. ${counts}.${by} ${GRADED_FROM_NEXUS}`);
+    `Unverified: ${at} hasn’t claimed this record. ${counts}.${by} ${GRADED_FROM_NEXUS}`, img);
 }
 
 /** /feed?board=x → the Verified X board's head; any other /feed search → null (the route's own meta). */
