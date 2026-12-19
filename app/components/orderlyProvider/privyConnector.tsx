@@ -5,7 +5,13 @@ import type { NetworkId } from "@orderly.network/types";
 import { QueryClient } from "@tanstack/query-core";
 import { getEvmConnectors, getSolanaConfig } from '../../utils/walletConfig';
 import { getRuntimeConfig, getRuntimeConfigBoolean } from '@/utils/runtime-config';
-import { isSolanaMobileGated, SOLANA_MOBILE_NOTICE } from '@/lib/solanaMobileGate.mjs';
+import { isSolanaMobileGated, SOLANA_MOBILE_NOTICE, hiddenSolanaWallets, HIDDEN_SOLANA_WALLETS_GLOBAL } from '@/lib/solanaMobileGate.mjs';
+
+// Read by the patched Solana wallet list in Orderly's connect modal (see solanaMobileGate.mjs). Set at module
+// load, before the provider first renders.
+if (typeof window !== 'undefined') {
+  (globalThis as Record<string, unknown>)[HIDDEN_SOLANA_WALLETS_GLOBAL] = hiddenSolanaWallets(window);
+}
 import { C, UI } from '@/config/theme';
 
 // Temporary mobile gate label (see app/lib/solanaMobileGate.mjs): Phantom and Mobile Wallet

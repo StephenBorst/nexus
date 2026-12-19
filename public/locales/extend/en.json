@@ -5,5 +5,7 @@
   "extend.staking": "Staking",
   "extend.staking.description": "Stake ORDER/esORDER to acquire VALOR",
   "extend.swap": "Swap",
-  "common.totalValue": "Orderly balance"
+  "common.totalValue": "Orderly balance",
+  "connector.expired": "Two free signatures set up your trading account: one creates it, one turns on trading. Signing sends no transaction and moves no money.",
+  "connector.somethingWentWrong": "Account setup didn’t go through. Nothing moved."
 }

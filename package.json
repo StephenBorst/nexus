@@ -40,7 +40,7 @@
     "@orderly.network/ui-scaffold": "^3.5.0",
     "@orderly.network/vaults": "^3.5.0",
     "@orderly.network/wallet-connector": "^3.5.0",
-    "@orderly.network/wallet-connector-privy": "^3.5.0",
+    "@orderly.network/wallet-connector-privy": "patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch",
     "@privy-io/cross-app-connect": "^0.2.1",
     "@scure/base": "1.2.6",
     "@solana-mobile/wallet-adapter-mobile": "^2.2.0",

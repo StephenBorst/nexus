@@ -1,0 +1,30 @@
+diff --git a/dist/index.js b/dist/index.js
+index 3da126378c63f7c3eb93fb2ea4c1dd0fff5c50f3..6635e6da519f788b7f65951ced4bb319bbb35f31 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1103,8 +1103,10 @@ var EnabledSolanaWalletProvider = ({
+   ]);
+   const dedupedWallets = React6.useMemo(() => {
+     const seen = /* @__PURE__ */ new Set();
++    const hidden = (globalThis.__NX_HIDDEN_SOLANA_WALLETS || []).map((n) => String(n).toLowerCase());
+     return wallets.filter((w) => {
+       const name = w?.adapter?.name?.toLowerCase?.();
++      if (name && hidden.includes(name)) return false;
+       if (!name || seen.has(name)) return !name;
+       seen.add(name);
+       return true;
+diff --git a/dist/index.mjs b/dist/index.mjs
+index f8de41e27fb1a3371d71db7f2ed83844ba92f0df..86307d3e325c41dfc063ac5031368e74588e2f73 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1078,8 +1078,10 @@ var EnabledSolanaWalletProvider = ({
+   ]);
+   const dedupedWallets = useMemo(() => {
+     const seen = /* @__PURE__ */ new Set();
++    const hidden = (globalThis.__NX_HIDDEN_SOLANA_WALLETS || []).map((n) => String(n).toLowerCase());
+     return wallets.filter((w) => {
+       const name = w?.adapter?.name?.toLowerCase?.();
++      if (name && hidden.includes(name)) return false;
+       if (!name || seen.has(name)) return !name;
+       seen.add(name);
+       return true;

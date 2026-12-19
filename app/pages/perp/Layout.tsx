@@ -8,6 +8,7 @@ import MarketStripBar from "@/components/MarketStripBar";
 import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
 import TimeStopReminder from "@/components/TimeStopReminder";
+import AccountSetupBar from "@/components/AccountSetupBar";
 
 export default function PerpLayout() {
   const config = useOrderlyConfig();
@@ -23,6 +24,8 @@ export default function PerpLayout() {
       }}
       bottomNavProps={config.scaffold.bottomNavProps}
     >
+      {/* A connected wallet that can't trade yet: what's missing + the one next step (create / enable / deposit). */}
+      <AccountSetupBar />
       {/* One Lab bar: the record, then this coin's paper line (only when a read holds / just closed a trade here), then the call button. */}
       <LabPulseChip paper={<TradePaperSegment />} trailing={<PositionCallButton />} />
       {/* The read on the market on screen, one line; tap → the drawer with every lens and its grade. */}

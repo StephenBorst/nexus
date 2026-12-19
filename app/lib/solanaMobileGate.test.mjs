@@ -32,3 +32,16 @@ test("privyConnector renders the notice only behind the gate", () => {
   assert.match(src, /SOLANA_MOBILE_NOTICE/);
   assert.match(src, /isSolanaMobileGated\(window\)/);
 });
+
+test("hidden list follows the gate, and the patch reads it from the same global", async () => {
+  const { hiddenSolanaWallets, HIDDEN_SOLANA_WALLETS_GLOBAL } = await import("./solanaMobileGate.mjs");
+  assert.deepEqual(hiddenSolanaWallets(win(() => true)), ["Phantom", "Mobile Wallet Adapter"]);
+  assert.deepEqual(hiddenSolanaWallets(win(() => false)), []);
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  const spec = pkg.dependencies["@orderly.network/wallet-connector-privy"];
+  assert.match(spec, /^patch:@orderly\.network\/wallet-connector-privy@npm%3A3\.5\.0#~\/\.yarn\/patches\//);
+  const patch = readFileSync(new URL(`../../${spec.split("#~/")[1]}`, import.meta.url), "utf8");
+  assert.equal(patch.split(`globalThis.${HIDDEN_SOLANA_WALLETS_GLOBAL}`).length - 1, 2, "both dist builds patched");
+  const conn = readFileSync(new URL("../components/orderlyProvider/privyConnector.tsx", import.meta.url), "utf8");
+  assert.match(conn, /\[HIDDEN_SOLANA_WALLETS_GLOBAL\] = hiddenSolanaWallets\(window\)/);
+});

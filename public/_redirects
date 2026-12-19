@@ -89,3 +89,6 @@
 /predict/                 /perp 301
 /prediction               /perp 301
 /prediction/              /perp 301
+# Spot lives at /token (cold-phone audit 2026-12-19: /spot 404'd for people typing the obvious name).
+/spot                     /token 301
+/spot/                    /token 301
