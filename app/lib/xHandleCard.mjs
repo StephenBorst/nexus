@@ -9,6 +9,7 @@
 // closed call. "Graded from Nexus post time": the grader's rule, never the X post's time.
 
 import { normalizeHandle } from "./xHandle.mjs";
+import { SITE } from "./callPageMeta.mjs";
 
 export const OG_HOST = "https://og.nexustradinglabs.com";
 export const CARD_FOOTER = "Graded from Nexus post time, never the X post’s time.";
@@ -94,3 +95,46 @@ export function xHandleImageUrl(view) {
   if (!view || view.state === "empty" || !view.key || !(view.stats?.total > 0)) return null;
   return `${OG_HOST}/og/xhandle/${encodeURIComponent(view.key)}.png?v=${xHandleCardVersion(view)}`;
 }
+
+// ── "Share on 𝕏" (borst 2026-12-19) ─────────────────────────────────────────────────────────────────────────────────────
+// A tap on /feed/x/:handle opens X's composer with a post + the PAGE link; X unfurls that link into the picture above
+// (gateXHandlePage → og:image). The link carries `?v=` = the card's version: X keeps a card per URL, so a record that
+// moved gets a fresh unfurl instead of last week's numbers (the page and the Function ignore the param). Same split as
+// the card: verified = the verified wallet's OWN calls; anything else = community imports, labelled unverified. An
+// unverified post names the account WITHOUT an "@": a stranger's share must not ping an account that never joined.
+// Offered only when the unfurl has a picture (`xHandleImageUrl`); always fits 280 with the link (X counts it as 23).
+
+
+export const X_POST_MAX = 280;
+export const X_LINK_CHARS = 23;
+const SHARE_GRADED = "Graded from Nexus post time, never the X post’s time.";
+
+const numbersLine = (s) => (s.closed
+  ? `${s.closed} closed · ${pctText(s.winRate)} win · ${rText(s.netR)} Net R`
+  : `${plural(s.total, "call")}, none closed yet`);
+
+/** The page link with the card's version, or null when there's no picture to unfurl. */
+export function xHandleShareLink(view) {
+  if (!xHandleImageUrl(view)) return null;
+  return `${SITE}/feed/x/${encodeURIComponent(view.key)}?v=${xHandleCardVersion(view)}`;
+}
+
+/** The post's words (the link rides separately). null when there's nothing to share. */
+export function xHandleShareText(view) {
+  if (!xHandleImageUrl(view)) return null;
+  const n = numbersLine(view.stats);
+  if (view.state === "verified") return `@${view.display}’s verified record on Nexus: ${n}. ${SHARE_GRADED}`;
+  const label = view.state === "unread" ? "Verification couldn’t be read; shown as unverified." : "Unverified: community-imported, not claimed by the account.";
+  return `Calls imported from ${view.display}’s X posts, graded on Nexus: ${n}. ${label} ${SHARE_GRADED}`;
+}
+
+/** X's composer with the post + link, or null. */
+export function xHandleTweetHref(view) {
+  const text = xHandleShareText(view);
+  const link = xHandleShareLink(view);
+  if (!text || !link) return null;
+  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`;
+}
+
+/** What X counts: the text, a space, the link as 23. */
+export const xPostLength = (text) => [...String(text)].length + 1 + X_LINK_CHARS;

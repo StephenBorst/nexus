@@ -1233,6 +1233,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`routes-xhandlecard.mjs`, view `app/lib/xHandleCard.mjs` `xHandleView`, the ONE split both the words and the picture read):
   mono (cards stay mono), Net R the only green/red; records unread = a plain card that says so, never "no calls". og:image points
   there only when the shown slice has calls (`xHandleImageUrl`, `?v=` = state + numbers: a current `v` cached 1 day, else 60 s).
+  **Share on 𝕏** (borst 2026-12-19, `xHandleShareText` / `xHandleShareLink` / `xHandleTweetHref` in xHandleCard.mjs, tested
+  `xHandleShare.test.mjs`): beside "Share card" on /feed/x/:handle, X's composer with the post + the PAGE link carrying the card's
+  `?v=` (X keeps a card per URL, so a moved record unfurls fresh; the page + Function ignore it). Same split; an unverified post
+  names the account with NO "@" (a stranger's share never pings it); offered only when the unfurl has a picture; ≤ 280 with the link.
   `/feed?board=x` gets the board's static card (`gateFeedPage`). Image = the site card (no per-handle PNG yet).
 - **Verified badge + share tip in Import from X** (borst 2026-12-19; rules `lookupVerified` / `importBadge` / `verifiedOf` /
   `SHARE_TIP` in `app/lib/xHandle.mjs`, route `GET /x/verified/:handle` routes-xhandle.mjs = the binding alone, one KV read,
