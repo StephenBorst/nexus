@@ -16,6 +16,7 @@ import { errText } from "@/pages/lab/helpers";
 import XHandleShareButton from "@/components/XHandleShareCard";
 import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
+import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText } from "@/lib/xHandleCard.mjs";
 import {
   normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY,
 } from "@/lib/xHandle.mjs";
@@ -97,6 +98,7 @@ export default function XHandlePage() {
           <a href={`https://x.com/${encodeURIComponent(h.key)}`} target="_blank" rel="noopener noreferrer nofollow" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, textDecoration: "none" }}>
             @{shown} on X ↗
           </a>
+          {rec && <ShareOnX handleKey={h.key} rec={rec} />}
           {rec && <XHandleShareButton rec={rec} />}
         </div>
 
@@ -175,6 +177,32 @@ export default function XHandlePage() {
         />
       )}
     </div>
+  );
+}
+
+/** "𝕏 Share on X": the post + the page link, which X unfurls into the handle's picture (rules xHandleCard.mjs). Hidden
+ *  when the unfurl would have no picture (no calls on the shown slice). A tap, never automatic. */
+function ShareOnX({ handleKey, rec }: { handleKey: string; rec: Rec }) {
+  const view = useMemo(() => xHandleView(handleKey, rec), [handleKey, rec]);
+  const href = xHandleTweetHref(view) as string | null;
+  const link = xHandleShareLink(view) as string | null;
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!href || !link) return null;
+  const copy = () => {
+    navigator.clipboard?.writeText(`${xHandleShareText(view)}\n${link}`)
+      .then(() => { setMsg("Copied the post and its link."); setTimeout(() => setMsg(null), 2000); })
+      .catch((e: unknown) => setMsg(`Couldn’t copy: ${errText(e)}`));
+  };
+  return (
+    <>
+      <a href={href} target="_blank" rel="noopener noreferrer" style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+        𝕏 Share on X
+      </a>
+      <button type="button" onClick={copy} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 6, color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 10px", minHeight: 32, cursor: "pointer", display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+        Copy post + link
+      </button>
+      {msg && <span role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, flexBasis: "100%" }}>{msg}</span>}
+    </>
   );
 }
 
