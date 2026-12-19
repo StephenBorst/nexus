@@ -16,7 +16,7 @@ import { isHoldersCall, HOLDERS_SIG_TTL_MS } from "../../app/lib/holdersRoom.mjs
 import { listAllKeys } from "./kvList.mjs";
 import { RESOLVED_FEED_KEY } from "./resolutions.mjs";
 import { provenWallet, unsignedSocial, verifiedAuthor } from "./socialAuth.mjs";
-import { XHANDLES_KEY, isVerifiedAuthor } from "../../app/lib/xHandle.mjs";
+import { XHANDLES_KEY, isVerifiedAuthor, verifiedWalletSet } from "../../app/lib/xHandle.mjs";
 
 export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
   if (!["feed", "comments", "reactions", "takes"].includes(parts[0])) return null;
@@ -28,9 +28,12 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
     const listed = { keys: await listAllKeys(env.LAB_STORE, "lab:") };
     const feedItems = [];
     // Verified X handles (routes-xhandle.mjs): a call imported from @h by the wallet bound to @h is marked
-    // `sourceVerified`. Worked out here on every read, never stored; an unreadable store = no mark on anything.
+    // `sourceVerified`, and so is a native call (no sourcePost) by a wallet that holds any verified handle.
+    // Worked out here on every read, never stored; an unreadable store = no mark on anything.
+    // ONE read of the bindings per page: the wallet set is built from it once, the cards only look it up.
     let xHandles = null;
     try { xHandles = JSON.parse((await env.LAB_STORE.get(XHANDLES_KEY)) || "null")?.handles || null; } catch { xHandles = null; }
+    const verifiedWallets = verifiedWalletSet(xHandles);
 
     for (const key of listed.keys) {
       const raw = await env.LAB_STORE.get(key.name);
@@ -51,7 +54,9 @@ export async function handleFeed(parts, request, env, { now = Date.now } = {}) {
           pfp: profile.pfp || null,
           displayName: profile.displayName || null,
         };
-        if (thesis.sourcePost && isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
+        if (thesis.sourcePost) {
+          if (isVerifiedAuthor(item, xHandles)) item.sourceVerified = true;
+        } else if (verifiedWallets.has(address.toLowerCase())) item.sourceVerified = true;
         feedItems.push(item);
       }
     }

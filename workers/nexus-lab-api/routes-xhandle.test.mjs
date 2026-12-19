@@ -114,7 +114,7 @@ test("POST /x/claim via the bio: binds the handle, then the record and /feed say
   const items = (await feed.json()).feed;
   assert.equal(items.find((t) => t.id === "a").sourceVerified, true);
   assert.equal(items.find((t) => t.id === "c").sourceVerified, undefined, "a stored client value never shows; another wallet's import isn't the author's");
-  assert.equal(items.find((t) => t.id === "b").sourceVerified, undefined);
+  assert.equal(items.find((t) => t.id === "b").sourceVerified, true, "a native call by the verified wallet is marked too (was undefined before feat/native-call-verified-badge)");
 });
 
 test("POST /x/claim via a post: the post must be FROM the handle, newer than the code, and hold it", async () => {

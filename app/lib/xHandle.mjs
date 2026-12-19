@@ -10,6 +10,7 @@
 //    (its own message, never the Lab or trading signature). The server reads the bio / post itself (api.fxtwitter.com,
 //    the reader's IP never leaves us) and stores the binding. "Verified author" on a call = the call's wallet IS the
 //    wallet bound to the handle its sourcePost names: it says who posted, not that the call was good.
+//    A native call (no sourcePost) is marked the same way when its wallet holds ANY verified handle (verifiedWalletSet).
 //
 // Pure rules, one copy for the worker (routes-xhandle.mjs, routes-feed.mjs) and the app.
 
@@ -198,6 +199,24 @@ export function isVerifiedAuthor(t, handles) {
   const h = handleOfCall(t);
   const b = h && handles && typeof handles === "object" ? handles[h.key] : null;
   return !!b && typeof t?.wallet === "string" && b.wallet === t.wallet.toLowerCase();
+}
+
+/**
+ * The wallets that currently hold a verified X handle, from the stored bindings ({ [handleKey]: binding }).
+ * /feed builds this ONCE per page from the document it already reads for the imported-call mark, so marking a native
+ * call is a Set lookup, never a store read per card. A handle that moved to another wallet no longer counts for the old
+ * one. An unread or malformed store gives an empty set (no mark on anything).
+ * @param {Record<string, { handle?: string, wallet?: string } | null> | null | undefined} handles
+ * @returns {Set<string>} lowercase 0x addresses
+ */
+export function verifiedWalletSet(handles) {
+  const out = new Set();
+  if (!handles || typeof handles !== "object") return out;
+  for (const [key, binding] of Object.entries(handles)) {
+    const v = verifiedOf(binding, key);
+    if (v) out.add(v.wallet.toLowerCase());
+  }
+  return out;
 }
 
 /** Bind a handle in the stored doc (pure; returns a new doc). A later valid claim by another wallet moves it, logged. */
