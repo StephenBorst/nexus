@@ -57,11 +57,8 @@ export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync:
   return (
     <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "16px 20px 0" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 32, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
-        {/* Editorial hero: Mono eyebrow → serif headline. Tabs stay docked along the bottom baseline on desktop. */}
+        {/* Editorial hero: the serif headline alone (the eyebrow was redundant, 2026-12-19). Tabs stay docked along the bottom baseline on desktop. */}
         <div style={inline ? { display: "flex", flexDirection: "column", justifyContent: "flex-end", minWidth: 0 } : { minWidth: 0 }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 4 }}>
-            The Lab · Decision Engine
-          </div>
           <h1 style={{ margin: 0, flexShrink: 0, fontFamily: SERIF, fontSize: isMobile ? 24 : 30, fontWeight: 400, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
             The Lab
           </h1>

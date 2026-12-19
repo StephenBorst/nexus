@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CoinLink } from "@/components/CoinLink";
 import { useNavigate } from "react-router-dom";
 import { C, SIGNAL } from "@/config/theme";
@@ -73,6 +73,12 @@ const leanWord = (l: string | null) => (l === "UP" ? "up" : l === "DOWN" ? "down
 // mark the chart exists to show.
 const TAPE_MIN_SHARE = 0.55;
 
+// Desktop (>= 1024px, borst 2026-12-19): the card is two columns. Left ~40%: header, gauge, the read, the odds line.
+// Right ~60%: the price/target chart (never taller than WIDE_CHART_MAX_H) and the cone. Below 1024px it stays stacked.
+const WIDE_BREAKPOINT = 1024;
+const WIDE_CHART_MAX_H = 210;
+const WIDE_CONE_H = 150; // the cone spends 83px on its header, axis and outlook rows: 110 would leave a 27px plot
+
 // Client-side Orderly candle fetch (same public endpoint the Mispriced Board uses).
 // Fail-soft: null until loaded, [] on error — the chart simply doesn't render.
 function useOrderlyPrice(coin: string, days: number): { t: number; c: number }[] | null {
@@ -102,8 +108,8 @@ function useOrderlyPrice(coin: string, days: number): { t: number; c: number }[]
 // edge with an arrow + distance when it's off-chart. The wash is a faint (≤10%) band
 // from last price toward the target, clipped to the plot — never a wall. Plot sits on
 // the Lab canvas. Honest: one target + one probability, no fake quartiles.
-function ForecastChart({ coin, markPrice, target, forecastLean }: {
-  coin: string; markPrice: number | null; target: number | null; forecastLean: string | null;
+function ForecastChart({ coin, markPrice, target, forecastLean, wide = false }: {
+  coin: string; markPrice: number | null; target: number | null; forecastLean: string | null; wide?: boolean;
 }) {
   const price = useOrderlyPrice(coin, 21);
   const pc = (price || []).filter((p) => Number.isFinite(p.c) && p.c > 0);
@@ -147,7 +153,7 @@ function ForecastChart({ coin, markPrice, target, forecastLean }: {
   // Label sits on the inside of the plot so an edge-pinned target never clips.
   const tgtLabelY = tgtY == null ? 0 : tgtOff === "below" ? tgtY - 3.5 : tgtOff === "above" ? tgtY + 9 : (tgtY - 3.5 < top + 6 ? tgtY + 9 : tgtY - 3.5);
   return (
-    <svg viewBox={`0 0 ${VB_W} ${H}`} style={{ display: "block", width: "100%", height: "auto", margin: "2px 0 8px", background: C.canvas, borderRadius: 2 }} role="img" aria-label={`${coin} price over 21 days with the forecast target ${fmtPrice(tgt)}.`}>
+    <svg viewBox={`0 0 ${VB_W} ${H}`} style={{ display: "block", width: "100%", height: "auto", margin: "2px auto 8px", maxHeight: wide ? WIDE_CHART_MAX_H : undefined, background: C.canvas, borderRadius: 2 }} role="img" aria-label={`${coin} price over 21 days with the forecast target ${fmtPrice(tgt)}.`}>
       {/* Implied-move band: last price → target. Neutral BONE, not the lean colour — the band
           measures the DISTANCE to a level, and a red wash across a downside forecast read as a
           loss. Direction is carried by the dashed rule, the arrow and the header chips. Drawn
@@ -244,24 +250,45 @@ const chip = (color: string, border: string): CSSProperties => ({
 // ── THE CROWD vs HISTORY, as marks ─────────────────────────────────────────────
 // One 0–100% track: a filled dot = the crowd's YES, a ring = how often the coin itself made the move (history). The gap
 // between them IS the read. Marks on a track, never a filling bar (house rule for /proof and /intel).
+const GAUGE_H = 46, GAUGE_MAX_H = 56;
 function OddsTrack({ crowd, history }: { crowd: number; history: number | null }) {
-  const W = 440, H = 46, L = 8, R = W - 8, y = 19;
+  // Drawn at the column's real pixel width (viewBox = pixels), so the labels stay 12-13px instead of scaling with
+  // the card, and the whole gauge never grows past GAUGE_MAX_H.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(440);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => { const w = Math.floor(el.getBoundingClientRect().width); if (w >= 200) setW(Math.min(w, 520)); };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = GAUGE_H, L = 8, R = W - 8, y = 19;
   const X = (p: number) => L + (Math.max(0, Math.min(100, p)) / 100) * (R - L);
   const MF = "var(--nx-font-mono)";
   const cx = X(crowd), hx = history == null ? null : X(history);
-  const near = hx != null && Math.abs(cx - hx) < 70; // labels would collide: stack them
+  const near = hx != null && Math.abs(cx - hx) < 96; // labels would collide: stack them
+  const crowdTxt = `crowd ${Math.round(crowd)}%`;
+  const histTxt = history == null ? "history unread" : `history ${history < 1 && history > 0 ? history.toFixed(1) : Math.round(history)}%`;
+  // Mono is ~0.6em a glyph: keep each centred label inside the gauge.
+  const place = (x: number, t: string, px: number) => { const half = t.length * px * 0.31 + 2; return Math.max(half, Math.min(W - half, x)); };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: "auto", margin: "2px 0 10px" }} role="img"
-      aria-label={`Crowd ${Math.round(crowd)}%${history == null ? ", history unread" : `, the coin's own history ${Math.round(history)}%`}`}>
-      <line x1={L} y1={y} x2={R} y2={y} stroke={BORDER_STRONG} strokeWidth="1" />
-      {[0, 50, 100].map((p) => <line key={p} x1={X(p)} y1={y - 3} x2={X(p)} y2={y + 3} stroke={BORDER_STRONG} strokeWidth="1" />)}
-      {hx != null && <line x1={Math.min(cx, hx)} y1={y} x2={Math.max(cx, hx)} y2={y} stroke={FOG} strokeWidth="1.4" opacity="0.55" />}
-      {hx != null && <circle cx={hx} cy={y} r="5.5" fill={C.canvas} stroke={FOG} strokeWidth="1.4" />}
-      <circle cx={cx} cy={y} r="5.5" fill={BONE} />
-      <text x={Math.min(R - 2, Math.max(L + 2, cx))} y={y + (near && hx != null && cx < hx ? 20 : -9)} textAnchor="middle" fill={BONE} fontFamily={MF} fontSize="12" fontWeight="700">crowd {Math.round(crowd)}%</text>
-      {hx != null && <text x={Math.min(R - 2, Math.max(L + 2, hx))} y={y + (near && cx >= hx ? 20 : near ? -9 : 20)} textAnchor="middle" fill={FOG} fontFamily={MF} fontSize="12">history {history! < 1 && history! > 0 ? history!.toFixed(1) : Math.round(history!)}%</text>}
-      {hx == null && <text x={R} y={y + 20} textAnchor="end" fill={FAINT} fontFamily={MF} fontSize="11">history unread</text>}
-    </svg>
+    <div ref={wrapRef} style={{ width: "100%", maxHeight: GAUGE_MAX_H, margin: "2px 0 10px", overflow: "hidden" }}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: "block", maxWidth: "100%" }} role="img"
+        aria-label={`Crowd ${Math.round(crowd)}%${history == null ? ", history unread" : `, the coin's own history ${Math.round(history)}%`}`}>
+        <line x1={L} y1={y} x2={R} y2={y} stroke={BORDER_STRONG} strokeWidth="1" />
+        {[0, 50, 100].map((p) => <line key={p} x1={X(p)} y1={y - 3} x2={X(p)} y2={y + 3} stroke={BORDER_STRONG} strokeWidth="1" />)}
+        {hx != null && <line x1={Math.min(cx, hx)} y1={y} x2={Math.max(cx, hx)} y2={y} stroke={FOG} strokeWidth="1.4" opacity="0.55" />}
+        {hx != null && <circle cx={hx} cy={y} r="5.5" fill={C.canvas} stroke={FOG} strokeWidth="1.4" />}
+        <circle cx={cx} cy={y} r="5.5" fill={BONE} />
+        <text x={place(cx, crowdTxt, 13)} y={y + (near && hx != null && cx < hx ? 20 : -9)} textAnchor="middle" fill={BONE} fontFamily={MF} fontSize="13" fontWeight="700">{crowdTxt}</text>
+        {hx != null && <text x={place(hx, histTxt, 12)} y={y + (near && cx >= hx ? 20 : near ? -9 : 20)} textAnchor="middle" fill={FOG} fontFamily={MF} fontSize="12">{histTxt}</text>}
+        {hx == null && <text x={R} y={y + 20} textAnchor="end" fill={FAINT} fontFamily={MF} fontSize="12">{histTxt}</text>}
+      </svg>
+    </div>
   );
 }
 
@@ -298,12 +325,13 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
   const chg = probChange(hist);
   const yes = hist && hist.length >= 4 ? Math.round(hist[hist.length - 1].p * 100) : m.forecastProbPct;
   const isMobile = useIsMobile();
+  const wide = !useIsMobile(WIDE_BREAKPOINT);
   const read = forecastRead({ coin: m.coin, yesPct: yes, target: m.target, targetDirection: m.targetDirection, distancePct: m.distancePct,
     forecastLean: m.forecastLean, fundingLean: m.fundingLean, divergence: m.divergence, ends: m.endDate ? fmtEnds(m.endDate) : null,
     history: m.history, crowdGapPts: m.crowdGapPts });
   const state = forecastChip(m);
-  return (
-    <div style={{ border: `1px solid ${state.watch ? `${WATCH}55` : BORDER}`, background: SURFACE, borderRadius: 2, padding: "10px 12px" }}>
+  const head = (
+    <>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
         <span style={chip(state.watch ? WATCH : BONE, state.watch ? `${WATCH}66` : BORDER_STRONG)}>{state.watch ? "◆ " : ""}{state.word.toUpperCase()}</span>
         <span style={{ color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700 }}><CoinLink coin={m.coin} /></span>
@@ -318,6 +346,10 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
         <div style={{ color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 13.5, lineHeight: 1.55 }}>{read.read}</div>
         {read.caveat && <div style={{ color: WATCH, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{read.caveat}</div>}
       </div>
+    </>
+  );
+  const stackedCharts = (
+    <>
       {/* Stacked everywhere (2026-12-06): half-width charts clipped the cone's header + footer; each gets the full card width. */}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: isMobile ? 0 : 14, alignItems: "start" }}>
         <div style={{ minWidth: 0 }}>
@@ -329,6 +361,27 @@ function ForecastCard({ m }: { m: ForecastMarket }) {
           <ProjectionBand symbol={m.coin} height={isMobile ? 216 : 240} showLean={false} />
         </div>
       </div>
+    </>
+  );
+  return (
+    <div style={{ border: `1px solid ${state.watch ? `${WATCH}55` : BORDER}`, background: SURFACE, borderRadius: 2, padding: "10px 12px" }}>
+      {wide ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,2fr) minmax(0,3fr)", gap: 18, alignItems: "start" }}>
+          <div style={{ minWidth: 0 }}>
+            {head}
+            <ForecastProbLine hist={hist} lean={m.forecastLean} question={m.question} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <ForecastChart coin={m.coin} markPrice={m.markPrice} target={m.target} forecastLean={m.forecastLean} wide />
+            <ProjectionBand symbol={m.coin} height={WIDE_CONE_H} showLean={false} />
+          </div>
+        </div>
+      ) : (
+        <>
+          {head}
+          {stackedCharts}
+        </>
+      )}
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontFamily: "var(--nx-font-mono)", fontSize: 10, marginTop: 4 }}>
         <span style={{ color: DIM }}>crowd vs history <b style={{ color: leanColor(m.forecastLean) }}>{leanWord(m.forecastLean)}</b></span>
         <span style={{ color: DIM }}>funding <b style={{ color: leanColor(m.fundingLean) }}>{leanWord(m.fundingLean)}</b></span>
