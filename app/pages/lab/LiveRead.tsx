@@ -9,6 +9,7 @@ import { Simulate } from "./Simulate";
 import { useIsMobile } from "./useIsMobile";
 import type { ProcessedTrade } from "./types";
 import { C, SIGNAL } from "@/config/theme";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 // ── THE READ — the pre-trade inputs panel ────────────────────────────────────
 // The decision moment used to be intelligence-blind: the Thesis Engine showed funding cost and
@@ -380,7 +381,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               const lines = marketReads.slice(0, 4).map((r) => `${cap(r.label)}: ${r.val}, ${r.side}.`);
               const text = [`The read on ${coin}.`, "", ...lines, "", "Inputs, not a verdict. Not advice."].join("\n");
-              const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent("https://trade.nexustradinglabs.com/lab")}`;
+              const xUrl = xShareHref(text, "https://trade.nexustradinglabs.com/lab");
               return (
                 <a href={xUrl} target="_blank" rel="noopener noreferrer" title="Share this read on X" className="nx-press"
                   style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: FOG, background: "transparent", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "5px 11px", textDecoration: "none", whiteSpace: "nowrap" }}>𝕏 Share the read</a>

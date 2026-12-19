@@ -4,6 +4,8 @@
 // (/share/identity/:wallet) which renders the graded card; posting it is the viral
 // loop — a claim only a graded record can make.
 
+import { xShareHref } from "@/lib/xShare.mjs";
+
 const SHARE_BASE = "https://og.nexustradinglabs.com/share/identity";
 
 /**
@@ -18,7 +20,7 @@ export function openIdentityShare(wallet: string, opts?: { archetypeLabel?: stri
     ? `my trading identity${opts.archetypeLabel ? ` — ${opts.archetypeLabel.toLowerCase()}` : ""}. every call graded from public price, not self-reported.`
     : "building a provable trading record on Nexus — every call graded from public price, not self-reported.";
   window.open(
-    `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`,
+    xShareHref(text, shareUrl),
     "_blank",
     "noopener,noreferrer",
   );

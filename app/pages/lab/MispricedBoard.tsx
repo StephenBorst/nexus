@@ -36,6 +36,7 @@ import { ProjectionBand } from "@/components/ProjectionBand";
 import { FUNDING_PERIODS_PER_YEAR } from "@/lib/funding.mjs";
 import { pressKey } from "@/utils/a11y";
 import { coinLabel, perpSymbolOf, hasSpotPair } from "@/lib/ticker.mjs";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 // The board's /intel/mispriced call gates the "loading board…" spinner, so a hung connection
 // would strand a guest on it forever. Cap it (the SAME abort pattern as DecisionBoard) so it
@@ -392,7 +393,7 @@ function shareRead(m: Market, isFade: boolean, draftAnyway: boolean) {
   // DexScreener token page or a static card.
   const url = `https://trade.nexustradinglabs.com/lab?tab=intel&guest=1&play=${encodeURIComponent(m.coin)}`;
   window.open(
-    `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
+    xShareHref(text, url),
     "_blank", "noopener",
   );
 }

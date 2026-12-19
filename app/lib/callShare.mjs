@@ -3,6 +3,7 @@
 // read from the LEVELS (callRR), never the stored `riskReward` (CLAUDE.md: cards read R:R from the levels).
 // A field that isn't a number prints "—", so an old/partial call can't crash the card.
 import { callRR, fmtRR } from "./callMath.mjs";
+import { xShareHref } from "./xShare.mjs";
 
 const num = (v, dp) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(dp) : "—");
 
@@ -20,6 +21,6 @@ export function callShareText(t, ticker) {
  *  carrying callShareText (`xUrl`). One builder for the call card's 𝕏 SHARE and the post-publish prompt. */
 export function callShareLinks(wallet, t, ticker) {
   const url = `https://og.nexustradinglabs.com/share/thesis/${String(wallet || "").toLowerCase()}/${encodeURIComponent(String(t?.id || ""))}`;
-  const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(callShareText(t, ticker))}&url=${encodeURIComponent(url)}`;
+  const xUrl = xShareHref(callShareText(t, ticker), url);
   return { url, xUrl };
 }

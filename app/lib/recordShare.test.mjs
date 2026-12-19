@@ -33,7 +33,7 @@ test("an unreadable pulse makes no post", () => {
 
 test("the X link carries the text and the /proof url", () => {
   const href = recordShareHref("a b");
-  assert.ok(href.startsWith("https://twitter.com/intent/tweet?text=a%20b&url="));
+  assert.ok(href.startsWith("https://x.com/intent/tweet?text=a%20b&url="));
   assert.ok(href.includes(encodeURIComponent("https://trade.nexustradinglabs.com/proof")));
 });
 

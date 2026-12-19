@@ -5,6 +5,7 @@
 import { gradedText } from "./callPulse.mjs";
 import { clearedSignals } from "./signalProgress.mjs";
 import { readTitle } from "./agentShowcase.mjs";
+import { xShareHref } from "./xShare.mjs";
 
 // A cleared read's public name: its board label's main part when the pulse carries one
 // (signalProgress.readName), else the id humanised (agentShowcase.readTitle: "level_reclaim"
@@ -33,7 +34,7 @@ export function recordShareText(pulse, now = Date.now()) {
 export const RECORD_SHARE_URL = "https://trade.nexustradinglabs.com/proof";
 /** X post with the text; `url` defaults to /proof, the record page passes recordShareLink (the picture card). */
 export const recordShareHref = (text, url = RECORD_SHARE_URL) =>
-  `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+  xShareHref(text, url);
 
 // ── The record as a picture (GET /og/record.png, routes-recordshare.mjs) ─────────────────────────────
 // Same source and words as the post: pulse counts, people and engines apart, the cleared read's paper COUNT.

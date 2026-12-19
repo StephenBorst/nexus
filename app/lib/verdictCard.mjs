@@ -13,6 +13,7 @@
 import { paperExitsText } from "./paperRun.mjs";
 import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
+import { xShareHref } from "./xShare.mjs";
 
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const signed = (x, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}`;
@@ -116,5 +117,5 @@ export const VERDICT_CARD_PAGE = "https://og.nexustradinglabs.com/share/verdict/
 export const verdictShareLink = (read, judgedAt) =>
   `${VERDICT_CARD_PAGE}${encodeURIComponent(read)}${judgedAt ? `?v=${encodeURIComponent(String(judgedAt).replace(/[^0-9]/g, "").slice(0, 14))}` : ""}`;
 /** An X post: the text + the card link. */
-export const verdictTweetHref = (text, link) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`;
+export const verdictTweetHref = (text, link) => xShareHref(text, link);
 export const VERIFY_SCRIPT_URL = "https://trade.nexustradinglabs.com/verify/paper-run.mjs";

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { sendSigned, cachedLabAuth, type LabWallet } from "@/hooks/useLabAuth";
 import { alertShareText, alertShareUrl, isArmed, PRICE_ALERTS_MAX } from "@/lib/priceAlerts.mjs";
+import { xShareHref } from "@/lib/xShare.mjs";
 import { errText } from "@/pages/lab/helpers";
 
 const API = "https://og.nexustradinglabs.com";
@@ -57,7 +58,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
     } catch (e) { setNote(errText(e)); } finally { setBusy(false); }
   };
   const remove = async (id: string) => { const j = await call("/remove", { id }); if (j?.alerts) setAlerts(j.alerts); };
-  const shareX = (a: Alert) => window.open(`https://x.com/intent/post?text=${encodeURIComponent(alertShareText(a))}&url=${encodeURIComponent(alertShareUrl(a))}`, "_blank", "noopener");
+  const shareX = (a: Alert) => window.open(xShareHref(alertShareText(a), alertShareUrl(a)), "_blank", "noopener");
   const copy = async (a: Alert) => { try { await navigator.clipboard.writeText(alertShareUrl(a)); setCopied(a.id); } catch { setNote(alertShareUrl(a)); } };
 
   const mine = (alerts || []).filter((a) => a.coin === coin).sort((a, b) => (b.firedAt || b.setAt) - (a.firedAt || a.setAt));

@@ -49,6 +49,7 @@ import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
 import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
 import { shareImportFromSearch } from "@/lib/shareImport.mjs";
+import { xShareHref } from "@/lib/xShare.mjs";
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -844,12 +845,12 @@ function FeedCard({
         initialReactions={social?.reactions}
         initialYouReacted={social?.you}
         initialCommentCount={social?.c ?? 0}
-        shareHref={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+        shareHref={xShareHref(
           (thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS")
             // Resolved → lead with the TRUSTLESS RESULT, not the planned R:R.
             ? `${ticker} ${thesis.direction}. Graded ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`
             : `${ticker} ${thesis.direction} ${thesis.leverage.toFixed(1)}x.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nGraded against public price on Nexus Trading Labs.`
-        )}&url=${encodeURIComponent(`https://og.nexustradinglabs.com/share/thesis/${thesis.wallet.toLowerCase()}/${thesis.id}`)}`}
+        , `https://og.nexustradinglabs.com/share/thesis/${thesis.wallet.toLowerCase()}/${thesis.id}`)}
         onCopy={() => onCopy(thesis)}
         canCopy={!!walletAddress && !isOwnThesis}
         onMessage={() => navigate(`/messages?dm=${thesis.wallet}&re=${encodeURIComponent(`Re: your ${ticker} ${thesis.direction} call. `)}`)}

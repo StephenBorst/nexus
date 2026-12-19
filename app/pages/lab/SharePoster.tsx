@@ -7,6 +7,7 @@
 import { useRef, useState, useEffect } from "react";
 import { bareTicker } from "@/utils/utils";
 import { useEscapeKey } from "@/utils/a11y";
+import { xShareHref } from "@/lib/xShare.mjs";
 
 const GREEN = "#3ecf8e";   // profit ONLY (realized) — never decoration or a planned metric
 const ACCENT = "#ededf0";  // bone/white — the brand accent (labels, brand column, plan metrics)
@@ -214,7 +215,7 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
     } catch { /* fail-soft */ } finally { setBusy(false); }
   };
 
-  const shareX = () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
+  const shareX = () => window.open(xShareHref(shareText, shareUrl), "_blank", "noopener");
 
   // Copy the PNG to the clipboard so it can be pasted straight into the X
   // composer — closes the "download then re-attach" gap. Falls back to
