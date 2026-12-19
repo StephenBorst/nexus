@@ -666,6 +666,11 @@ product is what sits on top:
   the brain, the Lab and the grader size stops with. In-order input (every caller's) fills the 4h bars in one pass, the
   same float ops in the same order; anything else runs `h4Atr14FracReference`, the original body word for word.
   `atr.test.mjs` pins fast = reference with `Object.is` on 8000+ seeded tapes + every 81-hour window of a long one.
+  **One window too (2026-12-19):** `h4Atr14FracAt(cbh, hour)` (atr.mjs) = the ruler at an hour of a recorded tape, for
+  axisbt `atrPctH4At`, level_reclaim_tight and liquidation_flush_absorb; it reads a dense hour view kept per candle Map
+  (WeakMap, rebuilt on a size change) through the same in-order body. explorerReads' private copy `h4AtrAtHour` /
+  `denseHours` is RETIRED (kept verbatim only in explorerReads.test.mjs as a reference; the wave1 prereg page still names
+  it, signed text, same measure). Scoreboard ~−5% local, output hashed identical.
 - `GET /intel/axis-backtest` (`axisbt.mjs runScorecard`, cached; bump the `axisbt:vN` key when the payload changes) →
   /proof and the Feed SIGNALS tab. Forward returns, no lookahead, pooled across the recorded markets, half-vs-half
   stability, horizons 4/12/24h, R on a frozen contract (1.2×ATR stop, 1.5R, 168h).

@@ -20,6 +20,7 @@ import { volAtFrom } from "./closeWrapVol.mjs";
 import { relativeReversalEvents } from "./relativeReversal.mjs";
 import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
 import { quantileFloor } from "../../app/lib/orderStat.mjs";
+import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 
 const H = 3600000;
 const DAY_H = 24;
@@ -232,41 +233,16 @@ export function sessionFadeEvents(cs, pmap, ctx, p = SESSION) {
 // CLOSED bar before the event ranks at or below the median of the same measure over the prior 30 days
 // (sampled every 6h, mid-rank, ≥ 60 samples). Coin-relative on purpose, so the holdout's wider coins can
 // fire and replicate it. Why: level-reclaim-exit-gap.md found the read's losses in its widest stops.
-// h4Atr14Frac (app/lib/atr.mjs) over the hours hour−80 … hour of a coin's candles, as level_reclaim_tight has
-// always called it, without the per-call copy, sort and Map. `dense` holds the hour → candle map as an array
-// indexed by hour − h0 (denseHours). The candles already have finite h/l/c (candleMap), one per hour, so walking
-// the hours upward visits them in time order (h4Atr14Frac's sort) and its 4h buckets arrive in order. The float
-// operations are the same, in the same order. Returns null where it returns null.
-const ATR_SPAN_H = 80, ATR_BARS = 15;
-const atrH = new Float64Array(ATR_SPAN_H + 1), atrL = new Float64Array(ATR_SPAN_H + 1), atrC = new Float64Array(ATR_SPAN_H + 1);
-export function denseHours(cbh) {
-  if (!cbh.size) return { dense: [], h0: 0 };
-  let h0 = Infinity, h1 = -Infinity;
-  for (const h of cbh.keys()) { if (h < h0) h0 = h; if (h > h1) h1 = h; }
-  const dense = new Array(h1 - h0 + 1).fill(null);
-  for (const [h, c] of cbh) dense[h - h0] = c;
-  return { dense, h0 };
-}
-export function h4AtrAtHour({ dense, h0 }, hour) {
-  let n = 0, count = 0, key = NaN;
-  const from = Math.max(hour - ATR_SPAN_H, h0), to = Math.min(hour, h0 + dense.length - 1);
-  for (let h = from; h <= to; h++) {
-    const c = dense[h - h0];
-    if (!c) continue;
-    count++;
-    if (!(Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c))) continue;
-    const b = Math.floor((Number(c.t) / 1000) / (4 * 3600));
-    if (b !== key) { atrH[n] = c.h; atrL[n] = c.l; atrC[n] = c.c; n++; key = b; }
-    else { const i = n - 1; atrH[i] = Math.max(atrH[i], c.h); atrL[i] = Math.min(atrL[i], c.l); atrC[i] = c.c; }
-  }
-  if (count < ATR_BARS || n < ATR_BARS) return null;
-  let trSum = 0;
-  for (let i = n - ATR_BARS + 1; i < n; i++) {
-    trSum += Math.max(atrH[i] - atrL[i], Math.abs(atrH[i] - atrC[i - 1]), Math.abs(atrL[i] - atrC[i - 1]));
-  }
-  const atr = trSum / 14;
-  const px = atrC[n - 1];
-  return px > 0 && Number.isFinite(atr) ? atr / px : null;
+// The ruler at an hour = h4Atr14FracAt (app/lib/atr.mjs): h4Atr14Frac over hours hour−80 … hour of the coin's candles,
+// as level_reclaim_tight has always called it. Each hour once per call (atrMemo). Its private copy, h4AtrAtHour, was
+// retired 2026-12-19 once the shared ruler got its in-order pass (#781): same events, test-pinned in explorerReads.test.mjs.
+function atrMemo(cbh) {
+  const memo = new Map();
+  return (hour) => {
+    let v = memo.get(hour);
+    if (v === undefined) { v = h4Atr14FracAt(cbh, hour); memo.set(hour, v); }
+    return v;
+  };
 }
 
 export const LEVEL_TIGHT = Object.freeze({ maxRank: 0.5, lookbackH: MONTH_H, stepH: 6, minSamples: 60 });
@@ -274,17 +250,8 @@ export function levelReclaimTightEvents(cs, pmap, ctx, p = LEVEL_TIGHT) {
   const evs = levelReclaimEvents(cs, pmap, ctx);
   if (!evs.length) return [];
   const cbh = candleMap(cs.candleHist);
-  // Cached by hour, and computed without building the window (2026-11-13, CPU): the measure at an hour is
-  // a pure function of that coin's candles, so each hour is computed once per call, by h4AtrAtHour, which
-  // does h4Atr14Frac's exact arithmetic on the same 81 hours (read from a dense array, not the Map). Same events (kept-reference test in
-  // explorerReads.test.mjs, and h4AtrAtHour == h4Atr14Frac on every hour there).
-  const dh = denseHours(cbh);
-  const memo = new Map();
-  const atrAt = (hour) => {
-    let v = memo.get(hour);
-    if (v === undefined) { v = h4AtrAtHour(dh, hour); memo.set(hour, v); }
-    return v;
-  };
+  // The measure at an hour is a pure function of that coin's candles: each hour once per call.
+  const atrAt = atrMemo(cbh);
   const out = [];
   for (const e of evs) {
     const h = hourBucket(e.t) - 1; // the reclaim bar (closed at e.t): nothing after it is read
@@ -879,7 +846,7 @@ export function disbeliefSqueezeLongEvents(cs, _pmap, _ctx, p = DISBELIEF_SQUEEZ
 // on data closed by t: funding at the oi:hist row at h = hourBucket(t) ranks p20–p80 of the coin's own prior 30 days
 // (mid-rank, ≥ 360 hourly samples); spot CVD imbalance Σ(buy − sell) ÷ Σ(buy + sell) over h−3 … h is on the flush side
 // (≥ 3 of the 4 hours present), the spot_absorb fold; and the flush hour's candle (h−1) close-to-close move is at
-// least 0.5× H4 ATR-14 as a fraction of price (h4AtrAtHour). Stamped at the liq row time t — the brain's decision
+// least 0.5× H4 ATR-14 as a fraction of price (h4Atr14FracAt). Stamped at the liq row time t — the brain's decision
 // time: the liq row lands on the :17 hourly cron, after the oi row at h (+2 min), the spot row at h (+3 min) and the
 // close of candle (h−1), so the live brain sees the event at t and enters at the graded entry (the disbelief lesson:
 // stamp at the decision time, never a later row time). Cooldown 24h per coin.
@@ -901,13 +868,7 @@ export function liquidationFlushAbsorbEvents(cs, _pmap, _ctx, p = LIQUIDATION_FL
     for (let k = h - p.windowH + 1; k <= h; k++) { const r = spot.get(k); if (!r) continue; b += Number(r.buy); s += Number(r.sell); n++; }
     return n >= p.minRows && b + s > 0 ? (b - s) / (b + s) : null;
   };
-  const dh = denseHours(cbh);
-  const memo = new Map();
-  const atrAt = (hour) => {
-    let v = memo.get(hour);
-    if (v === undefined) { v = h4AtrAtHour(dh, hour); memo.set(hour, v); }
-    return v;
-  };
+  const atrAt = atrMemo(cbh);
   const ev = [];
   let last = -Infinity;
   for (const f of flushes) {
