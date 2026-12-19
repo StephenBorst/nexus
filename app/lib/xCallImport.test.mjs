@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  snowflakeTime, parseXUrl, cleanSourcePost, readNumber, readCoin, readSide, parseCallText, targetAtR,
+  snowflakeTime, parseXUrl, extractXStatusUrl, cleanSourcePost, readNumber, readCoin, readSide, parseCallText, targetAtR,
   draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall, sourcePostLink, X_SOURCE,
 } from "./xCallImport.mjs";
 import { callInvalidReason, callRR } from "./callMath.mjs";
@@ -188,4 +188,29 @@ test("sourcePostLink draws only the canonical link", () => {
   assert.deepEqual(sourcePostLink(URL_OK), { url: URL_OK, handle: "trader_01", label: "From X · @trader_01" });
   assert.equal(sourcePostLink("https://evil.com/a/status/1"), null);
   assert.equal(sourcePostLink(undefined), null);
+});
+
+
+test("extractXStatusUrl: clean URL, tracking params, embedded in text, twitter.com vs x.com, invalid URL", () => {
+  // Clean canonical URL
+  assert.equal(extractXStatusUrl(URL_OK), URL_OK);
+  // Strips tracking params (?s=...&t=...)
+  assert.equal(extractXStatusUrl(`https://x.com/trader_01/status/${ID}?s=20&t=999`), URL_OK);
+  assert.equal(extractXStatusUrl(`https://twitter.com/trader_01/status/${ID}?s=46`), URL_OK);
+  // Embedded in messy mobile share text
+  assert.equal(extractXStatusUrl(`Check out this trade call: https://x.com/trader_01/status/${ID}?s=20 from @trader_01 on X`), URL_OK);
+  assert.equal(extractXStatusUrl(`RT: twitter.com/trader_01/status/${ID} (alpha)`), URL_OK);
+  // twitter.com vs x.com with subdomains
+  assert.equal(extractXStatusUrl(`https://mobile.twitter.com/trader_01/status/${ID}/photo/1`), URL_OK);
+  assert.equal(extractXStatusUrl(`http://www.x.com/trader_01/status/${ID}`), URL_OK);
+  assert.equal(extractXStatusUrl(`x.com/trader_01/status/${ID}`), URL_OK);
+  // Invalid URLs / non-status links
+  assert.equal(extractXStatusUrl(""), null);
+  assert.equal(extractXStatusUrl(null), null);
+  assert.equal(extractXStatusUrl("just random words"), null);
+  assert.equal(extractXStatusUrl("https://x.com/trader_01"), null);
+  assert.equal(extractXStatusUrl(`https://evil.com/trader_01/status/${ID}`), null);
+  assert.equal(extractXStatusUrl(`https://x.com.evil.com/trader_01/status/${ID}`), null);
+  assert.equal(extractXStatusUrl("https://x.com/trader_01/status/000"), null);
+  assert.equal(extractXStatusUrl("https://x.com/trader_01/status/20"), null);
 });

@@ -15,7 +15,7 @@ import { useLiveRows } from "@/hooks/useLivePrices";
 import { useLabWallet, appendToLab } from "@/hooks/useLabAuth";
 import { errText } from "@/pages/lab/helpers";
 import {
-  parseXUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
+  parseXUrl, extractXStatusUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
 } from "@/lib/xCallImport.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -70,7 +70,7 @@ export function XImportDialog({ walletAddress, onClose }: { walletAddress: strin
   async function readPost() {
     const p = parseXUrl(link);
     setReadNote("");
-    if (!p) { setReadNote("Paste a link to a post on x.com, like x.com/name/status/123…"); return; }
+    if (!p) { setReadNote("Paste a link to an X post, like x.com/handle/status/…"); return; }
     setReading(true);
     try {
       const res = await fetch(`${API}/x/post/${p.id}`);
@@ -167,15 +167,40 @@ export function XImportDialog({ walletAddress, onClose }: { walletAddress: strin
             {/* 1. The post */}
             <label style={{ display: "block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, marginBottom: 4 }} htmlFor="x-import-link">LINK TO YOUR POST</label>
             <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-              <input id="x-import-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="x.com/you/status/…"
+              <input id="x-import-link" value={link}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const extracted = extractXStatusUrl(val);
+                  setLink(extracted ?? val);
+                }}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData("text");
+                  const extracted = extractXStatusUrl(pasted);
+                  if (extracted) {
+                    e.preventDefault();
+                    setLink(extracted);
+                  }
+                }}
+                onBlur={() => {
+                  if (link.trim()) {
+                    const extracted = extractXStatusUrl(link);
+                    if (extracted) setLink(extracted);
+                  }
+                }}
+                placeholder="x.com/you/status/…"
                 inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 onKeyDown={(e) => { if (e.key === "Enter") void readPost(); }}
-                style={{ flex: 1, minWidth: 0, background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "10px 10px",
+                style={{ flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "10px 10px",
                   color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
-              <Button onClick={() => void readPost()} disabled={reading || !link.trim()} style={{ flexShrink: 0, minHeight: 44 }}>
+              <Button onClick={() => void readPost()} disabled={reading || !link.trim() || !source} style={{ flexShrink: 0, minHeight: 44 }}>
                 {reading ? "Reading…" : "Read post"}
               </Button>
             </div>
+            {link.trim() && !source && (
+              <div role="status" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginBottom: 8, lineHeight: 1.5 }}>
+                Paste a link to an X post, like x.com/handle/status/…
+              </div>
+            )}
             {readNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginBottom: 8, lineHeight: 1.5 }}>{readNote}</div>}
 
             <label style={{ display: "block", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: C.text.muted, margin: "10px 0 4px" }} htmlFor="x-import-text">THE POST’S TEXT</label>
