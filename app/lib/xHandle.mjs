@@ -21,6 +21,8 @@ export const XHANDLES_KEY = "xhandles:v1"; // LAB_STORE: { handles: { [key]: bin
 export const XHANDLE_LOG_MAX = 200;
 export const UNVERIFIED_LABEL = "Community-imported · unverified";
 export const VERIFIED_LABEL = "Verified author";
+/** Shown once, right after a claim succeeds (XHandle.tsx ClaimBox, mine && justVerified). */
+export const BIO_CODE_REMINDER = "You can remove the verification code from your X bio now.";
 export const PICKED_LINE = "Anyone can import a post, and importers choose which posts to import. Each call is graded from the moment it was posted on Nexus, never from the post’s time.";
 export const VERIFY_LINE = "Verified means this wallet showed it controls the X account at the time it checked. It doesn’t mean the calls are good.";
 export const XREAD_RETRY = "Couldn’t reach X right now. Nothing was changed. Try again in a minute.";

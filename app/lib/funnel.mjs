@@ -8,6 +8,8 @@
 //   wallet_connected       a wallet is connected
 //   orderly_key_enabled    Orderly account + trading key set up (account status EnableTrading)
 //   first_order_submitted  first perp / spot / live-agent order
+//   claim_share_click      a tap on the post-claim card's "Share your verified record" link (SIDE step: counted once per id, never
+//                          part of the cohort chain, so it can't move any conversion rate)
 //
 // Counting rules (workers/nexus-lab-api/funnelStore.mjs applies them):
 //  - each step counts ONCE per id, and each detail (cta, route, surface, source) once per id: reloads and
@@ -20,6 +22,9 @@
 export const FUNNEL_STEPS = ["landing_cta_click", "app_entry", "wallet_connected", "orderly_key_enabled", "first_order_submitted"];
 /** The chain with a cohort rate: landing clicks are a different id space, so they stand beside it. */
 export const CHAIN = FUNNEL_STEPS.slice(1);
+/** Steps that stand beside the chain: an event count, no cohort credit, no place in the conversion rates. */
+export const SIDE_STEPS = ["claim_share_click"];
+export const ALL_STEPS = [...FUNNEL_STEPS, ...SIDE_STEPS];
 export const CTAS = ["nav_launch", "launch_lab", "see_proof", "see_record", "view_x_board", "get_pro", "hold_nexus", "arena", "xray", "feed", "other"];
 export const DESTS = ["lab", "proof", "feed", "arena", "analyze", "token", "other"];
 export const ROUTES = ["proof", "lab", "perp", "spot"];
@@ -43,7 +48,7 @@ const bad = (error) => ({ ok: false, error });
 export function validateEvent(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad("bad_body");
   const { step, id, vp, detail, dest, src } = raw;
-  if (!FUNNEL_STEPS.includes(step)) return bad("bad_step");
+  if (!ALL_STEPS.includes(step)) return bad("bad_step");
   if (typeof id !== "string" || !ID_RE.test(id)) return bad("bad_id");
   if (!VIEWPORTS.includes(vp)) return bad("bad_vp");
   const event = { step, id, vp };
@@ -192,7 +197,7 @@ export function rollup(records) {
       }
     }
     const clicks = steps[0].events;
-    out[name] = { steps, breakdown, landing: { clicks, entriesFromLanding: breakdown.src.landing || 0, entriesPerClick: ratio(breakdown.src.landing || 0, clicks) } };
+    out[name] = { steps, side: Object.fromEntries(SIDE_STEPS.map((s) => [s, at(d, s)])), breakdown, landing: { clicks, entriesFromLanding: breakdown.src.landing || 0, entriesPerClick: ratio(breakdown.src.landing || 0, clicks) } };
   }
   return out;
 }

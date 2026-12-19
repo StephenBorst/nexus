@@ -9,7 +9,7 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { feedRecords, recordLine, watchedFeed } from "@/lib/feedRecord.mjs";
 import { readWatch } from "@/lib/watchStore";
-import { readingShell } from "@/lib/pageShell.mjs";
+import { readingShell, readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { CoinLink } from "@/components/CoinLink";
 import { useAccount, useCollateral } from "@orderly.network/hooks";
@@ -89,10 +89,16 @@ function FromXLink({ value, compact, verified }: { value?: string; compact?: boo
           ? `Posted by the wallet that verified @${link.handle}. Open @${link.handle}’s record on Nexus.`
           : `Imported from @${link.handle}’s post on X by this wallet (community-imported, not verified). Graded from when it was posted on Nexus. Open @${link.handle}’s record.`}
         style={quiet}>
-        · {compact ? `@${link.handle}` : link.label}{verified ? (compact ? " ✓" : " · ✓ Verified author") : ""}
+        · {compact ? `@${link.handle}` : link.label}
       </a>
       <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
         title="Open the original post on X" aria-label={`Open @${link.handle}’s post on X`} style={{ ...quiet, flexShrink: 0 }}>↗</a>
+      {verified && (
+        <span title={`Posted by the wallet that verified @${link.handle}.`}
+          style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em", padding: "1px 6px", borderRadius: 4, border: `1px solid ${C.borderStrong}`, color: C.text.bright }}>
+          ✓{compact ? " VERIFIED" : " VERIFIED AUTHOR"}
+        </span>
+      )}
     </>
   );
 }
@@ -1720,7 +1726,7 @@ export default function FeedPage() {
       </div>
       </div>
 
-      <div className="nx-stagger" style={readingShell(isMobile, { top: 16, bottom: 16 })}>
+      <div className="nx-stagger" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: 16, bottom: 16 })}>
 
         {/* 👁 Watch-only framing for disconnected visitors (cold-start friction) */}
         {!walletAddress && <WatchOnlyBanner />}

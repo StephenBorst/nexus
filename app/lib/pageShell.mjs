@@ -19,6 +19,20 @@ export function readingShell(isMobile, { top = 0, bottom = 0 } = {}) {
   return { width: "100%", maxWidth: READING_W, margin: "0 auto", boxSizing: "border-box", padding: `${top}px ${x}px ${bottom}px` };
 }
 
+// Bottom clearance for the floating ◆ copilot launcher (NexusAssistant.tsx), so it never sits on the last card's corner.
+// Phone: the launcher is a 44px button 84px above the bottom (+ the safe-area inset); the phone scroller already pads for
+// Orderly's banner (--nx-banner-height, index.css), so only 84 + 44 + a 12px gap is added here. Desktop: the 52px orb sits 16px
+// up, so 16 + 52 + a 28px gap. Used by the two X-loop views only; every other reading page keeps readingShell's own bottom.
+export const LAUNCHER_CLEAR_PHONE = 140;
+export const LAUNCHER_CLEAR_DESKTOP = 96;
+
+/** @param {boolean} isMobile @param {{ top?: number }} [pad] @returns {Css} */
+export function readingShellClearLauncher(isMobile, { top = 0 } = {}) {
+  const x = readingInset(isMobile);
+  const clear = `calc(var(--nx-safe-bottom, 0px) + ${isMobile ? LAUNCHER_CLEAR_PHONE : LAUNCHER_CLEAR_DESKTOP}px)`;
+  return { ...readingShell(isMobile, { top }), padding: `${top}px ${x}px ${clear}` };
+}
+
 // A full-bleed strip (border or background runs edge to edge) whose CONTENT sits on the Lab's rails.
 /** @param {boolean} isMobile @param {{ top?: number, bottom?: number }} [pad] @returns {Css} */
 export function terminalStrip(isMobile, { top = 0, bottom = 0 } = {}) {

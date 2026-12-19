@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FUNNEL_STEPS, CHAIN, CTAS, ROUTES, SURFACES, validateEvent, entryRouteOf, viewportOf, sourceOf, isBot, adminTokenOk, clampDays,
-  liveFunnelId, applyEvent, rollup, funnelLine, dayOf, datesBack,
+  liveFunnelId, applyEvent, rollup, funnelLine, dayOf, datesBack, SIDE_STEPS,
 } from "./funnel.mjs";
 
 const ID = "a1b2c3d4e5f60718293a4b5c";
@@ -190,4 +190,21 @@ test("funnelLine is null on an empty day, and one readable line otherwise", () =
   w.send(e(idN(1), "wallet_connected", "m"));
   w.send(e(idN(300), "landing_cta_click", "d", { detail: "launch_lab" }));
   assert.equal(funnelLine(rollup(w.records())), "landing clicks 1 · entries 4 (1 mobile) → wallets 1 (25%) → keys 0 (0%) → first orders 0 (-)");
+});
+
+test("claim_share_click stands beside the chain: valid, counted as an event, never a cohort step", () => {
+  assert.deepEqual(SIDE_STEPS, ["claim_share_click"]);
+  assert.ok(!FUNNEL_STEPS.includes("claim_share_click") && !CHAIN.includes("claim_share_click"));
+  assert.deepEqual(validateEvent({ step: "claim_share_click", id: ID, vp: "m", detail: "x", src: "evil" }).event, { step: "claim_share_click", id: ID, vp: "m" });
+  assert.equal(validateEvent({ step: "claim_share_click", id: "short", vp: "m" }).error, "bad_id");
+  const w = world();
+  assert.equal(w.send(e(ID, "claim_share_click", "m")).changed, true);
+  assert.equal(w.send(e(ID, "claim_share_click", "m")).changed, false, "a repeat books nothing");
+  assert.deepEqual(w.rec(ID).c, [], "no cohort credit");
+  const r = rollup(w.records());
+  assert.equal(r.all.side.claim_share_click, 1);
+  assert.equal(r.mobile.side.claim_share_click, 1);
+  assert.equal(r.desktop.side.claim_share_click, 0);
+  assert.equal(r.all.steps.length, FUNNEL_STEPS.length, "the conversion table is unchanged");
+  assert.equal(r.all.steps.find((s) => s.step === "app_entry").cohort, 0);
 });
