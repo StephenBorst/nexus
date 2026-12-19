@@ -17,7 +17,6 @@ import { BADGE_BAR } from "./badgeBar.mjs";
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const r2 = (v) => (num(v) == null ? null : Math.round(v * 100) / 100);
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /**
  * The strip: Cleared · Leads · Still testing, counted from the board's groups (a missing group = 0).

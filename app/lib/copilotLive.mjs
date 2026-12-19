@@ -78,7 +78,7 @@ function tradeRow(t, stampsById, axis) {
  * @param {any} run
  * @param {{ axis?: string, label?: string|null, pipelineRow?: any, stamps?: any[]|null, verdict?: any, now?: number }} [opts]
  */
-export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, verdict = undefined, now = Date.now() } = {}) {
+export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, verdict = undefined, now: _now } = {}) {
   if (!run || run.ok === false) {
     return { read: axis, label, unread: run?.error === "no_paper_wallet" ? false : true,
       say: run?.error === "no_paper_wallet" ? `${label || axis} has no paper run of its own. Say so.` : "This paper run couldn't be read right now. Say so; don't guess its trades." };

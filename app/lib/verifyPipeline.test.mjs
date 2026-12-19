@@ -34,7 +34,7 @@ test("the script's copies equal the app's: bars, lock rule, stage ranks and name
   // holdout line (liquidation_flush_absorb, 2026-12-08: no holdout coin has a liq:hist series), and a read with
   // no holdout line stays at Lead needing one. The fallback (REGISTRATION) is only for boards served before
   // the flags existed, when every read had both lines.
-  for (const r of REGISTERED_READS) {
+  for (const _r of REGISTERED_READS) {
     assert.equal(REGISTRATION.holdout, true, "the fallback is the old world: every read then had a holdout line");
     assert.equal(REGISTRATION.gradedExit, true, "… and a graded-exit line");
   }
