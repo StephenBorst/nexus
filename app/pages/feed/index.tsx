@@ -93,12 +93,21 @@ function FromXLink({ value, compact, verified }: { value?: string; compact?: boo
       </a>
       <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()}
         title="Open the original post on X" aria-label={`Open @${link.handle}’s post on X`} style={{ ...quiet, flexShrink: 0 }}>↗</a>
-      {verified && (
-        <span title={`Posted by the wallet that verified @${link.handle}.`}
-          style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em", padding: "1px 6px", borderRadius: 4, border: `1px solid ${C.borderStrong}`, color: C.text.bright }}>
-          ✓{compact ? " VERIFIED" : " VERIFIED AUTHOR"}
-        </span>
-      )}
+    </>
+  );
+}
+
+/** The ✓ VERIFIED / ✓ VERIFIED AUTHOR pill: drawn once per card from the server's sourceVerified flag, with or without a
+ *  sourcePost. flexShrink 0, so on a 360px header row the handle text gives way first. A native call (no post) gets its own "·". */
+function VerifiedPill({ value, compact }: { value?: string; compact?: boolean }) {
+  const link = sourcePostLink(value);
+  return (
+    <>
+      {!link && <span aria-hidden style={{ flexShrink: 0 }}>·</span>}
+      <span title={link ? `Posted by the wallet that verified @${link.handle}.` : "Posted by a wallet that verified its X handle on Nexus."}
+        style={{ flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.08em", padding: "1px 6px", borderRadius: 4, border: `1px solid ${C.borderStrong}`, color: C.text.bright }}>
+        ✓{compact ? " VERIFIED" : " VERIFIED AUTHOR"}
+      </span>
     </>
   );
 }
@@ -142,7 +151,7 @@ type FeedThesis = {
   // The base rate this call was taken against, frozen at publish (rides the wholesale
   // thesis spread from /feed) — the version other people see; weak-hist honesty made public.
   sourcePost?: string;   // imported from this post on X (xCallImport.mjs); server keeps only the canonical link
-  sourceVerified?: boolean; // server, on read: posted by the wallet that verified the post’s @handle (app/lib/xHandle.mjs)
+  sourceVerified?: boolean; // server, on read: this call's author wallet holds a verified X handle (app/lib/xHandle.mjs); an imported call (sourcePost) keeps the stricter rule, the wallet must be the one bound to the post's handle
   startedFrom?: string;
   baseRateAtEntry?: { hitRate?: number; expectancyR?: number; revertedPct?: number; samples: number; tier?: string };
   // Append-only lifecycle timeline (app/lib/lifecycle.mjs). Rides the feed payload
@@ -650,6 +659,9 @@ function FeedCard({
             <span aria-hidden>·</span>
             <span>{timeAgo}</span>
             <FromXLink value={thesis.sourcePost} compact={isMobile} verified={thesis.sourceVerified === true} />
+            {thesis.sourceVerified === true && (
+              <VerifiedPill value={thesis.sourcePost} compact={isMobile} />
+            )}
             {thesis.onChainId !== undefined && (
               thesis.onChainTxHash ? (
                 <a href={`https://arbiscan.io/tx/${thesis.onChainTxHash}`} target="_blank" rel="noopener noreferrer"
