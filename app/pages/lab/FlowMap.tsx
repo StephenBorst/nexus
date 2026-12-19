@@ -81,10 +81,13 @@ export function FlowMap() {
   const [boxRef, width] = useWidth();
   const isMobile = useIsMobile();
   const [sel, setSel] = useState<string | null>(null);
+  const [hov, setHov] = useState<string | null>(null); // mouse / keyboard-focus preview; a tap or click still pins via `sel`
   const [legendOpen, setLegendOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
   const [view, setView] = useState<"chart" | "buckets">("chart");
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
+  const hp = flow && hov ? flow.points.find((x) => x.coin === hov) ?? null : null;
+  const shown = hp ?? p;
   const story = flow ? flowStorySummary(flow.points) : null;
 
   return (
@@ -101,7 +104,7 @@ export function FlowMap() {
           {([["chart", "Chart"], ["buckets", "Buckets"]] as const).map(([id, label]) => {
             const on = view === id;
             return (
-              <button key={id} type="button" aria-pressed={on} onClick={() => setView(id)}
+              <button key={id} type="button" aria-pressed={on} onClick={() => { setView(id); setHov(null); }}
                 style={{ minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
                   background: on ? C.text.bright : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.text.bright : C.borderStrong}` }}>
                 {label}
@@ -113,7 +116,7 @@ export function FlowMap() {
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} sel={sel} onSelect={(c) => setSel(c === sel ? null : c)} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} />}
       </div>
 
@@ -148,17 +151,17 @@ export function FlowMap() {
               <span style={{ width: 7, height: 7, borderRadius: "50%", border: `1px solid ${SIGNAL.watch}`, display: "inline-block" }} /> Stretched funding
             </span>
           </div>
-          {view === "chart" && <div aria-live="polite" style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            {p ? (
+          {view === "chart" && <div aria-live={hp ? "off" : "polite"} style={{ marginTop: 6, minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            {shown ? (
               <>
-                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{p.detail ?? p.line}</span>
-                <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
+                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                   <button type="button" onClick={() => openMarket(p.coin)} style={pill}>Open {p.coin} →</button>
                   {(() => {
                     const b = flowBracketOffer(p);
                     return b ? <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin, b.read)} style={pill}>{b.label}</button> : null;
                   })()}
-                </span>
+                </span>}
               </>
             ) : null}
           </div>}
@@ -240,7 +243,7 @@ function Buckets({ groups }: { groups: Group[] }) {
   );
 }
 
-function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number; phone: boolean; sel: string | null; onSelect: (coin: string) => void }) {
+function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
   const pad = { l: 2, r: 2, t: 34, b: 34 };
   const pw = width - pad.l - pad.r;
@@ -256,7 +259,9 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
   const microFont = { fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em" } as const;
-  const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y) })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: sel } : {});
+  const active = hov ?? sel; // the coin whose trail, label and readout are up: the hovered one, else the pinned one
+  const hovP = hov ? flow.points.find((q) => q.coin === hov) ?? null : null;
+  const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y), r: pt.paper ? 8 : undefined })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: active } : {});
   const hit = phone ? 9 : 14;
   const halfW = pw / 2;
   const halfH = ph / 2;
@@ -317,10 +322,18 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
         );
       })}
 
+      {hovP && (
+        <g pointerEvents="none" aria-hidden>
+          <line x1={X(hovP.pos.x)} x2={X(hovP.pos.x)} y1={Y(hovP.pos.y)} y2={cy} stroke={W(0.22)} strokeWidth={1} strokeDasharray="2 3" />
+          <line x1={X(hovP.pos.x)} x2={cx} y1={Y(hovP.pos.y)} y2={Y(hovP.pos.y)} stroke={W(0.22)} strokeWidth={1} strokeDasharray="2 3" />
+        </g>
+      )}
+
       {flow.points.map((p) => {
         const px = X(p.pos.x);
         const py = Y(p.pos.y);
-        const on = p.coin === sel;
+        const on = p.coin === active;
+        const pinned = p.coin === sel;
         const lab = labels.get(p.coin);
         const path = [...p.trail, p.pos];
         const qColors = (p.quadrant && QUAD_COLOR[p.quadrant]) || QUAD_FALLBACK;
@@ -331,20 +344,29 @@ function Plot({ flow, width, phone, sel, onSelect }: { flow: Flow; width: number
         const rSize = on ? 3.8 : Math.max(2.4, Math.min(4.2, 2.4 + moveMag * 1.5));
 
         return (
-          <g key={p.coin} opacity={sel && !on ? 0.45 : 1}>
+          <g key={p.coin} opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
             {/* Subtle fading 4h trail dots for all points */}
             {p.trail.map((t, i) => (
               <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={1.6} fill={qColors.dot} opacity={0.15 + (0.25 * (i + 1)) / (p.trail.length + 1)} />
             ))}
-            {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={qColors.dot} strokeWidth={1.2} opacity={0.7} />}
+            {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={qColors.dot} strokeWidth={1.2} opacity={0.3} />}
+            {on && path.length > 1 && path.slice(1).map((t, i) => (
+              <line key={`seg${i}`} x1={X(path[i].x)} y1={Y(path[i].y)} x2={X(t.x)} y2={Y(t.y)} stroke={qColors.dot} strokeWidth={1.4} strokeLinecap="round" opacity={0.2 + (0.7 * (i + 1)) / (path.length - 1)} />
+            ))}
             {p.funding && <circle cx={px} cy={py} r={5.6} fill="none" stroke={p.funding.state === "past" ? SIGNAL.watch : W(0.32)} strokeWidth={1.1} strokeDasharray={p.funding.sign < 0 ? "2 2" : undefined} />}
+            {p.paper ? <circle className="nx-paper-pulse" cx={px} cy={py} r={7} fill="none" stroke={W(0.5)} strokeWidth={1} pointerEvents="none" aria-hidden /> : null}
             {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
             <circle cx={px} cy={py} r={rSize} fill={dotFill} stroke={qColors.dot} strokeWidth={p.offScale ? 1.1 : 0} />
             {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={on ? W(1) : qColors.dot} style={font}>{p.coin}</text>}
-            <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={on}
-              aria-label={`${p.label}. ${p.detail ?? p.line}. ${on ? "Selected: its trail is drawn." : "Shows its trail."}`}
+            <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={pinned}
+              aria-label={`${p.label}. ${p.detail ?? p.line}. ${pinned ? "Selected: its trail is drawn." : "Shows its trail."}`}
               style={{ cursor: "pointer", outline: "none" }}
-              onClick={() => onSelect(p.coin)} onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
+              onClick={() => onSelect(p.coin)}
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") onHover(p.coin); }}
+              onPointerLeave={(e) => { if (e.pointerType === "mouse") onHoverEnd(p.coin); }}
+              onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) onHover(p.coin); }}
+              onBlur={() => onHoverEnd(p.coin)}
+              onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
               <title>{p.label}</title>
             </circle>
           </g>
