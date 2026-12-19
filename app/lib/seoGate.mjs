@@ -20,7 +20,7 @@ import { labBootSnapshotHtml } from "./labBootSnapshot.mjs";
 import { withBootLayer } from "./bootLayer.mjs";
 import { xraySnapshotHtml, xrayAddressFrom } from "./xraySnapshot.mjs";
 import { SITE } from "./callPageMeta.mjs";
-import { xHandleMeta, xBoardMeta, xHandleLookupUrl } from "./xHandleMeta.mjs";
+import { xHandleMeta, xBoardMeta, isXBoardSearch, xHandleLookupUrl, xBoardLookupUrl } from "./xHandleMeta.mjs";
 
 export const LAB_API = "https://og.nexustradinglabs.com";
 export const LOOKUP_TIMEOUT_MS = 2500;
@@ -141,11 +141,21 @@ async function withMeta(page, meta) {
   return new Response(out, { status: 200, headers });
 }
 
-// /feed: the route's own meta, or the Verified X board's for ?board=x (xHandleMeta.mjs). No fetch, so no wait.
-export async function gateFeedPage({ pathname, search = "", loadApp }) {
-  const board = xBoardMeta(search);
-  if (!board) return gateRoutePage({ pathname, loadApp });
-  return withMeta(await loadApp(), board);
+// /feed: the route's own meta (no fetch, no wait), or for ?board=x the Verified X board's (xHandleMeta.mjs). The board's
+// picture is its own top-5 card (GET /og/xboard.png, versioned) only while GET /x/leaderboard reads with at least one
+// author ranked, cached at the edge 60 s (lab-api keeps the index 5 min); empty, a miss, a 4xx/5xx, a slow reply (2.5 s)
+// or any error = the site card. The words are the same either way, and the page is always the app: never a 500.
+export async function gateFeedPage({ pathname, search = "", loadApp, fetchImpl = fetch, timeoutMs = LOOKUP_TIMEOUT_MS }) {
+  if (!isXBoardSearch(search)) return gateRoutePage({ pathname, loadApp });
+  const [page, reply] = await Promise.all([loadApp(), (async () => {
+    try {
+      const r = await fetchImpl(xBoardLookupUrl(LAB_API), { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
+      return r.status >= 200 && r.status < 300 ? await r.json() : null;
+    } catch { return null; } // fail open: the site card
+  })()]);
+  let meta;
+  try { meta = xBoardMeta(search, reply); } catch { meta = xBoardMeta(search, null); }
+  return withMeta(page, meta);
 }
 
 // /feed/x/:handle: the handle's record in the head (xHandleMeta.mjs) from GET /x/handle/:handle, cached at the edge for
