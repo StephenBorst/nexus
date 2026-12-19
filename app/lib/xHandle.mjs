@@ -352,3 +352,63 @@ export function xBoardRowView(r) {
     note: r.rank != null ? null : (r.needsLine || needsLine(r.closed)),
   };
 }
+
+// ── Import from X: the verified badge before submit (borst 2026-12-19) ──
+// The dialog asks GET /x/verified/:handle (one KV read) while the trader checks the fields. A slow or failed answer
+// is ignored silently: no badge, nothing blocked (fail open). "Verified author" keeps its one meaning (the call's
+// wallet IS the bound wallet): only the bound wallet importing its own post wears it. Anyone else importing a claimed
+// handle's post sees that the handle is verified on Nexus and that their import counts as a community import.
+
+export const VERIFY_LOOKUP_MS = 2500;
+export const IMPORT_VERIFIED_ON = "Verified on Nexus";
+export const SHARE_TIP = "Tip: on Android, share any X post to Nexus.";
+
+/** A stored binding → { wallet, at } when it really binds this handle to an EVM wallet, else null. Pure. */
+export function verifiedOf(binding, handleKey) {
+  if (!binding || binding.handle !== handleKey || !EVM_RE.test(binding.wallet || "")) return null;
+  return { wallet: binding.wallet, at: binding.at ?? null };
+}
+
+/**
+ * Ask the server who holds a handle. Never throws, never waits past `timeoutMs`.
+ * @param {string} handle
+ * @param {{ api: string, fetchImpl?: typeof fetch, timeoutMs?: number }} [opts]
+ * @returns {Promise<{ state: "verified", handle: string, wallet: string } | { state: "unclaimed", handle: string } | { state: "unread", handle: string }>}
+ */
+export async function lookupVerified(handle, { api, fetchImpl = fetch, timeoutMs = VERIFY_LOOKUP_MS } = {}) {
+  const h = normalizeHandle(handle);
+  if (!h) return { state: "unread", handle: String(handle ?? "") };
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
+  try {
+    const read = (async () => {
+      const res = await fetchImpl(`${api}/x/verified/${encodeURIComponent(h.key)}`, ctrl ? { signal: ctrl.signal } : undefined);
+      if (!res.ok) return null;
+      return await res.json();
+    })().catch(() => null);
+    const body = await Promise.race([read, timeout]);
+    if (!body || body.handle !== h.key || !("verified" in body)) return { state: "unread", handle: h.key };
+    const v = body.verified;
+    if (v == null) return { state: "unclaimed", handle: h.key };
+    if (typeof v.wallet !== "string" || !EVM_RE.test(v.wallet)) return { state: "unread", handle: h.key };
+    return { state: "verified", handle: h.key, wallet: v.wallet };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * What the dialog shows next to the post's handle. null = nothing (unclaimed, unread, timed out, another post).
+ * @param {{ state: string, handle: string, wallet?: string } | null} lookup
+ * @param {string} handleKey  the handle of the post on screen now (a lookup for an older link never shows)
+ * @param {string | null} wallet  the connected wallet
+ * @returns {{ badge: string, line: string } | null}
+ */
+export function importBadge(lookup, handleKey, wallet) {
+  if (!lookup || lookup.state !== "verified" || !handleKey || lookup.handle !== String(handleKey).toLowerCase()) return null;
+  const mine = typeof wallet === "string" && wallet.toLowerCase() === lookup.wallet;
+  return mine
+    ? { badge: VERIFIED_LABEL, line: "Your wallet is verified for this handle. The call counts on its verified record." }
+    : { badge: IMPORT_VERIFIED_ON, line: "Verified to another wallet. Imported from yours, it posts as a community import." };
+}

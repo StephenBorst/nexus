@@ -364,3 +364,61 @@ test("parseHandleLookup: strip leading @ and whitespace, validate [A-Za-z0-9_]{1
   assert.equal(parseHandleLookup("search"), null); // reserved
   assert.equal(parseHandleLookup("https://x.com/traderjoe"), null); // full URL not raw handle
 });
+
+// ── Import from X: verified badge before submit ──
+import { lookupVerified, importBadge, verifiedOf, VERIFY_LOOKUP_MS, IMPORT_VERIFIED_ON, SHARE_TIP } from "./xHandle.mjs";
+
+const VW = "0x" + "ab".repeat(20);
+const okFetch = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+
+test("verifiedOf: only a binding of this handle to an EVM wallet", () => {
+  assert.deepEqual(verifiedOf({ handle: "joe", wallet: VW, at: 5 }, "joe"), { wallet: VW, at: 5 });
+  assert.equal(verifiedOf({ handle: "other", wallet: VW }, "joe"), null);
+  assert.equal(verifiedOf({ handle: "joe", wallet: "not-a-wallet" }, "joe"), null);
+  assert.equal(verifiedOf(null, "joe"), null);
+});
+
+test("lookupVerified: verified / unclaimed / unread (error, off-shape, other handle)", async () => {
+  assert.deepEqual(await lookupVerified("@Joe", { api: "A", fetchImpl: okFetch({ handle: "joe", verified: { wallet: VW, at: 1 } }) }),
+    { state: "verified", handle: "joe", wallet: VW });
+  assert.deepEqual(await lookupVerified("Joe", { api: "A", fetchImpl: okFetch({ handle: "joe", verified: null }) }), { state: "unclaimed", handle: "joe" });
+  for (const f of [okFetch({ error: "verified_unread" }, 503), okFetch({ handle: "other", verified: null }), okFetch({ nope: 1 }),
+    okFetch({ handle: "joe", verified: { wallet: "x" } }), async () => { throw new Error("offline"); }]) {
+    assert.equal((await lookupVerified("joe", { api: "A", fetchImpl: f })).state, "unread");
+  }
+  assert.equal((await lookupVerified("not a handle!", { api: "A", fetchImpl: okFetch({}) })).state, "unread");
+  let url = null;
+  await lookupVerified("Joe", { api: "https://og", fetchImpl: async (u) => { url = u; return new Response("{}"); } });
+  assert.equal(url, "https://og/x/verified/joe");
+});
+
+test("lookupVerified: a slow answer times out as unread (fail open), and the request is aborted", async () => {
+  let aborted = false;
+  const slow = (_u, init) => new Promise((resolve) => {
+    init?.signal?.addEventListener("abort", () => { aborted = true; });
+    setTimeout(() => resolve(new Response(JSON.stringify({ handle: "joe", verified: { wallet: VW } }))), 200);
+  });
+  const t0 = Date.now();
+  const r = await lookupVerified("joe", { api: "A", fetchImpl: slow, timeoutMs: 20 });
+  assert.equal(r.state, "unread");
+  assert.ok(Date.now() - t0 < 150, "returned at the timeout, not when the server answered");
+  assert.equal(aborted, true);
+  assert.ok(VERIFY_LOOKUP_MS <= 3000, "the dialog never waits long");
+});
+
+test("importBadge: Verified author only for the bound wallet; others see the handle is verified; else nothing", () => {
+  const v = { state: "verified", handle: "joe", wallet: VW };
+  assert.equal(importBadge(v, "Joe", VW.toUpperCase().replace("0X", "0x")).badge, VERIFIED_LABEL);
+  const other = importBadge(v, "joe", "0x" + "cd".repeat(20));
+  assert.equal(other.badge, IMPORT_VERIFIED_ON);
+  assert.match(other.line, /community import/);
+  assert.equal(importBadge(v, "joe", null).badge, IMPORT_VERIFIED_ON);
+  assert.equal(importBadge(v, "someoneelse", VW), null, "a lookup for an older link never shows");
+  assert.equal(importBadge({ state: "unclaimed", handle: "joe" }, "joe", VW), null);
+  assert.equal(importBadge({ state: "unread", handle: "joe" }, "joe", VW), null);
+  assert.equal(importBadge(null, "joe", VW), null);
+  for (const s of [VERIFIED_LABEL, IMPORT_VERIFIED_ON, other.line, importBadge(v, "joe", VW).line, SHARE_TIP]) {
+    assert.doesNotMatch(s, /\b(proven|edge|good|best|trusted)\b/i, s);
+  }
+  assert.ok(SHARE_TIP.length <= 48, "one line at 360 px");
+});
