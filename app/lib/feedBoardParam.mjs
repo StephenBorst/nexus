@@ -7,7 +7,8 @@
 
 /**
  * Parse ?board= query param from window.location.search or raw search string.
- * Returns { view: 'ranks', ranksBoard: 'x' } if ?board=x, or null otherwise.
+ * @param {string} [search]
+ * @returns {{ view: 'ranks', ranksBoard: 'x' } | null}
  */
 export function parseBoardParam(search) {
   if (typeof search !== 'string') {

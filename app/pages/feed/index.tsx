@@ -1423,9 +1423,9 @@ export default function FeedPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<FeedThesis | null>(null);
   const initialBoard = typeof window !== "undefined" ? parseBoardParam(window.location.search) : null;
-  const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">(initialBoard ? initialBoard.view : "feed");
+  const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">(initialBoard ? "ranks" : "feed");
   // Ranks has two separate boards, never merged: callers graded by wallet, and verified X authors (XAuthorsBoard).
-  const [ranksBoard, setRanksBoard] = useState<"callers" | "x">(initialBoard ? initialBoard.ranksBoard : "callers");
+  const [ranksBoard, setRanksBoard] = useState<"callers" | "x">(initialBoard ? "x" : "callers");
   // /feed?x=@handle (a shareable short form) opens that handle's record page (xHandle.mjs).
   const feedNav = useNavigate();
   useEffect(() => {
