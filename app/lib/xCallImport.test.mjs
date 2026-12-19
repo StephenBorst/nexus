@@ -214,3 +214,16 @@ test("extractXStatusUrl: clean URL, tracking params, embedded in text, twitter.c
   assert.equal(extractXStatusUrl("https://x.com/trader_01/status/000"), null);
   assert.equal(extractXStatusUrl("https://x.com/trader_01/status/20"), null);
 });
+
+test("extractXStatusUrl: only real x.com / twitter.com links, never a look-alike host or path, never a cut-off id", () => {
+  assert.equal(extractXStatusUrl(`https://evilx.com/trader_01/status/${ID}`), null);
+  assert.equal(extractXStatusUrl(`fakex.com/trader_01/status/${ID}`), null);
+  assert.equal(extractXStatusUrl(`https://evil.com/x.com/trader_01/status/${ID}`), null);
+  assert.equal(extractXStatusUrl(`https://x.com/trader_01/status/${"1".repeat(21)}`), null);
+  assert.equal(extractXStatusUrl(`https://x.com/trader_01/statuss/${ID}`), null);
+  assert.equal(extractXStatusUrl(`https://x.com/trader_01/statuses/${ID}`), URL_OK);
+  assert.equal(extractXStatusUrl(`X.COM/Trader_01/STATUS/${ID}`), `https://x.com/Trader_01/status/${ID}`);
+  assert.equal(extractXStatusUrl(`https://x.com/trader_01/status/${ID}/`), URL_OK);
+  assert.equal(extractXStatusUrl(`see (https://x.com/trader_01/status/${ID}).`), URL_OK);
+  assert.equal(extractXStatusUrl(`${URL_OK}?s=20\nvia @someone`), URL_OK);
+});

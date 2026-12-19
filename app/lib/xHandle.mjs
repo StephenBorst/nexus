@@ -36,20 +36,6 @@ const RESERVED = new Set(["home", "i", "intent", "search", "explore", "settings"
  * @param {unknown} input
  * @returns {{ key: string, display: string } | null}
  */
-/**
- * Validate and normalize a user-typed X handle for lookup (/feed/x/:handle).
- * Strips whitespace and leading '@', validates basic characters ([A-Za-z0-9_]{1,15}),
- * and returns the normalized handle (e.g. "@elonmusk" -> "elonmusk"), or null if invalid.
- * @param {unknown} input
- * @returns {string | null}
- */
-export function parseHandleLookup(input) {
-  if (typeof input !== "string") return null;
-  const s = input.trim().replace(/^@+/, "");
-  if (!HANDLE_RE.test(s) || RESERVED.has(s.toLowerCase())) return null;
-  return s;
-}
-
 export function normalizeHandle(input) {
   if (typeof input !== "string") return null;
   let s = input.trim();
@@ -62,6 +48,19 @@ export function normalizeHandle(input) {
   s = s.replace(/^@/, "");
   if (!HANDLE_RE.test(s) || RESERVED.has(s.toLowerCase())) return null;
   return { key: s.toLowerCase(), display: s };
+}
+
+/**
+ * What the Verified X board's lookup box opens (/feed/x/@<handle>), or null for "not a handle".
+ * Takes everything normalizeHandle takes ("foo", "@foo", a pasted x.com/Foo/ profile or post link) plus stacked "@@";
+ * keeps the typed case; a reserved path (x.com/home, x.com/i/status/…) is never a handle.
+ * @param {unknown} input
+ * @returns {string | null}
+ */
+export function parseHandleLookup(input) {
+  if (typeof input !== "string") return null;
+  const h = normalizeHandle(input.trim().replace(/^@+/, ""));
+  return h && !RESERVED.has(h.key) ? h.display : null;
 }
 
 /** The handle a call's sourcePost names, or null. */

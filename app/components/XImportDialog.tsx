@@ -47,6 +47,8 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
   const rows = useLiveRows();
 
   const [link, setLink] = useState(initialLink ?? "");
+  const linkRef = useRef(link);
+  linkRef.current = link;
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState("");
@@ -88,11 +90,13 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
   async function readPost(l: string = link) {
     const p = parseXUrl(l);
     setReadNote("");
-    if (!p) { setReadNote("Paste a link to an X post, like x.com/handle/status/…"); return; }
+    // A typed-but-wrong link already has its hint under the input; only an empty field needs the note.
+    if (!p) { if (!l.trim()) setReadNote("Paste a link to an X post, like x.com/handle/status/…"); return; }
     setReading(true);
     try {
       const res = await fetch(`${API}/x/post/${p.id}`);
       const body = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+      if (parseXUrl(linkRef.current)?.id !== p.id) return; // the link changed while X answered: that answer is for another post
       if (res.ok && typeof body?.text === "string") {
         setText(body.text);
         fillFrom(body.text);
@@ -216,15 +220,9 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
                     setLink(extracted);
                   }
                 }}
-                onBlur={() => {
-                  if (link.trim()) {
-                    const extracted = extractXStatusUrl(link);
-                    if (extracted) setLink(extracted);
-                  }
-                }}
                 placeholder="x.com/you/status/…"
                 inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
-                onKeyDown={(e) => { if (e.key === "Enter") void readPost(); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !reading && !e.nativeEvent.isComposing) void readPost(); }}
                 style={{ flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "10px 10px",
                   color: C.text.bright, fontFamily: MONO, fontSize: isMobile ? 16 : 13 }} />
               <Button onClick={() => void readPost()} disabled={reading || !link.trim() || !source} style={{ flexShrink: 0, minHeight: 44 }}>
