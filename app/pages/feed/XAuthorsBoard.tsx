@@ -92,18 +92,6 @@ export default function XAuthorsBoard() {
     return () => { live = false; };
   }, []);
 
-  const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.muted, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
-
-  if (err) return <>{lookupBar}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
-  if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
-
-  const min = board.min || X_RANK_MIN_CLOSED;
-  const head = board.ranked.length
-    ? `${board.ranked.length} ranked · ${board.unranked.length} building · ${min} closed calls to rank`
-    : board.unranked.length
-      ? `Nobody ranked yet · ${board.unranked.length} verified · ${min} closed calls to rank`
-      : "No verified X authors yet. Claim your handle on its record page to appear here.";
-
   const lookupBar = (
     <div style={{ marginBottom: 14 }}>
       <form onSubmit={(e) => { e.preventDefault(); submitLookup(); }} style={{ display: "flex", gap: 8, width: "100%", boxSizing: "border-box" }}>
@@ -136,6 +124,18 @@ export default function XAuthorsBoard() {
       )}
     </div>
   );
+
+  const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.muted, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
+
+  if (err) return <>{lookupBar}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
+  if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
+
+  const min = board.min || X_RANK_MIN_CLOSED;
+  const head = board.ranked.length
+    ? `${board.ranked.length} ranked · ${board.unranked.length} building · ${min} closed calls to rank`
+    : board.unranked.length
+      ? `Nobody ranked yet · ${board.unranked.length} verified · ${min} closed calls to rank`
+      : "No verified X authors yet. Claim your handle on its record page to appear here.";
 
   return (
     <>
