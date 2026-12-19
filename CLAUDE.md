@@ -362,6 +362,14 @@ product is what sits on top:
   against undefined and never blocked; the backtest still calls `dailyCapBlocked`). Agent requests go through
   `agentRequest` (20 s, no answer = "may have gone through", re-read); KILL has its own busy flag. After arming,
   `firstOrderLine` says whether the first live order is waiting / held / filled.
+- **Agent signing on phones** (borst 2026-12-19, PR 3; rules `app/lib/agentSig.mjs`, tested `agentSig.test.mjs`):
+  `getAgentSig(address, wallet)` signs 'nexus-trading-key-v1' through the CONNECTED wallet (`useLabWallet()`, as
+  `signLabAuth` does), so WalletConnect / embedded wallets can Activate and KILL; the injected extension is only the
+  fallback when no provider is passed. It used to read `window.ethereum` only ("No wallet found" on every phone over
+  WalletConnect). Plain lines: connect / switch / EVM-only (a Solana account) / declined / no answer after 120 s (the
+  button frees). Every call site passes the wallet and none touches `window.ethereum` (Arena keeps one address
+  fallback), test-pinned. Server unchanged. The fixed message is still a forever-credential: moving agent actions to
+  the auth v2 session is PR 4.
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
   trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.

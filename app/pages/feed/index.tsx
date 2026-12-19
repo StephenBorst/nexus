@@ -908,6 +908,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
   onCopy: (t: FeedThesis) => void;
 }) {
   const isMobile = useIsMobile();
+  const agentWallet = useLabWallet(); // signs the autocopy change (WalletConnect / embedded too)
   const [expandedWallet, setExpandedWallet] = useState<string | null>(null);
   const board = useMemo(() => buildLeaderboard(feed), [feed]);
   const navigate = useNavigate();
@@ -937,7 +938,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
       const leaders = (config.autocopy?.leaders || []).map((w: string) => w.toLowerCase());
       const following = leaders.includes(lw);
       const next = following ? leaders.filter((w: string) => w !== lw) : [...leaders, lw];
-      const sig = await getAgentSig(walletAddress);
+      const sig = await getAgentSig(walletAddress, agentWallet);
       const res = await fetch(`${API_BASE}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config: { ...config, autocopy: { enabled: next.length > 0, leaders: next } }, walletSig: sig }),
@@ -946,7 +947,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
       setCopyLeaders(new Set(next));
       setCopyMsg(following ? "Stopped copying" : cur?.state?.active ? "Autocopying. Your agent mirrors their next call." : "Autocopy set. Activate your agent to start.");
       setTimeout(() => setCopyMsg(null), 3500);
-    } catch { setCopyMsg("Couldn't update autocopy"); } finally { setCopyBusy(null); }
+    } catch (e) { setCopyMsg(e instanceof Error && e.message ? e.message : "Couldn't update autocopy"); } finally { setCopyBusy(null); }
   }
 
   // Trustless call grades (public-price graded, on-chain anchored) keyed by wallet.

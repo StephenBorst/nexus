@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getWalletAddress, getAgentSig } from "@/pages/lab/agentKeys";
+import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
 
 // ── TWAP execution panel (our own, on-infra) ─────────────────────────────────
@@ -40,6 +41,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
   const [error, setError] = useState<string | null>(null);
   const [twap, setTwap] = useState<TwapState | null>(null);
   const wallet = typeof window !== "undefined" ? getWalletAddress() : null;
+  const labWallet = useLabWallet(); // the connected wallet signs (WalletConnect / embedded too)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = useCallback(async () => {
@@ -73,7 +75,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     if (!wallet) { setError("Connect your wallet first."); return; }
     setError(null); setBusy(true);
     try {
-      const walletSig = await getAgentSig(wallet);
+      const walletSig = await getAgentSig(wallet, labWallet);
       const r = await fetch(`${AGENT_API}/twap/${wallet.toLowerCase()}/start`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol, side, totalNotional: nNum, durationMin: dNum, slices: sNum, leverage: Math.max(1, Math.min(50, Number(leverage) || 1)), walletSig }),
@@ -89,12 +91,12 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     if (!wallet) return;
     setBusy(true);
     try {
-      const walletSig = await getAgentSig(wallet);
+      const walletSig = await getAgentSig(wallet, labWallet);
       await fetch(`${AGENT_API}/twap/${wallet.toLowerCase()}/cancel`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
       });
       await refresh();
-    } catch { /* fail-soft */ }
+    } catch (e) { setError(e instanceof Error && e.message ? e.message : "Could not cancel TWAP."); }
     finally { setBusy(false); }
   };
 

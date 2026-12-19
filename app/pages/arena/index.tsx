@@ -11,6 +11,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { SectionHeader } from "@/pages/lab/components";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { getAgentSig } from "@/pages/lab/agentKeys";
+import { useLabWallet } from "@/hooks/useLabAuth";
+import { CONNECT_LINE } from "@/lib/agentSig.mjs";
 import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
@@ -192,15 +194,20 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [needsRotate, setNeedsRotate] = useState(false);
   const [reg, setReg] = useState<{ webhook: { url: string; passphrase: string } } | null>(null);
+  const agentWallet = useLabWallet();
 
   const submit = async (rotate: boolean) => {
     setBusy(true); setError(null);
     try {
-      const eth = (window as { ethereum?: { request: (a: { method: string }) => Promise<string[]> } }).ethereum;
-      if (!eth) throw new Error("No wallet detected. Open in a wallet browser or install an extension.");
-      const [addr] = await eth.request({ method: "eth_requestAccounts" });
-      if (!addr) throw new Error("Wallet did not return an account.");
-      const walletSig = await getAgentSig(addr);
+      // The connected wallet first (WalletConnect / embedded on phones), then an extension wallet.
+      let addr = agentWallet?.address || "";
+      if (!addr) {
+        const eth = (window as { ethereum?: { request: (a: { method: string }) => Promise<string[]> } }).ethereum;
+        if (!eth) throw new Error(CONNECT_LINE);
+        [addr] = await eth.request({ method: "eth_requestAccounts" });
+        if (!addr) throw new Error(CONNECT_LINE);
+      }
+      const walletSig = await getAgentSig(addr, agentWallet);
       const res = await fetch(`${AGENT_API}/arena/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
