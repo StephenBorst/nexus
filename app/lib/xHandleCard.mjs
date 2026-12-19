@@ -138,3 +138,37 @@ export function xHandleTweetHref(view) {
 
 /** What X counts: the text, a space, the link as 23. */
 export const xPostLength = (text) => [...String(text)].length + 1 + X_LINK_CHARS;
+
+// ── The prompt right after a claim (borst 2026-12-19) ────────────────────────────────────────────────────────────────────
+// The moment someone verifies their handle is when they're most likely to post it. After a successful claim the page
+// re-reads the record and shows ONE of three things, from the re-read record only (never assumed from the claim reply):
+//   - share:   the record now reads verified FOR THIS WALLET and its own slice has calls → "Share your verified record"
+//              with the same post + versioned link as Share on 𝕏.
+//   - import:  verified for this wallet but it posted no call yet (no picture to unfurl) → import the first one.
+//   - pending: the re-read doesn't show this wallet as verified yet (the store can lag a moment) → check again.
+export const CLAIM_SHARE_TITLE = "Share your verified record";
+export const CLAIM_IMPORT_LINE = "Your verified record starts with the first call you import from your posts. Calls other wallets imported stay community-imported.";
+export const CLAIM_PENDING_LINE = "Verified. The record hasn’t caught up yet; check again in a moment to share it.";
+
+/**
+ * @param {object} view    xHandleView(key, rec) of the RE-READ record
+ * @param {object|null} rec the re-read /x/handle reply
+ * @param {string|null} wallet the connected wallet that just claimed
+ */
+export function claimSharePrompt(view, rec, wallet) {
+  const me = String(wallet || "").toLowerCase();
+  if (!me) return null;
+  const mine = view?.state === "verified" && String(rec?.verified?.wallet || "").toLowerCase() === me;
+  if (!mine) return { kind: "pending", line: CLAIM_PENDING_LINE };
+  const href = xHandleTweetHref(view);
+  if (!href) return { kind: "import", line: CLAIM_IMPORT_LINE };
+  const s = view.stats;
+  return {
+    kind: "share",
+    title: CLAIM_SHARE_TITLE,
+    line: `${numbersLine(s)}, on the calls your verified wallet posted. The post links this page; X shows the record card.`,
+    href,
+    link: xHandleShareLink(view),
+    text: xHandleShareText(view),
+  };
+}
