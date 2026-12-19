@@ -163,3 +163,25 @@ test("the Functions are wired: /feed passes its search, /feed/x/[handle] calls t
   assert.match(read("functions/feed/index.js"), /gateFeedPage\(\{ pathname: u\.pathname, search: u\.search, loadApp \}\)/);
   assert.match(read("functions/feed/x/[handle].js"), /gateXHandlePage\(\{ handle: params\.handle, loadApp \}\)/);
 });
+
+test("gate: a record with calls points og:image + twitter:image at its own card, with 1200×630 dims", async () => {
+  for (const [rec, state] of [[VERIFIED, "verified"], [UNVERIFIED, "unverified"]]) {
+    const html = await (await gateXHandlePage({ handle: "kai", loadApp: appRes(), fetchImpl: jsonRes(rec) })).text();
+    const og = unesc(tag(html, "property", "og:image"));
+    assert.match(og, new RegExp(`^https://og\\.nexustradinglabs\\.com/og/xhandle/kai\\.png\\?v=${state}-`));
+    assert.equal(unesc(tag(html, "name", "twitter:image")), og);
+    assert.equal(tag(html, "name", "twitter:card"), "summary_large_image");
+    assert.equal(tag(html, "property", "og:image:width"), "1200");
+    assert.equal(tag(html, "property", "og:image:height"), "630");
+  }
+});
+
+test("gate: no calls, an error or a timeout = the site card", async () => {
+  const fails = [jsonRes(EMPTY), jsonRes({ error: "records_unread" }, 503), async () => { throw new Error("network"); },
+    (_u, { signal }) => new Promise((_, rej) => { const keep = setTimeout(() => {}, 5000); signal.addEventListener("abort", () => { clearTimeout(keep); rej(signal.reason); }); })];
+  for (const fetchImpl of fails) {
+    const html = await (await gateXHandlePage({ handle: "kai", loadApp: appRes(), fetchImpl, timeoutMs: 20 })).text();
+    assert.match(unesc(tag(html, "property", "og:image")), /^https:\/\/trade\.nexustradinglabs\.com\/embed-mini\.png/);
+    assert.doesNotMatch(html, /og\/xhandle/);
+  }
+});
