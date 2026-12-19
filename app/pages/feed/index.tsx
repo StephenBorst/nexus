@@ -48,6 +48,7 @@ import { Button, Pill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
 import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
+import { shareImportFromSearch } from "@/lib/shareImport.mjs";
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -1422,6 +1423,15 @@ export default function FeedPage() {
   // obvious while hidden.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<FeedThesis | null>(null);
+  // Android / PWA share sheet (manifest share_target → /feed?share_url=…&share_text=…, or ?import=<link>): the first
+  // valid X status link opens Import from X with it; the share params leave the URL at once (a refresh never re-opens
+  // it), ?board= / ?x= stay. No valid link = nothing opens (shareImport.mjs).
+  const [shared] = useState(() => (typeof window !== "undefined" ? shareImportFromSearch(window.location.search) : null));
+  useEffect(() => {
+    if (!shared?.present) return;
+    const next = shareImportFromSearch(window.location.search).search;
+    window.history.replaceState(window.history.state, "", window.location.pathname + next + window.location.hash);
+  }, [shared]);
   const initialBoard = typeof window !== "undefined" ? parseBoardParam(window.location.search) : null;
   const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">(initialBoard ? "ranks" : "feed");
   // Ranks has two separate boards, never merged: callers graded by wallet, and verified X authors (XAuthorsBoard).
@@ -1463,7 +1473,8 @@ export default function FeedPage() {
   // Get connected wallet address
   const { state: accountState } = useAccount();
   const walletAddress = (accountState as { address?: string })?.address ?? null;
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(() => !!shared?.url);
+  const [importLink, setImportLink] = useState<string | undefined>(() => shared?.url ?? undefined);
   // Auto-size copies: pull the connected trading balance so the copy modal computes
   // your size instead of making you type an account number.
   const { availableBalance } = useCollateral();
@@ -1671,7 +1682,7 @@ export default function FeedPage() {
         )}
         {importOpen && (
           <Suspense fallback={null}>
-            <XImportDialog walletAddress={walletAddress} onClose={() => setImportOpen(false)} />
+            <XImportDialog walletAddress={walletAddress} initialLink={importLink} onClose={() => { setImportOpen(false); setImportLink(undefined); }} />
           </Suspense>
         )}
       </div>

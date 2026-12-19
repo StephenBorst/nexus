@@ -57,6 +57,14 @@ bell → PHONE ALERTS → Turn on → Send test. The test should land on the dev
    the zip and copy its fingerprint (your upload key). Send both to Claude. They're public numbers,
    not secrets.
 
+### Share sheet (added 2026-12-19)
+The web manifest now has a `share_target` (share a post from X → Nexus → Import from X). An installed PWA
+picks it up by itself. **The Play app does not:** a TWA reads its share target from the Android package,
+built once. To get it into the Play app: rebuild in PWABuilder with the SAME package ID and the SAME
+signing key from your backup (PWABuilder → "Use existing key"), check that its Share target setting
+shows `/feed` with share_title / share_text / share_url, bump the version code, and upload as an update.
+Without the existing key, don't upload: a new key can't update the listing.
+
 ## 4. Prove the site and the app belong together
 Claude adds `public/.well-known/assetlinks.json` with both fingerprints
 (`node tools/android/assetlinks.mjs <app-signing SHA-256> <upload SHA-256>`; `tools/android/assetlinks.test.mjs`
