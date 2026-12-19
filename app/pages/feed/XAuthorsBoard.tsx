@@ -63,6 +63,15 @@ export default function XAuthorsBoard() {
   const [err, setErr] = useState<string | null>(null);
   const [handleInput, setHandleInput] = useState("");
   const [inputErr, setInputErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const copyBoardLink = () => {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/feed?board=x` : "https://nexustradinglabs.com/feed?board=x";
+    navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
+  };
 
   const submitLookup = () => {
     const raw = handleInput.trim();
@@ -141,7 +150,12 @@ export default function XAuthorsBoard() {
     <>
       {lookupBar}
       {note}
-      <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, margin: "0 2px 8px" }}>{head}</div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "0 2px 8px", flexWrap: "wrap" }}>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{head}</div>
+        <Button size="sm" variant="ghost" onClick={copyBoardLink} style={{ padding: "3px 8px", fontSize: 11 }}>
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {board.ranked.map((r) => { const v = xBoardRowView(r); return <Row key={v.key} v={v} mobile={mobile} />; })}
       </div>
