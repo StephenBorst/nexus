@@ -14,6 +14,7 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { errText } from "@/pages/lab/helpers";
 import XHandleShareButton from "@/components/XHandleShareCard";
+import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
 import {
   normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY,
@@ -42,11 +43,14 @@ const outcomeWord: Record<Row["outcome"], string> = { WIN: "Win", LOSS: "Loss", 
 export default function XHandlePage() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const { state } = useAccount();
+  const walletAddress = ((state as { address?: string })?.address ?? null)?.toLowerCase() || null;
   const { handle: raw = "" } = useParams();
   const h = useMemo(() => normalizeHandle(raw), [raw]);
   const [rec, setRec] = useState<Rec | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
     if (!h) return;
@@ -127,8 +131,13 @@ export default function XHandlePage() {
 
             <div style={{ ...TYPE.micro, color: C.text.muted, margin: "28px 0 10px" }}>Calls · newest first</div>
             {rec.calls.length === 0 ? (
-              <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, lineHeight: 1.5 }}>
-                No public calls imported from @{shown} yet. Use “Import from X” on the feed to post one.
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, padding: "16px 14px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8 }}>
+                <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, lineHeight: 1.5 }}>
+                  No public calls imported from @{shown} yet.
+                </div>
+                <Button size="sm" onClick={() => setImportOpen(true)}>
+                  Import a post from @{shown}
+                </Button>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -159,6 +168,12 @@ export default function XHandlePage() {
           </>
         )}
       </div>
+      {importOpen && (
+        <XImportDialog
+          walletAddress={walletAddress}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -252,14 +267,14 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKe
       {!mine && !open && (
         <div style={{ marginTop: 10 }}>
           {isEvm
-            ? <Button size="sm" onClick={() => { void start(); }}>Claim @{display}</Button>
+            ? <Button size="sm" onClick={() => { void start(); }}>Claim @${display}</Button>
             : <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{address ? "Claiming a handle needs an EVM wallet for now." : "Connect a wallet to claim this handle."}</div>}
         </div>
       )}
       {!mine && open && code && (
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>
-            1. Add this code to @{display}’s bio, or post it from @{display}. It works for 24 hours and only for this wallet.
+            1. Add this code to @${display}’s bio, or post it from @${display}. It works for 24 hours and only for this wallet.
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <code style={{ fontFamily: MONO, fontSize: 16, color: C.text.bright, border: `1px solid ${C.borderStrong}`, padding: "6px 10px", userSelect: "all" }}>{code}</code>
