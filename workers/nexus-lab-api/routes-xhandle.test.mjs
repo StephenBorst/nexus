@@ -284,3 +284,24 @@ test("GET /x/leaderboard: unreadable bindings or records = 503, never an empty b
   const empty = await call("/x/leaderboard", { LAB_STORE: kv({}) });
   assert.deepEqual([empty.status, empty.body.ranked, empty.body.unranked], [200, [], []]);
 });
+
+test("GET /x/verified/:handle: the binding alone, no record scan; unread = 503, never 'not verified'", async () => {
+  const store = kv(BOARD_LAB);
+  let listed = 0;
+  const list = store.list;
+  store.list = async (o) => { listed++; return list(o); };
+  const yes = await call("/x/verified/@TraderJoe", { LAB_STORE: store });
+  assert.equal(yes.status, 200);
+  assert.deepEqual(yes.body, { handle: "traderjoe", verified: { wallet: W, at: 1 } });
+  const no = await call("/x/verified/NoClaim", { LAB_STORE: store });
+  assert.deepEqual(no.body, { handle: "noclaim", verified: null });
+  assert.equal(listed, 0, "no lab:* scan");
+  assert.equal((await call("/x/verified/not%20a%20handle", { LAB_STORE: store })).status, 400);
+  assert.equal((await call("/x/verified/joe", { LAB_STORE: store }, {}, { method: "POST" })).status, 405);
+  assert.equal((await call("/x/verified/joe", { LAB_STORE: store }, { overRead: () => true })).status, 429);
+  const down = kv(BOARD_LAB);
+  down.get = async () => { throw new Error("kv down"); };
+  const r = await call("/x/verified/traderjoe", { LAB_STORE: down });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "verified_unread");
+});

@@ -17,6 +17,7 @@ import { errText } from "@/pages/lab/helpers";
 import {
   parseXUrl, extractXStatusUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
 } from "@/lib/xCallImport.mjs";
+import { lookupVerified, importBadge, SHARE_TIP } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -57,6 +58,17 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
   // The source is the link as typed now: editing the link after a read can't leave an old post attached.
   const source = useMemo(() => parseXUrl(link) as Source | null, [link]);
+  // Who holds the post's handle on Nexus, asked once per handle while the trader checks the fields. Slow or failed =
+  // no badge, nothing blocked (xHandle.mjs lookupVerified / importBadge).
+  const [lookup, setLookup] = useState<Awaited<ReturnType<typeof lookupVerified>> | null>(null);
+  const handleNow = source?.handle ?? "";
+  useEffect(() => {
+    if (!handleNow) return;
+    let live = true;
+    void lookupVerified(handleNow, { api: API }).then((r) => { if (live) setLookup(r); });
+    return () => { live = false; };
+  }, [handleNow]);
+  const badge = importBadge(lookup, handleNow, walletAddress);
   const rowsRead = Object.keys(rows).length > 0;
   const coin = fields.coin.trim().toUpperCase();
   const mark = coin ? Number(rows[`PERP_${coin}_USDC`]?.mark_price) || null : null;
@@ -214,6 +226,20 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
               <div role="status" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginBottom: 8, lineHeight: 1.5 }}>
                 Paste a link to an X post, like x.com/handle/status/…
               </div>
+            )}
+            {source && (
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 8px", marginBottom: 8, minWidth: 0 }}>
+                <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, overflowWrap: "anywhere" }}>Post by @{source.handle}</span>
+                {badge && (
+                  <span title={badge.line} style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap" }}>
+                    ✓ {badge.badge}
+                  </span>
+                )}
+                {badge && <span style={{ flexBasis: "100%", fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.45 }}>{badge.line}</span>}
+              </div>
+            )}
+            {!initialLink && !source && (
+              <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginBottom: 8, lineHeight: 1.45 }}>{SHARE_TIP}</div>
             )}
             {readNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginBottom: 8, lineHeight: 1.5 }}>{readNote}</div>}
 

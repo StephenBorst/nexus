@@ -1233,6 +1233,15 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   (`routes-xhandlecard.mjs`, view `app/lib/xHandleCard.mjs` `xHandleView`, the ONE split both the words and the picture read):
   mono (cards stay mono), Net R the only green/red; records unread = a plain card that says so, never "no calls". og:image points
   there only when the shown slice has calls (`xHandleImageUrl`, `?v=` = state + numbers: a current `v` cached 1 day, else 60 s).
+  `/feed?board=x` gets the board's static card (`gateFeedPage`). Image = the site card (no per-handle PNG yet).
+- **Verified badge + share tip in Import from X** (borst 2026-12-19; rules `lookupVerified` / `importBadge` / `verifiedOf` /
+  `SHARE_TIP` in `app/lib/xHandle.mjs`, route `GET /x/verified/:handle` routes-xhandle.mjs = the binding alone, one KV read,
+  no lab:* scan, 503 `verified_unread` when unread; tested): once a link parses, the dialog shows "Post by @handle" and asks
+  who holds it, `VERIFY_LOOKUP_MS` 2.5 s max, aborted after; slow / failed / unclaimed = no badge, nothing blocked (fail
+  open). "Verified author" ONLY when the connected wallet IS the bound wallet (its one meaning); anyone else importing a
+  claimed handle's post sees "Verified on Nexus" + that their import posts as a community import. Display only: grading
+  and `sourceVerified` (worked out on read) untouched. With no link yet (and not opened from the share sheet) one line
+  says the post can be shared to Nexus from Android's Share menu.
 - **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,
   route `GET /x/leaderboard` routes-xhandle.mjs, UI `app/pages/feed/XAuthorsBoard.tsx` = Ranks → "Verified X", beside
   "Callers", never merged): CLAIMED handles only, each on its verified wallet's OWN slice (`handleRecord(...).author`, the

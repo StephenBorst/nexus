@@ -4,6 +4,8 @@
 //      first Nexus post of it), counts, and the verified binding if any. Built from one scan of the public Lab records,
 //      kept 5 min in Cache API (the same read /feed does). An unreadable binding store = `verifiedUnread: true`, never
 //      "unverified".
+// GET  /x/verified/:handle → only the handle's binding ({ handle, verified: {wallet, at} | null }): one KV read, no
+//      record scan, for Import from X's badge before submit. Unreadable bindings = 503, never "not verified".
 // GET  /x/leaderboard  → verified X authors, ranked on each verified wallet's own calls (same cached index).
 // POST /x/claim {handle, wallet, issuedAt, sig, postUrl?} → bind @handle to the wallet once the code derived from
 //      (wallet, handle, issuedAt) is found in the account's X bio (default) or in `postUrl`, a post FROM that account
@@ -22,7 +24,7 @@ import { FX_API, shapeXPost } from "./routes-xpost.mjs";
 import { parseXUrl } from "../../app/lib/xCallImport.mjs";
 import {
   XHANDLES_KEY, XREAD_RETRY, normalizeHandle, claimCode, xClaimMessage, claimFresh, judgeProof, importedCalls,
-  handleRecord, bindHandle, verifiedLeaderboard,
+  handleRecord, bindHandle, verifiedLeaderboard, verifiedOf,
 } from "../../app/lib/xHandle.mjs";
 
 export const FX_USER_API = "https://api.fxtwitter.com/";
@@ -103,7 +105,7 @@ export async function handleXHandle(parts, request, env, {
   fetchImpl = fetch, cache = defaultCache(), waitUntil, now = Date.now, timeoutMs = TIMEOUT_MS,
   overRead = readLimiter, overClaimIp = claimIpLimiter, overClaimHandle = claimHandleLimiter, lock = withLock,
 } = {}) {
-  if (parts[0] !== "x" || (parts[1] !== "handle" && parts[1] !== "claim" && parts[1] !== "leaderboard")) return null;
+  if (parts[0] !== "x" || (parts[1] !== "handle" && parts[1] !== "claim" && parts[1] !== "leaderboard" && parts[1] !== "verified")) return null;
   const origin = request.headers.get("Origin");
   if (origin && !originAllowed(origin)) return json({ error: "origin" }, request, 403);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -119,6 +121,18 @@ export async function handleXHandle(parts, request, env, {
     let doc;
     try { doc = await readBindings(env); } catch { return json({ error: "verified_unread", hint: "Couldn’t read which handles are verified right now. Nothing is ranked until it can be." }, request, 503); }
     return json({ ...verifiedLeaderboard(index, doc.handles || {}), builtAt: now() }, request);
+  }
+
+  // GET /x/verified/:handle → the binding alone (xHandle.mjs verifiedOf). Cheap on purpose: the import dialog asks it
+  // while the trader checks the fields and ignores it when slow.
+  if (parts[1] === "verified") {
+    if (request.method !== "GET") return json({ error: "method_not_allowed" }, request, 405);
+    const h = parts.length === 3 ? normalizeHandle(decodeURIComponent(parts[2] || "")) : null;
+    if (!h) return json({ error: "bad_handle" }, request, 400);
+    if (overRead(ip)) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
+    let doc;
+    try { doc = await readBindings(env); } catch { return json({ error: "verified_unread" }, request, 503); }
+    return json({ handle: h.key, verified: verifiedOf(doc.handles?.[h.key], h.key) }, request);
   }
 
   if (parts[1] === "handle") {
