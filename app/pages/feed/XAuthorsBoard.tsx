@@ -5,10 +5,11 @@
 // /feed/x/:handle. Words come finished from xBoardRowView; this file formats nothing. Ink only, except Net R.
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui";
 import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { X_BOARD_LINE, X_RANK_MIN_CLOSED, VERIFIED_LABEL, xBoardRowView } from "@/lib/xHandle.mjs";
+import { X_BOARD_LINE, X_RANK_MIN_CLOSED, VERIFIED_LABEL, xBoardRowView, parseHandleLookup } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -57,8 +58,26 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
 
 export default function XAuthorsBoard() {
   const mobile = useIsMobile();
+  const navigate = useNavigate();
   const [board, setBoard] = useState<Board | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [handleInput, setHandleInput] = useState("");
+  const [inputErr, setInputErr] = useState<string | null>(null);
+
+  const submitLookup = () => {
+    const raw = handleInput.trim();
+    if (!raw) {
+      setInputErr("Enter an X handle, e.g. @handle");
+      return;
+    }
+    const clean = parseHandleLookup(raw);
+    if (!clean) {
+      setInputErr("Enter an X handle, e.g. @handle");
+      return;
+    }
+    setInputErr(null);
+    navigate(`/feed/x/@${clean}`);
+  };
 
   useEffect(() => {
     let live = true;
@@ -75,8 +94,8 @@ export default function XAuthorsBoard() {
 
   const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.muted, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
 
-  if (err) return <>{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
-  if (!board) return <>{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
+  if (err) return <>{lookupBar}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
+  if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
 
   const min = board.min || X_RANK_MIN_CLOSED;
   const head = board.ranked.length
@@ -85,8 +104,42 @@ export default function XAuthorsBoard() {
       ? `Nobody ranked yet · ${board.unranked.length} verified · ${min} closed calls to rank`
       : "No verified X authors yet. Claim your handle on its record page to appear here.";
 
+  const lookupBar = (
+    <div style={{ marginBottom: 14 }}>
+      <form onSubmit={(e) => { e.preventDefault(); submitLookup(); }} style={{ display: "flex", gap: 8, width: "100%", boxSizing: "border-box" }}>
+        <input
+          value={handleInput}
+          onChange={(e) => {
+            setHandleInput(e.target.value);
+            if (inputErr) setInputErr(null);
+          }}
+          placeholder="Look up @handle"
+          inputMode="text"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-label="Look up X handle"
+          style={{
+            flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box",
+            background: C.surface, border: `1px solid ${inputErr ? C.neg : C.border}`, borderRadius: 10,
+            padding: "8px 12px", color: C.text.bright, fontFamily: UI, fontSize: mobile ? 16 : 13,
+          }}
+        />
+        <Button onClick={submitLookup} size="sm" style={{ flexShrink: 0, minHeight: 36 }}>
+          Go
+        </Button>
+      </form>
+      {inputErr && (
+        <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.neg, marginTop: 4, marginLeft: 2, lineHeight: 1.4 }}>
+          {inputErr}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <>
+      {lookupBar}
       {note}
       <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, margin: "0 2px 8px" }}>{head}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
