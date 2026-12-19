@@ -751,3 +751,29 @@ test("fillPriceFrom: anything else falls back to the mark, tagged as such", () =
   ];
   for (const c of cases) assert.deepEqual(fillPriceFrom(c, 3000), { price: 3000, source: "mark" });
 });
+
+// ── entryCapBlocked: live limits fail closed (app/lib/liveArming.mjs, 2026-12-19) ──
+import { entryCapBlocked } from "./logic.mjs";
+
+test("entryCapBlocked: a live agent with a missing, zero, NaN or string cap is held", () => {
+  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 4, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3 };
+  const st = { trades_today: 0, daily_pnl: 0 };
+  assert.equal(entryCapBlocked(st, live).blocked, false, "valid limits pass");
+  for (const bad of [undefined, 0, -5, NaN, "5", Infinity]) {
+    const r = entryCapBlocked(st, { ...live, maxDailyLossUsdc: bad });
+    assert.equal(r.blocked, true, `daily loss ${String(bad)}`);
+    assert.equal(r.reason, "limits invalid");
+    assert.equal(entryCapBlocked(st, { ...live, maxTradesPerDay: bad }).blocked, true, `trades ${String(bad)}`);
+  }
+  assert.equal(entryCapBlocked(st, { ...live, mode: "ASSISTED", maxDailyLossUsdc: undefined }).blocked, true, "any live mode");
+  // The old check with the same config: no cap at all.
+  assert.equal(dailyCapBlocked(st, { ...live, maxDailyLossUsdc: undefined }).blocked, false, "the bare check fails open: why the gate wraps it");
+});
+
+test("entryCapBlocked: paper keeps the old behaviour, and real caps still block", () => {
+  const st = { trades_today: 0, daily_pnl: 0 };
+  assert.equal(entryCapBlocked(st, { mode: "PAPER" }).blocked, false, "paper with no caps is untouched");
+  const live = { mode: "AUTONOMOUS", maxTradesPerDay: 2, maxDailyLossUsdc: 5, capitalPerTrade: 50, leverage: 3 };
+  assert.equal(entryCapBlocked({ trades_today: 2, daily_pnl: 0 }, live).reason, "max trades reached");
+  assert.equal(entryCapBlocked({ trades_today: 0, daily_pnl: -5 }, live).reason, "max daily loss reached");
+});

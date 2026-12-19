@@ -29,7 +29,7 @@ import { usesGradedExit, gradedContractOf, gradedExitRefusal, gradedExitLevelsFr
 import { usesRiskSizing, riskSizingRefusal, riskSizedMargin, riskTaken } from "../../app/lib/riskSizing.mjs";
 import { parseLiveLift, liveLifted, liveLiftNote, liftedSignalRefusal, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
-import { snapQty, shouldResetDaily, dailyCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveExpired, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows, fillPriceFrom } from "./logic.mjs";
+import { snapQty, shouldResetDaily, entryCapBlocked, computePnl, agentThesisLevels, agentCloseStatus, volScaledLevels, evaluateExit, normTakeProfits, dcaUnitMargin, nextSafetyOrder, blendAvg, breakevenArmed, resolveExitPrice, directiveExpired, directiveShouldFill, directiveLevels, volScaledCapital, realizedVolPct, selectCopySignal, AUTOCOPY_MAX_LEADERS, twapDueSlices, twapProgress, twapSliceFailed, brainSignalKey, alreadyTradedSignal, portfolioDeltaCheck, buildCallbackPayload, exchangePositionQty, exchangePositionRows, fillPriceFrom } from "./logic.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const COOLDOWN_MS = 15 * 60 * 1000; // 15 min between trades
@@ -721,7 +721,7 @@ async function processUser(address, env, cache, liveHalt = { on: false }) {
   // The user's circuit breakers (app/lib/agentGuardrails.mjs: daily stop in R, losing-streak pause) sit with the caps:
   // opt-in, off unless the config sets them, entries only, every intent (brain, webhook, directive, autocopy). No KV
   // read: the counters ride in this agent's state. Why it held is kept in state.last_skip, written once per hold.
-  const cap = dailyCapBlocked(state, config);
+  const cap = entryCapBlocked(state, config);
   const hold = cap.blocked ? capHold(cap, state, config, now) : evaluateAgentGuardrails(config, state, now);
   if (!hold.allowed) {
     console.log(`[exec] ${address.slice(0, 10)} entries held (${hold.blockedBy}): ${hold.reason}`);

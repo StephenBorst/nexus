@@ -350,6 +350,18 @@ product is what sits on top:
   the DEPLOYED `evaluateExit` / `computePnl` / `breakevenArmed` and pins `BACKSTOP_MULT` / `BACKSTOP_MAX_TRIES` to
   backstop.mjs. DCA positions say they run on the blended average (nothing mapped). Display only, ink only; the component
   formats nothing (every string and mark position comes finished). The old "HELD FOR … / Nh max" line is gone (test-pinned).
+- **Paper → live arming** (borst 2026-12-19, PR 2 "Paper-to-Live Hardening"; rules `app/lib/liveArming.mjs`, box
+  `app/pages/lab/LiveArmingConfirm.tsx`, tests `liveArming.test.mjs`, `agentRequest.test.mjs`,
+  `workers/nexus-lab-api/liveArmingRoutes.test.mjs`): going live opens ONE confirm step (daily loss limit, trades a day,
+  margin × leverage, markets, how to KILL, no withdrawals) after one read of `/agent/:a/preflight` (pending kill, live
+  pause, order worker; unread = blocked). PUT /agent + PUT /agent/config store an AUTONOMOUS config only with
+  `confirm:"GO LIVE"` + `armingStamp` of exactly that config (`needsLiveConfirm`: paper → live, a stopped agent, or a
+  live limit change; a live save with the same numbers needs none) and valid caps (`capsRefusal`); a pending kill 409s
+  ANY activation (it used to delete the kill flag); Bankr activate / mode run the same check. exec gates entries with
+  `entryCapBlocked` (a live config with a missing / invalid cap = held, `limits_invalid`; `dailyCapBlocked` compared
+  against undefined and never blocked; the backtest still calls `dailyCapBlocked`). Agent requests go through
+  `agentRequest` (20 s, no answer = "may have gone through", re-read); KILL has its own busy flag. After arming,
+  `firstOrderLine` says whether the first live order is waiting / held / filled.
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
   trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.
