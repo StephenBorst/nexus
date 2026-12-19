@@ -8,6 +8,8 @@
 // by us, and the fallback scan exists because the per-address blob isn't always
 // present under the key we'd expect.
 import { signWithInjected } from "@/utils/injectedWallet";
+import { signAgentMessage } from "@/lib/agentSig.mjs";
+import type { LabWallet } from "@/hooks/useLabAuth";
 
 export function getOrderlyNetworkId(): string {
   return (localStorage.getItem("orderly_networkId") as string) || "mainnet";
@@ -58,14 +60,19 @@ export function getWalletAddress(): string | null {
 // "nexus-trading-key-v1" and requires the recovered address to equal the agent's
 // wallet — so kill/deactivate/config can't be triggered by anyone but the owner.
 // Deterministic message → cache the sig per session (same sig the Orderly key
-// derives from). Signs via the injected wallet (same pattern as Holders Room).
-export async function getAgentSig(address: string): Promise<string> {
-  const key = `nexus_agent_sig_${address.toLowerCase()}`;
-  try {
-    const cached = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (cached && typeof cached.sig === "string") return cached.sig;
-  } catch { /* ignore */ }
-  const sig = await signWithInjected(address, "nexus-trading-key-v1");
+// derives from). Signs through the CONNECTED wallet (`wallet` = useLabWallet(), so
+// WalletConnect / embedded wallets work on phones); the injected extension wallet is
+// only the fallback when no provider is handed in (rules in app/lib/agentSig.mjs).
+export async function getAgentSig(address: string | null | undefined, wallet: LabWallet): Promise<string> {
+  const key = `nexus_agent_sig_${String(address || "").toLowerCase()}`;
+  if (address) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (cached && typeof cached.sig === "string") return cached.sig;
+    } catch { /* ignore */ }
+  }
+  const hasInjected = typeof window !== "undefined" && !!(window as unknown as { ethereum?: { request?: unknown } }).ethereum?.request;
+  const sig: string = await signAgentMessage(address, wallet, { injected: hasInjected ? signWithInjected : null });
   try { sessionStorage.setItem(key, JSON.stringify({ sig })); } catch { /* ignore */ }
   return sig;
 }

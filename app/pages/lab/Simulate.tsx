@@ -13,6 +13,7 @@ import { C } from "@/config/theme";
 import { simRunKey, loadSimRun, saveSimRun } from "@/lib/simRuns.mjs";
 import { AGENT_API } from "./agentTypes";
 import { getAgentSig } from "./agentKeys";
+import { useLabWallet } from "@/hooks/useLabAuth";
 import { notQueuedText, noReplyText, runFailedText } from "@/lib/simOutcome.mjs";
 
 const MF = "var(--nx-font-mono)";
@@ -30,6 +31,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
   // Callers that don't pass a wallet (the macro board) still run for a connected user.
   const { state: acct } = useAccount();
   const wallet = walletProp || (acct as { address?: string })?.address?.toLowerCase() || null;
+  const labWallet = useLabWallet(); // the connected wallet signs (WalletConnect / embedded too)
   const key: string | null = simRunKey(wallet, label, body);
   const [saved, setSaved] = useState<SavedRun | null>(null);
   const [state, setState] = useState<"idle" | "building" | "preview" | "running" | "done">("idle");
@@ -58,7 +60,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
     if (!wallet) { setNeedBuy(false); setDone({ error: "connect a wallet to run a simulation" }); setState("done"); return; }
     setState("running"); setProg(null); setDone(null); setNeedBuy(false);
     let walletSig = "";
-    try { walletSig = await getAgentSig(wallet); } catch { setDone({ error: notQueuedText("A signature is needed to run") }); setState("done"); return; }
+    try { walletSig = await getAgentSig(wallet, labWallet); } catch (e) { setDone({ error: notQueuedText(e instanceof Error && e.message ? e.message : "A signature is needed to run") }); setState("done"); return; }
     fetch(`${AGENT_API}/wargame`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, run: true, walletSig }) })
       .then(async (r) => ({ status: r.status, d: (await r.json()) as SimResult & { credits?: number } }))
       .then(({ status, d }) => {

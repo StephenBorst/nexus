@@ -40,6 +40,7 @@ import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
 import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, formatAgentTime } from "./agentKeys";
+import { useLabWallet } from "@/hooks/useLabAuth";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
 import { agentStory, dayWindowCaption } from "@/lib/agentStory.mjs";
@@ -109,6 +110,11 @@ export function AgentView() {
   const [ledgerInfo, setLedgerInfo] = useState<{ hash: string; count: number; onChain?: { verified?: boolean; explorer?: string } | null } | null>(null);
 
   const walletAddress = getWalletAddress();
+  // The connected wallet signs agent actions (WalletConnect / embedded on phones too; agentSig.mjs). A ref, so every
+  // handler reads the current one without joining effect deps.
+  const labWallet = useLabWallet();
+  const labWalletRef = useRef(labWallet);
+  labWalletRef.current = labWallet;
   // One read of this wallet's run vs the read's own run, shared by the Agent-tab card and the Shelf card (executionGap.mjs).
   const gapRead = useExecutionGap(walletAddress, config.mode === "PAPER" && !!axisForConfig(config as unknown as Record<string, unknown>));
   const tradingKey = findOrderlyTradingKey();
@@ -163,7 +169,7 @@ export function AgentView() {
     if (!walletAddress || !directiveDraft) return;
     setDirectiveBusy(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       // Fold the entry-type choice into the directive: MARKET fills now; LIMIT waits
       // for the given trigger price (defaults to the thesis entry).
       const dir: DirectiveDraft = { ...directiveDraft, entryType: directiveEntry };
@@ -192,7 +198,7 @@ export function AgentView() {
     if (!walletAddress) return;
     setDirectiveBusy(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/directive`, {
         method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
       });
@@ -284,7 +290,7 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -337,7 +343,7 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setBacktesting(true); setError(null); setBacktest(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/backtest`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
       });
@@ -353,7 +359,7 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setSweeping(true); setError(null); setSweep(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/backtest/sweep`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
       });
@@ -370,7 +376,7 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setValidating(true); setError(null); setValidation(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/validate`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig }),
       });
@@ -403,7 +409,7 @@ export function AgentView() {
     if (!stratName.trim()) { setError("Name your strategy first"); return; }
     setSaving(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: stratName.trim(), config, stats: backtest?.combined || null, walletSig }),
@@ -422,7 +428,7 @@ export function AgentView() {
   async function deleteStrategy(id: string) {
     if (!walletAddress) return;
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies/${id}`, {
         method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
       });
@@ -433,7 +439,7 @@ export function AgentView() {
   async function togglePublish(s: SavedStrategy) {
     if (!walletAddress) return;
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies/${s.id}/publish`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig, public: !s.public }),
       });
@@ -464,7 +470,7 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setSaving(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/webhook/${op}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
       });
@@ -492,7 +498,7 @@ export function AgentView() {
     if (warning && !window.confirm(warning)) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -523,7 +529,7 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -558,7 +564,7 @@ export function AgentView() {
     setConfig(nextConfig);
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config: nextConfig, walletSig }),
@@ -576,7 +582,7 @@ export function AgentView() {
     if (!window.confirm("Clear your paper track record? This wipes all simulated trades and resets paper daily stats. Your live record is untouched.")) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/paper/reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -597,7 +603,7 @@ export function AgentView() {
     if (!walletAddress) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const res = await fetch(`${AGENT_API}/agent/${walletAddress}/test-signal`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -664,7 +670,7 @@ export function AgentView() {
     setKilling(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/kill`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -688,7 +694,7 @@ export function AgentView() {
     if (!walletAddress) return;
     setPending((prev) => prev.filter((t) => t.id !== id));
     try {
-      const walletSig = await getAgentSig(walletAddress);
+      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       await fetch(`${AGENT_API}/agent/${walletAddress}/pending/${id}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
