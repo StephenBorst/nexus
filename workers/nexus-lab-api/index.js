@@ -127,7 +127,7 @@ import { handleLabBoot } from "./routes-labboot.mjs";
 import { handleXPost } from "./routes-xpost.mjs";
 import { handleXHandle } from "./routes-xhandle.mjs";
 import { handleXHandleCard } from "./routes-xhandlecard.mjs";
-import { unhandledResponse } from "./safeError.mjs";
+import { unhandledResponse, logError } from "./safeError.mjs";
 import { handleXBoardCard } from "./routes-xboardcard.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
@@ -1865,7 +1865,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     // recompute). Returns how many calls resolved this run. ──────────────────────
     if (parts[0] === "theses" && parts[1] === "grade-now" && request.method === "GET") {
       try { const n = await gradePublicTheses(env); return json({ graded: n }, request); }
-      catch (e) { return json({ error: String(e) }, request, 500); }
+      catch (e) { return json({ error: logError("grade-now", e) }, request, 500); }
     }
 
     // ── /notifications/:wallet + /follows/:wallet → routes-social.mjs (owner-signed writes) ─
@@ -2008,7 +2008,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         } catch (e) {
           if (e instanceof LockBusy) return json({ error: "this transaction is being redeemed right now", hint: "Wait a few seconds and check your status; don't resend." }, request, 409);
           if (e instanceof LockError) return json({ error: "couldn't lock this transaction — nothing was granted. Try again in a minute." }, request, 503);
-          return json({ error: "verify failed", detail: String((e && e.message) || e) }, request, 500);
+          logError("verify-failed", e); return json({ error: "verify failed" }, request, 500);
         }
       }
 
@@ -2068,7 +2068,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         } catch (e) {
           if (e instanceof LockBusy) return json({ error: "this transaction is being redeemed right now", hint: "Wait a few seconds and check your credits; don't resend." }, request, 409);
           if (e instanceof LockError) return json({ error: "couldn't lock this transaction — nothing was granted. Try again in a minute." }, request, 503);
-          return json({ error: "verify failed", detail: String((e && e.message) || e) }, request, 500);
+          logError("verify-failed", e); return json({ error: "verify failed" }, request, 500);
         }
       }
     }
@@ -2150,7 +2150,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }
         return json(await upstream.json(), request, upstream.status);
       } catch (e) {
-        return json({ error: "inference error", detail: String((e && e.message) || e) }, request, 500);
+        logError("inference-error", e); return json({ error: "inference error" }, request, 500);
       }
     }
 
@@ -2383,7 +2383,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }, request);
 
       } catch (e) {
-        return json({ error: "trade execution failed", detail: String(e) }, request, 500);
+        logError("trade-execution-failed", e); return json({ error: "trade execution failed" }, request, 500);
       }
     }
 
@@ -2602,7 +2602,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const d = mpData.data;
         return json({ symbol: mpSym, markPrice: d.mark_price, indexPrice: d.index_price, lastPrice: d.last_price, openInterest: d.open_interest, volume24h: d.volume }, request);
       } catch (e) {
-        return json({ error: "price fetch failed", detail: String(e) }, request, 500);
+        logError("price-fetch-failed", e); return json({ error: "price fetch failed" }, request, 500);
       }
     }
 
@@ -2838,14 +2838,14 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
               });
               sigCheck = { recovered, matchesPayer: recovered.toLowerCase() === String(auth.from).toLowerCase() };
             }
-          } catch (e) { sigCheck = { error: String(e.message || e) }; }
+          } catch (e) { sigCheck = { error: logError("wargame-sigcheck", e) }; }
           const debug = { challenge: { x402Version: challenge.x402Version, accepted: a }, sent, sigCheck, domainVersionUsed: extra.version, assetUsed: req0.asset, xPaymentLen: xPayment.length, xPaymentStdB64: /^[A-Za-z0-9+/]+={0,2}$/.test(xPayment) };
           return json({ scenario, enabled: true, ran: false, error: `run rejected (${paid.status}) — facilitator reason: ${facStr}`, detail: out, reason, payer: payerAddr, debug }, request, 502);
         }
         queued = true;
         return json({ scenario, enabled: true, ran: "queued", job: out.data || out, creditsLeft: credit.left, disclaimer: MIRO_DISCLAIMER }, request);
       } catch (e) {
-        return json({ scenario, enabled: true, ran: false, error: `simulation error: ${String(e)}` }, request, 502);
+        return json({ scenario, enabled: true, ran: false, error: `simulation error: ${logError("wargame", e)}` }, request, 502);
       } finally {
         // Anything short of a queued run gives the credit and the day's slot back — the credit is
         // spent only on a queued run, as before.
@@ -2867,7 +2867,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const r = await fetch(u, { headers: { "Accept": "application/json" } });
         const d = await r.json().catch(() => ({}));
         return json({ httpStatus: r.status, ...(d.data ? d : { data: d }) }, request);
-      } catch (e) { return json({ error: String(e) }, request, 502); }
+      } catch (e) { return json({ error: logError("wargame-status", e) }, request, 502); }
     }
 
     // ── GET /creator/earnings/:leader — creator fee-share earned from copies (#2) ──
@@ -3085,7 +3085,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       } catch (e) {
         // Fail-soft: the last good board if one is held, else 200 with an empty board so the Lab
         // renders "unavailable", not an error.
-        return lastGoodOr({ asOf: new Date().toISOString(), scanned: 0, mispricedCount: 0, markets: [], error: String(e) });
+        return lastGoodOr({ asOf: new Date().toISOString(), scanned: 0, mispricedCount: 0, markets: [], error: logError("intel-mispriced", e) });
       }
     }
 
@@ -3230,7 +3230,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         return respond(filterCoin(payload));
       } catch (e) {
         // Fail-soft: 200 empty board so the Lab renders "no linked forecasts", not an error.
-        return json({ asOf: new Date().toISOString(), scanned: 0, divergentCount: 0, markets: [], error: String(e) }, request);
+        return json({ asOf: new Date().toISOString(), scanned: 0, divergentCount: 0, markets: [], error: logError("intel-forecasts", e) }, request);
       }
     }
 
@@ -3285,7 +3285,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ }
         return respond(payload);
       } catch (e) {
-        return respond({ asOf: new Date().toISOString(), asOfMs: Date.now(), configured: true, ok: false, reason: "error", minConviction: minConv, scanned: 0, signals: [], error: String(e) });
+        return respond({ asOf: new Date().toISOString(), asOfMs: Date.now(), configured: true, ok: false, reason: "error", minConviction: minConv, scanned: 0, signals: [], error: logError("intel-quotient", e) });
       }
     }
 
@@ -3326,7 +3326,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
             try { await env.LAB_STORE.put(CK, JSON.stringify(payload), { expirationTtl: 300 }); } catch { /* best-effort */ }
             return respondC(payload);
           }
-        } catch (e) { lastSnippet = String(e).slice(0, 400); }
+        } catch (e) { lastSnippet = logError("quotient-challenge", e); }
       }
       return respondC({ asOfMs: Date.now(), ok: false, reason: `no_challenge_${lastStatus}`, upstreamStatus: lastStatus, upstreamSnippet: lastSnippet, accepts: [] });
     }
@@ -3370,7 +3370,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
             return respondP({ asOf: new Date().toISOString(), ok: true, minConviction: minConv, paid: true, via: a.label, ...board });
           }
           lastSnippet = (await r.text().catch(() => "")).slice(0, 300);
-        } catch (e) { lastSnippet = String(e).slice(0, 300); }
+        } catch (e) { lastSnippet = logError("quotient-relay", e); }
       }
       return respondP({ ok: false, reason: lastStatus === 402 ? "payment_declined" : `upstream_${lastStatus}`, upstreamStatus: lastStatus, upstreamSnippet: lastSnippet });
     }
@@ -3409,7 +3409,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         try { await env.LAB_STORE.put(CK, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ }
         return respondH(payload);
       } catch (e) {
-        return respondH({ token, history: [], error: String(e) });
+        return respondH({ token, history: [], error: logError("intel-events-history", e) });
       }
     }
 
@@ -3441,7 +3441,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         if (!payload.unread) { try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ } }
         return respond(payload);
       } catch (e) {
-        return json({ asOf: new Date().toISOString(), scanned: 0, count: 0, events: [], unread: ["polymarket"], error: String(e) }, request);
+        return json({ asOf: new Date().toISOString(), scanned: 0, count: 0, events: [], unread: ["polymarket"], error: logError("intel-events", e) }, request);
       }
     }
 
@@ -3462,7 +3462,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         if (!out.unread?.length) { try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(out), { expirationTtl: 900 }); } catch { /* best-effort */ } }
         return json(out, request);
       } catch (e) {
-        return json({ asOf: new Date().toISOString(), count: 0, catalysts: [], unread: ["polymarket"], error: String(e.message || e) }, request);
+        return json({ asOf: new Date().toISOString(), count: 0, catalysts: [], unread: ["polymarket"], error: logError("intel-catalysts-board", e) }, request);
       }
     }
 
@@ -3523,7 +3523,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           estFundingRate: fd.est_funding_rate,
         }, request);
       } catch (e) {
-        return json({ error: "funding rate fetch failed", detail: String(e) }, request, 500);
+        logError("funding-rate-fetch-failed", e); return json({ error: "funding rate fetch failed" }, request, 500);
       }
     }
 
@@ -3553,7 +3553,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           nextFundingTime: sd.next_funding_time,
         }, request);
       } catch (e) {
-        return json({ error: "stats fetch failed", detail: String(e) }, request, 500);
+        logError("stats-fetch-failed", e); return json({ error: "stats fetch failed" }, request, 500);
       }
     }
 
@@ -3707,7 +3707,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
         });
       } catch (e) {
-        return new Response(JSON.stringify({ error: String(e) }), {
+        return new Response(JSON.stringify({ error: logError("derive-key", e) }), {
           status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
         });
       }
@@ -3959,7 +3959,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }, request);
 
       } catch (e) {
-        return json({ error: "bankr-deposit internal error", detail: String(e) }, request, 500);
+        logError("bankr-deposit-internal-error", e); return json({ error: "bankr-deposit internal error" }, request, 500);
       }
     }
 
@@ -4453,7 +4453,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           raw: withdrawRes,
         }, request);
       } catch (e) {
-        return json({ error: "bankr-withdraw internal error", detail: String(e), stack: e?.stack }, request, 500);
+        logError("bankr-withdraw-internal-error", e); return json({ error: "bankr-withdraw internal error" }, request, 500);
       }
     }
 
@@ -4571,7 +4571,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         }
         return json({ ok: withdrawRes?.success ?? false, raw: withdrawRes }, request);
       } catch (e) {
-        return json({ error: "withdraw internal error", detail: String(e) }, request, 500);
+        logError("withdraw-internal-error", e); return json({ error: "withdraw internal error" }, request, 500);
       }
     }
 
@@ -4752,7 +4752,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           return json({ error: "Orderly registration failed", detail: regData }, request, 400);
         }
       } catch (e) {
-        return json({ error: "registration failed", detail: String(e) }, request, 500);
+        logError("registration-failed", e); return json({ error: "registration failed" }, request, 500);
       }
     }
 
@@ -4763,7 +4763,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const d = await r.json();
         return new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
       } catch (e) {
-        return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+        return new Response(JSON.stringify({ error: logError("registration-nonce", e) }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
       }
     }
 
@@ -4778,7 +4778,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const d = await r.json();
         return new Response(JSON.stringify(d), { status: 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
       } catch (e) {
-        return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+        return new Response(JSON.stringify({ error: logError("register-account", e) }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
       }
     }
 
@@ -4916,7 +4916,7 @@ document.getElementById("btn").addEventListener("click",go);
           }, request);
         } catch (e) {
           console.error("[sweep] basis error:", e);
-          return json({ error: "sweep failed", detail: String(e.message || e) }, request, 500);
+          logError("sweep-failed", e); return json({ error: "sweep failed" }, request, 500);
         }
       }
       try {
@@ -4927,7 +4927,7 @@ document.getElementById("btn").addEventListener("click",go);
         return json({ ...sweep, oiTested: oi.oiMature, oiCoverage: oi.gate }, request);
       } catch (e) {
         console.error("[sweep] error:", e);
-        return json({ error: "sweep failed", detail: String(e.message || e) }, request, 500);
+        logError("sweep-failed", e); return json({ error: "sweep failed" }, request, 500);
       }
     }
 
@@ -4970,7 +4970,7 @@ document.getElementById("btn").addEventListener("click",go);
           }, request);
         } catch (e) {
           console.error("[validate] basis error:", e);
-          return json({ error: "validate failed", detail: String(e.message || e) }, request, 500);
+          logError("validate-failed", e); return json({ error: "validate failed" }, request, 500);
         }
       }
       const needsOi = ["CONFLUENCE", "OI_ONLY"].includes(config.signalMode);
@@ -5002,7 +5002,7 @@ document.getElementById("btn").addEventListener("click",go);
         }, request);
       } catch (e) {
         console.error("[validate] error:", e);
-        return json({ error: "validate failed", detail: String(e.message || e) }, request, 500);
+        logError("validate-failed", e); return json({ error: "validate failed" }, request, 500);
       }
     }
 
@@ -5050,7 +5050,7 @@ document.getElementById("btn").addEventListener("click",go);
           }, request);
         } catch (e) {
           console.error("[backtest] basis error:", e);
-          return json({ error: "backtest failed", detail: String(e.message || e) }, request, 500);
+          logError("backtest-failed", e); return json({ error: "backtest failed" }, request, 500);
         }
       }
       const needsOi = ["CONFLUENCE", "OI_ONLY"].includes(config.signalMode);
@@ -5073,7 +5073,7 @@ document.getElementById("btn").addEventListener("click",go);
         }, request);
       } catch (e) {
         console.error("[backtest] error:", e);
-        return json({ error: "backtest failed", detail: String(e.message || e) }, request, 500);
+        logError("backtest-failed", e); return json({ error: "backtest failed" }, request, 500);
       }
     }
 
@@ -5131,7 +5131,7 @@ document.getElementById("btn").addEventListener("click",go);
         const payload = { quotes, source: "twelvedata", ts: Date.now() };
         try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 120 }); } catch { /* best-effort */ }
         return json(payload, request);
-      } catch (e) { return json({ error: String(e) }, request); }
+      } catch (e) { return json({ error: logError("twelvedata", e) }, request); }
     }
 
     // ── /proxy/taapi?symbol=BTC&interval=1h&indicators=rsi,macd — TA indicators ──
@@ -5301,7 +5301,7 @@ document.getElementById("btn").addEventListener("click",go);
         return json(out, request);
       } catch (e) {
         console.error("[evidence]", e);
-        return json({ ok: false, error: "evidence_failed", detail: String(e?.message || e) }, request, 500);
+        logError("evidence-failed", e); return json({ ok: false, error: "evidence_failed" }, request, 500);
       }
     }
 
@@ -5538,7 +5538,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (!Number.isFinite(since) || !Number.isFinite(until) || since >= until) return json({ ok: false, error: "bad_window" }, request, 400);
         let events;
         try { events = await parityEvents(AGENT_KV, config, axis); } // parityEvents.mjs (shared with the 30-trade judge)
-        catch (e) { return json({ ok: false, error: "events_unread", detail: String(e?.message || e).slice(0, 160) }, request, 503); } // never a DRIFT on unread events
+        catch (e) { logError("events-unread", e); return json({ ok: false, error: "events_unread" }, request, 503); } // never a DRIFT on unread events
         // The position the agent is in right now isn't in the (closed-only) ledger yet — pass it,
         // or the event it's trading reads as an unexplained miss.
         const openPosition = state.current_position?.paper ? state.current_position : null;
@@ -6360,7 +6360,7 @@ document.getElementById("btn").addEventListener("click",go);
         const r = await fetch(up.url, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${jwt}` }, body });
         return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json", ...cors(request) } });
       } catch (e) {
-        return json({ error: "xc_proxy_failed", detail: String(e?.message || e).slice(0, 120) }, request, 502);
+        logError("xc-proxy-failed", e); return json({ error: "xc_proxy_failed" }, request, 502);
       }
     }
 
@@ -6392,7 +6392,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (isOrder && r.ok) ctx?.waitUntil?.(logFlashOrder(env, resText, reqText));
         return new Response(resText, { status: r.status, headers: { "Content-Type": "application/json", ...cors(request) } });
       } catch (e) {
-        return json({ error: "flash_proxy_failed", detail: String(e?.message || e) }, request, 502);
+        logError("flash-proxy-failed", e); return json({ error: "flash_proxy_failed" }, request, 502);
       }
     }
 
@@ -6485,7 +6485,7 @@ document.getElementById("btn").addEventListener("click",go);
         }
         return json({ error: "method not allowed" }, request, 405);
       } catch (e) {
-        return json({ error: "jup_proxy_failed", detail: String(e?.message || e) }, request, 502);
+        logError("jup-proxy-failed", e); return json({ error: "jup_proxy_failed" }, request, 502);
       }
     }
 
