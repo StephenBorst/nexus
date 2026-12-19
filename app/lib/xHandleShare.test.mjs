@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   xHandleView, xHandleImageUrl, xHandleCardVersion, xHandleShareLink, xHandleShareText, xHandleTweetHref, xPostLength, X_POST_MAX,
+  claimSharePrompt, CLAIM_IMPORT_LINE, CLAIM_PENDING_LINE,
 } from "./xHandleCard.mjs";
 import { gateXHandlePage } from "./seoGate.mjs";
 
@@ -96,4 +97,39 @@ test("the handle page wires Share on X beside the Share card", () => {
   assert.match(src, /<ShareOnX handleKey=\{h\.key\} rec=\{rec\} \/>/);
   assert.match(src, /xHandleTweetHref\(view\)/);
   assert.match(src, /rel="noopener noreferrer"/);
+});
+
+// ── The prompt right after a claim ───────────────────────────────────────────────────────────────────────────────────────
+const ME = "0x" + "a".repeat(40);
+
+test("after a claim: verified for THIS wallet with calls = share the same post + versioned link as Share on X", () => {
+  const v = xHandleView("kai", VERIFIED);
+  const p = claimSharePrompt(v, VERIFIED, ME.toUpperCase().replace("0X", "0x"));
+  assert.equal(p.kind, "share");
+  assert.equal(p.href, xHandleTweetHref(v));
+  assert.equal(p.link, xHandleShareLink(v));
+  assert.equal(p.text, xHandleShareText(v));
+  assert.match(p.line, /^8 closed · 63% win · \+3\.40R Net R, on the calls your verified wallet posted\./);
+});
+
+test("after a claim: verified but the wallet posted no call yet = import the first one, no share", () => {
+  const rec = { ...VERIFIED, author: { total: 0, closed: 0, wins: 0, winRate: null, netR: null } };
+  const p = claimSharePrompt(xHandleView("kai", rec), rec, ME);
+  assert.deepEqual(p, { kind: "import", line: CLAIM_IMPORT_LINE });
+});
+
+test("after a claim: the re-read doesn't show THIS wallet verified yet = check again, never a share", () => {
+  for (const rec of [UNVERIFIED, UNREAD, EMPTY, { ...VERIFIED, verified: { ...VERIFIED.verified, wallet: "0x" + "b".repeat(40) } }]) {
+    const p = claimSharePrompt(xHandleView("kai", rec), rec, ME);
+    assert.deepEqual(p, { kind: "pending", line: CLAIM_PENDING_LINE });
+  }
+  assert.equal(claimSharePrompt(xHandleView("kai", VERIFIED), VERIFIED, null), null, "no wallet, no prompt");
+});
+
+test("the page shows the prompt only after a read that came AFTER the claim", () => {
+  const src = readFileSync(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
+  assert.match(src, /claimedAt != null && loadedTick > claimedAt && \(/);
+  assert.match(src, /onVerified=\{\(\) => \{ setClaimedAt\(tick\); setTick\(\(t\) => t \+ 1\); \}\}/);
+  assert.match(src, /setRec\(j as Rec\);\n\s+setLoadedTick\(tick\);/);
+  assert.match(src, /claimSharePrompt\(view, rec, wallet\)/);
 });

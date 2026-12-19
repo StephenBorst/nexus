@@ -16,7 +16,7 @@ import { errText } from "@/pages/lab/helpers";
 import XHandleShareButton from "@/components/XHandleShareCard";
 import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
-import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText } from "@/lib/xHandleCard.mjs";
+import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText, claimSharePrompt } from "@/lib/xHandleCard.mjs";
 import {
   normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine,
 } from "@/lib/xHandle.mjs";
@@ -52,6 +52,10 @@ export default function XHandlePage() {
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
+  // The read number a claim happened at; the prompt waits for a read AFTER it (never judged on the pre-claim record).
+  const [claimedAt, setClaimedAt] = useState<number | null>(null);
+  const [loadedTick, setLoadedTick] = useState(-1);
+  useEffect(() => { setClaimedAt(null); }, [h?.key, walletAddress]);
 
   useEffect(() => {
     if (!h) return;
@@ -63,6 +67,7 @@ export default function XHandlePage() {
         if (!live) return;
         if (!r.ok || !j) { setErr(j?.hint || "Couldn’t read this record right now. Try again in a minute."); return; }
         setRec(j as Rec);
+        setLoadedTick(tick);
       })
       .catch(() => { if (live) setErr("Couldn’t read this record right now. Try again in a minute."); });
     return () => { live = false; };
@@ -129,7 +134,11 @@ export default function XHandlePage() {
               </div>
             )}
 
-            <ClaimBox handleKey={h.key} display={shown} verifiedWallet={rec.verified?.wallet || null} onVerified={() => setTick((t) => t + 1)}
+            {claimedAt != null && loadedTick > claimedAt && (
+              <ClaimSharePrompt handleKey={h.key} rec={rec} wallet={walletAddress}
+                onImport={() => setImportOpen(true)} onRecheck={() => setTick((t) => t + 1)} onClose={() => setClaimedAt(null)} />
+            )}
+            <ClaimBox handleKey={h.key} display={shown} verifiedWallet={rec.verified?.wallet || null} onVerified={() => { setClaimedAt(tick); setTick((t) => t + 1); }}
               authorTotal={rec.verifiedUnread ? null : rec.author?.total ?? null} onImport={() => setImportOpen(true)} />
 
             <div style={{ ...TYPE.micro, color: C.text.muted, margin: "28px 0 10px" }}>Calls · newest first</div>
@@ -204,6 +213,33 @@ function ShareOnX({ handleKey, rec }: { handleKey: string; rec: Rec }) {
       </button>
       {msg && <span role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, flexBasis: "100%" }}>{msg}</span>}
     </>
+  );
+}
+
+/** Right after a successful claim: share the verified record (or import the first call, or check again while the
+ *  store catches up). Rules: claimSharePrompt in xHandleCard.mjs, read from the RE-READ record only. */
+function ClaimSharePrompt({ handleKey, rec, wallet, onImport, onRecheck, onClose }: {
+  handleKey: string; rec: Rec; wallet: string | null; onImport: () => void; onRecheck: () => void; onClose: () => void;
+}) {
+  const view = useMemo(() => xHandleView(handleKey, rec), [handleKey, rec]);
+  const p = claimSharePrompt(view, rec, wallet) as
+    | { kind: "share"; title: string; line: string; href: string; link: string; text: string }
+    | { kind: "import" | "pending"; line: string }
+    | null;
+  if (!p) return null;
+  const link = { fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6, padding: "6px 10px", minHeight: 32, display: "inline-flex", alignItems: "center", flexShrink: 0 } as const;
+  const quiet = { background: "none", border: "none", color: C.text.fog, fontFamily: UI, fontSize: 13, padding: "6px 4px", minHeight: 32, cursor: "pointer" } as const;
+  return (
+    <div role="status" style={{ marginTop: 22, border: `1px solid ${C.borderStrong}`, background: C.surface, padding: "14px 14px 12px", minWidth: 0 }}>
+      <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{p.kind === "share" ? p.title : p.kind === "import" ? "You’re verified." : "Linked."}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>{p.line}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
+        {p.kind === "share" && <a href={p.href} target="_blank" rel="noopener noreferrer" style={link}>𝕏 Share your verified record</a>}
+        {p.kind === "import" && <Button size="sm" variant="primary" onClick={onImport}>Import your first call</Button>}
+        {p.kind === "pending" && <Button size="sm" onClick={onRecheck}>Check again</Button>}
+        <button type="button" onClick={onClose} style={quiet}>Not now</button>
+      </div>
+    </div>
   );
 }
 

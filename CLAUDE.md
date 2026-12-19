@@ -1237,6 +1237,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `xHandleShare.test.mjs`): beside "Share card" on /feed/x/:handle, X's composer with the post + the PAGE link carrying the card's
   `?v=` (X keeps a card per URL, so a moved record unfurls fresh; the page + Function ignore it). Same split; an unverified post
   names the account with NO "@" (a stranger's share never pings it); offered only when the unfurl has a picture; ≤ 280 with the link.
+  **After a claim** (borst 2026-12-19, `claimSharePrompt` in xHandleCard.mjs, tested): the page waits for a re-read AFTER the claim
+  (`claimedAt` / `loadedTick`), then: verified for THIS wallet with calls = "𝕏 Share your verified record" (the same post + link);
+  verified with no own call = "Import your first call"; the re-read not showing it yet = "Check again". Never judged on the claim reply.
   `/feed?board=x` gets the board's static card (`gateFeedPage`). Image = the site card (no per-handle PNG yet).
 - **Verified badge + share tip in Import from X** (borst 2026-12-19; rules `lookupVerified` / `importBadge` / `verifiedOf` /
   `SHARE_TIP` in `app/lib/xHandle.mjs`, route `GET /x/verified/:handle` routes-xhandle.mjs = the binding alone, one KV read,
