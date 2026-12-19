@@ -422,3 +422,57 @@ test("importBadge: Verified author only for the bound wallet; others see the han
   }
   assert.ok(SHARE_TIP.length <= 48, "one line at 360 px");
 });
+
+// ── Post-claim nudge + posted confirmation line ──
+import { claimNudgeLabel, postedRecordLine } from "./xHandle.mjs";
+
+test("claimNudgeLabel: 'first' only when the verified wallet has no calls; unread never says first", () => {
+  assert.equal(claimNudgeLabel(0), "Import your first X post");
+  assert.equal(claimNudgeLabel(3), "Import another X post");
+  assert.equal(claimNudgeLabel(null), "Import an X post");
+  assert.equal(claimNudgeLabel(undefined), "Import an X post");
+});
+
+test("postedRecordLine: verified record only for the bound wallet; community imports labelled; unread says nothing", () => {
+  const v = { state: "verified", handle: "joe", wallet: VW };
+  assert.deepEqual(postedRecordLine(v, "Joe", "0x" + "AB".repeat(20)),
+    { verified: true, line: "Counts on @Joe’s verified record." });
+  const other = postedRecordLine(v, "joe", "0x" + "cd".repeat(20));
+  assert.equal(other.verified, false);
+  assert.match(other.line, /^Community import/);
+  assert.equal(postedRecordLine(v, "joe", null).verified, false);
+  const unclaimed = postedRecordLine({ state: "unclaimed", handle: "joe" }, "@joe", VW);
+  assert.match(unclaimed.line, /^Community import/);
+  assert.doesNotMatch(unclaimed.line, /verified record/);
+  assert.equal(postedRecordLine({ state: "unread", handle: "joe" }, "joe", VW), null);
+  assert.equal(postedRecordLine(v, "someoneelse", VW), null, "a lookup for an older link never speaks");
+  assert.equal(postedRecordLine(null, "joe", VW), null);
+  for (const s of [other.line, unclaimed.line, claimNudgeLabel(0)]) assert.doesNotMatch(s, /\b(proven|edge|good|best|trusted)\b/i, s);
+});
+
+test("wiring: the claim box nudges after a fresh claim, the dialog speaks the record line, no stray $ in JSX copy", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
+  const dialog = readFileSync(new URL("../components/XImportDialog.tsx", import.meta.url), "utf8");
+  assert.match(page, /mine && justVerified[\s\S]{0,200}claimNudgeLabel\(authorTotal\)/);
+  assert.match(page, /onImport=\{\(\) => setImportOpen\(true\)\}/);
+  assert.doesNotMatch(page, />Claim @\$\{/, "JSX text renders ${…} literally");
+  assert.doesNotMatch(page, /1\. Add this code to @\$\{/);
+  assert.match(dialog, /postedRecordLine\(lookup, handleNow, walletAddress\)/);
+  assert.match(dialog, /\{recordLine\.line\}/);
+});
+
+import { earlierImportsLine } from "./xHandle.mjs";
+
+test("earlierImportsLine: counts the wallet's earlier imports once verified; none or unread = no line", () => {
+  assert.equal(earlierImportsLine(1, "Joe"), "Your 1 earlier import from @Joe now counts as verified.");
+  assert.equal(earlierImportsLine(3, "Joe"), "Your 3 earlier imports from @Joe now count as verified.");
+  for (const n of [0, null, undefined, -1, NaN]) assert.equal(earlierImportsLine(n, "Joe"), null, String(n));
+  assert.equal(earlierImportsLine(2, ""), null);
+});
+
+test("wiring: the claim box says the earlier-imports line only after a fresh claim", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
+  assert.match(page, /mine && justVerified[\s\S]{0,400}earlierImportsLine\(authorTotal, display\)/);
+});

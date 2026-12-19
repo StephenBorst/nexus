@@ -17,7 +17,7 @@ import { errText } from "@/pages/lab/helpers";
 import {
   parseXUrl, extractXStatusUrl, parseCallText, draftFromParse, importProblems, entryVsMarkLine, postTimeLine, importedCall,
 } from "@/lib/xCallImport.mjs";
-import { lookupVerified, importBadge, SHARE_TIP } from "@/lib/xHandle.mjs";
+import { lookupVerified, importBadge, postedRecordLine, SHARE_TIP } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -69,6 +69,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
     return () => { live = false; };
   }, [handleNow]);
   const badge = importBadge(lookup, handleNow, walletAddress);
+  const recordLine = postedRecordLine(lookup, handleNow, walletAddress);
   const rowsRead = Object.keys(rows).length > 0;
   const coin = fields.coin.trim().toUpperCase();
   const mark = coin ? Number(rows[`PERP_${coin}_USDC`]?.mark_price) || null : null;
@@ -182,7 +183,15 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
         {posted ? (
           <div style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, lineHeight: 1.6 }}>
             <div style={{ marginBottom: 6 }}>Posted. Your {coin} {fields.side?.toLowerCase()} is live and graded from now.</div>
-            <div style={{ fontSize: 12.5, color: C.text.muted, marginBottom: 14 }}>It shows on the feed with a “From X” link to the post.</div>
+            <div style={{ fontSize: 12.5, color: C.text.muted, marginBottom: recordLine ? 6 : 14 }}>It shows on the feed with a “From X” link to the post.</div>
+            {recordLine && source && (
+              <div style={{ fontSize: 13, color: recordLine.verified ? C.text.bright : C.text.fog, marginBottom: 14 }}>
+                {recordLine.line}{" "}
+                <a href={`/feed/x/${encodeURIComponent(source.handle.toLowerCase())}`}
+                  onClick={(e) => { e.preventDefault(); onClose(); navigate(`/feed/x/${encodeURIComponent(source.handle.toLowerCase())}`); }}
+                  style={{ color: C.text.fog, textDecoration: "underline" }}>See @{source.handle}’s record</a>
+              </div>
+            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Button variant="primary" onClick={() => { onClose(); navigate(`/feed/thesis/${walletAddress}/${posted}`); }}>Open the call</Button>
               <Button onClick={onClose}>Done</Button>

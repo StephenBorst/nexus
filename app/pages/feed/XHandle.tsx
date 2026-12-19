@@ -18,7 +18,7 @@ import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
 import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText } from "@/lib/xHandleCard.mjs";
 import {
-  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY,
+  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine,
 } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -129,7 +129,8 @@ export default function XHandlePage() {
               </div>
             )}
 
-            <ClaimBox handleKey={h.key} display={shown} verifiedWallet={rec.verified?.wallet || null} onVerified={() => setTick((t) => t + 1)} />
+            <ClaimBox handleKey={h.key} display={shown} verifiedWallet={rec.verified?.wallet || null} onVerified={() => setTick((t) => t + 1)}
+              authorTotal={rec.verifiedUnread ? null : rec.author?.total ?? null} onImport={() => setImportOpen(true)} />
 
             <div style={{ ...TYPE.micro, color: C.text.muted, margin: "28px 0 10px" }}>Calls · newest first</div>
             {rec.calls.length === 0 ? (
@@ -222,7 +223,7 @@ const CHECK_ERRORS: Record<string, string> = {
 };
 
 /** "Claim your handle": a code tied to this wallet → the bio or a post → one signature → the server reads X and binds. */
-function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKey: string; display: string; verifiedWallet: string | null; onVerified: () => void }) {
+function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal, onImport }: { authorTotal: number | null; onImport: () => void; handleKey: string; display: string; verifiedWallet: string | null; onVerified: () => void }) {
   const { state } = useAccount();
   const address = ((state as { address?: string })?.address ?? null)?.toLowerCase() || null;
   const labWallet = useLabWallet();
@@ -233,6 +234,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKe
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [justVerified, setJustVerified] = useState(false);
 
   const isEvm = !!address && /^0x[0-9a-f]{40}$/.test(address);
   const mine = !!address && verifiedWallet === address;
@@ -268,6 +270,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKe
         try { localStorage.removeItem(claimStoreKey(address, handleKey)); } catch { /* fine */ }
         setMsg(`Verified. @${display} is linked to this wallet. You can take the code out of your bio now.`);
         setOpen(false);
+        setJustVerified(true);
         onVerified();
       } else {
         setMsg(j?.hint || CHECK_ERRORS[j?.error] || XREAD_RETRY);
@@ -295,14 +298,14 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKe
       {!mine && !open && (
         <div style={{ marginTop: 10 }}>
           {isEvm
-            ? <Button size="sm" onClick={() => { void start(); }}>Claim @${display}</Button>
+            ? <Button size="sm" onClick={() => { void start(); }}>Claim @{display}</Button>
             : <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{address ? "Claiming a handle needs an EVM wallet for now." : "Connect a wallet to claim this handle."}</div>}
         </div>
       )}
       {!mine && open && code && (
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.5 }}>
-            1. Add this code to @${display}’s bio, or post it from @${display}. It works for 24 hours and only for this wallet.
+            1. Add this code to @{display}’s bio, or post it from @{display}. It works for 24 hours and only for this wallet.
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <code style={{ fontFamily: MONO, fontSize: 16, color: C.text.bright, border: `1px solid ${C.borderStrong}`, padding: "6px 10px", userSelect: "all" }}>{code}</code>
@@ -318,6 +321,14 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified }: { handleKe
         </div>
       )}
       {msg && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>{msg}</div>}
+      {mine && justVerified && earlierImportsLine(authorTotal, display) && (
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>{earlierImportsLine(authorTotal, display)}</div>
+      )}
+      {mine && justVerified && (
+        <div style={{ marginTop: 10 }}>
+          <Button size="sm" variant="primary" onClick={onImport}>{claimNudgeLabel(authorTotal)}</Button>
+        </div>
+      )}
       {verifiedWallet && !mine && (
         <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>
           Linked now to <span style={{ fontFamily: MONO }}>{short(verifiedWallet)}</span>. A newer check from the account moves it.

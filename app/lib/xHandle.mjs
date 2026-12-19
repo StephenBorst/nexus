@@ -412,3 +412,46 @@ export function importBadge(lookup, handleKey, wallet) {
     ? { badge: VERIFIED_LABEL, line: "Your wallet is verified for this handle. The call counts on its verified record." }
     : { badge: IMPORT_VERIFIED_ON, line: "Verified to another wallet. Imported from yours, it posts as a community import." };
 }
+
+// ── After a claim + after an import (borst 2026-12-19) ─────────────────────────────────────────────────────────────────
+// The claim box nudges a newly verified holder to log a call at once; the label says "first" only when the verified
+// wallet has none yet (`rec.author.total`, unread = "first" is never claimed: "Import an X post").
+/** @param {number | null | undefined} authorTotal */
+export function claimNudgeLabel(authorTotal) {
+  if (authorTotal === 0) return "Import your first X post";
+  if (typeof authorTotal === "number" && authorTotal > 0) return "Import another X post";
+  return "Import an X post";
+}
+
+/**
+ * The posted confirmation's record line, from the SAME lookup the badge used. Verified AND the connected wallet is the
+ * bound one = "Counts on @handle’s verified record."; verified to another wallet or unclaimed = a community import, said
+ * plainly; unread / a lookup for another handle = null (the server works it out on read, we never guess).
+ * @param {{ state: string, handle?: string, wallet?: string } | null} lookup @param {string} handle @param {string | null} wallet
+ */
+export function postedRecordLine(lookup, handle, wallet) {
+  const shown = typeof handle === "string" ? handle.replace(/^@/, "") : "";
+  const key = shown.toLowerCase();
+  if (!lookup || !key || lookup.handle !== key) return null;
+  if (lookup.state === "verified") {
+    const mine = typeof wallet === "string" && wallet.toLowerCase() === lookup.wallet;
+    return mine
+      ? { verified: true, line: `Counts on @${shown}’s verified record.` }
+      : { verified: false, line: `Community import: it counts on your record. @${shown} is verified to another wallet.` };
+  }
+  if (lookup.state === "unclaimed") return { verified: false, line: `Community import: it counts on your record, not as @${shown}’s own.` };
+  return null;
+}
+
+/**
+ * Right after a claim: the calls this wallet ALREADY imported from the handle's posts now count as verified (worked out
+ * on read, nothing rewritten). `authorTotal` = the refreshed record's `author.total`; 0 / unread = no line.
+ * @param {number | null | undefined} authorTotal @param {string} handle
+ */
+export function earlierImportsLine(authorTotal, handle) {
+  if (typeof authorTotal !== "number" || !(authorTotal > 0) || !handle) return null;
+  const n = Math.floor(authorTotal);
+  return n === 1
+    ? `Your 1 earlier import from @${handle} now counts as verified.`
+    : `Your ${n} earlier imports from @${handle} now count as verified.`;
+}

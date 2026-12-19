@@ -1246,6 +1246,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   claimed handle's post sees "Verified on Nexus" + that their import posts as a community import. Display only: grading
   and `sourceVerified` (worked out on read) untouched. With no link yet (and not opened from the share sheet) one line
   says the post can be shared to Nexus from Android's Share menu.
+- **Post-claim nudge + posted record line** (borst 2026-12-19; rules `claimNudgeLabel` / `postedRecordLine` in
+  `app/lib/xHandle.mjs`, tested): right after a successful claim on /feed/x/:handle the claim box shows one button that
+  opens Import from X ("Import your first X post" only when the verified wallet has 0 calls; "another" after; unread =
+  "an"). Above it, when the refreshed record shows the wallet already imported from the handle, `earlierImportsLine`:
+  "Your 3 earlier imports from @handle now count as verified." (true on read, nothing rewritten; 0 / unread = no line). The dialog's posted state reads the SAME `/x/verified` lookup as the badge: bound wallet = "Counts on @handle’s
+  verified record."; another wallet / unclaimed = "Community import: it counts on your record…"; unread = no line
+  (never guessed); + "See @handle’s record". Display only: `sourceVerified` is still worked out on read.
 - **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,
   route `GET /x/leaderboard` routes-xhandle.mjs, UI `app/pages/feed/XAuthorsBoard.tsx` = Ranks → "Verified X", beside
   "Callers", never merged): CLAIMED handles only, each on its verified wallet's OWN slice (`handleRecord(...).author`, the
