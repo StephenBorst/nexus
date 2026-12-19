@@ -15,6 +15,7 @@ import { AGENT_API } from "./agentTypes";
 import { getAgentSig } from "./agentKeys";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { notQueuedText, noReplyText, runFailedText } from "@/lib/simOutcome.mjs";
+import { apiErrorText } from "@/lib/apiError.mjs";
 
 const MF = "var(--nx-font-mono)";
 const SIM_RECEIVER = "0x06cD9c281E6ab09906B46a10e059F2770EfdE49A"; // subs/AI/sim revenue receiver
@@ -80,7 +81,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
       .then((r) => r.json()).then((d) => {
         setBusy(false);
         if (d?.ok) { setCredits(Number(d.credits) || 0); setBuyMsg(`✓ Added ${d.added} credit${d.added === 1 ? "" : "s"}. ${d.credits} total. Run it.`); setNeedBuy(false); setBuyTx(""); }
-        else setBuyMsg(d?.error || d?.hint || "verification failed");
+        else setBuyMsg(apiErrorText(d, "verification failed"));
       })
       .catch(() => { setBusy(false); setBuyMsg("verify failed. Try again"); });
   };

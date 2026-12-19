@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@orderly.network/hooks";
 import { C } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
+import { apiErrorText } from "@/lib/apiError.mjs";
 
 const MF = "var(--nx-font-mono)";
 const SIM_RECEIVER = "0x06cD9c281E6ab09906B46a10e059F2770EfdE49A";
@@ -40,7 +41,7 @@ export function SimCreditsBadge() {
       .then((r) => r.json()).then((d) => {
         setBusy(false);
         if (d?.ok) { setCredits(Number(d.credits) || 0); setMsg(`✓ +${d.added} credit${d.added === 1 ? "" : "s"} — ${d.credits} total.`); setTx(""); }
-        else setMsg(d?.error || d?.hint || "verification failed");
+        else setMsg(apiErrorText(d, "verification failed"));
       })
       .catch(() => { setBusy(false); setMsg("verify failed — try again"); });
   };
