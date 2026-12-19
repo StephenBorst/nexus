@@ -14,8 +14,22 @@ const isInternal = (s) => s === INTERNAL_TOKEN || s.startsWith(SIM_INTERNAL_PREF
 
 /**
  * One error string, as a person should read it.
+ * With a string fallback the result is always a string: raw (mapped) when it is a non-empty string, else the fallback.
+ * @overload
  * @param {unknown} raw the winning string (an error code or a hint)
- * @param {string} [fallback] shown when raw is not a non-empty string
+ * @param {string} fallback shown when raw is not a non-empty string
+ * @returns {string}
+ */
+/**
+ * Without a fallback, a non-string or empty raw comes back as it was.
+ * @overload
+ * @param {unknown} raw
+ * @returns {unknown}
+ */
+/**
+ * @param {unknown} raw
+ * @param {string} [fallback]
+ * @returns {unknown}
  */
 export function friendlyError(raw, fallback) {
   if (typeof raw !== "string" || !raw.trim()) return fallback === undefined ? raw : fallback;
@@ -26,9 +40,11 @@ export function friendlyError(raw, fallback) {
  * The line for a reply body { error?, hint? }.
  * Default order is error then hint. A route that already leads with its hint passes { hintFirst: true }.
  * When the error is the internal token and a plain-English hint came with it, the hint is the better line.
+ * Always a string: every result is either a string from the body or the fallback.
  * @param {{ error?: unknown, hint?: unknown } | null | undefined} d
- * @param {string} [fallback]
+ * @param {string} fallback shown when the body carries no usable error or hint
  * @param {{ hintFirst?: boolean }} [opts]
+ * @returns {string}
  */
 export function apiErrorText(d, fallback, opts = {}) {
   const err = d && typeof d.error === "string" ? d.error : "";

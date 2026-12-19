@@ -54,3 +54,13 @@ test("hint-first routes keep hint first, and still map a bare internal_error", (
   assert.equal(apiErrorText({ error: "internal_error" }, "Sweep failed", { hintFirst: true }), INTERNAL_ERROR_COPY);
   assert.equal(apiErrorText({}, "Sweep failed", { hintFirst: true }), "Sweep failed");
 });
+
+// tsc reads these annotations (allowJs, no .d.ts): without them the call sites in NexusPro, SimCreditsBadge, Simulate
+// and AgentView see `unknown` and fail `yarn tsc --noEmit` (#814). The string-fallback overload and the string
+// return are what keep setState(string) and new Error(string) honest without a cast.
+test("the JSDoc types tsc reads stay: string fallback gives string", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./apiError.mjs", import.meta.url), "utf8");
+  assert.match(src, /@overload\n \* @param \{unknown\} raw[^\n]*\n \* @param \{string\} fallback[^\n]*\n \* @returns \{string\}/);
+  assert.match(src, /@param \{string\} fallback shown when the body carries no usable error or hint\n[^\n]*\n \* @returns \{string\}\n \*\/\nexport function apiErrorText/);
+});
