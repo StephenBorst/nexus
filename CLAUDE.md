@@ -1245,7 +1245,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Post-claim nudge + posted record line** (borst 2026-12-19; rules `claimNudgeLabel` / `postedRecordLine` in
   `app/lib/xHandle.mjs`, tested): right after a successful claim on /feed/x/:handle the claim box shows one button that
   opens Import from X ("Import your first X post" only when the verified wallet has 0 calls; "another" after; unread =
-  "an"). The dialog's posted state reads the SAME `/x/verified` lookup as the badge: bound wallet = "Counts on @handle’s
+  "an"). Above it, when the refreshed record shows the wallet already imported from the handle, `earlierImportsLine`:
+  "Your 3 earlier imports from @handle now count as verified." (true on read, nothing rewritten; 0 / unread = no line). The dialog's posted state reads the SAME `/x/verified` lookup as the badge: bound wallet = "Counts on @handle’s
   verified record."; another wallet / unclaimed = "Community import: it counts on your record…"; unread = no line
   (never guessed); + "See @handle’s record". Display only: `sourceVerified` is still worked out on read.
 - **Verified X authors board** (borst 2026-12-18; rules `verifiedLeaderboard` / `xBoardRowView` in `app/lib/xHandle.mjs`,

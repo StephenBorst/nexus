@@ -442,3 +442,16 @@ export function postedRecordLine(lookup, handle, wallet) {
   if (lookup.state === "unclaimed") return { verified: false, line: `Community import: it counts on your record, not as @${shown}’s own.` };
   return null;
 }
+
+/**
+ * Right after a claim: the calls this wallet ALREADY imported from the handle's posts now count as verified (worked out
+ * on read, nothing rewritten). `authorTotal` = the refreshed record's `author.total`; 0 / unread = no line.
+ * @param {number | null | undefined} authorTotal @param {string} handle
+ */
+export function earlierImportsLine(authorTotal, handle) {
+  if (typeof authorTotal !== "number" || !(authorTotal > 0) || !handle) return null;
+  const n = Math.floor(authorTotal);
+  return n === 1
+    ? `Your 1 earlier import from @${handle} now counts as verified.`
+    : `Your ${n} earlier imports from @${handle} now count as verified.`;
+}

@@ -461,3 +461,18 @@ test("wiring: the claim box nudges after a fresh claim, the dialog speaks the re
   assert.match(dialog, /postedRecordLine\(lookup, handleNow, walletAddress\)/);
   assert.match(dialog, /\{recordLine\.line\}/);
 });
+
+import { earlierImportsLine } from "./xHandle.mjs";
+
+test("earlierImportsLine: counts the wallet's earlier imports once verified; none or unread = no line", () => {
+  assert.equal(earlierImportsLine(1, "Joe"), "Your 1 earlier import from @Joe now counts as verified.");
+  assert.equal(earlierImportsLine(3, "Joe"), "Your 3 earlier imports from @Joe now count as verified.");
+  for (const n of [0, null, undefined, -1, NaN]) assert.equal(earlierImportsLine(n, "Joe"), null, String(n));
+  assert.equal(earlierImportsLine(2, ""), null);
+});
+
+test("wiring: the claim box says the earlier-imports line only after a fresh claim", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../pages/feed/XHandle.tsx", import.meta.url), "utf8");
+  assert.match(page, /mine && justVerified[\s\S]{0,400}earlierImportsLine\(authorTotal, display\)/);
+});

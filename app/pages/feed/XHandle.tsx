@@ -17,7 +17,7 @@ import XHandleShareButton from "@/components/XHandleShareCard";
 import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
 import {
-  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel,
+  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine,
 } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -293,6 +293,9 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
         </div>
       )}
       {msg && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>{msg}</div>}
+      {mine && justVerified && earlierImportsLine(authorTotal, display) && (
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>{earlierImportsLine(authorTotal, display)}</div>
+      )}
       {mine && justVerified && (
         <div style={{ marginTop: 10 }}>
           <Button size="sm" variant="primary" onClick={onImport}>{claimNudgeLabel(authorTotal)}</Button>
