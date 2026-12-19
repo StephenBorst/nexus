@@ -31,10 +31,10 @@ test("a tap retries now; it hides itself after 10 s; it is a real button in them
   assert.doesNotMatch(pill, /pointerEvents: "none"/, "tappable");
   assert.match(pill, /background: SIGNAL\.watch/, "the caution amber from the theme");
   assert.doesNotMatch(pill, /#[0-9a-fA-F]{3,8}\b/, "no hard-coded colours");
-  assert.match(hook, /setTimeout\(\(\) => \{ setIsReconnecting\(false\); hideTimer\.current = null; \}, PRICE_PILL_MAX_MS\)/);
-  assert.match(hook, /const retry = \(\) => \{[\s\S]*reconnect\?\.\(\)[\s\S]*wakeLabFeed\(\);/);
+  assert.match(hook, /suppressed\.current = true;\s*hidePill\(\);\s*\}, PRICE_PILL_MAX_MS\)/, "auto-hides after PRICE_PILL_MAX_MS");
+  assert.match(hook, /const retry = \(\) => \{[\s\S]*nudge\([\s\S]*wakeLabFeed\(\);/);
   assert.match(hook, /return \{ isReconnecting, retry, dismiss \};/);
-  assert.match(hook, /pillTimer\.current = null;\s*showPill\(\);/, "a fired timer clears itself, so a later resume can show the pill again");
+  assert.match(hook, /visibleSince\.current = now;[\s\S]*suppressed\.current = false;/, "a later resume can show the pill again");
 });
 
 test("on a phone the pill is in flow, so it pushes content down and never covers the Tools sub-tabs; desktop keeps the fixed pill", () => {

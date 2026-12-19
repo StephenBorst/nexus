@@ -2458,10 +2458,15 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   / og. Allowlist = abort noise + TradingView's ignored `unload` listener; a new entry needs a stated reason. Playwright is
   global (no lockfile change). Local: `yarn build && NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs [routes] [--shots dir]`.
 - `git add` new files and check `git status` before trusting a local build (CI builds a clean checkout).
-- **Price-feed pill** (borst 2026-12-11, `app/lib/pricePill.mjs`, hook `useAppResumeReconnect.ts`, tested): when
-  Orderly's price socket goes quiet after a resume, a button under the header (`PRICE_PILL_TOP`) reads "Live prices
-  paused · tap to retry" (it is the PRICE socket, never the wallet: no "Reconnecting…" / "Connect"); a tap reconnects the
-  socket + wakes the Lab feed; it hides itself after 10 s or on the first message. Amber dot = `SIGNAL.watch`.
+- **Price-feed pill + watchdog** (borst 2026-12-11; watchdog 2026-12-19, rules `app/lib/priceFeedWatch.mjs`, hook
+  `useAppResumeReconnect.ts`, tests `priceFeedWatch.test.mjs` + `pricePill.test.mjs`): Orderly's WS (net 3.5.0) emits only
+  `status:change` and has no `getState` / `reconnect`; the old hook listened for `"message"`, so every resume read as
+  stale and the pill fired on a healthy feed. Now ticks come from `ws.client.public`'s own `message` event (re-bound on
+  `status:change`); every 2 s while visible, a socket silent past the server's 10 s ping (12 s) is closed with the SDK's
+  code 3888 (it reopens + re-subscribes), a closed one reopened via `reconnectPublic` after 3 s, backoff 4 → 30 s. Hidden
+  time never counts as quiet. The pill ("Live prices paused · tap to retry", the PRICE socket, never the wallet) shows
+  only after 15 s quiet in view, hides on the first message or after 10 s (then waits for a message / the next resume);
+  a tap reconnects now + wakes the Lab feed. The SDK runtime names are test-pinned against node_modules.
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.
