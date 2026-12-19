@@ -47,6 +47,7 @@ import { C, LINE, SIGNAL } from "@/config/theme";
 import { Button, Pill } from "@/components/ui";
 import { sourcePostLink } from "@/lib/xCallImport.mjs";
 import { normalizeHandle } from "@/lib/xHandle.mjs";
+import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -1421,9 +1422,10 @@ export default function FeedPage() {
   // obvious while hidden.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [copyTarget, setCopyTarget] = useState<FeedThesis | null>(null);
-  const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">("feed");
+  const initialBoard = typeof window !== "undefined" ? parseBoardParam(window.location.search) : null;
+  const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">(initialBoard ? "ranks" : "feed");
   // Ranks has two separate boards, never merged: callers graded by wallet, and verified X authors (XAuthorsBoard).
-  const [ranksBoard, setRanksBoard] = useState<"callers" | "x">("callers");
+  const [ranksBoard, setRanksBoard] = useState<"callers" | "x">(initialBoard ? "x" : "callers");
   // /feed?x=@handle (a shareable short form) opens that handle's record page (xHandle.mjs).
   const feedNav = useNavigate();
   useEffect(() => {
@@ -1431,6 +1433,17 @@ export default function FeedPage() {
     const h = x ? normalizeHandle(x) : null;
     if (h) feedNav(`/feed/x/${encodeURIComponent(h.key)}`, { replace: true });
   }, [feedNav]);
+
+  // Keep ?board=x in sync with current view and ranksBoard without spamming history
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextSearch = syncBoardParam(window.location.search, view, ranksBoard);
+    const currentSearch = window.location.search || "";
+    if (nextSearch !== currentSearch) {
+      const nextUrl = window.location.pathname + nextSearch + window.location.hash;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, [view, ranksBoard]);
   // Your coins (2026-11-14): the coins this device watches (☆ in any coin's drawer), kept in step with the drawer.
   const [watchCoins, setWatchCoins] = useState<string[]>(() => readWatch().coins);
   useEffect(() => {
