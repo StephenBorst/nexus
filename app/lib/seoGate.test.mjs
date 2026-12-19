@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { gateThesisPage, thesisLookupUrl, lookupVerdict, gateRoutePage, is1200x630Png, injectOgDimensions } from "./seoGate.mjs";
+import { gateThesisPage, thesisLookupUrl, lookupVerdict, gateRoutePage, is1200x630Png } from "./seoGate.mjs";
 import { onRequest } from "../../functions/feed/thesis/[wallet]/[id].js";
 
 const SHELL = "<!doctype html><div id=root></div>";

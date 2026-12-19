@@ -99,7 +99,6 @@ export function weeklyPaper(paper, { from, to }) {
 export function weeklySnapshot({ board, prev = null, calls, paper, week, builtAt }) {
   if (!board || !Array.isArray(board.axes) || !board.pipeline) return null;
   const axes = new Map(board.axes.map((a) => [a.name, a]));
-  const hold = new Map((Array.isArray(board.holdout?.axes) ? board.holdout.axes : Object.values(board.holdout?.axes || {})).map((a) => [a.name, a]));
   const was = new Map((prev?.reads || []).map((r) => [r.axis, r]));
   const reads = (board.pipeline.reads || []).map((r) => {
     const o = axes.get(r.axis)?.oos, n = r.numbers || {}, p = was.get(r.axis);

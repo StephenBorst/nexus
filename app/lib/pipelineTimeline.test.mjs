@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
   timelineEvents, appendHistory, historyModule, replayStages, timelineRows, eventLine, RULE_EVENTS, HISTORY_MODULE_PATH,
-  TIMELINE_FILTERS, TIMELINE_KINDS, filterRows, groupRows, monthLabel, receiptsFor, REPO_URL, RECORD_FILE, RECEIPT_DAYS,
+  TIMELINE_FILTERS, TIMELINE_KINDS, filterRows, groupRows, monthLabel, receiptsFor, REPO_URL, RECORD_FILE,
 } from "./pipelineTimeline.mjs";
 import { PAPER_WALLET_RECORDS } from "./pipelineRecords.mjs";
 import { PIPELINE_HISTORY } from "./pipelineHistory.mjs";

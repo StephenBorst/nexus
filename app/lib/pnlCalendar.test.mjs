@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  closedTrades, groupByDay, toneOf, money, moneyShort, tradesWord, monthRows, monthCalendar,
+  closedTrades, toneOf, money, moneyShort, tradesWord, monthRows, monthCalendar,
   shiftMonth, isFutureMonth, calendarState, emptyMonthLine, capLine, shareCard, DAY_HEADS,
   processTrades, dayGroupsOf, dayKey, dayTarget, SHARE_NOTE, daySummary, listSummary, dayAmount, keyTime,
 } from "./pnlCalendar.mjs";

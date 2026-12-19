@@ -104,7 +104,7 @@ test("basisExtremeSeries = basisExtremeSide row by row on the strictly-prior win
   const cases = [
     series(900, () => { walk += (rnd() - 0.5) * 0.02; return walk; }),            // a random walk around zero
     series(600, (i) => (i % 7 === 0 ? 0 : (rnd() - 0.6) * 0.1)),                    // zeros (+0 and −0) and a discount bias
-    series(500, (i) => Math.round((rnd() - 0.5) * 20) / 100),                       // heavy ties
+    series(500, (_i) => Math.round((rnd() - 0.5) * 20) / 100),                       // heavy ties
     series(400, () => -0.05),                                                       // flat: never fires
     series(30, () => rnd()),                                                        // under warmup: never fires
   ];
@@ -130,7 +130,7 @@ test("basisDeviationSeries = basisDeviationSide row by row on the strictly-prior
   const cases = [
     series(900, () => { walk += (rnd() - 0.5) * 0.02; return walk; }),            // a random walk around zero
     series(700, (i) => (i % 7 === 0 ? 0 : (rnd() - 0.6) * 0.1)),                    // zeros (+0 and −0) and a discount bias
-    series(600, (i) => -0.05 + Math.round((rnd() - 0.5) * 20) / 1000),              // heavy ties around the OKX discount
+    series(600, (_i) => -0.05 + Math.round((rnd() - 0.5) * 20) / 1000),              // heavy ties around the OKX discount
     series(400, () => -0.05),                                                       // flat: never fires (the float floor)
     series(500, (i) => (i % 2 ? 0.1 : -0.1) + (i % 97 === 0 ? 0.5 : 0)),            // alternating with spikes
     series(30, () => rnd()),                                                        // under warmup: never fires

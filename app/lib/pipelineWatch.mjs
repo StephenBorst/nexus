@@ -21,7 +21,6 @@
 import { REGIME_WINDOW, REGIME_OUTCOMES, judgeRegimeWindow, regimeFromMs } from "./regimeWindow.mjs";
 import { isDemotion, lockAtDemotion, stepLock, lockProgress, STAGE_RANK } from "./promotionLock.mjs";
 import { isCleared, notClearedWhy } from "./signalCard.mjs";
-import { slimJudgment } from "./wirePipeline.mjs";
 import { STAGE_NAME } from "./readPipeline.mjs";
 //
 // 3. The stress-hour study (docs/research/stress-hours-prereg.md), as served in `stressStudy`: a read's
