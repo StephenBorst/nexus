@@ -2560,6 +2560,20 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   (`ogCards.test.mjs` pins both).
   `ogCards.test.mjs` enforces card colours.
 
+## Funnel counts: first visit → first trade (borst 2026-12-19, "PR 1")
+- Five steps, counts only, no wallet / IP / order details (rules + tests `app/lib/funnel.mjs`, `funnel.test.mjs`): `landing_cta_click` (landing
+  `funnel.js`, cta slug + app page), `app_entry` (first /proof /lab /perp /spot|/token view of a session, `?src=` or a referrer *category*),
+  `wallet_connected` + `orderly_key_enabled` (Orderly account status Connected / EnableTrading, `FunnelTracker.tsx`), `first_order_submitted`
+  (once per browser; surface perp = Orderly `place_order_success`, spot = a confirmed fill in `reportSpotFill`, agent_live = a LIVE agent
+  *armed* in AgentView, not a fill). Every step is mobile|desktop (768 px, like useIsMobile).
+- Client `app/lib/funnelClient.ts`: sendBeacon (text/plain, no preflight), keepalive-fetch fallback, never throws, de-duplicated per tab session
+  (sessionStorage `ntl_fn_v1`). Worker `routes-funnel.mjs`: `POST /funnel/event` answers 202 and writes after (`ctx.waitUntil`); origin-gated (app,
+  Pages, landing), 1 KB, per-IP budget; one LAB_STORE key per UTC day `funnel:daily:v1:YYYY-MM-DD` (100 days). A day it cannot READ or that is not
+  ours is skipped, never overwritten. Read-modify-write: two events in the same instant can lose a count (counts, not a ledger).
+- `GET /admin/funnel?days=14` (1..90): owner only = `isRevenueViewer`, proof = the Lab signature in headers `x-lab-address` + `x-lab-auth` (JSON
+  {ts, sig, signer?}). Returns totals, hop rates and visit→first-order, all / mobile / desktop, daily rows, tag breakdowns, `partial` + `unreadDays`.
+  Rates are ratios of COUNTS (the steps are different sessions and scopes, see `REPORT_NOTE`), not a joined cohort.
+
 ## Settled — don't re-raise
 - Cold start / feed liveness is behind us. In-app EVM buy/sell is live and tested. The mini app is parked. Orderly Predict
   is skipped (2026-11-06).
