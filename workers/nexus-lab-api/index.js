@@ -107,6 +107,7 @@ import { runOpsDigest, sendOwner } from "./opsDigest.mjs";
 import { DIGEST_RUN_MINUTE } from "../../app/lib/opsDigest.mjs";
 import { readsWithClaims } from "../../app/lib/paperClaim.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, publicHalt } from "../../app/lib/liveHalt.mjs";
+import { capsRefusal, killRefusal, liveArmingRefusal, liveConfirmRefusal } from "../../app/lib/liveArming.mjs";
 import { handlePush } from "./routes-push.mjs";
 import { handleThesisRegistration, indexRegistration, makeRpc } from "./routes-thesisreg.mjs";
 import { handleCallStatus } from "./routes-callstatus.mjs";
@@ -5495,6 +5496,15 @@ document.getElementById("btn").addEventListener("click",go);
         catch (e) { if (e instanceof KeyRefused) return json(e.body, request, e.status); throw e; }
       };
       const storedConfig = async () => { try { return JSON.parse((await AGENT_KV.get(`agent:config:${address}`)) || "null"); } catch { return null; } };
+      // Paper → live arming (app/lib/liveArming.mjs): a pending kill and the live-entry pause, read for a live config.
+      // A read that fails is null, and liveArmingRefusal refuses on null (fail closed).
+      const liveArmCtx = async () => {
+        try {
+          const [kill, halt] = await Promise.all([AGENT_KV.get(`agent:kill:${address}`), AGENT_KV.get(LIVE_HALT_KEY)]);
+          return { killPending: !!kill, halt: parseLiveHalt(halt) };
+        } catch { return { killPending: null, halt: null }; }
+      };
+      const liveArmReply = (r) => json({ error: r.error, hint: r.hint }, request, r.status);
 
       // GET /agent/:address/gap — this wallet's paper run of a registered read vs the read's own run (routes-gap.mjs,
       // rule app/lib/executionGap.mjs). Public, read-only.
@@ -5792,6 +5802,20 @@ document.getElementById("btn").addEventListener("click",go);
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
+        // Going live (liveArming.mjs): real limits, your confirmation of exactly these limits, no kill still closing, live
+        // trading open. Activating a stopped agent is going live again, so it confirms again. Any mode: activating deletes
+        // the kill flag below, so while a kill is still closing a live trade, activation waits (409) instead.
+        const armCtx = await liveArmCtx();
+        { const why = killRefusal(armCtx); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        if (config.mode === "AUTONOMOUS") {
+          let stateNow = null;
+          try { stateNow = JSON.parse((await AGENT_KV.get(`agent:state:${address}`)) || "null"); } catch { stateNow = null; }
+          const ctx = armCtx;
+          const r = liveConfirmRefusal(stateNow?.active ? await storedConfig() : null, config, body, ctx);
+          if (r) return liveArmReply(r);
+          const why = liveArmingRefusal(config, ctx);
+          if (why) return json({ error: why.code, hint: why.line }, request, 409);
+        }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);
@@ -5846,6 +5870,11 @@ document.getElementById("btn").addEventListener("click",go);
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
+        // A live config always runs under real limits; changing them, or going live, needs your confirmation (liveArming.mjs).
+        if (config.mode === "AUTONOMOUS") {
+          const r = liveConfirmRefusal(await storedConfig(), config, body, await liveArmCtx());
+          if (r) return liveArmReply(r);
+        }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);
@@ -6061,6 +6090,8 @@ document.getElementById("btn").addEventListener("click",go);
           { const why = riskSizingRefusal(cfgL, config.mode === "PAPER", { liveLift }); if (why) return json({ error: "risk_sizing_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); } }
         // The user's circuit breakers (app/lib/agentGuardrails.mjs): optional, off unless set; bounds checked here, exec reads them.
         { const why = guardrailConfigRefusal(config); if (why) return json({ error: "guardrail_invalid", hint: why }, request, 400); }
+        // Live from chat runs under the same limits check as the Lab (liveArming.mjs; caps, no pending kill, live open).
+        if (mode === "AUTONOMOUS") { const why = liveArmingRefusal(config, await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
         // Operator features (portfolio delta cap + execution push callbacks): validate
         // shape, then gate behind the same PRO check as momentum/mean-reversion/DCA.
         const opv = validateOperatorConfig(config);
@@ -6122,6 +6153,9 @@ document.getElementById("btn").addEventListener("click",go);
         const configRaw = await AGENT_KV.get(`agent:config:${address}`);
         if (!configRaw) return json({ error: "no_agent", hint: "Activate the agent first via /agent/:address/bankr/activate." }, request, 400);
         const config = JSON.parse(configRaw);
+        // Live runs under real limits only (liveArming.mjs): a stored config without them stays where it is.
+        if (mode !== "PAPER") { const why = capsRefusal(config); if (why) return json({ error: "caps_invalid", hint: why }, request, 400); }
+        if (mode === "AUTONOMOUS") { const why = liveArmingRefusal(config, await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
         // The one-wallet live lift (app/lib/liveLift.mjs, build #3, disarmed: the var is empty in wrangler.toml).
         { const cfgL = { ...config, mode }; const lifts = parseLiveLift(env[LIVE_LIFT_VAR]); const liveLift = liveLifted(cfgL, address, lifts); const note = liveLiftNote(cfgL, address, lifts);
           { const why = gradedExitRefusal(cfgL, mode === "PAPER", { liveLift }); if (why) return json({ error: "graded_exit_refused", hint: note ? `${why} (live lift: ${note})` : why }, request, 409); }
