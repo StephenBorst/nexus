@@ -4,8 +4,9 @@
 // count here. Below the closed-call floor a handle is listed unranked with what it still needs. A row opens
 // /feed/x/:handle. Words come finished from xBoardRowView; this file formats nothing. Ink only, except Net R.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAccount } from "@orderly.network/hooks";
 import { Button } from "@/components/ui";
 import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -59,10 +60,14 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
 export default function XAuthorsBoard() {
   const mobile = useIsMobile();
   const navigate = useNavigate();
+  const { state } = useAccount();
+  const walletAddress = ((state as { address?: string })?.address ?? null)?.toLowerCase() || null;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [board, setBoard] = useState<Board | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [handleInput, setHandleInput] = useState("");
   const [inputErr, setInputErr] = useState<string | null>(null);
+  const [claimHint, setClaimHint] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const copyBoardLink = () => {
@@ -85,7 +90,23 @@ export default function XAuthorsBoard() {
       return;
     }
     setInputErr(null);
+    setClaimHint(null);
     navigate(`/feed/x/@${clean}`);
+  };
+
+  // The claim itself lives on /feed/x/:handle (its code, one signature, the X check), so the banner only gets the visitor
+  // there: a handle already typed goes straight to its page, otherwise the lookup input takes focus.
+  const startClaim = () => {
+    const clean = parseHandleLookup(handleInput);
+    if (clean) {
+      setInputErr(null);
+      setClaimHint(null);
+      navigate(`/feed/x/@${clean}`);
+      return;
+    }
+    setInputErr(null);
+    setClaimHint("Type your X handle here, then claim it on its page.");
+    inputRef.current?.focus();
   };
 
   useEffect(() => {
@@ -105,10 +126,12 @@ export default function XAuthorsBoard() {
     <div style={{ marginBottom: 14 }}>
       <form onSubmit={(e) => { e.preventDefault(); submitLookup(); }} style={{ display: "flex", gap: 8, width: "100%", boxSizing: "border-box" }}>
         <input
+          ref={inputRef}
           value={handleInput}
           onChange={(e) => {
             setHandleInput(e.target.value);
             if (inputErr) setInputErr(null);
+            if (claimHint) setClaimHint(null);
           }}
           placeholder="Look up @handle"
           inputMode="text"
@@ -131,12 +154,36 @@ export default function XAuthorsBoard() {
           {inputErr}
         </div>
       )}
+      {!inputErr && claimHint && (
+        <div role="status" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 4, marginLeft: 2, lineHeight: 1.4 }}>
+          {claimHint}
+        </div>
+      )}
     </div>
   );
 
+  // Hidden once the connected wallet already owns a verified handle on the board. Held back while the board is still loading
+  // so it never flashes for someone who has already claimed; shown if the board can't load (nothing to check against).
+  const hasVerified = !!walletAddress && !!board && [...board.ranked, ...board.unranked].some((r) => (r.wallet || "").toLowerCase() === walletAddress);
+  const showClaim = (!!board || !!err) && !hasVerified;
+  const claimBanner = showClaim ? (
+    <div style={{
+      display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 12px",
+      background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "8px 12px", margin: "0 0 12px",
+      width: "100%", boxSizing: "border-box", minWidth: 0,
+    }}>
+      <span style={{ flex: "1 1 200px", minWidth: 0, fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: C.text.fog, overflowWrap: "anywhere" }}>
+        Call trades on X? Claim your handle to join the Verified leaderboard.
+      </span>
+      <Button size="sm" onClick={startClaim} style={{ flexShrink: 0 }}>
+        Claim handle
+      </Button>
+    </div>
+  ) : null;
+
   const note = <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.55, color: C.text.muted, margin: "0 2px 10px" }}>{X_BOARD_LINE}</p>;
 
-  if (err) return <>{lookupBar}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
+  if (err) return <>{lookupBar}{claimBanner}{note}<div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>{err}</div></>;
   if (!board) return <>{lookupBar}{note}<div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED X AUTHORS…</div></>;
 
   const min = board.min || X_RANK_MIN_CLOSED;
@@ -149,6 +196,7 @@ export default function XAuthorsBoard() {
   return (
     <>
       {lookupBar}
+      {claimBanner}
       {note}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "0 2px 8px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{head}</div>
