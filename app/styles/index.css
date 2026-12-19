@@ -407,10 +407,18 @@ html, body {
 @keyframes nx-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .nx-area-in { animation: nx-fade-in 700ms var(--nx-ease) 240ms both; }
 
+/* Flow Map: a slow, faint ring around each paper-read diamond. Opacity + scale only; hidden under reduced motion (see below). */
+.nx-paper-pulse { transform-box: fill-box; transform-origin: center; animation: nx-paper-pulse 3s ease-out infinite; }
+@keyframes nx-paper-pulse {
+  0% { transform: scale(0.8); opacity: 0.28; }
+  70%, 100% { transform: scale(2); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nx-card, .nx-btn, .nx-input, .nx-trade-row, .nx-expand, .nx-chevron { transition: none; }
   .nx-skeleton::after, .nx-fade-in, .nx-draw, .nx-grow, .nx-area-in,
-  .nx-live-dot, .nx-pulse, .nx-stagger > * { animation: none; }
+  .nx-live-dot, .nx-pulse, .nx-paper-pulse, .nx-stagger > * { animation: none; }
+  .nx-paper-pulse { opacity: 0; }
   .nx-card-lift { transition: none; }
 }
 

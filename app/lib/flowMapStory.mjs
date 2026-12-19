@@ -94,7 +94,7 @@ export function flowStorySummary(points) {
 /**
  * Lightweight deterministic collision-avoidance pass that places / nudges coin labels.
  * Tries 6 discrete positions around the point, penalizing overlap with previously placed labels and dots.
- * @param {Array<{ coin: string, x: number, y: number }>} pts
+ * @param {Array<{ coin: string, x: number, y: number, r?: number }>} pts `r` = half-size of the point's own mark (default 7; a paper-read diamond passes 8), kept clear of every label
  * @param {Box} box
  * @param {{ strict?: boolean, keep?: string | null }} [opts] `strict` (phone, 2026-12-15) = only a collision-free spot counts:
  *   a crowded point gets NO label (never one on top of another), except the coin named in `keep` (the selected one), which
@@ -107,45 +107,65 @@ export function nudgeFlowLabels(pts, box, opts = {}) {
 
   const CH_W = 5.8;
   const LH = 11;
-  const taken = pts.map((pt) => [pt.x - 7, pt.y - 7, pt.x + 7, pt.y + 7]);
+  const radius = (pt) => (Number.isFinite(pt?.r) ? pt.r : 7);
+  // every point's own mark is an obstacle: a dot is ~7px either way, a paper-read diamond ~8 (its half-diagonal)
+  const taken = pts.map((pt) => { const r = radius(pt); return [pt.x - r, pt.y - r, pt.x + r, pt.y + r]; });
   const hit = (r) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+  const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inBox = (r, m) => !(r[0] < box.x0 + m || r[2] > box.x1 - m || r[1] < box.y0 + m || r[3] > box.y1 - m);
 
   for (const pt of pts) {
     if (!pt || !pt.coin) continue;
     const w = pt.coin.length * CH_W;
-    const tries = [
-      { x: pt.x + 9, y: pt.y + 3.5, anchor: "start" },
-      { x: pt.x - 9, y: pt.y + 3.5, anchor: "end" },
-      { x: pt.x, y: pt.y - 9, anchor: "middle" },
-      { x: pt.x, y: pt.y + 16, anchor: "middle" },
-      { x: pt.x + 8, y: pt.y - 7, anchor: "start" },
-      { x: pt.x - 8, y: pt.y + 14, anchor: "end" },
-      { x: pt.x + 12, y: pt.y - 12, anchor: "start" },
-      { x: pt.x - 12, y: pt.y - 12, anchor: "end" },
+    const d = radius(pt) + 2; // clear of the mark; 9 for a plain dot, as before
+    const near = [
+      { x: pt.x + d, y: pt.y + 3.5, anchor: "start" },
+      { x: pt.x - d, y: pt.y + 3.5, anchor: "end" },
+      { x: pt.x, y: pt.y - d, anchor: "middle" },
+      { x: pt.x, y: pt.y + d + 7, anchor: "middle" },
+      { x: pt.x + d - 1, y: pt.y - 7, anchor: "start" },
+      { x: pt.x - d + 1, y: pt.y + 14, anchor: "end" },
+      { x: pt.x + d + 3, y: pt.y - 12, anchor: "start" },
+      { x: pt.x - d - 3, y: pt.y - 12, anchor: "end" },
     ];
+    // A second ring, one label further out: desktop only (a phone would rather drop a crowded label than float it away from its dot).
+    const far = [
+      { x: pt.x + d + 10, y: pt.y + 3.5, anchor: "start" },
+      { x: pt.x - d - 10, y: pt.y + 3.5, anchor: "end" },
+      { x: pt.x, y: pt.y - d - 11, anchor: "middle" },
+      { x: pt.x, y: pt.y + d + 18, anchor: "middle" },
+      { x: pt.x + d + 6, y: pt.y + 16, anchor: "start" },
+      { x: pt.x - d - 6, y: pt.y + 16, anchor: "end" },
+      { x: pt.x + d + 6, y: pt.y - 20, anchor: "start" },
+      { x: pt.x - d - 6, y: pt.y - 20, anchor: "end" },
+    ];
+    const rectOf = (s) => {
+      const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
+      return [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
+    };
 
     let chosen = null;
     let chosenRect = null;
-
-    for (const s of tries) {
-      const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
-      const r = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
-      if (r[0] < box.x0 + 1 || r[2] > box.x1 - 1 || r[1] < box.y0 + 1 || r[3] > box.y1 - 1) continue;
-      if (hit(r)) continue;
-      chosen = s;
-      chosenRect = r;
-      break;
-    }
-
-    // If all strict non-overlapping spots failed, gently pick the spot with minimal overlap rather than dropping
-    if (!chosen && (!opts.strict || (opts.keep && pt.coin === opts.keep))) {
-      for (const s of tries) {
-        const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
-        const r = [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
-        if (r[0] < box.x0 || r[2] > box.x1 || r[1] < box.y0 || r[3] > box.y1) continue;
+    const pickFree = (list) => {
+      for (const s of list) {
+        const r = rectOf(s);
+        if (!inBox(r, 1) || hit(r)) continue;
         chosen = s;
         chosenRect = r;
-        break;
+        return true;
+      }
+      return false;
+    };
+    if (!pickFree(near) && !opts.strict) pickFree(far);
+
+    // Nothing free: take the spot that covers the least (not simply the first one), unless this is a phone and the coin isn't the kept one.
+    if (!chosen && (!opts.strict || (opts.keep && pt.coin === opts.keep))) {
+      let best = Infinity;
+      for (const s of [...near, ...far]) {
+        const r = rectOf(s);
+        if (!inBox(r, 0)) continue;
+        const cover = taken.reduce((sum, t) => sum + area(r, t), 0);
+        if (cover < best) { best = cover; chosen = s; chosenRect = r; }
       }
     }
 
