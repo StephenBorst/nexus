@@ -98,6 +98,7 @@ import { handleHlTape, sweepHlTapes } from "./routes-hltape.mjs";
 import { handleXrayShare } from "./routes-xrayshare.mjs";
 import { handleRevenue, freshRevenue } from "./routes-revenue.mjs";
 import { handleHalt } from "./routes-halt.mjs";
+import { handleFunnel } from "./routes-funnel.mjs";
 import { handlePaperClaim, readPaperClaims } from "./routes-paperclaim.mjs";
 import { handleSealed } from "./routes-sealed.mjs";
 import { handleJudgeSign } from "./routes-judgesign.mjs";
@@ -1272,6 +1273,9 @@ const worker = {
     {
       const revenueRes = await handleRevenue(parts, request, env, { nexusPrice: getNexusPriceUsd });
       if (revenueRes) return revenueRes;
+      // POST /funnel/event (anyone, fire-and-forget) + GET /admin/funnel (owner): routes-funnel.mjs, rules app/lib/funnel.mjs.
+      const funnelRes = await handleFunnel(parts, request, env, ctx);
+      if (funnelRes) return funnelRes;
       const claimRes = await handlePaperClaim(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
       if (claimRes) return claimRes;
       const judgeSignRes = await handleJudgeSign(parts, request, env);
