@@ -5,7 +5,7 @@
 // Nothing posts without the trader's tap. A bottom sheet on a phone, a centred dialog elsewhere. Ink only: a side is
 // not money, so no green / red.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useEscapeKey } from "@/utils/a11y";
 import { C } from "@/config/theme";
@@ -33,14 +33,19 @@ const READ_ERRORS: Record<string, string> = {
   bad_id: "That link doesn’t point to a post.",
 };
 
-export function XImportDialog({ walletAddress, onClose }: { walletAddress: string | null; onClose: () => void }) {
+export function XImportDialog({ walletAddress, onClose, initialLink }: {
+  walletAddress: string | null;
+  onClose: () => void;
+  // A canonical post link from the share sheet (/feed?share_url=…, shareImport.mjs): seeded and read once on open.
+  initialLink?: string;
+}) {
   useEscapeKey(onClose);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const labWallet = useLabWallet();
   const rows = useLiveRows();
 
-  const [link, setLink] = useState("");
+  const [link, setLink] = useState(initialLink ?? "");
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState("");
@@ -67,8 +72,8 @@ export function XImportDialog({ walletAddress, onClose }: { walletAddress: strin
     setRead({ notes: p.notes, missing: p.missing, targetDefaulted: d.targetDefaulted, extraTargets: d.extraTargets });
   }
 
-  async function readPost() {
-    const p = parseXUrl(link);
+  async function readPost(l: string = link) {
+    const p = parseXUrl(l);
     setReadNote("");
     if (!p) { setReadNote("Paste a link to a post on x.com, like x.com/name/status/123…"); return; }
     setReading(true);
@@ -87,6 +92,15 @@ export function XImportDialog({ walletAddress, onClose }: { walletAddress: strin
       setReading(false);
     }
   }
+
+  // Opened from the share sheet: read the shared post once, as if "Read post" was tapped. Nothing posts.
+  const sharedRead = useRef(false);
+  useEffect(() => {
+    if (sharedRead.current || !initialLink) return;
+    sharedRead.current = true;
+    void readPost(initialLink);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialLink]);
 
   async function post() {
     if (!walletAddress || !source || problems.length || posting) return;

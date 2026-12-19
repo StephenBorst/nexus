@@ -1203,6 +1203,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   link is the source, the call is the importer's. `sourcePost` = the canonical `https://x.com/<handle>/status/<id>` only
   (`cleanSourcePost` in labWrite `withCleanSource`; /feed spreads the call), frozen at publish; cards + the call page show
   "From X · @handle ↗". Nothing goes on-chain (anchoring is off): never call it "onchain".
+- **Share sheet → Import from X** (borst 2026-12-19; rules `app/lib/shareImport.mjs`, tested `shareImport.test.mjs`): the
+  manifest's `share_target` (GET `/feed`, params share_title / share_text / share_url) puts Nexus in the Android share
+  sheet. On /feed mount the first valid X status link in share_url → `import` (our own short form, `/feed?import=<link>`)
+  → share_text → share_title (Android often puts the link inside the text, with `?s=46&t=…`) opens Import from X with it
+  and reads the post once (`XImportDialog initialLink`); nothing posts. Every share param leaves the URL via
+  replaceState (a refresh never re-opens it); `?board=` / `?x=` are untouched. No valid link = nothing opens. The Play app
+  is a TWA: it shows in the share sheet only after a re-packaged release (`docs/android-app.md`).
 - **X handle records + verified authorship** (borst 2026-12-18; rules `app/lib/xHandle.mjs`, routes `routes-xhandle.mjs`,
   page `/feed/x/:handle` `app/pages/feed/XHandle.tsx`, also `/feed?x=@handle`; tests `xHandle.test.mjs` + `routes-xhandle.test.mjs`):
   `GET /x/handle/:handle` = every public imported call naming that handle (any wallet; one row per post, the FIRST Nexus

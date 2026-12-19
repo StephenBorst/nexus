@@ -36,6 +36,13 @@ export const MANIFEST = Object.freeze({
     shortcut("Feed", "Feed", "Graded calls, live", "/feed"),
     shortcut("Portfolio", "Portfolio", "Positions and balances", "/portfolio"),
   ],
+  // Android share sheet → Import from X (app/lib/shareImport.mjs reads these params on /feed). GET, so no
+  // service worker is needed. The Play app (a TWA) only shows it after a re-package: docs/android-app.md.
+  share_target: {
+    action: "/feed",
+    method: "GET",
+    params: { title: "share_title", text: "share_text", url: "share_url" },
+  },
   screenshots: [],
   related_applications: [],
   prefer_related_applications: false,

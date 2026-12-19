@@ -93,6 +93,15 @@
       ]
     }
   ],
+  "share_target": {
+    "action": "/feed",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
   "screenshots": [],
   "related_applications": [],
   "prefer_related_applications": false
