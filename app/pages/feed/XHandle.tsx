@@ -9,16 +9,17 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { C, TYPE } from "@/config/theme";
 import { Button } from "@/components/ui";
-import { readingShell } from "@/lib/pageShell.mjs";
+import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { errText } from "@/pages/lab/helpers";
 import XHandleShareButton from "@/components/XHandleShareCard";
 import { XImportDialog } from "@/components/XImportDialog";
 import { bareTicker } from "@/utils/utils";
+import { trackFunnel } from "@/lib/funnelClient.mjs";
 import { xHandleView, xHandleTweetHref, xHandleShareLink, xHandleShareText, claimSharePrompt } from "@/lib/xHandleCard.mjs";
 import {
-  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine,
+  normalizeHandle, recordLines, claimCode, signXClaim, claimStoreKey, claimFresh, PICKED_LINE, VERIFY_LINE, UNVERIFIED_LABEL, XREAD_RETRY, claimNudgeLabel, earlierImportsLine, BIO_CODE_REMINDER,
 } from "@/lib/xHandle.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -73,7 +74,7 @@ export default function XHandlePage() {
     return () => { live = false; };
   }, [h, tick]);
 
-  const shell = { ...readingShell(isMobile, isMobile ? { top: 18, bottom: 40 } : { top: 26, bottom: 56 }), overflowX: "clip" as const, overflowWrap: "anywhere" as const };
+  const shell = { ...readingShellClearLauncher(isMobile, { top: isMobile ? 18 : 26 }), overflowX: "clip" as const, overflowWrap: "anywhere" as const };
 
   if (!h) {
     return (
@@ -234,7 +235,7 @@ function ClaimSharePrompt({ handleKey, rec, wallet, onImport, onRecheck, onClose
       <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>{p.kind === "share" ? p.title : p.kind === "import" ? "You’re verified." : "Linked."}</div>
       <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>{p.line}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
-        {p.kind === "share" && <a href={p.href} target="_blank" rel="noopener noreferrer" style={link}>𝕏 Share your verified record</a>}
+        {p.kind === "share" && <a href={p.href} target="_blank" rel="noopener noreferrer" style={link} onClick={() => { trackFunnel("claim_share_click"); }}>𝕏 Share your verified record</a>}
         {p.kind === "import" && <Button size="sm" variant="primary" onClick={onImport}>Import your first call</Button>}
         {p.kind === "pending" && <Button size="sm" onClick={onRecheck}>Check again</Button>}
         <button type="button" onClick={onClose} style={quiet}>Not now</button>
@@ -304,7 +305,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
       const j = await r.json().catch(() => null);
       if (r.ok && j?.ok) {
         try { localStorage.removeItem(claimStoreKey(address, handleKey)); } catch { /* fine */ }
-        setMsg(`Verified. @${display} is linked to this wallet. You can take the code out of your bio now.`);
+        setMsg(`Verified. @${display} is linked to this wallet.`);
         setOpen(false);
         setJustVerified(true);
         onVerified();
@@ -357,6 +358,9 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
         </div>
       )}
       {msg && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>{msg}</div>}
+      {mine && justVerified && (
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 8, lineHeight: 1.5 }}>{BIO_CODE_REMINDER}</div>
+      )}
       {mine && justVerified && earlierImportsLine(authorTotal, display) && (
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>{earlierImportsLine(authorTotal, display)}</div>
       )}

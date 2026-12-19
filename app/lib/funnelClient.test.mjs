@@ -72,3 +72,13 @@ test("sendBeacon refusing falls back to fetch keepalive; every failure is swallo
   assert.equal(createTracker(blocked)("wallet_connected"), false);
   assert.equal(blocked.beacons.length, 0);
 });
+
+test("claim_share_click: a bare beacon the server accepts, once per session", () => {
+  const e = env({ width: 360 });
+  const track = createTracker(e);
+  assert.equal(track("claim_share_click"), true);
+  assert.equal(track("claim_share_click"), false);
+  const body = sent(e);
+  assert.deepEqual(Object.keys(body).sort(), ["id", "step", "vp"]);
+  assert.equal(validateEvent(body).ok, true);
+});

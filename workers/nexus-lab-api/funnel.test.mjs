@@ -147,3 +147,13 @@ test("the digest line: yesterday only, null when empty, never throws", async () 
   assert.equal(await funnelDigestLine({ NEXUS_AGENT: { get: async () => { throw new Error("x"); } } }, T0), null);
   assert.equal(await funnelDigestLine({}, T0), null);
 });
+
+test("claim_share_click is accepted by the ingest and booked as an event, never a cohort credit", async () => {
+  const env = { NEXUS_AGENT: kv() };
+  assert.equal((await send(env, { step: "claim_share_click", id: ID, vp: "m" })).status, 204);
+  assert.equal((await send(env, { step: "claim_share_click", id: ID, vp: "m" })).status, 204);
+  const [today] = await readFunnel(env.NEXUS_AGENT, { days: 1, now: T0 });
+  assert.deepEqual(today.d, { "claim_share_click|m": 1 });
+  assert.deepEqual(today.k, {});
+  assert.equal((await send(env, { step: "claim_share_clck", id: ID, vp: "m" })).status, 400, "the enum is still closed");
+});
