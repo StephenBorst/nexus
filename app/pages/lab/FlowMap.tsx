@@ -18,6 +18,15 @@ type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
 type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null };
 type Quad = { id: string; label: string; line: string; axes?: string; corner: "tl" | "tr" | "bl" | "br" };
+
+// Ambient trails (borst 2026-12-19): every coin at rest wears a faint, STATIC 3-segment trail (the same 4h change 1, 2 and 3
+// hours earlier, joined to now). Plain SVG lines: no animation, no transition, no loop, so prefers-reduced-motion has nothing
+// to turn off, and the cost is at most AMBIENT_TRAIL_POINTS <line>s per coin. The active (hovered or pinned) coin keeps its
+// stronger trail (stroke 1.4, opacity 0.43-0.90) and never also draws these, so focus stays the loudest thing on the plot.
+const AMBIENT_TRAIL_POINTS = 3;
+const AMBIENT_TRAIL_W = 0.9;
+const AMBIENT_TRAIL_MIN_OPACITY = 0.05;
+const AMBIENT_TRAIL_MAX_OPACITY = 0.18;
 type Member = { coin: string; price: string; oi: string };
 type Group = { id: string; label: string; line: string; axes?: string | null; coins: string[]; members?: Member[] };
 type Flow = {
@@ -336,6 +345,7 @@ function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: {
         const pinned = p.coin === sel;
         const lab = labels.get(p.coin);
         const path = [...p.trail, p.pos];
+        const ambientPath = [...p.trail.slice(-AMBIENT_TRAIL_POINTS), p.pos];
         const qColors = (p.quadrant && QUAD_COLOR[p.quadrant]) || QUAD_FALLBACK;
         const dotFill = p.offScale ? "none" : qColors.dot;
 
@@ -345,6 +355,10 @@ function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: {
 
         return (
           <g key={p.coin} opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
+            {/* Ambient trail: faint static segments for every coin at rest; the active coin draws its stronger one below */}
+            {!on && ambientPath.length > 1 && ambientPath.slice(1).map((t, i) => (
+              <line key={`amb${i}`} x1={X(ambientPath[i].x)} y1={Y(ambientPath[i].y)} x2={X(t.x)} y2={Y(t.y)} stroke={qColors.dot} strokeWidth={AMBIENT_TRAIL_W} strokeLinecap="round" pointerEvents="none" aria-hidden opacity={AMBIENT_TRAIL_MIN_OPACITY + ((AMBIENT_TRAIL_MAX_OPACITY - AMBIENT_TRAIL_MIN_OPACITY) * (i + 1)) / (ambientPath.length - 1)} />
+            ))}
             {/* Subtle fading 4h trail dots for all points */}
             {p.trail.map((t, i) => (
               <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={1.6} fill={qColors.dot} opacity={0.15 + (0.25 * (i + 1)) / (p.trail.length + 1)} />

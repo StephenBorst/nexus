@@ -35,7 +35,32 @@ test("hover: mouse and keyboard focus only (never a touch), others dim to 25%, h
 test("trails: the payload's prior points are drawn as a fading line for the active coin, no new backend field", () => {
   assert.match(tsx, /path\.slice\(1\)\.map\(\(t, i\) =>/);
   assert.match(tsx, /opacity=\{0\.2 \+ \(0\.7 \* \(i \+ 1\)\) \/ \(path\.length - 1\)\}/, "older segments fainter");
-  assert.doesNotMatch(tsx, /\{path\.length > 1 && <polyline/, "never every coin's trail at once (the polish pass's rule)");
+  assert.doesNotMatch(tsx, /\{path\.length > 1 && <polyline/, "the full-strength trail is never drawn for every coin at once (the polish pass's rule; the rest wear only the faint ambient segments below)");
+});
+
+test("ambient trails: every coin at rest wears a faint, static, 3-segment trail; the active coin's stays clearly stronger", () => {
+  const num = (n) => Number((tsx.match(new RegExp("const " + n + " = ([0-9.]+);")) || [])[1]);
+  const pts = num("AMBIENT_TRAIL_POINTS"), w = num("AMBIENT_TRAIL_W"), lo = num("AMBIENT_TRAIL_MIN_OPACITY"), hi = num("AMBIENT_TRAIL_MAX_OPACITY");
+  for (const [n, v] of Object.entries({ pts, w, lo, hi })) assert.ok(Number.isFinite(v), "constant " + n + " exists");
+  assert.equal(pts, 3, "three trail points, joined to now = at most 3 segments per coin");
+  assert.match(tsx, /\.\.\.p\.trail\.slice\(-AMBIENT_TRAIL_POINTS\), p\.pos/, "the ambient path is the payload's trail capped at 3, plus now");
+  assert.match(tsx, /\{!on && ambientPath\.length > 1 && ambientPath\.slice\(1\)\.map\(\(t, i\) =>/, "every coin that is not the active one; the active coin never draws both");
+  assert.equal((tsx.match(/key=\{`amb/g) || []).length, 1, "one ambient draw site");
+  // hierarchy: the loudest ambient segment is fainter than the faintest active one, and thinner
+  assert.ok(lo > 0 && lo < hi, "ambient opacity fades older to newer");
+  assert.match(tsx, /opacity=\{AMBIENT_TRAIL_MIN_OPACITY \+ \(\(AMBIENT_TRAIL_MAX_OPACITY - AMBIENT_TRAIL_MIN_OPACITY\) \* \(i \+ 1\)\) \/ \(ambientPath\.length - 1\)\}/);
+  const activeMin = 0.2 + 0.7 / pts; // the active trail's faintest segment: opacity 0.2 + 0.7 * (i + 1) / (path.length - 1), i = 0, 3 segments
+  assert.ok(hi < activeMin, "the loudest ambient segment (" + hi + ") is fainter than the faintest active one (" + activeMin.toFixed(2) + ")");
+  assert.ok(hi < 0.3, "and fainter than the active coin's 0.3 polyline underlay");
+  const activeW = Number((tsx.match(/key=\{`seg\$\{i\}`\}[^>]*strokeWidth=\{([0-9.]+)\}/) || [])[1]);
+  assert.ok(activeW > w, "ambient stroke (" + w + ") is thinner than the active one (" + activeW + ")");
+  // cost + motion: static SVG only, no hit area, nothing for prefers-reduced-motion to switch off
+  const site = tsx.slice(tsx.indexOf("{!on && ambientPath.length > 1"), tsx.indexOf("Subtle fading 4h trail dots"));
+  assert.ok(site.length > 100, "found the ambient draw site");
+  assert.match(site, /pointerEvents="none"/, "never steals a tap from the coin's hit circle");
+  assert.doesNotMatch(site, /className|animation|transition|<animate|requestAnimationFrame|setInterval|useEffect/, "static: no animation of any kind, so reduced motion is satisfied by construction");
+  assert.doesNotMatch(css, /nx-(flow-)?ambient/, "no ambient stylesheet class, so nothing needs a reduced-motion override");
+  assert.doesNotMatch(tsx, /requestAnimationFrame|setInterval/, "the Flow Map still has no frame loop");
 });
 
 test("labels: diamonds tell the label pass their size", () => {
