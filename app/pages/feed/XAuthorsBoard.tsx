@@ -11,6 +11,7 @@ import { Button } from "@/components/ui";
 import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { X_BOARD_LINE, X_RANK_MIN_CLOSED, VERIFIED_LABEL, xBoardRowView, parseHandleLookup } from "@/lib/xHandle.mjs";
+import { xBoardShareUrl, xBoardShareIntent } from "@/lib/xBoardCard.mjs";
 
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -70,9 +71,11 @@ export default function XAuthorsBoard() {
   const [claimHint, setClaimHint] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // The board's link as X should read it: /feed?board=x, plus the card's version while someone ranks (xBoardCard.mjs),
+  // so a changed top 5 is a new URL and X unfurls the latest card. Copy link and Share use the same one.
+  const shareUrl = xBoardShareUrl(typeof window !== "undefined" ? window.location.origin : "", board);
   const copyBoardLink = () => {
-    const url = typeof window !== "undefined" ? `${window.location.origin}/feed?board=x` : "https://nexustradinglabs.com/feed?board=x";
-    navigator.clipboard?.writeText(url).then(() => {
+    navigator.clipboard?.writeText(shareUrl).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => {});
@@ -200,9 +203,16 @@ export default function XAuthorsBoard() {
       {note}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "0 2px 8px", flexWrap: "wrap" }}>
         <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{head}</div>
-        <Button size="sm" variant="ghost" onClick={copyBoardLink} style={{ padding: "3px 8px", fontSize: 11 }}>
-          {copied ? "Copied" : "Copy link"}
-        </Button>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+          <a href={xBoardShareIntent(shareUrl)} target="_blank" rel="noopener noreferrer" className="nx-press" aria-label="Share the Verified X board on X"
+            style={{ display: "inline-flex", alignItems: "center", padding: "3px 8px", fontFamily: UI, fontSize: 11, fontWeight: 600, color: C.text.muted,
+              border: "1px solid transparent", borderRadius: 15, textDecoration: "none", whiteSpace: "nowrap" }}>
+            𝕏 Share board
+          </a>
+          <Button size="sm" variant="ghost" onClick={copyBoardLink} style={{ padding: "3px 8px", fontSize: 11 }}>
+            {copied ? "Copied" : "Copy link"}
+          </Button>
+        </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {board.ranked.map((r) => { const v = xBoardRowView(r); return <Row key={v.key} v={v} mobile={mobile} />; })}
