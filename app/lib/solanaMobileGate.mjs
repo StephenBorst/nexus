@@ -15,3 +15,12 @@ export function isSolanaMobileGated(win) {
 
 // Adapter names withheld on mobile. Solflare and Ledger stay offered.
 export const SOLANA_MOBILE_GATED_ADAPTERS = ["Phantom", "Mobile Wallet Adapter"];
+
+// The Solana wallet library ADDS its own stock Mobile Wallet Adapter on Android web whenever our list has
+// none (@solana/wallet-adapter-react WalletProvider), so leaving it out of getSolanaWallets didn't hide it
+// (cold-phone audit 2026-12-19). Orderly's connect modal reads this list through our yarn patch of
+// @orderly.network/wallet-connector-privy (.yarn/patches), which drops these names from the Solana grid.
+export const HIDDEN_SOLANA_WALLETS_GLOBAL = "__NX_HIDDEN_SOLANA_WALLETS";
+export function hiddenSolanaWallets(win) {
+  return isSolanaMobileGated(win) ? [...SOLANA_MOBILE_GATED_ADAPTERS] : [];
+}

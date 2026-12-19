@@ -2368,6 +2368,21 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
 - `TradingPage`/`MarketsHomePage` are black boxes: only their props. `disableFeatures={["orderBook"]}` (string literal;
   `key` the page on toggle). Restyle scaffold regions via `classNames={{…}}` + CSS with `!important`.
+- **New-wallet setup, cold-phone audit fixes (2026-12-19):** (1) Orderly's connect dialog turns EVERY failed Create
+  account / Enable trading into "Something went wrong" (ui-connector `paseErrorMsg` drops the reason).
+  `AccountSetupErrors.tsx` (mounted in OrderlyProvider, rules `app/lib/accountSetupError.mjs`) wraps the account
+  singleton's `createAccount` / `createOrderlyKey` once and toasts Orderly's OWN `res.message` (network failures named,
+  wallet refusals left to the SDK), keeping the last one in `nx_last_setup_error_v1` (step, reason, connector, chain;
+  no signature or key). (2) `connector.expired` ("Your previous access has expired", printed for brand-new wallets) and
+  `connector.somethingWentWrong` are overridden in `public/locales/extend/en.json`. (3) `AccountSetupBar.tsx` tops the
+  Trade page (rules `app/lib/accountSetupBar.mjs`): a connected wallet that can't trade gets its state in words + ONE
+  step from Orderly's status: Create account (NotSignedIn) → Enable trading (SignedIn / DisabledTrading) → Deposit
+  (EnableTrading AND USDC holding READ as 0; unread never counts). Opens Orderly's dialogs by registered id. (4) Solana's
+  `WalletProvider` ADDS a stock Mobile Wallet Adapter on Android web when our list has none, so #800's removal didn't
+  hide it: `.yarn/patches/@orderly.network-wallet-connector-privy-*.patch` drops names in
+  `globalThis.__NX_HIDDEN_SOLANA_WALLETS` (set by privyConnector.tsx from `hiddenSolanaWallets`, solanaMobileGate.mjs)
+  from the modal's Solana grid. An SDK bump must re-make the patch (test-pinned). (5) `/spot` → `/token` 301. (6) WooFi
+  opens with `initialLineChartVisible: false` + a disconnected line ("0.0000 is a placeholder").
 - PnL posters (`public/pnl/poster_bg_*.png`): keep the left side dark/empty (Orderly overlays text + QR there).
 - **Neutral structure on the trade view** (borst 2026-12-11, rules `app/lib/chartTheme.mjs`, tested
   `chartTheme.test.mjs`): every STRUCTURAL colour on the perp page is a true neutral (R = G = B): Orderly's

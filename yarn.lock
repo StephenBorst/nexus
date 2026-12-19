@@ -4568,7 +4568,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orderly.network/wallet-connector-privy@npm:^3.5.0":
+"@orderly.network/wallet-connector-privy@npm:3.5.0":
   version: 3.5.0
   resolution: "@orderly.network/wallet-connector-privy@npm:3.5.0"
   dependencies:
@@ -4600,6 +4600,41 @@ __metadata:
   peerDependencies:
     react: ">=18"
   checksum: 10c0/fcd47b481774925b71baef983e83ef67029b7b2ffc8fa47b829d7c46720af522edc795e5994e238ac966c880bee77349209da99ce64e767c37e6d97f070866e4
+  languageName: node
+  linkType: hard
+
+"@orderly.network/wallet-connector-privy@patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch":
+  version: 3.5.0
+  resolution: "@orderly.network/wallet-connector-privy@patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch::version=3.5.0&hash=58ebc6"
+  dependencies:
+    "@abstract-foundation/agw-client": "npm:^1.6.2"
+    "@abstract-foundation/agw-react": "npm:^1.6.4"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    "@privy-io/react-auth": "npm:^2.25.0"
+    "@solana-mobile/wallet-adapter-mobile": "npm:^2.1.4"
+    "@solana/wallet-adapter-base": "npm:^0.9.23"
+    "@solana/wallet-adapter-phantom": "npm:^0.9.29"
+    "@solana/wallet-adapter-react": "npm:^0.15.35"
+    "@solana/wallet-adapter-react-ui": "npm:^0.9.35"
+    "@solana/web3.js": "npm:^1.95.3"
+    "@tanstack/react-query": "npm:^5.62.8"
+    "@types/lodash": "npm:^4.17.7"
+    "@wagmi/connectors": "npm:5.11.2"
+    "@wagmi/core": "npm:2.21.2"
+    bs58: "npm:^6.0.0"
+    lodash: "npm:^4.18.1"
+    viem: "npm:^2.29.2"
+    wagmi: "npm:2.17.5"
+    zustand: "npm:^4.5.5"
+  peerDependencies:
+    react: ">=18"
+  checksum: 10c0/7fb5aaabb799014b216e18004c81897f5fadf8630938961c176ad1057229f54a96bf6f564bca1f3f190df60520d2bf958327d5714f2ae88de388a25bdbba18d0
   languageName: node
   linkType: hard
 
@@ -15334,7 +15369,7 @@ __metadata:
     "@orderly.network/ui-scaffold": "npm:^3.5.0"
     "@orderly.network/vaults": "npm:^3.5.0"
     "@orderly.network/wallet-connector": "npm:^3.5.0"
-    "@orderly.network/wallet-connector-privy": "npm:^3.5.0"
+    "@orderly.network/wallet-connector-privy": "patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch"
     "@privy-io/cross-app-connect": "npm:^0.2.1"
     "@scure/base": "npm:1.2.6"
     "@solana-mobile/wallet-adapter-mobile": "npm:^2.2.0"

@@ -11,6 +11,7 @@ import { createSymbolDataAdapter } from "@/utils/symbol-filter";
 import { DemoGraduationChecker } from "@/components/DemoGraduationChecker";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import ServiceDisclaimerDialog from "./ServiceDisclaimerDialog";
+import AccountSetupErrors from "@/components/AccountSetupErrors";
 import { xcDepositPlugin } from "./xcDepositPlugin";
 import DeferredPrivy, { WalletIntentSlot } from "./deferredWallet";
 import { walletAtBootHere, LAZY_WALLET_FLAG } from "@/lib/walletBoot.mjs";
@@ -183,6 +184,7 @@ const OrderlyProvider = (props: { children: ReactNode }) => {
 			features={ORDERLY_FEATURES}
 		>
 			<DemoGraduationChecker />
+			<AccountSetupErrors />
 			<WalletIntentSlot />
 			<ServiceDisclaimerDialog />
 			{props.children}

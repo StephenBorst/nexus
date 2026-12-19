@@ -37,6 +37,8 @@ function allRules() {
 // the SDK's old menus linked /predict, its route name is /prediction; both go to /perp.
 const PERMANENT = [
   ["/predict", "/perp"], ["/predict/", "/perp"], ["/prediction", "/perp"], ["/prediction/", "/perp"],
+  // Spot is served at /token; /spot is the name people type (cold-phone audit 2026-12-19).
+  ["/spot", "/token"], ["/spot/", "/token"],
 ];
 const isPermanent = (r) => r[2] === "301";
 function redirectRules() {
@@ -48,7 +50,7 @@ test("the only permanent redirects are the named ones, and none shadows a router
   assert.deepEqual(got, PERMANENT);
   const paths = routerPaths();
   for (const [src] of PERMANENT) assert.ok(!paths.has(src.replace(/\/$/, "")), `${src} is a live route: don't redirect it`);
-  assert.ok(paths.has("/perp"), "the redirect target /perp must be a router path");
+  for (const [, to] of PERMANENT) assert.ok(paths.has(to), `the redirect target ${to} must be a router path`);
 });
 
 test("every router path has a 200 rewrite to / (and a trailing-slash twin)", () => {
