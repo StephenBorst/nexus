@@ -133,7 +133,7 @@ test("screen: one ink-only line under the fees block; place() still reads only w
   assert.match(tsx, /estLiq: exec\.estLiq,/, "the estimate goes in as one input of the view");
   const place = tsx.slice(tsx.indexOf("async function place()"), tsx.indexOf("function startOver()"));
   assert.doesNotMatch(place, /liqNote|estLiq|previewLiq/, "the run never reads the note or the estimate");
-  assert.match(place, /if \(!confirm \|\| !v\.ready \|\| conf\?\.blocked \|\| !lock\.current\.take\(\)\) return;/);
+  assert.match(place, /if \(!confirm \|\| !v\.ready \|\| conf\?\.blocked \|\| needAck \|\| !lock\.current\.take\(\)\) return;/);
   const open = tsx.slice(tsx.indexOf("function openConfirm()"), tsx.indexOf("async function place()"));
   assert.match(open, /exec\.previewLiq\(plan\.side, plan\.qty\);\s*setConfirm\(plan\);/, "the confirm step still previews its own order");
   assert.doesNotMatch(tsx, /liqNote[^\n]*(disabled|openConfirm|place\()/);

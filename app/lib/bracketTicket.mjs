@@ -18,7 +18,6 @@
 import { R_CONTRACT } from "./rContract.mjs";
 import { gradedExitLevelsFromHourly } from "./gradedExit.mjs";
 import { riskDesk, usd } from "./riskDesk.mjs";
-import { RISK_PER_TRADE_MAX_USD } from "./riskSizing.mjs";
 import { callInvalidReason } from "./callMath.mjs";
 
 /** Margin the ticket may use: 95% of free collateral (fees and the move while it fills). Moved here from the retired Quick
@@ -28,7 +27,6 @@ export const MAX_BUFFER = 0.95;
 export const TICKET_SOURCE = "bracket-ticket";
 export const TICKET_TAG = "nexus_bracket";
 export const TICKET_RISK_MIN_USD = 1;
-export const TICKET_RISK_MAX_USD = RISK_PER_TRADE_MAX_USD;
 export const TIME_STOP_H = R_CONTRACT.maxHoldH;
 export const CONTRACT_LINE = `House contract: stop 1.2× the 4h ATR, target 1.5R, time stop ${TIME_STOP_H}h.`;
 /** Every source the ticket reads, in the words the screen uses when one is unread. */
@@ -92,7 +90,6 @@ export function snapQtyDown(qty, step) {
 export function ticketSize({ riskUsd, entry, stop, rules, leverage, freeCollateral }) {
   const r = num(riskUsd);
   if (r == null || !(r >= TICKET_RISK_MIN_USD)) return { ok: false, reason: `Enter the dollars you’re willing to lose: at least ${usd(TICKET_RISK_MIN_USD)}.` };
-  if (r > TICKET_RISK_MAX_USD) return { ok: false, reason: `Risk is capped at ${usd(TICKET_RISK_MAX_USD)} a trade.` };
   const e = num(entry), s = num(stop), lev = num(leverage), free = num(freeCollateral);
   const step = num(rules?.base_tick), baseMin = num(rules?.base_min) ?? 0, minNotional = num(rules?.min_notional) ?? 0;
   if (!(e > 0) || !(s > 0) || e === s) return { ok: false, reason: "No stop to size from." };
@@ -115,6 +112,63 @@ export function ticketSize({ riskUsd, entry, stop, rules, leverage, freeCollater
   }
   return { ok: true, qty, notional, margin, riskUsd: Math.round(qty * perUnit * 100) / 100 };
 }
+// ── Balance-aware risk (borst 2026-12-20, PR 4): no dollar cap on the ticket; two non-blocking warnings instead ───────────
+// The old $1,000 cap was the agent's paper-sizing cap (riskSizing.mjs), borrowed by the ticket. It stays there, untouched.
+// What limits a ticket trade now: the 95% margin check in ticketSize, the unread-source gate in ticketReadiness, the
+// confirm step's liquidation block, and Orderly's own refusal at order time. These two tiers only say it out loud.
+
+/** Tier 1: the typed risk is MORE than this share of free collateral (or more than RISK_WARN_USD): an amber line. */
+export const RISK_WARN_PCT = 10;
+/** Tier 1: the typed risk is MORE than this many dollars a trade: an amber line. */
+export const RISK_WARN_USD = 1000;
+/** Tier 2: the typed risk is this share of free collateral OR MORE: the confirm step wants one extra tick. */
+export const RISK_ACK_PCT = 25;
+
+/**
+ * The two risk warnings. Never a blocker: nothing here feeds `ready`, `button` or `plan`.
+ * @param {{ riskUsd?: unknown, freeCollateral?: unknown }} [o] `riskUsd` = what the trader typed; `freeCollateral` = Orderly's free collateral, null when unread (then only the dollar line can fire).
+ * @returns {{ tier: 0|1|2, pct: number|null, text: string|null, ackLabel: string|null }} tier 0 = nothing to say; 1 = amber line; 2 = amber line plus the extra confirm tick.
+ */
+export function riskWarning({ riskUsd, freeCollateral } = {}) {
+  const none = { tier: /** @type {0} */ (0), pct: null, text: null, ackLabel: null };
+  const r = num(riskUsd), free = num(freeCollateral);
+  if (r == null || !(r > 0)) return none;
+  const share = free != null && free > 0 ? r / free : null;
+  const pct = share == null ? null : Math.round(share * 1000) / 10;
+  const overShare = share != null && share > RISK_WARN_PCT / 100;
+  const overUsd = r > RISK_WARN_USD;
+  if (!overShare && !overUsd) return { ...none, pct };
+  const parts = [];
+  if (overShare) parts.push(`${usd(r)} is ${pct}% of your ${usd(free)} free collateral`);
+  if (overUsd) parts.push(`${usd(r)} is more than ${usd(RISK_WARN_USD)} on one trade`);
+  const text = `Heavy risk: ${parts.join(" and ")}. A stop-out loses that much before fees.`;
+  if (share != null && share >= RISK_ACK_PCT / 100) {
+    return { tier: /** @type {2} */ (2), pct, text, ackLabel: `I’m risking ${usd(r)} (${pct}% of my free collateral) on this trade.` };
+  }
+  return { tier: /** @type {1} */ (1), pct, text, ackLabel: null };
+}
+
+/**
+ * The typed leverage, whole numbers only, held to 1..max for this market. A decimal or text has no value (the ticket
+ * can't size from it) and says so; a number past the max is pulled back to it and says so.
+ * @param {unknown} input what the trader typed (a preset tap writes its number here too).
+ * @param {unknown} maxLeverage the market's maximum, floor(1 / base_imr) (rulesFromInfo); null when its rules are unread.
+ * @param {string} [coin] the coin, for the helper line ("Max 20× on SOL.").
+ * @returns {{ value: number|null, max: number|null, helper: string|null, note: string|null }} `value` null = no usable leverage; `note` = why the typed number changed or isn't used, null when it's used as typed.
+ */
+export function clampLeverage(input, maxLeverage, coin) {
+  const m = num(maxLeverage);
+  const max = m != null && m >= 1 ? Math.floor(m) : null;
+  const helper = max == null ? null : `Max ${max}×${coin ? ` on ${coin}` : ""}.`;
+  const s = String(input ?? "").trim();
+  if (s === "") return { value: null, max, helper, note: "Enter a whole-number leverage." };
+  if (!/^\d+$/.test(s)) return { value: null, max, helper, note: "Whole numbers only: 1, 2, 3 …" };
+  const n = Number(s);
+  if (n < 1) return { value: 1, max, helper, note: "Leverage starts at 1×." };
+  if (max != null && n > max) return { value: max, max, helper, note: `Held to ${max}×, this market’s maximum.` };
+  return { value: n, max, helper, note: null };
+}
+
 function snapQtyUp(qty, step) {
   const steps = Math.ceil(qty / step - 1e-9);
   return parseFloat((steps * step).toFixed(decimalsOf(step)));

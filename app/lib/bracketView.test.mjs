@@ -118,10 +118,10 @@ test("still loading says Reading …, not couldn’t read", () => {
   assert.equal(acct.unread, null);
 });
 
-test("blockers: a venue market, a position already open, a risk too small or too big", () => {
+test("blockers: a venue market, a position already open, a risk too small or one the margin can’t carry", () => {
   assert.ok(ticketView({ ...base, symbol: "PERP_NATGAS_USDC_mythos" }).blockers.some((b) => /plain USDC perps/.test(b)));
   assert.ok(ticketView({ ...base, rows: [{ symbol: "PERP_ETH_USDC", position_qty: 1, mark_price: 100 }] }).blockers.some((b) => /already hold a position/.test(b)));
-  assert.ok(ticketView({ ...base, riskUsd: "5000" }).blockers.some((b) => /capped/.test(b)));
+  assert.ok(ticketView({ ...base, riskUsd: "5000" }).blockers.some((b) => /of margin at 3×/.test(b)), "too big = the 95% margin check, not a cap");
   assert.ok(ticketView({ ...base, riskUsd: "" }).blockers.some((b) => /Enter the dollars/.test(b)));
 });
 
@@ -195,4 +195,35 @@ test("ticketView: provides previewPlan even when balance is $0 or account is dis
   assert.equal(disconnectedView.button.enabled, false);
   assert.equal(disconnectedView.plan, null);
   assert.ok(disconnectedView.previewPlan);
+});
+
+test("risk warning: two tiers, never a blocker; the unread-source gate is unchanged", () => {
+  assert.equal(ticketView({ ...base, riskUsd: "10" }).riskWarn.tier, 0);
+  assert.equal(ticketView({ ...base, riskUsd: "100" }).riskWarn.tier, 0, "exactly 10% of free collateral is not over it");
+  const t1 = ticketView({ ...base, riskUsd: "150" });
+  assert.equal(t1.riskWarn.tier, 1);
+  assert.match(t1.riskWarn.text, /15% of your \$1,000 free collateral/);
+  assert.equal(t1.riskWarn.ackLabel, null);
+  const t2 = ticketView({ ...base, riskUsd: "300" });
+  assert.equal(t2.riskWarn.tier, 2);
+  assert.match(t2.riskWarn.ackLabel, /30% of my free collateral/);
+  assert.ok(!t1.blockers.some((b) => /Heavy risk/.test(b)), "a warning is not a blocker");
+  const unread = ticketView({ ...base, riskUsd: "1500", account: { ...READ_ALL, balance: false } });
+  assert.equal(unread.riskWarn.tier, 1, "balance unread: only the dollar line can fire");
+  assert.match(unread.riskWarn.text, /more than \$1,000 on one trade/);
+  assert.equal(unread.ready, false, "and an unread balance still fails closed");
+  assert.equal(unread.button.enabled, false);
+  assert.equal(ticketView({ ...base, leverage: 0 }).ready, false, "no usable leverage, no plan");
+  assert.equal(ticketView({ ...base, leverage: 0 }).plan, null);
+});
+
+test("wiring: typable leverage, the soft-amber risk warning and the extra tick live in the ticket", () => {
+  const ui = src("components/BracketTicket.tsx");
+  assert.match(ui, /clampLeverage\(levText/);
+  assert.match(ui, /aria-label="Leverage, whole number"/);
+  assert.match(ui, /needAck/);
+  assert.match(ui, /<RiskWarning warn=\{v\.riskWarn\} \/>/);
+  assert.match(src("components/RiskWarning.tsx"), /SIGNAL\.watch/, "the one soft amber lives in its own file");
+  assert.doesNotMatch(ui, /SIGNAL/, "BracketTicket.tsx itself stays ink only");
+  assert.doesNotMatch(ui, /riskCap|capped at/);
 });
