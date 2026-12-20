@@ -79,7 +79,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
     coin, symbol, side, riskUsd: risk, leverage,
-    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral,
+    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps,
     rows: r.rows, equity: r.equity, funding: r.funding, periods: r.periods, account: r.account, loading: r.loading,
     read: frameRead(read, block, readLabels(part("board"))),
     regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
