@@ -324,7 +324,7 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
 
   const shade = flow.regime.vol ? VOL_SHADE[flow.regime.vol] ?? 0 : 0;
   const font = { fontFamily: MONO, fontSize: 9.5 } as const;
-  const microFont = { fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em" } as const;
+  const microFont = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.06em" } as const;
   const active = hov ?? sel; // the coin whose trail, label and readout are up: the hovered one, else the pinned one
   const hovP = hov ? flow.points.find((q) => q.coin === hov) ?? null : null;
   const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y), r: pt.paper ? 8 : undefined })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: active } : {});
@@ -385,10 +385,10 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
       </g>
 
       {/* Minimal corner axis cues */}
-      <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.4)} style={microFont}>+OI</text>
-      <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.4)} style={microFont}>−OI</text>
-      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.4)} style={microFont}>−Price</text>
-      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.4)} style={microFont}>+Price</text>
+      <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.62)} style={microFont}>+OI</text>
+      <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.62)} style={microFont}>−OI</text>
+      <text x={pad.l + 6} y={cy - 4} textAnchor="start" fill={W(0.62)} style={microFont}>−Price</text>
+      <text x={pad.l + pw - 6} y={cy - 4} textAnchor="end" fill={W(0.62)} style={microFont}>+Price</text>
 
       {flow.quadrants.map((q) => {
         const c = corner(q);
@@ -445,6 +445,8 @@ function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHove
             {p.paper ? <circle className="nx-paper-pulse" cx={px} cy={py} r={7} fill="none" stroke={W(0.5)} strokeWidth={1} pointerEvents="none" aria-hidden /> : null}
             {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
             {trapped?.has(p.coin) ? <circle cx={px} cy={py} r={10} fill="none" stroke={SIGNAL.watch} strokeWidth={1.6} pointerEvents="none" aria-hidden /> : null}
+            {/* Dark separation ring: where two dots overlap (NEAR / SOL) the upper one keeps a clean edge, so both stay distinct and tappable. Coordinates are the true data position. */}
+            <circle cx={px} cy={py} r={rSize + 0.8} fill="none" stroke={C.canvas} strokeWidth={1.5} opacity={0.9} pointerEvents="none" aria-hidden />
             <circle cx={px} cy={py} r={rSize} fill={dotFill} stroke={qColors.dot} strokeWidth={p.offScale ? 1.1 : 0} />
             {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={on ? W(1) : qColors.dot} style={font}>{p.coin}</text>}
             <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={pinned}

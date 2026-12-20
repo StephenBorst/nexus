@@ -176,7 +176,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     borderBottom: secondary ? `1px solid ${active ? C.text.fog : "transparent"}` : "none",
     color: secondary ? (active ? C.text.fog : C.text.muted) : (active ? C.text.bright : C.text.muted),
     fontFamily: UI, fontSize: secondary ? 12 : 15.5, fontWeight: active ? 600 : 500,
-    ...(secondary ? { padding: "5px 0 8px" } : { display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px" }),
+    ...(secondary ? { padding: "5px 0 8px" } : { display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px 6px" }),
     transition: "color 140ms ease",
   });
 
