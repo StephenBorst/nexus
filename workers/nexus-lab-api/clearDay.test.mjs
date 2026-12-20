@@ -10,7 +10,7 @@ import { proofHeadline } from "../../app/lib/proofCopy.mjs";
 import { boardGroups } from "../../app/lib/signalCard.mjs";
 import { statusCounts } from "../../app/lib/proofLayout.mjs";
 import { statusLine, readTableRows } from "../../app/lib/readTable.mjs";
-import { pipelineStatus } from "../../app/lib/wirePipeline.mjs";
+import { pipelineStatus } from "../../app/lib/pipelineStatus.mjs";
 import { clearedSignals } from "../../app/lib/signalProgress.mjs";
 import { recordShareText, recordCard } from "../../app/lib/recordShare.mjs";
 import { proofSnapshotHtml } from "../../app/lib/proofSnapshot.mjs";

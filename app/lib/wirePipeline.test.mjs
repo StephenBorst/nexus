@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { slimJudgment, judgmentAxes, pipelineStatus, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
+import { slimJudgment, judgmentAxes, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
+import { pipelineStatus } from "./pipelineStatus.mjs";
 import { boardGroups } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
