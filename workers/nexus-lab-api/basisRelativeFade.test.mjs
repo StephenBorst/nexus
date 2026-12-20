@@ -394,7 +394,9 @@ test("registered: on the scoreboard with this very body, counted from 2026-12-19
   assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes("basis_relative_fade")), [], "borst: no overlap pair (not with funding_basis_split)");
   assert.equal(READ_FINGERPRINTS.basis_relative_fade?.events, 81);
   const stages = JSON.parse(readFileSync(new URL("../../docs/research/pipeline-stages.json", import.meta.url), "utf8"));
-  assert.deepEqual(stages.reads.basis_relative_fade, { stage: "REGISTERED", next: "30 more out-of-sample events", events: 0 });
+  // The snapshot moves with every watcher write (events accrue), so pin what is true of the registration, not a count.
+  assert.equal(stages.reads.basis_relative_fade.stage, "REGISTERED");
+  assert.equal(typeof stages.reads.basis_relative_fade.events, "number");
 });
 
 // ── The signed page ─────────────────────────────────────────────────────────────────────────────────────────────────

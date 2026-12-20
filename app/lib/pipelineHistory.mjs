@@ -964,5 +964,56 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "btc_lead_lag",
+    "kind": "lock",
+    "from": "PAPER",
+    "events": 306
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "btc_lead_lag",
+    "kind": "stage",
+    "from": "PAPER",
+    "to": "LEAD",
+    "events": 306
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "oi_div_reversal",
+    "kind": "failing",
+    "note": "main card: 127 events, mean R -0.01"
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "session_fade_short",
+    "kind": "lock",
+    "from": "TRADEABLE",
+    "events": 93
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "session_fade_short",
+    "kind": "stage",
+    "from": "EDGE",
+    "to": "REGISTERED",
+    "events": 93
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "smart_consensus_2x",
+    "kind": "lock",
+    "from": "LEAD",
+    "events": 350
+  },
+  {
+    "at": "2026-12-20T13:53:54.845Z",
+    "read": "smart_consensus_2x",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "REGISTERED",
+    "events": 350
   }
 ]);
