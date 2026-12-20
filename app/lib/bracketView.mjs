@@ -150,7 +150,7 @@ export function ticketHeading(fr) {
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
  *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
- *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null }} o
+ *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null, estLiq?: number|null }} o
  *   `takerFeeBps` = the account's taker rate in bps (bracketNetRR.accountTakerBps), null when unread; it feeds the after-fees line only.
  *   `estLiq` = Orderly's liquidation estimate for the order shown (useBracketExec), null when it gave none; it feeds the liquidation note only.
  *   `loading` = sources still being read (said as "Reading …", not as unread). `regime` = GET /intel/regime (the macro line).
