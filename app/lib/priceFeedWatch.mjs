@@ -11,6 +11,8 @@
 // re-subscribes) or reopens a closed one, with backoff. The pill shows only once prices have been quiet for
 // PILL_AFTER_MS since the page came back into view: a drop the SDK heals on its own never shows it.
 
+import { PRICE_PILL_MAX_MS } from "./pricePill.mjs";
+
 export const WATCH_EVERY_MS = 2_000;
 /** A closed socket the SDK hasn't reopened within this long gets a reopen from us. */
 export const CLOSED_GRACE_MS = 3_000;
@@ -53,3 +55,52 @@ export function feedVerdict(s) {
   // OPEN, CONNECTING or CLOSING and silent past the ping period: close it so the SDK reconnects and re-subscribes.
   return { quietMs, pill, nudge: quietMs >= NUDGE_AFTER_MS ? (rs === 2 ? "reopen" : "close") : null };
 }
+
+// ── The account connection (borst 2026-12-20) ────────────────────────────────────────────────────────────────────────
+// Orderly's PRIVATE socket carries balance, positions and orders. The same 10 s server ping runs on it, so the same
+// watchdog applies (a silent open socket is closed with 3888, a closed one reopened), and the Bracket Ticket trusts
+// balance / positions only while a message arrived within ACCOUNT_FRESH_MS: "connected" alone isn't proof (a phone that
+// slept can hold a dead socket the SDK still reports as up for 2 minutes).
+export const ACCOUNT_FRESH_MS = 15_000;
+
+/** True only when the account socket said something within ACCOUNT_FRESH_MS. Never heard from = not fresh. */
+export function accountFresh(now, lastPrivateAt) {
+  return Number.isFinite(lastPrivateAt) && lastPrivateAt > 0 && now - lastPrivateAt <= ACCOUNT_FRESH_MS;
+}
+
+// ── Paused-prices display (borst 2026-12-20) ─────────────────────────────────────────────────────────────────────────
+// While prices are really paused: the pill for PILL_SHOW_MS, then a quiet amber dot in the header until a price message
+// arrives. It never disappears while prices are still paused (the old 10 s auto-hide said "live" by omission).
+export const PILL_SHOW_MS = PRICE_PILL_MAX_MS;
+
+/**
+ * @param {{ paused: boolean, pausedSince: number | null, now: number, dismissed?: boolean }} s
+ * @returns {"pill" | "dot" | null}
+ */
+export function pausedView(s) {
+  if (!s.paused) return null;
+  if (s.dismissed) return "dot";
+  if (!Number.isFinite(s.pausedSince)) return "pill";
+  return s.now - s.pausedSince < PILL_SHOW_MS ? "pill" : "dot";
+}
+
+// ── One tiny store: tick times + the paused view, read by the header dot and the Bracket Ticket ──────────────────────
+const store = { publicAt: Date.now(), privateAt: 0, view: null };
+const listeners = new Set();
+export const feedTicks = {
+  publicAt: () => store.publicAt,
+  privateAt: () => store.privateAt,
+  tickPublic(t = Date.now()) { store.publicAt = t; },
+  tickPrivate(t = Date.now()) { store.privateAt = t; },
+};
+export function getPausedView() { return store.view; }
+export function setPausedView(v) {
+  if (store.view === v) return;
+  store.view = v;
+  for (const l of listeners) l();
+}
+export function subscribePausedView(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+let retryFn = null;
+/** The hook registers its retry here so the header dot can call it without sitting under the hook. */
+export function setFeedRetry(fn) { retryFn = typeof fn === "function" ? fn : null; }
+export function retryFeed() { if (retryFn) retryFn(); }
