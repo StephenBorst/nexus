@@ -71,9 +71,17 @@ export function quadrantOf(x, y) {
 }
 
 /**
+ * @typedef {{ x:number, y:number, at:number }} FlowTrailPoint a trail point as measured: the 4h change ending at the hour whose bucket start is `at` (epoch ms)
+ * @typedef {{ x:number, y:number, at:number }} FlowPlotTrailPoint a trail point on the plot, x and y in units on [-1, 1]; `at` as in FlowTrailPoint
+ * @typedef {{ axis:string, side?:string }} FlowPaperRead one registered read holding an open paper trade on the coin (the table's row.reads entry)
+ */
+
+/**
  * One coin's series → its point, or why it isn't drawn.
  * @param {Array|null|undefined} hist oi:hist rows; null = the read failed; [] / undefined = nothing recorded
- * @returns {{ now:{x:number,y:number}, trail:Array<{x:number,y:number}>, at:number } | { unread:string } | { notRecorded:true }}
+ * @returns {{ now:{x:number,y:number}, trail:FlowTrailPoint[], at:number } | { unread:string } | { notRecorded:true }}
+ *   trail = the 4h change 3, 2, 1 hours before the newest hour, oldest first. An hour with no real change is skipped, so each
+ *   point carries its own `at` (epoch ms of its hour bucket) and a gap shows in the stamps, never in the index.
  */
 export function coinFlow(hist, now = Date.now()) {
   if (hist === null) return { unread: "OI history unread" };
@@ -92,7 +100,7 @@ export function coinFlow(hist, now = Date.now()) {
     return { unread: "open interest not read" };
   }
   const trail = [];
-  for (let k = FLOW_TRAIL_H; k >= 1; k--) { const p = changeAt(byHour, H - k); if (p) trail.push(p); }
+  for (let k = FLOW_TRAIL_H; k >= 1; k--) { const p = changeAt(byHour, H - k); if (p) trail.push({ ...p, at: (H - k) * 3_600_000 }); }
   return { now: cur, trail, at: H * 3_600_000 };
 }
 
@@ -123,6 +131,8 @@ export function fundingRing(row) {
 /**
  * The whole map.
  * @param {{ table: any, regime: any, hists: Record<string, Array|null|undefined>, now?: number }} input
+ * Each point carries `at` (epoch ms of its newest hour bucket), `trail` as Array<FlowPlotTrailPoint>, and `paperReads`
+ * (Array<FlowPaperRead> when the paper runs were read, matching `paper`'s count; null when unread).
  *   table = GET /intel/table (null = unread); regime = GET /intel/regime (null = unread); hists = coin → oi:hist rows.
  */
 export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
@@ -145,25 +155,27 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     if (f.unread) { listed.push({ coin, why: f.unread }); continue; }
     const ring = fundingRing(r);
     if (!ring) noFunding.push(coin);
-    raw.push({ coin, f, ring, paper: paperRead ? r.reads.length : null });
+    raw.push({ coin, f, ring, paper: paperRead ? r.reads.length : null, paperReads: paperRead ? r.reads.map((x) => ({ axis: x?.axis, side: x?.side })) : null });
   }
 
   const xCap = axisCap(raw.flatMap((p) => [p.f.now.x]));
   const yCap = axisCap(raw.flatMap((p) => [p.f.now.y]));
-  const points = raw.map(({ coin, f, ring, paper }) => {
+  const points = raw.map(({ coin, f, ring, paper, paperReads }) => {
     const q = quadrantOf(f.now.x, f.now.y);
     const offScale = Math.abs(f.now.x) > xCap || Math.abs(f.now.y) > yCap;
     const where = q ? Q_BY_ID[q].label : ON_AXIS;
     return {
       coin, quadrant: q, where,
       price: signedPct(f.now.x), oi: signedPct(f.now.y), mag: Math.abs(f.now.x),
+      at: f.at,
       pos: { x: unit(f.now.x, xCap), y: unit(f.now.y, yCap) },
-      trail: f.trail.map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap) })),
+      trail: f.trail.map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap), at: t.at })),
       offScale,
       line: `${coin} · price ${signedPct(f.now.x)} · open interest ${signedPct(f.now.y)} · 4h to ${hhmm(f.at)} UTC`,
       label: `${coin} · ${where}${offScale ? " · off the scale, drawn on the border" : ""}`,
       funding: ring,
       paper: paper == null ? null : paper,
+      paperReads: paperReads == null ? null : paperReads,
       paperLine: paper ? `${paper === 1 ? "A read holds" : `${paper} reads hold`} an open paper trade here` : null,
     };
   }).map((pt) => ({ ...pt, detail: [pt.line, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));

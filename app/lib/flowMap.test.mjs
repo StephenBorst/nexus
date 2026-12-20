@@ -201,3 +201,37 @@ test("the one line, the 2×2 in the plot's own corners, and one count for everyt
   const clean = flowMap({ table: { rows: [row("BTC")], unread: [] }, regime: null, hists: { BTC: hists.BTC }, now: NOW });
   assert.equal(clean.missing.label, null, "nothing missing = no fold at all");
 });
+
+test("every trail point and the point itself carry `at` (the hour bucket, epoch ms); a skipped hour leaves a visible gap", () => {
+  const full = coinFlow(series((k) => 100 - k, (k) => 1000 - 10 * k), NOW);
+  assert.deepEqual(full.trail.map((p) => p.at), [TOP - 3 * H, TOP - 2 * H, TOP - H], "oldest first, one hour apart");
+  assert.equal(full.at, TOP);
+  for (const p of full.trail) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), "x and y are untouched");
+  // the row at TOP - 2h is missing: that hour's 4h change can't be measured, so the trail skips it and the stamps show a 2h step
+  const gap = coinFlow(series((k) => 100 - k, (k) => 1000 - 10 * k).filter((r) => r.t !== TOP - 2 * H + 60_000), NOW);
+  assert.deepEqual(gap.trail.map((p) => p.at), [TOP - 3 * H, TOP - H]);
+  assert.equal((gap.trail[1].at - gap.trail[0].at) / H, 2, "the elapsed gap is verifiable from the stamps");
+  assert.equal(gap.at, TOP);
+  // the plotted map keeps the stamps (positions go to units, the stamp does not)
+  const m = flowMap({ table: { rows: [row("BTC")], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k) }, now: NOW });
+  const p = m.points[0];
+  assert.equal(p.at, TOP);
+  assert.deepEqual(p.trail.map((u) => u.at), [TOP - 3 * H, TOP - 2 * H, TOP - H]);
+  for (const u of p.trail) assert.ok(Math.abs(u.x) <= 1 && Math.abs(u.y) <= 1);
+});
+
+test("paperReads: the open reads on the coin (axis + side), matching the paper count; null when paper runs are unread", () => {
+  const reads = [{ axis: "btc_lead_lag", side: "LONG", extra: "dropped" }, { axis: "level_reclaim", side: "SHORT" }];
+  const hists = { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k), ETH: series((k) => 100 - k, (k) => 1000 - 10 * k) };
+  const m = flowMap({ table: { rows: [row("BTC", { reads }), row("ETH")], unread: [] }, regime: null, hists, now: NOW });
+  const btc = m.points.find((p) => p.coin === "BTC");
+  const eth = m.points.find((p) => p.coin === "ETH");
+  assert.deepEqual(btc.paperReads, [{ axis: "btc_lead_lag", side: "LONG" }, { axis: "level_reclaim", side: "SHORT" }]);
+  assert.equal(btc.paperReads.length, btc.paper);
+  assert.equal(btc.paperLine, "2 reads hold an open paper trade here", "paper and paperLine are untouched");
+  assert.deepEqual(eth.paperReads, []);
+  assert.equal(eth.paper, 0);
+  const un = flowMap({ table: { rows: [row("BTC", { reads: null })], unread: ["reads"] }, regime: null, hists: { BTC: hists.BTC }, now: NOW });
+  assert.equal(un.points[0].paperReads, null);
+  assert.equal(un.points[0].paper, null);
+});
