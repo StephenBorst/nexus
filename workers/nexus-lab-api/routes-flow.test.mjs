@@ -43,3 +43,18 @@ test("no table = nothing drawn, named, and never cached; a good map is cached 60
   assert.equal(await handleFlow(["intel", "table"], req, env2, {}), null, "other paths are not ours");
   assert.equal(await handleFlow(["intel", "flow"], new Request(req.url, { method: "POST" }), env2, {}), null);
 });
+
+test("the served map stamps every point and trail point, and names the reads holding a paper trade", async () => {
+  const table = { rows: [{ coin: "BTC", funding8hPct: 0.01, reads: [{ axis: "btc_lead_lag", side: "LONG" }] }, { coin: "ETH", funding8hPct: -0.01, reads: [] }], unread: [] };
+  const env = { NEXUS_AGENT: kv({ "oi:hist:PERP_BTC_USDC": hist(1), "oi:hist:PERP_ETH_USDC": hist(-1) }), LAB_STORE: kv() };
+  const f = await composeFlow(env, { dispatch: dispatch({ "/intel/table": table, "/intel/regime": REGIME }), now: NOW });
+  const btc = f.points.find((p) => p.coin === "BTC");
+  assert.equal(btc.at, TOP);
+  // six hourly rows: the 4h change exists at TOP and TOP - 1h only, so the hours 2 and 3 back are skipped and the stamp shows it
+  assert.deepEqual(btc.trail.map((p) => p.at), [TOP - H]);
+  assert.deepEqual(btc.paperReads, [{ axis: "btc_lead_lag", side: "LONG" }]);
+  assert.equal(btc.paper, 1);
+  assert.deepEqual(f.points.find((p) => p.coin === "ETH").paperReads, []);
+  const un = await composeFlow(env, { dispatch: dispatch({ "/intel/table": { rows: [{ coin: "BTC", funding8hPct: 0.01, reads: null }], unread: ["reads"] }, "/intel/regime": REGIME }), now: NOW });
+  assert.equal(un.points[0].paperReads, null);
+});
