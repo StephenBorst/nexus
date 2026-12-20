@@ -3,31 +3,27 @@ import { mutate } from "swr";
 import { useWS } from "@orderly.network/hooks";
 import { wakeLabFeed } from "@/hooks/useLabFeed";
 import { PRICE_PILL_MAX_MS } from "@/lib/pricePill.mjs";
+import { WATCH_EVERY_MS, feedVerdict } from "@/lib/priceFeedWatch.mjs";
 
 /**
- * useAppResumeReconnect
+ * useAppResumeReconnect: keeps Orderly's live PRICE socket alive on phones / the Android TWA, quietly.
  *
- * Lifecycle recovery hook for Android TWA / mobile environments.
+ * MUST only be called from a component rendered inside OrderlyProvider AFTER its configStore is ready (see
+ * <AppResumeReconnect /> in App.tsx, which gates the mount). useWS() is called unconditionally: hook order is fixed.
  *
- * MUST only be called from a component that is rendered inside OrderlyProvider AFTER its
- * configStore is ready (see <AppResumeReconnect /> in App.tsx, which gates the mount). The
- * hook calls useWS() unconditionally so the hook order is identical on every render. Do not
- * wrap useWS() in a condition or try/catch here: that is a Rules of Hooks violation.
- *
- * 1. Listens to document visibilitychange (when !document.hidden), document resume (Page Lifecycle API),
- *    and window online.
- * 2. Debounces rapid duplicate events (500ms) to avoid reconnect storms on app switches.
- * 3. Tracks last WS tick / message timestamp. If closed, disconnected, or stale (>15s),
- *    triggers exponential backoff reconnect + SWR revalidation of Orderly account/positions.
- * 4. Surfaces isReconnecting if recovery takes >3s, clearing when live ticks resume, and on its own after
- *    PRICE_PILL_MAX_MS (borst 2026-12-11: it used to stay forever when no tick came back). retry() reconnects now;
- *    dismiss() hides it. It is the PRICE socket, never the wallet (app/lib/pricePill.mjs).
- * 5. Wakes the Lab feed (useLabFeed.ts) on every resume, so the Lab's public boards refresh with the socket.
+ * 1. Ticks come from the public WebSocket itself (ws.client.public "message"), re-bound whenever the SDK swaps the
+ *    socket. Orderly's WS class emits only "status:change": the old ws.on("message") never fired (2026-12-19).
+ * 2. A watchdog every WATCH_EVERY_MS while the page is visible runs feedVerdict (app/lib/priceFeedWatch.mjs): a socket
+ *    silent past the server's 10 s ping is closed (the SDK reopens + re-subscribes), a closed one reopened, with backoff.
+ * 3. The pill shows only when prices have really been quiet PILL_AFTER_MS since the page came back into view, hides on
+ *    the first message, and on its own after PRICE_PILL_MAX_MS (then stays hidden until a message or the next resume).
+ *    It is the PRICE socket, never the wallet (app/lib/pricePill.mjs). retry() reconnects now.
+ * 4. Every resume (visibilitychange / resume / online, debounced DEBOUNCE_MS) wakes the Lab feed, and after a long
+ *    absence (STALE_THRESHOLD_MS) revalidates Orderly's positions / holding / orders.
  */
 
 const STALE_THRESHOLD_MS = 15_000;
 const DEBOUNCE_MS = 500;
-const RECONNECT_PILL_DELAY_MS = 3_000;
 
 let lastWsMessageTime = Date.now();
 
@@ -39,150 +35,154 @@ export function getLastWsTickTime(): number {
   return lastWsMessageTime;
 }
 
-interface WsLike {
-  on?: (event: string, callback: (...args: unknown[]) => void) => void;
-  off?: (event: string, callback: (...args: unknown[]) => void) => void;
-  getState?: () => number;
-  reconnect?: () => void;
+/** The SDK's WS as it is at runtime (@orderly.network/net 3.5.0; names pinned by priceFeedWatch.test.mjs). */
+interface OrderlyWsRuntime {
+  client?: { public?: WebSocket };
+  reconnectPublic?: () => void;
+  on?: (event: string, cb: (...args: unknown[]) => void) => void;
+  off?: (event: string, cb: (...args: unknown[]) => void) => void;
+}
+
+function revalidateAccount() {
+  try {
+    mutate(
+      (key: unknown) =>
+        typeof key === "string" &&
+        (key.includes("/v1/positions") || key.includes("/v1/client/holding") || key.includes("/v1/orders")),
+      undefined,
+      { revalidate: true },
+    );
+  } catch {
+    // graceful fallback
+  }
 }
 
 export function useAppResumeReconnect() {
-  const ws = useWS();
+  const wsHook = useWS();
+  const ws = wsHook as unknown as OrderlyWsRuntime;
   const [isReconnecting, setIsReconnecting] = useState(false);
-  const reconnectAttempts = useRef(0);
-  const debounceTimer = useRef<number | null>(null);
-  const pillTimer = useRef<number | null>(null);
+  const shown = useRef(false);
+  const suppressed = useRef(false); // auto-hidden: stays hidden until a message or the next resume
   const hideTimer = useRef<number | null>(null);
+  const nudges = useRef(0);
+  const lastNudgeAt = useRef(0);
+  const visibleSince = useRef(Date.now());
+  const hiddenAt = useRef<number | null>(null);
+  const debounceTimer = useRef<number | null>(null);
 
-  const clearTimers = () => {
-    if (pillTimer.current) { window.clearTimeout(pillTimer.current); pillTimer.current = null; }
+  const hidePill = () => {
     if (hideTimer.current) { window.clearTimeout(hideTimer.current); hideTimer.current = null; }
+    shown.current = false;
+    setIsReconnecting(false);
   };
   const showPill = () => {
+    if (shown.current || suppressed.current) return;
+    shown.current = true;
     setIsReconnecting(true);
-    if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => { setIsReconnecting(false); hideTimer.current = null; }, PRICE_PILL_MAX_MS);
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = null;
+      suppressed.current = true;
+      hidePill();
+    }, PRICE_PILL_MAX_MS);
   };
-  const dismiss = () => { clearTimers(); setIsReconnecting(false); };
+  const dismiss = () => { suppressed.current = true; hidePill(); };
 
-  useEffect(() => {
-    // Record ticks whenever WS emits messages
-    const wsClient = ws as unknown as WsLike;
-    if (wsClient && typeof wsClient.on === "function") {
-      const handleMessage = () => {
-        recordWsTick();
-        if (isReconnecting) {
-          reconnectAttempts.current = 0;
-          dismiss();
-        }
-      };
-      wsClient.on("message", handleMessage);
-      return () => {
-        if (typeof wsClient.off === "function") {
-          wsClient.off("message", handleMessage);
-        }
-      };
+  const nudge = (kind: "close" | "reopen") => {
+    lastNudgeAt.current = Date.now();
+    nudges.current = Math.min(nudges.current + 1, 10);
+    try {
+      const sock = ws?.client?.public;
+      if (kind === "close" && sock && sock.readyState <= 1) sock.close(3888); // the SDK's own "silent" code: it reopens
+      else ws?.reconnectPublic?.();
+    } catch {
+      // the next look tries again
     }
-  }, [ws, isReconnecting]);
+  };
 
+  // 1 + 2: ticks from the socket itself, and the watchdog
   useEffect(() => {
-    const triggerRecovery = () => {
-      // the Lab's boards come back with the socket (labFeed.mjs: refreshes only what wasn't just read)
-      wakeLabFeed();
-      const now = Date.now();
-      const isStale = now - lastWsMessageTime > STALE_THRESHOLD_MS;
-
-      // Check if WS is disconnected, closed, or stale
-      let needsReconnect = isStale;
-      const wsClient = ws as unknown as WsLike;
-      if (wsClient && typeof wsClient.getState === "function") {
-        const state = wsClient.getState();
-        // 0: CONNECTING, 1: OPEN, 2: CLOSING, 3: CLOSED
-        if (state !== 1) {
-          needsReconnect = true;
-        }
-      }
-
-      if (needsReconnect) {
-        if (!pillTimer.current) {
-          pillTimer.current = window.setTimeout(() => {
-            pillTimer.current = null;
-            showPill();
-          }, RECONNECT_PILL_DELAY_MS);
-        }
-
-        // Revalidate Orderly SWR keys (positions, balances, orders)
-        try {
-          mutate(
-            (key: unknown) => {
-              if (typeof key === "string") {
-                return (
-                  key.includes("/v1/positions") ||
-                  key.includes("/v1/client/holding") ||
-                  key.includes("/v1/orders")
-                );
-              }
-              return false;
-            },
-            undefined,
-            { revalidate: true }
-          );
-        } catch {
-          // graceful fallback
-        }
-
-        // Clean reconnect with exponential backoff + jitter
-        if (wsClient && typeof wsClient.reconnect === "function") {
-          const attempt = reconnectAttempts.current;
-          const baseDelay = Math.min(500 * Math.pow(2, attempt), 15_000);
-          const jitter = Math.random() * 250;
-          const delay = baseDelay + jitter;
-
-          window.setTimeout(() => {
-            try {
-              wsClient.reconnect?.();
-              reconnectAttempts.current = Math.min(reconnectAttempts.current + 1, 10);
-            } catch {
-              // ignore
-            }
-          }, delay);
-        }
-      }
+    if (!ws) return;
+    let bound: WebSocket | null = null;
+    const onMessage = () => {
+      recordWsTick();
+      nudges.current = 0;
+      suppressed.current = false;
+      if (shown.current) hidePill();
     };
-
-    const handleLifecycleEvent = () => {
-      if (document.hidden) return;
-
-      if (debounceTimer.current) {
-        window.clearTimeout(debounceTimer.current);
-      }
-      debounceTimer.current = window.setTimeout(() => {
-        triggerRecovery();
-      }, DEBOUNCE_MS);
+    const bind = () => {
+      const sock = ws.client?.public ?? null;
+      if (sock === bound) return;
+      bound?.removeEventListener("message", onMessage);
+      bound = sock;
+      bound?.addEventListener("message", onMessage);
     };
-
-    // 1. visibilitychange
-    document.addEventListener("visibilitychange", handleLifecycleEvent);
-    // 2. Chrome Android Page Lifecycle "resume" event
-    document.addEventListener("resume" as keyof DocumentEventMap, handleLifecycleEvent as EventListener);
-    // 3. window online
-    window.addEventListener("online", handleLifecycleEvent);
-
+    const look = () => {
+      bind();
+      const v = feedVerdict({
+        now: Date.now(),
+        lastMessageAt: lastWsMessageTime,
+        visibleSince: visibleSince.current,
+        readyState: ws.client?.public ? ws.client.public.readyState : null,
+        visible: !document.hidden,
+        online: navigator.onLine !== false,
+        lastNudgeAt: lastNudgeAt.current,
+        nudges: nudges.current,
+      });
+      if (v.nudge) nudge(v.nudge);
+      if (v.pill) showPill();
+      else if (shown.current) hidePill();
+    };
+    const onStatus = () => bind(); // the SDK opened a new socket: listen on it at once
+    bind();
+    ws.on?.("status:change", onStatus);
+    const timer = window.setInterval(look, WATCH_EVERY_MS);
     return () => {
-      document.removeEventListener("visibilitychange", handleLifecycleEvent);
-      document.removeEventListener("resume" as keyof DocumentEventMap, handleLifecycleEvent as EventListener);
-      window.removeEventListener("online", handleLifecycleEvent);
-      if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
-      if (pillTimer.current) window.clearTimeout(pillTimer.current);
+      window.clearInterval(timer);
+      ws.off?.("status:change", onStatus);
+      bound?.removeEventListener("message", onMessage);
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
   }, [ws]);
 
+  // 4: resume
+  useEffect(() => {
+    const onLifecycle = () => {
+      if (document.hidden) {
+        if (hiddenAt.current === null) hiddenAt.current = Date.now();
+        return;
+      }
+      if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
+      debounceTimer.current = window.setTimeout(() => {
+        debounceTimer.current = null;
+        const now = Date.now();
+        const away = hiddenAt.current === null ? 0 : now - hiddenAt.current;
+        hiddenAt.current = null;
+        visibleSince.current = now; // hidden time never counts as "quiet"
+        nudges.current = 0;
+        suppressed.current = false;
+        wakeLabFeed(); // the Lab's boards come back with the socket
+        if (away > STALE_THRESHOLD_MS || now - lastWsMessageTime > STALE_THRESHOLD_MS) revalidateAccount();
+      }, DEBOUNCE_MS);
+    };
+    document.addEventListener("visibilitychange", onLifecycle);
+    document.addEventListener("resume" as keyof DocumentEventMap, onLifecycle as EventListener);
+    window.addEventListener("online", onLifecycle);
+    return () => {
+      document.removeEventListener("visibilitychange", onLifecycle);
+      document.removeEventListener("resume" as keyof DocumentEventMap, onLifecycle as EventListener);
+      window.removeEventListener("online", onLifecycle);
+      if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
+    };
+  }, []);
+
   // A tap on the pill: reconnect the price socket now (no backoff wait) and refresh the Lab's boards.
   const retry = () => {
-    dismiss();
-    reconnectAttempts.current = 0;
-    try { (ws as unknown as WsLike)?.reconnect?.(); } catch { /* the next resume tries again */ }
+    hidePill();
+    suppressed.current = false;
+    nudges.current = 0;
+    visibleSince.current = Date.now();
+    const sock = ws?.client?.public;
+    nudge(sock && sock.readyState <= 1 ? "close" : "reopen");
     wakeLabFeed();
   };
 
