@@ -23,6 +23,7 @@ import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
 import { macroLine } from "./ticketMacro.mjs";
+import { bracketNetRR, feeLine } from "./bracketNetRR.mjs";
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -179,6 +180,8 @@ export function ticketView(o) {
     { label: `Margin at ${o.leverage}×`, value: usd(size.margin) },
     { label: "Loss at the stop", value: usd(size.riskUsd), note: "before fees and slippage" },
   ] : [];
+  // Read-only math on the levels already shown (borst 2026-12-20): never an input to `ready`, `button` or `plan`.
+  const fees = levels?.ok && side ? feeLine(bracketNetRR({ side, entry: levels.entry, stop: levels.stop, target: levels.target })) : null;
   let impact = null;
   if (size?.ok && reads.positions) {
     const b = bookImpact({ rows: o.rows, equity: num(o.equity), funding: o.funding || {}, periods: o.periods || {} },
@@ -208,6 +211,7 @@ export function ticketView(o) {
     sidePrompt: side ? null : SIDE_PROMPT,
     levels: levelRows,
     size: sizeRows,
+    fees,
     impact,
     impactNote: size?.ok && !reads.positions ? "Your book after this trade shows once your positions read." : null,
     riskCap: `Risk is capped at ${usd(TICKET_RISK_MAX_USD)} a trade.`,
