@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { C, SIGNAL, LINE, SERIF } from "@/config/theme";
+import { C, SIGNAL, LINE } from "@/config/theme";
 import type { TabId } from "./types";
 import { CountUp } from "./components";
 import { SimCreditsBadge } from "./SimCreditsBadge";
@@ -55,15 +55,17 @@ function SyncStatus({ connected, authOk, syncing, synced, onSign, isMobile }: Sy
 export function LabTitleBar({ isMobile, sync, tabs }: { isMobile: boolean; sync: SyncState; tabs?: ReactNode }) {
   const inline = !isMobile && !!tabs;
   return (
-    <div style={{ display: "flex", alignItems: inline ? "flex-end" : "center", justifyContent: "space-between", gap: 12, padding: isMobile ? "14px 14px 10px" : inline ? "16px 20px 0" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 32, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
-        {/* Editorial hero: the serif headline alone (the eyebrow was redundant, 2026-12-19). Tabs stay docked along the bottom baseline on desktop. */}
-        <div style={inline ? { display: "flex", flexDirection: "column", justifyContent: "flex-end", minWidth: 0 } : { minWidth: 0 }}>
-          <h1 style={{ margin: 0, flexShrink: 0, fontFamily: SERIF, fontSize: isMobile ? 24 : 30, fontWeight: 400, letterSpacing: "-0.02em", color: C.text.bright, lineHeight: 1.15 }}>
+    <div style={{ display: "flex", alignItems: inline ? "stretch" : "center", justifyContent: "space-between", gap: 12, height: inline ? 58 : undefined, padding: isMobile ? "14px 14px 10px" : inline ? "0 20px" : "18px 20px 12px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
+      <div style={{ display: "flex", alignItems: inline ? "stretch" : "center", gap: 0, minWidth: 0, flex: inline ? "1 1 auto" : undefined }}>
+        {/* Obsidian-mercury lockup (2026-12-20): the UI face, tracked uppercase by CSS (the DOM text stays "The Lab"), centred in a fixed 58 px
+            row so it floats above the header's rule; a hairline divides it from the tabs, which are docked to the rule on desktop. */}
+        <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+          <h1 style={{ margin: 0, flexShrink: 0, fontFamily: UI, fontSize: isMobile ? 15 : 17, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.bright, lineHeight: 1.2 }}>
             The Lab
           </h1>
         </div>
-        {inline && <div style={{ minWidth: 0, flex: "0 1 auto" }}>{tabs}</div>}
+        {inline && <span aria-hidden="true" style={{ alignSelf: "center", flexShrink: 0, width: 1, height: 24, margin: "0 24px", background: "rgba(255,255,255,0.14)" }} />}
+        {inline && <div style={{ minWidth: 0, flex: "0 1 auto", display: "flex", alignItems: "flex-end" }}>{tabs}</div>}
       </div>
       {/* Phone (QA 2026-12-15): the actions wrap onto a second line, right-aligned, instead of clipping "Ask" off the edge or
           crowding "The board" into "Sign to sync"; every one is at least 36 px tall. Desktop keeps one row. */}
@@ -143,8 +145,9 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
       flexShrink: 0, height: 34, padding: "0 13px", borderRadius: 17, cursor: "pointer", whiteSpace: "nowrap" as const,
       fontFamily: UI, fontSize: 13, fontWeight: active ? 600 : 500,
       color: active ? C.text.bright : C.text.muted,
-      background: active ? C.surface : "transparent",
-      border: `1px solid ${active ? C.borderStrong : C.border}`,
+      // the active pill's fill, rim and lower-edge flare come from .nx-pill-silver (app/styles/index.css)
+      background: active ? undefined : "transparent",
+      border: active ? undefined : `1px solid ${C.border}`,
     });
     return (
       <div ref={rowRef} role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
@@ -152,7 +155,7 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
         {tabs.map((t) => {
           const active = activeTab === t.id;
           return (
-            <button key={t.id} data-tab={t.id} role="tab" aria-selected={active} onClick={() => onSelect(t.id)} style={pill(active)}>
+            <button key={t.id} data-tab={t.id} role="tab" aria-selected={active} className={active ? "nx-pill-silver" : undefined} onClick={() => onSelect(t.id)} style={pill(active)}>
               {secondary ? t.short : t.label}
             </button>
           );
@@ -166,12 +169,15 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     );
   }
 
+  // Primary tabs: a 59 px box (the row sits 1 px over the header's rule), label centred, the active mark is the chrome bar drawn by
+  // .nx-labtab (app/styles/index.css). Secondary tabs step down: smaller, fog not bone, a 1 px underline, on a darker strip.
   const tabStyle = (active: boolean) => ({
     background: "none", border: "none", cursor: "pointer", whiteSpace: "nowrap" as const,
-    borderBottom: `2px solid ${active ? C.brand : "transparent"}`,
-    color: active ? C.text.bright : C.text.muted,
-    fontFamily: UI, fontSize: secondary ? 12.5 : 15.5, fontWeight: active ? 600 : 500,
-    padding: secondary ? "6px 0 9px" : "14px 2px 13px", transition: "color 140ms ease",
+    borderBottom: secondary ? `1px solid ${active ? C.text.fog : "transparent"}` : "none",
+    color: secondary ? (active ? C.text.fog : C.text.muted) : (active ? C.text.bright : C.text.muted),
+    fontFamily: UI, fontSize: secondary ? 12 : 15.5, fontWeight: active ? 600 : 500,
+    ...(secondary ? { padding: "5px 0 8px" } : { display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px" }),
+    transition: "color 140ms ease",
   });
 
   return (
@@ -180,11 +186,11 @@ export function LabTabs({ isMobile, tabs, activeTab, onSelect, canCondense, cond
     // a tiny vertical scroller at the row's right edge. Now the ROW sits 1px over the border and
     // clips vertically; tabs stay inside it. Sideways scroll stays for narrow windows, bar hidden.
     <div role="tablist" aria-label={ariaLabel} className="nx-noscrollbar"
-      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 18 : 28, padding: inline ? 0 : "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}` } : {}) }}>
+      style={{ display: "flex", alignItems: "flex-end", gap: secondary ? 16 : 28, padding: inline ? 0 : "0 20px", marginBottom: -1, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", ...(secondary ? { borderTop: `1px solid ${C.border}`, background: "rgba(0,0,0,0.22)" } : {}) }}>
       {tabs.map((t) => {
         const active = activeTab === t.id;
         return (
-          <button key={t.id} role="tab" aria-selected={active} onClick={() => onSelect(t.id)} style={{ ...tabStyle(active), flexShrink: 0 }}
+          <button key={t.id} role="tab" aria-selected={active} className={secondary ? undefined : "nx-labtab"} onClick={() => onSelect(t.id)} style={{ ...tabStyle(active), flexShrink: 0 }}
             onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = C.text.fog; }}
             onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = C.text.muted; }}>
             {t.label}

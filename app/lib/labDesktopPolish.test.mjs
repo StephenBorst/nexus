@@ -8,7 +8,7 @@ import { stripSegments, stripCounts, STAGES, STAGE_WORD } from "./smartLayout.mj
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
-test("the Lab header has the serif heading and no THE LAB / DECISION ENGINE eyebrow", () => {
+test("the Lab header has the tracked-uppercase sans heading (DOM text \"The Lab\") and no THE LAB / DECISION ENGINE eyebrow", () => {
   const h = src("../pages/lab/LabHeader.tsx");
   assert.doesNotMatch(h, /Decision Engine/i);
   assert.doesNotMatch(h, /The Lab ·/);
