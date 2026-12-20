@@ -482,6 +482,59 @@ html, body {
 html.nx-lab-route .oui-scaffold-root { scrollbar-width: none !important; }
 html.nx-lab-route .oui-scaffold-root::-webkit-scrollbar { display: none !important; width: 0 !important; }
 
+/* ═══ Obsidian / mercury surfaces (2026-12-20, PR 1a) ═══════════════════════════════════════════════════════════════
+   Smoked glass with a lit top edge, an edge-lit silver pill, a diagonal silver sheen and the Lab's chrome tab bar. Built ONLY
+   from the token vars and white / black alpha (no new hue, no raw hex, so check:palette needs no baseline); light is a 1 px
+   inset edge or a soft low-alpha gradient, never a neon blur. Declared BEFORE .nx-sheen on purpose: labAboveFold pins every
+   white alpha from .nx-sheen onward at 7% or less, and a 1 px specular edge needs more than that. */
+.nx-obsidian {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0) 38%), linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.22)), var(--nx-surface-alt);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-r-lg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 1px 0 rgba(0,0,0,0.4);
+  transition: border-color var(--nx-dur) var(--nx-ease);
+}
+.nx-obsidian-interactive { cursor: pointer; }
+.nx-obsidian-interactive:hover { border-color: var(--nx-border-strong); }
+
+.nx-pill-silver {
+  position: relative; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)), rgba(10,10,11,0.72);
+  border: 1px solid rgba(255,255,255,0.30);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(255,255,255,0.26);
+  transition: border-color var(--nx-dur) var(--nx-ease), box-shadow var(--nx-dur) var(--nx-ease);
+}
+.nx-pill-silver::after {
+  content: ""; position: absolute; left: 16%; right: 16%; bottom: 0; height: 3px; pointer-events: none;
+  background: radial-gradient(60% 100% at 50% 100%, rgba(255,255,255,0.55), rgba(255,255,255,0) 100%);
+}
+.nx-pill-silver:hover { border-color: rgba(255,255,255,0.42); }
+
+/* Diagonal silver light for a hero panel: 4 to 7% white, fades out before the content; the panel keeps its own background. */
+.nx-sheen-panel {
+  position: relative;
+  background-image: linear-gradient(112deg, rgba(255,255,255,0) 8%, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0.07) 30%, rgba(255,255,255,0.02) 42%, rgba(255,255,255,0) 54%);
+}
+
+/* The Lab's primary tab: the active mark is a chrome bar on the header's rule with a soft silver glow rising off it. */
+.nx-labtab { position: relative; }
+.nx-labtab::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; pointer-events: none; opacity: 0;
+  background: linear-gradient(0deg, rgba(255,255,255,0.07), rgba(255,255,255,0));
+  transition: opacity var(--nx-dur) var(--nx-ease);
+}
+.nx-labtab::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.45), var(--nx-bright) 22%, var(--nx-bright) 78%, rgba(255,255,255,0.45));
+  box-shadow: 0 -3px 9px -2px rgba(255,255,255,0.32);
+  transition: opacity var(--nx-dur) var(--nx-ease);
+}
+.nx-labtab[aria-selected="true"]::before, .nx-labtab[aria-selected="true"]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .nx-obsidian, .nx-pill-silver, .nx-labtab::before, .nx-labtab::after { transition: none; }
+}
+
 /* Brand sheen (2026-12-06): a restrained diagonal light behind the top of Spot, Lab, Feed and Proof. Pure CSS, ~4-7% white,
    fades to the dark base well before any dense table; sits BEHIND content (z-index -1 in an isolated context), never catches a click. */
 .nx-sheen { position: relative; isolation: isolate; }
