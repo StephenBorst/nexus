@@ -960,11 +960,14 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
       const following = leaders.includes(lw);
       const next = following ? leaders.filter((w: string) => w !== lw) : [...leaders, lw];
       const nextConfig = { ...config, autocopy: { enabled: next.length > 0, leaders: next } };
-      // Paper / assisted agents save on the 24h trading session; an AUTONOMOUS one keeps walletSig (agentSession.mjs).
-      const res = await agentAuthed(walletAddress, agentWallet, configIsLive(nextConfig), (auth) => agentRequest(`${API_BASE}/agent/${walletAddress}/config`, {
+      // Every save rides the 24h trading session; an AUTONOMOUS one adds a confirmation when the server asks (agentLive).
+      const send = (auth: object) => agentRequest(`${API_BASE}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config: nextConfig, ...auth }),
-      }, { fallback: "Couldn't update autocopy" }));
+      }, { fallback: "Couldn't update autocopy" });
+      const res = configIsLive(nextConfig)
+        ? await (await import("@/pages/lab/agentLive")).agentLive(walletAddress, agentWallet, "agent.config", send)
+        : await agentAuthed(walletAddress, agentWallet, false, send);
       if (!res.ok) throw new Error(res.line);
       setCopyLeaders(new Set(next));
       setCopyMsg(following ? "Stopped copying" : cur?.state?.active ? "Autocopying. Your agent mirrors their next call." : "Autocopy set. Activate your agent to start.");

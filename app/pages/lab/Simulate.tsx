@@ -12,7 +12,8 @@ import { useAccount } from "@orderly.network/hooks";
 import { C } from "@/config/theme";
 import { simRunKey, loadSimRun, saveSimRun } from "@/lib/simRuns.mjs";
 import { AGENT_API } from "./agentTypes";
-import { getAgentSig } from "./agentKeys";
+import { agentAuthed } from "./agentKeys";
+import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { notQueuedText, noReplyText, runFailedText } from "@/lib/simOutcome.mjs";
 import { apiErrorText } from "@/lib/apiError.mjs";
@@ -60,17 +61,20 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
   const runPaid = async () => {
     if (!wallet) { setNeedBuy(false); setDone({ error: "connect a wallet to run a simulation" }); setState("done"); return; }
     setState("running"); setProg(null); setDone(null); setNeedBuy(false);
-    let walletSig = "";
-    try { walletSig = await getAgentSig(wallet, labWallet); } catch (e) { setDone({ error: notQueuedText(e instanceof Error && e.message ? e.message : "A signature is needed to run") }); setState("done"); return; }
-    fetch(`${AGENT_API}/wargame`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, run: true, walletSig }) })
-      .then(async (r) => ({ status: r.status, d: (await r.json()) as SimResult & { credits?: number } }))
-      .then(({ status, d }) => {
-        const su = d?.job?.status_url || d?.job?.data?.status_url;
-        if (d?.ran === "queued" && su) { const run = { statusUrl: su, startedAt: Date.now() }; saveRun(key, run); setSaved(run); setStatusUrl(su); return; } // → polling effect
-        if (status === 402) { setCredits(0); setNeedBuy(true); setState("preview"); return; } // out of credits → buy
-        setDone({ error: notQueuedText(d?.error) }); setState("done");
-      })
-      .catch(() => { setDone({ error: noReplyText() }); setState("done"); refreshCredits(); });
+    // The wallet is proven by the 24h trading session (auth v2 PR 4b-3; /wargame takes it since 4b-1), not the
+    // permanent signature. walletSig only if the server has sessions switched off.
+    let r: { ok: boolean; status: number; data: unknown; unknown?: boolean };
+    try {
+      r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/wargame`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, run: true, walletAddress: wallet, ...auth }),
+      }, { timeoutMs: 60_000 }));
+    } catch (e) { setDone({ error: notQueuedText(e instanceof Error && e.message ? e.message : "A signature is needed to run") }); setState("done"); return; }
+    if (r.unknown) { setDone({ error: noReplyText() }); setState("done"); refreshCredits(); return; }
+    const d = (r.data || {}) as SimResult & { credits?: number };
+    const su = d?.job?.status_url || d?.job?.data?.status_url;
+    if (d?.ran === "queued" && su) { const run = { statusUrl: su, startedAt: Date.now() }; saveRun(key, run); setSaved(run); setStatusUrl(su); return; } // → polling effect
+    if (r.status === 402) { setCredits(0); setNeedBuy(true); setState("preview"); return; } // out of credits → buy
+    setDone({ error: notQueuedText(d?.error) }); setState("done");
   };
 
   const verifyBuy = () => {

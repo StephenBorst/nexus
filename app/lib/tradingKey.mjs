@@ -7,7 +7,8 @@
 //   3. a one-use confirmation (GET /auth/challenge, action key.register / key.remove), fetched only
 //      AFTER the typed signature because it lives 120 s.
 // Removing a key signs the session + one confirmation. KILL never needs a confirmation: this file
-// asks for none but key.register / key.remove (KEY_ACTIONS, test-pinned).
+// asks for none but the key actions and going live (CONFIRM_ACTIONS: key.register / key.remove +
+// agent.activate / agent.config / agent.mode, 4b-3), never the KILL action (test-pinned).
 //
 // Pure: no window, no React, no injected wallet. Everything signs through the CONNECTED wallet's
 // provider (useLabWallet). The browser wrapper is app/pages/lab/tradingKeyClient.ts.
@@ -16,6 +17,8 @@
 export const KEY_CHAIN_ID = 42161;
 export const KEY_CHAIN_HEX = "0xa4b1";
 export const KEY_ACTIONS = Object.freeze({ register: "key.register", remove: "key.remove" });
+// Every action a confirmation signature may approve from the Lab. KILL is NEVER one (it runs on the session alone).
+export const CONFIRM_ACTIONS = Object.freeze([KEY_ACTIONS.register, KEY_ACTIONS.remove, "agent.activate", "agent.config", "agent.mode"]);
 export const HOUR = 3600_000;
 export const DAY = 24 * HOUR;
 export const KEY_WARN_FLOOR_MS = 3 * DAY;
@@ -36,8 +39,8 @@ export const SWITCH_DECLINED_LINE = "Your wallet stayed off Arbitrum. Orderly’
 export const SWITCH_FAILED_LINE = "Your wallet didn’t switch to Arbitrum. Switch it to Arbitrum One by hand and try again. Nothing was registered.";
 export const KEY_DECLINED_LINE = "Signature declined in your wallet. Nothing was registered.";
 export const KEY_NO_SIG_LINE = "The wallet returned no signature. Nothing was registered: try again.";
-export const NOT_USED_YET_LINE =
-  "Your agent doesn’t trade with this key yet: going live still uses the older permanent signature. The switch comes in the next update.";
+export const KEY_USE_LINE =
+  "Your live agent and TWAP orders trade with this key once you turn them on. It can place and close orders; it can’t withdraw.";
 export const REMOVE_CONFIRM_LINE =
   "Remove the trading key? Orderly stops accepting it at once. Anything set to trade with it can’t open new trades until you register a new one. Your funds don’t move.";
 
@@ -96,7 +99,7 @@ export function keyRowView({ address, status, hold = null, now = Date.now(), off
   if (off) return { state: "off", line: "Trading keys aren’t switched on yet. Nothing to do here.", warn: null, actions: [], note: null };
   if (!status) return { state: "unread", line: "Couldn’t read your trading key. Nothing changed: try again in a moment.", warn: null, actions: [], note: null };
   if (!status.expiresAt || (!status.active && !status.expired)) {
-    return { state: "none", line: "No trading key yet. One signature on Arbitrum sets one up for 30 days.", warn: null, actions: ["register"], note: NOT_USED_YET_LINE };
+    return { state: "none", line: "No trading key yet. One signature on Arbitrum sets one up for 30 days.", warn: null, actions: ["register"], note: KEY_USE_LINE };
   }
   const exp = Number(status.expiresAt);
   if (status.expired || exp <= now) {
@@ -121,7 +124,28 @@ export function keyRowView({ address, status, hold = null, now = Date.now(), off
   const retired = Number(status.retiredPending) > 0
     ? ` ${status.retiredPending} older key${status.retiredPending === 1 ? "" : "s"} still waiting for Orderly to remove.`
     : "";
-  return { state: warn ? "expiring" : "active", line: line + retired, warn, actions: ["rotate", "remove"], note: NOT_USED_YET_LINE };
+  return { state: warn ? "expiring" : "active", line: line + retired, warn, actions: ["rotate", "remove"], note: KEY_USE_LINE };
+}
+
+export const KEY_STEP_NEEDED_LINE =
+  "Live trading signs with your Nexus trading key. This wallet has none active: one signature on Arbitrum sets one up for 30 days. It can trade, it can’t withdraw.";
+
+/**
+ * The go-live box's key step (4b-3), from a keyRowView row (null = still reading).
+ * ok = going live can go ahead; register = offer the set-up button; retry = offer a re-read.
+ * Sessions switched off on the server = ok: going live takes the old path (agentSession.mjs sendAgentLive).
+ */
+export function keyStepView(row) {
+  if (!row) return { ok: false, reading: true, line: "Reading your trading key…", register: false, retry: false };
+  switch (row.state) {
+    case "off": return { ok: true, reading: false, line: null, register: false, retry: false };
+    case "active": case "expiring":
+      return { ok: true, reading: false, line: row.warn ? `${row.line} ${row.warn}` : row.line, register: false, retry: false };
+    case "none": case "expired":
+      return { ok: false, reading: false, line: row.state === "expired" ? `${row.line} ${KEY_STEP_NEEDED_LINE}` : KEY_STEP_NEEDED_LINE, register: true, retry: false };
+    case "unread": return { ok: false, reading: false, line: row.line, register: false, retry: true };
+    default: return { ok: false, reading: false, line: row.line, register: false, retry: false }; // disconnected, solana
+  }
 }
 
 /** A refused key request in plain words. `res` = an agentRequest result. */
@@ -129,6 +153,8 @@ export function keyRefusalLine(res) {
   const d = res?.data || {};
   switch (d.error) {
     case "agent_position_open": return "Your agent has a live position that trades with this key. Close it (or KILL the agent) first; the key stays until then.";
+    case "agent_live": return "Your live agent is on and trades with this key. Switch it to paper or deactivate it first; the key stays until then.";
+    case "key_use_unread": return "Couldn’t check whether your agent or a TWAP still uses this key. Nothing was removed: try again.";
     case "twap_active": return "A TWAP order is running with this key. Let it finish or cancel it first; the key stays until then.";
     case "in_flight": return "Another key change for this wallet is still running. Try again in a moment.";
     case "pending_unknown": case "pending_invalid": return "That key request timed out (they last 10 minutes). Nothing was registered: start again.";
@@ -214,7 +240,7 @@ export async function withSession({ session, clear }, call) {
 
 /** GET /auth/challenge → signed { nonce, v2Sig }. `signMessage(text)` signs through the connected wallet. */
 export async function confirmAction({ get, signMessage, address, action }) {
-  if (action !== KEY_ACTIONS.register && action !== KEY_ACTIONS.remove) throw new Error("Not a key action.");
+  if (!CONFIRM_ACTIONS.includes(action)) throw new Error("Not an action that takes a confirmation.");
   const r = await get(`/auth/challenge?wallet=${String(address).toLowerCase()}&action=${encodeURIComponent(action)}`);
   if (!r?.ok || typeof r.data?.challenge !== "string" || !r.data?.nonce) {
     throw new Error(r?.unknown ? "No answer from the server. Nothing changed: try again." : "Couldn’t get the confirmation to sign. Nothing changed: try again.");

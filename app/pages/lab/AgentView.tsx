@@ -2,7 +2,7 @@
 // track-record panels, and the Orderly delegated-key readers.
 // Extracted from index.tsx (god-file split).
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight, X as LxX } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
 import { DEFAULT_CONFIG } from "./types";
@@ -39,8 +39,8 @@ import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
-import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, agentAuthed, formatAgentTime } from "./agentKeys";
-import { activationIsLive, configIsLive } from "@/lib/agentSession.mjs";
+import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, agentAuthed, formatAgentTime } from "./agentKeys";
+import { activationIsLive, configIsLive, keyMissing, KEY_NEEDED_LINE } from "@/lib/agentSession.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
@@ -51,7 +51,8 @@ import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
-import LiveArmingConfirm from "./LiveArmingConfirm";
+// The go-live box + its trading-key step load on demand (auth v2 PR 4b-3), never on /lab's first load.
+const LiveArmingConfirm = lazy(() => import("./LiveArmingConfirm"));
 import { armingStamp, needsLiveConfirm, firstOrderLine, LIVE_CONFIRM } from "@/lib/liveArming.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { coinLabel } from "@/lib/ticker.mjs";
@@ -82,7 +83,7 @@ export function AgentView() {
   const [saving, setSaving] = useState(false);
   // Paper → live (liveArming.mjs): the config waiting on the confirm step, and what the server has stored + whether it
   // runs (read on every poll), so the step opens exactly when the server would ask for it.
-  const [pendingLive, setPendingLive] = useState<{ cfg: AgentConfig; kind: "activate" | "save" } | null>(null);
+  const [pendingLive, setPendingLive] = useState<{ cfg: AgentConfig; kind: "activate" | "save"; keyOnly?: boolean } | null>(null);
   const serverAgentRef = useRef<{ config: AgentConfig | null; active: boolean }>({ config: null, active: false });
   // KILL has its own busy flag: a slow save must never leave the kill button disabled.
   const [killing, setKilling] = useState(false);
@@ -177,11 +178,16 @@ export function AgentView() {
       if (directiveEntry === "LIMIT") dir.entryPrice = parseFloat(directiveLimitPrice) || directiveDraft.entryPrice;
       const payload: Record<string, unknown> = { directive: dir, mode: directiveMode };
       if (directiveMode === "AUTONOMOUS") payload.confirm = "GO LIVE";
-      // A live directive derives its order key from walletSig (lab-api); a paper one rides the 24h session.
-      const r = await agentAuthed(walletAddress, labWalletRef.current, directiveMode === "AUTONOMOUS", (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
+      // A live directive trades with the wallet's trading key on the 24h session + one confirmation (agentLive, loaded
+      // on demand); a paper one rides the session alone. walletSig only if the server has sessions switched off.
+      const send = (auth: object) => agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...auth }),
-      }, { fallback: "Could not arm directive" }));
+      }, { fallback: "Could not arm directive" });
+      const r = directiveMode === "AUTONOMOUS"
+        ? await (await import("./agentLive")).agentLive(walletAddress, labWalletRef.current, "agent.activate", send)
+        : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
+      if (keyMissing(r)) { setError(KEY_NEEDED_LINE); return; }
       const data = (r.data || {}) as { directive?: ActiveDirective | null; error?: string };
       if (!r.ok) { setError(r.line || data.error || "Could not arm directive"); return; }
       setActiveDirective(data.directive || null);
@@ -280,8 +286,6 @@ export function AgentView() {
   async function activateAgent(override?: AgentConfig, confirmed = false): Promise<boolean> {
     const cfg = override ?? config;
     if (!walletAddress) { setError("Connect wallet first"); return false; }
-    // PAPER mode never places real orders, so it doesn't need a trading key.
-    if (cfg.mode !== "PAPER" && !tradingKey) { setError("No Orderly trading key found — place at least one trade first to generate it"); return false; }
     // Going live (or live again after a stop) passes the confirm step first; the server refuses it otherwise.
     const srv = serverAgentRef.current;
     if (cfg.mode === "AUTONOMOUS" && !confirmed && needsLiveConfirm(srv.active ? srv.config : null, cfg)) {
@@ -290,19 +294,28 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      // Paper activates on the 24h session; ASSISTED / AUTONOMOUS keep walletSig + the browser's key (agentSession.mjs).
-      const r = await agentAuthed(walletAddress, labWalletRef.current, activationIsLive(cfg), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          config: cfg,
-          tradingKey,
-          accountId: getOrderlyKeyStore()?.accountId || "",
-          ...auth,
-          ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}),
-        }),
-      }, { fallback: "Failed to activate agent" }));
+      // Paper activates on the 24h session. ASSISTED / AUTONOMOUS go live on the session too, linked to the wallet's
+      // Nexus trading key, with one confirmation when the server asks (agentLive, loaded on demand). The browser's own
+      // Orderly key travels only on the old path (sessions switched off on the server).
+      const send = (auth: { walletSig?: string }) => {
+        if (auth.walletSig && !tradingKey) throw new Error("No Orderly trading key found. Place one trade first to generate it.");
+        return agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            config: cfg,
+            ...(auth.walletSig ? { tradingKey, accountId: getOrderlyKeyStore()?.accountId || "" } : {}),
+            ...auth,
+            ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}),
+          }),
+        }, { fallback: "Failed to activate agent" });
+      };
+      const r = activationIsLive(cfg)
+        ? await (await import("./agentLive")).agentLive(walletAddress, labWalletRef.current, "agent.activate", send)
+        : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (r.unknown) { setError(r.line); void fetchAgentData(); return false; }
+      // No active trading key: the key step opens (in the go-live box for AUTONOMOUS, on its own for ASSISTED).
+      if (keyMissing(r)) { setPendingLive({ cfg, kind: "activate", keyOnly: cfg.mode !== "AUTONOMOUS" }); return false; }
       if (!r.ok) {
         if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "activate" }); }
         throw new Error(r.line);
@@ -343,13 +356,14 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setBacktesting(true); setError(null); setBacktest(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/backtest`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
-      });
-      const data = await res.json().catch(() => ({}));
+      // Read-only: the 24h trading session proves the wallet (auth v2 PR 4b-3), never the permanent signature.
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/backtest`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletAddress, ...auth, days: 60 }),
+      }, { fallback: "Backtest failed", timeoutMs: 120_000 }));
+      const data = (res.data || {}) as Record<string, unknown>;
+      if (res.unknown) throw new Error(res.line);
       if (!res.ok) throw new Error(apiErrorText(data, "Backtest failed", { hintFirst: true }));
-      setBacktest(data);
+      setBacktest(data as unknown as BacktestResult);
     } catch (e) { setError(errText(e)); } finally { setBacktesting(false); }
   }
 
@@ -359,13 +373,14 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setSweeping(true); setError(null); setSweep(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/backtest/sweep`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig, days: 60 }),
-      });
-      const data = await res.json().catch(() => ({}));
+      // Read-only: the 24h trading session proves the wallet (auth v2 PR 4b-3), never the permanent signature.
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/backtest/sweep`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletAddress, ...auth, days: 60 }),
+      }, { fallback: "Sweep failed", timeoutMs: 120_000 }));
+      const data = (res.data || {}) as Record<string, unknown>;
+      if (res.unknown) throw new Error(res.line);
       if (!res.ok) throw new Error(apiErrorText(data, "Sweep failed", { hintFirst: true }));
-      setSweep(data);
+      setSweep(data as unknown as SweepResult);
     } catch (e) { setError(errText(e)); } finally { setSweeping(false); }
   }
   // Walk-forward VALIDATE — the honest layer. Replays the config across a diverse
@@ -376,13 +391,14 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setValidating(true); setError(null); setValidation(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/validate`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletSig }),
-      });
-      const data = await res.json().catch(() => ({}));
+      // Read-only: the 24h trading session proves the wallet (auth v2 PR 4b-3), never the permanent signature.
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/validate`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config, walletAddress, ...auth }),
+      }, { fallback: "Validation failed", timeoutMs: 120_000 }));
+      const data = (res.data || {}) as Record<string, unknown>;
+      if (res.unknown) throw new Error(res.line);
       if (!res.ok) throw new Error(apiErrorText(data, "Validation failed", { hintFirst: true }));
-      setValidation(data);
+      setValidation(data as unknown as ValidationResult);
     } catch (e) { setError(errText(e)); } finally { setValidating(false); }
   }
 
@@ -524,12 +540,15 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      // An AUTONOMOUS config keeps walletSig in 4a; paper / assisted saves go on the 24h session (agentSession.mjs).
-      const r = await agentAuthed(walletAddress, labWalletRef.current, configIsLive(cfg), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
+      // Every save rides the 24h session; an AUTONOMOUS one adds a confirmation when it arms or sizes up (agentLive).
+      const send = (auth: object) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config: cfg, ...auth, ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}) }),
-      }, { fallback: "Failed to save config" }));
+      }, { fallback: "Failed to save config" });
+      const r = configIsLive(cfg)
+        ? await (await import("./agentLive")).agentLive(walletAddress, labWalletRef.current, "agent.config", send)
+        : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       if (!r.ok) {
         if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "save" }); }
@@ -559,10 +578,13 @@ export function AgentView() {
     setConfig(nextConfig);
     setSaving(true);
     try {
-      const res = await agentAuthed(walletAddress, labWalletRef.current, configIsLive(nextConfig), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
+      const send = (auth: object) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config: nextConfig, ...auth }),
-      }, { fallback: "Failed to update autocopy" }));
+      }, { fallback: "Failed to update autocopy" });
+      const res = configIsLive(nextConfig)
+        ? await (await import("./agentLive")).agentLive(walletAddress, labWalletRef.current, "agent.config", send)
+        : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (!res.ok) throw new Error(res.line);
       setSuccess(following
         ? "Stopped autocopying"
@@ -767,7 +789,7 @@ export function AgentView() {
   const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
-  const notifySummary = `${tradingKey ? "trading key detected" : "no trading key yet"} · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
+  const notifySummary = `trading key in Settings · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
   // The 12 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
   const PARAM_FIELDS: { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[] = [
     { key: "leverage", label: "LEVERAGE", suffix: "x", min: 1, max: 20, step: 1 },
@@ -805,9 +827,11 @@ export function AgentView() {
     <div>
       {posterData && <SharePoster data={posterData} onClose={() => setPosterData(null)} />}
       {pendingLive && walletAddress && (
-        <LiveArmingConfirm apiBase={AGENT_API} walletAddress={walletAddress} config={pendingLive.cfg} busy={saving}
-          onCancel={() => setPendingLive(null)}
-          onConfirm={() => { const p = pendingLive; if (p.kind === "activate") void activateAgent(p.cfg, true); else void saveConfig(true); }} />
+        <Suspense fallback={null}>
+          <LiveArmingConfirm apiBase={AGENT_API} walletAddress={walletAddress} config={pendingLive.cfg} busy={saving} keyOnly={!!pendingLive.keyOnly}
+            onCancel={() => setPendingLive(null)}
+            onConfirm={() => { const p = pendingLive; if (p.kind === "activate") void activateAgent(p.cfg, true); else void saveConfig(true); }} />
+        </Suspense>
       )}
       {liveHalt?.halted && config.mode !== "PAPER" && (
         <div role="status" style={{ border: `1px solid ${SIGNAL.watch}`, borderRadius: 4, padding: "10px 12px", marginBottom: 12, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>
@@ -1229,13 +1253,13 @@ export function AgentView() {
 
           {/* Onboarding (the key-status box moved into Notifications & Wallet) */}
           <AgentAccordion id="how" title="How the agent works" summary="order-only key · you set the limits · every call is graded">
-          <div style={{ ...agentCardStyle, borderColor: tradingKey ? "#232327" : "#4a3a00" }}>
+          <div style={{ ...agentCardStyle, borderColor: "#232327" }}>
             <div style={agentLabelStyle}>HOW THE AGENT WORKS</div>
             <p style={{ margin: "8px 0 0", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.6 }}>
               The agent is a disciplined operator of <strong style={{ color: "#d4d4d8" }}>your</strong> strategy — you choose the strategy and risk limits, it runs them tirelessly and <strong style={{ color: "#d4d4d8" }}>every call is graded objectively on-chain</strong>. It doesn’t promise alpha; it proves what actually worked.
             </p>
             <ol style={{ margin: "8px 0 0", paddingLeft: 18, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.7 }}>
-              <li>Place one manual trade on Nexus. That generates your Orderly trading key. Order-only. It <strong style={{ color: "#d4d4d8" }}>cannot withdraw funds</strong>.</li>
+              <li>Live modes trade with your Nexus trading key: set it up in Settings, or when you go live. It places and closes orders only. It <strong style={{ color: "#d4d4d8" }}>cannot withdraw funds</strong>. Paper needs no key.</li>
               <li>Pick your symbols, risk params, and mode below.</li>
               <li><strong style={{ color: "#d4d4d8" }}>ASSISTED</strong> = the agent surfaces signals for you to place yourself. <strong style={{ color: "#d4d4d8" }}>AUTONOMOUS</strong> = it trades within your risk limits.</li>
               <li>Activate. DEACTIVATE or KILL anytime. The record stays public either way.</li>
@@ -1764,14 +1788,10 @@ export function AgentView() {
           <AgentAccordion id="notify" title="Notifications & Wallet" summary={notifySummary}>
             <div style={{
               marginBottom: 10, padding: "8px 10px", borderRadius: 3,
-              background: tradingKey ? "#1a1a1e" : "#2a1a00",
-              border: `1px solid ${tradingKey ? "#33333a" : "#4a3a00"}`,
-              fontFamily: "var(--nx-font-mono)", fontSize: 11,
-              color: tradingKey ? "#ededf0" : "#fbbf24",
+              background: "#1a1a1e", border: "1px solid #33333a",
+              fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0",
             }}>
-              {tradingKey
-                ? "● TRADING KEY DETECTED. Encrypted at rest. Places orders only. Never withdraws."
-                : "○ NO TRADING KEY YET. Place one manual trade to generate it, then refresh."}
+              Live trading uses your Nexus trading key: Settings → Trading key. Sealed on the server, 30 days, places and closes orders only, never withdraws.
             </div>
           {!showAdvanced && (
             <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, lineHeight: 1.5 }}>
@@ -1972,11 +1992,9 @@ export function AgentView() {
             )}
           </div>
 
-          {!tradingKey && config.mode !== "PAPER" && (
-            <div style={{ marginTop: 12, padding: 10, background: "#2a1a00", border: "1px solid #fbbf2430", borderRadius: 3 }}>
-              <span style={{ color: "#fbbf24", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
-                ⚠ No Orderly trading key detected. Place one manual trade on Nexus first. That generates your trading key. It places orders only and cannot withdraw. <strong style={{ color: "#d4d4d8" }}>Or run PAPER. No key needed.</strong>
-              </span>
+          {config.mode !== "PAPER" && (
+            <div style={{ marginTop: 12, color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.5 }}>
+              Live modes trade with your Nexus trading key. If you don’t have one yet, the go-live step sets it up (one signature on Arbitrum). Or run on paper: no key needed.
             </div>
           )}
         </div>

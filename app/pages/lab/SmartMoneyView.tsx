@@ -3,6 +3,7 @@
 // the exit and grades the result on-chain). Data comes from lab-api /smart/*
 // (server-side HL indexing, KV-cached). Discovery + context — NOT "front-run the
 // whale": copy is directional (their symbol + side), executed on Nexus/Orderly.
+import { readStoredSession } from "@/lib/agentSession.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { C, SIGNAL } from "@/config/theme";
 import { CoinLink } from "@/components/CoinLink";
@@ -292,16 +293,16 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   const wallet = (acct as { address?: string })?.address?.toLowerCase() ?? null;
   const seenRef = useRef<Set<string> | null>(null); // alert dedup across polls
 
-  // Persist watchlist locally + best-effort to the server (cross-device). Server
-  // write needs the cached wallet signature (from agent/trade use) — if absent we
-  // stay local-only rather than prompting for a signature just to star a wallet.
+  // Persist watchlist locally + best-effort to the server (cross-device). The server write rides the 24h trading
+  // session this device already holds (auth v2 PR 4b-3; the agent signs one a day). None held = local-only: we
+  // never prompt for a signature just to star a wallet, and never send the permanent one.
   const persistWatch = useCallback((next: string[]) => {
     try { localStorage.setItem(WATCH_KEY, JSON.stringify(next)); } catch { /* private */ }
     if (!wallet) return;
-    let sig: string | null = null;
-    try { sig = sessionStorage.getItem(`nexus_agent_sig_${wallet}`); } catch { /* ignore */ }
-    if (!sig) return; // no cached auth → local-only (no forced prompt)
-    fetch(`${AGENT_API}/smart/watchlist`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig: sig, watch: next }) }).catch(() => {});
+    let session: object | null = null;
+    try { session = readStoredSession(localStorage, wallet, Date.now()); } catch { session = null; }
+    if (!session) return; // no session on this device → local-only (no forced prompt)
+    fetch(`${AGENT_API}/smart/watchlist`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletAddress: wallet, session, watch: next }) }).catch(() => {});
   }, [wallet]);
 
   const toggleWatch = (addr: string) => {

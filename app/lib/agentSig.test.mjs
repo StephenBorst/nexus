@@ -90,27 +90,21 @@ test("the lines are plain words: no snake_case, no 'No wallet found'", () => {
   }
 });
 
-// Pin: every agent action hands the connected wallet to getAgentSig, and no agent screen reaches for
-// window.ethereum itself (that is what broke phones). Arena keeps ONE extension fallback for the address.
+// Pin (auth v2 PR 4b-3): no screen asks for the permanent signature any more. getAgentSig is called only inside
+// the two senders, as the fallback for a server with sessions switched off (agentKeys agentAuthed, agentLive), and no
+// agent screen reaches for window.ethereum itself (that is what broke phones). Arena keeps ONE extension fallback
+// for the address.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// Since auth v2 PR 4a most agent actions go through agentAuthed (a 24h session, agentSession.mjs); these
-// getAgentSig calls are the ones that still need walletSig: backtest / sweep / validate, Arena, Simulate, TWAP start.
-const SITES = {
-  "pages/lab/AgentView.tsx": 3,
-  "pages/arena/index.tsx": 1,
-  "pages/lab/Simulate.tsx": 1,
-  "pages/perp/TwapPanel.tsx": 1,
-};
+const FALLBACK_ONLY = { "pages/lab/agentKeys.ts": 1, "pages/lab/agentLive.ts": 1 };
+const SCREENS = ["pages/lab/AgentView.tsx", "pages/arena/index.tsx", "pages/lab/Simulate.tsx", "pages/perp/TwapPanel.tsx",
+  "pages/lab/SmartMoneyView.tsx", "pages/lab/CreatorEarnings.tsx", "pages/feed/index.tsx"];
 
-test("every getAgentSig call passes the connected wallet", () => {
-  for (const [file, n] of Object.entries(SITES)) {
+test("getAgentSig lives only in the sessions-off fallback; no screen calls it", () => {
+  for (const [file, n] of Object.entries(FALLBACK_ONLY)) {
     const src = readFileSync(join(root, file), "utf8");
-    const calls = src.match(/getAgentSig\(([^)]*)\)/g) || [];
-    assert.equal(calls.length, n, `${file}: ${calls.length} getAgentSig calls, expected ${n}`);
-    for (const c of calls) assert.match(c, /getAgentSig\([^,()]+,\s*[\w.]+\)/, `${file}: ${c} has no wallet`);
-    assert.match(src, /useLabWallet\(\)/, `${file} reads the connected wallet`);
+    const calls = src.match(/walletSig: \(\) => getAgentSig\(address, wallet\)/g) || [];
+    assert.equal(calls.length, n, `${file}: the fallback is the only call`);
   }
-  // No other screen calls it (a new one must be added above, with its wallet).
   const others = [];
   const walk = (d) => {
     for (const f of readdirSync(d, { withFileTypes: true })) {
@@ -118,16 +112,18 @@ test("every getAgentSig call passes the connected wallet", () => {
       if (f.isDirectory()) { if (f.name !== "node_modules") walk(p); continue; }
       if (!/\.(tsx?|mjs)$/.test(f.name) || /\.test\./.test(f.name)) continue;
       const rel = p.slice(root.length + 1);
-      if (rel in SITES || rel === "pages/lab/agentKeys.ts") continue;
+      if (rel in FALLBACK_ONLY) continue;
       if (/getAgentSig\(/.test(readFileSync(p, "utf8"))) others.push(rel);
     }
   };
   walk(root);
   assert.deepEqual(others, []);
+  // Nor does any screen read the old signature out of sessionStorage (Smart Money + the creator claim used to).
+  for (const file of SCREENS) assert.doesNotMatch(readFileSync(join(root, file), "utf8"), /nexus_agent_sig_/, file);
 });
 
 test("no agent screen signs through window.ethereum directly", () => {
-  for (const file of Object.keys(SITES)) {
+  for (const file of SCREENS) {
     const src = readFileSync(join(root, file), "utf8");
     const hits = (src.match(/\.ethereum\b/g) || []).length;
     assert.equal(hits, file === "pages/arena/index.tsx" ? 1 : 0, `${file} touches window.ethereum ${hits}×`);
@@ -135,5 +131,8 @@ test("no agent screen signs through window.ethereum directly", () => {
   }
   const keys = readFileSync(join(root, "pages/lab/agentKeys.ts"), "utf8");
   assert.match(keys, /signAgentMessage\(address, wallet,/, "getAgentSig signs through agentSig.mjs with the wallet");
+  const live = readFileSync(join(root, "pages/lab/agentLive.ts"), "utf8");
+  assert.match(live, /signAgentMessage\(address, wallet, \{ injected: null, message \}\)/, "the confirmation signs through the connected wallet only");
+  assert.doesNotMatch(live, /\.ethereum\b|signWithInjected|injectedWallet/);
 });
 

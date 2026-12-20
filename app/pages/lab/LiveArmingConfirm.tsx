@@ -2,12 +2,20 @@
 // live (AgentView's activate / save): reads the preflight once, then shows exactly what the agent may risk and how to
 // stop it, in plain words, with ONE "Go live" button. Rules + words: app/lib/liveArming.mjs. The server refuses the
 // same config without this step's confirmation + stamp, so this box is the way in, not decoration.
+// 4b-3 (borst 2026-12-20): the agent goes live on the wallet's Nexus trading key, so the box reads the key too and
+// offers its set-up right here (Arbitrum switch + Orderly's key request + one confirmation, tradingKey.mjs) before
+// "Go live" turns on. `keyOnly` = the key step alone (an assisted agent, which manages trades but opens none).
+// AgentView loads this file on demand (lazy), so none of it rides /lab's first load.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
 import { liveRiskSummary, preflightBlock } from "@/lib/liveArming.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
+import { keyStepView } from "@/lib/tradingKey.mjs";
+import { useLabWallet } from "@/hooks/useLabAuth";
+import { errText } from "./helpers";
+import { readKeyRow, registerTradingKey, type KeyRow } from "./tradingKeyClient";
 import type { AgentConfig } from "./types";
 
 interface Props {
@@ -17,15 +25,44 @@ interface Props {
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  keyOnly?: boolean;
 }
 
 type Check = { state: "reading" } | { state: "blocked"; line: string } | { state: "ready" };
 
-export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy, onConfirm, onCancel }: Props) {
-  const [check, setCheck] = useState<Check>({ state: "reading" });
-  useEscapeKey(() => { if (!busy) onCancel(); });
+export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy, onConfirm, onCancel, keyOnly = false }: Props) {
+  const [check, setCheck] = useState<Check>(keyOnly ? { state: "ready" } : { state: "reading" });
+  const wallet = useLabWallet();
+  const [keyRow, setKeyRow] = useState<KeyRow | null>(null);
+  const [keyRead, setKeyRead] = useState(0);
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyMsg, setKeyMsg] = useState<string | null>(null);
+  const working = busy || keyBusy;
+  useEscapeKey(() => { if (!working) onCancel(); });
 
   useEffect(() => {
+    let live = true;
+    setKeyRow(null);
+    readKeyRow(walletAddress).then((r) => { if (live) setKeyRow(r); }).catch(() => { if (live) setKeyRow({ state: "unread", line: "Couldn’t read your trading key. Nothing changed: try again in a moment.", warn: null, actions: [], note: null }); });
+    return () => { live = false; };
+  }, [walletAddress, keyRead]);
+
+  async function setUpKey() {
+    if (working) return;
+    setKeyBusy(true); setKeyMsg(null);
+    try {
+      const r = await registerTradingKey(walletAddress, wallet);
+      setKeyMsg(r.line);
+    } catch (e) {
+      setKeyMsg(errText(e));
+    } finally {
+      setKeyBusy(false);
+      setKeyRead((n) => n + 1);
+    }
+  }
+
+  useEffect(() => {
+    if (keyOnly) return;
     let live = true;
     (async () => {
       const r = await agentRequest(`${apiBase}/agent/${walletAddress}/preflight`, { method: "GET" }, { timeoutMs: 10_000 });
@@ -34,17 +71,21 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
       setCheck(line ? { state: "blocked", line } : { state: "ready" });
     })();
     return () => { live = false; };
-  }, [apiBase, walletAddress, config]);
+  }, [apiBase, walletAddress, config, keyOnly]);
 
-  const lines = liveRiskSummary(config);
+  const lines = keyOnly ? [] : liveRiskSummary(config);
+  const key = keyStepView(keyRow);
+  const canGo = check.state === "ready" && key.ok && !working;
   const body = (
-    <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onCancel(); }}
+    <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !working) onCancel(); }}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: 16 }}>
-      <div role="dialog" aria-modal="true" aria-label="Go live with real money"
+      <div role="dialog" aria-modal="true" aria-label={keyOnly ? "Set up your trading key" : "Go live with real money"}
         style={{ margin: "auto", width: "100%", maxWidth: 460, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 6, padding: 18 }}>
-        <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.12em", color: SIGNAL.watch }}>GO LIVE · REAL MONEY</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.12em", color: SIGNAL.watch }}>{keyOnly ? "TRADING KEY" : "GO LIVE · REAL MONEY"}</div>
         <div style={{ fontFamily: UI, fontSize: 15, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>
-          From now on the agent places real orders on your Orderly account. Here is everything it is allowed to do.
+          {keyOnly
+            ? "Assisted mode manages your open trades on Orderly with your Nexus trading key. Set it up once and switch on again."
+            : "From now on the agent places real orders on your Orderly account. Here is everything it is allowed to do."}
         </div>
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
           {lines.map((l) => (
@@ -57,21 +98,43 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
             </div>
           ))}
         </div>
-        <div aria-live="polite" style={{ marginTop: 14, fontFamily: UI, fontSize: 12, lineHeight: 1.5,
-          color: check.state === "blocked" ? SIGNAL.watch : C.text.fog }}>
-          {check.state === "reading" && "Checking that live trading is open and no stop is in progress…"}
-          {check.state === "blocked" && check.line}
-          {check.state === "ready" && "Checks passed: live trading is open, no stop is in progress, and the order worker is running."}
-        </div>
+        {key.line && (
+          <div aria-live="polite" style={{ marginTop: 14, borderTop: `1px solid ${C.border}`, paddingTop: 10, fontFamily: UI, fontSize: 12, lineHeight: 1.5,
+            color: key.ok || key.reading ? C.text.fog : SIGNAL.watch }}>
+            {key.line}
+            {(key.register || key.retry) && (
+              <div style={{ marginTop: 8 }}>
+                <button type="button" onClick={() => { if (key.register) void setUpKey(); else setKeyRead((n) => n + 1); }} disabled={working} className="nx-tap"
+                  style={{ minHeight: 40, padding: "0 14px", background: "transparent", border: `1px solid ${C.accent}`, borderRadius: 4, color: C.text.bright, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer", opacity: working ? 0.5 : 1 }}>
+                  {keyBusy ? "Waiting for your wallet…" : key.register ? "Set up trading key" : "Read again"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {keyMsg && <div role="status" style={{ marginTop: 8, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>{keyMsg}</div>}
+        {!keyOnly && (
+          <div aria-live="polite" style={{ marginTop: 14, fontFamily: UI, fontSize: 12, lineHeight: 1.5,
+            color: check.state === "blocked" ? SIGNAL.watch : C.text.fog }}>
+            {check.state === "reading" && "Checking that live trading is open and no stop is in progress…"}
+            {check.state === "blocked" && check.line}
+            {check.state === "ready" && "Checks passed: live trading is open, no stop is in progress, and the order worker is running."}
+          </div>
+        )}
+        {!keyOnly && key.ok && (
+          <div style={{ marginTop: 8, fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted }}>
+            Your wallet may ask for one more signature to confirm going live.
+          </div>
+        )}
         <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-          <button type="button" onClick={onCancel} disabled={busy} className="nx-tap"
-            style={{ flex: 1, minHeight: 40, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.fog, fontFamily: UI, fontSize: 13, cursor: busy ? "default" : "pointer" }}>
+          <button type="button" onClick={onCancel} disabled={working} className="nx-tap"
+            style={{ flex: 1, minHeight: 40, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 4, color: C.text.fog, fontFamily: UI, fontSize: 13, cursor: working ? "default" : "pointer" }}>
             Stay on paper
           </button>
-          <button type="button" onClick={onConfirm} disabled={busy || check.state !== "ready"} className="nx-tap"
+          <button type="button" onClick={onConfirm} disabled={!canGo} className="nx-tap"
             style={{ flex: 1, minHeight: 40, background: C.accent, border: `1px solid ${C.accent}`, borderRadius: 4, color: C.canvas, fontFamily: UI, fontSize: 13, fontWeight: 600,
-              opacity: busy || check.state !== "ready" ? 0.5 : 1, cursor: busy || check.state !== "ready" ? "default" : "pointer" }}>
-            {busy ? "Going live…" : "Go live"}
+              opacity: canGo ? 1 : 0.5, cursor: canGo ? "pointer" : "default" }}>
+            {busy ? (keyOnly ? "Switching on…" : "Going live…") : keyOnly ? "Switch on" : "Go live"}
           </button>
         </div>
       </div>

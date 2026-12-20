@@ -67,6 +67,17 @@ test("/v2/key/remove waits while the key signs for a live agent position or an a
   assert.equal(await keyInUse(k, A), null, "a paper position signs nothing");
   await k.put(`agent:state:${A}`, JSON.stringify({ current_position: null }));
   assert.equal(await keyInUse(k, A), null, "flat");
+  await k.put(`agent:config:${A}`, JSON.stringify({ mode: "AUTONOMOUS" }));
+  await k.put(`agent:state:${A}`, JSON.stringify({ active: true, current_position: null }));
+  assert.equal((await keyInUse(k, A)).error, "agent_live", "a live agent switched on uses the key even when flat");
+  await k.put(`agent:config:${A}`, JSON.stringify({ mode: "ASSISTED" }));
+  assert.equal((await keyInUse(k, A)).error, "agent_live", "ASSISTED still manages with the key");
+  await k.put(`agent:config:${A}`, JSON.stringify({ mode: "PAPER" }));
+  assert.equal(await keyInUse(k, A), null, "a paper agent signs nothing, even with an old pointer left");
+  await k.put(`agent:config:${A}`, JSON.stringify({ mode: "AUTONOMOUS" }));
+  await k.put(`agent:state:${A}`, JSON.stringify({ active: false, current_position: null }));
+  assert.equal(await keyInUse(k, A), null, "a stopped live agent, flat");
+  k.m.delete(`agent:config:${A}`);
   await k.put(`agent:key:${A}`, JSON.stringify({ tradingKey: "v1:a:b", accountId: "0x" }));
   await k.put(`agent:state:${A}`, JSON.stringify({ current_position: { symbol: "PERP_ETH_USDC" } }));
   assert.equal(await keyInUse(k, A), null, "a v1 agent signs with its own key");
@@ -76,6 +87,14 @@ test("/v2/key/remove waits while the key signs for a live agent position or an a
   await k.put(`twap:${A}`, JSON.stringify({ status: "COMPLETE" }));
   assert.equal(await keyInUse(k, A), null);
   assert.equal(await keyInUse(k, A.toUpperCase().replace("0X", "0x")), null, "address case doesn't matter");
+});
+
+test("keyInUse: a read that fails refuses the remove (never \"free\")", async () => {
+  const k = kv();
+  const broken = { ...k, async get(key) { if (key.startsWith("agent:state:")) throw new Error("kv down"); return k.get(key); } };
+  assert.equal((await keyInUse(broken, A)).error, "key_use_unread");
+  await k.put(`agent:config:${A}`, "{not json");
+  assert.equal((await keyInUse(k, A)).error, "key_use_unread", "a corrupt record is unread too");
 });
 
 test("removeKey checks keyInUse before it removes anything at Orderly", () => {

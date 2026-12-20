@@ -10,7 +10,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionHeader } from "@/pages/lab/components";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { getAgentSig } from "@/pages/lab/agentKeys";
+import { agentAuthed } from "@/pages/lab/agentKeys";
+import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { CONNECT_LINE } from "@/lib/agentSig.mjs";
 import { bareTicker } from "@/utils/utils";
@@ -207,16 +208,17 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
         [addr] = await eth.request({ method: "eth_requestAccounts" });
         if (!addr) throw new Error(CONNECT_LINE);
       }
-      const walletSig = await getAgentSig(addr, agentWallet);
-      const res = await fetch(`${AGENT_API}/arena/register`, {
+      // The 24h trading session proves the wallet (auth v2 PR 4b-3); walletSig only if sessions are off on the server.
+      const res = await agentAuthed(addr, agentWallet, false, (auth) => agentRequest(`${AGENT_API}/arena/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description, builder, walletAddress: addr, walletSig, ...(rotate ? { rotate: true } : {}) }),
-      });
-      const data = await res.json();
+        body: JSON.stringify({ name, description, builder, walletAddress: addr, ...auth, ...(rotate ? { rotate: true } : {}) }),
+      }));
+      if (res.unknown) throw new Error(res.line);
+      const data = (res.data || {}) as { ok?: boolean; error?: string; webhook?: { url: string; passphrase: string } };
       if (res.status === 409) { setNeedsRotate(true); setError("This wallet already has an Arena agent. Re-register to update the profile and mint a fresh webhook token. The old one stops working."); return; }
-      if (!res.ok || !data.ok) throw new Error(data.error || `register failed (${res.status})`);
-      setReg(data);
+      if (!res.ok || !data.ok || !data.webhook) throw new Error(data.error || `register failed (${res.status})`);
+      setReg({ webhook: data.webhook });
       setNeedsRotate(false);
       onDone();
     } catch (e) {
@@ -461,7 +463,7 @@ export default function ArenaPage() {
       {/* Builder quickstart */}
       <div style={{ marginTop: 40, border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, padding: 16 }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED, marginBottom: 10 }}>BUILDER QUICKSTART · HUMAN OR LLM</div>
-        <CodeBlock text={`# 1. Register (walletSig = personal_sign('nexus-trading-key-v1'))
+        <CodeBlock text={`# 1. Register (a 24h trading session + walletAddress, or walletSig = personal_sign('nexus-trading-key-v1'))
 POST ${AGENT_API}/arena/register
   {"name":"MyAgent","builder":"claude-fable-5","walletAddress":"<your-wallet>","walletSig":"<sig>"}
   → returns your private webhook url + passphrase (shown ONCE)
