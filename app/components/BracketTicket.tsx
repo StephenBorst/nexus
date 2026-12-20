@@ -201,6 +201,13 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <Rows rows={v.size} />
         </>
       )}
+      {v.fees && (
+        <>
+          <div style={{ ...label, marginTop: 14, marginBottom: 2 }}>After fees</div>
+          <Rows rows={[v.fees.row]} />
+          {v.fees.warn && <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{v.fees.warn}</div>}
+        </>
+      )}
       {v.impact && (
         <>
           <div style={{ ...label, marginTop: 14, marginBottom: 4 }}>Your book after this trade</div>

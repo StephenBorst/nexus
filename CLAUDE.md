@@ -1878,6 +1878,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   full stop loses (a stop past liquidation never fires = warn, and counts as uncapped), funding $/day. The book: exposure
   ×, net, at your stops % of account, same-side bunching. Lab home "YOUR OPEN RISK" (`RiskDeskPanel.tsx`, pure
   `RiskDeskView`) + the Trade line under the market read (`PositionRiskLine.tsx`). Facts, never advice or a grade.
+- **Bracket Ticket after-fees line (borst 2026-12-20; `app/lib/bracketNetRR.mjs`, tested `bracketNetRR.test.mjs`):** a read-only
+  row under Size: reward to risk before and after a round-trip taker fee, and a quiet note (in ink: this component is pinned ink-only, no amber) when the fees at the stop are
+  25%+ of the stop distance ("Fees eat ~28% of your stop distance."). Pure math on the levels already shown; it feeds nothing
+  in `ready`, `button`, `plan` or the freshness gate. The client reads no account fee rate, so it uses `ASSUMED_TAKER_BPS`
+  (paperCosts.mjs, 3 bps a side) and says so. Entry, stop and target all fill at market on Orderly, so all three legs take the
+  taker rate; slippage and funding are not in it. Descriptive only: no verdict on the trade.
 - **Bracket Ticket (borst 2026-12-11, proposal #4; rules `app/lib/bracketTicket.mjs`, tested; PR 1 of 4 = rules only):**
   one tap from a Hero Table row / the coin drawer to a live trade on the HOUSE CONTRACT (1.2× 4h ATR-14 stop via the ONE
   ruler `gradedExitLevelsFromHourly`, 1.5R target, 168h time stop), levels snapped AWAY from the entry, size = dollar risk
