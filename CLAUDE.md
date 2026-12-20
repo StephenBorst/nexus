@@ -2550,6 +2550,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
   scanner's first frame (null = "no code this frame", the loop retries; pinned in firstLoadTrims.test.mjs): −46 KB gz on
   every route.
+  **Chunk ties flip** (2026-12-20): Rollup files a module shared by many lazy chunks into one of them by a tie-break that
+  moves with small graph changes (the same commit measured 1135 then 1129 KB on /lab). `wirePipeline.mjs` (on /lab's first
+  load) imported proofLayout + readTable for the worker-only status line, so /proof's helpers sometimes rode in with it
+  (+7 KB gz); `pipelineStatus` now lives in `app/lib/wireStatus.mjs` (test-pinned). A budget jump from an unrelated change:
+  diff `routeFiles` of two `bundle-graph.json`s for moved `src`, then cut the import edge, never `--write`.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.
