@@ -40,12 +40,13 @@ test("flag badges: short words on the cell, the full label kept for the title, t
   assert.match(v, /textOverflow: "ellipsis"/);
 });
 
-test("Intel 'More': a 3-column KPI strip, then also-active + movers in two columns that stack on a phone", () => {
+test("Intel 'More': a 3-column KPI strip, also-active as one line, then movers (gainers | losers) in two columns that stack on a phone", () => {
   const s = src("app/pages/intel/index.tsx");
   assert.match(s, /isMobile \? "1fr" : "repeat\(3, minmax\(0, 1fr\)\)"/);
   assert.match(s, /TOP 10 AVG FUNDING/);
-  assert.match(s, /isMobile \|\| alsoActive\.length === 0 \? "minmax\(0, 1fr\)" : "repeat\(2, minmax\(0, 1fr\)\)"/);
-  assert.match(s, /TABLE_COLS = "72px 88px 84px minmax\(150px, 220px\) minmax\(0, 1fr\)"/);
+  assert.ok(s.indexOf("ALSO ACTIVE · FUNDING 8H") > 0 && s.indexOf("MOVERS 24H") > s.indexOf("ALSO ACTIVE · FUNDING 8H"), "also active sits above the movers");
+  assert.match(s, /isMobile \? "minmax\(0, 1fr\)" : "repeat\(2, minmax\(0, 1fr\)\)", gap: isMobile \? "12px" : "24px"/, "gainers | losers");
+  assert.match(s, /TABLE_COLS = "64px 64px 88px 72px 72px minmax\(160px, 2fr\) minmax\(110px, 1fr\) 92px"/);
 });
 
 test("the carry sleeve is folded into /proof's archive, not the main flow", () => {

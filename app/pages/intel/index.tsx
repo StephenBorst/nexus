@@ -11,7 +11,8 @@ import { marketFlag, flaggedMarkets, flagLabel, positionUpnl, fundingSide, LS_HE
   FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, OI_ELEV_X, PCT_LOW, PCT_HIGH } from "@/lib/intelTape.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import Fold from "@/pages/proof/Fold";
-import { IntelStrip, LineCard, MajorCard, RatioCell, FlagBadge } from "./IntelVisuals";
+import { boardById } from "@/lib/intelLenses.mjs";
+import { IntelStrip, LineCard, MajorCard, RatioCell, FlagBadge, fmtOI } from "./IntelVisuals";
 
 // ─── Constants ────────────────────────────────────────────────
 // Palette is DERIVED from the shared design tokens, never re-typed as hex — that's
@@ -22,7 +23,7 @@ const REFRESH_INTERVAL = 60; // seconds
 // types; without the annotation `let x = YELLOW` locks to "#fbbf24" and any
 // reassignment fails to compile.
 const TEAL:   string = C.accent; // neutral accent (headers, slight-bullish, bars)
-const GREEN:  string = C.pos;    // your own unrealised P&L only (an outcome); the market inputs here stay ink
+const GREEN:  string = C.pos;    // your own unrealised P&L only (an outcome); the market inputs here stay ink, except price moves (the 24h market cap change and the movers), which take C.pos / C.neg directly
 const RED:    string = C.neg;    // loss / down
 // Regime scale reads by TONE, not hue: the label already says bullish/bearish, so only
 // the extremes take colour (GREEN/RED) and the middle stays neutral. No blue — that is
@@ -45,6 +46,7 @@ interface HLAsset {
   oi: number;        // USD
   volume: number;    // 24 h USD
   markPx: number;
+  change24h?: number | null; // 24 h % from the same rows (24h_close vs 24h_open); null when unread
 }
 
 
@@ -104,8 +106,11 @@ async function fetchOrderlyFutures(): Promise<HLAsset[]> {
       const sym     = row.symbol as string;
       const markPx  = parseFloat(row.mark_price  || row.index_price || "0");
       const volBase = parseFloat(row["24h_volume"] || "0");
+      const open24  = parseFloat(row["24h_open"]  || "0");
+      const close24 = parseFloat(row["24h_close"] || "0");
       return {
         name: bareTicker(sym), symbol: sym, markPx,
+        change24h: open24 > 0 && close24 > 0 ? ((close24 - open24) / open24) * 100 : null,
         oi: parseFloat(row.open_interest || "0") * markPx,
         volume: parseFloat(row["24h_amount"] || "0") || volBase * markPx,
         funding: parseFloat(row.last_funding_rate || row.estimated_funding_rate || "0") * 100,
@@ -118,18 +123,17 @@ async function fetchOrderlyFutures(): Promise<HLAsset[]> {
 
 // ─── Formatters ───────────────────────────────────────────────
 const fmtFunding = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(4)}%`;
-const fmtOI      = (v: number) => v >= 1e9 ? `$${(v/1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v/1e6).toFixed(0)}M` : `$${v.toFixed(0)}`;
+const fmtChange  = (v: number | null | undefined) => (v == null ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`);
 const fmtPct     = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
 
-// The top-markets table's columns (desktop).
-const TABLE_COLS = "72px 88px 84px minmax(150px, 220px) minmax(0, 1fr)";
+// The top-markets table's columns (desktop): market, 24h %, funding, OI, 24h volume, the OI ÷ volume mark (the wide one), the line badge, Trade.
+// Every fixed column is a number and right-aligned; the mark and the badge share what is left, so the row spans the whole card.
+const TABLE_COLS = "64px 64px 88px 72px 72px minmax(160px, 2fr) minmax(110px, 1fr) 92px";
+const TABLE_HEADS: [string, boolean][] = [["MARKET", false], ["24H %", true], ["FUNDING 8H", true], ["OI", true], ["24H VOL", true], ["OI ÷ 24H VOL", false], ["PAST A LINE", false], ["", true]];
 
 function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
-    <div className="nx-spotlight" style={{
-      background: "#141416",
-      border: "1px solid rgba(255,255,255,0.07)",
-      borderRadius: "2px",
+    <div className="nx-obsidian nx-spotlight" style={{
       padding: "14px 16px",
       ...style,
     }}>
@@ -163,9 +167,17 @@ function useIsMobile(bp = 768) {
 // the move (explain_move tool → live move + cited headlines). Lives inside the
 // mover <a>, so it must swallow the click to avoid also opening the chart link.
 function WhyChip({ ticker }: { ticker: string }) {
+  // Hover and keyboard focus read the same: brighter ink, a stronger rim, a faint fill. nx-btn carries the transition.
+  const lit = (e: React.SyntheticEvent<HTMLButtonElement>, on: boolean) => {
+    const s = e.currentTarget.style;
+    s.color = on ? BRIGHT : MUTED;
+    s.borderColor = on ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.14)";
+    s.background = on ? "rgba(255,255,255,0.06)" : "transparent";
+  };
   return (
     <button
       type="button"
+      className="nx-btn"
       title={`Ask Nexus why ${ticker} is moving`}
       onClick={(e) => {
         e.preventDefault(); e.stopPropagation();
@@ -178,8 +190,10 @@ function WhyChip({ ticker }: { ticker: string }) {
         color: MUTED, fontSize: "9px", letterSpacing: "0.05em", padding: "1px 5px",
         borderRadius: 4, cursor: "pointer", fontFamily: "inherit", lineHeight: 1.4,
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.color = "#ededf0"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.35)"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.color = MUTED; e.currentTarget.style.borderColor = "rgba(255,255,255,0.14)"; }}
+      onMouseEnter={(e) => lit(e, true)}
+      onMouseLeave={(e) => lit(e, false)}
+      onFocus={(e) => lit(e, true)}
+      onBlur={(e) => lit(e, false)}
     >
       why?
     </button>
@@ -187,7 +201,7 @@ function WhyChip({ ticker }: { ticker: string }) {
 }
 
 // ─── Main component ───────────────────────────────────────────
-export default function IntelPage({ embedded = false }: { embedded?: boolean }) {
+export default function IntelPage({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void }) {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
 
@@ -200,6 +214,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
   const [countdown,  setCountdown]  = useState(REFRESH_INTERVAL);
   const [timestamp,  setTimestamp]  = useState("");
   const [contexts,   setContexts]   = useState<Record<string, { funding?: { pct?: number | null } }>>({});
+  const [notes,     setNotes]     = useState(false); // the "How the lines work" footer toggle
 
   // Funding/OI percentile-vs-history (Brighter-Data-style context) for the majors.
   useEffect(() => {
@@ -303,6 +318,26 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
   // (how to read, market-wide inputs, also active, movers, sources). Same numbers and sources; nothing added up.
   const majorsList = (["BTC", "ETH", "SOL"] as const).map((sym) => ({ sym, a: hlAssets?.find((h) => h.name === sym), ctx: contexts[sym], ls: lsRatios[sym] ?? null }));
   const pastCount = stretchedCount(hlAssets ?? []);
+  const lens = boardById("tape") as { label: string; sub: string } | null;
+  // The 24h market cap change is a price move: green / crimson on the number, ink when flat or unread (BTC dominance and funding stay ink).
+  const mcapTone = globalData ? (globalData.mcapChange24h > 0 ? C.pos : globalData.mcapChange24h < 0 ? C.neg : BRIGHT) : DIM;
+  const tradeBtn = (asset: HLAsset) => (
+    <button type="button" aria-label={`Trade ${asset.name}`} onClick={(e) => { e.stopPropagation(); navigate(`/perp/${asset.symbol}`); }} onKeyDown={(e) => e.stopPropagation()}
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, background: "none", border: `1px solid ${C.borderStrong}`, color: C.accent, minHeight: 28, padding: "4px 10px", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap" }}>Trade →</button>
+  );
+  const moverRow = (m: Mover, up: boolean) => (
+    <a key={m.symbol} href={`https://www.tradingview.com/chart/?symbol=${m.symbol}USDT`} target="_blank" rel="noopener noreferrer"
+      style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "4px", textDecoration: "none", cursor: "pointer" }}
+      onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+      <span style={{ color: MUTED, fontSize: "12px", flexShrink: 0 }}>{m.symbol}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        <WhyChip ticker={m.symbol} />
+        <Sparkline points={m.spark} color={up ? C.pos : C.neg} />
+        <span style={{ color: BRIGHT, fontSize: "12px", fontWeight: 600, width: 52, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{up ? "+" : ""}{m.change24h.toFixed(1)}%</span>
+      </span>
+    </a>
+  );
   const sectionHead = (title: string, n?: string) => (
     <div style={{ display: "flex", alignItems: "baseline", gap: "8px", margin: "4px 0 8px", minWidth: 0 }}>
       <span style={{ color: BRIGHT, fontFamily: "var(--nx-font-ui)", fontSize: "16px", fontWeight: 600, letterSpacing: "-0.01em" }}>{title}</span>
@@ -321,7 +356,10 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
       <div style={{ marginBottom: "16px", width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px 16px" }}>
           {embedded ? (
-            <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "14px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>Market snapshot</div>
+            <div style={{ minWidth: 0, flex: "1 1 300px" }}>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "17px", fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em" }}>{lens?.label ?? "Market snapshot"}</div>
+              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: "13px", color: C.text.muted, marginTop: "4px" }}>{lens?.sub}</div>
+            </div>
           ) : (
             <div style={{ minWidth: 0, flex: "1 1 300px" }}>
               <div style={{ fontSize: "10px", color: C.text.muted, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "6px" }}>
@@ -338,6 +376,10 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
           <div style={{ color: DIM, fontSize: "10px", fontFamily: "var(--nx-font-mono)", display: "flex", alignItems: "center", gap: "8px", letterSpacing: "0.05em", flexShrink: 0, paddingTop: embedded ? 0 : 4 }}>
             {timestamp && <span>updated {timestamp}</span>}
             {loading ? <span style={{ color: TEAL }}>⟳ live</span> : <span>{countdown}s</span>}
+            {embedded && onClose && (
+              <button type="button" onClick={onClose} className="nx-text-action"
+                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, letterSpacing: 0, color: C.text.fog, background: "none", border: "none", padding: 0, marginLeft: 6, cursor: "pointer" }}>Close</button>
+            )}
           </div>
         </div>
       </div>
@@ -349,7 +391,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
       <section style={{ marginBottom: "16px" }}>
         {sectionHead("Past a stated line", hlAssets ? (pastCount.total > signals.length ? `${signals.length} of ${pastCount.total}, furthest past first` : `${pastCount.total}`) : undefined)}
         {signals.length > 0 ? (
-          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(max(240px, calc((100% - 24px) / 3)), 1fr))", gap: "12px" }}>
             {signals.map((a) => (
               <LineCard key={a.name} a={a}
                 onOpen={() => openMarket(a.name)}
@@ -428,7 +470,7 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
       })()}
 
 
-      {/* ── 4 · Top markets by open interest: funding coloured by state, OI ÷ volume as a mark, the line as a badge ── */}
+      {/* ── 4 · Top markets by open interest: 24h change, funding coloured by state, OI and 24h volume, OI ÷ volume as a wide mark, the line as a badge, Trade flush right ── */}
       <Card style={{ marginBottom: "10px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "10px", flexWrap: "wrap", gap: "4px" }}>
           <SectionTitle style={{ marginBottom: 0 }}>TOP MARKETS BY OPEN INTEREST</SectionTitle>
@@ -436,8 +478,8 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
         </div>
         {!isMobile && (
           <div style={{ display: "grid", gridTemplateColumns: TABLE_COLS, gap: "8px", marginBottom: "4px" }}>
-            {["MARKET", "FUNDING 8H", "OI", "OI ÷ 24H VOL", "PAST A LINE"].map(h => (
-              <div key={h} style={{ color: DIM, fontSize: "10px", letterSpacing: "0.08em", paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+            {TABLE_HEADS.map(([h, right], i) => (
+              <div key={i} aria-hidden={h ? undefined : true} style={{ color: DIM, fontSize: "10px", letterSpacing: "0.08em", paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.08)", textAlign: right ? "right" : "left" }}>
                 {h}
               </div>
             ))}
@@ -452,7 +494,10 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
             <div key={asset.name} role="button" tabIndex={0} onClick={open} onKeyDown={pressKey(open)} style={{ padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontSize: "12px", cursor: "pointer" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                 <span style={{ color: BRIGHT, fontWeight: 700, flexShrink: 0 }}>{asset.name}</span>
-                <FlagBadge kind={fl.kind} />
+                <span style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                  <FlagBadge kind={fl.kind} />
+                  {tradeBtn(asset)}
+                </span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "auto auto minmax(0, 1fr)", alignItems: "center", gap: "4px 12px", color: DIM, fontSize: "11px" }}>
                 <span>FUND <span style={{ color: fPast ? SIGNAL.watch : MUTED }}>{fmtFunding(asset.funding)}</span></span>
@@ -461,12 +506,15 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
               </div>
             </div>
           ) : (
-            <div key={asset.name} role="button" tabIndex={0} onClick={open} onKeyDown={pressKey(open)} style={{ display: "grid", gridTemplateColumns: TABLE_COLS, gap: "8px", padding: "5px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontSize: "12px", alignItems: "center", cursor: "pointer" }}>
+            <div key={asset.name} role="button" tabIndex={0} onClick={open} onKeyDown={pressKey(open)} style={{ display: "grid", gridTemplateColumns: TABLE_COLS, gap: "8px", padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.04)", fontSize: "12px", alignItems: "center", cursor: "pointer", fontVariantNumeric: "tabular-nums" }}>
               <div style={{ color: BRIGHT, fontWeight: 700 }}>{asset.name}</div>
-              <div style={{ color: fPast ? SIGNAL.watch : MUTED }}>{fmtFunding(asset.funding)}</div>
-              <div style={{ color: MUTED }}>{fmtOI(asset.oi)}</div>
+              <div style={{ color: MUTED, textAlign: "right" }}>{fmtChange(asset.change24h)}</div>
+              <div style={{ color: fPast ? SIGNAL.watch : MUTED, textAlign: "right" }}>{fmtFunding(asset.funding)}</div>
+              <div style={{ color: MUTED, textAlign: "right" }}>{fmtOI(asset.oi)}</div>
+              <div style={{ color: MUTED, textAlign: "right" }}>{fmtOI(asset.volume)}</div>
               <RatioCell ratio={fl.ratio} past={oiPast} />
               <div style={{ minWidth: 0 }}><FlagBadge kind={fl.kind} /></div>
+              <div style={{ textAlign: "right" }}>{tradeBtn(asset)}</div>
             </div>
           );
         })}
@@ -486,97 +534,71 @@ export default function IntelPage({ embedded = false }: { embedded?: boolean }) 
               market’s inputs side by side. Then markets past a stated line: funding stretched, or open interest high
               against volume. None of it is graded here, and nothing adds them up into a call.
             </div>
-            {/* KPI strip: three compact inputs side by side (stacks on a phone) */}
-            <Card>
+            {/* Market-wide inputs: three micro-cards side by side (stack on a phone). Only the 24h market cap change takes colour: it is a price move. */}
+            <div>
               <SectionTitle>MARKET-WIDE INPUTS</SectionTitle>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: "14px" }}>
-                <div style={{ minWidth: 0 }}>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: "10px" }}>
+                <div className="nx-obsidian" style={{ minWidth: 0, padding: "12px 14px" }}>
                   <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>BTC DOMINANCE</div>
                   <div style={{ color: BRIGHT, fontWeight: 600, fontSize: "15px" }}>{globalData ? `${globalData.btcDom.toFixed(1)}%` : "—"}</div>
                   <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{globalData ? `ETH ${globalData.ethDom.toFixed(1)}% · CoinGecko` : "unread"}</div>
                 </div>
-                <div style={{ minWidth: 0 }}>
+                <div className="nx-obsidian" style={{ minWidth: 0, padding: "12px 14px" }}>
                   <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>TOTAL MCAP 24H</div>
-                  <div style={{ color: globalData ? BRIGHT : DIM, fontWeight: 600, fontSize: "15px" }}>{globalData ? fmtPct(globalData.mcapChange24h) : "—"}</div>
+                  <div style={{ color: mcapTone, fontWeight: 600, fontSize: "15px" }}>{globalData ? fmtPct(globalData.mcapChange24h) : "—"}</div>
                   <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{globalData ? `$${(globalData.totalMcap / 1e12).toFixed(2)}T · CoinGecko` : "unread"}</div>
                 </div>
-                <div style={{ minWidth: 0 }}>
+                <div className="nx-obsidian" style={{ minWidth: 0, padding: "12px 14px" }}>
                   <div style={{ color: DIM, fontSize: "10px", marginBottom: "3px" }}>TOP 10 AVG FUNDING</div>
                   <div style={{ color: avgFunding10 !== null ? BRIGHT : DIM, fontWeight: 600, fontSize: "15px" }}>{avgFunding10 !== null ? `${fmtFunding(avgFunding10)}/8h` : "—"}</div>
                   <div style={{ color: DIM, fontSize: "11px", marginTop: "2px" }}>{avgFunding10 !== null ? "top 10 by OI · Orderly" : "unread"}</div>
                 </div>
               </div>
-            </Card>
-            {/* Two columns: also active (left), movers (right); one column on a phone */}
-            <div style={{ display: "grid", gridTemplateColumns: isMobile || alsoActive.length === 0 ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: "10px", alignItems: "start" }}>
+            </div>
+            {/* Also active: sized to its rows, as one line of chips above the movers (it used to sit in its own column beside a much taller card) */}
             {alsoActive.length > 0 && (
-              <Card>
-                <SectionTitle>ALSO ACTIVE · FUNDING 8H</SectionTitle>
-                {alsoActive.map(a => (
-                  <div key={a.name} role="button" tabIndex={0} onClick={() => openMarket(a.name)} onKeyDown={pressKey(() => openMarket(a.name))} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "0 2px", marginBottom: "3px", fontSize: "12px", cursor: "pointer" }}>
-                    <span style={{ color: MUTED }}>{a.name}</span>
-                    <span style={{ color: fundingPast(a) ? SIGNAL.watch : MUTED }}>{fmtFunding(a.funding)}</span>
-                  </div>
-                ))}
+              <Card style={{ padding: "8px 14px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 16px" }}>
+                  <span style={{ color: DIM, fontSize: "10px", letterSpacing: "0.12em", opacity: 0.9 }}>ALSO ACTIVE · FUNDING 8H</span>
+                  {alsoActive.map(a => (
+                    <div key={a.name} role="button" tabIndex={0} onClick={() => openMarket(a.name)} onKeyDown={pressKey(() => openMarket(a.name))} style={{ display: "inline-flex", alignItems: "center", gap: "8px", minHeight: 32, fontSize: "12px", cursor: "pointer" }}>
+                      <span style={{ color: MUTED }}>{a.name}</span>
+                      <span style={{ color: fundingPast(a) ? SIGNAL.watch : MUTED, fontVariantNumeric: "tabular-nums" }}>{fmtFunding(a.funding)}</span>
+                    </div>
+                  ))}
+                </div>
               </Card>
             )}
-            {/* ── Movers 24H ────────────────────────────────────── */}
-        <Card>
-          <SectionTitle>MOVERS 24H</SectionTitle>
-
-          <div style={{ marginBottom: "12px" }}>
-            <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▲ GAINERS</div>
-            {movers?.gainers.map(g => (
-              <a
-                key={g.symbol}
-                href={`https://www.tradingview.com/chart/?symbol=${g.symbol}USDT`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "4px", textDecoration: "none", cursor: "pointer" }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
-                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-              >
-                <span style={{ color: MUTED, fontSize: "12px", flexShrink: 0 }}>{g.symbol}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                  <WhyChip ticker={g.symbol} />
-                  <Sparkline points={g.spark} color={MUTED} />
-                  <span style={{ color: BRIGHT, fontSize: "12px", fontWeight: 600, width: 52, textAlign: "right" }}>+{g.change24h.toFixed(1)}%</span>
-                </span>
-              </a>
-            )) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
-          </div>
-
-          <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "10px" }}>
-            <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▼ LOSERS</div>
-            {movers?.losers.map(l => (
-              <a
-                key={l.symbol}
-                href={`https://www.tradingview.com/chart/?symbol=${l.symbol}USDT`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, padding: "4px", textDecoration: "none", cursor: "pointer" }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
-                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-              >
-                <span style={{ color: MUTED, fontSize: "12px", flexShrink: 0 }}>{l.symbol}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                  <WhyChip ticker={l.symbol} />
-                  <Sparkline points={l.spark} color={MUTED} />
-                  <span style={{ color: BRIGHT, fontSize: "12px", fontWeight: 600, width: 52, textAlign: "right" }}>{l.change24h.toFixed(1)}%</span>
-                </span>
-              </a>
-            )) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
-          </div>
-
-          <div style={{ color: DIM, fontSize: "10px", marginTop: "12px", letterSpacing: "0.05em" }}>
-            {"// "}VIA COINGECKO
-          </div>
-        </Card>
-            </div>
-            <div style={{ color: DIM, fontSize: "10px", lineHeight: 1.6 }}>
-              {"// "}LINES: FUNDING ABOVE +{FUNDING_LONGS_PCT}% OR BELOW {FUNDING_SHORTS_PCT}% PER 8H · OI ABOVE {OI_CONC_X}× ({OI_ELEV_X}×) 24H VOLUME ON MARKETS TRADING OVER $100K · MAJORS’ FUNDING PERCENTILE TICKS AT {PCT_LOW}TH / {PCT_HIGH}TH.<br />
-              {"// "}MORE ACCOUNTS LONG = ratio above {LS_HEAVY_LONG}; MORE ACCOUNTS SHORT = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not graded.<br />
-              {"// "}DATA: COINGECKO · OKX · ORDERLY NETWORK · ALTERNATIVE.ME · AUTO-REFRESH {REFRESH_INTERVAL}s
+            {/* Movers 24h: gainers and losers side by side (stacked on a phone); the sparkline carries the direction */}
+            <Card>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", marginBottom: "10px" }}>
+                <SectionTitle style={{ marginBottom: 0 }}>MOVERS 24H</SectionTitle>
+                <span style={{ color: DIM, fontSize: "10px" }}>via CoinGecko</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: isMobile ? "12px" : "24px" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▲ GAINERS</div>
+                  {movers?.gainers.map(g => moverRow(g, true)) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▼ LOSERS</div>
+                  {movers?.losers.map(l => moverRow(l, false)) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
+                </div>
+              </div>
+            </Card>
+            {/* Footer: one quiet sources line; the two rule lines open from a toggle */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px", color: DIM, fontSize: "11px", fontFamily: "var(--nx-font-ui, sans-serif)" }}>
+                <span>Data: CoinGecko · OKX · Orderly Network · alternative.me · refreshes every {REFRESH_INTERVAL}s</span>
+                <button type="button" aria-expanded={notes} onClick={() => setNotes(v => !v)} className="nx-text-action"
+                  style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: "11px", color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>{notes ? "Hide how the lines work" : "How the lines work"}</button>
+              </div>
+              {notes && (
+                <div style={{ color: DIM, fontSize: "11px", lineHeight: 1.6, fontFamily: "var(--nx-font-ui, sans-serif)" }}>
+                  <div>Lines: funding above +{FUNDING_LONGS_PCT}% or below {FUNDING_SHORTS_PCT}% per 8h · OI above {OI_CONC_X}× ({OI_ELEV_X}×) 24h volume on markets trading over $100K · majors’ funding percentile ticks at {PCT_LOW}th / {PCT_HIGH}th.</div>
+                  <div>More accounts long = ratio above {LS_HEAVY_LONG}; more accounts short = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not graded.</div>
+                </div>
+              )}
             </div>
           </div>
         </Fold>

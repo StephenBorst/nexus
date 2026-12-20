@@ -443,7 +443,7 @@ export default function TheLabPage() {
             if (id === "catalysts") return <CatalystBoard />;
             if (id === "forecast") return <ForecastDivergence />;
             if (id === "qsignals") return <QSignals address={rootWalletAddress} />;
-            return <MarketIntelView />;
+            return <MarketIntelView onClose={() => setDeepBoard(null)} />;
           };
           return (
             <>
@@ -451,12 +451,12 @@ export default function TheLabPage() {
                 {boardPills().map((b: { id: string; label: string }) => {
                   const on = pick === b.id;
                   return (
-                    <button key={b.id} type="button" aria-pressed={on} onClick={() => setDeepBoard(b.id)}
-                      style={{ flexShrink: 0, minHeight: isMobile ? 30 : 36, fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 12 : 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: isMobile ? "3px 10px" : "6px 12px", borderRadius: 999, background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}` }}>{b.label}</button>
+                    <button key={b.id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => setDeepBoard(b.id)}
+                      style={{ flexShrink: 0, minHeight: isMobile ? 30 : 36, fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 12 : 13, fontWeight: on ? 600 : 500, cursor: "pointer", padding: isMobile ? "3px 10px" : "6px 12px", borderRadius: 999, color: on ? C.text.bright : C.text.fog, ...(on ? {} : { background: "transparent", border: `1px solid ${C.borderStrong}` }) }}>{b.label}</button>
                   );
                 })}
               </div>
-              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} />}
+              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
             </>
           );
         })()}
