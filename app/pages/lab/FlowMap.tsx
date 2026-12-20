@@ -11,6 +11,9 @@ import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
 import { clipTrail } from "@/lib/flowTrail.mjs";
+import { FLOW_FILTERS, flowFilterSet, flowFilterNote, flowDim, flowShareHref } from "@/lib/flowFilters.mjs";
+import { readWatch } from "@/lib/watchStore";
+import { WATCH_EVENT } from "@/lib/watchlist.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
@@ -104,6 +107,17 @@ export function FlowMap() {
   const [missingOpen, setMissingOpen] = useState(false);
   const [view, setView] = useState<"chart" | "buckets">("chart");
   const [traps, setTraps] = useState(false); // the Traps filter: dims every coin not stuck against stretched funding
+  // The filter chips (PR 5b): All / Watchlist / Paper reads / Stretched funding. They only dim; Traps is its own toggle beside them.
+  const [filter, setFilter] = useState("all");
+  const [watched, setWatched] = useState<string[]>(() => readWatch().coins);
+  useEffect(() => {
+    const sync = () => setWatched(readWatch().coins);
+    sync();
+    window.addEventListener(WATCH_EVENT, sync);
+    return () => window.removeEventListener(WATCH_EVENT, sync);
+  }, []);
+  const matched = flow ? flowFilterSet(flow.points, filter, watched) : null;
+  const filterNote = flow && view === "chart" ? flowFilterNote(filter, matched ? matched.size : 0, watched.length) : null;
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
   const hp = flow && hov ? flow.points.find((x) => x.coin === hov) ?? null : null;
   const shown = hp ?? p;
@@ -132,19 +146,37 @@ export function FlowMap() {
               </button>
             );
           })}
-          {view === "chart" && (
-            <button type="button" aria-pressed={traps} onClick={() => { const t = toggleTraps(traps, sel, flow.points); setTraps(t.on); setSel(t.sel); setHov(null); }}
-              style={{ marginLeft: "auto", minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
-              {TRAPS_LABEL}
-            </button>
-          )}
+        </div>
+      )}
+      {flow && view === "chart" && (
+        <div role="group" aria-label="Filter the markets" style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          {FLOW_FILTERS.map(({ id, label }) => {
+            const on = filter === id;
+            return (
+              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setFilter(id); setHov(null); }}
+                style={{ minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
+                {label}
+              </button>
+            );
+          })}
+          <button type="button" aria-pressed={traps} onClick={() => { const t = toggleTraps(traps, sel, flow.points); setTraps(t.on); setSel(t.sel); setHov(null); }}
+            style={{ marginLeft: "auto", minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+              background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
+            {TRAPS_LABEL}
+          </button>
+        </div>
+      )}
+      {filterNote && (
+        <div role="status" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
+          <span>{filterNote}</span>
+          <button type="button" onClick={() => setFilter("all")} style={pill}>Show all markets</button>
         </div>
       )}
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} trapped={trapped} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} />}
       </div>
 
@@ -215,6 +247,7 @@ export function FlowMap() {
             {flow.missing?.label && (
               <button type="button" aria-expanded={missingOpen} onClick={() => setMissingOpen(!missingOpen)} style={foldBtn}>{flow.missing.label} {missingOpen ? "▴" : "▾"}</button>
             )}
+            <a href={flowShareHref(flow.points)} target="_blank" rel="noopener noreferrer" aria-label="Share the quadrant split on X" style={{ ...foldBtn, marginLeft: "auto", textDecoration: "none" }}>𝕏 Share</a>
           </div>
           {legendOpen && (
             <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
@@ -276,7 +309,7 @@ function Buckets({ groups }: { groups: Group[] }) {
   );
 }
 
-function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; trapped: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
+function Plot({ flow, width, phone, trapped, matched, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; trapped: Set<string> | null; matched: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
   const pad = { l: 2, r: 2, t: 34, b: 34 };
   const pw = width - pad.l - pad.r;
@@ -391,7 +424,8 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
         const rSize = on ? 3.8 : Math.max(2.4, Math.min(4.2, 2.4 + moveMag * 1.5));
 
         return (
-          <g key={p.coin} opacity={trapped && !trapped.has(p.coin) && !on ? TRAPS_DIM : 1}>
+          <g key={p.coin} opacity={flowDim(matched, p.coin, on || pinned, trapped !== null)}>
+          <g opacity={trapped && !trapped.has(p.coin) && !on ? TRAPS_DIM : 1}>
           <g opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
             {/* Ambient trail: faint static segments for every coin at rest; the active coin draws its stronger one below */}
             {!on && ambient.map((s, i) => (
@@ -424,6 +458,7 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
               onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
               <title>{p.label}</title>
             </circle>
+          </g>
           </g>
           </g>
         );

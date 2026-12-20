@@ -76,7 +76,7 @@ test("Mercury HUD: obsidian card with a sheen, silver active Chart / Buckets, wh
   assert.match(tsx, /className="nx-sheen-panel" style=\{\{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \}\}/, "the sheen never catches a click");
   assert.match(tsx, /className=\{on \? "nx-pill-silver" : undefined\}/, "the active Chart / Buckets control wears the silver pill");
   assert.match(tsx, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
-  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 2, "silver on exactly two controls: the active view pill and the Bracket handoff");
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 3, "silver on exactly three controls: the active view pill, the active filter chip and the Bracket handoff (Traps stays amber)");
   const hud = tsx.slice(tsx.indexOf("Mercury HUD: tick marks"), tsx.indexOf("{flow.quadrants.map"));
   assert.ok(hud.length > 100, "found the HUD block");
   assert.match(hud, /pointerEvents="none" aria-hidden/);
