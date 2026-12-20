@@ -2473,8 +2473,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `status:change`); every 2 s while visible, a socket silent past the server's 10 s ping (12 s) is closed with the SDK's
   code 3888 (it reopens + re-subscribes), a closed one reopened via `reconnectPublic` after 3 s, backoff 4 → 30 s. Hidden
   time never counts as quiet. The pill ("Live prices paused · tap to retry", the PRICE socket, never the wallet) shows
-  only after 15 s quiet in view, hides on the first message or after 10 s (then waits for a message / the next resume);
-  a tap reconnects now + wakes the Lab feed. The SDK runtime names are test-pinned against node_modules.
+  only after 15 s quiet in view; after 10 s it folds into a quiet amber dot in the header (`PriceFeedDot.tsx`, left of
+  the bell, `pausedView`) that stays until a price message arrives; a tap on either reconnects now + wakes the Lab feed.
+  **Private socket too** (borst 2026-12-20): the same watchdog runs on `ws.client.private` (`reconnectPrivate`, own
+  backoff; no pill for it). The Bracket Ticket trusts balance + positions only while `useWsStatus` is connected AND the
+  private socket was heard within `ACCOUNT_FRESH_MS` 15 s (`accountFresh`, `feedTicks.privateAt`; never heard = stale,
+  fail closed). The SDK runtime names are test-pinned against node_modules.
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.

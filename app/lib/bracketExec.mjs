@@ -18,6 +18,7 @@
 
 import { ticketOrders, ticketCall, TICKET_SOURCES, TICKET_TAG, TIME_STOP_H } from "./bracketTicket.mjs";
 import { coinLabel } from "./ticker.mjs";
+import { accountFresh } from "./priceFeedWatch.mjs";
 
 /** How old a read may be before the ticket stops trusting it (submit off, said in words). */
 export const STALE_MS = Object.freeze({ atr: 15 * 60_000, mark: 20_000, rules: 2 * 3_600_000 });
@@ -37,25 +38,28 @@ export const STALE_WORDS = Object.freeze({
   atr: "the 4h ATR (Orderly’s hourly bars stopped updating)",
   mark: "the mark price (no fresh price from Orderly in the last 20 seconds)",
   rules: "this market’s order rules (read more than 2 hours ago)",
-  balance: "your free collateral (Orderly’s live connection is down)",
-  positions: "your open positions (Orderly’s live connection is down)",
+  balance: "your free collateral (Orderly’s account connection is down or silent for 15 seconds)",
+  positions: "your open positions (Orderly’s account connection is down or silent for 15 seconds)",
 });
 
 /**
  * Which sources are stale right now. `readAt` = when each was last read (ms); `lastBarT` = the newest hourly bar's open
- * (SECONDS, as Orderly sends it); `ws` = the SDK's connection status ("connected" | "unstable" | "disconnected").
+ * (SECONDS, as Orderly sends it); `ws` = the SDK's connection status ("connected" | "unstable" | "disconnected");
+ * `privateAt` = the last message on Orderly's ACCOUNT socket (ms, priceFeedWatch.mjs feedTicks). "connected" alone isn't
+ * proof: a phone that slept can hold a dead socket the SDK reports as up, so balance + positions also need a message
+ * within ACCOUNT_FRESH_MS (borst 2026-12-20). Never heard from = stale (fail closed: this gates real money).
  * A source never read isn't "stale" (it's unread, said by the unread line).
- * @param {{ readAt?: { atr?: number, mark?: number, rules?: number }, lastBarT?: number | null, ws?: string, now?: number }} opts
+ * @param {{ readAt?: { atr?: number, mark?: number, rules?: number }, lastBarT?: number | null, ws?: string, privateAt?: number, now?: number }} opts
  * @returns {string[]} keys of TICKET_SOURCES
  */
 export function staleSources(opts) {
-  const { readAt = {}, lastBarT = null, ws = "connected", now = Date.now() } = opts || {};
+  const { readAt = {}, lastBarT = null, ws = "connected", privateAt = 0, now = Date.now() } = opts || {};
   const out = [];
   const old = (k) => num(readAt[k]) != null && now - num(readAt[k]) > STALE_MS[k];
   if (old("atr") || (num(lastBarT) != null && now - num(lastBarT) * 1000 > BAR_STALE_MS)) out.push("atr");
   if (old("mark")) out.push("mark");
   if (old("rules")) out.push("rules");
-  if (ws !== "connected") out.push("balance", "positions");
+  if (ws !== "connected" || !accountFresh(now, num(privateAt) ?? 0)) out.push("balance", "positions");
   return out;
 }
 

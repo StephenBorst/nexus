@@ -91,7 +91,8 @@ const isOnboarded = () => {
 // configStore hydrates after the first render. Must be rendered inside <OrderlyProvider>.
 function AppResumeReconnectPill() {
   // The LIVE PRICE socket, never the wallet (app/lib/pricePill.mjs): centred under the header so it never covers the
-  // bell or Connect; a tap reconnects now; it hides itself after PRICE_PILL_MAX_MS.
+  // bell or Connect; a tap reconnects now; after PRICE_PILL_MAX_MS it becomes the header's amber dot (PriceFeedDot.tsx)
+  // until prices flow again.
   const { isReconnecting, retry } = useAppResumeReconnect();
   // On a phone (borst 2026-12-11) the pill is IN FLOW at the top of the page, so it pushes the content down while it shows
   // and never floats over the Lab's Tools sub-tabs; on desktop it stays the centred fixed pill under the header.
