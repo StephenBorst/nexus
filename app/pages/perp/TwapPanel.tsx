@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { getWalletAddress, getAgentSig, agentAuthed } from "@/pages/lab/agentKeys";
+import { getWalletAddress, agentAuthed } from "@/pages/lab/agentKeys";
+import { keyMissing, TWAP_KEY_LINE } from "@/lib/agentSession.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
@@ -76,14 +77,17 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     if (!wallet) { setError("Connect your wallet first."); return; }
     setError(null); setBusy(true);
     try {
-      const walletSig = await getAgentSig(wallet, labWallet);
-      const r = await fetch(`${AGENT_API}/twap/${wallet.toLowerCase()}/start`, {
+      // The 24h trading session; the TWAP trades with the wallet's Nexus trading key (auth v2 PR 4b-3).
+      // walletSig (the old derived key) only if the server has sessions switched off.
+      const r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/twap/${wallet.toLowerCase()}/start`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, side, totalNotional: nNum, durationMin: dNum, slices: sNum, leverage: Math.max(1, Math.min(50, Number(leverage) || 1)), walletSig }),
-      });
-      const d = await r.json();
-      if (!r.ok || d?.error) { setError(d?.reason || d?.hint || d?.error || "Could not start TWAP."); }
-      else { setTwap(d.twap); }
+        body: JSON.stringify({ symbol, side, totalNotional: nNum, durationMin: dNum, slices: sNum, leverage: Math.max(1, Math.min(50, Number(leverage) || 1)), ...auth }),
+      }, { fallback: "Could not start TWAP." }));
+      const d = (r.data || {}) as { twap?: TwapState; reason?: string; hint?: string; error?: string };
+      if (r.unknown) { setError(r.line); await refresh(); }
+      else if (keyMissing(r)) { setError(TWAP_KEY_LINE); }
+      else if (!r.ok || d?.error) { setError(d?.reason || d?.hint || r.line || "Could not start TWAP."); }
+      else if (d.twap) { setTwap(d.twap); }
     } catch (e) { setError(e instanceof Error ? e.message : "Signing was rejected."); }
     finally { setBusy(false); }
   };
@@ -92,7 +96,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     if (!wallet) return;
     setBusy(true);
     try {
-      // Cancel places nothing: it rides the 24h trading session (agentSession.mjs). Start keeps walletSig (it derives the order key).
+      // Cancel and start both ride the 24h trading session (agentSession.mjs).
       const r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/twap/${wallet.toLowerCase()}/cancel`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth }),
       }, { fallback: "Could not cancel TWAP." }));

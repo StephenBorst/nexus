@@ -6,11 +6,12 @@
 // in the app sent one. Now the Lab signs ONE session per wallet a day (stored on this device until it expires)
 // and sends it as `session` for the actions that place no live order of their own.
 //
-// What stays on walletSig in 4a (the server needs it there today):
-//   - going live (PUT /agent with ASSISTED / AUTONOMOUS): v1 stores the browser's Orderly key; a session
-//     would need a v2 trading key this wallet doesn't have yet (that is 4b);
-//   - saving an AUTONOMOUS config: a session must also answer a fresh challenge when it arms or raises size;
-//   - TWAP start (places orders with a derived key), backtest / sweep / validate, Simulate, Arena.
+// 4b-3 (borst 2026-12-20): going live moves onto the session too. A live request (ASSISTED / AUTONOMOUS
+// activation, an AUTONOMOUS config save, a live directive) goes through sendAgentLive: the session, and when the
+// server asks for it (arming AUTONOMOUS, raising its size or leverage: lab-api configChallengeNeeded) one fresh
+// confirmation signature (§C challenge, GET /auth/challenge). The live agent then trades with the wallet's Nexus
+// trading key (Settings → Trading key, tradingKey.mjs) through a pointer; the browser's Orderly key is no longer sent.
+// walletSig is only the fallback when sessions are switched off on the server (v2_keys_off, a rollback).
 // The per-wallet "old signature off" switch waits for 4c (the Bankr skill still trades with walletSig).
 //
 // Pure: storage, signing and the clock come in. Browser wrapper: app/pages/lab/agentKeys.ts.
@@ -95,9 +96,48 @@ export async function sendAgentAuthed({ live, session, walletSig, clear, send })
   return r;
 }
 
-/** PUT /agent: a paper activation goes on the session; ASSISTED / AUTONOMOUS stay on walletSig (4b moves them). */
+/** The server asked for a fresh confirmation signature (spec §C) on top of the session. */
+export const challengeAsked = (r) => r?.status === 401 && errOf(r) === "challenge_required";
+/** Going live needs the wallet's Nexus trading key and it has none (or it expired). */
+export const keyMissing = (r) => r?.status === 409 && (errOf(r) === "key_required" || errOf(r) === "key_expired");
+
+/** What a confirmation signature may approve. agent.kill is NEVER here: KILL runs on the session alone. */
+export const LIVE_CONFIRM_ACTIONS = Object.freeze(["agent.activate", "agent.config", "agent.mode"]);
+
+export const TWAP_KEY_LINE = "A TWAP trades with your Nexus trading key, and this wallet has none active. Set one up in Settings → Trading key, then start again. Nothing was placed.";
+export const KEY_NEEDED_LINE = "Live trading uses your Nexus trading key, and this wallet has none active. Set one up (Settings → Trading key), then try again. Nothing went live.";
+
+/**
+ * One LIVE agent request on the session (4b-3). NEVER both proofs in one body (pick_one_auth).
+ *   1. { session }; the server asks for a confirmation (challenge_required) → confirm() once → { session, nonce, v2Sig }.
+ *      The server checks the confirmation last, right before it writes, so a refusal before it changed nothing.
+ *   2. The session refused (expired, ended) → clear, sign a fresh one, run step 1 once more.
+ *   3. Sessions off on the server (v2_keys_off) → { walletSig } (the old path; the caller adds the browser key).
+ * A 409 key_required / key_expired comes back as is: the caller opens the trading-key step (keyMissing).
+ * confirm() => Promise<{ nonce, v2Sig }> (tradingKey.mjs confirmAction with this request's action).
+ * @param {{ session: (opts?: { fresh?: boolean }) => Promise<object>, clear: () => void, confirm: () => Promise<{ nonce: string, v2Sig: string }>,
+ *           walletSig: () => Promise<string>, send: (auth: object) => Promise<any> }} o
+ */
+export async function sendAgentLive({ session, clear, confirm, walletSig, send }) {
+  const once = async (s) => {
+    const r = await send({ session: s });
+    if (!challengeAsked(r)) return r;
+    const c = await confirm();
+    return send({ session: s, nonce: c.nonce, v2Sig: c.v2Sig });
+  };
+  let r = await once(await session());
+  if (sessionRefused(r)) {
+    clear();
+    r = await once(await session({ fresh: true }));
+  } else if (sessionsOff(r)) {
+    r = await send({ walletSig: await walletSig() });
+  }
+  return r;
+}
+
+/** PUT /agent: a paper activation goes on sendAgentAuthed; ASSISTED / AUTONOMOUS on sendAgentLive (the trading key). */
 export const activationIsLive = (config) => config?.mode !== "PAPER";
-/** PUT /agent/config: only an AUTONOMOUS config stays on walletSig in 4a. */
+/** PUT /agent/config: an AUTONOMOUS config goes on sendAgentLive (it may need a confirmation); the rest on sendAgentAuthed. */
 export const configIsLive = (config) => config?.mode === "AUTONOMOUS";
 
 /**

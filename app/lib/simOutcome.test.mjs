@@ -17,7 +17,8 @@ test("not queued = credit kept; the facilitator's detail stays out of the card",
 test("the sim card uses them on each path, and re-reads credits after a lost reply", () => {
   const src = readFileSync(new URL("../pages/lab/Simulate.tsx", import.meta.url), "utf8");
   assert.match(src, /setDone\(\{ error: notQueuedText\(d\?\.error\) \}\)/);
-  assert.match(src, /\.catch\(\(\) => \{ setDone\(\{ error: noReplyText\(\) \}\); setState\("done"\); refreshCredits\(\); \}\)/);
+  // 4b-3: the paid run goes through agentRequest (a 60 s wait); no answer = the same line + a credits re-read.
+  assert.match(src, /if \(r\.unknown\) \{ setDone\(\{ error: noReplyText\(\) \}\); setState\("done"\); refreshCredits\(\); return; \}/);
   assert.match(src, /finish\(\{ error: runFailedText\(x\.error\) \}\)/);
   assert.doesNotMatch(src, /simulation didn't queue|"simulation failed"/);
   // server side of the promise: the credit comes back on anything short of a queued run

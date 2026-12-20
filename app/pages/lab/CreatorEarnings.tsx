@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
+import { useLabWallet } from "@/hooks/useLabAuth";
 
 type Earn = { available?: boolean; earnedUsd?: number; pendingUsd?: number; paidUsd?: number; claimable?: boolean; copiers?: number; volumeUsd?: number; trades?: number; sharePct?: number; minPayoutUsd?: number };
 const fmt = (n: number | undefined) => `$${(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -13,6 +14,7 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
   const [e, setE] = useState<Earn | null>(null);
   const [claim, setClaim] = useState<"idle" | "claiming" | "done" | "err">("idle");
   const [claimMsg, setClaimMsg] = useState<string | null>(null);
+  const labWallet = useLabWallet();
   useEffect(() => {
     if (!address) { setE(null); return; }
     let live = true;
@@ -24,15 +26,23 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
   if (!address || !e || e.available === false) return null; // fail-soft / column not migrated
   const earned = e.earnedUsd || 0;
   const pending = e.pendingUsd ?? earned;
-  // The claim reuses the cached trading-key signature (from agent/trade use) — no extra prompt.
-  const sig = (() => { try { return sessionStorage.getItem(`nexus_agent_sig_${address.toLowerCase()}`); } catch { return null; } })();
-  const doClaim = () => {
-    if (!sig) { setClaim("err"); setClaimMsg("Use the Agent or place a trade once to enable claims (it caches your signature)."); return; }
+  // The claim is proven by the 24h trading session (auth v2 PR 4b-3): the one this device holds, else one signature
+  // now. The signing code loads on the tap only, so none of it rides /lab's first load.
+  const doClaim = async () => {
     setClaim("claiming"); setClaimMsg(null);
-    fetch(`${AGENT_API}/creator/claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig: sig }) })
-      .then((r) => r.json())
-      .then((d) => { if (d.ok) { setClaim("done"); setClaimMsg(d.note || "Claim submitted."); } else { setClaim("err"); setClaimMsg(d.error === "below_min" ? `Need ${fmt(d.minPayoutUsd)} to claim.` : "Claim failed — try again."); } })
-      .catch(() => { setClaim("err"); setClaimMsg("Claim failed — try again."); });
+    try {
+      const { agentAuthed } = await import("./agentKeys");
+      const { agentRequest } = await import("@/lib/agentRequest.mjs");
+      const r = await agentAuthed(address, labWallet, false, (auth) => agentRequest(`${AGENT_API}/creator/claim`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletAddress: address, ...auth }),
+      }, { fallback: "Claim failed. Try again." }));
+      const d = (r.data || {}) as { ok?: boolean; note?: string; error?: string; minPayoutUsd?: number };
+      if (r.unknown) { setClaim("err"); setClaimMsg(r.line); return; }
+      if (r.ok && d.ok) { setClaim("done"); setClaimMsg(d.note || "Claim submitted."); }
+      else { setClaim("err"); setClaimMsg(d.error === "below_min" ? `Need ${fmt(d.minPayoutUsd || 0)} to claim.` : r.line || "Claim failed. Try again."); }
+    } catch (e) {
+      setClaim("err"); setClaimMsg(e instanceof Error && e.message ? e.message : "Claim failed. Try again.");
+    }
   };
   return (
     <div style={{ border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.md, padding: "12px 14px", background: C.surfaceAlt }}>
@@ -56,7 +66,7 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
       </div>
       {(e.claimable || claim === "done") && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-          <button type="button" onClick={doClaim} disabled={claim === "claiming" || claim === "done"} className="nx-press"
+          <button type="button" onClick={() => { void doClaim(); }} disabled={claim === "claiming" || claim === "done"} className="nx-press"
             style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: claim === "done" ? C.text.faint : C.accent, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "8px 15px", cursor: claim === "done" ? "default" : "pointer" }}>
             {claim === "claiming" ? "claiming…" : claim === "done" ? "✓ claim submitted" : `◆ Claim ${fmt(pending)}`}
           </button>

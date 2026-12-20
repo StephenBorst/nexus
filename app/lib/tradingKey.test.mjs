@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   KEY_ACTIONS, KEY_CHAIN_HEX, KEY_CHAIN_ID, DAY, HOUR, keyWarnMs, entriesPauseAt, keyDate, keyRowView,
   keyRefusalLine, switchToKeyChain, registerKey, removeKey, withSession, SOLANA_LINE, SWITCH_DECLINED_LINE,
-  SWITCH_FAILED_LINE, KEY_DECLINED_LINE, CONNECT_KEY_LINE,
+  SWITCH_FAILED_LINE, KEY_DECLINED_LINE, CONNECT_KEY_LINE, CONFIRM_ACTIONS, confirmAction, keyStepView, KEY_STEP_NEEDED_LINE,
 } from "./tradingKey.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -182,6 +182,45 @@ test("session refused once = one fresh re-sign", async () => {
   }, async (sess) => sess.n === 1 ? { ok: false, status: 401, data: { error: "session_required" } } : { ok: true, status: 200 });
   assert.equal(res.ok, true);
   assert.deepEqual(seen, [false, "clear", true]);
+});
+
+test("go-live key step (4b-3): set-up offered for none / expired, re-read for unread, ok when active or sessions off", () => {
+  assert.equal(keyStepView(null).reading, true);
+  assert.equal(keyStepView(null).ok, false);
+  const none = keyStepView(keyRowView({ address: ADDR, status: { active: false }, now: NOW }));
+  assert.deepEqual([none.ok, none.register, none.line], [false, true, KEY_STEP_NEEDED_LINE]);
+  const expired = keyStepView(keyRowView({ address: ADDR, status: { expired: true, expiresAt: NOW - DAY }, now: NOW }));
+  assert.equal(expired.register, true);
+  assert.match(expired.line, /expired Dec 19.*30 days/);
+  const unread = keyStepView(keyRowView({ address: ADDR, status: null, now: NOW }));
+  assert.deepEqual([unread.ok, unread.retry, unread.register], [false, true, false]);
+  const active = keyStepView(keyRowView({ address: ADDR, status: { active: true, expiresAt: NOW + 20 * DAY, orderlyKey: "ed25519:abcdefghij" }, now: NOW }));
+  assert.equal(active.ok, true);
+  assert.match(active.line, /active until/);
+  const soon = keyStepView(keyRowView({ address: ADDR, status: { active: true, expiresAt: NOW + DAY, orderlyKey: "ed25519:abcdefghij" }, now: NOW }));
+  assert.equal(soon.ok, true, "an expiring key still goes live");
+  assert.match(soon.line, /Rotate/);
+  assert.equal(keyStepView(keyRowView({ address: ADDR, status: null, now: NOW, off: true })).ok, true, "sessions off = the old path");
+  const sol = keyStepView(keyRowView({ address: "So1ana1111111111111111111111111111111111111", status: null, now: NOW }));
+  assert.deepEqual([sol.ok, sol.register, sol.line], [false, false, SOLANA_LINE]);
+  assert.equal(keyStepView(keyRowView({ address: null, status: null, now: NOW })).ok, false);
+});
+
+test("Remove refused while a live agent is on (4b-3), or when the server couldn't check, reads in plain words", () => {
+  assert.match(keyRefusalLine({ data: { error: "agent_live" } }), /live agent is on/);
+  assert.match(keyRefusalLine({ data: { error: "key_use_unread" } }), /Nothing was removed/);
+});
+
+test("confirmation: key actions + going live only; KILL is never confirmed", async () => {
+  assert.deepEqual([...CONFIRM_ACTIONS].sort(), ["agent.activate", "agent.config", "agent.mode", "key.register", "key.remove"]);
+  const asked = [];
+  const deps = { address: ADDR, get: async (p) => { asked.push(p); return { ok: true, data: { challenge: "c", nonce: "n1" } }; }, signMessage: async () => "0xsig" };
+  assert.deepEqual(await confirmAction({ ...deps, action: "agent.activate" }), { nonce: "n1", v2Sig: "0xsig" });
+  assert.match(asked[0], /action=agent\.activate$/);
+  for (const action of ["agent.kill", "agent.deactivate", "withdraw", "trade", ""]) {
+    await assert.rejects(confirmAction({ ...deps, action }), /Not an action/);
+  }
+  assert.equal(asked.length, 1, "a refused action asks the server nothing");
 });
 
 test("pins: key code asks only key actions, never window.ethereum; KILL needs no confirmation", () => {

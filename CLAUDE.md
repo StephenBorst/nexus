@@ -381,9 +381,8 @@ product is what sits on top:
   (`nx_trading_session_v1:{addr}`, reused until 10 min before expiry) and sends it as `session` (NEVER beside walletSig:
   `pick_one_auth`) for paper activate, paper / assisted config saves, autocopy, deactivate, KILL, paper directives +
   cancel, strategies, webhook, paper reset, test signal, pending, TWAP cancel. A 401 `session_required` clears it and
-  re-signs ONCE; 400 `v2_keys_off` falls back to walletSig. STILL walletSig (server needs it today): ASSISTED /
-  AUTONOMOUS activation (v1 stores the browser's key), AUTONOMOUS config saves + directives, TWAP start, backtest /
-  sweep / validate, Simulate, Arena (`getAgentSig` call counts pinned in agentSig.test.mjs). Settings
+  re-signs ONCE; 400 `v2_keys_off` falls back to walletSig. Since 4b-3 nothing else sends walletSig either (below).
+  Settings
   (`/portfolio/setting`, `TradingSessionsCard.tsx`) shows this device's session + "End all trading sessions" (a fresh
   session → `POST /v2/session/end-all`, stored only once taken). Next: 4b = v2 key registration + live on the session;
   4c = the per-wallet walletSig-off switch, only after the Bankr skill leaves walletSig.
@@ -397,7 +396,22 @@ product is what sits on top:
   max(3 days, max hold + 1 day) before expiry, printing BOTH dates in UTC ("New entries pause …, key expires …"); hold
   unread = says so, no pause date. A Solana wallet gets `SOLANA_LINE`, no button. Signs only via the connected provider
   (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove; KILL stays on the session
-  with no confirmation (pinned). Nothing trades with the key from the Lab yet: going live onto it is 4b-3.
+  with no confirmation (pinned).
+- **Going live on the session + trading key** (borst 2026-12-20, auth v2 PR 4b-3; rules `sendAgentLive` in
+  `app/lib/agentSession.mjs`, wrapper `app/pages/lab/agentLive.ts` loaded ON DEMAND, key step `keyStepView` in
+  tradingKey.mjs; tests `agentSession.test.mjs`, `agentSig.test.mjs`, `tradingKey.test.mjs`): ASSISTED / AUTONOMOUS
+  activation, AUTONOMOUS config saves (Agent tab + the feed's autocopy) and live directives send `{session}`; a 401
+  `challenge_required` gets ONE confirmation (`confirmAction`, actions `CONFIRM_ACTIONS` = key.register / key.remove /
+  agent.activate / agent.config / agent.mode, never KILL) sent beside the same session; a refused session re-signs once;
+  `v2_keys_off` = the old walletSig + browser key path (the ONLY place `getAgentSig` is still called: agentKeys + agentLive,
+  pinned). 409 `key_required` / `key_expired` opens the trading-key step: inside the go-live box (`LiveArmingConfirm`,
+  now lazy) for AUTONOMOUS, the same box with `keyOnly` for ASSISTED; "Go live" stays off until the key reads active.
+  The browser's Orderly key is no longer sent on the session path (the agent stores a pointer to `v2key`). TWAP start,
+  backtest / sweep / validate, Simulate, Arena register and the creator claim ride the session (`agentAuthed`, live=false,
+  `walletAddress` in the body); the Smart Money watchlist syncs only with a session already on this device
+  (`readStoredSession`, never a prompt). No screen reads `nexus_agent_sig_*` (pinned). **Key Remove** (lab-api
+  `keyInUse.mjs`) also refuses 409 `agent_live` while an agent pointing at the key is on in a live mode, even flat, and
+  `key_use_unread` when a record can't be read (it used to read a failed get as "free").
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
   trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.
@@ -1490,7 +1504,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **PR 4b-1 (borst 2026-12-20, `sessionCaller.mjs` `sessionOrV1Caller`, tested `sessionCaller.test.mjs`):** the identity-only
   routes that took walletSig alone (`/wargame`, `/agent/backtest`, `/agent/backtest/sweep`, `/agent/validate`, `/arena/register`,
   `POST /smart/watchlist`, `/creator/claim`) also take `{walletAddress, session}` (AUTH_V2_KEYS); walletSig unchanged beside it.
-  KILL is pinned as owner proof only, never the confirmation challenge. Next: 4b-2 (app layer, on PR 4a) → 4b-3 (screens) → 4c.
+  KILL is pinned as owner proof only, never the confirmation challenge. 4b-2 (Settings key row) and 4b-3 (screens + going live) are built; next = 4c.
 - **Settle PnL** (`workers/nexus-lab-api/settlePnl.mjs`, read from Orderly's SDK 2026-11-06): GET `/v1/settle_nonce` (key-signed)
   → the WALLET signs EIP-712 `SettlePnl {brokerId, chainId, settleNonce, timestamp}` on the on-chain domain (`0x6F7a…D203`)
   → POST `/v1/settle_pnl {signature, message+chainType "EVM", userAddress, verifyingContract}`. An empty `{}` settles nothing
