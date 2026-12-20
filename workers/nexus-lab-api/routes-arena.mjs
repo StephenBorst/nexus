@@ -13,6 +13,7 @@
 import { walletLegs, tapeSummary, addSummaries } from "../../app/lib/paperTape.mjs";
 import { PTAPE_KEY } from "./paperTape.mjs";
 import { json, normalizeAddress, recoverEthAddress } from "./shared.mjs";
+import { sessionOrV1Caller } from "./sessionCaller.mjs";
 import { validateArenaRegistration, arenaAgentConfig, aggregateAgentTrades, agentScore, agentStanding, ARENA } from "./logic.mjs";
 import { verifyPaperLog, paperRoot, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
 import { operatorJoinMessage, operatorOf, groupWallets, planJoin, JOIN_ERRORS } from "../../app/lib/arenaOperator.mjs";
@@ -160,15 +161,17 @@ export async function handleArena(parts, request, env) {
   const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
 
   // ── POST /arena/register — open registration for external agents ──────────
-  // {name, description?, builder?, config?, walletAddress, walletSig, rotate?}
+  // {name, description?, builder?, config?, walletAddress, walletSig | session, rotate?}
   if (parts[1] === "register" && !parts[2] && request.method === "POST") {
     let body;
     try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
     const address = normalizeAddress(String(body.walletAddress || ""));
     if (!/^0x[0-9a-f]{40}$/.test(address)) return json({ error: "walletAddress required" }, request, 400);
-    if (!(typeof body.walletSig === "string" && recoverEthAddress("nexus-trading-key-v1", body.walletSig) === address)) {
-      return json({ error: "walletSig_required", hint: "walletSig = personal_sign('nexus-trading-key-v1') from the registering wallet." }, request, 401);
-    }
+    // The registering wallet proves itself with a 24h trading session (auth v2 PR 4b-1) or the old
+    // walletSig; either must be the walletAddress named above.
+    const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, expect: address,
+      v1Error: { error: "walletSig_required", hint: "Send a 24h trading session (`session`) from the registering wallet, or walletSig = personal_sign('nexus-trading-key-v1')." } });
+    if (!who.ok) return json(who.body, request, who.status);
     const v = validateArenaRegistration(body);
     if (!v.ok) return json({ error: v.error }, request, 400);
 
