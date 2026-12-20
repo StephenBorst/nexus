@@ -152,7 +152,38 @@ test("the page: chips and Traps share one row, only the chips are silver, a dim 
   assert.match(row, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
   assert.match(code, /const filterNote = flow && view === "chart" \? flowFilterNote\(filter, matched \? matched\.size : 0, watched\.length\) : null;/);
   assert.match(code, /setFilter\("all"\)/, "a reset");
-  assert.match(code, /href=\{flowShareHref\(flow\.points\)\} target="_blank" rel="noopener noreferrer"/);
+  assert.match(code, /href=\{flowShareHref\(flow\.points, shownWin\)\} target="_blank" rel="noopener noreferrer"/);
   assert.doesNotMatch(code, /setSel\([^)]*filter/, "a chip never changes what is pinned");
   assert.doesNotMatch(tsx, /intent|twitter\.com|x\.com\//, "the page builds no compose link of its own");
+});
+
+// ── Part A (borst 2026-12-20): the share text names the window that is on screen ──
+test("share copy is window-aware: 4h is byte-for-byte what it was; 1h and 24h say their own window and stay factual", () => {
+  const mk = (coin, quadrant) => ({ coin, quadrant });
+  const pts = [mk("A", "NEW_LONGS"), mk("B", "NEW_LONGS"), mk("C", "SHORT_COVERING"), mk("D", "NEW_SHORTS")];
+  const legacy = "Nexus Flow Map, 4h price vs open interest across 4 markets: 2 adding longs, 1 short-covering, 1 new shorts, 0 long liquidation.";
+  assert.equal(flowShareText(pts), legacy);
+  assert.equal(flowShareText(pts, "4h"), legacy);
+  assert.equal(flowShareText(pts, "bogus"), legacy, "an unknown window is 4h, never a new string");
+  assert.equal(flowShareText(pts, "1h"), legacy.replace("4h price", "1h price"));
+  assert.equal(flowShareText(pts, "24h"), legacy.replace("4h price", "24h price"));
+  const flat4 = "Nexus Flow Map, 4h price vs open interest: all markets flat over the last 4h.";
+  assert.equal(flowShareText([]), flat4);
+  assert.equal(flowShareText([], "4h"), flat4);
+  assert.equal(flowShareText([], "1h"), "Nexus Flow Map, 1h price vs open interest: all markets flat over the last 1h.");
+  assert.equal(flowShareText([], "24h"), "Nexus Flow Map, 24h price vs open interest: all markets flat over the last 24h.");
+  for (const w of ["1h", "4h", "24h"]) {
+    for (const text of [flowShareText(pts, w), flowShareText([], w)]) {
+      assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|predict|forecast|will)\b/i, text);
+      assert.ok(text.length <= 200, "short enough to post");
+    }
+  }
+});
+
+test("the share link keeps its one builder and its one Flow Map URL on every window", () => {
+  const pts = [{ coin: "A", quadrant: "NEW_LONGS" }];
+  assert.equal(flowShareHref(pts), xShareHref(flowShareText(pts), FLOW_SHARE_URL), "no window: the old link");
+  for (const w of ["1h", "4h", "24h"]) assert.equal(flowShareHref(pts, w), xShareHref(flowShareText(pts, w), FLOW_SHARE_URL), w);
+  assert.notEqual(flowShareHref(pts, "1h"), flowShareHref(pts, "24h"));
+  assert.equal(decodeURIComponent(new URL(flowShareHref(pts, "24h")).searchParams.get("text")), flowShareText(pts, "24h"));
 });

@@ -25,6 +25,8 @@
  * @property {number} moved
  */
 
+import { FLOW_DEFAULT_WINDOW, flowWindowId } from "./flowWindow.mjs";
+
 const QUAD_ORDER = [
   { id: "NEW_LONGS", shortLabel: "adding longs", label: "New longs" },
   { id: "SHORT_COVERING", shortLabel: "short-covering", label: "Short covering" },
@@ -35,9 +37,11 @@ const QUAD_ORDER = [
 /**
  * Returns a crisp, strictly factual 1-line summary of current flow and segment counts/percentages for the skew bar.
  * @param {Array<{ quadrant?: string | null }>} points
+ * @param {string} [windowId] "1h" | "4h" | "24h"; only the all-flat line names it; anything else is 4h
  * @returns {FlowStory}
  */
-export function flowStorySummary(points) {
+export function flowStorySummary(points, windowId = FLOW_DEFAULT_WINDOW) {
+  const w = flowWindowId(windowId);
   const pts = Array.isArray(points) ? points : [];
   const counts = { NEW_LONGS: 0, SHORT_COVERING: 0, NEW_SHORTS: 0, LONG_LIQUIDATION: 0 };
   let moved = 0;
@@ -57,7 +61,7 @@ export function flowStorySummary(points) {
 
   if (moved === 0) {
     return {
-      text: "All markets flat over the last 4h",
+      text: `All markets flat over the last ${w}`,
       segments,
       total: pts.length,
       moved: 0,

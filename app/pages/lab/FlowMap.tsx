@@ -3,11 +3,15 @@
 // renderer: the server places each point on [-1, 1] and finishes every string; this file maps those units to pixels and
 // nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal.
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
+import { FLOW_WINDOW_IDS, flowWindowUrl, flowWindowView, flowWindowNote } from "@/lib/flowWindow.mjs";
+import type { FlowWindowId } from "@/lib/flowWindow.mjs";
+import { flowPaperLinks } from "@/lib/flowPaperLinks.mjs";
 import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
 import { clipTrail } from "@/lib/flowTrail.mjs";
@@ -21,7 +25,7 @@ import { useIsMobile } from "./useIsMobile";
 
 type U = { x: number; y: number };
 type Ring = { state: "past" | "in"; sign: number; text: string };
-type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null };
+type Point = { coin: string; quadrant: string | null; where: string; pos: U; trail: U[]; offScale: boolean; line: string; label: string; detail?: string; funding: Ring | null; paper: number | null; paperLine: string | null; at?: number; paperReads?: Array<{ axis?: unknown; side?: unknown }> | null };
 type Quad = { id: string; label: string; line: string; axes?: string; corner: "tl" | "tr" | "bl" | "br" };
 
 // Ambient trails (borst 2026-12-19): every coin at rest wears a faint, STATIC 3-segment trail (the same 4h change 1, 2 and 3
@@ -46,7 +50,7 @@ type Flow = {
   unreadCoins: Array<{ coin: string; what: string; why: string }>;
   notRecorded: { coins: string[]; line: string | null };
   regime: { line: string; trend: string | null; vol: string | null; macro: string | null; stale: boolean; note: string };
-  legend: string[]; unread: string[]; plotted: number; total: number;
+  legend: string[]; unread: string[]; plotted: number; total: number; window?: string;
 };
 
 const REFRESH_MS = 60_000;
@@ -59,6 +63,8 @@ const handoffBtn: React.CSSProperties = { minHeight: 40, padding: "6px 14px", bo
 // The primary handoff wears .nx-pill-silver, which owns the fill and rim, so none is set here.
 const handoffSilver: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+// A paper-read link in the pinned readout: a plain outlined chip beside the two handoffs (never silver).
+const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, border: `1px solid ${C.borderStrong}` };
 
 // Distinct quadrant tokens from theme.ts + APPROVED_EXTRAS (#818cf8 for Long Liquidation)
 const SLATE_VIOLET = "#818cf8";
@@ -97,7 +103,16 @@ function useWidth() {
 
 export function FlowMap() {
   const feed = useFeed<Flow>(FLOW_URL, { everyMs: REFRESH_MS, copyKey: FLOW_COPY, valid: flowOk });
-  const flow = feed.data ?? null;
+  // Timeframes: the page opens on the 4h map from the one read above, exactly as before. The 1h and 24h reads are made only while a
+  // chip asks for them (altUrl is null on 4h, so nothing else is watched on load), and a payload whose own `window` is not the one
+  // asked for is never drawn under that chip (flowWindowView): the 4h map stays up and the chip says it is not available yet.
+  const [want, setWant] = useState<FlowWindowId>("4h");
+  const altUrl = want === "4h" ? null : flowWindowUrl(FLOW_URL, want);
+  const altFeed = useFeed<Flow>(altUrl, { everyMs: REFRESH_MS, valid: flowOk });
+  const win = flowWindowView(want, feed.data, altFeed.data);
+  const flow = win.flow;
+  const shownWin = win.shown;
+  const feedShown = shownWin === "4h" ? feed : altFeed;
   const failed = feed.data === null;
   const [boxRef, width] = useWidth();
   const isMobile = useIsMobile();
@@ -122,14 +137,14 @@ export function FlowMap() {
   const hp = flow && hov ? flow.points.find((x) => x.coin === hov) ?? null : null;
   const shown = hp ?? p;
   const trapped = traps && flow ? trapSet(flow.points) : null;
-  const story = flow ? flowStorySummary(flow.points) : null;
+  const story = flow ? flowStorySummary(flow.points, shownWin) : null;
 
   return (
     <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88 }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
-        <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
+        <FeedAgeLine entry={feedShown.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
       </div>
       {story && (
         <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{story.text}</div>
@@ -148,6 +163,23 @@ export function FlowMap() {
           })}
         </div>
       )}
+      {flow && (
+        <div role="group" aria-label="Time window" style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+          {FLOW_WINDOW_IDS.map((id) => {
+            const on = shownWin === id;
+            const loading = want === id && win.state === "loading";
+            const off = want === id && win.state === "unavailable";
+            return (
+              <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className={on ? "nx-pill-silver" : undefined} onClick={() => { setWant(id); setHov(null); }}
+                style={{ minHeight: 32, minWidth: 44, padding: "4px 12px", borderRadius: 999, cursor: loading ? "progress" : "pointer", opacity: loading || off ? 0.6 : 1, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
+                {loading ? `${id}…` : id}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {flow && win.state === "unavailable" && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{flowWindowNote(want)}</div>}
       {flow && view === "chart" && (
         <div role="group" aria-label="Filter the markets" style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           {FLOW_FILTERS.map(({ id, label }) => {
@@ -177,7 +209,7 @@ export function FlowMap() {
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
         {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
-        {flow && view === "buckets" && <Buckets groups={flow.groups} />}
+        {flow && view === "buckets" && <Buckets groups={flow.groups} win={shownWin} />}
       </div>
 
       {story && (story.moved ?? 0) > 0 && (
@@ -221,6 +253,7 @@ export function FlowMap() {
                     const b = flowBracketOffer(p);
                     return b ? <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button> : null;
                   })()}
+                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} style={paperLink}>{l.label}</Link>)}
                 </span>}
               </>
             ) : null}
@@ -228,7 +261,7 @@ export function FlowMap() {
 
           {view === "chart" && traps && (
             <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
-              {(shown ? trapRead(shown) : null) ?? trapsNote(flow.points).line}
+              {(shown ? trapRead(shown, shownWin) : null) ?? trapsNote(flow.points).line}
             </div>
           )}
           {view === "chart" && flow.grid && (
@@ -247,7 +280,7 @@ export function FlowMap() {
             {flow.missing?.label && (
               <button type="button" aria-expanded={missingOpen} onClick={() => setMissingOpen(!missingOpen)} style={foldBtn}>{flow.missing.label} {missingOpen ? "▴" : "▾"}</button>
             )}
-            <a href={flowShareHref(flow.points)} target="_blank" rel="noopener noreferrer" aria-label="Share the quadrant split on X" style={{ ...foldBtn, marginLeft: "auto", textDecoration: "none" }}>𝕏 Share</a>
+            <a href={flowShareHref(flow.points, shownWin)} target="_blank" rel="noopener noreferrer" aria-label="Share the quadrant split on X" style={{ ...foldBtn, marginLeft: "auto", textDecoration: "none" }}>𝕏 Share</a>
           </div>
           {legendOpen && (
             <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
@@ -284,7 +317,7 @@ function QuadCell({ g }: { g: Group }) {
   );
 }
 
-function Buckets({ groups }: { groups: Group[] }) {
+function Buckets({ groups, win }: { groups: Group[]; win: string }) {
   const isMobile = useIsMobile();
   return (
     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : `repeat(${groups.length > 4 ? 5 : 4}, minmax(0, 1fr))`, gap: 8 }}>
@@ -297,14 +330,14 @@ function Buckets({ groups }: { groups: Group[] }) {
               <button key={m.coin} type="button" onClick={() => openMarket(m.coin)} aria-label={`Open ${m.coin}: price ${m.price}, open interest ${m.oi}`}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.coin}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title="Price, 4h">{m.price}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.muted }} title="Open interest, 4h">{m.oi}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.fog }} title={`Price, ${win}`}>{m.price}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: C.text.muted }} title={`Open interest, ${win}`}>{m.oi}</span>
               </button>
             ))}
           </div>
         </div>
       ))}
-      <div style={{ gridColumn: "1 / -1", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.muted }}>Each row: coin · price 4h · open interest 4h.</div>
+      <div style={{ gridColumn: "1 / -1", fontFamily: MONO, fontSize: WIRE_TYPE.label, color: C.text.muted }}>{`Each row: coin · price ${win} · open interest ${win}.`}</div>
     </div>
   );
 }
