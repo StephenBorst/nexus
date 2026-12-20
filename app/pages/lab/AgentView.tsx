@@ -39,7 +39,8 @@ import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
-import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, formatAgentTime } from "./agentKeys";
+import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, getAgentSig, agentAuthed, formatAgentTime } from "./agentKeys";
+import { activationIsLive, configIsLive } from "@/lib/agentSession.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { bareTicker } from "@/utils/utils";
 import { quietLine, quietAgeText } from "@/lib/quietLine.mjs";
@@ -170,16 +171,16 @@ export function AgentView() {
     if (!walletAddress || !directiveDraft) return;
     setDirectiveBusy(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
       // Fold the entry-type choice into the directive: MARKET fills now; LIMIT waits
       // for the given trigger price (defaults to the thesis entry).
       const dir: DirectiveDraft = { ...directiveDraft, entryType: directiveEntry };
       if (directiveEntry === "LIMIT") dir.entryPrice = parseFloat(directiveLimitPrice) || directiveDraft.entryPrice;
-      const payload: Record<string, unknown> = { directive: dir, mode: directiveMode, walletSig };
+      const payload: Record<string, unknown> = { directive: dir, mode: directiveMode };
       if (directiveMode === "AUTONOMOUS") payload.confirm = "GO LIVE";
-      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-      }, { fallback: "Could not arm directive" });
+      // A live directive derives its order key from walletSig (lab-api); a paper one rides the 24h session.
+      const r = await agentAuthed(walletAddress, labWalletRef.current, directiveMode === "AUTONOMOUS", (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...auth }),
+      }, { fallback: "Could not arm directive" }));
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       const data = (r.data || {}) as { directive?: ActiveDirective | null; error?: string };
       if (!r.ok) { setError(r.line || data.error || "Could not arm directive"); return; }
@@ -199,12 +200,10 @@ export function AgentView() {
     if (!walletAddress) return;
     setDirectiveBusy(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/directive`, {
-        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.hint || data.error || "Could not cancel directive"); return; }
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth }),
+      }, { fallback: "Could not cancel directive" }));
+      if (!res.ok) { setError(res.line); return; }
       setActiveDirective(null);
       setSuccess("Directive cancelled."); setTimeout(() => setSuccess(null), 3000);
     } catch (e) {
@@ -291,18 +290,18 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
+      // Paper activates on the 24h session; ASSISTED / AUTONOMOUS keep walletSig + the browser's key (agentSession.mjs).
+      const r = await agentAuthed(walletAddress, labWalletRef.current, activationIsLive(cfg), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           config: cfg,
           tradingKey,
           accountId: getOrderlyKeyStore()?.accountId || "",
-          walletSig,
+          ...auth,
           ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}),
         }),
-      }, { fallback: "Failed to activate agent" });
+      }, { fallback: "Failed to activate agent" }));
       if (r.unknown) { setError(r.line); void fetchAgentData(); return false; }
       if (!r.ok) {
         if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "activate" }); }
@@ -410,13 +409,12 @@ export function AgentView() {
     if (!stratName.trim()) { setError("Name your strategy first"); return; }
     setSaving(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies`, {
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/strategies`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: stratName.trim(), config, stats: backtest?.combined || null, walletSig }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Save failed");
+        body: JSON.stringify({ name: stratName.trim(), config, stats: backtest?.combined || null, ...auth }),
+      }, { fallback: "Save failed" }));
+      const data = (res.data || {}) as { strategies?: SavedStrategy[]; error?: string };
+      if (!res.ok) throw new Error(data.error || res.line);
       setStrategies(data.strategies || []);
       setStratName("");
       setSuccess("Strategy saved"); setTimeout(() => setSuccess(null), 3000);
@@ -429,22 +427,20 @@ export function AgentView() {
   async function deleteStrategy(id: string) {
     if (!walletAddress) return;
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies/${id}`, {
-        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/strategies/${id}`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth }),
+      }));
+      const data = (res.data || {}) as { strategies?: SavedStrategy[] };
       if (res.ok) setStrategies(data.strategies || []);
     } catch { /* ignore */ }
   }
   async function togglePublish(s: SavedStrategy) {
     if (!walletAddress) return;
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies/${s.id}/publish`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig, public: !s.public }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/strategies/${s.id}/publish`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth, public: !s.public }),
+      }));
+      const data = (res.data || {}) as { strategies?: SavedStrategy[] };
       if (res.ok) { setStrategies(data.strategies || []); setSuccess(!s.public ? "Published to community" : "Made private"); setTimeout(() => setSuccess(null), 3000); }
     } catch { /* ignore */ }
   }
@@ -471,18 +467,17 @@ export function AgentView() {
     if (!walletAddress) { setError("Connect wallet first"); return; }
     setSaving(true); setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/webhook/${op}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.hint || data.error || "Webhook request failed");
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/webhook/${op}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth }),
+      }, { fallback: "Webhook request failed" }));
+      const data = (res.data || {}) as { url?: string; passphrase?: string; error?: string };
+      if (!res.ok) throw new Error(res.line);
       const key = `nexus_webhook_${walletAddress.toLowerCase()}`;
       if (op === "disable") {
         setWebhookEnabled(false); setWebhookInfo(null); sessionStorage.removeItem(key);
         setSuccess("Webhook disabled");
       } else {
-        const info = { url: data.url, passphrase: data.passphrase };
+        const info = { url: data.url || "", passphrase: data.passphrase || "" };
         setWebhookEnabled(true); setWebhookInfo(info);
         sessionStorage.setItem(key, JSON.stringify(info));
         setSuccess(op === "rotate" ? "Webhook rotated. Old URL revoked." : "Webhook enabled");
@@ -499,12 +494,11 @@ export function AgentView() {
     if (warning && !window.confirm(warning)) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
+      const r = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletSig }),
-      }, { fallback: "Failed to deactivate" });
+        body: JSON.stringify({ ...auth }),
+      }, { fallback: "Failed to deactivate" }));
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       if (!r.ok) throw new Error(r.line);
       // The server's line wins: it also names an old backstop that may still rest (staleStops).
@@ -530,12 +524,12 @@ export function AgentView() {
     setSaving(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
+      // An AUTONOMOUS config keeps walletSig in 4a; paper / assisted saves go on the 24h session (agentSession.mjs).
+      const r = await agentAuthed(walletAddress, labWalletRef.current, configIsLive(cfg), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config: cfg, walletSig, ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}) }),
-      }, { fallback: "Failed to save config" });
+        body: JSON.stringify({ config: cfg, ...auth, ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}) }),
+      }, { fallback: "Failed to save config" }));
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       if (!r.ok) {
         if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "save" }); }
@@ -565,12 +559,11 @@ export function AgentView() {
     setConfig(nextConfig);
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/config`, {
+      const res = await agentAuthed(walletAddress, labWalletRef.current, configIsLive(nextConfig), (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config: nextConfig, walletSig }),
-      });
-      if (!res.ok) throw new Error("Failed to update autocopy");
+        body: JSON.stringify({ config: nextConfig, ...auth }),
+      }, { fallback: "Failed to update autocopy" }));
+      if (!res.ok) throw new Error(res.line);
       setSuccess(following
         ? "Stopped autocopying"
         : agentState?.active ? "Autocopying. Your agent mirrors their trades." : "Autocopy set. Activate your agent to start.");
@@ -583,13 +576,12 @@ export function AgentView() {
     if (!window.confirm("Clear your paper track record? This wipes all simulated trades and resets paper daily stats. Your live record is untouched.")) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/paper/reset`, {
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/paper/reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletSig }),
-      });
-      if (!res.ok) throw new Error("Failed to reset paper record");
+        body: JSON.stringify({ ...auth }),
+      }, { fallback: "Failed to reset paper record" }));
+      if (!res.ok) throw new Error(res.line);
       setSuccess("Paper record cleared");
       await fetchAgentData();
       setTimeout(() => setSuccess(null), 3000);
@@ -604,14 +596,12 @@ export function AgentView() {
     if (!walletAddress) return;
     setSaving(true);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}/test-signal`, {
+      const res = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/test-signal`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ direction: "LONG", walletSig }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Failed to inject test signal");
+        body: JSON.stringify({ direction: "LONG", ...auth }),
+      }, { fallback: "Failed to inject test signal" }));
+      if (!res.ok) throw new Error((res.data as { error?: string } | null)?.error || res.line);
       setSuccess("Test signal injected. Paper trade fires within ~1 min.");
       setTimeout(() => setSuccess(null), 4000);
     } catch (e) {
@@ -671,12 +661,12 @@ export function AgentView() {
     setKilling(true);
     setError(null);
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      const r = await agentRequest(`${AGENT_API}/agent/${walletAddress}/kill`, {
+      // KILL rides the 24h session: no second signature when it's already signed today (agentSession.mjs).
+      const r = await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/kill`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletSig }),
-      }, { fallback: "Kill switch failed" });
+        body: JSON.stringify({ ...auth }),
+      }, { fallback: "Kill switch failed" }));
       // No answer: the kill may have landed. Say so, re-read, and leave KILL tappable to send it again.
       if (r.unknown) { setError("No answer to KILL in time. It may have gone through: re-reading your agent. If it still shows active, tap KILL again."); void fetchAgentData(); return; }
       if (!r.ok) throw new Error(r.line);
@@ -695,12 +685,11 @@ export function AgentView() {
     if (!walletAddress) return;
     setPending((prev) => prev.filter((t) => t.id !== id));
     try {
-      const walletSig = await getAgentSig(walletAddress, labWalletRef.current);
-      await fetch(`${AGENT_API}/agent/${walletAddress}/pending/${id}/${action}`, {
+      await agentAuthed(walletAddress, labWalletRef.current, false, (auth) => agentRequest(`${AGENT_API}/agent/${walletAddress}/pending/${id}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletSig }),
-      });
+        body: JSON.stringify({ ...auth }),
+      }));
     } catch (e) {
       console.error("[agent] resolve pending error:", e);
     }

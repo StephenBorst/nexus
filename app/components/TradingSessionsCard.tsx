@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+import { useLabWallet } from "@/hooks/useLabAuth";
+import { endAllAgentSessions, agentSessionStatus } from "@/pages/lab/agentKeys";
+import { errText } from "@/pages/lab/helpers";
+import { Button } from "@/components/ui";
+import { C, S, RADIUS, label, body, hint } from "@/config/theme";
+
+// Settings → trading sessions (auth v2 PR 4a, rules app/lib/agentSession.mjs). The Lab's agent buttons sign
+// one 24h trading session a day per wallet and keep it on this device. "End all trading sessions" signs a
+// fresh one and ends every older one, wherever it is (a lost phone, a copied browser profile).
+// It does NOT switch off the older permanent agent signature: that switch waits for the Bankr skill (4c).
+
+export default function TradingSessionsCard() {
+  const wallet = useLabWallet();
+  const address = wallet?.address || null;
+  const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
+  void tick; // re-read once a minute and after the button, so the expiry line stays true
+  const status = agentSessionStatus(address);
+
+  async function endAll() {
+    if (!address || busy) return;
+    setBusy(true); setMsg(null);
+    try {
+      const r = await endAllAgentSessions(address, wallet);
+      setMsg(r.line);
+    } catch (e) {
+      setMsg(errText(e));
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  }
+
+  return (
+    <section style={{ margin: `${S.lg}px auto`, maxWidth: 960, padding: S.lg, border: `1px solid ${C.border}`, borderRadius: RADIUS.lg, background: C.surface }}>
+      <div style={label}>Trading sessions</div>
+      <p style={{ ...body, margin: `${S.sm}px 0` }}>
+        Your agent buttons sign one trading session a day. It is kept on this device and expires after 24 hours. It
+        can manage your agent; it can’t withdraw.
+      </p>
+      <p style={{ ...body, margin: `0 0 ${S.md}px` }} aria-live="polite">{status}</p>
+      <Button onClick={endAll} disabled={!address || busy}>
+        {busy ? "Waiting for your wallet…" : "End all trading sessions"}
+      </Button>
+      {msg && <p style={{ ...body, margin: `${S.md}px 0 0` }} role="status">{msg}</p>}
+      <p style={{ ...hint, margin: `${S.md}px 0 0` }}>
+        Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live still
+        uses the older permanent agent signature, which this button doesn’t switch off yet.
+      </p>
+    </section>
+  );
+}

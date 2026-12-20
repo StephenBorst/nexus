@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { getWalletAddress, getAgentSig } from "@/pages/lab/agentKeys";
+import { getWalletAddress, getAgentSig, agentAuthed } from "@/pages/lab/agentKeys";
+import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
 
@@ -91,10 +92,11 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     if (!wallet) return;
     setBusy(true);
     try {
-      const walletSig = await getAgentSig(wallet, labWallet);
-      await fetch(`${AGENT_API}/twap/${wallet.toLowerCase()}/cancel`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ walletSig }),
-      });
+      // Cancel places nothing: it rides the 24h trading session (agentSession.mjs). Start keeps walletSig (it derives the order key).
+      const r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/twap/${wallet.toLowerCase()}/cancel`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth }),
+      }, { fallback: "Could not cancel TWAP." }));
+      if (!r.ok) setError(r.line);
       await refresh();
     } catch (e) { setError(e instanceof Error && e.message ? e.message : "Could not cancel TWAP."); }
     finally { setBusy(false); }
