@@ -14,6 +14,7 @@ import { Collapsible } from "./Collapsible";
 import type { TabId, ProcessedTrade } from "./types";
 import { buildBriefing, buildMarketRead, buildFusion, computeBreadth, type BriefingTrade, type Insight, type MarketSignal } from "./briefing";
 import { useFadeFamilyGrade } from "./useFadeFamilyGrade";
+import { splitHeadline, heroSubtitle, sharedAction } from "@/lib/briefingHero.mjs";
 import { buildOperatorProfile, profileNarrative } from "@/lib/operatorProfile.mjs";
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { computeEdge } from "@/config/edge";
@@ -37,24 +38,59 @@ const TONE: Record<Insight["tone"], { bar: string; dot: string }> = {
   info: { bar: "#33333a", dot: "#71717a" },
 };
 
-function InsightRow({ ins, onSelectTab, rank }: { ins: Insight; onSelectTab: (t: TabId) => void; rank?: number }) {
+const ARROW = <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />;
+
+// The play on the hero: a bordered pill when it is actionable (FADE), plain muted text when it is only a WATCH.
+const PILL_ACTION: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11.5, fontWeight: 700, letterSpacing: "0.06em", color: C.text.bright, border: `1px solid ${C.text.fog}`, borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap" };
+const PILL_WATCH: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11.5, fontWeight: 600, letterSpacing: "0.06em", color: C.text.muted, padding: "2px 0", whiteSpace: "nowrap" };
+
+// The lead read, full width: an obsidian housing with the silver sheen as an overlay (the sheen class sets background-image,
+// so on the housing itself it would replace the glass), a left accent rail, the symbol and the play, the funding number big
+// and tabular, a subtitle, and the one CTA. A title that is not "SYM · PLAY · rate" stays a plain headline.
+function HeroSignal({ ins, onSelectTab }: { ins: Insight; onSelectTab: (t: TabId) => void }) {
+  const head = splitHeadline(ins.title);
+  const rail = ins.tone === "caution" ? TONE.caution.bar : C.brand;
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 11, padding: "10px 14px", borderBottom: `1px solid ${C.surface}`, borderLeft: `2px solid ${TONE[ins.tone].bar}` }}>
-      {rank != null ? (
-        <span style={{ flexShrink: 0, width: 18, height: 18, marginTop: 1, borderRadius: "50%", border: `1px solid ${TONE[ins.tone].dot}`, color: TONE[ins.tone].dot, fontFamily: "var(--nx-font-mono)", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{rank}</span>
-      ) : (
-        <span style={{ width: 5, height: 5, borderRadius: "50%", background: TONE[ins.tone].dot, flexShrink: 0, marginTop: 5 }} />
-      )}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#f4f4f5", fontWeight: 600, lineHeight: 1.3 }}>{ins.title}</div>
-        <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: "#a1a1aa", lineHeight: 1.5, marginTop: 2 }}>{ins.detail}</div>
+    <div className="nx-obsidian" style={{ margin: "4px 12px 10px", padding: "14px 16px 14px 20px" }}>
+      <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
+      <span aria-hidden style={{ position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderRadius: "0 2px 2px 0", background: rail }} />
+      <div style={{ position: "relative", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 18px" }}>
+        <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+          {head ? (
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 20, fontWeight: 700, color: C.text.bright, letterSpacing: "0.02em" }}>{head.symbol}</span>
+              <span style={head.actionable ? PILL_ACTION : PILL_WATCH}>{head.action}</span>
+            </div>
+          ) : (
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 700, color: C.text.bright, lineHeight: 1.3 }}>{ins.title}</div>
+          )}
+          <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, color: C.text.fog, lineHeight: 1.5, marginTop: 6 }}>{heroSubtitle(ins.detail)}</div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, flexShrink: 0 }}>
+          {head?.value && (
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 24, fontWeight: 700, lineHeight: 1, color: C.text.bright, fontVariantNumeric: "tabular-nums" }}>
+              {head.value}<span style={{ fontSize: 11, fontWeight: 500, color: C.text.muted, marginLeft: 2 }}>{head.unit}</span>
+            </span>
+          )}
+          {ins.action?.tab && (
+            <button onClick={() => onSelectTab(ins.action!.tab as TabId)} className="nx-btn"
+              style={{ fontSize: 12, padding: "6px 14px", color: C.text.bright, borderColor: C.borderStrong, whiteSpace: "nowrap" }}>{ins.action.label}{ARROW}</button>
+          )}
+        </div>
       </div>
-      {ins.action?.tab && (
-        <button
-          onClick={() => onSelectTab(ins.action!.tab as TabId)}
-          className="nx-btn"
-          style={{ flexShrink: 0, fontSize: 12, padding: "5px 12px", color: "#ededf0", borderColor: "#33333a", whiteSpace: "nowrap" }}
-        >{ins.action.label} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
+    </div>
+  );
+}
+
+// A secondary read as a compact stat tile. The link shows here only when the two tiles do not share one (it then sits in the footer).
+function SignalTile({ ins, onSelectTab, showLink }: { ins: Insight; onSelectTab: (t: TabId) => void; showLink: boolean }) {
+  return (
+    <div className="nx-obsidian" style={{ minWidth: 0, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, color: C.text.bright, lineHeight: 1.3 }}>{ins.title}</div>
+      <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.fog, lineHeight: 1.5 }}>{ins.detail}</div>
+      {showLink && ins.action?.tab && (
+        <button onClick={() => onSelectTab(ins.action!.tab as TabId)} className="nx-text-action"
+          style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>{ins.action.label}{ARROW}</button>
       )}
     </div>
   );
@@ -209,6 +245,9 @@ export function NexusBriefing({
   const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem(COLLAPSE_KEY, n ? "1" : "0"); } catch { /* ignore */ } return n; });
 
   const total = queue.length;
+  // The lead read is the hero; the rest are tiles. Two tiles that point at the same place share one link in the footer.
+  const tiles = queue.slice(1);
+  const shared = sharedAction(tiles);
   const askAi = () => window.dispatchEvent(new CustomEvent("nexus:assistant-ask", {
     detail: {
       prompt: personal.length
@@ -243,12 +282,22 @@ export function NexusBriefing({
           {/* ⭐ THE ACTION QUEUE — one ranked list, most important first. What to act on,
               in order — your edge × the market floats to the top by priority. */}
           <GroupLabel text="Facts, not advice · most relevant first" />
-          {queue.map((ins, i) => <InsightRow key={ins.id} ins={ins} onSelectTab={onSelectTab} rank={i + 1} />)}
+          <HeroSignal ins={queue[0]} onSelectTab={onSelectTab} />
+          {tiles.length > 0 && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10, margin: "0 12px 6px" }}>
+              {tiles.map((ins) => <SignalTile key={ins.id} ins={ins} onSelectTab={onSelectTab} showLink={!shared} />)}
+            </div>
+          )}
           {/* Hand-off to the copilot. Not a duplicate of the floating bubble: the bubble opens an
               empty chat, this asks a prepared question built from THIS briefing (your record +
               the tape). Kept as a quiet text action, no box, no glyph. */}
-          <div style={{ display: "flex", justifyContent: "flex-end", padding: "8px 14px" }}>
-            <button onClick={askAi} className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#a1a1aa", background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "8px 14px" }}>
+            {shared && (
+              <button onClick={() => onSelectTab(shared.tab as TabId)} className="nx-text-action" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>
+                {shared.label}{ARROW}
+              </button>
+            )}
+            <button onClick={askAi} className="nx-text-action" style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#a1a1aa", background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>
               Ask Nexus about this <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
             </button>
           </div>
