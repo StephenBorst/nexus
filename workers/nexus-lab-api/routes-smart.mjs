@@ -14,6 +14,7 @@
 // Contract: handleSmart returns a Response when it owns the path, or null so the
 // remaining routes in index.js get their turn. Never throws for "not mine".
 import { json, normalizeAddress, recoverEthAddress } from "./shared.mjs";
+import { sessionOrV1Caller } from "./sessionCaller.mjs";
 import { orderlyAccountId, xrayTrack, dedupeDaily } from "./logic.mjs";
 import { nextIndex, WL_INDEX_KEY } from "./walletWatch.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
@@ -917,16 +918,18 @@ export async function handleSmart(parts, request, env, ctx) {
   }
 
   // ── Smart Money watchlist (v2) — cross-device sync of starred wallets ────────
-  // GET is public (returns a wallet's saved list); POST is owner-authed via the
-  // static walletSig (recovers to the caller → they can only write their own).
+  // GET is public (returns a wallet's saved list); POST is owner-authed via a 24h trading
+  // session or the static walletSig (either proves the caller → they can only write their own).
   if (parts[0] === "smart" && parts[1] === "watchlist" && parts[2] && request.method === "GET") {
     const raw = await env.LAB_STORE.get(`sm:wl:${normalizeAddress(parts[2])}`);
     return json({ watch: raw ? JSON.parse(raw) : [] }, request);
   }
   if (parts[0] === "smart" && parts[1] === "watchlist" && request.method === "POST") {
     let body = {}; try { body = await request.json(); } catch { /* ignore */ }
-    const caller = typeof body.walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", body.walletSig) : null;
-    if (!caller) return json({ error: "walletSig_required" }, request, 401);
+    // A 24h trading session (`session` + walletAddress, auth v2 PR 4b-1) or the old walletSig.
+    const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required" } });
+    if (!who.ok) return json(who.body, request, who.status);
+    const caller = who.wallet;
     const clean = Array.isArray(body.watch)
       ? [...new Set(body.watch.filter((x) => typeof x === "string" && /^0x[a-f0-9]{40}$/i.test(x)).map((x) => x.toLowerCase()))].slice(0, 100)
       : [];

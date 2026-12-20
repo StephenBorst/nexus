@@ -191,6 +191,7 @@ import { handleRemoveKey } from "./routes-removekey.mjs";
 import { handleSession } from "./routes-session.mjs";
 import { handleKey, checkChallenge, Refused as KeyRefused } from "./routes-key.mjs";
 import { wantsV2, v2Signer, hasV2Key, storedKeySigner } from "./tradingSigner.mjs";
+import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
 import { agentOwnerRefusal, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
@@ -2667,7 +2668,16 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       // walletSig identifies the payer (sign_message('nexus-trading-key-v1')). No sig or no
       // credit → 402 with buy info. The credit is spent only on a successful queue (below).
       const simPrice = Number(env.SIM_CREDIT_USD) || 1;
-      const simWallet = typeof body.walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", body.walletSig) : null;
+      // A 24h trading session (`session` + walletAddress) names the payer too (auth v2 PR 4b-1); a bad
+      // session is refused as such, never read as "no credit".
+      let simWallet = null;
+      if (hasSession(body)) {
+        const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress });
+        if (!who.ok) return json({ scenario, enabled: true, ran: false, ...who.body }, request, who.status);
+        simWallet = who.wallet;
+      } else {
+        simWallet = typeof body.walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", body.walletSig) : null;
+      }
       if (!simWallet) return json({ scenario, enabled: true, ran: false, error: "credit_required", priceUsd: simPrice, hint: `Buy sim credits, then sign to run. Each simulation costs 1 credit ($${simPrice}).` }, request, 402);
       const creditKey = `sim:credits:${simWallet}`;
       // Global daily cap stays as an operator backstop (fail-closed) on top of credits.
@@ -2915,8 +2925,9 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     // via a short lock; the operator marks it paid (bumps creator:paid) on settlement.
     if (parts[0] === "creator" && parts[1] === "claim" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch { /* ignore */ }
-      const caller = typeof body.walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", body.walletSig) : null;
-      if (!caller) return json({ error: "walletSig_required", hint: "Claim requires walletSig = sign_message('nexus-trading-key-v1')." }, request, 401);
+      const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required", hint: "Claim requires a 24h trading session (`session` + walletAddress) or walletSig = sign_message('nexus-trading-key-v1')." } });
+      if (!who.ok) return json(who.body, request, who.status);
+      const caller = who.wallet;
       const leader = caller.toLowerCase();
       if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "unavailable" }, request, 503);
       let rows = [];
@@ -4876,9 +4887,10 @@ document.getElementById("btn").addEventListener("click",go);
     // returns them ranked by net P&L — the terminal sweep, in-app.
     if (parts[0] === "agent" && parts[1] === "backtest" && parts[2] === "sweep" && request.method === "POST") {
       let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-      const { config, walletSig } = body || {};
-      const caller = typeof walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", walletSig) : null;
-      if (!caller) return json({ error: "walletSig_required", hint: "Backtesting requires walletSig = sign_message('nexus-trading-key-v1')." }, request, 401);
+      const { config } = body || {};
+      const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required", hint: "Backtesting requires a 24h trading session (`session` + walletAddress) or walletSig = sign_message('nexus-trading-key-v1')." } });
+      if (!who.ok) return json(who.body, request, who.status);
+      const caller = who.wallet;
       if (!(await walletIsPro(caller, env))) return json({ error: "pro_backtest_locked", hint: "Strategy backtesting is a Nexus PRO feature — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
       const symbols = (Array.isArray(config?.symbols) && config.symbols.length ? config.symbols : ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"]).slice(0, 3);
       const days = Math.min(90, Math.max(7, Number(body.days) || 60));
@@ -4938,10 +4950,11 @@ document.getElementById("btn").addEventListener("click",go);
     // in one window is NOT_ROBUST here, by design. PRO-gated (same as backtest).
     if (parts[0] === "agent" && parts[1] === "validate" && request.method === "POST") {
       let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-      const { config, walletSig } = body || {};
+      const { config } = body || {};
       if (!config || typeof config !== "object") return json({ error: "config required" }, request, 400);
-      const caller = typeof walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", walletSig) : null;
-      if (!caller) return json({ error: "walletSig_required", hint: "Validation requires walletSig = sign_message('nexus-trading-key-v1')." }, request, 401);
+      const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required", hint: "Validation requires a 24h trading session (`session` + walletAddress) or walletSig = sign_message('nexus-trading-key-v1')." } });
+      if (!who.ok) return json(who.body, request, who.status);
+      const caller = who.wallet;
       if (!(await walletIsPro(caller, env))) return json({ error: "pro_validate_locked", hint: "Walk-forward validation is a Nexus PRO feature — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
       // Fixed diverse universe (cross-market breadth is the whole point) — capped so it
       // fits a Worker's subrequest budget. Cross-time via folds.
@@ -5014,10 +5027,11 @@ document.getElementById("btn").addEventListener("click",go);
     // (loadOiHistForBacktest); until then they're flagged untestable + surfaced to the UI.
     if (parts[0] === "agent" && parts[1] === "backtest" && request.method === "POST") {
       let body; try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
-      const { config, walletSig } = body || {};
+      const { config } = body || {};
       if (!config || typeof config !== "object") return json({ error: "config required" }, request, 400);
-      const caller = typeof walletSig === "string" ? recoverEthAddress("nexus-trading-key-v1", walletSig) : null;
-      if (!caller) return json({ error: "walletSig_required", hint: "Backtesting requires walletSig = sign_message('nexus-trading-key-v1')." }, request, 401);
+      const who = await sessionOrV1Caller(env, body, { recover: recoverEthAddress, v1Error: { error: "walletSig_required", hint: "Backtesting requires a 24h trading session (`session` + walletAddress) or walletSig = sign_message('nexus-trading-key-v1')." } });
+      if (!who.ok) return json(who.body, request, who.status);
+      const caller = who.wallet;
       if (!(await walletIsPro(caller, env))) {
         return json({ error: "pro_backtest_locked", hint: "Strategy backtesting is a Nexus PRO feature — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
       }
