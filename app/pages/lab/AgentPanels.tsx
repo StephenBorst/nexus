@@ -15,7 +15,8 @@ import { slippageSummary, slippageLine } from "@/lib/slippage.mjs";
 import { bareTicker } from "@/utils/utils";
 import { AGENT_API } from "./agentTypes";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { graduation } from "@/lib/paperGraduation.mjs";
+import { graduation, paperRecordShare } from "@/lib/paperGraduation.mjs";
+import PaperRecordShareButton from "@/components/PaperRecordShareButton";
 
 /**
  * Number input that holds its own text state so you can clear/edit freely
@@ -232,10 +233,12 @@ function usePaperCosts(address?: string | null, refreshKey?: string | number): {
  * replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 trades of fee-free paper P&L. It never offers
  * AUTONOMOUS; past the bar with a positive net it offers ASSISTED (signals only).
  */
-export function PaperRecordCard({ address, refreshKey, lifetimeTrades, onAssisted }: { address?: string | null; refreshKey?: string | number; lifetimeTrades: number | null; onAssisted: () => void }) {
+export function PaperRecordCard({ address, refreshKey, lifetimeTrades, trades, stop, onAssisted }: { address?: string | null; refreshKey?: string | number; lifetimeTrades: number | null; trades?: AgentTrade[] | null; stop?: { maxDailyLossR?: number; maxDailyLossUsdc?: number } | null; onAssisted: () => void }) {
   const { c, read } = usePaperCosts(address, refreshKey);
   const g = graduation({ lifetimeTrades, costs: read ? c : null });
   if (!g || (g.stage === "UNREAD" && !read)) return null;
+  // Past the bar with a positive after-costs net the record can be shared as an image; anywhere else this is null.
+  const share = paperRecordShare({ lifetimeTrades, costs: read ? c : null, trades: trades ?? [], stop: stop ?? null });
   return (
     <div style={{ ...agentCardStyle, borderColor: "#33333a" }}>
       <div style={{ ...agentLabelStyle, color: "#ededf0" }}>{g.title}</div>
@@ -245,6 +248,7 @@ export function PaperRecordCard({ address, refreshKey, lifetimeTrades, onAssiste
           Switch to ASSISTED
         </button>
       )}
+      {share && <div style={{ marginTop: 12 }}><PaperRecordShareButton card={share} /></div>}
     </div>
   );
 }

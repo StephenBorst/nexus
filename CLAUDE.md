@@ -340,6 +340,11 @@ product is what sits on top:
   (`/paper-costs`, one shared request with `PaperCostLine`): ≤ 0 = says so, > 0 = "a reason to look closer, not proof" +
   one button, ASSISTED. It never offers AUTONOMOUS (the mode picker keeps its GO LIVE confirm). State, guardrail caps
   (ink → SIGNAL.watch → C.warn), exit reasons and stop levels in ink; green/red stays on P&L.
+  **Share card** (borst 2026-12-20, `paperRecordShare` in the same file, `PaperRecordShareButton`, tested
+  `paperRecordShare.test.mjs`): offered ONLY at LOOK_CLOSER (30+ trades, after-costs net > 0), null everywhere else. Shows
+  lifetime closed trades, the after-costs net, max drawdown over the rows the Agent tab holds (the last 50, labelled, price
+  move only) and the daily stop as a SETTING; never a breach count (none is recorded). Says paper fills at the mark with no
+  slippage and nothing about live results; no "graduation" wording. Same canvas path + logo mark as the X handle card.
 - **Exit map** (borst 2026-12-18, rules `app/lib/agentExitMap.mjs`, UI `app/pages/lab/AgentExitMap.tsx`, tested
   `agentExitMap.test.mjs`): the CURRENT POSITION card shows where the agent's open position closes: a dot on a stop →
   target track (entry + every target as ticks, an armed break-even / trail as a bold tick, a hollow dot past either end),
