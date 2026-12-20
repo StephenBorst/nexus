@@ -128,7 +128,7 @@ const fmtPct     = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
 
 // The top-markets table's columns (desktop): market, 24h %, funding, OI, 24h volume, the OI ÷ volume mark (the wide one), the line badge, Trade.
 // Every fixed column is a number and right-aligned; the mark and the badge share what is left, so the row spans the whole card.
-const TABLE_COLS = "64px 64px 88px 72px 72px minmax(160px, 2fr) minmax(110px, 1fr) 92px";
+const TABLE_COLS = "64px 64px 88px 72px 72px minmax(120px, 1.5fr) minmax(96px, 1fr) 92px";
 const TABLE_HEADS: [string, boolean][] = [["MARKET", false], ["24H %", true], ["FUNDING 8H", true], ["OI", true], ["24H VOL", true], ["OI ÷ 24H VOL", false], ["PAST A LINE", false], ["", true]];
 
 function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
@@ -479,7 +479,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
         {!isMobile && (
           <div style={{ display: "grid", gridTemplateColumns: TABLE_COLS, gap: "8px", marginBottom: "4px" }}>
             {TABLE_HEADS.map(([h, right], i) => (
-              <div key={i} aria-hidden={h ? undefined : true} style={{ color: DIM, fontSize: "10px", letterSpacing: "0.08em", paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.08)", textAlign: right ? "right" : "left" }}>
+              <div key={i} aria-hidden={h ? undefined : true} style={{ color: C.text.fog, fontSize: "10px", letterSpacing: "0.08em", paddingBottom: "4px", borderBottom: "1px solid rgba(255,255,255,0.08)", textAlign: right ? "right" : "left" }}>
                 {h}
               </div>
             ))}

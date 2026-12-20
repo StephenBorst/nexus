@@ -93,8 +93,8 @@ export default function FeaturedLead({
   }, [paperRuns, isMobile]);
 
   return (
-    <header style={{ marginBottom: 16, width: "100%", overflowX: "clip" }}>
-      <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 14 }}>
+    <header style={{ marginBottom: isMobile ? 16 : 10, width: "100%", overflowX: "clip" }}>
+      <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: isMobile ? 14 : 8 }}>
         <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>
           The proof · Live pipeline
         </div>

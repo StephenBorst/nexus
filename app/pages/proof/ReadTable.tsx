@@ -204,12 +204,12 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
   );
 
   return (
-    <section id="proof-reads-table" style={{ marginTop: isMobile ? 28 : 20, scrollMarginTop: 96 }}>
+    <section id="proof-reads-table" style={{ marginTop: isMobile ? 28 : 12, scrollMarginTop: 96 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "6px 16px" }}>
         <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
         {!embedded && <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>}
       </div>
-      <p style={{ margin: isMobile ? "6px 0 10px" : "6px 0 10px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
+      <p style={{ margin: isMobile ? "6px 0 10px" : "4px 0 8px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
       {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
 
@@ -218,7 +218,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
           <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
           {!isMobile && <div style={{ padding: "6px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>{dirPills}</div>}
           {!isMobile && (
-            <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "7px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+            <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "6px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
               {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}<span aria-hidden="true" />
             </div>
           )}
@@ -253,7 +253,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
             return (
               <Fragment key={r.axis}>
                 <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)} title={fit.why ?? undefined}
-                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "8px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
+                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "6px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
                   {isMobile ? (
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>

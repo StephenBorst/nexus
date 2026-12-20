@@ -113,6 +113,8 @@ export function nudgeFlowLabels(pts, box, opts = {}) {
   const hit = (r) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
   const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   const inBox = (r, m) => !(r[0] < box.x0 + m || r[2] > box.x1 - m || r[1] < box.y0 + m || r[3] > box.y1 - m);
+  // A label must clear the plot border by this much to be a first-choice spot (was 1: a ticker such as XRP rested on the frame). The last-resort pass below still allows 0.
+  const EDGE = 4;
 
   for (const pt of pts) {
     if (!pt || !pt.coin) continue;
@@ -149,7 +151,7 @@ export function nudgeFlowLabels(pts, box, opts = {}) {
     const pickFree = (list) => {
       for (const s of list) {
         const r = rectOf(s);
-        if (!inBox(r, 1) || hit(r)) continue;
+        if (!inBox(r, EDGE) || hit(r)) continue;
         chosen = s;
         chosenRect = r;
         return true;

@@ -53,3 +53,11 @@ test("deterministic: the same points give the same labels", () => {
   const pts = [{ coin: "ETH", x: 200, y: 100, r: 8 }, { coin: "BNB", x: 210, y: 104, r: 8 }, { coin: "SOL", x: 205, y: 110 }];
   assert.deepEqual([...nudgeFlowLabels(pts, BOX)], [...nudgeFlowLabels(pts, BOX)]);
 });
+
+test("edge labels keep a 4px gap to the plot border (XRP at the right edge no longer rests on the frame)", () => {
+  const pts = [{ coin: "XRP", x: BOX.x1 - 12, y: 130 }];
+  const l = nudgeFlowLabels(pts, BOX).get("XRP");
+  assert.ok(l, "still labelled");
+  const r = rectOf("XRP", l);
+  assert.ok(r[0] >= BOX.x0 + 4 && r[2] <= BOX.x1 - 4 && r[1] >= BOX.y0 + 4 && r[3] <= BOX.y1 - 4, "label clears every edge by at least 4px");
+});

@@ -239,10 +239,10 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const record = callsRecordLine(proof?.summary);
 
   const page = (
-    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 40, bottom: 80 })}>
+    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 144 } : { top: 24, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
-      <div style={{ marginTop: embedded ? 0 : 10 }}>
+      <div style={{ marginTop: embedded ? 0 : 6 }}>
         <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>
