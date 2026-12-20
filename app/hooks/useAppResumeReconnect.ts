@@ -2,22 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { useWS } from "@orderly.network/hooks";
 import { wakeLabFeed } from "@/hooks/useLabFeed";
-import { PRICE_PILL_MAX_MS } from "@/lib/pricePill.mjs";
-import { WATCH_EVERY_MS, feedVerdict } from "@/lib/priceFeedWatch.mjs";
+import { WATCH_EVERY_MS, feedVerdict, feedTicks, pausedView, setPausedView, setFeedRetry } from "@/lib/priceFeedWatch.mjs";
 
 /**
- * useAppResumeReconnect: keeps Orderly's live PRICE socket alive on phones / the Android TWA, quietly.
+ * useAppResumeReconnect: keeps Orderly's sockets alive on phones / the Android TWA, quietly.
  *
  * MUST only be called from a component rendered inside OrderlyProvider AFTER its configStore is ready (see
  * <AppResumeReconnect /> in App.tsx, which gates the mount). useWS() is called unconditionally: hook order is fixed.
  *
- * 1. Ticks come from the public WebSocket itself (ws.client.public "message"), re-bound whenever the SDK swaps the
- *    socket. Orderly's WS class emits only "status:change": the old ws.on("message") never fired (2026-12-19).
- * 2. A watchdog every WATCH_EVERY_MS while the page is visible runs feedVerdict (app/lib/priceFeedWatch.mjs): a socket
- *    silent past the server's 10 s ping is closed (the SDK reopens + re-subscribes), a closed one reopened, with backoff.
- * 3. The pill shows only when prices have really been quiet PILL_AFTER_MS since the page came back into view, hides on
- *    the first message, and on its own after PRICE_PILL_MAX_MS (then stays hidden until a message or the next resume).
- *    It is the PRICE socket, never the wallet (app/lib/pricePill.mjs). retry() reconnects now.
+ * 1. Ticks come from the WebSockets themselves (ws.client.public / ws.client.private "message"), re-bound whenever the
+ *    SDK swaps a socket. Orderly's WS class emits only "status:change": the old ws.on("message") never fired (2026-12-19).
+ *    Tick times live in priceFeedWatch.mjs `feedTicks` (the Bracket Ticket reads the private one).
+ * 2. A watchdog every WATCH_EVERY_MS while the page is visible runs feedVerdict on EACH socket: one silent past the
+ *    server's 10 s ping is closed (the SDK reopens + re-subscribes), a closed one reopened, with backoff. The private
+ *    socket only exists once the account is signed in; no private socket = nothing to watch.
+ * 3. Prices quiet PILL_AFTER_MS in view = the pill for PRICE_PILL_MAX_MS, then a quiet amber dot in the header
+ *    (PriceFeedDot.tsx) until a price message arrives (pausedView). retry() reconnects now; dismiss() goes straight to the
+ *    dot. It is the PRICE socket, never the wallet (app/lib/pricePill.mjs).
  * 4. Every resume (visibilitychange / resume / online, debounced DEBOUNCE_MS) wakes the Lab feed, and after a long
  *    absence (STALE_THRESHOLD_MS) revalidates Orderly's positions / holding / orders.
  */
@@ -25,23 +26,25 @@ import { WATCH_EVERY_MS, feedVerdict } from "@/lib/priceFeedWatch.mjs";
 const STALE_THRESHOLD_MS = 15_000;
 const DEBOUNCE_MS = 500;
 
-let lastWsMessageTime = Date.now();
-
 export function recordWsTick(): void {
-  lastWsMessageTime = Date.now();
+  feedTicks.tickPublic();
 }
 
 export function getLastWsTickTime(): number {
-  return lastWsMessageTime;
+  return feedTicks.publicAt();
 }
 
 /** The SDK's WS as it is at runtime (@orderly.network/net 3.5.0; names pinned by priceFeedWatch.test.mjs). */
 interface OrderlyWsRuntime {
-  client?: { public?: WebSocket };
+  client?: { public?: WebSocket; private?: WebSocket };
   reconnectPublic?: () => void;
+  reconnectPrivate?: () => void;
   on?: (event: string, cb: (...args: unknown[]) => void) => void;
   off?: (event: string, cb: (...args: unknown[]) => void) => void;
 }
+
+type Side = "public" | "private";
+interface Nudges { count: number; at: number }
 
 function revalidateAccount() {
   try {
@@ -60,77 +63,79 @@ function revalidateAccount() {
 export function useAppResumeReconnect() {
   const wsHook = useWS();
   const ws = wsHook as unknown as OrderlyWsRuntime;
-  const [isReconnecting, setIsReconnecting] = useState(false);
-  const shown = useRef(false);
-  const suppressed = useRef(false); // auto-hidden: stays hidden until a message or the next resume
-  const hideTimer = useRef<number | null>(null);
-  const nudges = useRef(0);
-  const lastNudgeAt = useRef(0);
+  const [view, setView] = useState<"pill" | "dot" | null>(null);
+  const pausedSince = useRef<number | null>(null);
+  const dismissed = useRef(false);
+  const nudges = useRef<Record<Side, Nudges>>({ public: { count: 0, at: 0 }, private: { count: 0, at: 0 } });
   const visibleSince = useRef(Date.now());
   const hiddenAt = useRef<number | null>(null);
   const debounceTimer = useRef<number | null>(null);
 
-  const hidePill = () => {
-    if (hideTimer.current) { window.clearTimeout(hideTimer.current); hideTimer.current = null; }
-    shown.current = false;
-    setIsReconnecting(false);
-  };
-  const showPill = () => {
-    if (shown.current || suppressed.current) return;
-    shown.current = true;
-    setIsReconnecting(true);
-    hideTimer.current = window.setTimeout(() => {
-      hideTimer.current = null;
-      suppressed.current = true;
-      hidePill();
-    }, PRICE_PILL_MAX_MS);
-  };
-  const dismiss = () => { suppressed.current = true; hidePill(); };
+  const show = (v: "pill" | "dot" | null) => { setView(v); setPausedView(v); };
 
-  const nudge = (kind: "close" | "reopen") => {
-    lastNudgeAt.current = Date.now();
-    nudges.current = Math.min(nudges.current + 1, 10);
+  const nudge = (side: Side, kind: "close" | "reopen") => {
+    const n = nudges.current[side];
+    n.at = Date.now();
+    n.count = Math.min(n.count + 1, 10);
     try {
-      const sock = ws?.client?.public;
+      const sock = ws?.client?.[side];
       if (kind === "close" && sock && sock.readyState <= 1) sock.close(3888); // the SDK's own "silent" code: it reopens
-      else ws?.reconnectPublic?.();
+      else if (side === "public") ws?.reconnectPublic?.();
+      else ws?.reconnectPrivate?.();
     } catch {
       // the next look tries again
     }
   };
 
-  // 1 + 2: ticks from the socket itself, and the watchdog
+  // 1 + 2 + 3: ticks from the sockets themselves, and the watchdog
   useEffect(() => {
     if (!ws) return;
-    let bound: WebSocket | null = null;
-    const onMessage = () => {
-      recordWsTick();
-      nudges.current = 0;
-      suppressed.current = false;
-      if (shown.current) hidePill();
+    const bound: Record<Side, WebSocket | null> = { public: null, private: null };
+    const onPublic = () => {
+      feedTicks.tickPublic();
+      nudges.current.public.count = 0;
+      pausedSince.current = null;
+      dismissed.current = false;
+      show(null);
     };
+    const onPrivate = () => {
+      feedTicks.tickPrivate();
+      nudges.current.private.count = 0;
+    };
+    const handler: Record<Side, () => void> = { public: onPublic, private: onPrivate };
     const bind = () => {
-      const sock = ws.client?.public ?? null;
-      if (sock === bound) return;
-      bound?.removeEventListener("message", onMessage);
-      bound = sock;
-      bound?.addEventListener("message", onMessage);
+      for (const side of ["public", "private"] as Side[]) {
+        const sock = ws.client?.[side] ?? null;
+        if (sock === bound[side]) continue;
+        bound[side]?.removeEventListener("message", handler[side]);
+        bound[side] = sock;
+        bound[side]?.addEventListener("message", handler[side]);
+      }
     };
-    const look = () => {
-      bind();
-      const v = feedVerdict({
+    const verdict = (side: Side, lastAt: number, sock: WebSocket | null) =>
+      feedVerdict({
         now: Date.now(),
-        lastMessageAt: lastWsMessageTime,
+        lastMessageAt: lastAt,
         visibleSince: visibleSince.current,
-        readyState: ws.client?.public ? ws.client.public.readyState : null,
+        readyState: sock ? sock.readyState : null,
         visible: !document.hidden,
         online: navigator.onLine !== false,
-        lastNudgeAt: lastNudgeAt.current,
-        nudges: nudges.current,
+        lastNudgeAt: nudges.current[side].at,
+        nudges: nudges.current[side].count,
       });
-      if (v.nudge) nudge(v.nudge);
-      if (v.pill) showPill();
-      else if (shown.current) hidePill();
+    const look = () => {
+      bind();
+      const now = Date.now();
+      const pub = verdict("public", feedTicks.publicAt(), ws.client?.public ?? null);
+      if (pub.nudge) nudge("public", pub.nudge);
+      const priv = ws.client?.private ?? null;
+      if (priv) {
+        const v = verdict("private", feedTicks.privateAt(), priv);
+        if (v.nudge) nudge("private", v.nudge);
+      }
+      if (pub.pill && pausedSince.current === null) pausedSince.current = now;
+      if (!pub.pill && document.hidden) return; // a hidden page keeps what it showed; the next look in view decides
+      show(pausedView({ paused: pub.pill, pausedSince: pausedSince.current, now, dismissed: dismissed.current }) as "pill" | "dot" | null);
     };
     const onStatus = () => bind(); // the SDK opened a new socket: listen on it at once
     bind();
@@ -139,8 +144,9 @@ export function useAppResumeReconnect() {
     return () => {
       window.clearInterval(timer);
       ws.off?.("status:change", onStatus);
-      bound?.removeEventListener("message", onMessage);
-      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      bound.public?.removeEventListener("message", onPublic);
+      bound.private?.removeEventListener("message", onPrivate);
+      setPausedView(null);
     };
   }, [ws]);
 
@@ -158,10 +164,13 @@ export function useAppResumeReconnect() {
         const away = hiddenAt.current === null ? 0 : now - hiddenAt.current;
         hiddenAt.current = null;
         visibleSince.current = now; // hidden time never counts as "quiet"
-        nudges.current = 0;
-        suppressed.current = false;
+        nudges.current.public.count = 0;
+        nudges.current.private.count = 0;
+        pausedSince.current = null; // a fresh stretch: the pill gets its 10 s again if prices stay paused
+        dismissed.current = false;
+        show(null);
         wakeLabFeed(); // the Lab's boards come back with the socket
-        if (away > STALE_THRESHOLD_MS || now - lastWsMessageTime > STALE_THRESHOLD_MS) revalidateAccount();
+        if (away > STALE_THRESHOLD_MS || now - feedTicks.publicAt() > STALE_THRESHOLD_MS) revalidateAccount();
       }, DEBOUNCE_MS);
     };
     document.addEventListener("visibilitychange", onLifecycle);
@@ -175,16 +184,21 @@ export function useAppResumeReconnect() {
     };
   }, []);
 
-  // A tap on the pill: reconnect the price socket now (no backoff wait) and refresh the Lab's boards.
+  // A tap on the pill or the dot: reconnect the price socket now (no backoff wait) and refresh the Lab's boards.
   const retry = () => {
-    hidePill();
-    suppressed.current = false;
-    nudges.current = 0;
+    nudges.current.public.count = 0;
     visibleSince.current = Date.now();
+    pausedSince.current = null;
+    dismissed.current = false;
+    show(null);
     const sock = ws?.client?.public;
-    nudge(sock && sock.readyState <= 1 ? "close" : "reopen");
+    nudge("public", sock && sock.readyState <= 1 ? "close" : "reopen");
     wakeLabFeed();
   };
+  const retryRef = useRef(retry);
+  retryRef.current = retry;
+  useEffect(() => { setFeedRetry(() => retryRef.current()); return () => setFeedRetry(null); }, []);
+  const dismiss = () => { dismissed.current = true; if (view === "pill") show("dot"); };
 
-  return { isReconnecting, retry, dismiss };
+  return { isReconnecting: view === "pill", view, retry, dismiss };
 }

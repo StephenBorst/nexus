@@ -8,6 +8,7 @@ import {
   entryFrom, bracketResting, fillInside, brokenRunView, STALE_MS, STALE_WORDS, FILL_TRIES,
 } from "./bracketExec.mjs";
 import { ticketOrders, TICKET_TAG, TICKET_SOURCE, TIME_STOP_H } from "./bracketTicket.mjs";
+import { ACCOUNT_FRESH_MS } from "./priceFeedWatch.mjs";
 import { ticketView, hourlyFromTv, rulesFromInfo } from "./bracketView.mjs";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -235,13 +236,18 @@ test("UNREAD SOURCE: any of the five unread = the button off, no plan to run", (
 });
 
 test("STALE SOURCE: an old read turns the button off and is named", () => {
-  assert.deepEqual(staleSources({ readAt: { atr: NOW, mark: NOW, rules: NOW }, lastBarT: NOW / 1000, ws: "connected", now: NOW }), []);
-  assert.deepEqual(staleSources({ readAt: { mark: NOW - STALE_MS.mark - 1 }, now: NOW }), ["mark"]);
-  assert.deepEqual(staleSources({ readAt: { atr: NOW - STALE_MS.atr - 1 }, now: NOW }), ["atr"]);
-  assert.deepEqual(staleSources({ readAt: {}, lastBarT: NOW / 1000 - 4 * 3600, now: NOW }), ["atr"], "Orderly's bars stopped");
-  assert.deepEqual(staleSources({ readAt: { rules: NOW - STALE_MS.rules - 1 }, now: NOW }), ["rules"]);
-  assert.deepEqual(staleSources({ ws: "disconnected", now: NOW }), ["balance", "positions"]);
-  assert.deepEqual(staleSources({ readAt: {}, now: NOW }), [], "never read isn't stale (it's unread)");
+  const P = NOW - 1_000; // the account socket spoke a second ago
+  assert.deepEqual(staleSources({ readAt: { atr: NOW, mark: NOW, rules: NOW }, lastBarT: NOW / 1000, ws: "connected", privateAt: P, now: NOW }), []);
+  assert.deepEqual(staleSources({ readAt: { mark: NOW - STALE_MS.mark - 1 }, privateAt: P, now: NOW }), ["mark"]);
+  assert.deepEqual(staleSources({ readAt: { atr: NOW - STALE_MS.atr - 1 }, privateAt: P, now: NOW }), ["atr"]);
+  assert.deepEqual(staleSources({ readAt: {}, lastBarT: NOW / 1000 - 4 * 3600, privateAt: P, now: NOW }), ["atr"], "Orderly's bars stopped");
+  assert.deepEqual(staleSources({ readAt: { rules: NOW - STALE_MS.rules - 1 }, privateAt: P, now: NOW }), ["rules"]);
+  assert.deepEqual(staleSources({ ws: "disconnected", privateAt: P, now: NOW }), ["balance", "positions"]);
+  assert.deepEqual(staleSources({ readAt: {}, privateAt: P, now: NOW }), [], "never read isn't stale (it's unread)");
+  // "connected" isn't proof: a dead account socket the SDK still reports as up holds balance + positions back
+  assert.deepEqual(staleSources({ ws: "connected", privateAt: NOW - ACCOUNT_FRESH_MS - 1, now: NOW }), ["balance", "positions"]);
+  assert.deepEqual(staleSources({ ws: "connected", privateAt: NOW - ACCOUNT_FRESH_MS, now: NOW }), []);
+  assert.deepEqual(staleSources({ ws: "connected", now: NOW }), ["balance", "positions"], "never heard from = stale (fail closed)");
   for (const k of Object.keys(STALE_WORDS)) {
     const v = ticketView({ ...VIEW, stale: [k] });
     assert.equal(v.button.enabled, false, k);

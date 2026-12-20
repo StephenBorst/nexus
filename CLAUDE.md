@@ -2485,8 +2485,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `status:change`); every 2 s while visible, a socket silent past the server's 10 s ping (12 s) is closed with the SDK's
   code 3888 (it reopens + re-subscribes), a closed one reopened via `reconnectPublic` after 3 s, backoff 4 → 30 s. Hidden
   time never counts as quiet. The pill ("Live prices paused · tap to retry", the PRICE socket, never the wallet) shows
-  only after 15 s quiet in view, hides on the first message or after 10 s (then waits for a message / the next resume);
-  a tap reconnects now + wakes the Lab feed. The SDK runtime names are test-pinned against node_modules.
+  only after 15 s quiet in view; after 10 s it folds into a quiet amber dot in the header (`PriceFeedDot.tsx`, left of
+  the bell, `pausedView`) that stays until a price message arrives; a tap on either reconnects now + wakes the Lab feed.
+  **Private socket too** (borst 2026-12-20): the same watchdog runs on `ws.client.private` (`reconnectPrivate`, own
+  backoff; no pill for it). The Bracket Ticket trusts balance + positions only while `useWsStatus` is connected AND the
+  private socket was heard within `ACCOUNT_FRESH_MS` 15 s (`accountFresh`, `feedTicks.privateAt`; never heard = stale,
+  fail closed). The SDK runtime names are test-pinned against node_modules.
 - **Crash screen** (`app/components/ErrorBoundary.tsx`, the routes' `errorElement`, pinned by `app/lib/errorScreen.test.mjs`):
   "This page hit an error." + "A screen error moves no money", Reload / Go home / Copy error details, the stack folded,
   every line wrapping; the stale-chunk self-heal ("Updating Nexus…") is unchanged.
@@ -2558,6 +2562,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
   scanner's first frame (null = "no code this frame", the loop retries; pinned in firstLoadTrims.test.mjs): −46 KB gz on
   every route.
+  **Chunk ties flip** (2026-12-20): Rollup files a module shared by many lazy chunks into one of them by a tie-break that
+  moves with small graph changes (the same commit measured 1135 then 1129 KB on /lab). `wirePipeline.mjs` (on /lab's first
+  load) imported proofLayout + readTable for the worker-only status line, so /proof's helpers sometimes rode in with it
+  (+7 KB gz); `pipelineStatus` now lives in `app/lib/wireStatus.mjs` (test-pinned). A budget jump from an unrelated change:
+  diff `routeFiles` of two `bundle-graph.json`s for moved `src`, then cut the import edge, never `--write`.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.

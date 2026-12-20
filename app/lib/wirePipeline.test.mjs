@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { slimJudgment, judgmentAxes, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
-import { pipelineStatus } from "./pipelineStatus.mjs";
+import { pipelineStatus } from "./wireStatus.mjs";
 import { boardGroups } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
 import { statusLine } from "./readTable.mjs";
@@ -188,4 +188,12 @@ test("coinHistory: every read's closed trades on a coin, newest first, capped, e
   for (const w of [HISTORY_LINE, coinHistoryTitle({ coinHistory: h }, "ARB"), ...h.ARB.trades.map(historyRowLine)]) {
     assert.doesNotMatch(w, /total R|net R|average|avg|win rate|% win|edge|proven/i, w);
   }
+});
+
+test("wirePipeline.mjs never imports /proof's helpers (the Lab's startup chunk imports it)", () => {
+  const src = readFileSync(new URL("./wirePipeline.mjs", import.meta.url), "utf8");
+  // 2026-12-20: these edges let Rollup fold readTable / proofLayout / engineOverview / trendCheck into the wirePipeline
+  // chunk, on /lab's first load (+7 KB gzip, the bundle budget), and which chunk won flipped between builds.
+  // The worker-only status line lives in wireStatus.mjs.
+  assert.doesNotMatch(src, /from "\.\/(proofLayout|readTable|engineOverview|trendCheck)\.mjs"/);
 });

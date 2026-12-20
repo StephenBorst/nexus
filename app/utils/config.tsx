@@ -33,6 +33,7 @@ import CustomLeftNav from "@/components/CustomLeftNav";
 import ProfileAvatar from "@/components/ProfileAvatar";
 import MessagesNavButton from "@/components/MessagesNavButton";
 import SignalsNavButton from "@/components/SignalsNavButton";
+import PriceFeedDot from "@/components/PriceFeedDot";
 import { buildCampaignsUrl } from "@/components/CampaignsNavTitle";
 import { useAccount } from "@orderly.network/hooks";
 import type { ReactNode } from "react";
@@ -389,6 +390,7 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
               language (no hamburger alternative), network, wallet, identity. */}
           <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"} style={{ flexShrink: 0, overflowX: "clip" }}>
             {!isMobile && <WithWallet>{components.accountSummary}</WithWallet>}
+            <PriceFeedDot />
             <SignalsNavButton />
             <WithWallet><MessagesNavButton /></WithWallet>
             {!isMobile && components.linkDevice}

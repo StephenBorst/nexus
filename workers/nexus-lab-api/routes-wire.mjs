@@ -9,7 +9,7 @@ import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
-import { pipelineStatus } from "../../app/lib/pipelineStatus.mjs";
+import { pipelineStatus } from "../../app/lib/wireStatus.mjs";
 import { withCloseWrapsWire } from "../../app/lib/paperCloseWrap.mjs";
 import { readVolAt } from "./closeWrapVol.mjs";
 import { newsRows, bellRows, walletRows, callRows, upcomingRows, wireStream, nextSeen } from "../../app/lib/wire.mjs";
