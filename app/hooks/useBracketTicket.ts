@@ -4,9 +4,10 @@
 // (`readAt`, the newest bar's time and Orderly's live-connection status) so a stale source turns the place button off
 // (bracketExec.mjs staleSources). Read-only: this hook places nothing and signs nothing (useBracketExec.ts does).
 import { useEffect, useState } from "react";
-import { useAccount, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
+import { useAccount, useAccountInfo, useCollateral, useHoldingStream, usePositionStream, useFundingRatesStore, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { useLiveRows } from "@/hooks/useLivePrices";
-import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS } from "@/lib/bracketView.mjs";
+import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS, TRADING_ENABLED } from "@/lib/bracketView.mjs";
+import { accountTakerBps } from "@/lib/bracketNetRR.mjs";
 import { staleSources } from "@/lib/bracketExec.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 
@@ -27,6 +28,8 @@ export type TicketReads = {
   account: { balance: boolean; positions: boolean; note: string | null; loading?: { balance: boolean; positions: boolean } };
   loading: { atr: boolean; rules: boolean; mark: boolean };
   stale: string[];
+  /** The account's futures taker rate in bps, null until it reads. Only the after-fees line uses it. */
+  takerFeeBps: number | null;
 };
 
 async function getJson(url: string): Promise<unknown> {
@@ -94,6 +97,12 @@ export function useBracketTicket(symbol: string): TicketReads {
   const [{ rows }, , { isLoading: positionsLoading }] = usePositionStream();
   const rates = useFundingRatesStore();
   const symbols = useSymbolsInfoStore();
+  const accountInfo = useAccountInfo();
+  const takerFeeBps = accountTakerBps({
+    connected: (state as { status?: number })?.status === TRADING_ENABLED,
+    loading: accountInfo.isLoading,
+    info: accountInfo.data as { futures_taker_fee_rate?: unknown } | undefined,
+  }) as number | null;
 
   const account = accountReads({
     status: (state as { status?: number })?.status,
@@ -113,7 +122,7 @@ export function useBracketTicket(symbol: string): TicketReads {
   }
 
   return {
-    hourly, rules, mark,
+    hourly, rules, mark, takerFeeBps,
     freeCollateral: account.balance ? Number(freeCollateral) : null,
     equity: account.balance ? Number(totalCollateral) || null : null,
     rows: account.positions ? (rows as object[]) : null,

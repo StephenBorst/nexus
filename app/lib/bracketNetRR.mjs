@@ -7,8 +7,8 @@
 //   market orders, so all three legs are taken at the taker rate.
 //   net R:R = (reward - fees if the target fills) / (risk + fees if the stop fills)
 //   fee drag = (entry fee + stop-leg fee) / risk: the share of the stop distance that fees take on a stopped trade.
-// Slippage and funding are not in it. The rate is the caller's, else ASSUMED_TAKER_BPS (the Lab's stated assumption);
-// the ticket reads no account fee rate, so the line says it is an estimate.
+// Slippage and funding are not in it. The rate is the caller's (the account's own taker rate, from accountTakerBps), else
+// ASSUMED_TAKER_BPS (the Lab's stated assumption), and then the line says it is an estimate.
 
 import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
 
@@ -19,7 +19,7 @@ const num = (v) => (v === null || v === undefined || v === "" ? null : Number.is
 
 /**
  * @param {{ side: "LONG"|"SHORT", entry: number, stop: number, target: number, feeBps?: number }} o
- * @returns {null | { side: string, grossRR: number, netRR: number, feeBps: number, feeSource: "given"|"assumed", dragPct: number, warn: boolean }}
+ * @returns {null | { side: string, grossRR: number, netRR: number, feeBps: number, feeSource: "account"|"assumed", dragPct: number, warn: boolean }}
  *   null for anything that is not a real bracket: unknown side, a non-positive or non-number level, or levels on the wrong
  *   side of the entry (a long needs stop < entry < target; a short needs target < entry < stop).
  */
@@ -43,10 +43,24 @@ export function bracketNetRR({ side, entry, stop, target, feeBps } = {}) {
     grossRR: reward / risk,
     netRR: netWin / netLoss,
     feeBps: bps,
-    feeSource: useGiven ? "given" : "assumed",
+    feeSource: useGiven ? "account" : "assumed",
     dragPct,
     warn: dragPct >= FEE_DRAG_WARN_PCT,
   };
+}
+
+/**
+ * The account's futures taker rate in bps, from Orderly's account info (`futures_taker_fee_rate`, which the SDK itself
+ * divides by 1e4 for an order fee and multiplies by 0.01 to show as a percent: it is already bps), or null when it cannot
+ * be trusted: not connected, still loading, missing, not a number, negative, or over 100 bps. Never a guess, and a missing
+ * field is never read as a 0 fee.
+ * @param {{ connected?: boolean, loading?: boolean, info?: { futures_taker_fee_rate?: unknown } | null }} o
+ * @returns {number | null}
+ */
+export function accountTakerBps({ connected, loading, info } = {}) {
+  if (connected !== true || loading === true) return null;
+  const n = num(info?.futures_taker_fee_rate);
+  return n != null && n >= 0 && n <= 100 ? n : null;
 }
 
 const r2 = (v) => (Math.round(v * 100) / 100).toFixed(2).replace("-", "\u2212");
@@ -62,8 +76,8 @@ export function feeLine(r) {
     row: {
       label: "Reward to risk",
       value: `${r2(r.grossRR)} before fees \u00b7 ${r2(r.netRR)} after`,
-      note: r.feeSource === "given"
-        ? `Taker fee of ${bps} on entry and exit. Slippage and funding not included.`
+      note: r.feeSource === "account"
+        ? `At your ${bps} taker rate on entry and exit. Slippage and funding not included.`
         : `Estimate: an assumed taker fee of ${bps} on entry and exit; your account\u2019s rate isn\u2019t read here. Slippage and funding not included.`,
     },
     warn: r.warn ? `Fees eat ~${Math.round(r.dragPct)}% of your stop distance.` : null,

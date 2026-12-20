@@ -32,11 +32,11 @@ test("short: the mirror, with each leg's own price in its fee", () => {
 test("a passed fee rate is used and labelled as given; zero fee means net equals gross", () => {
   const r = bracketNetRR({ ...LONG, feeBps: 2.5 });
   assert.equal(r.feeBps, 2.5);
-  assert.equal(r.feeSource, "given");
+  assert.equal(r.feeSource, "account");
   const z = bracketNetRR({ ...LONG, feeBps: 0 });
   near(z.netRR, z.grossRR, 1e-12);
   assert.equal(z.dragPct, 0);
-  assert.equal(z.feeSource, "given");
+  assert.equal(z.feeSource, "account");
   assert.equal(bracketNetRR({ ...LONG, feeBps: -1 }).feeSource, "assumed", "a negative rate is not used");
   assert.equal(bracketNetRR({ ...LONG, feeBps: "abc" }).feeBps, ASSUMED_TAKER_BPS);
   assert.equal(bracketNetRR({ ...LONG, feeBps: 500 }).feeBps, ASSUMED_TAKER_BPS, "over 100 bps is a typo, not a rate");
@@ -81,7 +81,7 @@ test("plain English: labels, numbers, no snake_case, no verdict or advice words"
   assert.equal(l.row.label, "Reward to risk");
   assert.equal(l.row.value, "1.50 before fees \u00b7 1.43 after");
   assert.match(l.row.note, /^Estimate: an assumed taker fee of 3 bps on entry and exit; your account\u2019s rate isn\u2019t read here\. Slippage and funding not included\.$/);
-  assert.equal(feeLine(bracketNetRR({ ...LONG, feeBps: 2.5 })).row.note, "Taker fee of 2.5 bps on entry and exit. Slippage and funding not included.");
+  assert.equal(feeLine(bracketNetRR({ ...LONG, feeBps: 2.5 })).row.note, "At your 2.5 bps taker rate on entry and exit. Slippage and funding not included.");
   const all = [l.row.label, l.row.value, l.row.note, feeLine(bracketNetRR({ side: "LONG", entry: 100, stop: 99.9, target: 100.15 })).warn].join("\n");
   assert.doesNotMatch(all, /[a-z]+_[a-z]+/, "no snake_case");
   assert.doesNotMatch(all, /\b(buy|sell|should|avoid|skip|good|bad|worth|edge|signal|tight)\b/i);

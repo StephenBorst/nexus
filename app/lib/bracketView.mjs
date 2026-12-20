@@ -149,7 +149,8 @@ export function ticketHeading(fr) {
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
  *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
- *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean }} o
+ *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null }} o
+ *   `takerFeeBps` = the account's taker rate in bps (bracketNetRR.accountTakerBps), null when unread; it feeds the after-fees line only.
  *   `loading` = sources still being read (said as "Reading …", not as unread). `regime` = GET /intel/regime (the macro line).
  */
 export function ticketView(o) {
@@ -181,7 +182,7 @@ export function ticketView(o) {
     { label: "Loss at the stop", value: usd(size.riskUsd), note: "before fees and slippage" },
   ] : [];
   // Read-only math on the levels already shown (borst 2026-12-20): never an input to `ready`, `button` or `plan`.
-  const fees = levels?.ok && side ? feeLine(bracketNetRR({ side, entry: levels.entry, stop: levels.stop, target: levels.target })) : null;
+  const fees = levels?.ok && side ? feeLine(bracketNetRR({ side, entry: levels.entry, stop: levels.stop, target: levels.target, feeBps: o.takerFeeBps ?? undefined })) : null;
   let impact = null;
   if (size?.ok && reads.positions) {
     const b = bookImpact({ rows: o.rows, equity: num(o.equity), funding: o.funding || {}, periods: o.periods || {} },
