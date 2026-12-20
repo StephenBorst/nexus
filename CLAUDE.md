@@ -387,6 +387,17 @@ product is what sits on top:
   (`/portfolio/setting`, `TradingSessionsCard.tsx`) shows this device's session + "End all trading sessions" (a fresh
   session → `POST /v2/session/end-all`, stored only once taken). Next: 4b = v2 key registration + live on the session;
   4c = the per-wallet walletSig-off switch, only after the Bankr skill leaves walletSig.
+- **Trading key in Settings** (borst 2026-12-20, auth v2 PR 4b-2; rules `app/lib/tradingKey.mjs`, wrapper
+  `app/pages/lab/tradingKeyClient.ts`, row `app/components/TradingKeyRow.tsx` loaded LAZILY by `TradingSessionsCard`,
+  tested `tradingKey.test.mjs`): the card's "Trading key" row reads `GET /v2/key/:wallet` + the agent's `maxHoldHours`
+  and offers Register / Rotate / Remove. Register = the 24h session → `/v2/key/begin` → `wallet_switchEthereumChain` to
+  Arbitrum (0xa4b1; 4902 adds it; eth_chainId read back, a wallet that stayed put is refused) → `eth_signTypedData_v4` on
+  the server's AddOrderlyKey → THEN `/auth/challenge` `key.register` (it lives 120 s) → `/v2/key/complete`. Remove = the
+  session + `key.remove`, asked twice on screen; `agent_position_open` / `twap_active` worded. Expiry warning from
+  max(3 days, max hold + 1 day) before expiry, printing BOTH dates in UTC ("New entries pause …, key expires …"); hold
+  unread = says so, no pause date. A Solana wallet gets `SOLANA_LINE`, no button. Signs only via the connected provider
+  (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove; KILL stays on the session
+  with no confirmation (pinned). Nothing trades with the key from the Lab yet: going live onto it is 4b-3.
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
   trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.

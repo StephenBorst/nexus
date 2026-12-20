@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { endAllAgentSessions, agentSessionStatus } from "@/pages/lab/agentKeys";
 import { errText } from "@/pages/lab/helpers";
 import { Button } from "@/components/ui";
 import { C, S, RADIUS, label, body, hint } from "@/config/theme";
+
+// The trading key row (auth v2 PR 4b-2) loads on demand: its signing code rides no route's first load.
+const TradingKeyRow = lazy(() => import("./TradingKeyRow"));
 
 // Settings → trading sessions (auth v2 PR 4a, rules app/lib/agentSession.mjs). The Lab's agent buttons sign
 // one 24h trading session a day per wallet and keep it on this device. "End all trading sessions" signs a
@@ -51,6 +54,9 @@ export default function TradingSessionsCard() {
         Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live still
         uses the older permanent agent signature, which this button doesn’t switch off yet.
       </p>
+      <Suspense fallback={<p style={{ ...body, margin: `${S.lg}px 0 0` }}>Reading your trading key…</p>}>
+        <TradingKeyRow />
+      </Suspense>
     </section>
   );
 }
