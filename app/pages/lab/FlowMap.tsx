@@ -8,6 +8,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { FLOW_URL, FLOW_COPY, flowOk } from "@/lib/feedSources.mjs";
 import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
+import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
@@ -94,9 +95,11 @@ export function FlowMap() {
   const [legendOpen, setLegendOpen] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
   const [view, setView] = useState<"chart" | "buckets">("chart");
+  const [traps, setTraps] = useState(false); // the Traps filter: dims every coin not stuck against stretched funding
   const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
   const hp = flow && hov ? flow.points.find((x) => x.coin === hov) ?? null : null;
   const shown = hp ?? p;
+  const trapped = traps && flow ? trapSet(flow.points) : null;
   const story = flow ? flowStorySummary(flow.points) : null;
 
   return (
@@ -120,12 +123,19 @@ export function FlowMap() {
               </button>
             );
           })}
+          {view === "chart" && (
+            <button type="button" aria-pressed={traps} onClick={() => { const t = toggleTraps(traps, sel, flow.points); setTraps(t.on); setSel(t.sel); setHov(null); }}
+              style={{ marginLeft: "auto", minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+                background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
+              {TRAPS_LABEL}
+            </button>
+          )}
         </div>
       )}
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} trapped={trapped} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} />}
       </div>
 
@@ -175,6 +185,11 @@ export function FlowMap() {
             ) : null}
           </div>}
 
+          {view === "chart" && traps && (
+            <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
+              {(shown ? trapRead(shown) : null) ?? trapsNote(flow.points).line}
+            </div>
+          )}
           {view === "chart" && flow.grid && (
             <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
               {flow.grid.map((g) => <QuadCell key={g.id} g={g} />)}
@@ -252,7 +267,7 @@ function Buckets({ groups }: { groups: Group[] }) {
   );
 }
 
-function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
+function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHoverEnd }: { flow: Flow; width: number; phone: boolean; trapped: Set<string> | null; sel: string | null; hov: string | null; onSelect: (coin: string) => void; onHover: (coin: string) => void; onHoverEnd: (coin: string) => void }) {
   const H = Math.round(Math.min(400, Math.max(260, width * 0.66)));
   const pad = { l: 2, r: 2, t: 34, b: 34 };
   const pw = width - pad.l - pad.r;
@@ -354,7 +369,8 @@ function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: {
         const rSize = on ? 3.8 : Math.max(2.4, Math.min(4.2, 2.4 + moveMag * 1.5));
 
         return (
-          <g key={p.coin} opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
+          <g key={p.coin} opacity={trapped && !trapped.has(p.coin) && !on ? TRAPS_DIM : 1}>
+          <g opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
             {/* Ambient trail: faint static segments for every coin at rest; the active coin draws its stronger one below */}
             {!on && ambientPath.length > 1 && ambientPath.slice(1).map((t, i) => (
               <line key={`amb${i}`} x1={X(ambientPath[i].x)} y1={Y(ambientPath[i].y)} x2={X(t.x)} y2={Y(t.y)} stroke={qColors.dot} strokeWidth={AMBIENT_TRAIL_W} strokeLinecap="round" pointerEvents="none" aria-hidden opacity={AMBIENT_TRAIL_MIN_OPACITY + ((AMBIENT_TRAIL_MAX_OPACITY - AMBIENT_TRAIL_MIN_OPACITY) * (i + 1)) / (ambientPath.length - 1)} />
@@ -370,6 +386,7 @@ function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: {
             {p.funding && <circle cx={px} cy={py} r={5.6} fill="none" stroke={p.funding.state === "past" ? SIGNAL.watch : W(0.32)} strokeWidth={1.1} strokeDasharray={p.funding.sign < 0 ? "2 2" : undefined} />}
             {p.paper ? <circle className="nx-paper-pulse" cx={px} cy={py} r={7} fill="none" stroke={W(0.5)} strokeWidth={1} pointerEvents="none" aria-hidden /> : null}
             {p.paper ? <rect x={px - 5} y={py - 5} width={10} height={10} transform={`rotate(45 ${px} ${py})`} fill="none" stroke={W(0.85)} strokeWidth={1} /> : null}
+            {trapped?.has(p.coin) ? <circle cx={px} cy={py} r={10} fill="none" stroke={SIGNAL.watch} strokeWidth={1.6} pointerEvents="none" aria-hidden /> : null}
             <circle cx={px} cy={py} r={rSize} fill={dotFill} stroke={qColors.dot} strokeWidth={p.offScale ? 1.1 : 0} />
             {lab && <text x={lab.x} y={lab.y} textAnchor={lab.anchor} fill={on ? W(1) : qColors.dot} style={font}>{p.coin}</text>}
             <circle cx={px} cy={py} r={hit} fill="transparent" role="button" tabIndex={0} aria-pressed={pinned}
@@ -383,6 +400,7 @@ function Plot({ flow, width, phone, sel, hov, onSelect, onHover, onHoverEnd }: {
               onKeyDown={pressKey(() => onSelect(p.coin)) as unknown as React.KeyboardEventHandler<SVGCircleElement>}>
               <title>{p.label}</title>
             </circle>
+          </g>
           </g>
         );
       })}
