@@ -3,10 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <title>Nexus Trading Labs</title>
-    <!-- Search-result favicon: white mark on a solid black square (the old transparent webp vanished on white search badges). -->
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <!-- Search-result favicon: white mark on a solid black square (the old transparent webp vanished on white search badges).
+         ?v=2 re-keys the URLs so search crawlers re-fetch; bump it whenever an icon changes. app/lib/iconOpacity.test.mjs pins every icon opaque. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <!-- NO viewport-fit=cover: in wallet in-app webviews (Zerion) it extends the
          layout under the system UI and leaves a dead strip below the viewport that no
          CSS height can reach (verified: every viewport unit caps at 684 while screen
