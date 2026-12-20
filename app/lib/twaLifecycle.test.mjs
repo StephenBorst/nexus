@@ -57,12 +57,12 @@ describe("Orderly WS & Lifecycle Reconnect", () => {
     assert.ok(hookFile.includes("STALE_THRESHOLD_MS"), "missing stale threshold");
   });
 
-  it("revalidates Orderly SWR keys and triggers backoff reconnect when stale", () => {
+  it("revalidates Orderly SWR keys and nudges the socket with backoff (priceFeedWatch.mjs)", () => {
     const hookFile = fs.readFileSync(path.resolve("app/hooks/useAppResumeReconnect.ts"), "utf8");
     assert.ok(hookFile.includes("/v1/positions"), "missing /v1/positions revalidation");
     assert.ok(hookFile.includes("/v1/client/holding"), "missing /v1/client/holding revalidation");
     assert.ok(hookFile.includes("/v1/orders"), "missing /v1/orders revalidation");
-    assert.ok(hookFile.includes("Math.min(500 * Math.pow(2, attempt), 15_000)"), "missing backoff logic");
+    assert.ok(hookFile.includes("feedVerdict("), "missing the watchdog (backoff lives in priceFeedWatch.mjs nudgeBackoff)");
   });
 });
 
@@ -95,7 +95,7 @@ describe("useAppResumeReconnect mount safety (/lab crash regression)", () => {
   });
 
   it("the hook calls useWS() unconditionally (no try/catch or condition around it)", () => {
-    assert.ok(hook.includes("const ws = useWS();"), "useWS() must be a plain top-level call");
+    assert.ok(/const \w+ = useWS\(\);/.test(hook), "useWS() must be a plain top-level call");
     assert.ok(!/try\s*{[^}]*useWS\(/.test(hook), "useWS() must not be wrapped in try/catch");
     assert.ok(!/if\s*\([^)]*\)\s*{[^}]*useWS\(/.test(hook), "useWS() must not be called conditionally");
   });
