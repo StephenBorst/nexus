@@ -7,17 +7,35 @@
 import { swrServe } from "./swrCache.mjs";
 import { readSeriesStrict } from "./strictRead.mjs";
 import { readBoard } from "./routes-wire.mjs";
-import { flowMap } from "../../app/lib/flowMap.mjs";
+import { flowMap, flowWindow, flowReplay, FLOW_DEFAULT_WINDOW } from "../../app/lib/flowMap.mjs";
 import { json } from "./shared.mjs";
 
-export const FLOW_CACHE_KEY = "intel:flow:v1";
+export const FLOW_CACHE_KEY = "intel:flow:v1"; // the default map (4h, no replay) lives here, as before the windows existed
 export const FLOW_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
-/** deps: dispatch (the worker's own handler), now, timeoutMs. */
-export async function composeFlow(env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS } = {}) {
+/**
+ * One cache slot per (window, replay): the default is FLOW_CACHE_KEY itself; every other pair is that key plus a suffix built only from
+ * the allowlisted window id and the replay flag, so six slots exist in all and no query string can mint another.
+ * @param {unknown} [windowId] normalised here; anything but "1h" | "4h" | "24h" is the default
+ * @param {unknown} [replay] only `true` counts (callers normalise the query value with flowReplay)
+ * @returns {string}
+ */
+export function flowCacheKey(windowId = FLOW_DEFAULT_WINDOW, replay = false) {
+  const w = flowWindow(windowId);
+  const r = replay === true;
+  return w === FLOW_DEFAULT_WINDOW && !r ? FLOW_CACHE_KEY : `${FLOW_CACHE_KEY}:${w}${r ? ":replay" : ""}`;
+}
+
+/**
+ * deps: dispatch (the worker's own handler), now, timeoutMs, window ("1h" | "4h" | "24h"), replay (boolean).
+ * @param {any} env
+ * @param {{ dispatch?: any, now?: number, timeoutMs?: number, window?: unknown, replay?: boolean }} [deps]
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function composeFlow(env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS, window: win = FLOW_DEFAULT_WINDOW, replay = false } = {}) {
   const [table, regime] = await Promise.all([
     readBoard(dispatch, "/intel/table", timeoutMs),
     readBoard(dispatch, "/intel/regime", timeoutMs),
@@ -25,14 +43,26 @@ export async function composeFlow(env, { dispatch, now = Date.now(), timeoutMs =
   const coins = Array.isArray(table?.rows) ? [...new Set(table.rows.map((r) => bare(r?.coin)).filter(Boolean))] : [];
   const series = await Promise.all(coins.map((c) => readSeriesStrict(env.NEXUS_AGENT, `oi:hist:PERP_${c}_USDC`).catch(() => null)));
   const hists = Object.fromEntries(coins.map((c, i) => [c, series[i]]));
-  return flowMap({ table, regime, hists, now });
+  return flowMap({ table, regime, hists, now, window: win, replay });
 }
 
+/**
+ * GET /intel/flow[?window=1h|4h|24h][&replay=1]. Unknown values fall back to the default (4h, no replay) and its cache slot.
+ * @param {string[]} parts
+ * @param {Request} request
+ * @param {any} env
+ * @param {any} [deps]
+ * @returns {Promise<Response|null>}
+ */
 export async function handleFlow(parts, request, env, deps = {}) {
   if (!(parts[0] === "intel" && parts[1] === "flow" && !parts[2] && request.method === "GET")) return null;
   const now = deps.now ?? Date.now();
+  let q;
+  try { q = new URL(request.url).searchParams; } catch { q = new URLSearchParams(); }
+  const windowId = flowWindow(q.get("window"));
+  const replay = flowReplay(q.get("replay"));
   // A build with no table (markets unread) is never stored, so it never replaces a good map.
-  const { body } = await swrServe({ kv: env.LAB_STORE, key: FLOW_CACHE_KEY, now, freshMs: FLOW_TTL_MS, waitUntil: deps.waitUntil || null,
-    keep: (o) => Array.isArray(o?.points) && !(o.unread || []).includes("markets"), compose: () => composeFlow(env, { ...deps, now }) });
+  const { body } = await swrServe({ kv: env.LAB_STORE, key: flowCacheKey(windowId, replay), now, freshMs: FLOW_TTL_MS, waitUntil: deps.waitUntil || null,
+    keep: (o) => Array.isArray(o?.points) && !(o.unread || []).includes("markets"), compose: () => composeFlow(env, { ...deps, now, window: windowId, replay }) });
   return json(body, request);
 }

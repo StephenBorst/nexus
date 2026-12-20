@@ -39,6 +39,65 @@ const Q_BY_ID = Object.fromEntries(QUADRANTS.map((q) => [q.id, q]));
 export const ON_AXIS = "Flat (4h)";
 export const ON_AXIS_LINE = "Price or OI didn’t move";
 
+// ── Windows (borst 2026-12-20): 1h / 4h / 24h ─────────────────────────────────────────────────────────────────────
+// The same hourly recording read over a different window: changeAt already took the window, and the brain still writes one row an
+// hour, so the three windows are map lookups over the series coinFlow already parsed (no new fetch, no new recorder). Each window
+// has its OWN axis floor and ladder: 4h keeps its floor (± 0.5%) and its original rungs, so the default payload is byte-for-byte
+// what it was (app/lib/flowMapGolden4h.json pins it). 1h gets 0.2 and 0.3 rungs under the old ladder; 24h gets a 1.5 rung, because
+// the old ladder jumps 1 → 2. The default response carries NO window or replay key; only a non-default one does.
+const NICE_24H = [1.5, 2, 3, 5, 10, 15, 20, 30, 50, 100];
+export const FLOW_DEFAULT_WINDOW = "4h";
+export const FLOW_REPLAY_H = 24; // the opt-in replay series: up to this many hourly positions per coin, ending at the newest hour
+
+/**
+ * @typedef {"1h"|"4h"|"24h"} FlowWindowId
+ * @typedef {{ id:FlowWindowId, hours:number, minCap:number, nice:readonly number[], words:string }} FlowWindow one window: its hours, the narrowest axis (± %), its rungs, and how the sub line says it
+ */
+
+/** @type {Readonly<Record<FlowWindowId, FlowWindow>>} */
+export const FLOW_WINDOWS = Object.freeze({
+  "1h": Object.freeze({ id: "1h", hours: 1, minCap: 0.2, nice: Object.freeze([0.2, 0.3, ...NICE]), words: "1 hour" }),
+  "4h": Object.freeze({ id: "4h", hours: FLOW_WINDOW_H, minCap: FLOW_MIN_CAP_PCT, nice: NICE, words: "4 hours" }),
+  "24h": Object.freeze({ id: "24h", hours: 24, minCap: 1.5, nice: Object.freeze(NICE_24H), words: "24 hours" }),
+});
+
+/**
+ * A window param, strictly allowlisted: exactly "1h", "4h" or "24h" (case and edge spaces ignored); anything else is the default.
+ * @param {unknown} v the raw query value
+ * @returns {FlowWindowId}
+ */
+export function flowWindow(v) {
+  const k = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return /** @type {FlowWindowId} */ (Object.prototype.hasOwnProperty.call(FLOW_WINDOWS, k) ? k : FLOW_DEFAULT_WINDOW);
+}
+
+/**
+ * The replay flag, normalised: only the strings "1" and "true" (case and edge spaces ignored) switch it on.
+ * @param {unknown} v the raw query value
+ * @returns {boolean}
+ */
+export function flowReplay(v) {
+  const k = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return k === "1" || k === "true";
+}
+
+/**
+ * The words that name a window. 4h is the existing constants, untouched; 1h and 24h say the window and, for the trail, that it is
+ * the rolling change as it read 1, 2 and 3 hours ago (the trail is hourly on every window). A description, never a call.
+ * @param {unknown} windowId
+ * @returns {{ head:string, sub:string, trail:string, flat:string }}
+ */
+export function flowCopy(windowId) {
+  const W = FLOW_WINDOWS[flowWindow(windowId)];
+  if (W.id === FLOW_DEFAULT_WINDOW) return { head: FLOW_HEAD, sub: FLOW_SUB, trail: "Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago", flat: ON_AXIS };
+  return {
+    head: `${W.id} price vs. OI · ${FLOW_NOTE}`,
+    sub: `Where each market moved over ${W.words}: price across, open interest up. From our hourly recording. Not graded.`,
+    trail: `Dot = now · tap a dot to see its trail: the rolling ${W.id} change as it read 1, 2 and 3 hours ago`,
+    flat: `Flat (${W.id})`,
+  };
+}
+
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 const fin = (v) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
@@ -79,11 +138,14 @@ export function quadrantOf(x, y) {
 /**
  * One coin's series → its point, or why it isn't drawn.
  * @param {Array|null|undefined} hist oi:hist rows; null = the read failed; [] / undefined = nothing recorded
- * @returns {{ now:{x:number,y:number}, trail:FlowTrailPoint[], at:number } | { unread:string } | { notRecorded:true }}
+ * @param {number} [now] epoch ms
+ * @param {number} [windowH] the window in hours (1, 4 or 24; default 4)
+ * @param {number} [replayH] 0 = no replay series; N > 0 = also the change at each of the last N hours, as `replay`
+ * @returns {{ now:{x:number,y:number}, trail:FlowTrailPoint[], at:number, replay?:FlowTrailPoint[] } | { unread:string } | { notRecorded:true }}
  *   trail = the 4h change 3, 2, 1 hours before the newest hour, oldest first. An hour with no real change is skipped, so each
  *   point carries its own `at` (epoch ms of its hour bucket) and a gap shows in the stamps, never in the index.
  */
-export function coinFlow(hist, now = Date.now()) {
+export function coinFlow(hist, now = Date.now(), windowH = FLOW_WINDOW_H, replayH = 0) {
   if (hist === null) return { unread: "OI history unread" };
   if (!Array.isArray(hist) || hist.length === 0) return { notRecorded: true };
   const newest = hist.reduce((m, r) => (Number(r?.t) > m ? Number(r.t) : m), -Infinity);
@@ -91,26 +153,37 @@ export function coinFlow(hist, now = Date.now()) {
   if (now - newest > FLOW_STALE_MS) return { unread: `last OI row ${Math.floor((now - newest) / 3_600_000)}h old` };
   const byHour = rowsByHour(hist);
   const H = hourBucket(newest);
-  const cur = changeAt(byHour, H);
+  const cur = changeAt(byHour, H, windowH);
   if (!cur) {
     const a = byHour.get(H);
-    const b = byHour.get(H - FLOW_WINDOW_H);
+    const b = byHour.get(H - windowH);
     if (!a) return { unread: "no price in the latest row" };
-    if (!b) return { unread: `no row ${FLOW_WINDOW_H}h earlier` };
+    if (!b) return { unread: `no row ${windowH}h earlier` };
     return { unread: "open interest not read" };
   }
   const trail = [];
-  for (let k = FLOW_TRAIL_H; k >= 1; k--) { const p = changeAt(byHour, H - k); if (p) trail.push({ ...p, at: (H - k) * 3_600_000 }); }
-  return { now: cur, trail, at: H * 3_600_000 };
+  for (let k = FLOW_TRAIL_H; k >= 1; k--) { const p = changeAt(byHour, H - k, windowH); if (p) trail.push({ ...p, at: (H - k) * 3_600_000 }); }
+  // The opt-in replay: the same change at each of the last `replayH` hours, oldest first. An hour with no real change is skipped,
+  // its stamp simply absent, never filled in.
+  /** @type {FlowTrailPoint[]} */
+  const replay = [];
+  for (let k = replayH - 1; k >= 0; k--) { const p = changeAt(byHour, H - k, windowH); if (p) replay.push({ ...p, at: (H - k) * 3_600_000 }); }
+  return { now: cur, trail, at: H * 3_600_000, ...(replayH > 0 ? { replay } : {}) };
 }
 
-/** The axis half-width: a nice number ≥ the 90th-percentile |value| (so one outlier can't squash the rest), ≥ 0.5%. */
-export function axisCap(values) {
+/**
+ * The axis half-width: a nice number ≥ the 90th-percentile |value| (so one outlier cannot squash the rest), ≥ the window's floor.
+ * @param {number[]} values
+ * @param {number} [minCap] the narrowest axis (± %); default 0.5, the 4h floor
+ * @param {readonly number[]} [nice] the rungs, ascending; default the 4h ladder
+ * @returns {number}
+ */
+export function axisCap(values, minCap = FLOW_MIN_CAP_PCT, nice = NICE) {
   const a = values.filter(Number.isFinite).map(Math.abs).sort((p, q) => p - q);
   if (!a.length) return 1;
   const q90 = a[Math.min(a.length - 1, Math.ceil(a.length * 0.9) - 1)];
-  const want = Math.max(FLOW_MIN_CAP_PCT, q90 * 1.15);
-  return NICE.find((n) => n >= want) ?? Math.ceil(want / 50) * 50;
+  const want = Math.max(minCap, q90 * 1.15);
+  return nice.find((n) => n >= want) ?? Math.ceil(want / 50) * 50;
 }
 
 const unit = (v, cap) => Math.round(Math.max(-1, Math.min(1, v / cap)) * 1000) / 1000;
@@ -130,12 +203,18 @@ export function fundingRing(row) {
 
 /**
  * The whole map.
- * @param {{ table: any, regime: any, hists: Record<string, Array|null|undefined>, now?: number }} input
+ * @param {{ table: any, regime: any, hists: Record<string, Array|null|undefined>, now?: number, window?: unknown, replay?: boolean }} input
+ * `window` is "1h" | "4h" | "24h" (anything else = 4h); `replay: true` adds `replay` (up to 24 hourly {x, y, at}) to each point. Neither
+ * key appears on the default payload, so a request with no params is the same bytes as before the windows existed.
  * Each point carries `at` (epoch ms of its newest hour bucket), `trail` as Array<FlowPlotTrailPoint>, and `paperReads`
  * (Array<FlowPaperRead> when the paper runs were read, matching `paper`'s count; null when unread).
  *   table = GET /intel/table (null = unread); regime = GET /intel/regime (null = unread); hists = coin → oi:hist rows.
+ * @returns {Record<string, any>} the served map; a non-default response also carries `window` and/or `replay: true`
  */
-export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
+export function flowMap({ table, regime, hists = {}, now = Date.now(), window: win = FLOW_DEFAULT_WINDOW, replay = false } = {}) {
+  const W = FLOW_WINDOWS[flowWindow(win)];
+  const wantReplay = replay === true;
+  const copy = flowCopy(W.id);
   const unread = [];
   const rows = Array.isArray(table?.rows) ? table.rows : null;
   if (!rows) unread.push("markets");
@@ -150,7 +229,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
   for (const r of rows || []) {
     const coin = bare(r?.coin);
     if (!coin) continue;
-    const f = coinFlow(Object.prototype.hasOwnProperty.call(hists, coin) ? hists[coin] : undefined, now);
+    const f = coinFlow(Object.prototype.hasOwnProperty.call(hists, coin) ? hists[coin] : undefined, now, W.hours, wantReplay ? FLOW_REPLAY_H : 0);
     if (f.notRecorded) { notRecorded.push(coin); continue; }
     if (f.unread) { listed.push({ coin, why: f.unread }); continue; }
     const ring = fundingRing(r);
@@ -158,20 +237,21 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
     raw.push({ coin, f, ring, paper: paperRead ? r.reads.length : null, paperReads: paperRead ? r.reads.map((x) => ({ axis: x?.axis, side: x?.side })) : null });
   }
 
-  const xCap = axisCap(raw.flatMap((p) => [p.f.now.x]));
-  const yCap = axisCap(raw.flatMap((p) => [p.f.now.y]));
+  const xCap = axisCap(raw.flatMap((p) => [p.f.now.x]), W.minCap, W.nice);
+  const yCap = axisCap(raw.flatMap((p) => [p.f.now.y]), W.minCap, W.nice);
   const points = raw.map(({ coin, f, ring, paper, paperReads }) => {
     const q = quadrantOf(f.now.x, f.now.y);
     const offScale = Math.abs(f.now.x) > xCap || Math.abs(f.now.y) > yCap;
-    const where = q ? Q_BY_ID[q].label : ON_AXIS;
+    const where = q ? Q_BY_ID[q].label : copy.flat;
     return {
       coin, quadrant: q, where,
       price: signedPct(f.now.x), oi: signedPct(f.now.y), mag: Math.abs(f.now.x),
       at: f.at,
       pos: { x: unit(f.now.x, xCap), y: unit(f.now.y, yCap) },
       trail: f.trail.map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap), at: t.at })),
+      ...(wantReplay ? { replay: (f.replay || []).map((t) => ({ x: unit(t.x, xCap), y: unit(t.y, yCap), at: t.at })) } : {}),
       offScale,
-      line: `${coin} · price ${signedPct(f.now.x)} · open interest ${signedPct(f.now.y)} · 4h to ${hhmm(f.at)} UTC`,
+      line: `${coin} · price ${signedPct(f.now.x)} · open interest ${signedPct(f.now.y)} · ${W.id} to ${hhmm(f.at)} UTC`,
       label: `${coin} · ${where}${offScale ? " · off the scale, drawn on the border" : ""}`,
       funding: ring,
       paper: paper == null ? null : paper,
@@ -183,7 +263,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
   // `members` = the Buckets view: each coin's own 4h price and OI change as finished strings, biggest price move first.
   const members = (pts) => [...pts].sort((a, b) => b.mag - a.mag || a.coin.localeCompare(b.coin)).map((p) => ({ coin: p.coin, price: p.price, oi: p.oi }));
   const groups = [...QUADRANTS.map((q) => { const pts = points.filter((p) => p.quadrant === q.id); return { id: q.id, label: q.label, line: q.line, axes: q.axes, coins: pts.map((p) => p.coin), members: members(pts) }; }),
-    (() => { const pts = points.filter((p) => !p.quadrant); return { id: "ON_AXIS", label: ON_AXIS, line: ON_AXIS_LINE, axes: null, coins: pts.map((p) => p.coin), members: members(pts) }; })()]
+    (() => { const pts = points.filter((p) => !p.quadrant); return { id: "ON_AXIS", label: copy.flat, line: ON_AXIS_LINE, axes: null, coins: pts.map((p) => p.coin), members: members(pts) }; })()]
     .filter((g) => g.coins.length || g.id !== "ON_AXIS");
 
   const unreadLines = [
@@ -204,10 +284,10 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
   };
 
   return {
-    v: 1, builtAt: now, note: FLOW_NOTE, sub: FLOW_SUB, head: FLOW_HEAD,
+    v: 1, builtAt: now, note: FLOW_NOTE, sub: copy.sub, head: copy.head,
     grid, flat, missing,
     scale: `Scale: price ±${capTick(xCap)} across · open interest ±${capTick(yCap)} up · a point past it is drawn on the border, hollow`,
-    axes: { x: "Price, 4h", y: "Open interest, 4h", xCap: capTick(xCap), yCap: capTick(yCap) },
+    axes: { x: `Price, ${W.id}`, y: `Open interest, ${W.id}`, xCap: capTick(xCap), yCap: capTick(yCap) },
     quadrants: QUADRANTS,
     points: points.map(({ mag, ...p }) => p), groups,
     unreadCoins: unreadLines,
@@ -216,13 +296,15 @@ export function flowMap({ table, regime, hists = {}, now = Date.now() } = {}) {
       ? { line: regimeLine(regime), trend: regime.trend?.state ?? null, vol: regime.vol?.state ?? null, macro: regime.macro?.state ?? null, stale: !!regime.stale, note: REGIME_NOTE }
       : { line: regimeLine(null), trend: null, vol: null, macro: null, stale: false, note: REGIME_NOTE },
     legend: [
-      FLOW_SUB,
-      "Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago",
+      copy.sub,
+      copy.trail,
       `Ring = funding (dashed when shorts pay); amber past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
       "Diamond = a read holds an open paper trade on this coin",
     ],
     unread,
     plotted: points.length,
     total: rows ? rows.length : 0,
+    ...(W.id !== FLOW_DEFAULT_WINDOW ? { window: W.id } : {}),
+    ...(wantReplay ? { replay: true } : {}),
   };
 }

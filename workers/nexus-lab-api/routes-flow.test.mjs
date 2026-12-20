@@ -1,7 +1,7 @@
 // GET /intel/flow (routes-flow.mjs). Run: node --test workers/nexus-lab-api/routes-flow.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { composeFlow, handleFlow, FLOW_CACHE_KEY } from "./routes-flow.mjs";
+import { composeFlow, handleFlow, flowCacheKey, FLOW_CACHE_KEY } from "./routes-flow.mjs";
 
 const H = 3_600_000;
 const NOW = Date.parse("2026-12-11T14:10:00Z");
@@ -57,4 +57,74 @@ test("the served map stamps every point and trail point, and names the reads hol
   assert.deepEqual(f.points.find((p) => p.coin === "ETH").paperReads, []);
   const un = await composeFlow(env, { dispatch: dispatch({ "/intel/table": { rows: [{ coin: "BTC", funding8hPct: 0.01, reads: null }], unread: ["reads"] }, "/intel/regime": REGIME }), now: NOW });
   assert.equal(un.points[0].paperReads, null);
+});
+
+// ── ?window= and ?replay=: one cache slot each, the default slot untouched (borst 2026-12-20) ──────────────────────────
+const longHist = (dir, n = 60, skipK = []) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ t: TOP - (n - 1 - i) * H, price: 100 + dir * 0.05 * i, oi: 1000 + dir * 2 * i, funding: 0 })).filter((_, i) => !skipK.includes(n - 1 - i)));
+const BASE = "https://og.nexustradinglabs.com/intel/flow";
+const serve = async (env, qs = "") => (await handleFlow(["intel", "flow"], new Request(BASE + qs), env, { dispatch: dispatch({ "/intel/table": TABLE, "/intel/regime": REGIME }), now: NOW })).json();
+const mkEnv = (extra = {}) => ({ NEXUS_AGENT: kv({ "oi:hist:PERP_BTC_USDC": longHist(1), "oi:hist:PERP_ETH_USDC": longHist(-1), ...extra }), LAB_STORE: kv() });
+
+test("cache keys: one slot per (window, replay); the default is still intel:flow:v1; junk can't mint a slot", () => {
+  assert.equal(FLOW_CACHE_KEY, "intel:flow:v1");
+  assert.equal(flowCacheKey(), FLOW_CACHE_KEY);
+  assert.equal(flowCacheKey("4h", false), FLOW_CACHE_KEY);
+  assert.equal(flowCacheKey("1h", false), "intel:flow:v1:1h");
+  assert.equal(flowCacheKey("24h", false), "intel:flow:v1:24h");
+  assert.equal(flowCacheKey("4h", true), "intel:flow:v1:4h:replay");
+  assert.equal(flowCacheKey("1h", true), "intel:flow:v1:1h:replay");
+  assert.equal(flowCacheKey("24h", true), "intel:flow:v1:24h:replay");
+  assert.equal(new Set(["1h", "4h", "24h"].flatMap((w) => [false, true].map((r) => flowCacheKey(w, r)))).size, 6, "six distinct slots, no collision");
+  for (const [w, r] of [["evil", "yes"], ["1h;drop", 1], ["__proto__", "true"], [undefined, "1"]]) assert.equal(flowCacheKey(w, r), FLOW_CACHE_KEY, `${w} ${r}`);
+});
+
+test("?window= serves that window from its own slot; the default slot never holds another window's map", async () => {
+  const env = mkEnv();
+  const d = await serve(env);
+  const h1 = await serve(env, "?window=1h");
+  const h24 = await serve(env, "?window=24h");
+  assert.ok(!("window" in d) && !("replay" in d), "no params = the 4h payload, no new keys");
+  assert.equal(d.head, "4h price vs. OI · A description, not a signal.");
+  assert.equal(d.axes.x, "Price, 4h");
+  assert.equal(h1.window, "1h");
+  assert.equal(h1.axes.x, "Price, 1h");
+  assert.equal(h24.window, "24h");
+  assert.equal(h24.axes.xCap, "1.5%");
+  assert.deepEqual([...env.LAB_STORE.m.keys()].sort(), ["intel:flow:v1", "intel:flow:v1:1h", "intel:flow:v1:24h"]);
+  assert.ok(!("window" in JSON.parse(env.LAB_STORE.m.get(FLOW_CACHE_KEY))), "the default slot still holds the 4h map");
+  assert.equal((await serve(env)).head, d.head, "and still serves it");
+});
+
+test("invalid params fall back to the default map and the default slot; no query string fans out the cache", async () => {
+  const env = mkEnv();
+  const want = JSON.stringify(await serve(mkEnv()));
+  for (const qs of ["?window=5h", "?window=1H%3Bdrop", "?window=__proto__", "?window=constructor", "?replay=yes", "?replay=0", "?replay=false", "?window=4h&replay=false", "?window=1h,24h", "?x=1&y=2", "?window=&replay=", "?window=4h&window=1h", "?window=%00", "?replay=2&window=96h"]) {
+    assert.equal(JSON.stringify(await serve(env, qs)), want, qs);
+  }
+  assert.deepEqual([...env.LAB_STORE.m.keys()], [FLOW_CACHE_KEY], "fourteen junk queries, one slot");
+  // however many requests ask, only the six real slots can exist
+  const env2 = mkEnv();
+  for (const w of ["", "1h", "4h", "24h", "nope"]) for (const r of ["", "1", "true", "0", "yes"]) await serve(env2, `?window=${w}&replay=${r}`);
+  assert.equal(env2.LAB_STORE.m.size, 6);
+});
+
+test("?replay=1: up to 24 hourly positions per coin with real stamps, a skipped hour absent, in its own slot", async () => {
+  const env = mkEnv({ "oi:hist:PERP_ETH_USDC": longHist(-1, 60, [10]) }); // ETH has no row 10 hours back
+  const r4 = await serve(env, "?replay=1");
+  assert.equal(r4.replay, true);
+  assert.ok(!("window" in r4));
+  const btc = r4.points.find((p) => p.coin === "BTC");
+  assert.deepEqual(btc.replay.map((r) => r.at), Array.from({ length: 24 }, (_, i) => TOP - (23 - i) * H));
+  assert.equal(btc.replay.at(-1).at, btc.at);
+  assert.equal(btc.replay.at(-1).at, TOP);
+  const eth = r4.points.find((p) => p.coin === "ETH").replay.map((r) => r.at);
+  assert.equal(eth.length, 22, "a 4h change needs the row 4h back: the ones ending 10h and 6h ago can't be measured");
+  assert.ok(!eth.includes(TOP - 10 * H) && !eth.includes(TOP - 6 * H), "no timestamp is made up for a missing hour");
+  const r24 = await serve(env, "?window=24h&replay=true");
+  assert.equal(r24.window, "24h");
+  assert.equal(r24.replay, true);
+  assert.equal(r24.points.find((p) => p.coin === "BTC").replay.length, 24);
+  assert.deepEqual([...env.LAB_STORE.m.keys()].sort(), ["intel:flow:v1:24h:replay", "intel:flow:v1:4h:replay"], "replay never touches intel:flow:v1");
+  const plain = await serve(env);
+  assert.ok(plain.points.every((p) => !("replay" in p)), "the plain map has no replay series");
 });

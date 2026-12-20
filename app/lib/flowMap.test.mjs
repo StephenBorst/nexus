@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import {
   flowMap, coinFlow, changeAt, rowsByHour, quadrantOf, axisCap, fundingRing,
   FLOW_NOTE, QUADRANTS, FLOW_STALE_MS, FLOW_TRAIL_H,
+  FLOW_WINDOWS, FLOW_HEAD, FLOW_REPLAY_H, flowWindow, flowReplay, flowCopy,
 } from "./flowMap.mjs";
 
 const H = 3_600_000;
@@ -234,4 +235,120 @@ test("paperReads: the open reads on the coin (axis + side), matching the paper c
   const un = flowMap({ table: { rows: [row("BTC", { reads: null })], unread: ["reads"] }, regime: null, hists: { BTC: hists.BTC }, now: NOW });
   assert.equal(un.points[0].paperReads, null);
   assert.equal(un.points[0].paper, null);
+});
+
+// ── 1h / 4h / 24h windows, per-window floors, the opt-in replay series (borst 2026-12-20) ────────────────────────────
+
+test("4h golden: the default payload is byte-for-byte what main served before 1h / 24h / replay existed", () => {
+  const g = JSON.parse(readFileSync(new URL("./flowMapGolden4h.json", import.meta.url), "utf8"));
+  assert.equal(JSON.stringify(flowMap(g.input)), g.output, "no params = the frozen 4h payload, every byte");
+  assert.equal(JSON.stringify(flowMap({ ...g.input, window: "4h", replay: false })), g.output, "an explicit 4h is the same bytes");
+  assert.equal(JSON.stringify(flowMap({ ...g.input, window: "bogus", replay: "yes" })), g.output, "junk falls back to the default, never to a new shape");
+  const m = JSON.parse(g.output);
+  assert.ok(!("window" in m) && !("replay" in m) && m.points.every((p) => !("replay" in p)), "no new key on the default payload");
+  assert.equal(m.head, FLOW_HEAD);
+  assert.equal(m.axes.x, "Price, 4h");
+  assert.match(m.scale, /^Scale: price ±2% across · open interest ±2% up/);
+  assert.ok(m.points.length >= 10 && m.points.some((p) => p.offScale) && m.points.some((p) => p.paper > 0) && m.groups.some((x) => x.id === "ON_AXIS"), "the fixture exercises the off-scale, paper, flat and trail paths");
+});
+
+test("per-window floors on their own ladders; 4h keeps ± 0.5% and its original rungs", () => {
+  assert.deepEqual(Object.keys(FLOW_WINDOWS), ["1h", "4h", "24h"]);
+  const tiny = [0.01, 0.02];
+  assert.equal(axisCap(tiny), 0.5, "the default call is the 4h call");
+  assert.equal(axisCap(tiny, FLOW_WINDOWS["4h"].minCap, FLOW_WINDOWS["4h"].nice), 0.5);
+  assert.equal(axisCap(tiny, FLOW_WINDOWS["1h"].minCap, FLOW_WINDOWS["1h"].nice), 0.2, "1h floor ± 0.2%");
+  assert.equal(axisCap(tiny, FLOW_WINDOWS["24h"].minCap, FLOW_WINDOWS["24h"].nice), 1.5, "24h floor ± 1.5%");
+  assert.equal(axisCap([0.25], FLOW_WINDOWS["1h"].minCap, FLOW_WINDOWS["1h"].nice), 0.3, "the 1h ladder has a 0.3 rung between 0.2 and 0.5");
+  assert.equal(axisCap([1.05]), 2, "4h ladder unchanged: 1.2% still rounds up to 2, never to a new 1.5 rung");
+  assert.equal(axisCap([1.05], FLOW_WINDOWS["24h"].minCap, FLOW_WINDOWS["24h"].nice), 1.5);
+  assert.equal(axisCap([1.6], FLOW_WINDOWS["24h"].minCap, FLOW_WINDOWS["24h"].nice), 2);
+  assert.equal(axisCap([400]), 500, "past the ladder: the same fallback");
+});
+
+test("window and replay params: a strict allowlist, junk falls back, nothing else gets through", () => {
+  for (const ok of ["1h", "4h", "24h"]) assert.equal(flowWindow(ok), ok);
+  assert.equal(flowWindow(" 24H "), "24h");
+  for (const bad of [undefined, null, "", "5h", "1", "24", "1h;drop", "__proto__", "constructor", "toString", "4h,24h", ["1h"], {}, 4]) assert.equal(flowWindow(bad), "4h", String(bad));
+  for (const ok of ["1", "true", " TRUE "]) assert.equal(flowReplay(ok), true);
+  for (const bad of [undefined, null, "", "0", "false", "yes", "2", 1, true]) assert.equal(flowReplay(bad), false, String(bad));
+});
+
+// a long hourly series: price and OI move steadily, so every window has a real change at every hour
+const long = (n = 60) => series((k) => 100 - 0.05 * k, (k) => 1000 - 2 * k, n);
+
+test("1h and 24h: their own floor, scale words and copy; the 4h wording is untouched", () => {
+  const hists = { BTC: long(), WLD: series(() => 100, (k) => 1000 - 2 * k, 60) };
+  const table = { rows: [row("BTC"), row("WLD")], unread: [] };
+  const h1 = flowMap({ table, regime: null, hists, now: NOW, window: "1h" });
+  assert.equal(h1.window, "1h");
+  assert.equal(h1.head, "1h price vs. OI · A description, not a signal.");
+  assert.match(h1.sub, /^Where each market moved over 1 hour: price across, open interest up\./);
+  assert.deepEqual([h1.axes.x, h1.axes.y, h1.axes.xCap, h1.axes.yCap], ["Price, 1h", "Open interest, 1h", "0.2%", "0.3%"], "the 1h floor, 0.2%, is not stuck at 0.5%");
+  assert.match(h1.points.find((p) => p.coin === "BTC").line, /· 1h to 14:00 UTC$/);
+  assert.equal(h1.points.find((p) => p.coin === "WLD").where, "Flat (1h)");
+  assert.equal(h1.groups.find((g) => g.id === "ON_AXIS").label, "Flat (1h)");
+  assert.ok(h1.legend.includes("Dot = now · tap a dot to see its trail: the rolling 1h change as it read 1, 2 and 3 hours ago"));
+
+  const d24 = flowMap({ table, regime: null, hists, now: NOW, window: "24h" });
+  assert.equal(d24.window, "24h");
+  assert.equal(d24.head, "24h price vs. OI · A description, not a signal.");
+  assert.match(d24.sub, /over 24 hours:/);
+  assert.deepEqual([d24.axes.x, d24.axes.xCap, d24.axes.yCap], ["Price, 24h", "1.5%", "10%"], "the 24h floor is 1.5%");
+  assert.equal(d24.points[0].trail.length, 3, "the trail stays the change as it read 1, 2 and 3 hours ago");
+  assert.ok(d24.legend.some((l) => /the rolling 24h change as it read 1, 2 and 3 hours ago/.test(l)));
+  assert.ok(!d24.legend.some((l) => /the same 4h change/.test(l)), "no 4h wording on a 24h map");
+
+  const d4 = flowMap({ table, regime: null, hists, now: NOW });
+  assert.ok(d4.legend.includes("Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago"));
+  assert.equal(d4.head, FLOW_HEAD);
+  assert.equal(d4.groups.find((g) => g.id === "ON_AXIS").label, "Flat (4h)");
+  assert.equal(flowCopy("4h").head, FLOW_HEAD);
+  assert.equal(flowCopy("nope").head, FLOW_HEAD);
+});
+
+test("1h and 24h words stay a description: no call, forecast or advice (copyClaims)", () => {
+  const table = { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] };
+  for (const window of ["1h", "24h"]) {
+    const m = flowMap({ table, regime: null, hists: { BTC: long() }, now: NOW, window, replay: true });
+    const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
+    assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded|predict|forecast)\b/i, window);
+    assert.match(m.sub, /Not graded\./);
+  }
+});
+
+test("coinFlow reads its window: a 24h change needs a row 24h back, and says so when it has none", () => {
+  assert.deepEqual(coinFlow(series(() => 100, () => 1000, 20), NOW, 24), { unread: "no row 24h earlier" });
+  assert.deepEqual(coinFlow(series(() => 100, () => 1000, 3), NOW, 4), { unread: "no row 4h earlier" }, "the 4h wording is the old wording");
+  assert.equal(coinFlow(long(), NOW, 24).trail.length, FLOW_TRAIL_H);
+  assert.ok(!("replay" in coinFlow(long(), NOW)), "no replay unless asked");
+  assert.equal(coinFlow(long(), NOW, 4, FLOW_REPLAY_H).replay.length, FLOW_REPLAY_H);
+});
+
+test("replay: opt-in, up to 24 hourly positions per coin with real stamps; a missing hour is skipped, never invented", () => {
+  assert.equal(FLOW_REPLAY_H, 24);
+  const gap = long(40).filter((r) => r.t !== TOP - 5 * H + 60_000); // no row at TOP - 5h
+  const table = { rows: [row("BTC"), row("ETH"), row("SOL")], unread: [] };
+  const hists = { BTC: long(40), ETH: gap, SOL: long(8) };
+  const off = flowMap({ table, regime: null, hists, now: NOW });
+  assert.ok(off.points.every((p) => !("replay" in p)) && !("replay" in off), "default = no replay anywhere");
+  const m = flowMap({ table, regime: null, hists, now: NOW, replay: true });
+  assert.equal(m.replay, true);
+  assert.ok(!("window" in m), "replay alone is still the 4h window");
+  const btc = m.points.find((p) => p.coin === "BTC");
+  assert.deepEqual(btc.replay.map((r) => r.at), Array.from({ length: 24 }, (_, i) => TOP - (23 - i) * H), "24 stamps, one hour apart, oldest first, ending at the newest hour");
+  assert.equal(btc.replay.at(-1).at, btc.at);
+  assert.deepEqual([btc.replay.at(-1).x, btc.replay.at(-1).y], [btc.pos.x, btc.pos.y], "the last replay point IS the dot");
+  for (const r of btc.replay) assert.ok(Math.abs(r.x) <= 1 && Math.abs(r.y) <= 1 && Number.isFinite(r.at));
+  // ETH has no row at TOP-5h: the 4h changes ending at TOP-5h and at TOP-1h (which starts there) can't be measured
+  const eth = m.points.find((p) => p.coin === "ETH").replay.map((r) => r.at);
+  assert.equal(eth.length, 22);
+  assert.ok(!eth.includes(TOP - 5 * H) && !eth.includes(TOP - H), "the skipped hours are absent, not stamped");
+  assert.ok(eth.every((t, i) => i === 0 || (t > eth[i - 1] && (t - eth[i - 1]) % H === 0)), "every stamp is a real hour bucket, in order");
+  // a short history gives fewer than 24 ("up to"), never a padded series
+  assert.equal(m.points.find((p) => p.coin === "SOL").replay.length, 4);
+  // replay on another window
+  const w = flowMap({ table, regime: null, hists: { BTC: long(60), ETH: long(60), SOL: long(60) }, now: NOW, window: "24h", replay: true });
+  assert.equal(w.window, "24h");
+  assert.equal(w.points[0].replay.length, 24);
 });
