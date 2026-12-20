@@ -51,7 +51,7 @@ test("no chip strip is left on Lab home; every board renders, and each opener li
   const lab = src("../pages/lab/index.tsx");
   assert.ok(!lab.includes("<IntelLenses"), "the strip is gone");
   for (const l of INTEL_LENSES) if (l.id !== "tape") assert.ok(lab.includes(`id === "${l.id}"`), `board ${l.id} rendered`);
-  assert.ok(lab.includes("<MarketIntelView />"), "the market tape is the fallback render");
+  assert.ok(lab.includes("<MarketIntelView onClose="), "the market tape is the fallback render");
   const wire = src("../pages/lab/TheWire.tsx"), table = src("../pages/lab/MarketTable.tsx");
   assert.match(wire, /boardsAt\("wire"\)\.map/);           // every wire board gets an opener
   assert.match(wire, /onOpenBoard\("calendar"\)/);          // and the week sits beside "Coming up"

@@ -3,10 +3,10 @@
 // door to the headlines that the boards row already opens as its own pill ("News"). Now it is the intel page only.
 import IntelPage from "@/pages/intel";
 
-export function MarketIntelView() {
+export function MarketIntelView({ onClose }: { onClose?: () => void }) {
   return (
     <div>
-      <IntelPage embedded />
+      <IntelPage embedded onClose={onClose} />
     </div>
   );
 }

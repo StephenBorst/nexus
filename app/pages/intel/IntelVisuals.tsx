@@ -5,7 +5,7 @@
 import { C, SIGNAL } from "@/config/theme";
 import {
   FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, OI_ELEV_X, PCT_HIGH, PCT_LOW, LS_HEAVY_LONG, LS_HEAVY_SHORT,
-  fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords,
+  fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords, fmtUsdCompact,
 } from "@/lib/intelTape.mjs";
 import { pressKey } from "@/utils/a11y";
 import { NOT_GRADED_CHIP } from "@/lib/notGradedChip.mjs";
@@ -16,9 +16,9 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
 const WATCH = SIGNAL.watch;
 
 export const fmtFunding = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(4)}%`;
-export const fmtOI = (v: number) => (v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(0)}M` : `$${v.toFixed(0)}`);
+export const fmtOI = (v: number): string => fmtUsdCompact(v); // $480.4K, never a raw $480400
 
-export type Asset = { name: string; symbol: string; funding: number; oi: number; volume: number; markPx: number };
+export type Asset = { name: string; symbol: string; funding: number; oi: number; volume: number; markPx: number; change24h?: number | null };
 type FG = { value: number; label: string } | null;
 
 const cap: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED };
@@ -41,14 +41,18 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
   const marks = breadthMarks(assets ?? []) as { name: string; longsPay: boolean }[];
   const pay = marks.filter((m) => m.longsPay).length;
   const s = stretchedCount(assets ?? []);
-  const cell = { display: "flex", flexDirection: "column" as const, gap: 6, minWidth: 0 };
+  // three cells in one obsidian housing, split by hairlines on desktop (i = 0, 1, 2)
+  const cell = (i: number): React.CSSProperties => ({ display: "flex", flexDirection: "column", gap: 6, minWidth: 0,
+    ...(isMobile || i === 0 ? {} : { borderLeft: `1px solid ${C.border}`, paddingLeft: 20 }), ...(isMobile || i === 2 ? {} : { paddingRight: 20 }) });
   return (
-    <section aria-label="The market now" style={{
-      background: C.canvas, borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, padding: "12px 0", marginBottom: 14,
+    <section aria-label="The market now" className="nx-obsidian" style={{
+      padding: isMobile ? "10px 10px 8px" : "14px 20px 10px", marginBottom: 14,
       ...(isMobile ? {} : { position: "sticky" as const, top: 0, zIndex: 5 }),
     }}>
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 6 : 28, minWidth: 0 }}>
-        <div style={cell} title="Market sentiment index from 0 (fear) to 100 (greed).">
+      <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
+      <div style={{ position: "relative" }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 6 : 0, minWidth: 0 }}>
+        <div style={cell(0)} title="Market sentiment index from 0 (fear) to 100 (greed).">
           <span style={cap}>Fear / Greed</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: MONO, fontSize: 20, color: f ? (f.extreme ? WATCH : BRIGHT) : FAINT, fontVariantNumeric: "tabular-nums" }}>{f ? f.value : "—"}</span>
@@ -57,7 +61,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           <Rail pos={f ? f.pos : null} dot={f?.extreme ? WATCH : BRIGHT} />
           <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT }}><span>fear 0</span><span>100 greed</span></span>
         </div>
-        <div style={cell} title="Top markets ranked by open interest. Lit indicates long positions paying funding rate.">
+        <div style={cell(1)} title="Top markets ranked by open interest. Lit indicates long positions paying funding rate.">
           <span style={cap}>Funding · Orderly</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: MONO, fontSize: 20, color: marks.length ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums" }}>{marks.length ? `${pay} of ${marks.length}` : "—"}</span>
@@ -68,7 +72,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           </span>
           <span style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>one mark per market, largest open interest first</span>
         </div>
-        <div style={cell} title={`Past a stated line: funding above +${FUNDING_LONGS_PCT}% or below ${FUNDING_SHORTS_PCT}% per 8h, or open interest above ${OI_ELEV_X}× / ${OI_CONC_X}× 24h volume.`}>
+        <div style={cell(2)} title={`Past a stated line: funding above +${FUNDING_LONGS_PCT}% or below ${FUNDING_SHORTS_PCT}% per 8h, or open interest above ${OI_ELEV_X}× / ${OI_CONC_X}× 24h volume.`}>
           <span style={cap}>Past a line</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={{ fontFamily: MONO, fontSize: 20, color: !assets ? FAINT : s.total ? WATCH : BRIGHT, fontVariantNumeric: "tabular-nums" }}>{assets ? s.total : "—"}</span>
@@ -77,6 +81,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
         </div>
       </div>
       <div style={{ marginTop: isMobile ? 6 : 8, fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED }}>Public inputs. Nothing graded here.</div>
+      </div>
     </section>
   );
 }
@@ -88,8 +93,8 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
   const num = t.funding ? fmtFunding(a.funding) : `${t.value.toFixed(1)}×`;
   const lineText = t.funding ? `line ${t.kind === "CROWDED_LONGS" ? "+" : "−"}${t.line}%` : `line ${t.line}×`;
   return (
-    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not graded. Tap to read every lens on ${a.name}.`}
-      style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10, cursor: "pointer", minWidth: 0 }}>
+    <div role="button" tabIndex={0} className="nx-obsidian nx-obsidian-interactive" onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not graded. Tap to read every lens on ${a.name}.`}
+      style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, flexShrink: 0 }}>{a.name}</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>{flagLabel(t.kind)}</span>

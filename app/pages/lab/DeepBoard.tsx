@@ -5,7 +5,8 @@ import { C, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { boardById } from "@/lib/intelLenses.mjs";
 
-export function DeepBoard({ id, onClose, render }: { id: string; onClose: () => void; render: (id: string) => React.ReactNode }) {
+// bare: the board draws its own header bar (title, subtitle, live status, Close), so this wrapper adds none (Market snapshot).
+export function DeepBoard({ id, onClose, render, bare = false }: { id: string; onClose: () => void; render: (id: string) => React.ReactNode; bare?: boolean }) {
   const isMobile = useIsMobile();
   const ref = useRef<HTMLElement | null>(null);
   const board = boardById(id);
@@ -14,12 +15,16 @@ export function DeepBoard({ id, onClose, render }: { id: string; onClose: () => 
   if (!board) return null;
   return (
     <section ref={ref} aria-label={board.label} className="nx-fade-in" style={{ marginBottom: isMobile ? 24 : 32, scrollMarginTop: 72 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontFamily: UI, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: C.text.bright }}>{board.label}</div>
-        <button type="button" onClick={onClose} className="nx-text-action"
-          style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>Close</button>
-      </div>
-      <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, marginBottom: 12 }}>{board.sub}</div>
+      {!bare && (
+        <>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+          <div style={{ fontFamily: UI, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: C.text.bright }}>{board.label}</div>
+          <button type="button" onClick={onClose} className="nx-text-action"
+            style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>Close</button>
+        </div>
+        <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 4, marginBottom: 12 }}>{board.sub}</div>
+        </>
+      )}
       {render(id)}
     </section>
   );

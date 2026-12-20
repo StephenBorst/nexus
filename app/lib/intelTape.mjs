@@ -190,3 +190,17 @@ export function ratioMark(ratio) {
 
 /** Is this market's FUNDING past its line (the table colours the number only then)? */
 export const fundingPast = (a) => { const k = marketFlag(a).kind; return k === "CROWDED_LONGS" || k === "CROWDED_SHORTS"; };
+
+/**
+ * Compact dollars for open interest and volume: $480.4K, $1.2M, $3.4B; under a thousand it is whole dollars.
+ * Unread, not a number or negative reads as a dash, never as $0.
+ * @param {number | null | undefined} v dollars
+ * @returns {string}
+ */
+export function fmtUsdCompact(v) {
+  if (v == null || !Number.isFinite(v) || v < 0) return "—";
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
+  if (v >= 1e6) return Number((v / 1e6).toFixed(1)) >= 1000 ? "$1.0B" : `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e3) return Number((v / 1e3).toFixed(1)) >= 1000 ? "$1.0M" : `$${(v / 1e3).toFixed(1)}K`;
+  return `$${Math.round(v)}`;
+}
