@@ -15,7 +15,7 @@ const W = 1200, H = 630, PAD = 64;
 const MONO = "\"IBM Plex Mono\", ui-monospace, monospace";
 const SERIF = "\"Libre Baskerville\", Georgia, \"Times New Roman\", serif";
 
-function loadMark(): Promise<HTMLImageElement | null> {
+export function loadMark(): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const img = new Image();
     img.onload = () => res(img);
@@ -25,7 +25,7 @@ function loadMark(): Promise<HTMLImageElement | null> {
 }
 
 /** Draw `text` at `px`, shrinking until it fits `max` wide (a 15-letter handle, a long status line). */
-function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, font: (px: number) => string, px: number, min = 12) {
+export function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, font: (px: number) => string, px: number, min = 12) {
   let size = px;
   g.font = font(size);
   while (size > min && g.measureText(text).width > max) { size -= 2; g.font = font(size); }

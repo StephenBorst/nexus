@@ -1219,6 +1219,8 @@ export function AgentView() {
                 const n = Number(agg?.trades);
                 return Number.isFinite(n) && n > 0 ? n : (agentState?.paper_trades?.length ?? 0) || null;
               })()}
+              trades={agentState?.paper_trades ?? []}
+              stop={config}
               onAssisted={() => { setConfig({ ...config, mode: "ASSISTED" }); setSuccess("Mode → ASSISTED: the agent signals, you place each order. Review, then Update below."); setTimeout(() => setSuccess(null), 5000); }}
             />
           )}
