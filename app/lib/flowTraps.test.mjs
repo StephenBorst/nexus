@@ -129,7 +129,7 @@ test("the page: filter starts off, dims through its own wrapper, keeps the exist
   assert.match(code, /trapped=\{trapped\}/);
   assert.match(code, /opacity=\{trapped && !trapped\.has\(p\.coin\) && !on \? TRAPS_DIM : 1\}/);
   assert.match(code, /\{view === "chart" && traps && \(/, "chart view only");
-  assert.match(code, /trapRead\(shown\)/);
+  assert.match(code, /trapRead\(shown, shownWin\)/);
   assert.match(code, /trapsNote\(flow\.points\)\.line/);
   assert.match(code, /flowBracketOffer\(p\)/, "the 1-tap Bracket handoff is untouched");
   assert.match(code, /opacity=\{hov \? \(on \? 1 : 0\.25\) : sel && !on \? 0\.45 : 1\}/, "the hover/pin dimming is untouched");

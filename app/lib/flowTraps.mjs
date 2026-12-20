@@ -7,6 +7,8 @@
 // The server already placed each point in a quadrant and finished its strings (flowMap.mjs); this file only reads those
 // fields, so there is no number math here. Smart Money is not on the Flow Map's payload, so it is left out on purpose.
 
+import { FLOW_DEFAULT_WINDOW, flowWindowId } from "./flowWindow.mjs";
+
 export const TRAPS_LABEL = "Traps";
 export const TRAPS_DIM = 0.2; // opacity of every coin that is not flagged while the filter is on
 
@@ -31,11 +33,17 @@ export function trapSet(points) {
 // The server's own finished strings ("−1.20%", "+3.10%"): drop the sign, the words carry the direction.
 const unsigned = (s) => String(s ?? "").replace(/^[+−-]/, "");
 
-/** One plain-English sentence pair for a flagged point; null for any other point. */
-export function trapRead(p) {
+/**
+ * One plain-English sentence pair for a flagged point; null for any other point.
+ * @param {any} p a Flow Map point
+ * @param {string} [windowId] "1h" | "4h" | "24h" (the window of the map it came from); anything else is 4h
+ * @returns {string | null}
+ */
+export function trapRead(p, windowId = FLOW_DEFAULT_WINDOW) {
+  const w = flowWindowId(windowId);
   const kind = trapKind(p);
   if (!kind) return null;
-  const move = `${p.coin} ${kind === "LONGS_STUCK" ? "fell" : "rose"} ${unsigned(p.price)} in 4h while open interest rose ${unsigned(p.oi)}`;
+  const move = `${p.coin} ${kind === "LONGS_STUCK" ? "fell" : "rose"} ${unsigned(p.price)} in ${w} while open interest rose ${unsigned(p.oi)}`;
   return kind === "LONGS_STUCK"
     ? `${move} and longs pay stretched funding. Longs who added are underwater.`
     : `${move} and shorts pay stretched funding. Shorts who added are underwater.`;

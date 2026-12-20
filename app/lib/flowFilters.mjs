@@ -5,6 +5,7 @@
 import { marketCoin } from "./marketRead.mjs";
 import { flowStorySummary } from "./flowMapStory.mjs";
 import { xShareHref } from "./xShare.mjs";
+import { FLOW_DEFAULT_WINDOW, flowWindowId } from "./flowWindow.mjs";
 
 /**
  * @typedef {Object} FlowFilterPoint
@@ -100,20 +101,23 @@ export const FLOW_SHARE_URL = "https://trade.nexustradinglabs.com/lab?tab=flow";
 /**
  * The post text: the quadrant split the map shows right now, counts only. No call, no forecast, no advice.
  * @param {FlowFilterPoint[] | null | undefined} points the Flow Map's points
+ * @param {string} [windowId] "1h" | "4h" | "24h"; anything else is 4h (the text is then exactly what it was)
  * @returns {string}
  */
-export function flowShareText(points) {
+export function flowShareText(points, windowId = FLOW_DEFAULT_WINDOW) {
+  const w = flowWindowId(windowId);
   const s = flowStorySummary(Array.isArray(points) ? points : []);
-  if (s.moved === 0) return "Nexus Flow Map, 4h price vs open interest: all markets flat over the last 4h.";
+  if (s.moved === 0) return `Nexus Flow Map, ${w} price vs open interest: all markets flat over the last ${w}.`;
   const parts = s.segments.map((seg) => `${seg.count} ${String(/** @type {{ shortLabel?: string }} */ (seg).shortLabel ?? seg.label.toLowerCase())}`);
-  return `Nexus Flow Map, 4h price vs open interest across ${s.moved} ${s.moved === 1 ? "market" : "markets"}: ${parts.join(", ")}.`;
+  return `Nexus Flow Map, ${w} price vs open interest across ${s.moved} ${s.moved === 1 ? "market" : "markets"}: ${parts.join(", ")}.`;
 }
 
 /**
  * The compose link for that text, built by xShareHref (the one builder), with the Flow Map link attached.
  * @param {FlowFilterPoint[] | null | undefined} points the Flow Map's points
+ * @param {string} [windowId] "1h" | "4h" | "24h"; anything else is 4h
  * @returns {string}
  */
-export function flowShareHref(points) {
-  return xShareHref(flowShareText(points), FLOW_SHARE_URL);
+export function flowShareHref(points, windowId = FLOW_DEFAULT_WINDOW) {
+  return xShareHref(flowShareText(points, windowId), FLOW_SHARE_URL);
 }
