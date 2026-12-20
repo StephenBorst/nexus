@@ -8,7 +8,10 @@
 // by us, and the fallback scan exists because the per-address blob isn't always
 // present under the key we'd expect.
 import { signWithInjected } from "@/utils/injectedWallet";
-import { signAgentMessage } from "@/lib/agentSig.mjs";
+import { signAgentMessage, CONNECT_LINE } from "@/lib/agentSig.mjs";
+import { getTradingSession, clearStoredSession, sendAgentAuthed, endAllSessions, sessionStatusLine } from "@/lib/agentSession.mjs";
+import { agentRequest } from "@/lib/agentRequest.mjs";
+import { AGENT_API } from "./agentTypes";
 import type { LabWallet } from "@/hooks/useLabAuth";
 
 export function getOrderlyNetworkId(): string {
@@ -75,6 +78,65 @@ export async function getAgentSig(address: string | null | undefined, wallet: La
   const sig: string = await signAgentMessage(address, wallet, { injected: hasInjected ? signWithInjected : null });
   try { sessionStorage.setItem(key, JSON.stringify({ sig })); } catch { /* ignore */ }
   return sig;
+}
+
+// The 24h trading session (auth v2 PR 4a, rules in app/lib/agentSession.mjs): one signature a day per
+// wallet, kept on this device until it expires, sent as `session` instead of the permanent walletSig.
+function deviceStore(): Storage | null {
+  try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; }
+}
+
+function injectedSigner() {
+  const hasInjected = typeof window !== "undefined" && !!(window as unknown as { ethereum?: { request?: unknown } }).ethereum?.request;
+  return hasInjected ? signWithInjected : null;
+}
+
+export async function getAgentSession(address: string | null | undefined, wallet: LabWallet, opts: { fresh?: boolean } = {}) {
+  const addr = String(address || "");
+  if (!addr) throw new Error(CONNECT_LINE);
+  return getTradingSession(addr, {
+    store: deviceStore(),
+    fresh: !!opts.fresh,
+    sign: (message: string) => signAgentMessage(address, wallet, { injected: injectedSigner(), message }),
+  });
+}
+
+export function clearAgentSession(address: string | null | undefined): void {
+  if (address) clearStoredSession(deviceStore(), address);
+}
+
+/**
+ * One agent request with the right proof: `live` actions send walletSig, the rest a session (one fresh
+ * re-sign if the server refused it, walletSig if sessions are off). `send` builds the body from `auth`.
+ */
+export async function agentAuthed<T>(
+  address: string | null | undefined, wallet: LabWallet, live: boolean,
+  send: (auth: { session?: object; walletSig?: string }) => Promise<T>,
+): Promise<T> {
+  return sendAgentAuthed({
+    live,
+    session: (o?: { fresh?: boolean }) => getAgentSession(address, wallet, o),
+    walletSig: () => getAgentSig(address, wallet),
+    clear: () => clearAgentSession(address),
+    send,
+  }) as Promise<T>;
+}
+
+/** Settings → "End all trading sessions": a fresh session ends every older one (agentSession.mjs endAllSessions). */
+export async function endAllAgentSessions(address: string | null | undefined, wallet: LabWallet) {
+  if (!address) throw new Error(CONNECT_LINE);
+  return endAllSessions(address, {
+    store: deviceStore(),
+    sign: (message: string) => signAgentMessage(address, wallet, { injected: injectedSigner(), message }),
+    post: (b: object) => agentRequest(`${AGENT_API}/v2/session/end-all`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b),
+    }, { fallback: "The server didn’t take it. Nothing changed: try again." }),
+  });
+}
+
+/** The device's session line for Settings. */
+export function agentSessionStatus(address: string | null | undefined): string {
+  return sessionStatusLine(deviceStore(), address, Date.now());
 }
 
 export function formatAgentTime(ms: number): string {
