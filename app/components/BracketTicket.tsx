@@ -79,12 +79,17 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
     coin, symbol, side, riskUsd: risk, leverage,
-    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps,
+    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps, estLiq: exec.estLiq,
     rows: r.rows, equity: r.equity, funding: r.funding, periods: r.periods, account: r.account, loading: r.loading,
     read: frameRead(read, block, readLabels(part("board"))),
     regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
   });
   const fmt = (p: number) => tickPrice(p, r.rules?.quote_tick ?? null) as string;
+  // Orderly’s own liquidation estimate for the order the ticket shows, asked as soon as the plan is ready (the confirm step asks again for
+  // its own). It only feeds the one liquidation line: the run places orders through its own calls and never reads this state.
+  const planSide = (v.plan as BracketPlan | null)?.side ?? null;
+  const planQty = (v.plan as BracketPlan | null)?.qty ?? null;
+  useEffect(() => { if (planSide && planQty && !inFlight) exec.previewLiq(planSide, planQty); }, [planSide, planQty, inFlight]);
   const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: exec.estLiq ? fmt(exec.estLiq) : null }, exec.estLiq) : null;
 
   // The confirm step is for the price it showed: it lapses (the levels were for an older mark).
@@ -208,6 +213,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           {v.fees.warn && <div style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{v.fees.warn}</div>}
         </>
       )}
+      {v.liqNote && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 8 }}>{v.liqNote}</div>}
       {v.impact && (
         <>
           <div style={{ ...label, marginTop: 14, marginBottom: 4 }}>Your book after this trade</div>
