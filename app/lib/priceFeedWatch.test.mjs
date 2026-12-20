@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
   feedVerdict, nudgeBackoff, CLOSED_GRACE_MS, NUDGE_AFTER_MS, PILL_AFTER_MS, NUDGE_BACKOFF_MAX_MS,
+  accountFresh, ACCOUNT_FRESH_MS, pausedView, PILL_SHOW_MS, getPausedView, setPausedView, subscribePausedView,
+  setFeedRetry, retryFeed,
 } from "./priceFeedWatch.mjs";
+import { PRICE_PILL_MAX_MS } from "./pricePill.mjs";
 
 const OPEN = 1, CONNECTING = 0, CLOSING = 2, CLOSED = 3;
 const T = 1_000_000_000;
@@ -62,6 +65,9 @@ const NET = new URL("../../node_modules/@orderly.network/net/dist/index.mjs", im
 test("the SDK's WS has what the hook uses, and emits no 'message' event", { skip: !existsSync(NET) }, () => {
   const src = readFileSync(NET, "utf8");
   assert.match(src, /\n  reconnectPublic\(\) \{/);
+  assert.match(src, /\n  reconnectPrivate\(delay = this\.reconnectInterval\) \{/);
+  assert.match(src, /get client\(\) \{\s*return \{\s*public: this\._publicSocket,\s*private: this\.privateSocket/);
+  assert.match(src, /\["ping", new PingHandler\(\)\]/, "the server's ping is a message on both sockets");
   assert.match(src, /get client\(\) \{\s*return \{\s*public: this\._publicSocket/);
   assert.match(src, /this\.emit\("status:change"/);
   assert.doesNotMatch(src, /this\.emit\("message"/, "if the SDK starts emitting it, the hook could use it instead");
@@ -71,8 +77,39 @@ test("the SDK's WS has what the hook uses, and emits no 'message' event", { skip
 test("the hook listens on the socket itself, never ws.on('message') / getState / reconnect()", () => {
   const hook = readFileSync(new URL("../hooks/useAppResumeReconnect.ts", import.meta.url), "utf8");
   const code = hook.split("\n").filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join("\n");
-  assert.match(code, /addEventListener\("message", onMessage\)/);
+  assert.match(code, /addEventListener\("message", handler\[side\]\)/);
+  assert.match(code, /for \(const side of \["public", "private"\] as Side\[\]\)/, "both sockets bound");
+  assert.match(code, /const priv = ws\.client\?\.private \?\? null;\s*if \(priv\)/, "no private socket = nothing to watch");
   assert.match(code, /ws\.on\?\.\("status:change", onStatus\)/);
   assert.doesNotMatch(code, /\.on\("message"|getState|\.reconnect\?\.\(\)/);
   assert.match(code, /feedVerdict\(/);
+});
+
+test("the account socket: fresh only with a message in the last 15 s; never heard from = not fresh", () => {
+  assert.equal(accountFresh(T, T - 1_000), true);
+  assert.equal(accountFresh(T, T - ACCOUNT_FRESH_MS), true);
+  assert.equal(accountFresh(T, T - ACCOUNT_FRESH_MS - 1), false);
+  assert.equal(accountFresh(T, 0), false);
+  assert.equal(accountFresh(T, NaN), false);
+});
+
+test("paused prices: the pill for 10 s, then the dot until prices flow; never hidden while still paused", () => {
+  assert.equal(PILL_SHOW_MS, PRICE_PILL_MAX_MS, "one number");
+  assert.equal(pausedView({ paused: false, pausedSince: T - 60_000, now: T }), null);
+  assert.equal(pausedView({ paused: true, pausedSince: T, now: T }), "pill");
+  assert.equal(pausedView({ paused: true, pausedSince: T - PILL_SHOW_MS + 1, now: T }), "pill");
+  assert.equal(pausedView({ paused: true, pausedSince: T - PILL_SHOW_MS, now: T }), "dot");
+  assert.equal(pausedView({ paused: true, pausedSince: T - 3_600_000, now: T }), "dot", "an hour paused is still said");
+  assert.equal(pausedView({ paused: true, pausedSince: T, now: T, dismissed: true }), "dot");
+});
+
+test("the shared view store tells the header dot, and the dot's tap reaches the hook's retry", () => {
+  const seen = [];
+  const off = subscribePausedView(() => seen.push(getPausedView()));
+  setPausedView("pill"); setPausedView("pill"); setPausedView("dot"); setPausedView(null);
+  off();
+  assert.deepEqual(seen, ["pill", "dot", null], "a repeat isn't a change");
+  let n = 0;
+  setFeedRetry(() => n++); retryFeed(); setFeedRetry(null); retryFeed();
+  assert.equal(n, 1);
 });

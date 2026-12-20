@@ -1,16 +1,14 @@
 // ── The Lab's pipeline bar + paper on one coin (borst 2026-11-29, "make the Lab Wire the home") ─────────────────────
 // Pure, tested (wirePipeline.test.mjs). Built from what the Wire already reads (the scoreboard and every registered
 // read's paper run) plus each clearable read's recorded paper verdict, through the SAME rules /proof uses:
-//   - the status line = statusCounts(boardGroups(axes, reads, archived, { judgments, locks })) → readTable statusLine,
+//   - the status line (wireStatus.mjs) = statusCounts(boardGroups(axes, reads, archived, { judgments, locks })) → statusLine,
 //     so the Lab's "0 cleared · 2 leads · 15 still testing" can never differ from /proof's;
 //   - a verdict counts only as usePaperJudgments reads it (`slimJudgment`, ONE copy, the hook imports it);
 //   - the Wire's "PAPER TRADES OPEN NOW" peeks were cut 2026-12-10 (borst): open paper runs have ONE home, the Lab's
 //     Hero Table. One trade's R, never a sum or an average, still holds for every paper line below.
 // Display only: nothing here grades, and no stage moves.
 
-import { boardGroups, splitLabel, archivedAxes } from "./signalCard.mjs";
-import { statusCounts } from "./proofLayout.mjs";
-import { statusLine } from "./readTable.mjs";
+import { splitLabel } from "./signalCard.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 
 /** A /signals/paper-judge/:axis reply as the CLEARED badge reads it (usePaperJudgments' shape). One copy. */
@@ -29,12 +27,8 @@ export function judgmentAxes(reads, { anyStage = false } = {}) {
     .map((r) => r.axis);
 }
 
-/** The board's own counts and the one line /proof prints. null = the scoreboard is unread. */
-export function pipelineStatus(sc, { judgments = {}, locks = {}, archived = archivedAxes() } = {}) {
-  if (!Array.isArray(sc?.pipeline?.reads)) return null;
-  const counts = statusCounts(boardGroups(sc.axes, sc.pipeline.reads, archived, { judgments, locks }), judgments);
-  return { counts, line: statusLine(counts) };
-}
+// The status line (`pipelineStatus`) lives in ./wireStatus.mjs, read by the worker only (2026-12-20): importing
+// proofLayout + readTable here let Rollup merge /proof's helpers into this chunk, which /lab loads at start (+7 KB gzip).
 
 const sideWord = (s) => String(s || "").toLowerCase();
 const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });

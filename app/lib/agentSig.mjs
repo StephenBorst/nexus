@@ -48,15 +48,16 @@ function withTimeout(p, ms) {
 /**
  * @param {string | null | undefined} address
  * @param {{ provider?: any, address?: string | null } | null | undefined} wallet
- * @param {{ injected?: ((address: string, message: string) => Promise<string>) | null, timeoutMs?: number }} [opts]
+ * @param {{ injected?: ((address: string, message: string) => Promise<string>) | null, timeoutMs?: number, message?: string }} [opts]
  * @returns {Promise<string>}
  *
  * The agent signature for `address`.
  * wallet   = { provider, address } from useLabWallet (the connected wallet), or null.
  * injected = (address, message) => Promise<sig> for the extension wallet, or null when there is none.
+ * message  = the text to sign (default AGENT_SIG_MESSAGE; the 24h trading session passes its own, agentSession.mjs).
  * Throws an Error whose message is a plain line for the screen.
  */
-export async function signAgentMessage(address, wallet, { injected = null, timeoutMs = AGENT_SIG_TIMEOUT_MS } = {}) {
+export async function signAgentMessage(address, wallet, { injected = null, timeoutMs = AGENT_SIG_TIMEOUT_MS, message = AGENT_SIG_MESSAGE } = {}) {
   if (!address) throw new Error(CONNECT_LINE);
   if (!isEvmAddress(address)) throw new Error(EVM_ONLY_LINE);
   const provider = wallet?.provider;
@@ -72,12 +73,12 @@ export async function signAgentMessage(address, wallet, { injected = null, timeo
       if (typeof wallet?.address === "string" && wallet.address && !isEvmAddress(wallet.address)) throw new Error(EVM_ONLY_LINE);
       throw new Error(switchLine(address));
     }
-    job = provider.request({ method: "personal_sign", params: [utf8Hex(AGENT_SIG_MESSAGE), account] });
+    job = provider.request({ method: "personal_sign", params: [utf8Hex(message), account] });
   } else if (provider) {
     // A provider without EIP-1193 request(): a Solana wallet.
     throw new Error(EVM_ONLY_LINE);
   } else if (typeof injected === "function") {
-    job = injected(address, AGENT_SIG_MESSAGE);
+    job = injected(address, message);
   } else {
     throw new Error(CONNECT_LINE);
   }

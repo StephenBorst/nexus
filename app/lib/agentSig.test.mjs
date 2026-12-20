@@ -93,12 +93,13 @@ test("the lines are plain words: no snake_case, no 'No wallet found'", () => {
 // Pin: every agent action hands the connected wallet to getAgentSig, and no agent screen reaches for
 // window.ethereum itself (that is what broke phones). Arena keeps ONE extension fallback for the address.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+// Since auth v2 PR 4a most agent actions go through agentAuthed (a 24h session, agentSession.mjs); these
+// getAgentSig calls are the ones that still need walletSig: backtest / sweep / validate, Arena, Simulate, TWAP start.
 const SITES = {
-  "pages/lab/AgentView.tsx": 17,
+  "pages/lab/AgentView.tsx": 3,
   "pages/arena/index.tsx": 1,
-  "pages/feed/index.tsx": 1,
   "pages/lab/Simulate.tsx": 1,
-  "pages/perp/TwapPanel.tsx": 2,
+  "pages/perp/TwapPanel.tsx": 1,
 };
 
 test("every getAgentSig call passes the connected wallet", () => {

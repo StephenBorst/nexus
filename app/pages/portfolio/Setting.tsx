@@ -2,6 +2,7 @@ import { SettingModule } from "@orderly.network/portfolio";
 import { generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import TradingSessionsCard from "@/components/TradingSessionsCard";
 
 export default function PortfolioSetting() {
   const pageMeta = getPageMeta();
@@ -11,6 +12,7 @@ export default function PortfolioSetting() {
     <>
       {renderSEOTags(pageMeta, pageTitle)}
       <SettingModule.SettingPage />
+      <TradingSessionsCard />
     </>
   );
 }

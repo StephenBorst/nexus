@@ -28,7 +28,9 @@ import type { ThesisTrade } from "@/pages/lab/types";
 import { SocialBar } from "@/components/SocialBar";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { Sparkline, SectionHeader } from "@/pages/lab/components";
-import { getAgentSig } from "@/pages/lab/agentKeys";
+import { agentAuthed } from "@/pages/lab/agentKeys";
+import { configIsLive } from "@/lib/agentSession.mjs";
+import { agentRequest } from "@/lib/agentRequest.mjs";
 import { chartImageList, effectiveStatus } from "@/pages/lab/helpers";
 import LiveNow from "./LiveNow";
 import TakesStrip from "./TakesStrip";
@@ -957,12 +959,13 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
       const leaders = (config.autocopy?.leaders || []).map((w: string) => w.toLowerCase());
       const following = leaders.includes(lw);
       const next = following ? leaders.filter((w: string) => w !== lw) : [...leaders, lw];
-      const sig = await getAgentSig(walletAddress, agentWallet);
-      const res = await fetch(`${API_BASE}/agent/${walletAddress}/config`, {
+      const nextConfig = { ...config, autocopy: { enabled: next.length > 0, leaders: next } };
+      // Paper / assisted agents save on the 24h trading session; an AUTONOMOUS one keeps walletSig (agentSession.mjs).
+      const res = await agentAuthed(walletAddress, agentWallet, configIsLive(nextConfig), (auth) => agentRequest(`${API_BASE}/agent/${walletAddress}/config`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config: { ...config, autocopy: { enabled: next.length > 0, leaders: next } }, walletSig: sig }),
-      });
-      if (!res.ok) throw new Error();
+        body: JSON.stringify({ config: nextConfig, ...auth }),
+      }, { fallback: "Couldn't update autocopy" }));
+      if (!res.ok) throw new Error(res.line);
       setCopyLeaders(new Set(next));
       setCopyMsg(following ? "Stopped copying" : cur?.state?.active ? "Autocopying. Your agent mirrors their next call." : "Autocopy set. Activate your agent to start.");
       setTimeout(() => setCopyMsg(null), 3500);

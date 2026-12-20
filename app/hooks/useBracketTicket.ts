@@ -8,6 +8,7 @@ import { useAccount, useCollateral, useHoldingStream, usePositionStream, useFund
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS } from "@/lib/bracketView.mjs";
 import { staleSources } from "@/lib/bracketExec.mjs";
+import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 
 const RULES_REFRESH_MS = 60 * 60_000;
 const CLOCK_MS = 5_000; // re-check staleness even when nothing new arrives (a feed that stopped sends nothing)
@@ -119,6 +120,6 @@ export function useBracketTicket(symbol: string): TicketReads {
     funding, periods, account,
     // still being read (said "Reading …", not "couldn't read"): the first ATR / rules reply, the live feed's first rows
     loading: { atr: hourly === undefined, rules: rules === undefined, mark: Object.keys(live || {}).length === 0 },
-    stale: staleSources({ readAt, lastBarT: hourly && hourly.length ? hourly[hourly.length - 1].t : null, ws, now }) as string[],
+    stale: staleSources({ readAt, lastBarT: hourly && hourly.length ? hourly[hourly.length - 1].t : null, ws, privateAt: feedTicks.privateAt(), now }) as string[],
   };
 }
