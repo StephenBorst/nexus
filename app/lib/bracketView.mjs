@@ -14,7 +14,7 @@
 
 import {
   ticketLevels, ticketSize, bookImpact, ticketReadiness, unreadLine, ticketFrame, timeStopLine,
-  TICKET_SOURCES, TICKET_RISK_MAX_USD, TIME_STOP_H,
+  TICKET_SOURCES, TIME_STOP_H, riskWarning,
 } from "./bracketTicket.mjs";
 import { h4Atr14Frac } from "./atr.mjs";
 import { GRADED_EXIT_LOOKBACK_H } from "./gradedExit.mjs";
@@ -145,7 +145,7 @@ export function ticketHeading(fr) {
 
 /**
  * Everything the ticket shows, as finished strings, and the plan the place button runs (bracketExec.runBracket).
- * @param {{ coin: string, symbol: string, side: "LONG"|"SHORT"|null, riskUsd: unknown, leverage: number,
+ * @param {{ coin: string, symbol: string, side: "LONG"|"SHORT"|null, riskUsd: unknown, leverage: number|null,
  *   hourly: object[]|null|undefined, mark: number|null, rules: object|null|undefined, freeCollateral: unknown,
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
@@ -220,7 +220,8 @@ export function ticketView(o) {
     liqNote,
     impact,
     impactNote: size?.ok && !reads.positions ? "Your book after this trade shows once your positions read." : null,
-    riskCap: `Risk is capped at ${usd(TICKET_RISK_MAX_USD)} a trade.`,
+    // borst 2026-12-20 (PR 4): no dollar cap; two warnings that never block (bracketTicket.riskWarning). A balance that isn't read gives no share, only the dollar line.
+    riskWarn: riskWarning({ riskUsd: o.riskUsd, freeCollateral: reads.balance ? o.freeCollateral : null }),
     reading: loadingWords.length ? `Reading ${loadingWords.join(", ")}…` : null,
     unread: unreadLine(unreadNow),
     stale: staleLine(stale),

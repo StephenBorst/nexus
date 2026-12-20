@@ -18,6 +18,9 @@ import { readLabels } from "@/lib/agentShowcase.mjs";
 import {
   ticketView, frameRead, leverageChoices, tickPrice, RISK_CHOICES, DEFAULT_RISK_USD, DEFAULT_LEVERAGE,
 } from "@/lib/bracketView.mjs";
+import { clampLeverage } from "@/lib/bracketTicket.mjs";
+import { RiskWarning } from "@/components/RiskWarning";
+import { coinLabel } from "@/lib/ticker.mjs";
 import { submitLock, confirmLines, outcomeView, closeResult, brokenRunView, CONFIRM_TTL_MS } from "@/lib/bracketExec.mjs";
 import { errText } from "@/pages/lab/helpers";
 import { AgentExitMap } from "@/pages/lab/AgentExitMap";
@@ -58,7 +61,8 @@ function Rows({ rows }: { rows: Line[] }) {
 export function BracketTicket({ coin, symbol, read = null, initialSide = null, market = null, onClose }: { coin: string; symbol: string; read?: string | null; initialSide?: Side | null; market?: Record<string, unknown> | null; onClose?: () => void }) {
   const [side, setSide] = useState<Side | null>(initialSide);
   const [risk, setRisk] = useState<string>(String(DEFAULT_RISK_USD));
-  const [lev, setLev] = useState<number>(DEFAULT_LEVERAGE);
+  const [levText, setLevText] = useState<string>(String(DEFAULT_LEVERAGE));
+  const [ack, setAck] = useState(false);
   const [confirm, setConfirm] = useState<BracketPlan | null>(null);
   const [inFlight, setInFlight] = useState(false);
   const [stepWords, setStepWords] = useState<string | null>(null);
@@ -74,7 +78,9 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   const { part } = useLabSnapshot();
   const regime = useRegime();
   const levs = leverageChoices(r.rules?.maxLeverage ?? null) as number[];
-  const leverage = levs.includes(lev) ? lev : levs[levs.length - 1];
+  // typed or tapped, whole numbers, held to 1..this market's max (clampLeverage); null = nothing usable yet, so no plan
+  const lv = clampLeverage(levText, r.rules?.maxLeverage ?? null, coinLabel(coin));
+  const leverage = lv.value;
 
   const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
@@ -85,6 +91,9 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
     regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
   });
   const fmt = (p: number) => tickPrice(p, r.rules?.quote_tick ?? null) as string;
+  // Tier 2 of the risk warning: one extra tick before Confirm. It resets when the confirm step opens or closes and on any change to the typed risk, the leverage, the side or the market.
+  const needAck = v.riskWarn.tier === 2 && !ack;
+  useEffect(() => { setAck(false); }, [confirm, risk, levText, side, symbol]);
   // Orderly’s own liquidation estimate for the order the ticket shows, asked as soon as the plan is ready (the confirm step asks again for
   // its own). It only feeds the one liquidation line: the run places orders through its own calls and never reads this state.
   const planSide = (v.plan as BracketPlan | null)?.side ?? null;
@@ -114,7 +123,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   }
   async function place() {
     // still ready, still fresh, not blocked by the liquidation line, and the one run this ticket gets
-    if (!confirm || !v.ready || conf?.blocked || !lock.current.take()) return;
+    if (!confirm || !v.ready || conf?.blocked || needAck || !lock.current.take()) return;
     const plan = confirm;
     setConfirm(null);
     setInFlight(true);
@@ -185,14 +194,22 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <button key={n} type="button" aria-pressed={risk === String(n)} onClick={() => setRisk(String(n))} style={chip(risk === String(n))}>${n}</button>
         ))}
       </div>
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 4 }}>{v.riskCap}</div>
+      <RiskWarning warn={v.riskWarn} />
 
       <div style={{ ...label, marginTop: 12, marginBottom: 6 }}>Leverage</div>
-      <div role="group" aria-label="Leverage" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div role="group" aria-label="Leverage" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: "0 10px", minHeight: 40, background: C.inset }}>
+          <input aria-label="Leverage, whole number" inputMode="numeric" value={levText} onChange={(e) => setLevText(e.target.value)}
+            onBlur={() => { if (lv.value !== null) setLevText(String(lv.value)); }}
+            style={{ width: 40, background: "transparent", border: "none", outline: "none", color: C.text.bright, fontFamily: MONO, fontSize: 14, textAlign: "right" }} />
+          <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>×</span>
+        </label>
         {levs.map((n) => (
-          <button key={n} type="button" aria-pressed={leverage === n} onClick={() => setLev(n)} style={chip(leverage === n)}>{n}×</button>
+          <button key={n} type="button" aria-pressed={leverage === n} onClick={() => setLevText(String(n))} style={chip(leverage === n)}>{n}×</button>
         ))}
       </div>
+      {lv.helper && <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 4 }}>{lv.helper}</div>}
+      {lv.note && <div role="status" style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.bright, marginTop: 4 }}>{lv.note}</div>}
 
       {v.levels.length > 0 && (
         <>
@@ -269,11 +286,12 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
             {conf.lines.map((l: string) => <li key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.bright, marginBottom: 4 }}>{l}</li>)}
           </ol>
           <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog, marginTop: 6 }}>{conf.liq}</div>
+          <RiskWarning warn={v.riskWarn} confirm ack={ack} onAck={setAck} />
           {conf.blocked && <div role="alert" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{conf.blocked}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-            <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready}
-              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready ? "not-allowed" : "pointer",
-                background: conf.blocked || !v.ready ? "transparent" : C.accent, color: conf.blocked || !v.ready ? C.text.muted : C.canvas, border: `1px solid ${C.accent}` }}>
+            <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready || needAck}
+              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
+                background: conf.blocked || !v.ready || needAck ? "transparent" : C.accent, color: conf.blocked || !v.ready || needAck ? C.text.muted : C.canvas, border: `1px solid ${C.accent}` }}>
               Confirm · place it
             </button>
             <button type="button" onClick={() => setConfirm(null)}

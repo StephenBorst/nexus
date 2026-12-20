@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ticketLevels, ticketSize, snapAway, snapQtyDown, bookImpact, ticketReadiness, unreadLine, ticketFrame, ticketOrders,
-  ticketCall, timeStopLine, TICKET_SOURCES, TICKET_RISK_MAX_USD, TIME_STOP_H, CONTRACT_LINE, TICKET_SOURCE,
+  ticketCall, timeStopLine, TICKET_SOURCES, TIME_STOP_H, CONTRACT_LINE, TICKET_SOURCE,
 } from "./bracketTicket.mjs";
 import { gradedExitLevelsFromHourly } from "./gradedExit.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
@@ -63,9 +63,9 @@ test("size: the margin must fit the free collateral (95%), else it says how much
   assert.match(s.reason, /needs \$5,000 of margin at 2×; you have \$950\.00 usable/);
 });
 
-test("size: bad inputs refuse in words; the cap is the fixed-risk cap", () => {
+test("size: bad inputs refuse in words; there is no dollar cap (only the margin check limits it)", () => {
   assert.match(ticketSize({ riskUsd: 0, entry: 100, stop: 99, rules: RULES, leverage: 3, freeCollateral: 100 }).reason, /at least/);
-  assert.match(ticketSize({ riskUsd: TICKET_RISK_MAX_USD + 1, entry: 100, stop: 99, rules: RULES, leverage: 3, freeCollateral: 1e9 }).reason, /capped at \$1,000/);
+  assert.equal(ticketSize({ riskUsd: 1001, entry: 100, stop: 99, rules: RULES, leverage: 3, freeCollateral: 1e9 }).ok, true, "no $1,000 cap on the ticket");
   assert.match(ticketSize({ riskUsd: 10, entry: 100, stop: 99, rules: {}, leverage: 3, freeCollateral: 100 }).reason, /step size couldn’t be read/);
   assert.match(ticketSize({ riskUsd: 10, entry: 100, stop: 99, rules: RULES, leverage: 3, freeCollateral: null }).reason, /free collateral couldn’t be read/);
 });
