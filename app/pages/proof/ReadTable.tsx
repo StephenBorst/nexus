@@ -18,11 +18,13 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import {
   readTableRows, sortRows, statusLine, statusNote, winCell, netRecordOf, netRecordCell, netRecordTip, sideLines, pickedOnLine, recordSample,
   COLUMNS, TABLE_TITLE, TABLE_NOTE, TABLE_CLAIM_LINE, DIRECTION_FILTERS, filterByDirection, readDirection,
+  STATUS_FILTERS, filterByStatus, countByStatus, filterEmptyLine,
 } from "@/lib/readTable.mjs";
 import type { Scorecard, AxisRow } from "./SignalBoard";
 import type { Judgment } from "@/hooks/usePaperJudgments";
 import type { PaperCount } from "@/hooks/usePaperCounts";
 import { paperCountLine, paperRun } from "@/lib/paperRun.mjs";
+import { paperProgress } from "@/lib/paperProgress.mjs";
 import { paperHref, callHref, bracketHref, regimeFacts } from "@/lib/callLink.mjs";
 import { regimeFit } from "@/lib/trendCheck.mjs";
 import { useRegime } from "@/pages/lab/RegimeLine";
@@ -132,6 +134,19 @@ function Detail({ row, axis, paper, isMobile, regime, dimWhy }: { row: Row; axis
   );
 }
 
+// A hairline of how far a paper run is toward its judgment at 30 (PR 6). Monochrome, static, counts only: no R, no money, no
+// colour. Only an active run draws one; an unread run, or one already at its target, draws nothing.
+function PaperBar({ run, mt = 0 }: { run: PaperCount | undefined; mt?: number }) {
+  const p = paperProgress(run);
+  if (!p || p.done) return null;
+  return (
+    <span role="progressbar" aria-label="Paper run progress" aria-valuemin={0} aria-valuemax={p.target} aria-valuenow={p.count} aria-valuetext={p.label} title={p.label}
+      style={{ display: "block", flex: "0 0 auto", width: 96, maxWidth: "100%", height: 2, marginTop: mt, borderRadius: 1, background: C.border, overflow: "hidden" }}>
+      <span style={{ display: "block", width: `${p.pct}%`, height: "100%", background: FOG }} />
+    </span>
+  );
+}
+
 export default function ReadTable({ scorecard, judgments, paperCounts, counts, isMobile, onWords, embedded }: {
   scorecard: Scorecard | null; judgments: Record<string, Judgment>; paperCounts: Record<string, PaperCount>;
   counts: { cleared: number; lead: number; testing: number } | null; isMobile: boolean; onWords?: () => void;
@@ -147,8 +162,12 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
   const btcTrend = reg && !reg.stale ? reg.trend?.state ?? null : null;
   // Direction filter (borst 2026-12-11): which side a read trades. It only drops rows; the order stays the board's (or the sort's).
   const [direction, setDirection] = useState("all");
+  // Status filter (PR 6): the stage buckets the status line counts. Same rule as Direction: it only drops rows.
+  const [status, setStatus] = useState("all");
   const base = useMemo(() => (scorecard && !scorecard.failed ? readTableRows(scorecard, { judgments, locks: PROMOTION_LOCKS }) as Row[] | null : null), [scorecard, judgments]);
-  const rows = useMemo(() => (base ? filterByDirection(sortRows(base, sort.key, sort.dir), direction) as Row[] : null), [base, sort, direction]);
+  const rows = useMemo(() => (base ? filterByStatus(filterByDirection(sortRows(base, sort.key, sort.dir), direction), status) as Row[] : null), [base, sort, direction, status]);
+  // The Status pills count within the chosen Direction, so a pill's number is what it would show.
+  const statusN = useMemo(() => countByStatus(base ? filterByDirection(base, direction) : []), [base, direction]);
   const axes = useMemo(() => new Map((scorecard?.axes || []).map((a) => [a.name, a])), [scorecard]);
   const tap = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: key === "read" ? "asc" : "desc" }));
   const grid = "minmax(0, 1fr) 76px 150px 150px 92px"; // read · win rate · net record (+ its sample, one line) · status · paper action
@@ -163,31 +182,43 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
     );
   };
 
+  // The filter bar, one block on both layouts (kept under its old name so the Direction-pill pins stay). Status (PR 6)
+  // then Direction. Both only drop rows. The active pill wears the silver rim (.nx-pill-silver owns its fill and border).
+  const pill = (key: string, label: string, on: boolean, pick: () => void, n?: number) => (
+    <button key={key} type="button" onClick={pick} aria-pressed={on} className={on ? "nx-pill-silver" : "nx-btn"}
+      style={{ fontFamily: UI, fontSize: 12, color: on ? BRIGHT : FOG, background: on ? undefined : "transparent", border: on ? undefined : `1px solid ${C.border}`, borderRadius: 999, padding: "4px 10px", minHeight: 28, cursor: "pointer", whiteSpace: "nowrap" }}>
+      {label}{n != null && <span style={{ marginLeft: 5, fontFamily: MONO, fontSize: 11, color: on ? FOG : MUTED }}>{n}</span>}
+    </button>
+  );
   const dirPills = (
-    <div role="group" aria-label="Direction" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>Direction</span>
-      {DIRECTION_FILTERS.map((d) => (
-        <button key={d.id} type="button" onClick={() => setDirection(d.id)} aria-pressed={direction === d.id} className="nx-btn"
-          style={{ fontFamily: UI, fontSize: 12, color: direction === d.id ? BRIGHT : FOG, background: "transparent", border: `1px solid ${direction === d.id ? C.borderStrong : C.border}`, borderRadius: 999, padding: "4px 10px", minHeight: 28, cursor: "pointer" }}>{d.label}</button>
-      ))}
+    <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 8 : "6px 22px", alignItems: "center" }}>
+      <div role="group" aria-label="Status" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>Status</span>
+        {STATUS_FILTERS.map((st) => pill(st.id, st.label, status === st.id, () => setStatus(st.id), statusN[st.id as keyof typeof statusN]))}
+      </div>
+      <div role="group" aria-label="Direction" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>Direction</span>
+        {DIRECTION_FILTERS.map((d) => pill(d.id, d.label, direction === d.id, () => setDirection(d.id)))}
+      </div>
     </div>
   );
 
   return (
-    <section id="proof-reads-table" style={{ marginTop: 28, scrollMarginTop: 96 }}>
+    <section id="proof-reads-table" style={{ marginTop: isMobile ? 28 : 20, scrollMarginTop: 96 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "6px 16px" }}>
         <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
         {!embedded && <div style={{ fontFamily: MONO, fontSize: 12.5, color: FOG }}>{statusLine(counts)}</div>}
       </div>
-      <p style={{ margin: isMobile ? "6px 0 10px" : "8px 0 14px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
+      <p style={{ margin: isMobile ? "6px 0 10px" : "6px 0 10px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
       {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
 
       {rows && (
-        <div role="table" aria-label="Every registered read" style={{ border: `1px solid ${C.border}`, borderRadius: 10, overflow: "hidden", background: C.surface }}>
-          {!isMobile && <div style={{ padding: "8px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>{dirPills}</div>}
+        <div role="table" aria-label="Every registered read" className="nx-obsidian" style={{ overflow: "hidden" }}>
+          <span aria-hidden="true" className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
+          {!isMobile && <div style={{ padding: "6px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>{dirPills}</div>}
           {!isMobile && (
-            <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "10px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+            <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: 14, padding: "7px 14px", borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
               {head(COLUMNS[0], "left")}{head(COLUMNS[1])}{head(COLUMNS[2])}{head(COLUMNS[3], "left")}<span aria-hidden="true" />
             </div>
           )}
@@ -203,7 +234,15 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
               <div style={{ flexBasis: "100%" }}>{dirPills}</div>
             </div>
           )}
-          {rows.length === 0 && <div style={{ padding: "14px", fontFamily: UI, fontSize: 13, color: MUTED }}>No read trades that side.</div>}
+          {rows.length === 0 && (
+            <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", padding: "14px", fontFamily: UI, fontSize: 13, color: MUTED }}>
+              <span>{filterEmptyLine(status, direction)}</span>
+              {(status !== "all" || direction !== "all") && (
+                <button type="button" className="nx-btn" onClick={() => { setStatus("all"); setDirection("all"); }}
+                  style={{ fontFamily: UI, fontSize: 12, color: BRIGHT, background: "transparent", border: `1px solid ${C.borderStrong}`, borderRadius: 999, padding: "4px 12px", minHeight: 28, cursor: "pointer" }}>Show all reads</button>
+              )}
+            </div>
+          )}
           {rows.map((r) => {
             const isOpen = open === r.axis;
             const toggle = () => setOpen(isOpen ? null : r.axis);
@@ -214,7 +253,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
             return (
               <Fragment key={r.axis}>
                 <div role="row" tabIndex={0} aria-expanded={isOpen} onClick={toggle} onKeyDown={pressKey(toggle)} title={fit.why ?? undefined}
-                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "11px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
+                  style={{ cursor: "pointer", borderBottom: `1px solid ${C.border}`, padding: isMobile ? "12px 12px" : "8px 14px", background: isOpen ? C.surfaceAlt : "transparent", opacity: fit.dim ? 0.55 : 1 }}>
                   {isMobile ? (
                     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -226,7 +265,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         <span title={netRecordTip(r)} style={{ fontSize: 13, color: rTone(netRecordOf(r)) }}>{netRecordCell(r)} <span style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}>net record</span></span>
                       </div>
                       <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED }}><Keep text={`${recordSample(r)}${note ? ` · ${note}` : ""}`} /></div>
-                      {rowPaper && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}><Keep text={rowPaper} /></div>}
+                      {rowPaper && <div style={{ fontFamily: UI, fontSize: 11.5, color: FOG, lineHeight: 1.4 }}><Keep text={rowPaper} /><PaperBar run={paperCounts[r.axis]} mt={6} /></div>}
                       {canRunOnPaper(r.axis) && paperHref(r.axis) && <div style={{ marginTop: 2 }}><PaperButton axis={r.axis} full /></div>}
                     </div>
                   ) : (
@@ -244,7 +283,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
                         {note && <span style={{ fontFamily: UI, fontSize: 11, color: MUTED, lineHeight: 1.35 }}>{note}</span>}
                       </span>
                       <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
-                      {rowPaper && <span style={{ gridColumn: "1 / -1", marginTop: 4, fontFamily: UI, fontSize: 11.5, color: FOG }}><Keep text={rowPaper} /></span>}
+                      {rowPaper && <span style={{ gridColumn: "1 / -1", marginTop: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 14px", fontFamily: UI, fontSize: 11.5, color: FOG }}><Keep text={rowPaper} /><PaperBar run={paperCounts[r.axis]} /></span>}
                     </div>
                   )}
                 </div>

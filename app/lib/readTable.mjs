@@ -178,6 +178,75 @@ export function filterByDirection(rows, direction = "all") {
   return list.filter((r) => readDirection(r?.axis) === direction);
 }
 
+/**
+ * Status filter (borst 2026-12-20, PR 6): which stage a read is at, beside the Direction filter. The buckets are the status
+ * line's own (statusCounts in proofLayout.mjs): a read with a recorded FAIL verdict counts as Failed and nowhere else, so
+ * the pill numbers add up to the line above the table. It only drops rows; it never re-sorts.
+ */
+export const STATUS_FILTERS = Object.freeze([
+  Object.freeze({ id: "all", label: "All" }), Object.freeze({ id: "cleared", label: "Cleared" }),
+  Object.freeze({ id: "lead", label: "Leads" }), Object.freeze({ id: "testing", label: "Testing" }),
+  Object.freeze({ id: "failed", label: "Failed" }),
+]);
+
+/**
+ * The one bucket a row sits in: a recorded FAIL verdict wins, then its board group.
+ * @param {{ group?: string|null, verdict?: string|null }|null|undefined} row a readTableRows row
+ * @returns {"cleared"|"lead"|"testing"|"failed"|null} null = a row outside the four buckets
+ */
+export function statusOf(row) {
+  if (!row) return null;
+  if (row.verdict === "FAIL") return "failed";
+  return row.group === "cleared" || row.group === "lead" || row.group === "testing" ? row.group : null;
+}
+
+/**
+ * Keeps only the reads in that bucket, in the order given. "all" or an unknown id drops nothing.
+ * @template {{ group?: string|null, verdict?: string|null }} T
+ * @param {T[]} rows readTableRows rows (any order)
+ * @param {string} [status] a STATUS_FILTERS id
+ * @returns {T[]}
+ */
+export function filterByStatus(rows, status = "all") {
+  const list = Array.isArray(rows) ? rows : [];
+  if (status === "all" || !STATUS_FILTERS.some((s) => s.id === status)) return list;
+  return list.filter((r) => statusOf(r) === status);
+}
+
+/**
+ * How many rows sit in each bucket (the number on each Status pill).
+ * @param {Array<{ group?: string|null, verdict?: string|null }>} rows readTableRows rows
+ * @returns {{ all: number, cleared: number, lead: number, testing: number, failed: number }}
+ */
+export function countByStatus(rows) {
+  const out = { all: 0, cleared: 0, lead: 0, testing: 0, failed: 0 };
+  for (const r of Array.isArray(rows) ? rows : []) {
+    out.all += 1;
+    const k = statusOf(r);
+    if (k) out[k] += 1;
+  }
+  return out;
+}
+
+/**
+ * The line a filter combination that matches nothing prints (the table never goes silently blank).
+ * @param {string} [status] a STATUS_FILTERS id
+ * @param {string} [direction] a DIRECTION_FILTERS id
+ * @returns {string}
+ */
+export function filterEmptyLine(status = "all", direction = "all") {
+  const byStatus = {
+    cleared: "No read is at the Cleared stage right now.", lead: "No read is at a Lead stage right now.",
+    testing: "No read is still testing right now.", failed: "No read has a recorded FAIL verdict.",
+  };
+  const hasStatus = Object.prototype.hasOwnProperty.call(byStatus, status);
+  const hasDir = DIRECTION_FILTERS.some((d) => d.id === direction) && direction !== "all";
+  if (hasStatus && hasDir) return "No read matches that stage on that side.";
+  if (hasStatus) return byStatus[status];
+  if (hasDir) return "No read trades that side.";
+  return "No reads to show.";
+}
+
 /** The read's sides, each on its own (since registration), for the row's detail. */
 export function sideLines(axisRow) {
   const o = axisRow?.oos;
