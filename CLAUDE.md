@@ -2655,3 +2655,5 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - The Oct-15 engine freeze is over. Engine work happens when borst asks for it.
 - Positioning: the trading terminal that grades itself in public. The DEX is the commodity; the Lab, the grading and
   the social graph are the moat.
+
+- **Bracket Ticket liquidation note (borst 2026-12-20).** `app/lib/bracketLiqCheck.mjs`, pure: Orderly’s own liquidation estimate (`useOrderEntry`, the confirm step’s source) against the ticket’s stop. One ink-only line under After fees, only when the stop is past the estimate or 90% or more of the way from entry to it; nothing otherwise, and nothing when the estimate is unread or on the wrong side of the entry. No leverage formula. The ticket asks for the estimate (`previewLiq`) once the plan is ready. It is never an input to `ready`, `button`, `plan` or the stale-source gate, and the confirm step’s hard block (`bracketExec.confirmLines`) is untouched; `bracketLiqCheck.test.mjs` pins all of it.

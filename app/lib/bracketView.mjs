@@ -24,6 +24,7 @@ import { coinLabel } from "./ticker.mjs";
 import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
 import { macroLine } from "./ticketMacro.mjs";
 import { bracketNetRR, feeLine } from "./bracketNetRR.mjs";
+import { bracketLiqCheck } from "./bracketLiqCheck.mjs";
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -151,6 +152,7 @@ export function ticketHeading(fr) {
  *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
  *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null }} o
  *   `takerFeeBps` = the account's taker rate in bps (bracketNetRR.accountTakerBps), null when unread; it feeds the after-fees line only.
+ *   `estLiq` = Orderly's liquidation estimate for the order shown (useBracketExec), null when it gave none; it feeds the liquidation note only.
  *   `loading` = sources still being read (said as "Reading …", not as unread). `regime` = GET /intel/regime (the macro line).
  */
 export function ticketView(o) {
@@ -204,6 +206,8 @@ export function ticketView(o) {
     ...previewPlan,
     qty: size.qty,
   } : null;
+  // Read-only words (borst 2026-12-20): Orderly's own estimate against the stop, only when the stop is past it or close. Never an input to `ready`, `button` or `plan`.
+  const liqNote = plan && levels?.ok && side ? (bracketLiqCheck({ side, entry: levels.entry, stop: levels.stop, estLiq: o.estLiq, format: (p) => tickPrice(p, tick) })?.text ?? null) : null;
   return {
     coin,
     heading,
@@ -213,6 +217,7 @@ export function ticketView(o) {
     levels: levelRows,
     size: sizeRows,
     fees,
+    liqNote,
     impact,
     impactNote: size?.ok && !reads.positions ? "Your book after this trade shows once your positions read." : null,
     riskCap: `Risk is capped at ${usd(TICKET_RISK_MAX_USD)} a trade.`,
