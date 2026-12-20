@@ -97,11 +97,11 @@ function LeanMark({ p }: { p: { pos: number; side: string } | null }) {
 }
 
 /** Where the live mark sits in the last 24h: a dot between the day's low (left) and high (right). Ink; a fact, no cue. */
-function RangeMark({ p }: { p: { pos: number; low: number; high: number } | null }) {
+function RangeMark({ p, w = 52, mt = 4 }: { p: { pos: number; low: number; high: number } | null; w?: number; mt?: number }) {
   if (!p) return null;
   return (
     <span title={`24h range ${p.low} – ${p.high}`} aria-label={`24 hour range: ${Math.round(p.pos * 100)}% of the way from the low to the high`}
-      style={{ display: "block", position: "relative", width: 52, height: 6, marginTop: 4 }}>
+      style={{ display: "block", position: "relative", width: w, height: 6, marginTop: mt, flexShrink: 0 }}>
       <span style={{ position: "absolute", left: 0, right: 0, top: 2.5, height: 1, background: C.borderStrong }} />
       <span style={{ position: "absolute", left: 0, top: 0, width: 1, height: 6, background: C.borderStrong }} />
       <span style={{ position: "absolute", right: 0, top: 0, width: 1, height: 6, background: C.borderStrong }} />
@@ -180,7 +180,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const cellSize = tight ? 10.5 : 12;
   const group = (label: string) => (
     <tr aria-hidden="true">
-      <td colSpan={cols.length} style={{ padding: 0, borderTop: `1px solid ${C.borderStrong}` }}>
+      <td colSpan={cols.length + 1} style={{ padding: 0, borderTop: `1px solid ${C.borderStrong}` }}>
         <div style={{ position: "sticky", left: 0, display: "inline-block", padding: "6px 10px", fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: C.text.muted }}>{label}</div>
       </td>
     </tr>
@@ -265,6 +265,17 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               </div>
             )}
           </div>
+          {(() => {
+            const tags = rowBadges(r), rp = rangePoint(live[`PERP_${r.coin}_USDC`]);
+            return tags.length > 0 || rp ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
+                  {tags.map((b) => <span key={b.id} title={b.title} style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "0 4px", whiteSpace: "nowrap" }}>{b.text}</span>)}
+                </div>
+                <RangeMark p={rp} w={96} mt={0} />
+              </div>
+            ) : null;
+          })()}
         </div>
 
         {asking && (
@@ -313,7 +324,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 {r.change24hPct != null && <span style={{ display: tight ? "block" : undefined, color: r.change24hPct > 0 ? C.pos : r.change24hPct < 0 ? C.neg : C.text.muted }}>{r.change24hPct > 0 ? "+" : r.change24hPct < 0 ? "−" : ""}{Math.abs(r.change24hPct).toFixed(1)}%</span>}
                 {r.thin && <span style={{ display: tight ? "block" : undefined }}>{tight ? "small" : " · small"}</span>}
               </div>
-              <RangeMark p={rangePoint(live[`PERP_${r.coin}_USDC`])} />
+              <RangeMark p={rangePoint(live[`PERP_${r.coin}_USDC`])} w={tight ? 52 : 88} />
               {rowBadges(r).length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
                   {rowBadges(r).map((b) => <span key={b.id} title={b.title} style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "0 4px", whiteSpace: "nowrap" }}>{b.text}</span>)}
@@ -328,9 +339,6 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
                 ) : null;
               })()}
             </div>
-            <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`} title={`Post a call on ${r.coin}: you pick the side, levels build from live price`}
-              onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
-              style={{ order: tight ? 2 : undefined, marginLeft: tight ? 0 : 6, fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
           </div>
         </td>
         {shows("funding") && td(<PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>)}
@@ -340,12 +348,18 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         {shows("forecast") && td(forecastCell(r), { dim: !r.forecast || r.forecast.divergent === 0 })}
         {shows("news") && td(newsCell(r), { dim: !r.news })}
         {shows("reads") && <td title={r.reads && r.reads.length ? r.reads.map((x) => `${x.axis} (${x.side.toLowerCase()})`).join(", ") : undefined}
-          style={{ padding: cellPad, textAlign: "right", fontFamily: MONO, fontSize: cellSize, color: r.reads && r.reads.length ? C.text.bright : C.text.muted }}>{readsCell(r)}</td>}
+          style={{ padding: cellPad, borderTop: `1px solid ${C.border}`, textAlign: "right", fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: cellSize, color: r.reads && r.reads.length ? C.text.bright : C.text.muted }}>{readsCell(r)}</td>}
         {shows("oi") && td(usdShort(r.oiUsd), { dim: true })}
+        {/* Call: its own unlabelled last column, pinned to the box's right edge (sticky, so a sideways scroll never takes it away). */}
+        <td style={{ position: "sticky", right: 0, zIndex: 1, background: C.canvas, padding: tight ? "8px 6px 8px 4px" : "8px 10px 8px 4px", borderTop: `1px solid ${C.border}`, textAlign: "right", whiteSpace: "nowrap", width: 1 }}>
+          <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`} title={`Post a call on ${r.coin}: you pick the side, levels build from live price`}
+            onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
+            style={{ fontFamily: UI, fontSize: tight ? 11 : 12, fontWeight: 600, padding: tight ? "4px 7px" : "4px 9px", borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>Call</button>
+        </td>
       </tr>
       {asking && (
         <tr>
-          <td colSpan={cols.length} style={{ padding: 0, background: C.surfaceAlt }}>
+          <td colSpan={cols.length + 1} style={{ padding: 0, background: C.surfaceAlt }}>
             <div className="nx-fade-in" style={{ position: "sticky", left: 0, display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 10px 12px", maxWidth: "min(100vw - 32px, 640px)" }}>
               <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, flexBasis: "100%" }}>Your call on {r.coin}. Which way? Levels build from live price; you post it, and it’s graded from public price.</span>
               <button type="button" style={sideBtn("LONG")} onClick={() => callOn("LONG")}>↑ Long {r.coin}</button>
@@ -372,7 +386,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     );
   };
   const td = (content: React.ReactNode, { past = false, dim = false } = {}): React.ReactNode => (
-    <td style={{ padding: cellPad, textAlign: "right", whiteSpace: tight ? "normal" : "nowrap", fontFamily: MONO, fontSize: cellSize, color: past ? SIGNAL.watch : dim ? C.text.muted : C.text.fog, fontWeight: past ? 600 : 400 }}>{content}</td>
+    <td style={{ padding: cellPad, borderTop: `1px solid ${C.border}`, textAlign: "right", whiteSpace: tight ? "normal" : "nowrap", fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: cellSize, color: past ? SIGNAL.watch : dim ? C.text.muted : C.text.fog, fontWeight: past ? 600 : 400 }}>{content}</td>
   );
 
   return (
@@ -426,7 +440,12 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined, border: `1px solid ${C.border}`, borderRadius: 8 }}>
             <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (tight ? undefined : 760) : undefined }}>
               <thead>
-                <tr>{TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}</tr>
+                <tr>
+                  {TABLE_COLUMNS.filter((c) => shows(c.id)).map((c) => th(c.id, c.label, c.id === "coin" ? "left" : "right"))}
+                  <th scope="col" style={{ position: "sticky", right: 0, zIndex: 2, background: C.canvas, padding: 0, width: 1, borderBottom: `1px solid ${C.borderStrong}` }}>
+                    <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>Call</span>
+                  </th>
+                </tr>
               </thead>
               <tbody>
                 {view.pinned.length > 0 && group("YOUR COINS")}
