@@ -27,6 +27,7 @@ import { SectionHeader } from "./components";
 import { useIsMobile } from "./useIsMobile";
 import { useFadeFamilyGrade } from "./useFadeFamilyGrade";
 import { fadeFamilyLine } from "@/lib/fadeGrade.mjs";
+import { hasOiDelta, boardGridCols, OI_FLOOR_PCT } from "@/lib/briefingBoard.mjs";
 import { FADE_FUNDING_FLOOR_PCT_YR, type MarketSignal } from "./briefing";
 import { annualFundingPct, finiteOrNull } from "@/lib/funding.mjs";
 import type { TabId } from "./types";
@@ -196,6 +197,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   positions?: { symbol?: string; direction?: "LONG" | "SHORT" }[];                              // your open positions (EXECUTE leg)
 }) {
   const isMobile = useIsMobile();
+  const [howOpen, setHowOpen] = useState(false); // the "How this works" panel under the meta bar
   // THE PLAY's FADE is a rule the scoreboard doesn't grade; say so, with its closest relative's live grade.
   const fadeLine = fadeFamilyLine(useFadeFamilyGrade());
   const [signals, setSignals] = useState<MarketSignal[] | null>(null);
@@ -411,8 +413,8 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
   // A side is not money: your live call / position marks are ink (green/red is P&L and price only).
   const dirColor = (d: Dir | null) => (d ? C.text.fog : C.text.faint);
   const sortBtn = (mode: SortMode, label: string) => (
-    <button onClick={() => setSort(mode)} aria-pressed={sort === mode} style={{
-      background: sort === mode ? C.surface : "none", border: `1px solid ${sort === mode ? C.borderStrong : C.border}`,
+    <button onClick={() => setSort(mode)} aria-pressed={sort === mode} className={sort === mode ? "nx-pill-silver" : undefined} style={{
+      ...(sort === mode ? {} : { background: "none", border: `1px solid ${C.border}` }),
       color: sort === mode ? C.text.bright : C.text.muted, fontFamily: UI, fontSize: 12.5, fontWeight: sort === mode ? 600 : 500,
       height: isMobile ? 34 : 30, padding: "0 12px", borderRadius: 15, cursor: "pointer", whiteSpace: "nowrap" as const,
       flexShrink: 0,
@@ -449,44 +451,55 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
     >{shareRow ? `Share ${shareRow.sym} ↗` : "Share ↗"}</button>
   );
 
-  const cols = "minmax(60px,0.85fr) minmax(76px,1fr) minmax(84px,1.05fr) 54px minmax(66px,0.8fr) minmax(140px,1.6fr) minmax(118px,1.25fr) 34px";
+  // OI Δ drops out when no row has a move the cell would show (a column of dashes); it stays whenever any row has one.
+  const showOi = hasOiDelta(rows);
+  const cols = boardGridCols(showOi);
   const cell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, display: "flex", alignItems: "center", minWidth: 0 };
   const head: React.CSSProperties = { fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.1em", textTransform: "uppercase", color: C.text.muted, display: "flex", alignItems: "center" };
+  // Numeric columns: right-aligned, tabular figures (the header cell takes the same alignment).
+  const numCell: React.CSSProperties = { justifyContent: "flex-end", textAlign: "right", fontVariantNumeric: "tabular-nums" };
+  // An actionable play (FADE) is a bordered pill; WATCH stays plain muted text so the rows that matter scan first.
+  const fadePill: React.CSSProperties = { display: "inline-block", color: C.text.bright, border: `1px solid ${C.text.fog}`, borderRadius: 999, padding: "1px 9px", fontSize: isMobile ? 12 : 11.5, fontWeight: 700, letterSpacing: "0.03em", whiteSpace: "nowrap", lineHeight: 1.5 };
   // Tighter grid on phones — less column gap + row padding so the dense table doesn't
   // waste vertical space (the two-line PLAY cell already adds height).
   const gridGap = isMobile ? 6 : 10;
   const rowPad = isMobile ? "6px 8px" : "9px 10px";
   const headPad = isMobile ? "0 8px 6px" : "0 10px 8px";
 
+  // The board's one-line status (the count, and how many are a FADE): the header note, or the meta bar when the Lab row carries the title.
+  const fadeN = rows.filter((r) => r.play.klass === "FADE").length;
+  const noteText = `${signals ? (rows.length ? `${rows.length} markets` : "no rows this tick") : signalsFails >= SIGNALS_MAX_QUICK_TRIES ? "unavailable" : signalsFailed ? "retrying…" : "loading…"}${signals && fadeN > 0 ? ` · ${fadeN} FADE` : ""}`;
+
   return (
     <div style={{ marginBottom: 28 }}>
-      {(() => {
-        const note = <span>{signals ? (rows.length ? `${rows.length} markets` : "no rows this tick") : signalsFails >= SIGNALS_MAX_QUICK_TRIES ? "unavailable" : signalsFailed ? "retrying…" : "loading…"}{signals && rows.some((r) => r.play.klass === "FADE") ? ` · ${rows.filter((r) => r.play.klass === "FADE").length} FADE` : ""}</span>;
-        return hideHeader
-          ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, marginBottom: 14 }}>{note}</div>
-          : <SectionHeader eyebrow="THE BOARD" title="Every market, one read" note={note} />;
-      })()}
+      {!hideHeader && <SectionHeader eyebrow="THE BOARD" title="Every market, one read" note={<span>{noteText}</span>} />}
 
-      {/* The rule in one sentence (phone and desktop alike), then a key for the marks the rows
-          use, only for the marks this user will actually see. Without the rule the board reads
-          like a signal service, which it is not; the column-by-column explainer that used to sit
-          here restated the headers and is gone. */}
-      <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.muted, marginTop: -4, marginBottom: 14, maxWidth: 820 }}>
-        <b style={{ color: C.text.bright }}>FADE</b> only when the crowd is <b style={{ color: C.text.bright }}>stretched</b> vs its own funding range. Public facts, never advice.
-        {/* The rule above has no grade of its own on the scoreboard. Say so plainly, with the live
-            grade of its closest graded relative (app/lib/fadeGrade.mjs), and link the scoreboard. */}
-        <div style={{ marginTop: 4 }}>
-          <span style={{ color: SIGNAL.watch }}>Not graded yet.</span>
-          {fadeLine ? ` ${fadeLine}` : ""}{" "}
+      {/* One meta bar above the sort pills: the count, the Scoreboard link and a toggle. The rule, the "not graded" line and its
+          closest relative's live grade sit behind the toggle (they were a four-line block that repeated the grade the lead item
+          already carries), so nothing is dropped and the table starts higher. */}
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 14px", fontFamily: MONO, fontSize: 11, color: C.text.muted, marginBottom: howOpen ? 8 : 12 }}>
+        <span>
+          {hideHeader && <>{noteText}<span aria-hidden="true"> · </span></>}
           <Link to="/proof" style={{ color: C.text.fog, textDecoration: "underline", textUnderlineOffset: 2, whiteSpace: "nowrap" }}>Scoreboard <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
-        </div>
-        {!isMobile && (
-          <div style={{ fontSize: 12, color: C.text.muted, marginTop: 4 }}>
-            Other reads: graded callers, smart money, catalysts and forecasts, each in its own words. None is graded, so they are listed, never counted.
-            {hasLoop && <> · ● your live call · ▸ your open position</>}
-          </div>
-        )}
+        </span>
+        <button type="button" aria-expanded={howOpen} onClick={() => setHowOpen((v) => !v)} className="nx-text-action"
+          style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog, background: "none", border: "none", padding: "4px 0", cursor: "pointer", whiteSpace: "nowrap" }}>{howOpen ? "Hide how this works" : "How this works"}</button>
       </div>
+      {howOpen && (
+        <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.muted, marginBottom: 14, maxWidth: 820 }}>
+          <b style={{ color: C.text.bright }}>FADE</b> only when the crowd is <b style={{ color: C.text.bright }}>stretched</b> vs its own funding range. Public facts, never advice.
+          <div style={{ marginTop: 4 }}>
+            <span style={{ color: SIGNAL.watch }}>Not graded yet.</span>
+            {fadeLine ? ` ${fadeLine}` : ""}
+          </div>
+          {!isMobile && (
+            <div style={{ fontSize: 12, color: C.text.muted, marginTop: 4 }}>
+              Other reads: graded callers, smart money, catalysts and forecasts, each in its own words. None is graded, so they are listed, never counted.
+              {hasLoop && <> · ● your live call · ▸ your open position</>}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Sort controls. Desktop = one inline row. Mobile = SORT + SHARE on a header line, then
           the chips in an equal-width repeat(3,1fr) grid so they're congruent and WRAP instead of
@@ -566,7 +579,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                     <span style={{ fontSize: 11, color: fundHot ? C.warn : C.text.muted, whiteSpace: "nowrap" }}>{fundingWords(r.fundingAnnual)}</span>
                     {dot}
                     {r.play.klass === "FADE"
-                      ? <span style={{ fontSize: 12.5, fontWeight: 700, color: C.text.bright, letterSpacing: "0.03em", whiteSpace: "nowrap" }}>{r.play.label}</span>
+                      ? <span style={fadePill}>{r.play.label}</span>
                       : r.play.klass === "WATCH"
                       ? <span style={{ fontSize: 12, fontWeight: 600, color: C.text.muted, letterSpacing: "0.05em" }}>WATCH</span>
                       : <span style={{ fontSize: 12, color: C.text.muted }}>—</span>}
@@ -595,9 +608,9 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
             {/* header row */}
             <div style={{ display: "grid", gridTemplateColumns: cols, gap: gridGap, padding: headPad, borderBottom: `1px solid ${C.border}` }}>
               <div style={head}>Market</div>
-              <div style={head}>Last / 24h</div>
-              <div style={head}>Funding /yr</div>
-              <div style={head}>OI Δ</div>
+              <div style={{ ...head, ...numCell }}>Last / 24h</div>
+              <div style={{ ...head, ...numCell }}>Funding /yr</div>
+              {showOi && <div style={{ ...head, ...numCell }}>OI Δ</div>}
               <div style={head}>Trend</div>
               <div style={head}>Other reads</div>
               <div style={head}>The play</div>
@@ -617,16 +630,16 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                     {inPosBy[r.sym] && <span title={`You're in a ${inPosBy[r.sym].toLowerCase()} position here. Executing`} style={{ fontSize: 9, color: dirColor(inPosBy[r.sym]), lineHeight: 1 }}>▸</span>}
                   </div>
                   {/* Last / 24h */}
-                  <div style={{ ...cell, flexDirection: "column", alignItems: "flex-start", gap: 1 }}>
+                  <div style={{ ...cell, ...numCell, flexDirection: "column", alignItems: "flex-end", gap: 1 }}>
                     <span style={{ color: C.text.bright, fontSize: 11 }}>{r.price != null ? `$${fmtPrice(r.price)}` : "—"}</span>
                     {r.change24h != null && <span style={{ fontSize: 9, color: r.change24h >= 0 ? C.pos : C.neg }}>{pct(r.change24h)}</span>}
                   </div>
                   {/* Funding — annualized (%/yr) to match the ticket + share card; amber when the crowd is hot */}
-                  <div style={{ ...cell }}>
+                  <div style={{ ...cell, ...numCell }}>
                     <span style={{ color: fundHot ? C.warn : C.text.muted }}>{fundLabel(r.fundingAnnual, "%")}</span>
                   </div>
                   {/* OI change — hidden when ~0 (a dead 0.0% column looked fake); "—" until it moves */}
-                  <div style={{ ...cell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{Math.abs(r.oiChange) < 0.05 ? <span style={{ color: C.text.muted }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>
+                  {showOi && <div style={{ ...cell, ...numCell, color: Math.abs(r.oiChange) >= 3 ? C.text.bright : C.text.faint }}>{!(Math.abs(r.oiChange) >= OI_FLOOR_PCT) ? <span style={{ color: C.text.muted }}>—</span> : `${r.oiChange >= 0 ? "+" : ""}${r.oiChange.toFixed(1)}%`}</div>}
                   {/* Trend */}
                   <div style={{ ...cell, fontSize: 10 }}>
                     {r.trend === "TREND_UP" ? <span style={{ color: C.pos }}>↑ up{r.trendMove != null ? ` ${r.trendMove.toFixed(1)}%` : ""}</span>
@@ -644,7 +657,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   <div style={{ ...cell, flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
                     {r.play.klass === "FADE"
                       ? <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-                          <span style={{ color: C.text.bright, fontSize: 11.5, fontWeight: 700, letterSpacing: "0.03em" }}>{r.play.label}</span>
+                          <span style={fadePill}>{r.play.label}</span>
                           {r.lens.smart && r.play.dir && r.lens.smart !== r.play.dir && (
                             <span title="Smart money is positioned WITH the crowd, against the fade. Not a clean fade" style={{ fontSize: 9, color: C.warn, fontWeight: 600 }}>· SMART {r.lens.smart}</span>
                           )}
