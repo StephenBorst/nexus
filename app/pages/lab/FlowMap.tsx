@@ -10,6 +10,7 @@ import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
+import { clipTrail } from "@/lib/flowTrail.mjs";
 import { pressKey } from "@/utils/a11y";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { wireCard, wireLabel, WIRE_TYPE } from "./TheWire";
@@ -28,6 +29,10 @@ const AMBIENT_TRAIL_POINTS = 3;
 const AMBIENT_TRAIL_W = 0.9;
 const AMBIENT_TRAIL_MIN_OPACITY = 0.05;
 const AMBIENT_TRAIL_MAX_OPACITY = 0.18;
+// A resting coin draws a short velocity vector, never a line across the plot: each segment is clipped to this many pixels
+// (flowTrail.mjs keeps its direction and anchors it at the coin). The active coin still draws its real, full trail.
+const AMBIENT_TRAIL_MAX_PX = 22;
+const AMBIENT_TRAIL_MAX_PX_PHONE = 16;
 type Member = { coin: string; price: string; oi: string };
 type Group = { id: string; label: string; line: string; axes?: string | null; coins: string[]; members?: Member[] };
 type Flow = {
@@ -47,6 +52,9 @@ const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 // The regime backdrop: BTC's vol state shades the plot (darker = quieter). Unread = no shade.
 const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 0.06 };
 const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
+const handoffBtn: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+// The primary handoff wears .nx-pill-silver, which owns the fill and rim, so none is set here.
+const handoffSilver: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
 
 // Distinct quadrant tokens from theme.ts + APPROVED_EXTRAS (#818cf8 for Long Liquidation)
@@ -103,7 +111,8 @@ export function FlowMap() {
   const story = flow ? flowStorySummary(flow.points) : null;
 
   return (
-    <section aria-label="Flow map" style={{ ...wireCard, paddingBottom: 88 }}>
+    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88 }}>
+      <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
         <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} unreadText="Couldn’t read the flow map right now. It retries on its own." />
@@ -116,9 +125,9 @@ export function FlowMap() {
           {([["chart", "Chart"], ["buckets", "Buckets"]] as const).map(([id, label]) => {
             const on = view === id;
             return (
-              <button key={id} type="button" aria-pressed={on} onClick={() => { setView(id); setHov(null); }}
+              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setView(id); setHov(null); }}
                 style={{ minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                  background: on ? C.text.bright : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.text.bright : C.borderStrong}` }}>
+                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
                 {label}
               </button>
             );
@@ -174,11 +183,11 @@ export function FlowMap() {
             {shown ? (
               <>
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
-                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                  <button type="button" onClick={() => openMarket(p.coin)} style={pill}>Open {p.coin} →</button>
+                {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
+                  <button type="button" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
                   {(() => {
                     const b = flowBracketOffer(p);
-                    return b ? <button type="button" aria-label={b.aria} onClick={() => openBracket(b.coin, b.read)} style={pill}>{b.label}</button> : null;
+                    return b ? <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button> : null;
                   })()}
                 </span>}
               </>
@@ -286,7 +295,7 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
   const active = hov ?? sel; // the coin whose trail, label and readout are up: the hovered one, else the pinned one
   const hovP = hov ? flow.points.find((q) => q.coin === hov) ?? null : null;
   const labels = nudgeFlowLabels(flow.points.map((pt) => ({ coin: pt.coin, x: X(pt.pos.x), y: Y(pt.pos.y), r: pt.paper ? 8 : undefined })), { x0: pad.l, x1: pad.l + pw, y0: pad.t, y1: pad.t + ph }, phone ? { strict: true, keep: active } : {});
-  const hit = phone ? 9 : 14;
+  const hit = phone ? 11 : 16;
   const halfW = pw / 2;
   const halfH = ph / 2;
   const corner = (q: Quad) => {
@@ -329,6 +338,19 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
       <line x1={pad.l} x2={pad.l + pw} y1={cy} y2={cy} stroke={W(0.16)} />
       <line x1={cx} x2={cx} y1={pad.t} y2={pad.t + ph} stroke={W(0.16)} />
 
+      {/* Mercury HUD: tick marks on both axes and corner reticle brackets. White at low alpha, static, never a hit target. */}
+      <g pointerEvents="none" aria-hidden fill="none" strokeWidth={1}>
+        <g stroke={W(0.22)}>
+          {[-1, -0.5, 0.5, 1].map((u) => (
+            <g key={`tk${u}`}>
+              <line x1={X(u)} x2={X(u)} y1={cy - 3} y2={cy + 3} />
+              <line x1={cx - 3} x2={cx + 3} y1={Y(u)} y2={Y(u)} />
+            </g>
+          ))}
+        </g>
+        <path stroke={W(0.3)} d={`M${pad.l + 1} ${pad.t + 9} V${pad.t + 1} H${pad.l + 9} M${pad.l + pw - 9} ${pad.t + 1} H${pad.l + pw - 1} V${pad.t + 9} M${pad.l + 1} ${pad.t + ph - 9} V${pad.t + ph - 1} H${pad.l + 9} M${pad.l + pw - 9} ${pad.t + ph - 1} H${pad.l + pw - 1} V${pad.t + ph - 9}`} />
+      </g>
+
       {/* Minimal corner axis cues */}
       <text x={cx} y={pad.t + 10} textAnchor="middle" fill={W(0.4)} style={microFont}>+OI</text>
       <text x={cx} y={pad.t + ph - 4} textAnchor="middle" fill={W(0.4)} style={microFont}>−OI</text>
@@ -360,7 +382,7 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
         const pinned = p.coin === sel;
         const lab = labels.get(p.coin);
         const path = [...p.trail, p.pos];
-        const ambientPath = [...p.trail.slice(-AMBIENT_TRAIL_POINTS), p.pos];
+        const ambient = clipTrail(p.trail.slice(-AMBIENT_TRAIL_POINTS).map((t) => ({ x: X(t.x), y: Y(t.y) })), { x: px, y: py }, phone ? AMBIENT_TRAIL_MAX_PX_PHONE : AMBIENT_TRAIL_MAX_PX);
         const qColors = (p.quadrant && QUAD_COLOR[p.quadrant]) || QUAD_FALLBACK;
         const dotFill = p.offScale ? "none" : qColors.dot;
 
@@ -372,12 +394,14 @@ function Plot({ flow, width, phone, trapped, sel, hov, onSelect, onHover, onHove
           <g key={p.coin} opacity={trapped && !trapped.has(p.coin) && !on ? TRAPS_DIM : 1}>
           <g opacity={hov ? (on ? 1 : 0.25) : sel && !on ? 0.45 : 1}>
             {/* Ambient trail: faint static segments for every coin at rest; the active coin draws its stronger one below */}
-            {!on && ambientPath.length > 1 && ambientPath.slice(1).map((t, i) => (
-              <line key={`amb${i}`} x1={X(ambientPath[i].x)} y1={Y(ambientPath[i].y)} x2={X(t.x)} y2={Y(t.y)} stroke={qColors.dot} strokeWidth={AMBIENT_TRAIL_W} strokeLinecap="round" pointerEvents="none" aria-hidden opacity={AMBIENT_TRAIL_MIN_OPACITY + ((AMBIENT_TRAIL_MAX_OPACITY - AMBIENT_TRAIL_MIN_OPACITY) * (i + 1)) / (ambientPath.length - 1)} />
+            {!on && ambient.map((s, i) => (
+              <line key={`amb${i}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={qColors.dot} strokeWidth={AMBIENT_TRAIL_W} strokeLinecap="round" pointerEvents="none" aria-hidden opacity={AMBIENT_TRAIL_MIN_OPACITY + (AMBIENT_TRAIL_MAX_OPACITY - AMBIENT_TRAIL_MIN_OPACITY) * s.fade} />
             ))}
             {/* Subtle fading 4h trail dots for all points */}
-            {p.trail.map((t, i) => (
+            {on ? p.trail.map((t, i) => (
               <circle key={i} cx={X(t.x)} cy={Y(t.y)} r={1.6} fill={qColors.dot} opacity={0.15 + (0.25 * (i + 1)) / (p.trail.length + 1)} />
+            )) : ambient.map((s, i) => (
+              <circle key={i} cx={s.x1} cy={s.y1} r={1.6} fill={qColors.dot} opacity={0.15 + 0.25 * s.fade} />
             ))}
             {on && path.length > 1 && <polyline points={path.map((t) => `${X(t.x)},${Y(t.y)}`).join(" ")} fill="none" stroke={qColors.dot} strokeWidth={1.2} opacity={0.3} />}
             {on && path.length > 1 && path.slice(1).map((t, i) => (
