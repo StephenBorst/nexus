@@ -21,6 +21,7 @@ import { withBootLayer } from "./bootLayer.mjs";
 import { xraySnapshotHtml, xrayAddressFrom } from "./xraySnapshot.mjs";
 import { SITE } from "./callPageMeta.mjs";
 import { xHandleMeta, xBoardMeta, isXBoardSearch, xHandleLookupUrl, xBoardLookupUrl } from "./xHandleMeta.mjs";
+import { traderMeta } from "./traderMeta.mjs";
 
 export const LAB_API = "https://og.nexustradinglabs.com";
 export const LOOKUP_TIMEOUT_MS = 2500;
@@ -30,7 +31,7 @@ export const ROOT_META = Object.freeze({
   headline: "Nexus Trading Labs",
   description: "An onchain trading terminal. Plan it. Run it. Prove it. Every call graded from public price.",
   url: "https://trade.nexustradinglabs.com",
-  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08",
+  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-21",
   type: "website",
   publishedAt: null,
 });
@@ -332,4 +333,14 @@ const BOOT = /<div id="root">\s*<div class="nx-boot"[\s\S]*?<div class="nx-boot-
 export function withSnapshot(html, snapshot) {
   if (!snapshot || !BOOT.test(html)) return html;
   return html.replace(BOOT, () => `<div id="root">${snapshot}</div>`);
+}
+
+// /feed/trader/:wallet: the profile's own head (traderMeta.mjs), no fetch, no stats claimed.
+// A param that isn't a wallet = the page as it came. Never a 404 or a 500.
+export async function gateTraderPage({ wallet, loadApp }) {
+  const page = await loadApp();
+  let meta = null;
+  try { meta = traderMeta(wallet); } catch { meta = null; }
+  if (!meta) return page;
+  return withMeta(page, meta);
 }
