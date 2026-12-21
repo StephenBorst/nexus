@@ -57,7 +57,7 @@ export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: s
     <div style={{ marginBottom: 16, width: "100%", overflowX: "clip", overflowWrap: "anywhere" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "6px 16px", flexWrap: "wrap" }}>
         <div style={{ minWidth: 0 }}>
-          {eyebrow && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.muted, marginBottom: 6 }}>{eyebrow}</div>}
+          {eyebrow && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 }}>{eyebrow}</div>}
           <div style={{
             fontFamily: editorial ? SERIF : "var(--nx-font-ui)",
             fontSize: editorial ? "clamp(26px, 3.2vw, 36px)" : "clamp(20px, 2.6vw, 26px)",
@@ -67,7 +67,7 @@ export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: s
             lineHeight: 1.15,
           }}>{title}</div>
         </div>
-        {note && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.muted, paddingBottom: 3 }}>{note}</div>}
+        {note && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, paddingBottom: 3 }}>{note}</div>}
       </div>
     </div>
   );
@@ -340,29 +340,34 @@ export function PnlBars({ values: rawValues, labels: rawLabels }: { values: numb
 // One voice everywhere: say what's missing, then name the ONE next action that
 // changes it (`unlock`) — the pattern the Operator Profile uses. Never scold, never
 // hedge, never dead-end.
-export function EmptyState({ message, unlock, onAction, actionLabel }: {
+const EMPTY_SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
+export function EmptyState({ message, unlock, onAction, actionLabel, framed = false }: {
   message: string;
   /** The single next action that fills this surface. Keep it concrete and small. */
   unlock?: string;
   onAction?: () => void;
   actionLabel?: string;
+  /** Opt-in Obsidian frame (default false). Callers already inside a framed panel leave it off so the sheen never stacks. */
+  framed?: boolean;
 }) {
   return (
-    <div style={{ padding: "40px 0", textAlign: "center", color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+    <div className={framed ? "nx-obsidian" : undefined} style={{ padding: framed ? "32px 20px" : "40px 0", textAlign: "center", color: C.text.fog, fontFamily: "var(--nx-font-mono)", fontSize: 12 }}>
+      {framed && <span aria-hidden className="nx-sheen-panel" style={EMPTY_SHEEN} />}
       <div style={{ fontSize: 20, marginBottom: 8 }}>&#9632;</div>
       {message}
       {unlock && (
-        <div style={{ marginTop: 10, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>
-          <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", marginRight: 6 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>{unlock}
+        <div style={{ marginTop: 10, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12, lineHeight: 1.55, maxWidth: 380, marginLeft: "auto", marginRight: "auto" }}>
+          <span style={{ color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginRight: 6 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>{unlock}
         </div>
       )}
       {onAction && actionLabel && (
         <button
           type="button"
           onClick={onAction}
-          style={{ marginTop: 12, background: "none", border: "1px solid #33333a", borderRadius: 3, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "7px 14px", cursor: "pointer" }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = "#ededf0"; e.currentTarget.style.borderColor = "#52525b"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = "#a1a1aa"; e.currentTarget.style.borderColor = "#33333a"; }}
+          style={{ marginTop: 12, background: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 3, color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, padding: "7px 14px", cursor: "pointer" }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = C.accent; e.currentTarget.style.borderColor = C.text.faint; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = C.text.fog; e.currentTarget.style.borderColor = C.borderStrong; }}
         >{actionLabel}</button>
       )}
     </div>

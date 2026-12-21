@@ -52,6 +52,9 @@ import { normalizeHandle } from "@/lib/xHandle.mjs";
 import { parseBoardParam, syncBoardParam } from "@/lib/feedBoardParam.mjs";
 import { shareImportFromSearch } from "@/lib/shareImport.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
+
+const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const silverCls = (on: boolean): string | undefined => (on ? "nx-pill-silver" : undefined);
 const XImportDialog = lazy(() => import("@/components/XImportDialog").then((m) => ({ default: m.XImportDialog })));
 
 const API_BASE = "https://og.nexustradinglabs.com";
@@ -1408,11 +1411,11 @@ function FeedPulse({ feed }: { feed: FeedThesis[] }) {
     { label: "LAST CALL", val: ageStr },
   ];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: "14px 20px", padding: "14px 16px", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, marginBottom: 20 }}>
+    <div className="nx-obsidian" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: "14px 20px", padding: "14px 16px", marginBottom: 20 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
       {stats.map((s) => (
         <div key={s.label} style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 600, color: C.text.bright, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{s.val}</div>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.12em", color: C.text.muted, marginTop: 3 }}>{s.label}</div>
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.12em", color: C.text.fog, marginTop: 3 }}>{s.label}</div>
         </div>
       ))}
     </div>
@@ -1630,9 +1633,9 @@ export default function FeedPage() {
   );
 
   const navBtnStyle = (active: boolean): React.CSSProperties => ({
-    background: active ? C.surface : "none",
-    border: `1px solid ${active ? C.borderStrong : C.border}`,
-    color: active ? C.text.bright : C.text.muted,
+    background: active ? undefined : "none",
+    border: active ? undefined : `1px solid ${C.border}`,
+    color: active ? C.text.bright : C.text.fog,
     fontFamily: "var(--nx-font-ui)",
     fontSize: 12.5,
     fontWeight: active ? 600 : 500,
@@ -1670,7 +1673,7 @@ export default function FeedPage() {
   // Editorial sub-nav — the same treatment as the Lab tabs (Manrope, underline-active,
   // no boxes/glyphs on desktop; compact chip on mobile).
   const feedTab = (active: boolean): React.CSSProperties => isMobile ? {
-    background: active ? C.surface : "none", border: `1px solid ${active ? C.borderStrong : C.border}`,
+    background: active ? undefined : "none", border: active ? undefined : `1px solid ${C.border}`,
     color: active ? C.text.bright : C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 13,
     fontWeight: active ? 600 : 500, height: 34, padding: "0 13px", cursor: "pointer", borderRadius: 17,
     flexShrink: 0, whiteSpace: "nowrap",
@@ -1718,24 +1721,24 @@ export default function FeedPage() {
       <div style={{ borderBottom: `1px solid ${C.border}`, background: C.surfaceAlt }}>
       <div style={{ ...readingShell(isMobile, isMobile ? { top: 10, bottom: 10 } : {}), display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", rowGap: 10 }}>
         <div role="tablist" aria-label="Feed views" className="nx-noscrollbar" style={{ display: "flex", gap: isMobile ? 6 : 24, overflowX: "auto", scrollbarWidth: "none", width: isMobile ? "100%" : undefined, alignItems: "flex-end" }}>
-          <button role="tab" aria-selected={view === "feed"} onClick={() => setView("feed")} style={feedTab(view === "feed")}>Feed</button>
-          <button role="tab" aria-selected={view === "ranks"} onClick={() => setView("ranks")} style={feedTab(view === "ranks")}>Ranks</button>
+          <button role="tab" aria-selected={view === "feed"} className={isMobile ? silverCls(view === "feed") : undefined} onClick={() => setView("feed")} style={feedTab(view === "feed")}>Feed</button>
+          <button role="tab" aria-selected={view === "ranks"} className={isMobile ? silverCls(view === "ranks") : undefined} onClick={() => setView("ranks")} style={feedTab(view === "ranks")}>Ranks</button>
           {watchCoins.length > 0 && (
-            <button role="tab" aria-selected={view === "coins"} onClick={() => setView("coins")} style={feedTab(view === "coins")}>Your coins · {watchCoins.length}</button>
+            <button role="tab" aria-selected={view === "coins"} className={isMobile ? silverCls(view === "coins") : undefined} onClick={() => setView("coins")} style={feedTab(view === "coins")}>Your coins · {watchCoins.length}</button>
           )}
           {walletAddress && (
-            <button role="tab" aria-selected={view === "following"} onClick={() => setView("following")} style={feedTab(view === "following")}>Following{following.size > 0 ? ` · ${following.size}` : ""}</button>
+            <button role="tab" aria-selected={view === "following"} className={isMobile ? silverCls(view === "following") : undefined} onClick={() => setView("following")} style={feedTab(view === "following")}>Following{following.size > 0 ? ` · ${following.size}` : ""}</button>
           )}
         </div>
         {view !== "ranks" && (
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {(["latest", "trending"] as const).map((mode) => (
-              <button key={mode} aria-pressed={sortMode === mode} onClick={() => setSortMode(mode)} style={navBtnStyle(sortMode === mode)}>
+              <button key={mode} aria-pressed={sortMode === mode} className={silverCls(sortMode === mode)} onClick={() => setSortMode(mode)} style={navBtnStyle(sortMode === mode)}>
                 {mode === "latest" ? "Latest" : "Most copied"}
               </button>
             ))}
             {!isMobile && (
-              <span style={{ marginLeft: 10, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.muted, whiteSpace: "nowrap" }}>
+              <span style={{ marginLeft: 10, fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                 {loading ? "loading…" : `${filtered.length} call${filtered.length !== 1 ? "s" : ""}`}
                 {onChainCount !== null && onChainCount > 0 ? ` · ⛓ ${onChainCount} onchain` : ""}
               </span>
@@ -1869,6 +1872,8 @@ export default function FeedPage() {
                   <div style={{ display: "flex", gap: 8, marginBottom: filtersOpen ? 8 : 16, flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       onClick={() => setFiltersOpen((v) => !v)}
+                      aria-expanded={filtersOpen}
+                      className={silverCls(activeBits.length > 0 || filtersOpen)}
                       title={filtersOpen ? "Hide filters" : "Filter by status or direction"}
                       style={{ ...navBtnStyle(activeBits.length > 0 || filtersOpen), display: "flex", alignItems: "center", gap: 6 }}
                     >
@@ -1911,7 +1916,7 @@ export default function FeedPage() {
                   {filtersOpen && (
                     <div className="nx-fade-in" style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
                       {(["ALL", "ACTIVE", "HIT_TP", "STOPPED_OUT", "INVALIDATED"] as FilterStatus[]).map((f) => (
-                        <button key={f} onClick={() => setFilter(f)} style={navBtnStyle(filter === f)}>
+                        <button key={f} aria-pressed={filter === f} className={silverCls(filter === f)} onClick={() => setFilter(f)} style={navBtnStyle(filter === f)}>
                           {f === "ALL" ? "All" : STATUS_CONFIG[f].label.charAt(0) + STATUS_CONFIG[f].label.slice(1).toLowerCase()}
                         </button>
                       ))}
@@ -1919,6 +1924,8 @@ export default function FeedPage() {
                       {(["ALL", "LONG", "SHORT"] as DirFilter[]).map((d) => (
                         <button
                           key={d}
+                          aria-pressed={dirFilter === d}
+                          className={silverCls(dirFilter === d)}
                           onClick={() => setDirFilter(d)}
                           style={{
                             ...navBtnStyle(dirFilter === d),
