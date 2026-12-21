@@ -29,6 +29,20 @@ export function walletStage(tk) {
   return "UNTIERED"; // scored but net ≤ 0: xrayTrack gives no tier
 }
 
+/**
+ * A wallet's net realized, short, with its sign: "+469K", "-120K", "+1.2M", "-850", "0" (never "-0").
+ * The sign is taken once, from the rounded value. null = no number.
+ */
+export function signedNet(v) {
+  const n = num(v);
+  if (n == null) return null;
+  const a = Math.abs(n);
+  if (Math.round(a) === 0) return "0";
+  // cut where the smaller unit would round up into the next ("1000K" → "1.0M")
+  const body = a >= 999_500 ? `${(a / 1e6).toFixed(1)}M` : a >= 999.5 ? `${(a / 1e3).toFixed(0)}K` : `${Math.round(a)}`;
+  return `${n < 0 ? "-" : "+"}${body}`;
+}
+
 /** The score as a dot on 0–100 with the two stated bars as ticks. null while unscored. */
 export function scoreMark(tk) {
   const s = num(tk?.operatorScore);
