@@ -1015,5 +1015,50 @@ export const PIPELINE_HISTORY = Object.freeze([
     "from": "LEAD",
     "to": "REGISTERED",
     "events": 350
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "btc_lead_lag",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 308
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "btc_lead_lag",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "PAPER",
+    "events": 308
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "oi_coil_break",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 150
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "oi_coil_break",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 150
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "smart_consensus_2x",
+    "kind": "lock_pass",
+    "passes": 1,
+    "events": 361
+  },
+  {
+    "at": "2026-12-21T14:18:38.458Z",
+    "read": "smart_consensus_2x",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 361
   }
 ]);

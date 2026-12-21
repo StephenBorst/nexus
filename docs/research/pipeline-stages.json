@@ -1,17 +1,17 @@
 {
   "note": "Last recorded stage of each registered read (served pipeline.reads[].stage) and the Basis x CVD graded-exit status (graded-exit-prereg.md bar). Written only by tools/pipeline/watch.mjs --write, inside a pipeline-watch PR. Seeded 2026-10-26: reads as served that day; the graded exit as pipeline-if-then.md recorded it on 2026-10-23 (Not yet), so any change since the signed page is reported.",
-  "recordedAt": "2026-12-20T14:46:15.349Z",
-  "asOf": "2026-12-20T13:53:54.845Z",
+  "recordedAt": "2026-12-21T14:46:15.449Z",
+  "asOf": "2026-12-21T14:18:38.458Z",
   "reads": {
     "rsi_reset_deep": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 116
+      "events": 126
     },
     "level_reclaim": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 189
+      "events": 192
     },
     "oi_div_reversal": {
       "stage": "REGISTERED",
@@ -21,52 +21,52 @@
     "session_momentum": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 366
+      "events": 369
     },
     "confluence_follow": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 214
+      "events": 217
     },
     "oi_div_reversal_4h": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 210
+      "events": 211
     },
     "oi_coil_break": {
-      "stage": "REGISTERED",
-      "next": "mean R > 0 with both halves agreeing",
-      "events": 147
+      "stage": "LEAD",
+      "next": "beat 95% of random entries (now 72.3%) · holdout mean R > 0 and ≥ 80% vs random (now 0.11R, 73.2%)",
+      "events": 150
     },
     "session_fade": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 272
+      "events": 275
     },
     "level_reclaim_tight": {
       "stage": "LEAD",
-      "next": "holdout mean R > 0 and ≥ 80% vs random (now -0.02R, 48.2%)",
-      "events": 43
+      "next": "holdout mean R > 0 and ≥ 80% vs random (now -0.05R, 41.8%)",
+      "events": 46
     },
     "spot_absorb": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 141
+      "events": 142
     },
     "btc_lead_lag": {
-      "stage": "LEAD",
-      "next": "holdout mean R > 0 and ≥ 80% vs random (now 0.15R, 79.7%)",
-      "events": 306
+      "stage": "PAPER",
+      "next": "its own paper record + parity CLEAN; live money is a separate review",
+      "events": 308
     },
     "funding_basis_split": {
       "stage": "LEAD",
-      "next": "holdout mean R > 0 and ≥ 80% vs random (now -0.12R, 20.3%)",
-      "events": 237
+      "next": "holdout mean R > 0 and ≥ 80% vs random (now -0.08R, 38.3%)",
+      "events": 243
     },
     "smart_consensus_2x": {
-      "stage": "REGISTERED",
-      "next": "mean R > 0 with both halves agreeing",
-      "events": 350
+      "stage": "LEAD",
+      "next": "beat 95% of random entries (now 38.7%) · shorts beat ≥ 50% of random shorts (now 39%) · holdout mean R > 0 and ≥ 80% vs random (now 0.11R, 52.2%)",
+      "events": 361
     },
     "shelf_breakdown_short": {
       "stage": "REGISTERED",
@@ -76,7 +76,7 @@
     "bb_rsi_momentum": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 251
+      "events": 259
     },
     "session_fade_short": {
       "stage": "REGISTERED",
@@ -86,32 +86,32 @@
     "oi_div_reversal_4h_long": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 58
+      "events": 59
     },
     "oi_trend_confirm": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 50
+      "events": 51
     },
     "or_squeeze_break": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 64
+      "events": 67
     },
     "btc_lead_lag_short": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 42
+      "events": 44
     },
     "spot_lead_basis": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 95
+      "events": 101
     },
     "spot_buys_crowded_perp": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 59
+      "events": 66
     },
     "session_momentum_down_extreme": {
       "stage": "REGISTERED",
@@ -125,13 +125,13 @@
     },
     "disbelief_squeeze_long": {
       "stage": "REGISTERED",
-      "next": "3 more out-of-sample events",
-      "events": 27
+      "next": "2 more out-of-sample events",
+      "events": 28
     },
     "liquidation_flush_absorb": {
       "stage": "REGISTERED",
       "next": "mean R > 0 with both halves agreeing",
-      "events": 31
+      "events": 34
     },
     "sfp_oi_trap": {
       "stage": "REGISTERED",
@@ -140,26 +140,26 @@
     },
     "oi_coil_break_v2": {
       "stage": "REGISTERED",
-      "next": "5 more out-of-sample events",
-      "events": 25
+      "next": "2 more out-of-sample events",
+      "events": 28
     },
     "relative_reversal": {
       "stage": "REGISTERED",
-      "next": "25 more out-of-sample events",
-      "events": 5
+      "next": "23 more out-of-sample events",
+      "events": 7
     },
     "basis_relative_fade": {
       "stage": "REGISTERED",
-      "next": "24 more out-of-sample events",
-      "events": 6
+      "next": "22 more out-of-sample events",
+      "events": 8
     }
   },
   "gradedExit": {
     "basis_x_cvd": {
       "status": "FAILS",
       "reason": "the read is NOISE, below PREDICTIVE",
-      "trades": 144,
-      "netBps": -101.8
+      "trades": 145,
+      "netBps": -102
     }
   },
   "locks": {
@@ -181,22 +181,22 @@
       "lostStage": "LEAD",
       "demotedAt": "2026-12-11T14:15:32.767Z",
       "eventsAtDemotion": 122,
-      "cleanPasses": 0,
-      "lastPassAt": null
+      "cleanPasses": 1,
+      "lastPassAt": "2026-12-21T14:18:38.458Z"
     },
     "btc_lead_lag": {
       "lostStage": "PAPER",
       "demotedAt": "2026-12-20T13:53:54.845Z",
       "eventsAtDemotion": 306,
-      "cleanPasses": 0,
-      "lastPassAt": null
+      "cleanPasses": 1,
+      "lastPassAt": "2026-12-21T14:18:38.458Z"
     },
     "smart_consensus_2x": {
       "lostStage": "LEAD",
       "demotedAt": "2026-12-20T13:53:54.845Z",
       "eventsAtDemotion": 350,
-      "cleanPasses": 0,
-      "lastPassAt": null
+      "cleanPasses": 1,
+      "lastPassAt": "2026-12-21T14:18:38.458Z"
     },
     "bb_rsi_momentum": {
       "lostStage": "EDGE",
@@ -231,7 +231,7 @@
     "rsi_reset_deep": {
       "since": "2026-12-18T14:17:55.492Z",
       "reasons": [
-        "main card: 116 events, mean R -0.34"
+        "main card: 126 events, mean R -0.45, worse than random"
       ]
     },
     "oi_div_reversal": {
@@ -243,35 +243,35 @@
     "session_momentum": {
       "since": "2026-11-13T01:07:41.609Z",
       "reasons": [
-        "main card: 366 events, mean R -0.07, worse than random",
-        "holdout: 248 events, mean R -0.19, worse than random"
+        "main card: 369 events, mean R -0.07, worse than random",
+        "holdout: 249 events, mean R -0.18, worse than random"
       ]
     },
     "confluence_follow": {
       "since": "2026-11-20T13:53:51.022Z",
       "reasons": [
-        "main card: 214 events, mean R -0.09",
-        "holdout: 108 events, mean R -0.06"
+        "main card: 217 events, mean R -0.11",
+        "holdout: 111 events, mean R -0.05"
       ]
     },
     "spot_absorb": {
       "since": "2026-12-11T14:15:32.767Z",
       "reasons": [
-        "main card: 141 events, mean R -0.05",
-        "holdout: 165 events, mean R -0.28, worse than random"
+        "main card: 142 events, mean R -0.07",
+        "holdout: 172 events, mean R -0.27, worse than random"
       ]
     },
     "funding_basis_split": {
       "since": "2026-12-03T18:53:42.121Z",
       "reasons": [
-        "holdout: 211 events, mean R -0.12"
+        "holdout: 214 events, mean R -0.08"
       ]
     },
     "bb_rsi_momentum": {
       "since": "2026-12-03T18:53:42.121Z",
       "reasons": [
-        "main card: 251 events, mean R -0.07",
-        "holdout: 190 events, mean R -0.03"
+        "main card: 259 events, mean R -0.1",
+        "holdout: 196 events, mean R -0.04"
       ]
     }
   },
@@ -309,12 +309,12 @@
   "tests": {
     "basis_x_cvd:regime_window": {
       "status": "COUNTING",
-      "reason": "needs the regime condition (one regime only: DOWN 41 days, FLAT 13 days), or the six-month limit (2027-04-27T00:00:00Z)",
-      "trades": 123,
-      "netBps": -113.2,
+      "reason": "needs the regime condition (one regime only: DOWN 42 days, FLAT 13 days), or the six-month limit (2027-04-27T00:00:00Z)",
+      "trades": 124,
+      "netBps": -113.4,
       "regime": {
         "UP": 0,
-        "DOWN": 41,
+        "DOWN": 42,
         "FLAT": 13
       },
       "belowPredictive": true,
@@ -327,7 +327,7 @@
       "verdict": null,
       "final": false,
       "stress": 15,
-      "calm": 74,
+      "calm": 91,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -392,7 +392,7 @@
       "verdict": null,
       "final": false,
       "stress": 20,
-      "calm": 112,
+      "calm": 116,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -400,10 +400,10 @@
   },
   "trend": {
     "rsi_reset_deep": {
-      "status": "ACCRUING",
+      "status": "RIPENING",
       "verdict": null,
       "final": false,
-      "with": 25,
+      "with": 42,
       "against": 51,
       "d": null,
       "p": null,
@@ -414,7 +414,7 @@
       "verdict": null,
       "final": false,
       "with": 8,
-      "against": 82,
+      "against": 83,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -424,7 +424,7 @@
       "verdict": null,
       "final": false,
       "with": 12,
-      "against": 51,
+      "against": 54,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -489,7 +489,7 @@
       "verdict": null,
       "final": false,
       "with": 4,
-      "against": 31,
+      "against": 32,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -509,7 +509,7 @@
       "status": "REFUSED",
       "verdict": null,
       "final": false,
-      "with": 129,
+      "with": 131,
       "against": 112,
       "d": null,
       "p": null,
@@ -544,7 +544,7 @@
       "verdict": null,
       "final": false,
       "in": 4,
-      "out": 291,
+      "out": 368,
       "unlabelled": 0,
       "d": null,
       "p": null,
@@ -556,8 +556,8 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
-      "out": 17,
+      "in": 13,
+      "out": 21,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -566,7 +566,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
+      "in": 1,
       "out": 13,
       "d": null,
       "p": null,
@@ -576,7 +576,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
+      "in": 3,
       "out": 9,
       "d": null,
       "p": null,
@@ -596,7 +596,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
+      "in": 6,
       "out": 15,
       "d": null,
       "p": null,
@@ -606,7 +606,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
+      "in": 1,
       "out": 9,
       "d": null,
       "p": null,
@@ -616,7 +616,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 1,
+      "in": 5,
       "out": 18,
       "d": null,
       "p": null,
@@ -626,7 +626,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 1,
+      "in": 4,
       "out": 38,
       "d": null,
       "p": null,
@@ -636,7 +636,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 0,
+      "in": 1,
       "out": 10,
       "d": null,
       "p": null,
@@ -646,7 +646,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 3,
+      "in": 11,
       "out": 19,
       "d": null,
       "p": null,
@@ -656,7 +656,7 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 2,
+      "in": 4,
       "out": 24,
       "d": null,
       "p": null,
@@ -666,8 +666,8 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 1,
-      "out": 27,
+      "in": 10,
+      "out": 29,
       "d": null,
       "p": null,
       "judgedAt": null
@@ -676,15 +676,15 @@
       "status": "ACCRUING",
       "verdict": null,
       "final": false,
-      "in": 1,
-      "out": 48,
+      "in": 20,
+      "out": 49,
       "d": null,
       "p": null,
       "judgedAt": null
     }
   },
   "calendarLog": {
-    "lastRead": "2026-12-20T13:50:20.070Z",
+    "lastRead": "2026-12-21T14:15:19.927Z",
     "uncoveredHours": 0,
     "gaps": []
   }
