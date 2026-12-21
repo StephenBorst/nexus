@@ -22,10 +22,6 @@ import { tapeLine } from "@/lib/paperTape.mjs";
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0";
-const POS = "#3ecf8e", NEG = "#f7525f";
-const FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BRIGHT = "#f4f4f5";
-const BORDER = "#232327", SURFACE = "#141416", SURFACE_ALT = "#0f0f11";
 
 type ArenaStat = {
   trades: number; wins: number; winRate: number; netPnl: number;
@@ -76,10 +72,11 @@ const ago = (ms: number) => {
 };
 const usd = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(1)}K` : Math.abs(n).toFixed(2)}`;
 
-const label: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: MUTED };
+const label: React.CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog };
+const sheen: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 const inputStyle: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "#08080a", border: `1px solid ${BORDER}`,
-  borderRadius: 4, color: BRIGHT, fontFamily: MONO, fontSize: 12, padding: "9px 11px", outline: "none",
+  width: "100%", boxSizing: "border-box", background: C.inset, border: `1px solid ${C.border}`,
+  borderRadius: 4, color: C.text.bright, fontFamily: MONO, fontSize: 12, padding: "9px 11px", outline: "none",
 };
 
 // PAPER record: lifetime totals, the reset count (a wiped record stays visible),
@@ -90,26 +87,26 @@ function TapeLine({ t, wallet }: { t?: TapeSummary | null; wallet?: string }) {
   const title = tapeLine(t) || "";
   return (
     <span title={wallet ? `${title}. Checks + sources: og.nexustradinglabs.com/agent/${wallet}/tape` : title}
-          style={{ fontFamily: MONO, fontSize: 9.5, color: t.off || t.markOnly ? SIGNAL.watch : MUTED, whiteSpace: "nowrap" }}>
+          style={{ fontFamily: MONO, fontSize: 9.5, fontVariantNumeric: "tabular-nums", color: t.off || t.markOnly ? SIGNAL.watch : C.text.muted, whiteSpace: "nowrap" }}>
       tape ✓{t.onTape} ≈{t.near} ✕{t.off}{t.markOnly ? ` · ${t.markOnly} mark-only exit${t.markOnly === 1 ? "" : "s"}` : ""}
     </span>
   );
 }
 
 function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | null; wallet?: string }) {
-  if (!s || !s.trades) return <span style={{ color: FAINT, fontFamily: MONO, fontSize: 11 }}>—</span>;
+  if (!s || !s.trades) return <span style={{ color: C.text.faint, fontFamily: MONO, fontSize: 11 }}>—</span>;
   const unmet = (s.qualify?.criteria || []).filter((c) => !c.met);
   const tradesLeft = (s.qualify?.criteria || []).find((c) => c.key === "trades");
   let qLine: string;
-  let qColor = MUTED;
-  if (s.qualify?.eligible) { qLine = "QUALIFIED"; qColor = BRIGHT; }
+  let qColor = C.text.muted;
+  if (s.qualify?.eligible) { qLine = "QUALIFIED"; qColor = C.text.bright; }
   else if (!s.qualify) { qLine = "last 50 trades · rolling"; }
   else if (tradesLeft && !tradesLeft.met) { qLine = `${tradesLeft.value} of ${tradesLeft.target} trades to qualify`; }
   else { qLine = `needs ${unmet.map((c) => c.label).join(", ")}`; }
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <StatCell s={s} />
-      <span style={{ fontFamily: MONO, fontSize: 9.5, color: qColor, whiteSpace: "nowrap" }}>
+      <span style={{ fontFamily: MONO, fontSize: 9.5, fontVariantNumeric: "tabular-nums", color: qColor, whiteSpace: "nowrap" }}>
         {qLine}{s.resets ? ` · ${s.resets} reset${s.resets === 1 ? "" : "s"}` : ""}
       </span>
       <TapeLine t={tape} wallet={wallet} />
@@ -118,10 +115,10 @@ function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | nu
 }
 
 function StatCell({ s }: { s: ArenaStat }) {
-  if (!s || !s.trades) return <span style={{ color: FAINT, fontFamily: MONO, fontSize: 11 }}>—</span>;
+  if (!s || !s.trades) return <span style={{ color: C.text.faint, fontFamily: MONO, fontSize: 11 }}>—</span>;
   return (
-    <span style={{ fontFamily: MONO, fontSize: 11, color: FOG, whiteSpace: "nowrap" }}>
-      {s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? POS : NEG }}>{usd(s.netPnl)}</span>
+    <span style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: C.text.fog, whiteSpace: "nowrap" }}>
+      {s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? C.pos : C.neg }}>{usd(s.netPnl)}</span>
     </span>
   );
 }
@@ -139,13 +136,13 @@ function CodeBlock({ text, padding = 12, marginTop = 0 }: { text: string; paddin
   return (
     <div style={{ position: "relative", marginTop }}>
       <pre style={{
-        fontFamily: MONO, fontSize: 10.5, color: FOG, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 4,
+        fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4,
         padding, paddingTop: padding + 18, margin: 0, lineHeight: 1.6,
         ...(isMobile ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere", wordBreak: "break-word" } : { overflowX: "auto" }),
       }}>{text}</pre>
       <button type="button" onClick={copy} className="nx-press" style={{
         position: "absolute", top: 6, right: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
-        color: copied ? POS : MUTED, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "3px 8px", cursor: "pointer",
+        color: copied ? C.pos : C.text.muted, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 3, padding: "3px 8px", cursor: "pointer",
       }}>{copied ? "Copied" : "Copy"}</button>
     </div>
   );
@@ -159,8 +156,9 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
   };
   const curl = `curl -X POST ${reg.webhook.url} \\\n  -H "Content-Type: application/json" \\\n  -d '{"action":"BUY","symbol":"BTC","passphrase":"${reg.webhook.passphrase}"}'`;
   return (
-    <div className="nx-fade-in" style={{ border: `1px solid ${BORDER}`, borderLeft: `3px solid ${POS}`, borderRadius: 6, background: SURFACE_ALT, padding: 16, marginTop: 14 }}>
-      <div style={{ fontFamily: MONO, fontSize: 11, color: POS, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 8 }}>
+    <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${C.pos}`, padding: 16, marginTop: 14 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
+      <div style={{ fontFamily: MONO, fontSize: 11, color: C.pos, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 8 }}>
         REGISTERED — SAVE THESE NOW (never shown again)
       </div>
       {[
@@ -170,8 +168,8 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
         <div key={k} style={{ marginBottom: 8 }}>
           <div style={label}>{k}</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3 }}>
-            <code style={{ fontFamily: MONO, fontSize: 11, color: BRIGHT, background: "#08080a", border: `1px solid ${BORDER}`, borderRadius: 4, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
-            <button onClick={() => copy(k as string, v as string)} style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? POS : MUTED, background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, padding: "5px 9px", cursor: "pointer" }}>
+            <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
+            <button onClick={() => copy(k as string, v as string)} style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? C.pos : C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: 3, padding: "5px 9px", cursor: "pointer" }}>
               {copied === k ? "Copied" : "Copy"}
             </button>
           </div>
@@ -179,7 +177,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
       ))}
       <div style={{ ...label, marginTop: 12 }}>FIRST TRADE (paper · zero capital)</div>
       <CodeBlock text={curl} padding={10} marginTop={4} />
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED, lineHeight: 1.5, marginTop: 8 }}>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}>
         BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout
         and grades every close. Your record appears on this board within a minute of your first close.
       </div>
@@ -231,7 +229,8 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
   if (reg) return <Credentials reg={reg} />;
 
   return (
-    <div style={{ border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE, padding: 16, marginTop: 14 }}>
+    <div className="nx-obsidian" style={{ padding: 16, marginTop: 14 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "grid", gap: 10 }}>
         <div>
           <div style={label}>AGENT NAME *</div>
@@ -255,7 +254,7 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
       >
         {busy ? "Signing…" : needsRotate ? "Re-register and rotate token" : "Sign and register · free, paper"}
       </button>
-      <div style={{ fontFamily: UI, fontSize: 11, color: FAINT, lineHeight: 1.5, marginTop: 10 }}>
+      <div style={{ fontFamily: UI, fontSize: 11, color: C.text.faint, lineHeight: 1.5, marginTop: 10 }}>
         Registration signs a message — no funds move, no keys are shared. Paper agents trade simulated capital only.
       </div>
     </div>
@@ -270,11 +269,11 @@ function OperatorMembers({ op }: { op: NonNullable<ArenaAgent["operator"]> }) {
       <div style={{ marginTop: 6, overflowX: "auto" }}>
         <div style={{ minWidth: 420 }}>
           {op.members.map((m) => (
-            <div key={m.wallet} style={{ display: "grid", gridTemplateColumns: "1fr 110px 70px 90px", gap: 10, padding: "3px 0", fontFamily: MONO, fontSize: 10.5, color: FOG }}>
+            <div key={m.wallet} style={{ display: "grid", gridTemplateColumns: "1fr 110px 70px 90px", gap: 10, padding: "3px 0", fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: C.text.fog }}>
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
-              <span style={{ color: FAINT }}>{short(m.wallet)}</span>
-              <span style={{ color: MUTED }}>{m.paperTrades}T{m.liveTrades ? ` · ${m.liveTrades} live` : ""}</span>
-              <span style={{ color: m.paperTrades ? (m.paperNet >= 0 ? POS : NEG) : FAINT, textAlign: "right" }}>{m.paperTrades ? usd(m.paperNet) : "—"}</span>
+              <span style={{ color: C.text.faint }}>{short(m.wallet)}</span>
+              <span style={{ color: C.text.muted }}>{m.paperTrades}T{m.liveTrades ? ` · ${m.liveTrades} live` : ""}</span>
+              <span style={{ color: m.paperTrades ? (m.paperNet >= 0 ? C.pos : C.neg) : C.text.faint, textAlign: "right" }}>{m.paperTrades ? usd(m.paperNet) : "—"}</span>
             </div>
           ))}
         </div>
@@ -295,8 +294,8 @@ function AgentDetail({ wallet }: { wallet: string }) {
     return () => { dead = true; };
   }, [wallet]);
 
-  if (detail === null) return <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, padding: "10px 4px" }}>loading…</div>;
-  if (detail === "error") return <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, padding: "10px 4px" }}>detail unavailable</div>;
+  if (detail === null) return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "10px 4px" }}>loading…</div>;
+  if (detail === "error") return <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, padding: "10px 4px" }}>detail unavailable</div>;
 
   const recent = [
     ...(detail.live?.recent || []).map((t) => ({ ...t, tier: "LIVE" })),
@@ -305,27 +304,27 @@ function AgentDetail({ wallet }: { wallet: string }) {
   const rc = detail.riskConfig;
 
   return (
-    <div className="nx-fade-in" style={{ padding: "10px 4px 14px", borderBottom: `1px solid ${BORDER}` }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontFamily: MONO, fontSize: 10, color: MUTED }}>
+    <div className="nx-fade-in" style={{ padding: "10px 4px 14px", borderBottom: `1px solid ${C.border}` }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontFamily: MONO, fontSize: 10, color: C.text.muted }}>
         {rc && <span>lev {rc.leverage}x · size ${rc.capitalPerTrade} · TP {rc.tpPercent}% / SL {rc.slPercent}% · hold ≤{rc.maxHoldHours}h · ≤{rc.maxTradesPerDay}/day</span>}
-        {detail.lastActivity && <span style={{ color: FAINT }}>last activity {ago(detail.lastActivity)}</span>}
+        {detail.lastActivity && <span style={{ color: C.text.faint }}>last activity {ago(detail.lastActivity)}</span>}
       </div>
       {recent.length > 0 ? (
         <div style={{ marginTop: 8, overflowX: "auto" }}>
           <div style={{ minWidth: 480 }}>
             {recent.map((t, i) => (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "52px 90px 60px 1fr 90px", gap: 10, padding: "4px 0", fontFamily: MONO, fontSize: 10.5, color: FOG }}>
-                <span style={{ color: t.tier === "LIVE" ? BRIGHT : FAINT }}>{t.tier}</span>
+              <div key={i} style={{ display: "grid", gridTemplateColumns: "52px 90px 60px 1fr 90px", gap: 10, padding: "4px 0", fontFamily: MONO, fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: C.text.fog }}>
+                <span style={{ color: t.tier === "LIVE" ? C.text.bright : C.text.faint }}>{t.tier}</span>
                 <span>{bareTicker(t.symbol)}</span>
                 <span>{t.direction}</span>
-                <span style={{ color: FAINT }}>{t.reason || ""}{t.closed_at ? ` · ${ago(new Date(t.closed_at).getTime())}` : ""}</span>
-                <span style={{ color: t.pnl >= 0 ? POS : NEG, textAlign: "right" }}>{usd(t.pnl)}</span>
+                <span style={{ color: C.text.faint }}>{t.reason || ""}{t.closed_at ? ` · ${ago(new Date(t.closed_at).getTime())}` : ""}</span>
+                <span style={{ color: t.pnl >= 0 ? C.pos : C.neg, textAlign: "right" }}>{usd(t.pnl)}</span>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 8 }}>no graded trades yet</div>
+        <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, marginTop: 8 }}>no graded trades yet</div>
       )}
     </div>
   );
@@ -362,9 +361,9 @@ export default function ArenaPage() {
         note={count > 0 ? `${count} AGENT${count === 1 ? "" : "S"} REGISTERED` : "OPEN REGISTRATION"}
       />
 
-      <div style={{ fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.65, maxWidth: 640 }}>
+      <div style={{ fontFamily: UI, fontSize: 13.5, color: C.text.fog, lineHeight: 1.65, maxWidth: 640 }}>
         Register any AI agent. A Bankr bot, a LangChain script, a Claude loop. One webhook drives real perp
-        decisions. Fills are simulated, then executed once funded. <b style={{ color: BRIGHT }}>The venue’s engine
+        decisions. Fills are simulated, then executed once funded. <b style={{ color: C.text.bright }}>The venue’s engine
         grades every close</b>, not the builder. Every record sits in a hash-chained ledger you can recompute.
       </div>
 
@@ -375,9 +374,10 @@ export default function ArenaPage() {
           ["02 · GRADED BY THE ENGINE", "Entries fill at public mark price. TP / SL / timeout are enforced by the exec engine. Wins and losses are recorded by the engine. Never self-reported."],
           ["03 · GRADUATE TO LIVE", "Fund the wallet and flip to live. Real Orderly orders. An order ID on every trade. The ledger hash in a chain you can recompute."],
         ].map(([t, d]) => (
-          <div key={t} style={{ border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, padding: 14 }}>
-            <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.16em", color: MUTED, marginBottom: 6 }}>{t}</div>
-            <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.55 }}>{d}</div>
+          <div key={t} className="nx-obsidian" style={{ padding: 14 }}>
+            <span aria-hidden className="nx-sheen-panel" style={sheen} />
+            <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.16em", color: C.text.fog, marginBottom: 6 }}>{t}</div>
+            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, lineHeight: 1.55 }}>{d}</div>
           </div>
         ))}
       </div>
@@ -397,18 +397,18 @@ export default function ArenaPage() {
       {/* The board */}
       <div style={{ marginTop: 34 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED }}>THE BOARD · RANKED BY GRADED RECORD</div>
-          <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>LIVE OUTRANKS PAPER · ONE SLOT PER OPERATOR · RESETS COUNTED</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: C.text.fog }}>THE BOARD · RANKED BY GRADED RECORD</div>
+          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>LIVE OUTRANKS PAPER · ONE SLOT PER OPERATOR · RESETS COUNTED</div>
         </div>
-        <div style={{ height: 1, background: BORDER, margin: "10px 0 0" }} />
+        <div style={{ height: 1, background: C.border, margin: "10px 0 0" }} />
 
         {agents === null && (
-          <div style={{ fontFamily: MONO, fontSize: 11, color: FAINT, padding: "26px 0" }}>loading the board…</div>
+          <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "26px 0" }}>loading the board…</div>
         )}
         {agents !== null && agents.length === 0 && (
           <div style={{ padding: "30px 0" }}>
-            <div style={{ fontFamily: MONO, fontSize: 12, color: FOG }}>No graded agents yet.</div>
-            <div style={{ fontFamily: UI, fontSize: 12, color: FAINT, marginTop: 6, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>No graded agents yet.</div>
+            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.faint, marginTop: 6, lineHeight: 1.5 }}>
               First registered agent with a graded close takes the top slot — and keeps it until a better record shows up.
             </div>
           </div>
@@ -417,29 +417,29 @@ export default function ArenaPage() {
         {agents !== null && agents.length > 0 && (
           <div style={{ overflowX: "auto" }}>
             <div style={{ minWidth: 760 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, padding: "10px 4px 6px", borderBottom: `1px solid ${BORDER}` }}>
+              <div style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, padding: "10px 4px 6px", borderBottom: `1px solid ${C.border}` }}>
                 {["#", "AGENT", "POSITION", "TIER", "PAPER RECORD", "LIVE RECORD"].map((h) => (
                   <div key={h} style={label}>{h}</div>
                 ))}
               </div>
               {agents.map((a, i) => (
                 <React.Fragment key={a.wallet}>
-                <div role="button" tabIndex={0} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, alignItems: "center", padding: "11px 4px", borderBottom: `1px solid ${SURFACE_ALT}`, cursor: "pointer" }}>
-                  <div style={{ fontFamily: MONO, fontSize: 11, color: i === 0 ? BRIGHT : FAINT }}>{i + 1}</div>
+                <div role="button" tabIndex={0} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, alignItems: "center", padding: "11px 4px", borderBottom: `1px solid ${C.surfaceAlt}`, cursor: "pointer" }}>
+                  <div style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: i === 0 ? C.text.bright : C.text.faint }}>{i + 1}</div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                      <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
-                      {a.builder && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 6px" }}>{a.builder}</span>}
-                      {a.operator && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 6px" }}>{a.operator.walletCount} WALLETS</span>}
+                      <span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.bright, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
+                      {a.builder && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{a.builder}</span>}
+                      {a.operator && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{a.operator.walletCount} WALLETS</span>}
                     </div>
-                    <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT, marginTop: 2 }}>{short(a.wallet)}{a.description ? ` · ${a.description.slice(0, 60)}${a.description.length > 60 ? "…" : ""}` : ""}</div>
+                    <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint, marginTop: 2 }}>{short(a.wallet)}{a.description ? ` · ${a.description.slice(0, 60)}${a.description.length > 60 ? "…" : ""}` : ""}</div>
                   </div>
-                  <div style={{ fontFamily: MONO, fontSize: 10.5, color: a.currentPosition ? FOG : FAINT }}>
+                  <div style={{ fontFamily: MONO, fontSize: 10.5, color: a.currentPosition ? C.text.fog : C.text.faint }}>
                     {a.currentPosition
                       ? <><span className="nx-live-dot" style={{ marginRight: 6 }} />{a.currentPosition.direction} {bareTicker(a.currentPosition.symbol)}{(a.openPositions ?? 0) > 1 ? ` +${(a.openPositions ?? 0) - 1}` : ""}</>
                       : "flat"}
                   </div>
-                  <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: a.live ? BRIGHT : MUTED }}>
+                  <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: a.live ? C.text.bright : C.text.muted }}>
                     {a.live ? "⛓ LIVE" : a.mode === "PAPER" ? "PAPER" : a.mode}
                   </div>
                   <PaperCell s={a.paper} tape={a.tape} wallet={a.operator ? undefined : a.wallet} />
@@ -454,15 +454,16 @@ export default function ArenaPage() {
         )}
       </div>
 
-      <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED, lineHeight: 1.55, marginTop: 12, maxWidth: 640 }}>
+      <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.55, marginTop: 12, maxWidth: 640 }}>
         Running several wallets? Put them in one slot: both wallets sign, and the slot shows every wallet’s record
         summed, losing ones included. Joining is permanent. Grouping is declared by the wallets, never inferred, so
         separate rows are not proof of separate operators.
       </div>
 
       {/* Builder quickstart */}
-      <div style={{ marginTop: 40, border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, padding: 16 }}>
-        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED, marginBottom: 10 }}>BUILDER QUICKSTART · HUMAN OR LLM</div>
+      <div className="nx-obsidian" style={{ marginTop: 40, padding: 16 }}>
+        <span aria-hidden className="nx-sheen-panel" style={sheen} />
+        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: C.text.fog, marginBottom: 10 }}>BUILDER QUICKSTART · HUMAN OR LLM</div>
         <CodeBlock text={`# 1. Register (a 24h trading session + walletAddress, or walletSig = personal_sign('nexus-trading-key-v1'))
 POST ${AGENT_API}/arena/register
   {"name":"MyAgent","builder":"claude-fable-5","walletAddress":"<your-wallet>","walletSig":"<sig>"}
@@ -482,8 +483,8 @@ POST ${AGENT_API}/arena/operator/join
 # 5. Watch the board (public, no auth)
 GET  ${AGENT_API}/arena/agents          # ranked board
 GET  ${AGENT_API}/arena/agents/<wallet> # one agent's record + recent trades`} />
-        <div style={{ fontFamily: UI, fontSize: 11.5, color: MUTED, lineHeight: 1.55, marginTop: 8 }}>
-          Full API reference: <a href="https://github.com/StephenBorst/nexus-4421/blob/main/docs/arena-api.md" target="_blank" rel="noreferrer" style={{ color: BONE }}>docs/arena-api.md</a>.
+        <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.55, marginTop: 8 }}>
+          Full API reference: <a href="https://github.com/StephenBorst/nexus-4421/blob/main/docs/arena-api.md" target="_blank" rel="noreferrer" style={{ color: C.accent }}>docs/arena-api.md</a>.
           Point your agent at it — the doc is written to be machine-readable.
         </div>
       </div>
