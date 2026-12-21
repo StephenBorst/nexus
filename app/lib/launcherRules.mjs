@@ -19,7 +19,8 @@ export function launcherPlacement({ pathname, isMobile }) {
   // there (its panel and the `nexus:assistant-ask` listener are what every "Ask Nexus about this" button reaches).
   if (p === "/lab" || p.startsWith("/lab/")) return "hidden";
   // /proof/studies (phone QA 2026-12-15): a dense reading page; the phone button sat on its body text while scrolling. Phone only
-  // (desktop's orb is out in the corner). Scroll-fade for every page is parked.
+  // (desktop's orb is out in the corner). Scroll-fade (2026-12-21): phones only, not a placement. NexusAssistant fades the
+  // "tab" out while the page scrolls down and back on any upward scroll (app/lib/scrollHide.mjs); desktop never fades.
   // Spot (2026-12-15): no floating launcher on /token or an open token, any size; the landing carries a plain "Ask ◆" by its search box,
   // the token page its own "Ask Nexus about X". The copilot stays mounted for both.
   if (p === "/token" || p.startsWith("/token/")) return "hidden";

@@ -162,10 +162,6 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
       style={{
         position: "relative", overflow: "hidden", height: thin ? 24 : 30, display: "flex", alignItems: "center",
         background: C.inset, borderBottom: `1px solid ${C.border}`,
-        // Edge fade (borst 2026-12-07): the marquee's end items are sliced mid-glyph at the container edge on
-        // phone; fade them out instead so nothing reads as cut off.
-        maskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
-        WebkitMaskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
       }}
     >
       <style>{`
@@ -176,15 +172,23 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
         .nx-ticker-cell:hover, .nx-ticker-cell:focus-visible { background: ${C.surface}; }
         @media (prefers-reduced-motion: reduce) { .nx-ticker-track { animation: none; } }
       `}</style>
-      <div className="nx-ticker-track">
-        {track.map((it, i) => <Cell key={`${it.key}-${i}`} it={it} i={i} />)}
+      {/* The one edge fade (borst 2026-12-07, one layer since 2026-12-21): the marquee's end items are sliced mid-glyph at the
+          viewport edge on phone, so the viewport (and only the viewport) fades 24 px at each end. The old 40-72 px gradient overlays
+          stacked a second fade on top of this one and are gone. */}
+      <div style={{
+        flex: "1 1 auto", minWidth: 0, height: "100%", display: "flex", alignItems: "center", overflow: "hidden",
+        maskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
+      }}>
+        <div className="nx-ticker-track">
+          {track.map((it, i) => <Cell key={`${it.key}-${i}`} it={it} i={i} />)}
+        </div>
       </div>
-      {/* Edge fades so items enter/leave softly instead of hard-clipping. */}
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 40, background: `linear-gradient(90deg, ${C.inset}, transparent)`, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: onDismiss ? 72 : 40, background: `linear-gradient(270deg, ${C.inset} ${onDismiss ? "45%" : "0%"}, transparent)`, pointerEvents: "none" }} />
       {onDismiss && (
+        // Outside the masked viewport: a flex sibling with its own 40 px wide tap target, so the × is never faded and can never sit
+        // over tape text. Its height is the strip's (24 px thin).
         <button type="button" onClick={onDismiss} aria-label="Hide the market tape" title="Hide the market tape"
-          style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: C.text.muted, cursor: "pointer", fontFamily: UI, fontSize: 14, lineHeight: 1 }}>×</button>
+          style={{ flex: "0 0 40px", width: 40, height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "transparent", border: "none", color: C.text.muted, cursor: "pointer", fontFamily: UI, fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
       )}
     </div>
   );
