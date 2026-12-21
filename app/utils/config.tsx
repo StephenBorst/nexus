@@ -346,7 +346,11 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
 
     const mainNavProps: MainNavWidgetProps = {
       initialMenu: "/",
-      mainMenus: allMenuItems,
+      // Mobile: hand Scaffold the FLAT list. Its mobile header looks up
+      // initialMenu by top-level href only, so pages nested under "More"
+      // (/arena, /analyze) matched nothing and got a sub-page back-chevron
+      // header with no hamburger/wallet. Desktop keeps the More dropdown.
+      mainMenus: isMobile ? flatMenus : allMenuItems,
     };
 
     // No "$ORDER" campaigns pill in the nav: it promoted Orderly's token beside ours and
