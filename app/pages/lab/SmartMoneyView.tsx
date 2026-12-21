@@ -276,6 +276,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   const [events, setEvents] = useState<SmEvent[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [settled, setSettled] = useState(false); // the first board/events read has actually finished (answered, failed or aborted)
   const [poster, setPoster] = useState<PosterData | null>(null);
   const [detail, setDetail] = useState<{ source: "orderly" | "hl"; address: string; accountId?: string } | null>(null);
   const [pendingCopy, setPendingCopy] = useState<{ sym: string; side: "LONG" | "SHORT"; refPrice: number; lev: number | null; leader: string; source?: "orderly" | "hl" } | null>(null);
@@ -437,7 +438,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       else setError(null);
     } catch {
       setError("Couldn't reach the Smart Money feed. Try again shortly.");
-    } finally { clearTimeout(paintDeadline); clearTimeout(abortCap); setLoading(false); }
+    } finally { clearTimeout(paintDeadline); clearTimeout(abortCap); setLoading(false); setSettled(true); }
   }, []);
   const retryLoad = useCallback(() => { setError(null); setLoading(true); load(); }, [load]);
 
@@ -577,13 +578,14 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         </div>
       )}
 
-      {/* Bounded by the paint deadline above — this line can no longer stand forever. */}
-      {loading && !board && !events && (
+      {/* Bounded by the abort cap above (8s) — this line can no longer stand forever. It holds past the 2s paint deadline until the
+          first read has really settled, so a slow board never flashes "No wallets yet". */}
+      {(loading || !settled) && !board && !events && (
         <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 24, textAlign: "center" }}>indexing Hyperliquid…</div>
       )}
       {/* Resolved with nothing to show → an honest empty state with a way to try again, never a
           standing index line. Surfaces the reach error when there was one. */}
-      {!loading && !board?.length && !events?.length && (
+      {settled && !loading && !board?.length && !events?.length && (
         <div style={{ ...agentCardStyle, textAlign: "center", padding: "22px 18px" }}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", letterSpacing: "0.04em" }}>No wallets yet.</div>
           <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: "#71717a", marginTop: 6, lineHeight: 1.55 }}>

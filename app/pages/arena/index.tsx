@@ -352,6 +352,10 @@ export default function ArenaPage() {
   }, [load]);
 
   const count = agents?.length ?? 0;
+  // Phone: each row is two lines (rank + agent, then position / tier / paper / live wrapping under the name). Desktop: both wrappers are
+  // display: contents, so the six cells stay direct grid children and the 1440px table is unchanged.
+  const cellsWrap: React.CSSProperties = isMobile ? { gridColumn: 2, display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "6px 16px", minWidth: 0 } : { display: "contents" };
+  const cellBox: React.CSSProperties = isMobile ? { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 } : { display: "contents" };
 
   return (
     <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 60px" : "32px 24px 80px" }}>
@@ -416,15 +420,15 @@ export default function ArenaPage() {
 
         {agents !== null && agents.length > 0 && (
           <div style={{ overflowX: "auto" }}>
-            <div style={{ minWidth: 760 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, padding: "10px 4px 6px", borderBottom: `1px solid ${C.border}` }}>
+            <div style={{ minWidth: isMobile ? 0 : 760 }}>
+              {!isMobile && <div style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, padding: "10px 4px 6px", borderBottom: `1px solid ${C.border}` }}>
                 {["#", "AGENT", "POSITION", "TIER", "PAPER RECORD", "LIVE RECORD"].map((h) => (
                   <div key={h} style={label}>{h}</div>
                 ))}
-              </div>
+              </div>}
               {agents.map((a, i) => (
                 <React.Fragment key={a.wallet}>
-                <div role="button" tabIndex={0} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: 10, alignItems: "center", padding: "11px 4px", borderBottom: `1px solid ${C.surfaceAlt}`, cursor: "pointer" }}>
+                <div role="button" tabIndex={0} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: isMobile ? "26px minmax(0, 1fr)" : "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: isMobile ? "6px 10px" : 10, alignItems: isMobile ? "start" : "center", padding: "11px 4px", borderBottom: `1px solid ${C.surfaceAlt}`, cursor: "pointer" }}>
                   <div style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: i === 0 ? C.text.bright : C.text.faint }}>{i + 1}</div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -434,6 +438,7 @@ export default function ArenaPage() {
                     </div>
                     <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint, marginTop: 2 }}>{short(a.wallet)}{a.description ? ` · ${a.description.slice(0, 60)}${a.description.length > 60 ? "…" : ""}` : ""}</div>
                   </div>
+                  <div style={cellsWrap}>
                   <div style={{ fontFamily: MONO, fontSize: 10.5, color: a.currentPosition ? C.text.fog : C.text.faint }}>
                     {a.currentPosition
                       ? <><span className="nx-live-dot" style={{ marginRight: 6 }} />{a.currentPosition.direction} {bareTicker(a.currentPosition.symbol)}{(a.openPositions ?? 0) > 1 ? ` +${(a.openPositions ?? 0) - 1}` : ""}</>
@@ -442,8 +447,9 @@ export default function ArenaPage() {
                   <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", color: a.live ? C.text.bright : C.text.muted }}>
                     {a.live ? "⛓ LIVE" : a.mode === "PAPER" ? "PAPER" : a.mode}
                   </div>
-                  <PaperCell s={a.paper} tape={a.tape} wallet={a.operator ? undefined : a.wallet} />
-                  <StatCell s={a.live} />
+                  <div style={cellBox}>{isMobile && <span style={label}>PAPER RECORD</span>}<PaperCell s={a.paper} tape={a.tape} wallet={a.operator ? undefined : a.wallet} /></div>
+                  <div style={cellBox}>{isMobile && <span style={label}>LIVE RECORD</span>}<StatCell s={a.live} /></div>
+                  </div>
                 </div>
                 {expanded === a.wallet && a.operator && <OperatorMembers op={a.operator} />}
                 {expanded === a.wallet && <AgentDetail wallet={a.wallet} />}

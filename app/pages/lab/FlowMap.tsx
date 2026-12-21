@@ -263,7 +263,7 @@ export function FlowMap() {
             );
           })}
           <button type="button" aria-pressed={traps} onClick={() => { const t = toggleTraps(traps, sel, flow.points); setTraps(t.on); setSel(t.sel); setHov(null); }}
-            style={{ marginLeft: "auto", minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+            style={{ marginLeft: isMobile ? 0 : "auto", minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
               background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
             {TRAPS_LABEL}
           </button>
@@ -335,7 +335,7 @@ export function FlowMap() {
             </div>
           )}
           {view === "chart" && !replayActive && flow.grid && (
-            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
+            <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, alignItems: isMobile ? "start" : undefined }}>
               {flow.grid.map((g) => <QuadCell key={g.id} g={g} />)}
             </div>
           )}
@@ -375,10 +375,12 @@ export function FlowMap() {
 
 // One quadrant as a cell of tappable coin pills: a pill opens that coin's drawer.
 function QuadCell({ g }: { g: Group }) {
+  // An empty quadrant on a phone is one short line (the label and its empty note), not a full-height card.
+  const compact = useIsMobile() && g.coins.length === 0;
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: compact ? "6px 10px" : "8px 10px", minWidth: 0, ...(compact ? { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" } : {}) }}>
       <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
           ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>
           : g.coins.map((c) => <button key={c} type="button" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
