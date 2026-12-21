@@ -114,3 +114,13 @@ test("Part A: the window chips add one silver control (the drawn window); the pa
   assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles above the chips");
   assert.doesNotMatch(chips, /requestAnimationFrame|setInterval|animation|transition/, "no motion on the chips");
 });
+
+test("Part B: Replay adds no silver control and no 40px style: its toggle, Play / Pause and Live are outlined, so the exact counts stay 4 and 2", () => {
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 4, "still four silver controls: the view pill, the window chip, the filter chip and the Bracket handoff");
+  const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
+  assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles");
+  const bar = tsx.slice(tsx.indexOf('aria-label="Replay"'), tsx.indexOf('aria-label="Filter the markets"'));
+  assert.ok(bar.length > 500, "found the replay bar");
+  assert.doesNotMatch(bar, /nx-pill-silver|requestAnimationFrame|setInterval|animation|transition/);
+  assert.doesNotMatch(tsx, /requestAnimationFrame|setInterval/, "auto-play is a chained timeout, not a frame loop");
+});

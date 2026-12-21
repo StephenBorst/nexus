@@ -119,7 +119,7 @@ test("FlowMap.tsx: the default read is the line it always was; the window read e
   assert.match(tsx, /const \[want, setWant\] = useState<FlowWindowId>\("4h"\);/, "opens on 4h");
   assert.match(tsx, /const altUrl = want === "4h" \? null : flowWindowUrl\(FLOW_URL, want\);/, "4h watches nothing else");
   assert.match(tsx, /const altFeed = useFeed<Flow>\(altUrl, \{ everyMs: REFRESH_MS, valid: flowOk \}\);/, "no saved copy for a window read, so it can never stand in for the 4h one");
-  assert.equal((tsx.match(/useFeed</g) || []).length, 2, "two reads in all: the default, and the one a chip asks for");
+  assert.equal((tsx.match(/useFeed</g) || []).length, 3, "three reads in all: the default, the one a window chip asks for, and the replay one only the Replay toggle asks for (Part B)");
   assert.match(tsx, /const win = flowWindowView\(want, feed\.data, altFeed\.data\);/, "what is drawn is decided by the payload's own window");
   assert.match(tsx, /const flow = win\.flow;/);
   assert.doesNotMatch(tsx, /window=|fetch\(/, "the component builds no URL and makes no request of its own");
