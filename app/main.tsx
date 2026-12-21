@@ -111,6 +111,7 @@ const IntelLayout = lazy(() => import('./pages/intel/Layout'));
 // ✅ MESSAGES PAGE (XMTP encrypted DMs)
 const MessagesPage   = lazy(() => import('./pages/messages'));
 const MessagesLayout = lazy(() => import('./pages/messages/Layout'));
+const NotFoundLayout = lazy(() => import('./pages/notfound/Layout'));
 
 async function loadRuntimeConfig() {
   return new Promise<void>((resolve) => {
@@ -323,7 +324,7 @@ const router = createBrowserRouter([
       },
 
       // Anything else → a calm 404 inside the app shell (was: the router's crash screen).
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: <NotFoundLayout />, children: [{ index: true, element: <NotFoundPage /> }] },
     ],
   },
 ], { basename: basePath });

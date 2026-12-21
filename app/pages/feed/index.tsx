@@ -694,6 +694,12 @@ function FeedCard({
         >
           {pill.label}
         </a>
+        {finished && expanded && (
+          <button type="button" onClick={() => setExpanded(false)} aria-label="Collapse this call" title="Collapse"
+            style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, background: "none", border: `1px solid ${C.border}`, borderRadius: 13, padding: "0 10px", height: isMobile ? 32 : 26, cursor: "pointer", flexShrink: 0 }}>
+            Collapse ‹
+          </button>
+        )}
         {/* Follow: the one identity action in the header. Like / Comment / Share / Copy /
             Message all live in the SocialBar below. */}
         {walletAddress && !isOwnThesis && (
