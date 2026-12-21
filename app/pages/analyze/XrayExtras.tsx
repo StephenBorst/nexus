@@ -6,6 +6,7 @@
 //    already-read side; B is read here. No winner, no combined score.
 import { ArrowRight as LxArrowRight, X as LxX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
 import { sortWallets, walletStage, STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
@@ -20,7 +21,8 @@ const WATCH_KEY = "nexus_sm_watchlist";
 const { bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT } = C.text;
 const POS = C.pos, NEG = C.neg;
 
-const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", color: MUTED, textTransform: "uppercase" as const };
+const eyebrow = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", color: FOG, textTransform: "uppercase" as const };
+const sheen: CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const ago = (t: number) => {
   const m = Math.max(0, Math.round((Date.now() - t) / 60000));
@@ -46,7 +48,8 @@ function Row({ onClick, left, right, sub }: { onClick: () => void; left: string;
 
 function Box({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, overflow: "hidden", minWidth: 0 }}>
+    <section className="nx-obsidian" style={{ overflow: "hidden", minWidth: 0 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ padding: "12px 12px 10px", borderBottom: `1px solid ${C.border}` }}>
         <div style={eyebrow}>{title}</div>
         {note && <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 5, lineHeight: 1.45 }}>{note}</div>}
@@ -67,7 +70,8 @@ const READS = [
 function HowGradesAccordion() {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt, overflow: "hidden" }}>
+    <div className="nx-obsidian" style={{ overflow: "hidden" }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -126,7 +130,8 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
   return (
     <div className="nx-fade-in" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
       {recent.length > 0 && (
-        <div style={{ padding: "8px 12px", border: `1px solid ${C.border}`, borderRadius: 8, background: C.surfaceAlt }}>
+        <div className="nx-obsidian" style={{ padding: "8px 12px" }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
             <span style={eyebrow}>YOUR RECENT X-RAYS</span>
             <span style={{ fontFamily: UI, fontSize: 10, color: MUTED }}>On this device</span>
@@ -277,7 +282,8 @@ export function XrayCompare({ a, aLabel, b, bLabel, onClose, onOpen }: {
     <span style={{ fontFamily: MONO, fontSize: 12, color: loading ? FAINT : color(c.tone), lineHeight: 1.45, overflowWrap: "anywhere" }}>{loading ? "reading…" : c.text}</span>
   );
   return (
-    <div className="nx-fade-in" style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: isMobile ? "14px 14px 12px" : "16px 18px 14px", marginBottom: 22 }}>
+    <div className="nx-obsidian nx-fade-in" style={{ padding: isMobile ? "14px 14px 12px" : "16px 18px 14px", marginBottom: 22 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={eyebrow}>Side by side · same grade, same windows</div>
         <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", padding: "6px 0", minHeight: 32 }}>Close compare <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>

@@ -49,16 +49,18 @@ const ORDERLY_API = "https://api-evm.orderly.org";
 const BONE = "#ededf0";
 const POS = "#3ecf8e", NEG = "#f7525f";
 const FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BRIGHT = "#f4f4f5";
-const BORDER = "#232327", SURFACE_ALT = "#0f0f11";
+const BORDER = "#232327";
 
-const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: MUTED };
+const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: FOG };
+const sheen: CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const pillOff: CSSProperties = { background: "none", border: `1px solid ${BORDER}` };
 
 // Board-style section head — mono eyebrow + a hairline rule, mirrors the Arena board.
 function SubHead({ title, note }: { title: string; note?: string }) {
   return (
     <>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED }}>{title}</div>
+        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: FOG }}>{title}</div>
         {note && <div style={{ fontFamily: MONO, fontSize: 9.5, color: MUTED }}>{note}</div>}
       </div>
       <div style={{ height: 1, background: BORDER, margin: "10px 0 14px" }} />
@@ -592,7 +594,8 @@ export default function AnalyzePage() {
           { l: "OPEN NOW", v: String(openNow), c: openNow ? BRIGHT : FAINT },
         ].filter(Boolean)) as { l: string; v: string; c: string }[];
         return (
-          <div className="nx-fade-in" style={{ border: `1px solid ${BORDER}`, borderLeft: `3px solid ${(hasWatched ? wGood : good) ? POS : NEG}`, borderRadius: 8, background: SURFACE_ALT, padding: "18px 20px", marginBottom: 22 }}>
+          <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wGood : good) ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
               <div style={label}>◆ X-RAY VERDICT · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
               <ShareXrayButton address={address} isMobile={isMobile} />
@@ -602,7 +605,7 @@ export default function AnalyzePage() {
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wGood ? POS : NEG, letterSpacing: "-0.01em" }}>{wGood ? "Net positive while watched" : "Underwater while watched"}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, color: wGood ? POS : NEG }}>{wNet >= 0 ? "+" : ""}{usd(wNet)}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: wGood ? POS : NEG }}>{wNet >= 0 ? "+" : ""}{usd(wNet)}</span>
                   <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>the grade · {track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
                 </div>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>lifetime {combined >= 0 ? "+" : ""}{usd(combined)} realized · {srcs} · all-time, context only</span>
@@ -610,7 +613,7 @@ export default function AnalyzePage() {
             ) : (
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
                 <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: good ? POS : NEG, letterSpacing: "-0.01em" }}>{good ? "Net profitable" : "Underwater"}</span>
-                <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, color: good ? POS : NEG }}>{usd(combined)}</span>
+                <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: good ? POS : NEG }}>{usd(combined)}</span>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>
                   {partialTape
                     ? tape?.source === "stored"
@@ -625,7 +628,7 @@ export default function AnalyzePage() {
               {stats.map((s) => (
                 <div key={s.l}>
                   <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
-                  <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 700, color: s.c, marginTop: 2 }}>{s.v}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
                 </div>
               ))}
             </div>
@@ -662,9 +665,10 @@ export default function AnalyzePage() {
               )}
               <button
                 onClick={() => toggleWatch(address)}
-                className="nx-tap"
+                aria-pressed={watch.includes(address)}
+                className={watch.includes(address) ? "nx-pill-silver nx-tap" : "nx-tap"}
                 title={watch.includes(address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money. Its record keeps accruing."}
-                style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 4, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BONE : MUTED }}
+                style={{ ...(watch.includes(address) ? null : pillOff), borderRadius: 4, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "9px 14px", color: watch.includes(address) ? BRIGHT : FOG }}
               >
                 {watch.includes(address) ? "★ Watching" : "☆ Watch"}
               </button>
@@ -716,7 +720,8 @@ export default function AnalyzePage() {
               Full analytics unlock once {activeWin} has {activeGrade?.min ?? 20} closed trades ({activeGrade?.trades ?? 0} so far). Try a wider window.
             </div>
           )}
-          <div style={{ marginTop: 24, padding: "16px 18px", border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+          <div className="nx-obsidian" style={{ marginTop: 24, padding: "16px 18px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>Build your own graded record.</div>
             <a href="/lab" className="nx-btn nx-btn-primary" style={{ textDecoration: "none", display: "inline-block", padding: "10px 20px" }}>Open the Lab <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </div>
@@ -747,7 +752,8 @@ export default function AnalyzePage() {
           {address && <TrackedRecordCard address={address} />}
 
           {orderly.venues.map((v) => (
-            <div key={v.brokerId} style={{ border: `1px solid ${BORDER}`, borderLeft: v.isNexus ? `3px solid ${BONE}` : `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT, padding: "14px 16px", marginBottom: 12 }}>
+            <div key={v.brokerId} className="nx-obsidian" style={{ borderLeft: v.isNexus ? `3px solid ${BONE}` : undefined, padding: "14px 16px", marginBottom: 12 }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
                 <span style={{ fontFamily: MONO, fontSize: 13, color: BRIGHT, fontWeight: 700, letterSpacing: "0.04em" }}>{v.brokerId}</span>
                 {v.isNexus && (
@@ -758,8 +764,10 @@ export default function AnalyzePage() {
                 </span>
                 <button
                   onClick={() => toggleWatch(orderly.address)}
+                  aria-pressed={watch.includes(orderly.address)}
+                  className={watch.includes(orderly.address) ? "nx-pill-silver" : undefined}
                   title={watch.includes(orderly.address) ? "Remove from your Smart Money watchlist" : "Track this wallet in Smart Money"}
-                  style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", color: watch.includes(orderly.address) ? BONE : MUTED }}
+                  style={{ ...(watch.includes(orderly.address) ? null : pillOff), borderRadius: 3, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", color: watch.includes(orderly.address) ? BRIGHT : FOG }}
                 >
                   {watch.includes(orderly.address) ? "★ Watching" : "☆ Watch"}
                 </button>
@@ -775,7 +783,7 @@ export default function AnalyzePage() {
                 ].map(({ l, v: val, c }) => (
                   <div key={l}>
                     <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{l}</div>
-                    <div style={{ fontFamily: MONO, fontSize: 15, color: c, fontWeight: 600, marginTop: 2 }}>{val}</div>
+                    <div style={{ fontFamily: MONO, fontSize: 15, color: c, fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{val}</div>
                   </div>
                 ))}
               </div>
@@ -824,8 +832,9 @@ export default function AnalyzePage() {
           (even with no Hyperliquid history), deep-linking the wallet into Orderly's
           official explorer (trades, deposits/withdrawals, liquidations, PnL). */}
       {address && isAddress(address) && !loading && (
-        <div style={{ marginTop: trades && trades.length ? 24 : 28, padding: "16px 18px", border: `1px solid ${BORDER}`, borderRadius: 6, background: SURFACE_ALT }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: MUTED, marginBottom: 10 }}>CROSS-VERIFY ON ORDERLY</div>
+        <div className="nx-obsidian" style={{ marginTop: trades && trades.length ? 24 : 28, padding: "16px 18px" }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: FOG, marginBottom: 10 }}>CROSS-VERIFY ON ORDERLY</div>
           <p style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, margin: "0 0 14px", maxWidth: 640 }}>
             Nexus runs on <b style={{ color: BRIGHT }}>Orderly Network</b>&apos;s omnichain liquidity. Don&apos;t trust our
             numbers — independently verify this wallet&apos;s on-chain trading (executed trades, deposits &amp;
