@@ -3967,6 +3967,35 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@orderly.network/hooks@patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch":
+  version: 3.5.0
+  resolution: "@orderly.network/hooks@patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch::version=3.5.0&hash=ea7fb4"
+  dependencies:
+    "@akamfoad/qr": "npm:^0.4.0"
+    "@amplitude/analytics-browser": "npm:2.11.13"
+    "@orderly.network/core": "npm:3.5.0"
+    "@orderly.network/default-evm-adapter": "npm:3.5.0"
+    "@orderly.network/default-solana-adapter": "npm:3.5.0"
+    "@orderly.network/net": "npm:3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
+    "@orderly.network/plugin-core": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    "@orderly.network/web3-provider-ethers": "npm:3.5.0"
+    immer: "npm:^10.1.1"
+    lodash: "npm:^4.18.1"
+    ramda: "npm:^0.29.0"
+    swr: "npm:2.2.4"
+    use-constant: "npm:^1.1.1"
+    use-debounce: "npm:^9.0.4"
+    zustand: "npm:^4.5.5"
+  peerDependencies:
+    react: ">=18"
+    react-dom: ">=18"
+  checksum: 10c0/0c042b0f3e9a3ec37e455b61987585ec8429e2ce0f3d1f4f17de0b3c3e5736481b9ae9003f437ecf7c959f5b71a98bc5a8c4eafeb46bc9ffbaea2df68a68f4f9
+  languageName: node
+  linkType: hard
+
 "@orderly.network/i18n@npm:3.5.0, @orderly.network/i18n@npm:^3.5.0":
   version: 3.5.0
   resolution: "@orderly.network/i18n@npm:3.5.0"
