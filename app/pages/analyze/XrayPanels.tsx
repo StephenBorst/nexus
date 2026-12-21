@@ -13,10 +13,12 @@ const UI = "var(--nx-font-ui, sans-serif)";
 const BONE = "#ededf0";
 const POS = "#3ecf8e", NEG = "#f7525f", WARN = "#fbbf24";
 const FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b", BRIGHT = "#f4f4f5";
-const BORDER = "#232327", SURFACE = "#141416", SURFACE_ALT = "#0f0f11";
+const BORDER = "#232327", SURFACE = "#141416";
 
-const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: MUTED };
-const card: CSSProperties = { border: `1px solid ${BORDER}`, borderRadius: 8, background: SURFACE_ALT, padding: "16px 18px", marginBottom: 22 };
+const label: CSSProperties = { fontFamily: MONO, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: FOG };
+const card: CSSProperties = { padding: "16px 18px", marginBottom: 22 };
+const sheen: CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const pillOff: CSSProperties = { background: "none", border: `1px solid ${BORDER}` };
 
 export type WindowKey = "24H" | "7D" | "30D" | "ALL";
 export const WINDOW_KEYS = XRAY_WINDOWS.map((w) => w.key) as WindowKey[];
@@ -58,18 +60,19 @@ export function WindowGradeCard({
   const w = watched?.[active] ?? null;
   const minFor = XRAY_WINDOWS.find((x) => x.key === active)?.min ?? 20;
   return (
-    <div className="nx-fade-in" style={card}>
+    <div className="nx-obsidian nx-fade-in" style={card}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={label}>◆ THE GRADE · BY WINDOW</div>
         <div role="tablist" style={{ display: "flex", gap: 4 }}>
           {WINDOW_KEYS.map((k) => {
             const on = k === active;
             return (
-              <button key={k} role="tab" aria-selected={on} onClick={() => onPick(k)}
+              <button key={k} role="tab" aria-selected={on} onClick={() => onPick(k)} className={on ? "nx-pill-silver" : undefined}
                 style={{
+                  ...(on ? null : pillOff),
                   fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                  padding: "5px 10px", borderRadius: 3, border: `1px solid ${on ? BONE : BORDER}`,
-                  background: on ? BONE : "transparent", color: on ? "#0a0a0b" : MUTED }}>
+                  padding: "5px 10px", borderRadius: 3, color: on ? BRIGHT : FOG }}>
                 {k}
               </button>
             );
@@ -96,7 +99,7 @@ export function WindowGradeCard({
             ].map((s) => (
               <div key={s.l}>
                 <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
-                <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: s.c, marginTop: 2 }}>{s.v}</div>
+                <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
               </div>
             ))}
           </div>
@@ -114,7 +117,7 @@ export function WindowGradeCard({
           {w?.covered && w.net != null ? (
             <div style={{ marginBottom: 12 }}>
               <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>REALIZED PNL · {active}</div>
-              <div style={{ fontFamily: MONO, fontSize: 24, fontWeight: 700, color: w.net >= 0 ? POS : NEG, marginTop: 2 }}>
+              <div style={{ fontFamily: MONO, fontSize: 24, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: w.net >= 0 ? POS : NEG, marginTop: 2 }}>
                 {signed(w.net)}
               </div>
             </div>
@@ -207,7 +210,8 @@ export function ShareXrayButton({ address, isMobile }: { address: string; isMobi
 // ── OPEN THIS EDGE ON NEXUS — the gated CTA ──────────────────────────────────
 export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactNode }) {
   return (
-    <div className="nx-fade-in" style={{ ...card, borderLeft: `3px solid ${gate.pass ? BONE : BORDER}` }}>
+    <div className="nx-obsidian nx-fade-in" style={{ ...card, borderLeft: `3px solid ${gate.pass ? BONE : BORDER}` }}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ ...label, marginBottom: 8 }}>{gate.pass ? "⚡ OPEN THIS EDGE ON NEXUS" : "⚡ COPY LOCKED"}</div>
       {gate.pass ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 12 }}>
@@ -264,7 +268,8 @@ export function PositionsPanel({
 }) {
   const isMobile = useIsMobile();
   return (
-    <div className="nx-fade-in" style={card}>
+    <div className="nx-obsidian nx-fade-in" style={card}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ ...label, marginBottom: 10 }}>◆ OPEN POSITIONS · LIVE</div>
       {rows.length === 0 ? (
         <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
@@ -401,7 +406,8 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
   const margins = book.accounts.map((a) => a.margin_ratio).filter((m) => Number.isFinite(m) && m > 0);
   const margin = margins.length ? Math.max(...margins) : null;
   return (
-    <div className="nx-fade-in" style={card}>
+    <div className="nx-obsidian nx-fade-in" style={card}>
+      <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={label}>◆ LIVE ORDERLY BOOK</div>
         <a
@@ -423,7 +429,7 @@ export function LiveOrderlyBookPanel({ book, address }: { book: OrderlyBook; add
         ].map((s) => (
           <div key={s.l}>
             <div style={{ ...label, fontSize: 8, letterSpacing: "0.12em" }}>{s.l}</div>
-            <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: s.c, marginTop: 2 }}>{s.v}</div>
+            <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: s.c, marginTop: 2 }}>{s.v}</div>
           </div>
         ))}
       </div>
