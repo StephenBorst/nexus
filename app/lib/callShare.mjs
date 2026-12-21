@@ -4,6 +4,7 @@
 // A field that isn't a number prints "—", so an old/partial call can't crash the card.
 import { callRR, fmtRR } from "./callMath.mjs";
 import { xShareHref } from "./xShare.mjs";
+import { leverageInline } from "./leverageText.mjs";
 
 const num = (v, dp) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(dp) : "—");
 
@@ -14,7 +15,7 @@ export function callShareText(t, ticker) {
     const r = typeof t.gradedR === "number" && Number.isFinite(t.gradedR) ? ` ${t.gradedR >= 0 ? "+" : ""}${t.gradedR.toFixed(2)}R` : "";
     return `${tk} ${dir}. Graded ${t.gradedOutcome}${r}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`;
   }
-  return `${tk} ${dir} ${num(t?.leverage, 1)}x.\n\nEntry $${num(t?.entryPrice, 2)}. Stop $${num(t?.stopLoss, 2)}. TP $${num(t?.takeProfit1, 2)}. R:R ${fmtRR(callRR(t))}.\n\nGraded against public price on Nexus Trading Labs.`;
+  return `${tk} ${dir}${leverageInline(t?.leverage)}.\n\nEntry $${num(t?.entryPrice, 2)}. Stop $${num(t?.stopLoss, 2)}. TP $${num(t?.takeProfit1, 2)}. R:R ${fmtRR(callRR(t))}.\n\nGraded against public price on Nexus Trading Labs.`;
 }
 
 /** The share links for one public call: the OG page X unfurls into the call's card (`url`) and the X intent
