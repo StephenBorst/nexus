@@ -80,6 +80,7 @@ export default function XHandlePage() {
     return (
       <div style={{ width: "100%", overflowX: "clip", minHeight: "60svh" }}>
         <div style={shell}>
+          <button type="button" onClick={() => navigate("/feed")} style={{ display: "inline-flex", background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>← Feed</button>
           <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle</div>
           <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>That isn’t an X handle.</h1>
           <p style={{ ...TYPE.bodyLg, color: C.text.muted, margin: "10px 0 0" }}>Handles are 1 to 15 letters, numbers or underscores.</p>
@@ -93,7 +94,8 @@ export default function XHandlePage() {
   return (
     <div style={{ width: "100%", overflowX: "clip", minHeight: "60svh" }}>
       <div style={shell}>
-        <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle · imported calls</div>
+        <button type="button" onClick={() => navigate("/feed")} style={{ display: "inline-flex", background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>← Feed</button>
+          <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle · imported calls</div>
         <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>@{shown}’s calls, graded on Nexus.</h1>
         <p style={{ ...TYPE.bodyLg, color: C.text.muted, margin: "10px 0 0", lineHeight: 1.5 }}>{PICKED_LINE}</p>
 

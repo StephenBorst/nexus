@@ -1470,7 +1470,7 @@ export default function FeedPage() {
   useEffect(() => {
     const x = new URLSearchParams(window.location.search).get("x");
     const h = x ? normalizeHandle(x) : null;
-    if (h) feedNav(`/feed/x/${encodeURIComponent(h.key)}`, { replace: true });
+    if (h) feedNav(`/feed/x/${encodeURIComponent(h.key)}`);
   }, [feedNav]);
 
   // Keep ?board=x in sync with current view and ranksBoard without spamming history
