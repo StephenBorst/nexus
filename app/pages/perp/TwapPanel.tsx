@@ -14,9 +14,10 @@ import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
 // configures, previews, launches, and tracks. Fail-soft, brand-consistent.
 
 const AGENT_API = "https://og.nexustradinglabs.com";
-const BONE = "#ededf0", DIM = "#71717a", FAINT = "#52525b";
-const POS = "#3ecf8e", NEG = "#f7525f", WARN = "#fbbf24";
-const CARD = "#141416", LINE = "rgba(255,255,255,0.07)";
+const BONE = C.accent, DIM = C.text.muted, FAINT = C.text.faint;
+const POS = C.pos, NEG = C.neg, WARN = C.warn;
+const LINE = C.border;
+const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 const MIN_SLICE_USD = 10; // mirrors the server's effective slice floor (max(10, min_notional))
 
 type Side = "BUY" | "SELL";
@@ -111,19 +112,22 @@ export function TwapPanel({ symbol }: { symbol: string }) {
 
   const inputStyle: React.CSSProperties = {
     width: "100%", minHeight: 34, boxSizing: "border-box", background: C.surfaceAlt, border: `1px solid ${LINE}`, borderRadius: 2,
-    color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 9px", outline: "none",
+    color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 13, padding: "7px 9px", outline: "none", fontVariantNumeric: "tabular-nums",
   };
-  const labelStyle: React.CSSProperties = { color: FAINT, fontSize: 9, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4, display: "block" };
+  const labelStyle: React.CSSProperties = { color: C.text.fog, fontSize: 9, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 4, display: "block" };
 
   return (
     <div style={{ maxWidth: 940, margin: "0 auto", padding: "0 12px 24px", overflowX: "clip" }}>
+      <div className="nx-obsidian" style={{ overflow: "hidden" }}>
+      <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="nx-press"
         style={{
-          width: "100%", minHeight: 38, display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
-          background: CARD, border: `1px solid ${LINE}`, borderRadius: 2, padding: "10px 14px",
+          position: "relative", width: "100%", minHeight: 38, display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
+          background: "transparent", border: "none", padding: "10px 14px",
           color: BONE, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
         }}
       >
@@ -135,14 +139,14 @@ export function TwapPanel({ symbol }: { symbol: string }) {
       </button>
 
       {open && (
-        <div style={{ border: `1px solid ${LINE}`, borderTop: "none", borderRadius: "0 0 2px 2px", background: CARD, padding: 16 }}>
+        <div style={{ position: "relative", borderTop: `1px solid ${LINE}`, padding: 16 }}>
           {active ? (
             /* ── Live TWAP monitor ── */
             <div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
                 <span style={{ color: twap!.side === "BUY" ? POS : NEG, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700 }}>{twap!.side} {bare(twap!.symbol)}</span>
-                <span style={{ color: DIM, fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>${twap!.totalNotional.toLocaleString()} · {twap!.leverage}x · {twap!.slices.length} slices</span>
-                <span style={{ marginLeft: "auto", color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700 }}>{pct}%</span>
+                <span style={{ color: DIM, fontFamily: "var(--nx-font-mono)", fontSize: 11, fontVariantNumeric: "tabular-nums" }}>${twap!.totalNotional.toLocaleString()} · {twap!.leverage}x · {twap!.slices.length} slices</span>
+                <span style={{ marginLeft: "auto", color: BONE, fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
               </div>
               <div style={{ height: 6, background: C.surfaceAlt, borderRadius: 3, overflow: "hidden", marginBottom: 12 }}>
                 <div style={{ width: `${pct}%`, height: "100%", background: POS, transition: "width 0.4s" }} />
@@ -173,11 +177,10 @@ export function TwapPanel({ symbol }: { symbol: string }) {
             <div>
               <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
                 {(["BUY", "SELL"] as Side[]).map((s) => (
-                  <button key={s} type="button" onClick={() => setSide(s)} className="nx-press" style={{
+                  <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className={side === s ? "nx-press nx-pill-silver" : "nx-press"} style={{
                     flex: 1, minHeight: 34, padding: "8px 0", borderRadius: 2, cursor: "pointer",
                     fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-                    background: side === s ? (s === "BUY" ? SIGNAL.posBg : STATUS_TINT.neg.bg) : C.surfaceAlt,
-                    border: `1px solid ${side === s ? (s === "BUY" ? POS : NEG) + "88" : LINE}`,
+                    ...(side === s ? {} : { background: C.surfaceAlt, border: `1px solid ${LINE}` }),
                     color: side === s ? (s === "BUY" ? POS : NEG) : DIM,
                   }}>{s === "BUY" ? "Buy / long" : "Sell / short"}</button>
                 ))}
@@ -190,10 +193,10 @@ export function TwapPanel({ symbol }: { symbol: string }) {
                 <div><label htmlFor={`${fid}-lev`} style={labelStyle}>Leverage</label><input id={`${fid}-lev`} inputMode="numeric" value={leverage} onChange={(e) => setLeverage(e.target.value)} style={inputStyle} /></div>
               </div>
 
-              <div style={{ background: C.surfaceAlt, border: `1px solid ${LINE}`, borderRadius: 2, padding: "10px 12px", marginBottom: 14 }}>
-                <div style={{ color: FAINT, fontSize: 9, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em", marginBottom: 6 }}>PREVIEW</div>
+              <div style={{ background: C.inset, border: `1px solid ${LINE}`, borderRadius: 2, padding: "10px 12px", marginBottom: 14 }}>
+                <div style={{ color: C.text.fog, fontSize: 9, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.12em", marginBottom: 6 }}>PREVIEW</div>
                 {previewOk ? (
-                  <div style={{ color: C.text.fog, fontSize: 12, fontFamily: "var(--nx-font-mono)", lineHeight: 1.6 }}>
+                  <div style={{ color: C.text.fog, fontSize: 12, fontFamily: "var(--nx-font-mono)", lineHeight: 1.6, fontVariantNumeric: "tabular-nums" }}>
                     <b style={{ color: BONE }}>{sNum}</b> slices of ~<b style={{ color: BONE }}>${perSlice.toFixed(2)}</b> every{" "}
                     <b style={{ color: BONE }}>{intervalMin < 1 ? `${Math.round(intervalMin * 60)}s` : `${intervalMin.toFixed(1)}m`}</b> over{" "}
                     <b style={{ color: BONE }}>{fmtDur(dNum)}</b> · {side === "BUY" ? "building a long" : "building a short"} in {bare(symbol)}
@@ -210,8 +213,8 @@ export function TwapPanel({ symbol }: { symbol: string }) {
               <button type="button" onClick={start} disabled={busy || !previewOk || !wallet} className="nx-press" style={{
                 width: "100%", padding: "11px 0", borderRadius: 2, cursor: (busy || !previewOk || !wallet) ? "default" : "pointer",
                 fontFamily: "var(--nx-font-ui)", fontSize: 13, fontWeight: 600,
-                background: (busy || !previewOk || !wallet) ? "#1a1a1e" : BONE,
-                color: (busy || !previewOk || !wallet) ? FAINT : "#0a0a0b",
+                background: (busy || !previewOk || !wallet) ? STATUS_TINT.active.bg : BONE,
+                color: (busy || !previewOk || !wallet) ? FAINT : C.canvas,
                 border: "none",
               }}>{busy ? "Signing…" : !wallet ? "Connect wallet to run TWAP" : "▶ Start TWAP"}</button>
 
@@ -222,6 +225,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

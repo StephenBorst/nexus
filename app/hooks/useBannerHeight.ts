@@ -69,6 +69,8 @@ function start() {
     attributes: true,
     attributeFilter: ["data-state", "class", "style"],
   });
+  // The Lab and /proof hide the card with a route class on <html> (index.css); the body observer cannot see that, so re-measure on it too.
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 }
 
 export function useBannerHeight(): number {

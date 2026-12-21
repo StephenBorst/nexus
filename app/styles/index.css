@@ -482,6 +482,16 @@ html, body {
 html.nx-lab-route .oui-scaffold-root { scrollbar-width: none !important; }
 html.nx-lab-route .oui-scaffold-root::-webkit-scrollbar { display: none !important; width: 0 !important; }
 
+/* Orderly announcements card (delistings, listings, maintenance tips): an SDK-rendered fixed popover. Scaffold has no prop to switch it off
+   per route (it only exposes announcementState), so it is hidden here by route class, and ONLY here: html.nx-lab-route (the Lab) and
+   html.nx-proof-route (standalone /proof). /perp, /spot and /portfolio never carry either class, so their delisting banners stay.
+   visibility, not display, on purpose: BannerHeightProbe reads visibility:hidden as 0px, so the scaffold bottom padding and the Copilot
+   clearance drop to 0 instead of keeping a 16px ghost gap. Placed above the obsidian block so labAboveFold (white alpha after .nx-sheen) is unaffected. */
+html:is(.nx-lab-route, .nx-proof-route) div.oui-fixed:has(.oui-notification-previous-btn, .oui-notification-next-btn, .oui-notification-close-all-btn, .oui-notification-expand-btn) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 /* ═══ Obsidian / mercury surfaces (2026-12-20, PR 1a) ═══════════════════════════════════════════════════════════════
    Smoked glass with a lit top edge, an edge-lit silver pill, a diagonal silver sheen and the Lab's chrome tab bar. Built ONLY
    from the token vars and white / black alpha (no new hue, no raw hex, so check:palette needs no baseline); light is a 1 px
