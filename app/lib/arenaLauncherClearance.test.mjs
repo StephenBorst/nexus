@@ -30,14 +30,14 @@ test("the desktop orb geometry is readable from source (16px right, 16px bottom,
 
 test("Arena's desktop bottom padding clears the orb's height + bottom offset, and includes the safe-area inset", () => {
   assert.match(arena, /import \{ LAUNCHER_CLEAR_DESKTOP \} from "@\/lib\/pageShell\.mjs";/);
-  assert.match(arena, /padding: isMobile \? "20px 14px 60px" : `32px 24px calc\(var\(--nx-safe-bottom, 0px\) \+ \$\{LAUNCHER_CLEAR_DESKTOP\}px\)`/);
+  assert.match(arena, /padding: isMobile \? "20px 14px 72px" : `32px 24px calc\(var\(--nx-safe-bottom, 0px\) \+ \$\{LAUNCHER_CLEAR_DESKTOP\}px\)`/);
   assert.ok(LAUNCHER_CLEAR_DESKTOP >= orbBottom + orbSize + 8, "at least an 8px gap above the orb");
   assert.doesNotMatch(arena, /32px 24px 80px/, "the old fixed 80px is gone");
 });
 
 test("phone padding and the 980px centred column are unchanged", () => {
   assert.match(arena, /maxWidth: 980, margin: "0 auto"/);
-  assert.match(arena, /"20px 14px 60px"/);
+  assert.match(arena, /"20px 14px 72px"/);
 });
 
 test("horizontally the column cannot reach the orb at 1440 or 1920 (gutter beats the orb's right offset + width)", () => {
