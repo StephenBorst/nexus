@@ -12,8 +12,8 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "PAPER",
     "demotedAt": "2026-12-20T13:53:54.845Z",
     "eventsAtDemotion": 306,
-    "cleanPasses": 0,
-    "lastPassAt": null
+    "cleanPasses": 1,
+    "lastPassAt": "2026-12-21T14:18:38.458Z"
   },
   "level_reclaim": {
     "lostStage": "PAPER",
@@ -26,8 +26,8 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "LEAD",
     "demotedAt": "2026-12-11T14:15:32.767Z",
     "eventsAtDemotion": 122,
-    "cleanPasses": 0,
-    "lastPassAt": null
+    "cleanPasses": 1,
+    "lastPassAt": "2026-12-21T14:18:38.458Z"
   },
   "oi_div_reversal_4h": {
     "lostStage": "PAPER",
@@ -54,8 +54,8 @@ export const PROMOTION_LOCKS = Object.freeze({
     "lostStage": "LEAD",
     "demotedAt": "2026-12-20T13:53:54.845Z",
     "eventsAtDemotion": 350,
-    "cleanPasses": 0,
-    "lastPassAt": null
+    "cleanPasses": 1,
+    "lastPassAt": "2026-12-21T14:18:38.458Z"
   },
   "spot_lead_basis": {
     "lostStage": "LEAD",
