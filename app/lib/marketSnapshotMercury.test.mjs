@@ -9,6 +9,8 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const page = read("../pages/intel/index.tsx");
 const vis = read("../pages/intel/IntelVisuals.tsx");
 const lab = read("../pages/lab/index.tsx");
+// The Market boards pill row moved into its own component (mobile view layouts pass); the same assertions now read it there.
+const pills = read("../pages/lab/BoardPills.tsx");
 const deep = read("../pages/lab/DeepBoard.tsx");
 
 test("fmtUsdCompact: compact currency, a dash when unread, never a raw integer", () => {
@@ -43,9 +45,9 @@ test("one header bar: the Market snapshot title and subtitle left, the live stat
 });
 
 test("the active board pill wears .nx-pill-silver, not the flat chalk fill", () => {
-  assert.match(lab, /aria-pressed=\{on\} className=\{on \? "nx-pill-silver" : undefined\}/);
-  assert.doesNotMatch(lab, /background: on \? C\.accent/);
-  assert.match(lab, /\.\.\.\(on \? \{\} : \{ background: "transparent", border: `1px solid \$\{C\.borderStrong\}` \}\)/, "the idle pill keeps its rim");
+  assert.match(pills, /aria-pressed=\{on\} className=\{on \? "nx-pill-silver" : undefined\}/);
+  assert.doesNotMatch(pills, /background: on \? C\.accent/);
+  assert.match(pills, /\.\.\.\(on \? \{\} : \{ background: "transparent", border: `1px solid \$\{C\.borderStrong\}` \}\)/, "the idle pill keeps its rim");
 });
 
 test("the KPI strip is one obsidian housing with a sheen overlay; the sticky pin and the one-line caption hold", () => {
