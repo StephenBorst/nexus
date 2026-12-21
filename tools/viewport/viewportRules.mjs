@@ -74,3 +74,33 @@ export function isLocal(url, origin) {
 
 function oneLine(s) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, 300); }
 function dedupe(a) { return [...new Set(a)]; }
+
+// ── Phone bottom nav checks (2026-12-21) ──
+// The bar is phone-only (under 768px): present, #0a0a0b, docked, no taller than row + inset, the last content row clears it,
+// and no big dead gap above it (that is double padding: the scaffold root already pads the bar, a page must not add it again).
+// maxDeadGap is 72 (the launcher's footprint above the bar, LAUNCHER_CLEAR_PHONE), not 24: pages that clear the copilot launcher
+// leave 72px on purpose, so 24 would fail them. A real double pad adds the bar's 56px on top and still trips 72.
+export const BAR = Object.freeze({ row: 56, bg: "rgb(10, 10, 11)", maxDeadGap: 72, phoneMax: 767 });
+
+/**
+ * Problems (plain lines) for one reading of the bar. `bar` is null when there is no .nx-bottom-nav in the DOM, else
+ * { bg, height, top, bottomGap, lastBottom } in viewport px. `scrollable` = the page is taller than the viewport (the gap
+ * check only means something at the bottom of a scrollable page). `inset` = the bottom inset in force for this reading.
+ */
+export function barVerdict({ width, bar, scrollable = true, inset = 0, label = "" } = {}) {
+  const p = [];
+  const at = label ? `${label}: ` : "";
+  if (!(width <= BAR.phoneMax)) {
+    if (bar) p.push(`${at}bottom nav is mounted at ${width}px (it is phone-only, under 768)`);
+    return p;
+  }
+  if (!bar) { p.push(`${at}bottom nav missing at ${width}px`); return p; }
+  if (bar.bg !== BAR.bg) p.push(`${at}bottom nav background is ${bar.bg}, expected ${BAR.bg}`);
+  if (bar.height > BAR.row + inset + 1) p.push(`${at}bottom nav is ${Math.round(bar.height)}px tall, more than row ${BAR.row} + inset ${inset}`);
+  if (Math.abs(bar.bottomGap) > 1) p.push(`${at}bottom nav is not docked: ${Math.round(bar.bottomGap)}px between it and the screen edge`);
+  if (bar.lastBottom != null) {
+    if (bar.lastBottom > bar.top + 0.5) p.push(`${at}content runs ${Math.round(bar.lastBottom - bar.top)}px under the bottom nav`);
+    else if (scrollable && bar.top - bar.lastBottom > BAR.maxDeadGap) p.push(`${at}${Math.round(bar.top - bar.lastBottom)}px of dead space above the bottom nav (over ${BAR.maxDeadGap}: double padding?)`);
+  }
+  return p;
+}

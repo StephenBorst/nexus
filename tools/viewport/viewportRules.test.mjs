@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, BAR } from "./viewportRules.mjs";
 
 test("the gate checks the 7 swept routes at 360×800", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
@@ -58,4 +58,32 @@ test("only the local build is let through", () => {
   assert.ok(!isLocal("https://api-evm.orderly.org/v1/public/futures", o));
   assert.ok(!isLocal("https://og.nexustradinglabs.com/intel/wire", o));
   assert.ok(!isLocal("not a url", o));
+});
+
+test("bottom nav gate: phone needs the bar; 768 and up must not have it", () => {
+  const ok = { bg: "rgb(10, 10, 11)", height: 56, top: 744, bottomGap: 0, lastBottom: 720 };
+  assert.deepEqual(barVerdict({ width: 360, bar: ok }), []);
+  assert.deepEqual(barVerdict({ width: 768, bar: null }), []);
+  assert.deepEqual(barVerdict({ width: 1280, bar: null }), []);
+  assert.equal(barVerdict({ width: 360, bar: null }).length, 1);
+  assert.equal(barVerdict({ width: 768, bar: ok }).length, 1);
+  assert.equal(barVerdict({ width: 1280, bar: ok }).length, 1);
+});
+
+test("bottom nav gate: colour, height with the inset, docking", () => {
+  const ok = { bg: "rgb(10, 10, 11)", height: 56, top: 744, bottomGap: 0, lastBottom: 720 };
+  assert.equal(barVerdict({ width: 360, bar: { ...ok, bg: "rgba(10, 10, 11, 0.9)" } }).length, 1, "translucent is not canvas");
+  assert.equal(barVerdict({ width: 360, bar: { ...ok, bg: "rgb(0, 0, 0)" } }).length, 1);
+  assert.equal(barVerdict({ width: 360, bar: { ...ok, height: 90 } }).length, 1, "90px with no inset is too tall");
+  assert.deepEqual(barVerdict({ width: 360, inset: 34, bar: { ...ok, height: 90, top: 710, lastBottom: 690 } }), [], "56 + a 34px inset is fine");
+  assert.equal(barVerdict({ width: 360, bar: { ...ok, bottomGap: 34 } }).length, 1, "floating above the edge");
+  assert.equal(BAR.bg, "rgb(10, 10, 11)");
+});
+
+test("bottom nav gate: content under the bar and double padding both fail; a short page does not", () => {
+  const ok = { bg: "rgb(10, 10, 11)", height: 56, top: 744, bottomGap: 0, lastBottom: 720 };
+  assert.match(barVerdict({ width: 360, bar: { ...ok, lastBottom: 760 } })[0], /under the bottom nav/);
+  assert.match(barVerdict({ width: 360, bar: { ...ok, lastBottom: 600 } })[0], /dead space/);
+  assert.deepEqual(barVerdict({ width: 360, bar: { ...ok, lastBottom: 672 } }), [], "the launcher's 72px is allowed");
+  assert.deepEqual(barVerdict({ width: 360, scrollable: false, bar: { ...ok, lastBottom: 300 } }), [], "a page shorter than the screen has a gap by nature");
 });

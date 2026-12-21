@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, routeVerdict } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict } from "./viewportRules.mjs";
 
 const require = createRequire(import.meta.url);
 const argv = process.argv.slice(2);
@@ -54,8 +54,12 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
 const results = [];
+const barResults = [];
 try {
   for (const route of routes) results.push(await checkRoute(route));
+  // Phone bottom nav: present and right at 360 (and with a forced 34px inset) on every route; absent at 768 and 1280.
+  for (const route of routes) barResults.push(await checkBar(route));
+  for (const w of [768, 1280]) barResults.push(await checkBarAbsent(w, routes[0]));
 } finally {
   await browser.close();
   server.close();
@@ -69,7 +73,15 @@ for (const r of results) {
   for (const p of r.problems) console.log(`     - ${p}`);
 }
 console.log(`\n${results.length - failed} of ${results.length} routes pass at ${VIEWPORT.width}×${VIEWPORT.height}.`);
-process.exit(failed ? 1 : 0);
+let barFailed = 0;
+for (const r of barResults) {
+  if (r.ok) { console.log(`PASS ${r.route}`); continue; }
+  barFailed++;
+  console.log(`FAIL ${r.route}`);
+  for (const p of r.problems) console.log(`     - ${p}`);
+}
+console.log(`${barResults.length - barFailed} of ${barResults.length} bottom nav checks pass.`);
+process.exit(failed || barFailed ? 1 : 0);
 
 async function checkRoute(route) {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
@@ -133,4 +145,91 @@ function findOffenders() {
     .map((el) => ({ path: pathOf(el), right: Math.round(el.getBoundingClientRect().right) }))
     .sort((a, b) => b.right - a.right)
     .slice(0, 8);
+}
+
+// ── Phone bottom nav checks. Their own contexts, so the checks above see exactly what they always saw. The app shows an onboarding
+// modal on non-public routes for a fresh browser, and the bar hides under a modal by design, so these contexts are marked onboarded.
+async function barContext(width, height) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: "block" });
+  await ctx.addInitScript(() => { try { localStorage.setItem("ntl_onboarded", "true"); } catch { /* storage blocked */ } });
+  await ctx.route("**/*", (r) => (isLocal(r.request().url(), origin) ? r.continue() : r.abort("internetdisconnected")));
+  await ctx.routeWebSocket(/.*/, (ws) => ws.close());
+  return ctx;
+}
+
+async function openDrawn(page, route) {
+  await page.goto(origin + route, { waitUntil: "load", timeout: READY_MAX_MS });
+  await page.waitForFunction(() => {
+    const root = document.getElementById("root");
+    return root && root.children.length > 0 && !document.querySelector("#root .nx-loading");
+  }, null, { timeout: READY_MAX_MS });
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+async function checkBar(route) {
+  const label = `bar ${route}`;
+  const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(800);
+    const a = await page.evaluate(readBar);
+    problems.push(...barVerdict({ width: VIEWPORT.width, bar: a.bar, scrollable: a.scrollable }));
+    // The same page with a 34px bottom inset (a 3-button or gesture bar on an edge-to-edge window), forced through the one variable.
+    await page.evaluate(() => document.documentElement.style.setProperty("--nx-safe-bottom", "34px"));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const b = await page.evaluate(readBar);
+    problems.push(...barVerdict({ width: VIEWPORT.width, bar: b.bar, scrollable: b.scrollable, inset: 34, label: "with a 34px inset" }));
+  } catch (e) {
+    problems.push(`did not load: ${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems: [...new Set(problems)] };
+}
+
+async function checkBarAbsent(width, route) {
+  const label = `bar absent at ${width}px ${route}`;
+  const ctx = await barContext(width, 900);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    const a = await page.evaluate(readBar);
+    problems.push(...barVerdict({ width, bar: a.bar }));
+  } catch (e) {
+    problems.push(`did not load: ${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems };
+}
+
+// Runs in the page. Last content row = the lowest bottom edge of a leaf element that is not fixed (the bar, toasts, the
+// launcher) and not clipped away by a scroller or overflow:hidden ancestor.
+function readBar() {
+  const el = document.querySelector(".nx-bottom-nav");
+  const vh = window.innerHeight;
+  const doc = document.documentElement;
+  const scrollable = doc.scrollHeight > doc.clientHeight + 2;
+  if (!el) return { bar: null, scrollable };
+  const r = el.getBoundingClientRect();
+  let last = null;
+  const walk = (node, clip) => {
+    for (const c of node.children) {
+      if (c === el) continue;
+      const cs = getComputedStyle(c);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.position === "fixed") continue;
+      const b = c.getBoundingClientRect();
+      if (!c.children.length) {
+        if (b.width > 0 && b.height > 0 && b.bottom > 0) { const bottom = Math.min(b.bottom, clip); last = last == null ? bottom : Math.max(last, bottom); }
+      } else {
+        walk(c, cs.overflowY === "visible" ? clip : Math.min(clip, b.bottom));
+      }
+    }
+  };
+  walk(document.body, Infinity);
+  return { bar: { bg: getComputedStyle(el).backgroundColor, height: r.height, top: r.top, bottomGap: vh - r.bottom, lastBottom: last }, scrollable };
 }
