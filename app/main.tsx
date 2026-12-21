@@ -17,6 +17,10 @@ import '@fontsource/ibm-plex-mono/600.css';
 import './styles/index.css';
 import { PUSH_SW_SCOPE, listenForPushTaps } from './lib/pushTaps';
 import { routeChunksFor, shareLoad } from './lib/routePreload.mjs';
+import { installPublicTicker24h } from './lib/publicTicker24h.mjs';
+
+// Perp header 24h% while disconnected: the hooks yarn patch calls this (app/lib/publicTicker24h.mjs).
+installPublicTicker24h();
 
 // Phone first load (borst 2026-12-16, app/lib/routePreload.mjs): the routes a cold visit most often lands on share ONE
 // loader between their lazy() component and the boot preload below, so their chunks start downloading beside the wallet

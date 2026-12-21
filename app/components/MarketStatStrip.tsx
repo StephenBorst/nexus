@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { annualFundingPct } from "@/lib/funding.mjs";
+import { pct24h } from "@/lib/publicTicker24h.mjs";
 
 const ORDERLY_API = "https://api-evm.orderly.org";
 const MONO = "var(--nx-font-mono)";
@@ -38,10 +39,9 @@ export function MarketStatStrip({ symbol }: { symbol: string }) {
           const x = j?.data;
           if (!x || !(Number(x.mark_price) > 0)) { setD(null); return; }
           const mark = Number(x.mark_price);
-          const open = Number(x["24h_open"]) || mark;
           setD({
             mark,
-            changePct: open > 0 ? ((mark - open) / open) * 100 : 0,
+            changePct: pct24h(x["24h_open"], mark) ?? 0,
             funding: Number(x.last_funding_rate) || 0,
             oiUsd: (Number(x.open_interest) || 0) * mark,
           });
