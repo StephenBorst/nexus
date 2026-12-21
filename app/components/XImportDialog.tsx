@@ -19,6 +19,8 @@ import {
 } from "@/lib/xCallImport.mjs";
 import { lookupVerified, importBadge, postedRecordLine, SHARE_TIP } from "@/lib/xHandle.mjs";
 
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui)";
@@ -171,12 +173,12 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex",
         alignItems: isMobile ? "flex-end" : "center", justifyContent: "center", padding: isMobile ? 0 : 16 }}>
       <div role="dialog" aria-modal="true" aria-label="Import a call from X"
-        style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: isMobile ? "12px 12px 0 0" : 6, padding: isMobile ? 16 : 20,
-          width: "100%", maxWidth: isMobile ? "100%" : 460, maxHeight: isMobile ? "92vh" : "90vh", overflowY: "auto", boxSizing: "border-box" }}>
+        className="nx-obsidian" style={{ borderRadius: isMobile ? "12px 12px 0 0" : 6, padding: isMobile ? 16 : 20,
+          width: "100%", maxWidth: isMobile ? "100%" : 460, maxHeight: isMobile ? "92vh" : "90vh", overflowY: "auto", boxSizing: "border-box" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 600, color: C.text.bright }}>Import a call from X</div>
-            <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}>
               Turn a setup you posted on X into a graded call here.
             </div>
           </div>

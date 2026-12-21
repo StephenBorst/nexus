@@ -36,6 +36,8 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -480,7 +482,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 // ── The words, in plain English (PLAIN_WORDS, app/lib/proofCopy.mjs) ──
 function PlainWords({ isMobile }: { isMobile: boolean }) {
   return (
-    <section aria-label="What the words mean" style={{ border: `1px solid ${BORDER}`, borderRadius: 10, background: SURFACE_ALT, padding: isMobile ? "12px 14px" : "14px 18px" }}>
+    <section aria-label="What the words mean" className="nx-obsidian" style={{ padding: isMobile ? "12px 14px" : "14px 18px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
       <dl style={{ margin: 0, display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: isMobile ? "6px 0" : "8px 22px" }}>
         {PLAIN_WORDS.map((w) => (
           <div key={w.term} style={{ fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.45 }}>

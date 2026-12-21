@@ -14,7 +14,11 @@ import { X as LxX } from "lucide-react";
 import { deriveStyle } from "@/config/agentStyles";
 import { humanSignalMode } from "@/config/displayLabels";
 import type { SavedStrategy, CommunityStrategy } from "./agentTypes";
+import { C } from "@/config/theme";
 import { agentCardStyle, agentLabelStyle, agentInputStyle, btnPrimary, navBtnStyle } from "./styles";
+
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const MERC_CARD: import("react").CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
 
 const CLONE_LABEL = "CLONE TO PAPER";
 const CLONE_TIP = "Copies this strategy into your editor in PAPER mode (simulated, no real money). Review it, then activate.";
@@ -39,9 +43,9 @@ export function AgentStrategyLibrary({
   // ── STRATEGY LIBRARY — save / clone composed configs (free) ──
   return (
     <>
-      <div style={agentCardStyle}>
-        <div style={agentLabelStyle}>STRATEGY LIBRARY</div>
-        <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, marginBottom: 10, lineHeight: 1.5 }}>
+      <div className="nx-obsidian" style={MERC_CARD}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+        <div style={{ ...agentLabelStyle, color: C.text.fog }}>STRATEGY LIBRARY</div>
+        <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, marginBottom: 10, lineHeight: 1.5 }}>
           Save the config above as a named strategy, then clone it back to paper anytime. Build → test → save your best.
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -69,7 +73,7 @@ export function AgentStrategyLibrary({
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                  <button onClick={() => togglePublish(s)} title={s.public ? "Public — click to make private" : "Share to the community board"} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: s.public ? "#ededf0" : "#a1a1aa", borderColor: s.public ? "#ededf050" : "#232327" }}>{s.public ? "PUBLIC" : "SHARE"}</button>
+                  <button onClick={() => togglePublish(s)} title={s.public ? "Public — click to make private" : "Share to the community board"} className={s.public ? "nx-pill-silver" : undefined} aria-pressed={!!s.public} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: s.public ? C.accent : C.text.fog, ...(s.public ? { background: undefined, border: undefined } : { borderColor: "#232327" }) }}>{s.public ? "PUBLIC" : "SHARE"}</button>
                   <button onClick={() => loadStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 12px" }}>{CLONE_LABEL}</button>
                   <button onClick={() => deleteStrategy(s.id)} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 10px", color: "#f7525f", borderColor: "#f7525f50" }}><LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
                 </div>
@@ -80,16 +84,16 @@ export function AgentStrategyLibrary({
       </div>
 
       {/* ── COMMUNITY STRATEGIES — browse shared configs, ranked by author's graded record ── */}
-      <div style={agentCardStyle}>
+      <div className="nx-obsidian" style={MERC_CARD}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <div style={agentLabelStyle}>COMMUNITY STRATEGIES</div>
+          <div style={{ ...agentLabelStyle, color: C.text.fog }}>COMMUNITY STRATEGIES</div>
           <div style={{ display: "flex", gap: 6 }}>
             {[{ k: "", l: "ALL" }, { k: "DAY", l: "DAY" }, { k: "SWING", l: "SWING" }].map(({ k, l }) => (
-              <button key={l} onClick={() => loadCommunity(k)} style={{ ...navBtnStyle, fontSize: 9, padding: "4px 10px", ...(community !== null && communityStyle === k ? { color: "#ededf0", borderColor: "#ededf050" } : {}) }}>{l}</button>
+              <button key={l} onClick={() => loadCommunity(k)} className={community !== null && communityStyle === k ? "nx-pill-silver" : undefined} aria-pressed={community !== null && communityStyle === k} style={{ ...navBtnStyle, fontSize: 9, padding: "4px 10px", ...(community !== null && communityStyle === k ? { color: C.accent, background: undefined, border: undefined } : {}) }}>{l}</button>
             ))}
           </div>
         </div>
-        <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
+        <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
           Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>graded live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
         </div>
         {community === null ? (
