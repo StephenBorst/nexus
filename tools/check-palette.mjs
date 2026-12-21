@@ -29,6 +29,7 @@ const APPROVED_EXTRAS = {
   "#818cf8": "Flow Map — Long Liquidation quadrant muted slate-violet (distinct 4th quadrant cue)",
   "#6cb6ff": "teaching/discussion accent — Coachmark + Telegram ONLY, never data or labels",
   "#ffffff": "pure white — occasional hard contrast",
+  "#8e8e93": "phone bottom nav inactive icon + label (borst 2026-12-21 spec)",
   "#000000": "pure black",
   "#0a0a0f": "PWA manifest background",
   "#ffd700": "leaderboard rank medal — 1st place gold (universal ranking metaphor)",

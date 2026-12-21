@@ -186,7 +186,11 @@ html, body {
      page content; the scroller gets matching bottom padding so the last card can
      scroll up above it. Height comes from --nx-banner-height (BannerHeightProbe). */
   .oui-scaffold-root {
-    padding-bottom: var(--nx-banner-height, 0px) !important;
+    padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px)) !important;
+  }
+  /* The SDK's own phone bottom bar (64px footer) is replaced by .nx-bottom-nav below; this selector is the SDK footer only. */
+  .oui-scaffold-bottomNav {
+    display: none !important;
   }
   .oui-scaffold-footer {
     display: none !important;
@@ -600,5 +604,85 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 }
 
 .nx-scroll-container-bottom {
-  padding-bottom: calc(var(--nx-banner-height, 0px) + env(safe-area-inset-bottom, 0px) + 24px);
+  padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-safe-bottom, 0px) + 24px);
+}
+
+/* ── Phone bottom nav + the shared bottom-offset contract (borst 2026-12-21) ──────────────────────────────────────────────
+ * One block, everything reads it. --nx-safe-bottom (above) stays the only reader of the device bottom inset.
+ *   --nx-nav-row      the bar's row height (the inset is added under it)
+ *   --nx-nav-reserve  STABLE: row + inset on phones, 0 at 768+. Scroll padding only (the scaffold root, .oui-scaffold-root above).
+ *                     It does not change when the bar hides, so nothing jumps when a keyboard or sheet opens.
+ *   --nx-nav-offset   LIVE: what is occupied at the bottom edge right now. Anything position:fixed at the bottom (launcher, toasts,
+ *                     sticky buy bar, announcements card) uses calc(<its gap> + var(--nx-nav-offset)). Bar showing = reserve;
+ *                     bar hidden (html.nx-bottom-nav-hidden) or desktop = just the inset, the old position.
+ *   --nx-page-bottom  drop-in for var(--nx-safe-bottom) in a bottom padding on a route NOT wrapped by the Scaffold root. Scaffold
+ *                     routes never use it (the root already pads the reserve): that is the one-owner rule, no double padding.
+ */
+:root {
+  --nx-nav-row: 56px;
+  --nx-nav-reserve: 0px;
+  --nx-nav-offset: var(--nx-safe-bottom, 0px);
+  --nx-page-bottom: var(--nx-safe-bottom, 0px);
+}
+@media (max-width: 767px) {
+  :root {
+    --nx-nav-reserve: calc(var(--nx-nav-row) + var(--nx-safe-bottom, 0px));
+    --nx-nav-offset: var(--nx-nav-reserve);
+    --nx-page-bottom: var(--nx-nav-reserve);
+  }
+  html.nx-bottom-nav-hidden { --nx-nav-offset: var(--nx-safe-bottom, 0px); }
+}
+/* The header hamburger is the Menu tab's job on a phone; tablets (768 to 1023) keep it. */
+@media (max-width: 767px) {
+  .nx-nav-tablet-only { display: none !important; }
+}
+.nx-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 800;
+  box-sizing: border-box;
+  background: var(--nx-canvas);
+  border-top: 1px solid var(--nx-border);
+  padding: 0 var(--nx-safe-right, 0px) var(--nx-safe-bottom, 0px) var(--nx-safe-left, 0px);
+}
+.nx-bottom-nav-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(var(--nx-nav-row) - 1px);
+}
+.nx-bn-item {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 48px;
+  min-width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #8e8e93;
+  font: 500 10.5px/1 var(--nx-font-ui, sans-serif);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nx-bn-item[data-active="true"] {
+  color: #ffffff;
+  font-weight: 700;
+}
+.nx-bn-glyph {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nx-bn-trade .nx-bn-glyph {
+  width: 44px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--nx-canvas);
 }
