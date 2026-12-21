@@ -98,7 +98,7 @@ function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | nu
   const unmet = (s.qualify?.criteria || []).filter((c) => !c.met);
   const tradesLeft = (s.qualify?.criteria || []).find((c) => c.key === "trades");
   let qLine: string;
-  let qColor = C.text.muted;
+  let qColor: string = C.text.muted;
   if (s.qualify?.eligible) { qLine = "QUALIFIED"; qColor = C.text.bright; }
   else if (!s.qualify) { qLine = "last 50 trades · rolling"; }
   else if (tradesLeft && !tradesLeft.met) { qLine = `${tradesLeft.value} of ${tradesLeft.target} trades to qualify`; }
