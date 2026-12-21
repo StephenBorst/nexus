@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { feedRecords, recordLine, watchedFeed } from "@/lib/feedRecord.mjs";
+import { leverageInline } from "@/lib/leverageText.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { readingShell, readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { WATCH_EVENT } from "@/lib/watchlist.mjs";
@@ -40,7 +41,8 @@ import Resolved, { type ResolutionEvent } from "./Resolved";
 import LeakReport from "./LeakReport";
 import { lifecycleState, describeUpdate, updateKind } from "@/lib/lifecycle.mjs";
 import Desks from "./Desks";
-import XAuthorsBoard from "./XAuthorsBoard";
+import XAuthorsBoard, { useXBoardRead } from "./XAuthorsBoard";
+import { showXBoardPill } from "@/lib/xBoardPromo.mjs";
 import ArenaStrip from "./ArenaStrip";
 import WatchOnlyBanner from "./WatchOnlyBanner";
 import { bareTicker } from "@/utils/utils";
@@ -860,7 +862,7 @@ function FeedCard({
           (thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS")
             // Resolved → lead with the TRUSTLESS RESULT, not the planned R:R.
             ? `${ticker} ${thesis.direction}. Graded ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`
-            : `${ticker} ${thesis.direction} ${thesis.leverage.toFixed(1)}x.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nGraded against public price on Nexus Trading Labs.`
+            : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nGraded against public price on Nexus Trading Labs.`
         , `https://og.nexustradinglabs.com/share/thesis/${thesis.wallet.toLowerCase()}/${thesis.id}`)}
         onCopy={() => onCopy(thesis)}
         canCopy={!!walletAddress && !isOwnThesis}
@@ -1471,6 +1473,10 @@ export default function FeedPage() {
   const [view, setView] = useState<"feed" | "ranks" | "following" | "coins">(initialBoard ? "ranks" : "feed");
   // Ranks has two separate boards, never merged: callers graded by wallet, and verified X authors (XAuthorsBoard).
   const [ranksBoard, setRanksBoard] = useState<"callers" | "x">(initialBoard ? "x" : "callers");
+  // The Verified X board's read lives here so its pill can wait for it: no pill while the board has zero entries (xBoardPromo.mjs),
+  // except for a visitor who opened ?board=x directly, who gets the board's own empty state.
+  const [openedOnXBoard] = useState(() => !!initialBoard);
+  const xRead = useXBoardRead(view === "ranks");
   // /feed?x=@handle (a shareable short form) opens that handle's record page (xHandle.mjs).
   const feedNav = useNavigate();
   useEffect(() => {
@@ -1816,7 +1822,7 @@ export default function FeedPage() {
             {/* VERIFIED CALLERS is the headline of this tab — the ranked, publicly-graded
                 callers. It leads so the eye flows straight from a Feed call to WHO ranks.
                 Everything below is supporting ecosystem context. */}
-            {!loading && !error && (
+            {!loading && !error && showXBoardPill(xRead, openedOnXBoard) && (
               <div role="group" aria-label="Which board" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "2px 0 12px" }}>
                 <Pill active={ranksBoard === "callers"} onClick={() => setRanksBoard("callers")}>Callers</Pill>
                 <Pill active={ranksBoard === "x"} onClick={() => setRanksBoard("x")}>Verified X</Pill>
@@ -1825,7 +1831,7 @@ export default function FeedPage() {
             {!loading && !error && ranksBoard === "callers" && (
               <LeaderboardView feed={feed} walletAddress={walletAddress} onCopy={setCopyTarget} />
             )}
-            {!loading && !error && ranksBoard === "x" && <XAuthorsBoard />}
+            {!loading && !error && ranksBoard === "x" && <XAuthorsBoard read={xRead} />}
             {/* Bridge to the unified Proof hub — /proof is every trustless record (callers,
                 agents, arena, desks) under the on-chain ledger, in one place. */}
             {!loading && !error && (

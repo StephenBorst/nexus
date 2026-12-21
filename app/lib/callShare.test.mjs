@@ -19,7 +19,7 @@ test("a graded call leads with the grader's result", () => {
 
 test("missing numbers print a dash instead of crashing", () => {
   const s = callShareText({ direction: "SHORT" }, "SOL");
-  assert.ok(s.startsWith("SOL SHORT —x."));
+  assert.ok(s.startsWith("SOL SHORT."));
   assert.ok(s.includes("Entry $—. Stop $—. TP $—. R:R —."));
 });
 

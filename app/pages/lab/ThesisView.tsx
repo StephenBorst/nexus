@@ -1,5 +1,6 @@
 // Thesis Engine tab: the thesis calculator, thesis cards, and the thesis
 // analytics (accuracy/streaks/equity). Extracted from index.tsx (god-file split).
+import { leverageSuffix } from "@/lib/leverageText.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ChevronDown as LxChevronDown, ChevronRight as LxChevronRight } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -167,7 +168,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           <div style={{ minWidth: 52 }}>
             <div style={{ fontSize: 16, color: "#fff", fontWeight: "bold", fontFamily: "var(--nx-font-mono)" }}>{bareTicker(t.symbol)}</div>
             <div style={{ fontSize: 10, color: "#a1a1aa", fontFamily: "var(--nx-font-mono)" }}>
-              {t.direction === "LONG" ? "↑" : "↓"} {t.direction} · {nf(t.leverage, 1)}x
+              {t.direction === "LONG" ? "↑" : "↓"} {t.direction}{leverageSuffix(t.leverage)}
             </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, 1fr)" : "repeat(6, auto)", gap: isMobile ? "8px 12px" : "0 16px", flex: 1 }}>

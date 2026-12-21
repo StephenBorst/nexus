@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from "react";
 import { excursionLine } from "@/lib/excursion.mjs";
+import { leverageSuffix, leverageInline } from "@/lib/leverageText.mjs";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { useLivePrices, calcUnrealizedPnl, distancePct } from "@/hooks/useLivePrices";
@@ -341,7 +342,7 @@ export default function ThesisPage() {
       // Resolved → lead with the TRUSTLESS RESULT, not the planned R:R.
       ? `${ticker} ${thesis.direction}. Graded ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\n` +
         `First touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`
-      : `${ticker} ${thesis.direction} ${thesis.leverage.toFixed(1)}x.\n\n` +
+      : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\n` +
         `Entry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
         `Graded against public price on Nexus Trading Labs.`;
   const shareX = xShareHref(shareText, shareUrl);
@@ -424,7 +425,7 @@ export default function ThesisPage() {
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 20 }}>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 36, fontWeight: "bold", color: "#fff" }}>{ticker}</span>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 16, color: "#a1a1aa" }}>
-              {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction} · {thesis.leverage.toFixed(1)}x
+              {thesis.direction === "LONG" ? "↑" : "↓"} {thesis.direction}{leverageSuffix(thesis.leverage)}
             </span>
           </div>
 

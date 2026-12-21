@@ -19,6 +19,7 @@ import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
 import { tapeLine } from "@/lib/paperTape.mjs";
 import { LAUNCHER_CLEAR_DESKTOP } from "@/lib/pageShell.mjs";
+import { BOARD_ELIGIBLE_LABEL, BOARD_ELIGIBLE_NOTE, BOARD_ELIGIBLE_HREF } from "@/lib/arenaEligibility.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -100,7 +101,7 @@ function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | nu
   const tradesLeft = (s.qualify?.criteria || []).find((c) => c.key === "trades");
   let qLine: string;
   let qColor: string = C.text.muted;
-  if (s.qualify?.eligible) { qLine = "QUALIFIED"; qColor = C.text.bright; }
+  if (s.qualify?.eligible) { qLine = BOARD_ELIGIBLE_LABEL; qColor = C.text.bright; }
   else if (!s.qualify) { qLine = "last 50 trades · rolling"; }
   else if (tradesLeft && !tradesLeft.met) { qLine = `${tradesLeft.value} of ${tradesLeft.target} trades to qualify`; }
   else { qLine = `needs ${unmet.map((c) => c.label).join(", ")}`; }
@@ -108,7 +109,9 @@ function PaperCell({ s, tape, wallet }: { s: ArenaPaper; tape?: TapeSummary | nu
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
       <StatCell s={s} />
       <span style={{ fontFamily: MONO, fontSize: 9.5, fontVariantNumeric: "tabular-nums", color: qColor, whiteSpace: "nowrap" }}>
-        {qLine}{s.resets ? ` · ${s.resets} reset${s.resets === 1 ? "" : "s"}` : ""}
+        {s.qualify?.eligible
+          ? <a href={BOARD_ELIGIBLE_HREF} title={BOARD_ELIGIBLE_NOTE} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>{qLine}</a>
+          : qLine}{s.resets ? ` · ${s.resets} reset${s.resets === 1 ? "" : "s"}` : ""}
       </span>
       <TapeLine t={tape} wallet={wallet} />
     </span>

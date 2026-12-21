@@ -21,7 +21,7 @@ type BoardRow = {
   handle: string; display: string; wallet: string; total: number; closed: number; wins: number; losses: number; open: number;
   winRate: number | null; netR: number | null; rank: number | null; needs?: number; needsLine?: string;
 };
-type Board = { ranked: BoardRow[]; unranked: BoardRow[]; min: number };
+export type Board = { ranked: BoardRow[]; unranked: BoardRow[]; min: number };
 type View = ReturnType<typeof xBoardRowView>;
 
 const toneColor = (t: View["netTone"]) => (t === "pos" ? C.pos : t === "neg" ? C.neg : C.text.fog);
@@ -58,14 +58,36 @@ function Row({ v, mobile }: { v: View; mobile: boolean }) {
   );
 }
 
-export default function XAuthorsBoard() {
+/** The Verified X board's read. Feed owns it so the pill can wait for it; the board itself renders from it. */
+export type XBoardRead = { board: Board | null; err: string | null };
+
+/** Reads GET /x/leaderboard once `enabled` is true. */
+export function useXBoardRead(enabled: boolean): XBoardRead {
+  const [board, setBoard] = useState<Board | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetch(`${API}/x/leaderboard`)
+      .then(async (r) => {
+        const j = await r.json().catch(() => null);
+        if (!live) return;
+        if (!r.ok || !j || !Array.isArray(j.ranked) || !Array.isArray(j.unranked)) { setErr(j?.hint || "The verified X board didn’t load. Nothing is ranked until it does."); return; }
+        setBoard(j as Board);
+      })
+      .catch(() => { if (live) setErr("The verified X board didn’t load. Nothing is ranked until it does."); });
+    return () => { live = false; };
+  }, [enabled]);
+  return { board, err };
+}
+
+export default function XAuthorsBoard({ read }: { read: XBoardRead }) {
   const mobile = useIsMobile();
   const navigate = useNavigate();
   const { state } = useAccount();
   const walletAddress = ((state as { address?: string })?.address ?? null)?.toLowerCase() || null;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [board, setBoard] = useState<Board | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const { board, err } = read;
   const [handleInput, setHandleInput] = useState("");
   const [inputErr, setInputErr] = useState<string | null>(null);
   const [claimHint, setClaimHint] = useState<string | null>(null);
@@ -112,18 +134,6 @@ export default function XAuthorsBoard() {
     inputRef.current?.focus();
   };
 
-  useEffect(() => {
-    let live = true;
-    fetch(`${API}/x/leaderboard`)
-      .then(async (r) => {
-        const j = await r.json().catch(() => null);
-        if (!live) return;
-        if (!r.ok || !j || !Array.isArray(j.ranked) || !Array.isArray(j.unranked)) { setErr(j?.hint || "The verified X board didn’t load. Nothing is ranked until it does."); return; }
-        setBoard(j as Board);
-      })
-      .catch(() => { if (live) setErr("The verified X board didn’t load. Nothing is ranked until it does."); });
-    return () => { live = false; };
-  }, []);
 
   const lookupBar = (
     <div style={{ marginBottom: 14 }}>
@@ -194,7 +204,7 @@ export default function XAuthorsBoard() {
     ? `${board.ranked.length} ranked · ${board.unranked.length} building · ${min} closed calls to rank`
     : board.unranked.length
       ? `Nobody ranked yet · ${board.unranked.length} verified · ${min} closed calls to rank`
-      : "No verified X authors yet. Claim your handle on its record page to appear here.";
+      : "No verified X handles yet. Claim your handle on its record page to appear here.";
 
   return (
     <>
