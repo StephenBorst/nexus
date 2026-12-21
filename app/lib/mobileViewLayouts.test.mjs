@@ -60,7 +60,7 @@ test("flow map: an empty quadrant is one short line on a phone, and the 2x2 no l
   assert.match(flow, /padding: compact \? "6px 10px" : "8px 10px", minWidth: 0, \.\.\.\(compact \? \{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" \} : \{\}\)/);
   assert.match(flow, /marginTop: compact \? 0 : 6 \}\}>/);
   assert.match(flow, /gap: 8, alignItems: isMobile \? "start" : undefined \}\}>\n\s+\{flow\.grid\.map/);
-  assert.equal(count(flow, /none now/g), 2, "copy unchanged");
+  assert.equal(count(flow, /No markets here right now/g), 2, "empty quadrants say what fills them");
 });
 
 test("flow map: the last filter pill only floats right on desktop; the four-silver and handoff pins stay exact", () => {

@@ -581,7 +581,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       {/* Bounded by the abort cap above (8s) — this line can no longer stand forever. It holds past the 2s paint deadline until the
           first read has really settled, so a slow board never flashes "No wallets yet". */}
       {(loading || !settled) && !board && !events && (
-        <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 24, textAlign: "center" }}>indexing Hyperliquid…</div>
+        <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, padding: 24, textAlign: "center" }}>Reading Hyperliquid wallets. Ranked wallets appear here once the first read finishes.</div>
       )}
       {/* Resolved with nothing to show → an honest empty state with a way to try again, never a
           standing index line. Surfaces the reach error when there was one. */}

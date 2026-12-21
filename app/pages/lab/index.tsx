@@ -70,7 +70,7 @@ function TabLoading() {
 }
 
 export default function TheLabPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // the deep board open under the market table (one at a time); `/lab?lens=<id>` opens one directly
   const [deepBoard, setDeepBoard] = useState<string | null>(() => initialBoard(searchParams.get("lens")));
   // The Lab's boot snapshot (functions/lab → labBootSnapshot.mjs) is a fixed layer outside #root: it goes the moment the
@@ -80,7 +80,18 @@ export default function TheLabPage() {
   useEffect(() => prefetchLabTabs(), []);
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
   // Runs · Shelf · Tools (borst 2026-12-06): the tab a link names, else ?mode=, else ?lens= (Market boards), else Runs.
-  const [activeTab, setActiveTab] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
+  const [activeTab, setActiveTabRaw] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
+  // Tab clicks write ?tab= (push, so browser back returns to the previous tab and shared links open the right
+  // tab). URL-driven changes below use the raw setter so they never push a duplicate entry.
+  const setActiveTab = (t: TabId) => {
+    setActiveTabRaw(t);
+    if (searchParams.get("tab") !== t) {
+      const next = new URLSearchParams(searchParams);
+      next.set("tab", t);
+      next.delete("mode");
+      setSearchParams(next);
+    }
+  };
   // Agent tab: the tier / unlock grid starts folded; ProLockNote's "See PRO" fires `nexus:open-pro` to open it.
   const [tierOpen, setTierOpen] = useState(false);
   useEffect(() => {
@@ -94,8 +105,9 @@ export default function TheLabPage() {
   // Honor ?tab= deep-links (e.g. the AI assistant's draft_thesis → /lab?tab=thesis).
   useEffect(() => {
     const t = normTab(searchParams.get("tab"));
-    if (t) { setActiveTab(t); return; }
-    if (searchParams.get("mode") || searchParams.get("lens")) setActiveTab(tabFromParams(searchParams) as TabId);
+    if (t) { setActiveTabRaw(t); return; }
+    // Unknown or stale ?tab= (or none, after browser back): fall back cleanly, never a blank view.
+    setActiveTabRaw(tabFromParams(searchParams) as TabId);
   }, [searchParams]);
   // The level_reclaim paper wallet's setup (borst, 2026-11-05): a HIDDEN link, linked from nowhere in the app, that
   // hands the exact registered config (app/lib/levelReclaim.mjs) to the Agent tab as a whole strategy. PAPER only:
@@ -147,7 +159,7 @@ export default function TheLabPage() {
   useEffect(() => {
     const onTab = (e: Event) => {
       const t = normTab((e as CustomEvent).detail?.tab);
-      if (t) setActiveTab(t);
+      if (t) setActiveTabRaw(t);
     };
     window.addEventListener("nexus:lab-tab", onTab);
     return () => window.removeEventListener("nexus:lab-tab", onTab);
@@ -191,7 +203,7 @@ export default function TheLabPage() {
   // changed, so it asks again.
   const { state: statsState, stats: labStatsValues, sign: signStats } = useLabStats(rootWalletAddress, processedTrades.length);
   const headerNums = labHeaderNumbers(labStatsValues);
-  const statsNote = labStatsNote(statsState);
+  const statsNote = labStatsNote(statsState) ?? (headerNums.finished === 0 ? { text: "Win rate and locked in appear after your first finished trade.", action: null, href: null } : null);
   // AnalyticsView and NexusBriefing take headerNums.winRate and headerNums.lockedIn (as totalPnl) as props, so they carry the
   // header's null rule: null (a dash) with no worker answer, null when finished is 0. Never 0 as a stand-in for "no answer".
 
