@@ -2,7 +2,7 @@
 // change (up), from GET /intel/flow (rules app/lib/flowMap.mjs). Its own Lab tab (Runs · Flow · Shelf · Tools). A dumb
 // renderer: the server places each point on [-1, 1] and finishes every string; this file maps those units to pixels and
 // nothing else (no sorting, no rounding, no toFixed; test-pinned by flowMap.test.mjs). A DESCRIPTION, never a signal.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
@@ -12,6 +12,7 @@ import { flowBracketOffer } from "@/lib/bracketHandoff.mjs";
 import { FLOW_WINDOW_IDS, flowWindowUrl, flowWindowView, flowWindowNote } from "@/lib/flowWindow.mjs";
 import type { FlowWindowId } from "@/lib/flowWindow.mjs";
 import { flowPaperLinks } from "@/lib/flowPaperLinks.mjs";
+import { REPLAY_QUERY, REPLAY_STEP_MS, REPLAY_HINT, REPLAY_REDUCED_NOTE, REPLAY_NOTES, replayUrl, replayStatus, replayFrameAt, replayFramePoints, replayIndex, replayNextAt, replayLabel, replayMissingNote, replayReducedMotion } from "@/lib/flowReplay.mjs";
 import { TRAPS_LABEL, TRAPS_DIM, trapSet, trapRead, trapsNote, toggleTraps } from "@/lib/flowTraps.mjs";
 import { flowStorySummary, nudgeFlowLabels } from "@/lib/flowMapStory.mjs";
 import { clipTrail } from "@/lib/flowTrail.mjs";
@@ -50,10 +51,17 @@ type Flow = {
   unreadCoins: Array<{ coin: string; what: string; why: string }>;
   notRecorded: { coins: string[]; line: string | null };
   regime: { line: string; trend: string | null; vol: string | null; macro: string | null; stale: boolean; note: string };
-  legend: string[]; unread: string[]; plotted: number; total: number; window?: string;
+  legend: string[]; unread: string[]; plotted: number; total: number; window?: string; replay?: boolean;
 };
 
 const REFRESH_MS = 60_000;
+const NO_POINTS: Point[] = [];
+const NO_FRAMES: number[] = [];
+// Replay controls (Part B): outlined like the filter chips (silver stays on the four it already wears), 36px targets, theme tokens only.
+const replayBtn: React.CSSProperties = { minHeight: 36, minWidth: 56, padding: "4px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+const replayBar: React.CSSProperties = { marginTop: 8, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minHeight: 40 };
+const replayRange: React.CSSProperties = { flex: "1 1 120px", minWidth: 0, height: 32, margin: 0, cursor: "pointer", accentColor: C.text.bright };
+const replayText: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 };
 // True neutral: white at an opacity, never a tinted grey.
 const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 // The regime backdrop: BTC's vol state shades the plot (darker = quieter). Unread = no shade.
@@ -131,13 +139,55 @@ export function FlowMap() {
     window.addEventListener(WATCH_EVENT, sync);
     return () => window.removeEventListener(WATCH_EVENT, sync);
   }, []);
+  // Replay (Part B, borst 2026-12-20): the hourly positions behind the live map. Nothing is read until the Replay toggle asks (replayOn is false on
+  // load, so the URL is null and the feed stays idle). The read is the shown window's own URL plus replay=1 (flowReplay.mjs), has no saved copy
+  // (copyKey stays null, so nx_flow_last_v1 is never touched) and is drawn only when it names this window and holds recorded hours (replayStatus);
+  // anything else leaves the live map up with a note. Frames, labels and the dots at a frame are the helper's: this file only draws them.
+  // Filters and Traps stay keyed to the coins (watchlist, paper read, funding are about now), so they dim the same coins on any frame.
+  const [replayOn, setReplayOn] = useState(false);
+  const [frameAt, setFrameAt] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [reduced, setReduced] = useState<boolean>(() => replayReducedMotion());
+  const repFeed = useFeed<Flow>(replayOn ? replayUrl(FLOW_URL, shownWin) : null, { everyMs: REFRESH_MS, valid: flowOk });
+  const rep = useMemo(() => replayStatus({ on: replayOn, data: repFeed.data, windowId: shownWin }), [replayOn, repFeed.data, shownWin]);
+  const replayActive = rep.state === "ready" && view === "chart";
+  const frames: number[] = replayActive ? rep.series.frames : NO_FRAMES;
+  const curAt = replayFrameAt(frames, frameAt);
+  const framePoints: Point[] = replayActive && curAt !== null ? replayFramePoints(rep.series, curAt, { quadrants: rep.payload.quadrants, flatLabel: rep.payload.flat ? rep.payload.flat.label : null }) : NO_POINTS;
+  const plotFlow: Flow | null = flow && replayActive ? { ...(rep.payload as Flow), points: framePoints } : flow;
+  const pointsNow: Point[] = replayActive ? framePoints : flow ? flow.points : NO_POINTS;
+  const frameLabel = replayActive && curAt !== null ? replayLabel(curAt, frames[frames.length - 1]) : null;
+  const exitReplay = () => { setReplayOn(false); setPlaying(false); setFrameAt(null); };
+  const togglePlay = () => {
+    if (playing) { setPlaying(false); return; }
+    if (reduced || !replayActive) return;
+    if (replayNextAt(frames, curAt) === null) setFrameAt(frames[0]);
+    setPlaying(true);
+  };
+  useEffect(() => {
+    if (typeof matchMedia === "undefined") return;
+    const m = matchMedia(REPLAY_QUERY);
+    const sync = () => setReduced(m.matches);
+    sync();
+    if (m.addEventListener) m.addEventListener("change", sync);
+    return () => { if (m.removeEventListener) m.removeEventListener("change", sync); };
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
+    if (!replayActive || reduced) { setPlaying(false); return; }
+    const next = replayNextAt(frames, curAt);
+    if (next === null) { setPlaying(false); return; }
+    const t = setTimeout(() => setFrameAt(next), REPLAY_STEP_MS);
+    return () => clearTimeout(t);
+  }, [playing, replayActive, reduced, frames, curAt]);
+  const trapped = traps && flow ? trapSet(flow.points) : null;
   const matched = flow ? flowFilterSet(flow.points, filter, watched) : null;
   const filterNote = flow && view === "chart" ? flowFilterNote(filter, matched ? matched.size : 0, watched.length) : null;
-  const p = flow && sel ? flow.points.find((x) => x.coin === sel) ?? null : null;
-  const hp = flow && hov ? flow.points.find((x) => x.coin === hov) ?? null : null;
+  const p = flow && sel ? pointsNow.find((x) => x.coin === sel) ?? null : null;
+  const hp = flow && hov ? pointsNow.find((x) => x.coin === hov) ?? null : null;
   const shown = hp ?? p;
-  const trapped = traps && flow ? trapSet(flow.points) : null;
-  const story = flow ? flowStorySummary(flow.points, shownWin) : null;
+  const liveStory = flow ? flowStorySummary(flow.points, shownWin) : null;
+  const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
   return (
     <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88 }}>
@@ -154,7 +204,7 @@ export function FlowMap() {
           {([["chart", "Chart"], ["buckets", "Buckets"]] as const).map(([id, label]) => {
             const on = view === id;
             return (
-              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setView(id); setHov(null); }}
+              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setView(id); setHov(null); if (id !== "chart") exitReplay(); }}
                 style={{ minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
                   background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
                 {label}
@@ -170,16 +220,36 @@ export function FlowMap() {
             const loading = want === id && win.state === "loading";
             const off = want === id && win.state === "unavailable";
             return (
-              <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className={on ? "nx-pill-silver" : undefined} onClick={() => { setWant(id); setHov(null); }}
+              <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className={on ? "nx-pill-silver" : undefined} onClick={() => { setWant(id); setHov(null); exitReplay(); }}
                 style={{ minHeight: 32, minWidth: 44, padding: "4px 12px", borderRadius: 999, cursor: loading ? "progress" : "pointer", opacity: loading || off ? 0.6 : 1, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
                   background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
                 {loading ? `${id}…` : id}
               </button>
             );
           })}
+          {view === "chart" && <button type="button" aria-pressed={replayOn} aria-busy={replayOn && rep.state === "loading" ? true : undefined} onClick={() => { if (replayOn) exitReplay(); else setReplayOn(true); }} style={{ ...replayBtn, marginLeft: "auto" }}>Replay</button>}
         </div>
       )}
       {flow && win.state === "unavailable" && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{flowWindowNote(want)}</div>}
+      {replayOn && view === "chart" && (
+        <div role="group" aria-label="Replay" style={replayBar}>
+          {rep.state !== "ready" ? (
+            <>
+              <span role="status" style={{ ...replayText, flex: "1 1 200px" }}>{rep.note ?? REPLAY_NOTES.loading}</span>
+              <button type="button" aria-label="Back to the live map" onClick={exitReplay} style={replayBtn}>Live</button>
+            </>
+          ) : (
+            <>
+              <button type="button" aria-label={playing ? "Pause replay" : "Play replay"} aria-pressed={playing} disabled={reduced} title={reduced ? REPLAY_REDUCED_NOTE : undefined} onClick={togglePlay} style={{ ...replayBtn, opacity: reduced ? 0.45 : 1, cursor: reduced ? "not-allowed" : "pointer" }}>{playing ? "Pause" : "Play"}</button>
+              <input type="range" aria-label="Replay hour" min={0} max={frames.length - 1} step={1} value={replayIndex(frames, curAt)} aria-valuetext={frameLabel ? frameLabel.text : undefined}
+                onChange={(e) => { setPlaying(false); setFrameAt(frames[Number(e.target.value)]); }} style={replayRange} />
+              <span style={{ ...replayText, minWidth: 108, textAlign: "right" }}>{frameLabel ? frameLabel.text : ""}</span>
+              <button type="button" aria-label="Back to the live map" onClick={exitReplay} style={replayBtn}>Live</button>
+            </>
+          )}
+        </div>
+      )}
+      {replayActive && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>{replayMissingNote(sel, framePoints) ?? (reduced ? REPLAY_REDUCED_NOTE : REPLAY_HINT)}</div>}
       {flow && view === "chart" && (
         <div role="group" aria-label="Filter the markets" style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           {FLOW_FILTERS.map(({ id, label }) => {
@@ -208,7 +278,7 @@ export function FlowMap() {
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
 
       <div ref={boxRef} style={{ marginTop: 8, width: "100%" }}>
-        {flow && width > 0 && view === "chart" && <Plot flow={flow} width={width} phone={isMobile} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
+        {flow && width > 0 && view === "chart" && <Plot flow={plotFlow ?? flow} width={width} phone={isMobile} trapped={trapped} matched={matched} sel={sel} hov={hov} onSelect={(c) => setSel(c === sel ? null : c)} onHover={(c) => setHov(c)} onHoverEnd={(c) => setHov((h) => (h === c ? null : h))} />}
         {flow && view === "buckets" && <Buckets groups={flow.groups} win={shownWin} />}
       </div>
 
@@ -264,12 +334,12 @@ export function FlowMap() {
               {(shown ? trapRead(shown, shownWin) : null) ?? trapsNote(flow.points).line}
             </div>
           )}
-          {view === "chart" && flow.grid && (
+          {view === "chart" && !replayActive && flow.grid && (
             <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8 }}>
               {flow.grid.map((g) => <QuadCell key={g.id} g={g} />)}
             </div>
           )}
-          {view === "chart" && flow.flat && flow.flat.coins.length > 0 && <div style={{ marginTop: 8 }}><QuadCell g={flow.flat} /></div>}
+          {view === "chart" && !replayActive && flow.flat && flow.flat.coins.length > 0 && <div style={{ marginTop: 8 }}><QuadCell g={flow.flat} /></div>}
 
           {flow.unread.length > 0 && (
             <div role="status" style={{ marginTop: 10, fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 }}>Unread: {flow.unread.join(", ")}</div>
@@ -280,7 +350,7 @@ export function FlowMap() {
             {flow.missing?.label && (
               <button type="button" aria-expanded={missingOpen} onClick={() => setMissingOpen(!missingOpen)} style={foldBtn}>{flow.missing.label} {missingOpen ? "▴" : "▾"}</button>
             )}
-            <a href={flowShareHref(flow.points, shownWin)} target="_blank" rel="noopener noreferrer" aria-label="Share the quadrant split on X" style={{ ...foldBtn, marginLeft: "auto", textDecoration: "none" }}>𝕏 Share</a>
+            {!replayActive && <a href={flowShareHref(flow.points, shownWin)} target="_blank" rel="noopener noreferrer" aria-label="Share the quadrant split on X" style={{ ...foldBtn, marginLeft: "auto", textDecoration: "none" }}>𝕏 Share</a>}
           </div>
           {legendOpen && (
             <div style={{ display: "grid", gap: 2, paddingBottom: 6 }}>
