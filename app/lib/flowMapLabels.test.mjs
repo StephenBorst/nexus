@@ -61,3 +61,51 @@ test("edge labels keep a 4px gap to the plot border (XRP at the right edge no lo
   const r = rectOf("XRP", l);
   assert.ok(r[0] >= BOX.x0 + 4 && r[2] <= BOX.x1 - 4 && r[1] >= BOX.y0 + 4 && r[3] <= BOX.y1 - 4, "label clears every edge by at least 4px");
 });
+
+// 2026-12-21: the live 1920px lower-right LINK / SOL / DOGE cluster. Labels crowded each other and the diamond markers; the near and far rings were all blocked there.
+const WIDE = { x0: 40, x1: 1200, y0: 20, y1: 560 };
+const clusterOk = (pts, labels, box) => {
+  assert.equal(labels.size, pts.length, "desktop labels every coin in the cluster");
+  const rs = pts.map((p) => rectOf(p.coin, labels.get(p.coin)));
+  rs.forEach((r, i) => {
+    assert.ok(r[0] >= box.x0 && r[2] <= box.x1 && r[1] >= box.y0 && r[3] <= box.y1, pts[i].coin + " stays inside the plot box");
+    pts.forEach((p, j) => {
+      if (i < j) assert.ok(!overlap(r, rs[j]), pts[i].coin + " and " + pts[j].coin + " labels do not overlap");
+      assert.ok(!overlap(r, mark(p)), pts[i].coin + " label clears the " + p.coin + " marker");
+    });
+  });
+};
+
+test("corner cluster LINK / SOL / DOGE (4-letter ticker, one diamond): no label touches another label or any marker in the cluster", () => {
+  const pts = [{ coin: "LINK", x: 1192, y: 554, r: 8 }, { coin: "SOL", x: 1180, y: 542 }, { coin: "DOGE", x: 1180, y: 548 }];
+  clusterOk(pts, nudgeFlowLabels(pts, WIDE), WIDE);
+});
+
+test("corner cluster, plain dots and a diamond on DOGE: still clear of every label and marker", () => {
+  const pts = [{ coin: "DOGE", x: 1192, y: 554 }, { coin: "LINK", x: 1180, y: 542, r: 8 }, { coin: "SOL", x: 1186, y: 549 }];
+  clusterOk(pts, nudgeFlowLabels(pts, WIDE), WIDE);
+});
+
+test("a mid-plot three-point cluster with a 4-letter ticker stays clear too", () => {
+  const pts = [{ coin: "LINK", x: 600, y: 400 }, { coin: "SOL", x: 604, y: 403, r: 8 }, { coin: "DOGE", x: 598, y: 406 }];
+  clusterOk(pts, nudgeFlowLabels(pts, WIDE), WIDE);
+});
+
+test("the corner cluster is deterministic", () => {
+  const pts = [{ coin: "LINK", x: 1192, y: 554, r: 8 }, { coin: "SOL", x: 1180, y: 542 }, { coin: "DOGE", x: 1180, y: 548 }];
+  assert.deepEqual([...nudgeFlowLabels(pts, WIDE)], [...nudgeFlowLabels(pts, WIDE)]);
+});
+
+test("strict (phone) never uses the wider ring: the corner cluster may lose labels, but every kept label is collision-free", () => {
+  const pts = [{ coin: "LINK", x: 1192, y: 554, r: 8 }, { coin: "SOL", x: 1180, y: 542 }, { coin: "DOGE", x: 1180, y: 548 }];
+  const labels = nudgeFlowLabels(pts, WIDE, { strict: true });
+  assert.ok(labels.size <= 3);
+  const kept = pts.filter((p) => labels.has(p.coin));
+  const rs = kept.map((p) => rectOf(p.coin, labels.get(p.coin)));
+  rs.forEach((r, i) => {
+    pts.forEach((p) => assert.ok(!overlap(r, mark(p)), kept[i].coin + " label clears every marker"));
+    rs.forEach((o, j) => { if (i < j) assert.ok(!overlap(r, o)); });
+  });
+  const far = kept.map((p) => Math.hypot(labels.get(p.coin).x - p.x, labels.get(p.coin).y - p.y));
+  assert.ok(far.every((d) => d <= 30), "a phone label stays within the near/far ring of its dot");
+});
