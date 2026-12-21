@@ -186,7 +186,6 @@ export function FlowMap() {
   const p = flow && sel ? pointsNow.find((x) => x.coin === sel) ?? null : null;
   const hp = flow && hov ? pointsNow.find((x) => x.coin === hov) ?? null : null;
   const shown = hp ?? p;
-  const trapped = traps && flow ? trapSet(flow.points) : null;
   const liveStory = flow ? flowStorySummary(flow.points, shownWin) : null;
   const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
