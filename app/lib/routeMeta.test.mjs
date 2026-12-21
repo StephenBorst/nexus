@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { ROUTE_META, routeMetaFor, routeTitle, sitemapXml, SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
+import { ROUTE_META, SHARE_META, routeMetaFor, routeTitle, sitemapXml, SITE_TITLE, DEFAULT_IMAGE } from "./routeMeta.mjs";
 import { gateRoutePage } from "./seoGate.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -40,7 +40,7 @@ test("meta shape: title with the site suffix, canonical url, card, website type;
   assert.equal(routeMetaFor("/lab?tab=agent").url, "https://trade.nexustradinglabs.com/lab");
   assert.match(routeMetaFor("/lab").image, /og\/board\.png$/);
   assert.equal(routeMetaFor("/feed").image, DEFAULT_IMAGE);
-  assert.equal(routeMetaFor("/perp/PERP_BTC_USDC"), null);
+  assert.match(routeMetaFor("/perp/PERP_BTC_USDC").title, /^BTC perpetual/);
   assert.equal(routeTitle("/portfolio"), SITE_TITLE);
 });
 
@@ -90,7 +90,7 @@ test("one Function per named route, each calling the shared gate; no Function fo
     assert.match(src, /try \{ return await loadApp\(\); \} catch \{ return next\(\); \}/, `${f} fails open`);
   }
   const dirs = readdirSync(new URL("functions/", root), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `/${d.name}`);
-  for (const d of dirs) if (existsSync(new URL(`functions${d}/index.js`, root))) assert.ok(ROUTES.includes(d), `functions${d}/index.js has no ROUTE_META entry`);
+  for (const d of dirs) if (existsSync(new URL(`functions${d}/index.js`, root))) assert.ok(ROUTES.includes(d) || SHARE_META[d], `functions${d}/index.js has no meta entry`);
 });
 
 test("the tab title comes from the same source: each route's PageMeta names its route", () => {

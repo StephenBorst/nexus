@@ -86,6 +86,35 @@ export const PROOF_SUBPAGES = Object.freeze({
   },
 });
 
+
+/**
+ * Share-only routes: noindex in public/_headers on purpose (app shell, wallet-filled), so NOT in
+ * ROUTE_META and never in the sitemap. A shared link still unfurls with its own title and card
+ * instead of the site blurb (storefront sweep 2026-12-21).
+ */
+export const SHARE_META = Object.freeze({
+  "/markets": {
+    name: "Markets: every perp, live",
+    description: "Live marks, 24h change, funding and open interest across every Orderly market on Nexus. Read the tape before you connect.",
+  },
+  "/leaderboard": {
+    name: "Leaderboard: traders ranked by record",
+    description: "Traders ranked by their graded record on Nexus. Wins and losses both count, and the record is public.",
+  },
+  "/vaults": {
+    name: "Vaults: strategies you can deposit into",
+    description: "Vault strategies on Nexus, with their record shown before you deposit. Non-custodial: your keys stay in your wallet.",
+  },
+  "/points": {
+    name: "Points: what your trading earns",
+    description: "Points earned by trading on Nexus, and what they count toward. The rules are stated on the page, not promised.",
+  },
+  "/rewards": {
+    name: "Rewards: referrals and creator share",
+    description: "Refer traders to Nexus and earn from their fees. Copied graded calls pay their creator a share of the broker fee.",
+  },
+});
+
 const norm = (p) => {
   const s = String(p || "/").split(/[?#]/)[0].replace(/\/+$/, "");
   return s || "/";
@@ -94,7 +123,13 @@ const norm = (p) => {
 /** The full meta for a route (injectCallMeta's shape), or null for a route this file doesn't name. */
 export function routeMetaFor(pathname, now = Date.now()) {
   const path = norm(pathname);
-  const m = ROUTE_META[path] || PROOF_SUBPAGES[path];
+  const perp = path.match(/^\/perp\/(?:PERP_)?([A-Z0-9]+)(?:_USDC)?$/i);
+  if (perp) {
+    const sym = perp[1].toUpperCase();
+    const name = `${sym} perpetual: trade it on Nexus`;
+    return { title: `${name}${SUFFIX}`, headline: name, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, and let the record grade it.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
+  }
+  const m = ROUTE_META[path] || PROOF_SUBPAGES[path] || SHARE_META[path];
   if (!m) return null;
   const title = `${m.name}${SUFFIX}`;
   return { title, headline: m.name, description: m.description, url: `${SITE}${path}`, image: m.dailyImage ? dailyImage(m.image, now) : (m.image || DEFAULT_IMAGE), type: "website", publishedAt: null };

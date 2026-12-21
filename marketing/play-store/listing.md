@@ -10,9 +10,10 @@ Assets in this folder (all checked against Play's specs):
 | `phone-2-proof.png` | Phone screenshot 2 | 1080×1920. The Proof page: the headline the scoreboard computes. |
 | `phone-3-scoreboard.png` | Phone screenshot 3 | 1080×1920. The signal board on /proof: every read being tested and where it stands. |
 
-Screenshots were rendered from the app with live data from og.nexustradinglabs.com: 1 on 2026-10-14, 2 and 3
-re-rendered 2026-11-07 (the old 2 named the retired Basis × CVD graded exit as the lead; the old 3 was a page that
-no longer exists). A screenshot is a dated snapshot of a computed claim: re-render 2 when the /proof headline changes.
+Screenshots: the live Play set was replaced 2026-12-19 with real phone captures (proof, trade, Bracket
+Ticket) and submitted for Google review that day. The PNGs in this folder are the older rendered set;
+refresh them from the submitted captures before reusing. A screenshot is a dated snapshot of a computed
+claim: re-render when the /proof headline changes.
 
 ## Short description (52 / 80)
 
@@ -24,11 +25,12 @@ Nexus is a non-custodial perpetuals trading terminal built on Orderly Network. C
 
 Plan it. Run it. Prove it.
 
-• Write a trade thesis with entry, stop and target, and publish it to the feed.
+• Write a trade thesis with entry, stop and target, and publish it to the feed. Or paste an X call and grade it.
 • Every published call is graded against public price. The record is hash-chained: anyone can recompute it.
-• Hand an agent your rules. It runs on paper first, and trades live only when you say so.
-• Live marks, funding rates and open positions in one terminal.
-• No signup. Connect a wallet and trade.
+• The Lab: registered reads run in paper, judged in public. Reads that fail stay listed.
+• Hand an agent your rules. It runs on paper first, and trades live only when you say so, with a daily loss cap and a kill switch.
+• Spot swaps on Solana and EVM chains, plus live marks, funding rates and open positions in one terminal.
+• No signup, no KYC. Connect a wallet and trade.
 
 Trading perpetuals is high risk. Leverage can liquidate your position. Nothing in this app is financial advice.
 
