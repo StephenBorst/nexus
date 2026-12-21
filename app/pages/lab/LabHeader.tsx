@@ -97,11 +97,11 @@ export function LabStats({ isMobile, stats, aside }: { isMobile: boolean; stats:
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: isMobile ? "0 8px" : "10px 24px", padding: isMobile ? "4px 14px 14px" : "12px 20px" }}>
     <div style={{
-      display: "grid", gridTemplateColumns: isMobile ? "repeat(3, 1fr)" : `repeat(${stats.length}, minmax(0, max-content))`,
+      display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : `repeat(${stats.length}, minmax(0, max-content))`,
       columnGap: isMobile ? 8 : 32, rowGap: 12, flex: isMobile ? "1 1 100%" : "0 1 auto", minWidth: 0,
     }}>
       {stats.map(({ label, num, fmt, money }) => {
-        const color = num == null ? C.text.faint : money ? (num >= 0 ? C.pos : C.neg) : C.text.bright;
+        const color = num == null ? C.text.muted : money ? (num >= 0 ? C.pos : C.neg) : C.text.bright;
         return (
           <div key={label} style={{ minWidth: 0 }}>
             <div style={{ fontFamily: UI, fontSize: isMobile ? 15 : 17, fontWeight: 600, color, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>

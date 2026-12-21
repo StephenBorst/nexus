@@ -21,6 +21,7 @@ import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useBannerHeight } from "@/hooks/useBannerHeight";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { useScrollDownHide } from "@/hooks/useScrollDownHide";
 import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useLabWallet } from "@/hooks/useLabAuth";
@@ -193,10 +194,12 @@ export default function NexusAssistant() {
   const bannerH = useBannerHeight();
 
   const [open, setOpen] = useState(false);
-  // Phones (borst 2026-12-06, revised 2026-12-07): the launcher is STATIC. No scroll-hide (it jittered on Orderly's nested scroll
-  // containers). It is hidden outright on Trade and an open Spot token (order book there), and a compact floating button
-  // inset from the edge everywhere else (launcherRules.mjs). The one thing that still hides it: a focused text field,
-  // because the phone keyboard lifts fixed controls onto the field being typed in.
+  // Phones (borst 2026-12-06, revised 2026-12-07, 2026-12-21): the launcher is hidden outright on Trade and an open Spot token
+  // (order book there), and a compact floating button inset from the edge everywhere else (launcherRules.mjs). Two things hide it
+  // on a phone, and only on a phone: a focused text field (the keyboard lifts fixed controls onto the field being typed in) and a
+  // downward scroll (it sat on Proof rows, Arena's Quickstart code, X-Ray content and Feed's Autocopy button). Any upward scroll,
+  // or the top of the page, brings it straight back. The scroll rule is per scroll container (useScrollDownHide.ts), because the
+  // first scroll-hide (2026-12-06) jittered on Orderly's nested scrollers. Desktop's orb never hides.
   const placement = launcherPlacement({ pathname: location.pathname, isMobile });
   // A phone in "Desktop site" mode reports a desktop innerWidth, so useIsMobile()
   // is false and we'd render the fixed-height desktop panel — which overflows the
@@ -209,7 +212,8 @@ export default function NexusAssistant() {
   const panelW = compact ? "100vw" : 400;
   const panelH = compact ? "80dvh" : 560;
   const typing = useTypingFocus(isMobile && !open);
-  const orbHidden = typing;
+  const scrollHidden = useScrollDownHide(isMobile && !open);
+  const orbHidden = typing || scrollHidden;
   const reduceMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [view, setView] = useState<"chat" | "settings">("chat");
   // First-run discovery: pulse + one-time tooltip until the panel is first opened.
@@ -669,7 +673,7 @@ export default function NexusAssistant() {
           // from the edge and the desktop orb keeps its tight corner. On phones the default
           // bottom also clears Orderly's announcements banner while it's visible.
           ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${84 + bannerH}px + var(--nx-safe-bottom, 0px))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 16px)" }),
-          // Hidden (a text field has focus) = faded, untappable and out of the tab order (visibility flips
+          // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,
           transform: orbHidden ? "translateY(12px)" : "none",
