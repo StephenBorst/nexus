@@ -435,13 +435,14 @@ export default function ArenaPage() {
               </div>}
               {agents.map((a, i) => (
                 <React.Fragment key={a.wallet}>
-                <div role="button" tabIndex={0} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: isMobile ? "26px minmax(0, 1fr)" : "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: isMobile ? "6px 10px" : 10, alignItems: isMobile ? "start" : "center", padding: "11px 4px", borderBottom: `1px solid ${C.surfaceAlt}`, cursor: "pointer" }}>
+                <div role="button" tabIndex={0} aria-expanded={expanded === a.wallet} aria-label={`${a.name}. ${expanded === a.wallet ? "Collapse" : "Expand"} agent details`} className="nx-row" onClick={() => setExpanded((e) => (e === a.wallet ? null : a.wallet))} onKeyDown={pressKey(() => setExpanded((e) => (e === a.wallet ? null : a.wallet)))} style={{ display: "grid", gridTemplateColumns: isMobile ? "26px minmax(0, 1fr)" : "34px 1.6fr 1fr 90px 1.1fr 1.1fr", gap: isMobile ? "6px 10px" : 10, alignItems: isMobile ? "start" : "center", padding: "11px 4px", borderBottom: `1px solid ${C.surfaceAlt}`, cursor: "pointer" }}>
                   <div style={{ fontFamily: MONO, fontSize: 11, fontVariantNumeric: "tabular-nums", color: i === 0 ? C.text.bright : C.text.faint }}>{i + 1}</div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                       <span style={{ fontFamily: MONO, fontSize: 12.5, color: C.text.bright, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
                       {a.builder && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{a.builder}</span>}
                       {a.operator && <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: C.text.fog, border: `1px solid ${C.border}`, borderRadius: 3, padding: "1px 6px" }}>{a.operator.walletCount} WALLETS</span>}
+                      <span aria-hidden style={{ flexShrink: 0, color: C.text.faint, fontSize: 13, transform: expanded === a.wallet ? "rotate(90deg)" : undefined, transition: "transform 120ms" }}>›</span>
                     </div>
                     <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint, marginTop: 2 }}>{short(a.wallet)}{a.description ? ` · ${a.description.slice(0, 60)}${a.description.length > 60 ? "…" : ""}` : ""}</div>
                   </div>

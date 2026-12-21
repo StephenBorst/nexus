@@ -356,7 +356,7 @@ function ClaimBox({ handleKey, display, verifiedWallet, onVerified, authorTotal,
               style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright, background: C.surface, border: `1px solid ${C.border}`, padding: "8px 10px", width: "100%", boxSizing: "border-box", minWidth: 0 }} />
           </label>
           <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>3. Sign once with your wallet. It moves no funds.</div>
-          <div><Button size="sm" variant="primary" onClick={() => { void check(); }} disabled={busy}>{busy ? "Checking…" : "Sign and check"}</Button></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Button size="sm" variant="primary" onClick={() => { void check(); }} disabled={busy}>{busy ? "Checking…" : "Sign and check"}</Button><Button size="sm" variant="ghost" onClick={() => { setOpen(false); setMsg(null); }} disabled={busy}>Cancel</Button></div>
         </div>
       )}
       {msg && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginTop: 10, lineHeight: 1.5 }}>{msg}</div>}
