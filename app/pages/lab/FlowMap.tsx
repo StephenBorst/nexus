@@ -318,6 +318,7 @@ export function FlowMap() {
               <>
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
                 {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
+                  <button type="button" aria-label={`Unpin ${p.coin}`} onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
                   <button type="button" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
                   {(() => {
                     const b = flowBracketOffer(p);
@@ -382,7 +383,7 @@ function QuadCell({ g }: { g: Group }) {
       <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
-          ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>
+          ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>
           : g.coins.map((c) => <button key={c} type="button" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
       </div>
     </div>
@@ -397,7 +398,7 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
         <div key={g.id} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
           <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
-            {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>none now</span>}
+            {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>}
             {(g.members ?? []).map((m) => (
               <button key={m.coin} type="button" onClick={() => openMarket(m.coin)} aria-label={`Open ${m.coin}: price ${m.price}, open interest ${m.oi}`}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8, alignItems: "baseline", minHeight: 32, padding: "2px 0", background: "none", border: "none", borderTop: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
