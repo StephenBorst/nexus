@@ -362,6 +362,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
             </div>
           ) : (
             <div style={{ minWidth: 0, flex: "1 1 300px" }}>
+              <a href="/lab" style={{ display: "inline-flex", padding: "6px 0", marginBottom: 8, minHeight: 32, alignItems: "center", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, textDecoration: "none" }}>← Lab</a>
               <div style={{ fontSize: "10px", color: C.text.muted, fontFamily: "var(--nx-font-mono)", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: "6px" }}>
                 Market Intel · Live Signals
               </div>
