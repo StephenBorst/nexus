@@ -72,8 +72,8 @@ export default function RewardsAffiliate() {
         </div>
       )}
       <ReferralProvider
-        becomeAnAffiliateUrl="https://orderly.network"
-        learnAffiliateUrl="https://orderly.network"
+        becomeAnAffiliateUrl={`${referralLinkUrl}/rewards/affiliate`}
+        learnAffiliateUrl={`${referralLinkUrl}/rewards/affiliate`}
         referralLinkUrl={referralLinkUrl}
         overwrite={{
           shortBrokerName: brokerName,
