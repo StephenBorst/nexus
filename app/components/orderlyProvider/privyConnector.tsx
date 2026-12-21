@@ -27,7 +27,7 @@ function SolanaMobileNotice() {
       role="status"
       style={{
         position: 'fixed', left: '50%', transform: 'translateX(-50%)',
-        bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)', zIndex: 99998,
+        bottom: 'calc(var(--nx-safe-bottom, 0px) + 76px)', zIndex: 99998,
         display: 'inline-flex', alignItems: 'center', gap: 8,
         maxWidth: 'calc(100vw - 32px)', padding: '6px 8px 6px 14px', borderRadius: 20,
         background: 'rgba(20, 20, 20, 0.92)', border: '1px solid rgba(255, 255, 255, 0.15)',

@@ -147,7 +147,7 @@ export default function LiveAlerts() {
   if (!toasts.length && !showEnable) return null;
 
   return (
-    <div style={{ position: "fixed", left: 16, bottom: 16, zIndex: 9000, display: "flex", flexDirection: "column", gap: 8, maxWidth: 280 }}>
+    <div style={{ position: "fixed", left: 16, bottom: "calc(16px + var(--nx-nav-offset, 0px))", zIndex: 9000, display: "flex", flexDirection: "column", gap: 8, maxWidth: 280 }}>
       {showEnable && (
         <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 6, padding: "8px 10px", fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", display: "flex", alignItems: "center", gap: 8 }}>
           <span>Alerts when callers you follow open or call.</span>

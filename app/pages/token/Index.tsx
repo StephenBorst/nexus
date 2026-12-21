@@ -141,7 +141,7 @@ const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b";
 const POS = "#3ecf8e", NEG = "#f7525f";
 // The phone Buy/Sell bar sits at the bottom edge, above the phone's home-indicator inset. Spot has no
 // SDK bottom nav (it shows only on Markets/Trade/Portfolio) and the ◆ orb sits at 84px, clear above it.
-const STICKY_BAR_BOTTOM = "calc(12px + env(safe-area-inset-bottom, 0px))";
+const STICKY_BAR_BOTTOM = "calc(12px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))";
 // The gap under the bar (its 12px offset plus 2px of air). A ticket rising from below meets the bar the
 // moment its top passes the bar's BOTTOM edge, so that's where the bar hides. The home-indicator inset
 // is added at runtime (safeAreaBottomPx), since the bar sits that much higher on those phones.
@@ -150,7 +150,7 @@ const STICKY_BAR_CLEARANCE = 14;
 function safeAreaBottomPx(): number {
   try {
     const d = document.createElement("div");
-    d.style.cssText = "position:fixed;bottom:0;left:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom, 0px)";
+    d.style.cssText = "position:fixed;bottom:0;left:0;visibility:hidden;pointer-events:none;padding-bottom:var(--nx-nav-offset, var(--nx-safe-bottom, 0px))";
     document.body.appendChild(d);
     const v = parseFloat(getComputedStyle(d).paddingBottom) || 0;
     d.remove();
