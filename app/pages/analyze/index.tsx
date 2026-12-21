@@ -493,6 +493,15 @@ export default function AnalyzePage() {
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px calc(var(--nx-safe-bottom, 0px) + 96px)" : "32px 24px calc(var(--nx-safe-bottom, 0px) + 96px)", color: BRIGHT }}>
+      {address && (
+        <button
+          type="button"
+          onClick={() => navigate("/analyze")}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG }}
+        >
+          ← All wallets
+        </button>
+      )}
       <SectionHeader
         eyebrow={XRAY_EYEBROW}
         title={XRAY_TITLE}
