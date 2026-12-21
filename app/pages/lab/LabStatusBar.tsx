@@ -44,8 +44,8 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
         {onProof ? (
           <span style={{ display: "inline-flex", alignItems: "baseline", minHeight: 32, alignContent: "center", flexWrap: "wrap" }}><span style={{ fontFamily: MONO, fontSize: 12, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" }}>{line}</span></span>
         ) : (
-          <Link to="/lab?tab=proof" title="How each strategy is doing so far. Only the cleared ones are a claim."
-            onClick={(e) => { if (onOpenProof) { e.preventDefault(); onOpenProof(); } }}
+          <Link to={isMobile ? "/proof" : "/lab?tab=proof"} title="How each strategy is doing so far. Only the cleared ones are a claim."
+            onClick={(e) => { if (onOpenProof && !isMobile) { e.preventDefault(); onOpenProof(); } }}
             style={{ display: "inline-flex", alignItems: "baseline", gap: 8, minHeight: 32, alignContent: "center", textDecoration: "none", flexWrap: "wrap" }}>
             <span style={{ fontFamily: MONO, fontSize: 12, color: pipeline ? C.text.bright : C.text.muted, fontVariantNumeric: "tabular-nums" }}>{line}</span>
             <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, whiteSpace: "nowrap" }}>Full record <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>

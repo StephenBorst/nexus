@@ -69,7 +69,7 @@ test("the status bar: 'Full record' opens the Proof tab inside the Lab, and is g
   const bar = code("pages/lab/LabStatusBar.tsx");
   assert.match(bar, /onProof \? \(/, "on the Proof tab the line stays, the link has nothing left to open");
   assert.match(bar, /onOpenProof\(\)/);
-  assert.match(bar, /to="\/lab\?tab=proof"/, "a real link too: new tab / no script lands on the Proof tab");
+  assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/, "a real link too: new tab / no script lands on the Proof tab (a phone has no Lab Proof tab: /proof)");
   assert.doesNotMatch(bar, /to="\/proof"/);
   assert.match(code("pages/lab/index.tsx"), /<LabStatusBar onProof=\{activeTab === "proof"\} onOpenProof=\{\(\) => setActiveTab\("proof"\)\} \/>/);
 });

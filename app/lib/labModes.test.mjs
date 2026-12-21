@@ -112,3 +112,10 @@ test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAP
   assert.doesNotMatch(lab, /StrategyShelf|activeTab === "shelf"|\(from the Shelf\)/, "no Shelf tab in the Lab");
   assert.ok(!LAB_MODES.some((m) => m.id === "shelf" || m.tab === "shelf"), "no Shelf mode");
 });
+
+test("phone: every Lab link that names the Proof tab is a /proof redirect; the others stay in the Lab", async () => {
+  const { opensProofTab } = await import("./labModes.mjs");
+  for (const s of ["tab=proof", "tab=shelf", "mode=proof", "mode=shelf", "tab=proof&mode=flow", "tab=shelf&foo=1"]) assert.equal(opensProofTab(q(s)), true, s);
+  for (const s of ["", "tab=flow", "tab=intel", "mode=flow", "mode=tools", "tab=agent&mode=proof", "lens=funding", "paper=x", "tab=nope"]) assert.equal(opensProofTab(q(s)), false, s);
+  assert.equal(opensProofTab(null), false);
+});
