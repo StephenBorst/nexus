@@ -335,6 +335,7 @@ export default function ArenaPage() {
   const isMobile = useIsMobile();
   const [agents, setAgents] = useState<ArenaAgent[] | null>(null);
   const [showRegister, setShowRegister] = useState(false);
+  const [registerOpened, setRegisterOpened] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -393,13 +394,15 @@ export default function ArenaPage() {
       {/* Register CTA */}
       <div style={{ marginTop: 22 }}>
         <button
-          onClick={() => setShowRegister((s) => !s)}
+          onClick={() => { setRegisterOpened(true); setShowRegister((s) => !s); }}
           className="nx-btn nx-btn-primary"
           style={{ padding: "10px 20px" }}
         >
           {showRegister ? "Hide registration" : "Register your agent →"}
         </button>
-        {showRegister && <RegisterPanel onDone={load} />}
+        {registerOpened && (
+          <div style={{ display: showRegister ? undefined : "none" }}><RegisterPanel onDone={load} /></div>
+        )}
       </div>
 
       {/* The board */}
