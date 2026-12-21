@@ -13,7 +13,7 @@ const proof = src("../pages/proof/index.tsx");
 
 test("header: the 58px row and 59px tab box are unchanged; the label is lifted by bottom padding only", () => {
   assert.match(header, /height: inline \? 58 : undefined/);
-  assert.match(header, /display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px 6px"/);
+  assert.match(header, /display: "inline-flex", alignItems: "center", height: 59, padding: "0 2px 4px"/);
   assert.match(header, /className=\{secondary \? undefined : "nx-labtab"\}/);
 });
 
