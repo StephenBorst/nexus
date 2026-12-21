@@ -45,6 +45,8 @@ function useNarrow() {
   return narrow;
 }
 
+const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
 const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 })}`;
 
 export default function MarketDrawer() {
@@ -75,8 +77,8 @@ export default function MarketDrawer() {
 
   if (!coin) return null;
   const frame: React.CSSProperties = narrow
-    ? { position: "fixed", left: 0, right: 0, bottom: 0, maxHeight: "86dvh", borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTop: `1px solid ${C.borderStrong}`, zIndex: 99998 }
-    : { position: "fixed", top: 0, right: 0, bottom: 0, width: 440, borderLeft: `1px solid ${C.borderStrong}`, zIndex: 99998 };
+    ? { position: "fixed", left: 0, right: 0, bottom: 0, maxHeight: "86dvh", borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTop: `1px solid ${C.borderStrong}`, borderRight: "none", borderBottom: "none", borderLeft: "none", zIndex: 99998 }
+    : { position: "fixed", top: 0, right: 0, bottom: 0, width: 440, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderTop: "none", borderRight: "none", borderBottom: "none", borderLeft: `1px solid ${C.borderStrong}`, zIndex: 99998 };
   return (
     <>
       <div role="presentation" onClick={close} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 99998 }} />
@@ -183,13 +185,14 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
   const btn: React.CSSProperties = { flex: 1, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "11px 10px", borderRadius: RADIUS.md, cursor: "pointer", border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.bright };
 
   return (
-      <section role={modal ? "dialog" : "region"} aria-modal={modal ? true : undefined} aria-label={`${coin} market`} className="nx-fade-in"
-        style={{ ...frame, background: C.surface, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <section role={modal ? "dialog" : "region"} aria-modal={modal ? true : undefined} aria-label={`${coin} market`} className="nx-fade-in nx-obsidian"
+        style={{ ...frame, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "16px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
           <CoinLogo coin={coin} size={22} style={{ alignSelf: "center" }} />
           <span style={{ fontFamily: UI, fontSize: 22, fontWeight: 700, color: C.text.bright }}>{coin}</span>
-          {headPrice != null && <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>{fmtPrice(headPrice)}</span>}
-          {ch != null && <span style={{ fontFamily: MONO, fontSize: 13, color: ch >= 0 ? C.pos : C.neg }}>{ch >= 0 ? "+" : "−"}{Math.abs(ch).toFixed(2)}%</span>}
+          {headPrice != null && <span style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog, fontVariantNumeric: "tabular-nums" }}>{fmtPrice(headPrice)}</span>}
+          {ch != null && <span style={{ fontFamily: MONO, fontSize: 13, color: ch >= 0 ? C.pos : C.neg, fontVariantNumeric: "tabular-nums" }}>{ch >= 0 ? "+" : "−"}{Math.abs(ch).toFixed(2)}%</span>}
           {modal && <button type="button" onClick={close} aria-label="Close" style={{ marginLeft: "auto", background: "none", border: "none", color: C.text.muted, fontSize: 22, cursor: "pointer", lineHeight: 1 }}>×</button>}
         </div>
         {/* The decision surface (borst 2026-11-29): price → paper strip → one action row → the paper card → the lenses.
@@ -199,9 +202,9 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
             <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>{postCallLabel(callers)}</button>
-            <button type="button" aria-pressed={watchList.includes(coin)} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
+            <button type="button" aria-pressed={watchList.includes(coin)} className={watchList.includes(coin) ? "nx-pill-silver" : undefined} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
               onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}
-              style={{ ...btn, color: watchList.includes(coin) ? C.text.bright : C.text.fog, borderColor: watchList.includes(coin) ? C.accent : C.borderStrong }}>
+              style={{ ...btn, color: watchList.includes(coin) ? C.accent : C.text.fog, ...(watchList.includes(coin) ? { background: undefined, border: undefined } : { borderColor: C.borderStrong }) }}>
               {watchList.includes(coin) ? "★ Watching" : "☆ Watch"}
             </button>
           </div>
@@ -228,7 +231,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
               </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Recent fills &amp; runs</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>Recent fills &amp; runs</span>
             </summary>
             <div style={{ paddingTop: 10 }}>
               <CoinPaperHistory coin={coin} />
@@ -240,7 +243,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Tape &amp; Intel
               </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Funding · Flow · Smart Money · Callers</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>Funding · Flow · Smart Money · Callers</span>
             </summary>
             <div style={{ paddingTop: 10 }}>
               {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
@@ -248,7 +251,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               <InspectorSections coin={coin} pinned={read} onLeave={close} />
               {data?.lenses.map((l) => (
                 <div key={l.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.border }}>
-                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 4 }}>{l.label}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 4 }}>{l.label}</div>
                   <div style={{ fontFamily: UI, fontSize: 14, lineHeight: 1.5, color: l.tone === "faint" ? C.text.muted : C.text.bright }}>{l.line}</div>
                   {l.detail && <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: SIGNAL.watch, marginTop: 3 }}>{l.detail}</div>}
                   {l.graded && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.muted, marginTop: 4 }}>{l.graded}</div>}
@@ -256,7 +259,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               ))}
               {data && (
                 <div style={{ padding: "12px 0" }}>
-                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>Callers on {coin}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 2 }}>Callers on {coin}</div>
                   <CoinCrowd coin={coin} />
                 </div>
               )}
@@ -268,20 +271,20 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
               <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> News &amp; Alerts
               </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Headlines &amp; triggers</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>Headlines &amp; triggers</span>
             </summary>
             <div style={{ paddingTop: 10 }}>
               {data && (
                 <div style={{ padding: "8px 0 12px" }}>
-                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.muted, marginBottom: 2 }}>News on {coin}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.fog, marginBottom: 2 }}>News on {coin}</div>
                   <NewsWire coin={coin} limit={5} compact />
                 </div>
               )}
               {data && <PriceAlertsBox coin={coin} price={data.price ?? null} wallet={wallet} labWallet={labWallet} />}
               {data && pushSupported() && (
                 <div style={{ padding: "12px 0 0" }}>
-                  <button type="button" disabled={alertBusy} onClick={toggleAlert}
-                    style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", background: "transparent", color: watched ? C.text.bright : C.text.fog, border: "1px solid " + (watched ? C.accent : C.borderStrong) }}>
+                  <button type="button" disabled={alertBusy} onClick={toggleAlert} aria-pressed={watched} className={watched ? "nx-pill-silver" : undefined}
+                    style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "8px 12px", borderRadius: RADIUS.md, cursor: alertBusy ? "default" : "pointer", color: watched ? C.accent : C.text.fog, ...(watched ? {} : { background: "transparent", border: "1px solid " + C.borderStrong }) }}>
                     {alertBusy ? "…" : watched ? "Alerts on · " + coin : "Alert me on " + coin}
                   </button>
                   {alertNote && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>{alertNote}</div>}
