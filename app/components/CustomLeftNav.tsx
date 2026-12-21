@@ -158,4 +158,9 @@ const ExternalNavItem: FC<ExternalNavItemProps> = ({ item }) => {
   );
 };
 
+/** The Menu tab's way in: the same drawer, the same groups, without the header button. */
+export function openNavDrawer(props: LeftNavUIProps) {
+  modal.show(LeftNavSheet, { ...props });
+}
+
 export default LeftNavUI;

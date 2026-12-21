@@ -9,6 +9,8 @@ import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePi
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
+import PhoneBottomNav from "@/components/PhoneBottomNav";
+import { useOverlayLock } from "@/hooks/useOverlayLock";
 import FunnelTracker from "@/components/FunnelTracker";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
@@ -155,6 +157,7 @@ export default function App() {
   // scrolled-down feed dropped you into the MIDDLE of the profile instead of its top.
   const { pathname } = useLocation();
   const overlays = useDeferredOverlays();
+  useOverlayLock(showOnboarding);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
@@ -197,6 +200,7 @@ export default function App() {
         <AppResumeReconnect />
         <FunnelTracker />
         <Outlet />
+        <PhoneBottomNav />
         {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
         <BannerHeightProbe />
