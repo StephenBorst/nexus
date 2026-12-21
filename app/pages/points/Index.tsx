@@ -13,9 +13,12 @@ export default function PointsIndex() {
 
   const onRouteChange = (pathObject: RouteOption) => {
     const path = pathObject.href;
-    if (path && path === "/perp") {
+    if (!path) return;
+    if (path === "/perp") {
       const symbol = getSymbol();
       navigate(`/perp/${symbol}`);
+    } else if (path.startsWith("/")) {
+      navigate(path);
     }
   };
 

@@ -40,7 +40,7 @@ const guestParam = (() => {
 // /analyze too: every X-Ray share link (og.…/share/xray/:a) forwards to /analyze?address=.
 // Read-only pages people share or find by search open without the connect-wallet wall
 // (/intel and /arena are indexed in routeMeta.mjs and shared like the rest).
-const PUBLIC_ROUTES = ["/token", "/feed", "/proof", "/analyze", "/intel", "/arena"];
+const PUBLIC_ROUTES = ["/token", "/feed", "/proof", "/analyze", "/intel", "/arena", "/leaderboard", "/vaults", "/points"];
 const isPublicRoute = (() => {
   try { return PUBLIC_ROUTES.some((r) => window.location.pathname.startsWith(r)); }
   catch { return false; }

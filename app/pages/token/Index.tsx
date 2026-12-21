@@ -1804,7 +1804,7 @@ export default function TokenTerminal() {
                       <div style={{ color: canSolBuy ? POS : NEG, fontWeight: 700, marginTop: 3 }}>canSolBuy: {canSolBuy ? "TRUE — Buy-with-SOL card should mount below ▾" : "false"}</div>
                     </div>
                     {!(solSigner.hasSign || solSigner.hasSend) && (
-                      <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, lineHeight: 1.5, marginTop: 6 }}>No Solana signer found on any source — connect a <b style={{ color: MUT }}>Solana wallet</b> via the Orderly/Privy modal (not the Jupiter in-app browser), then reopen this token.</div>
+                      <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, lineHeight: 1.5, marginTop: 6 }}>No Solana wallet connected yet — connect a <b style={{ color: MUT }}>Solana wallet</b> from the connect menu (not the Jupiter in-app browser), then reopen this token.</div>
                     )}
                   </div>
                 )}
