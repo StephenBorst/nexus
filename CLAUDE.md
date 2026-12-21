@@ -367,6 +367,11 @@ product is what sits on top:
   against undefined and never blocked; the backtest still calls `dailyCapBlocked`). Agent requests go through
   `agentRequest` (20 s, no answer = "may have gone through", re-read); KILL has its own busy flag. After arming,
   `firstOrderLine` says whether the first live order is waiting / held / filled.
+- **One wallet per Agent tab** (borst 2026-12-21; rules `app/lib/agentWalletScope.mjs`, tested): `AgentView` = `AgentPanel` keyed
+  by the normalized Orderly address, so a switch or disconnect starts from zero; every agent read carries a wallet scope
+  (`live()` asked before anything is applied or a hand-off consumed). The go-live box shows AND sends one frozen
+  `goLiveSnapshot` (never the form behind it); `snapshotRefusal` compares its wallet with Orderly's address and the signing
+  wallet's on open, on each render, on confirm and right before each request (they differ on an unsupported chain).
 - **Agent signing on phones** (borst 2026-12-19, PR 3; rules `app/lib/agentSig.mjs`, tested `agentSig.test.mjs`):
   `getAgentSig(address, wallet)` signs 'nexus-trading-key-v1' through the CONNECTED wallet (`useLabWallet()`, as
   `signLabAuth` does), so WalletConnect / embedded wallets can Activate and KILL; the injected extension is only the

@@ -51,8 +51,9 @@ export default function TradingSessionsCard() {
       </Button>
       {msg && <p style={{ ...body, margin: `${S.md}px 0 0` }} role="status">{msg}</p>}
       <p style={{ ...hint, margin: `${S.md}px 0 0` }}>
-        Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live still
-        uses the older permanent agent signature, which this button doesn’t switch off yet.
+        Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live uses the
+        session and your trading key below. If you ever signed the older permanent agent signature, this button doesn’t
+        switch that one off yet.
       </p>
       <Suspense fallback={<p style={{ ...body, margin: `${S.lg}px 0 0` }}>Reading your trading key…</p>}>
         <TradingKeyRow />

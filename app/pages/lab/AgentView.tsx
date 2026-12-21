@@ -56,7 +56,8 @@ const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadiu
 const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
 // The go-live box + its trading-key step load on demand (auth v2 PR 4b-3), never on /lab's first load.
 const LiveArmingConfirm = lazy(() => import("./LiveArmingConfirm"));
-import { armingStamp, needsLiveConfirm, firstOrderLine, LIVE_CONFIRM } from "@/lib/liveArming.mjs";
+import { needsLiveConfirm, firstOrderLine } from "@/lib/liveArming.mjs";
+import { BOX_CLOSED_LINE, createWalletScope, goLiveBody, goLiveSnapshot, snapshotRefusal, walletKey } from "@/lib/agentWalletScope.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { coinLabel } from "@/lib/ticker.mjs";
 import { apiErrorText } from "@/lib/apiError.mjs";
@@ -70,7 +71,16 @@ const clockText = (ms: number) => {
   return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString([], { month: "short", day: "numeric" })}, ${hm}`;
 };
 
+/** What the go-live box shows and sends: a frozen copy of the settings, tied to one wallet (agentWalletScope.mjs). */
+type GoLiveSnapshot = Readonly<{ wallet: string; cfg: AgentConfig; kind: "activate" | "save"; keyOnly: boolean }>;
+
+// One panel per wallet: a switch or a disconnect remounts it, so no setting, check, box or running read of the last
+// wallet is left. The Lab re-renders this on every Orderly account change, after the stored address has moved.
 export function AgentView() {
+  return <AgentPanel key={walletKey(getWalletAddress())} />;
+}
+
+function AgentPanel() {
   const isMobile = useIsMobile();
   const [config, setConfig] = useState<AgentConfig>(DEFAULT_CONFIG);
   const [featuresOpen, setFeaturesOpen] = useState(false); // disconnected view: the feature cards fold under live proof
@@ -86,7 +96,7 @@ export function AgentView() {
   const [saving, setSaving] = useState(false);
   // Paper → live (liveArming.mjs): the config waiting on the confirm step, and what the server has stored + whether it
   // runs (read on every poll), so the step opens exactly when the server would ask for it.
-  const [pendingLive, setPendingLive] = useState<{ cfg: AgentConfig; kind: "activate" | "save"; keyOnly?: boolean } | null>(null);
+  const [pendingLive, setPendingLive] = useState<GoLiveSnapshot | null>(null);
   const serverAgentRef = useRef<{ config: AgentConfig | null; active: boolean }>({ config: null, active: false });
   // KILL has its own busy flag: a slow save must never leave the kill button disabled.
   const [killing, setKilling] = useState(false);
@@ -121,6 +131,15 @@ export function AgentView() {
   const labWallet = useLabWallet();
   const labWalletRef = useRef(labWallet);
   labWalletRef.current = labWallet;
+  const scopeRef = useRef<ReturnType<typeof createWalletScope> | null>(null);
+  // Both addresses as they are NOW: the one Orderly stores and the one that signs.
+  const walletsNow = () => ({ account: getWalletAddress(), connected: labWalletRef.current?.address });
+  // The signing wallet moved while Orderly kept its account (an unsupported chain), or it dropped: the box closes in this
+  // same render, before a stale one can be drawn.
+  if (pendingLive && snapshotRefusal(pendingLive, { account: walletAddress, connected: labWallet?.address })) {
+    setPendingLive(null);
+    setError(BOX_CLOSED_LINE);
+  }
   // One read of this wallet's run vs the read's own run, shared by the Agent-tab card and the Shelf card (executionGap.mjs).
   const gapRead = useExecutionGap(walletAddress, config.mode === "PAPER" && !!axisForConfig(config as unknown as Record<string, unknown>));
   const tradingKey = findOrderlyTradingKey();
@@ -147,14 +166,18 @@ export function AgentView() {
 
   useEffect(() => {
     if (!walletAddress) { setLoading(false); return; }
+    const scope = createWalletScope(walletAddress, getWalletAddress);
+    scopeRef.current = scope;
     fetchAgentData();
     const interval = setInterval(fetchAgentData, 10000);
-    return () => clearInterval(interval);
+    return () => { clearInterval(interval); scope.end(); };
   }, [walletAddress]);
 
   // Consume a directive draft handed over from a thesis (▶ TRADE managed). Read once
-  // on mount + when returning to the tab, then cleared so it doesn't re-apply.
+  // on mount + when returning to the tab, then cleared so it doesn't re-apply. With no wallet it stays put: connecting
+  // remounts the panel, and the draft must still be there.
   useEffect(() => {
+    if (!walletAddress) return;
     try {
       const raw = window.localStorage.getItem(DIRECTIVE_PREFILL_KEY);
       if (raw) {
@@ -222,11 +245,13 @@ export function AgentView() {
 
 
   async function fetchAgentData() {
-    if (!walletAddress) return;
+    const scope = scopeRef.current;
+    if (!walletAddress || !scope?.live()) return;
     try {
-      const res = await fetch(`${AGENT_API}/agent/${walletAddress}`);
+      const res = await fetch(`${AGENT_API}/agent/${walletAddress}`, { signal: scope.signal });
       if (res.ok) {
         const data = await res.json();
+        if (!scope.live()) return; // a late answer for the last wallet: nothing of it is applied, no hand-off consumed
         // Load config from the server only on the FIRST fetch — after that the editor
         // is the user's working copy (the poll must not clobber unsaved edits).
         if (data.config && !serverConfigLoadedRef.current) {
@@ -266,33 +291,57 @@ export function AgentView() {
         setWebhookEnabled(!!data.webhook?.enabled);
       }
     } catch (e) {
-      console.error("[agent] fetch error:", e);
+      if (scope.live()) console.error("[agent] fetch error:", e);
     } finally {
-      setLoading(false);
+      if (scope.live()) setLoading(false);
     }
+    if (!scope.live()) return;
     // This agent's own leaderboard standing — fail-soft (a thin/new agent just
     // shows "not yet ranked"); separate try so it never blocks the core load.
     try {
-      const sres = await fetch(`${AGENT_API}/agents/standing/${walletAddress}`);
-      if (sres.ok) setStanding(await sres.json());
+      const sres = await fetch(`${AGENT_API}/agents/standing/${walletAddress}`, { signal: scope.signal });
+      const data = sres.ok ? await sres.json() : null;
+      if (data && scope.live()) setStanding(data);
     } catch { /* fail-soft */ }
     // Saved strategy library (public read).
     try {
-      const lres = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies`);
-      if (lres.ok) setStrategies((await lres.json()).strategies || []);
+      const lres = await fetch(`${AGENT_API}/agent/${walletAddress}/strategies`, { signal: scope.signal });
+      const data = lres.ok ? await lres.json() : null;
+      if (data && scope.live()) setStrategies(data.strategies || []);
     } catch { /* fail-soft */ }
   }
 
   // A refusal that means "review your limits" opens the confirm step instead of a dead-end error line.
   const reviewAgain = (r: { data?: { error?: string } | null }) => r.data?.error === "confirm_required" || r.data?.error === "limits_changed";
 
-  async function activateAgent(override?: AgentConfig, confirmed = false): Promise<boolean> {
-    const cfg = override ?? config;
+  // Opens the go-live box on a frozen copy of `cfg`, for this wallet. Refused while the signing wallet isn't this one.
+  function openGoLive(cfg: AgentConfig, kind: "activate" | "save", keyOnly = false) {
+    const snap: GoLiveSnapshot = goLiveSnapshot({ wallet: walletAddress || "", cfg, kind, keyOnly });
+    const why = snapshotRefusal(snap, walletsNow());
+    setError(why);
+    setPendingLive(why ? null : snap);
+  }
+
+  // The box's button: exactly the settings it shows, only while its wallet is still the one connected.
+  function confirmGoLive(snap: GoLiveSnapshot) {
+    const why = snapshotRefusal(snap, walletsNow());
+    if (why) { setPendingLive(null); setError(why); return; }
+    if (snap.kind === "activate") void activateAgent(snap.cfg, snap); else void saveConfig(snap);
+  }
+
+  // Asked again before each request leaves: a wallet prompt can stay open for minutes.
+  function assertStillMine(snap?: GoLiveSnapshot) {
+    const why = snap ? snapshotRefusal(snap, walletsNow()) : null;
+    if (why) throw new Error(why);
+  }
+
+  async function activateAgent(override?: AgentConfig, snap?: GoLiveSnapshot): Promise<boolean> {
+    const cfg = snap?.cfg ?? override ?? config;
     if (!walletAddress) { setError("Connect wallet first"); return false; }
     // Going live (or live again after a stop) passes the confirm step first; the server refuses it otherwise.
     const srv = serverAgentRef.current;
-    if (cfg.mode === "AUTONOMOUS" && !confirmed && needsLiveConfirm(srv.active ? srv.config : null, cfg)) {
-      setError(null); setPendingLive({ cfg, kind: "activate" }); return false;
+    if (cfg.mode === "AUTONOMOUS" && !snap && needsLiveConfirm(srv.active ? srv.config : null, cfg)) {
+      openGoLive(cfg, "activate"); return false;
     }
     setSaving(true);
     setError(null);
@@ -301,15 +350,15 @@ export function AgentView() {
       // Nexus trading key, with one confirmation when the server asks (agentLive, loaded on demand). The browser's own
       // Orderly key travels only on the old path (sessions switched off on the server).
       const send = (auth: { walletSig?: string }) => {
+        assertStillMine(snap);
         if (auth.walletSig && !tradingKey) throw new Error("No Orderly trading key found. Place one trade first to generate it.");
         return agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            config: cfg,
             ...(auth.walletSig ? { tradingKey, accountId: getOrderlyKeyStore()?.accountId || "" } : {}),
+            ...goLiveBody(cfg),
             ...auth,
-            ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}),
           }),
         }, { fallback: "Failed to activate agent" });
       };
@@ -318,9 +367,9 @@ export function AgentView() {
         : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (r.unknown) { setError(r.line); void fetchAgentData(); return false; }
       // No active trading key: the key step opens (in the go-live box for AUTONOMOUS, on its own for ASSISTED).
-      if (keyMissing(r)) { setPendingLive({ cfg, kind: "activate", keyOnly: cfg.mode !== "AUTONOMOUS" }); return false; }
+      if (keyMissing(r)) { openGoLive(cfg, "activate", cfg.mode !== "AUTONOMOUS"); return false; }
       if (!r.ok) {
-        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "activate" }); }
+        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { openGoLive(cfg, "activate"); }
         throw new Error(r.line);
       }
       setPendingLive(null);
@@ -533,28 +582,31 @@ export function AgentView() {
     }
   }
 
-  async function saveConfig(confirmed = false) {
+  async function saveConfig(snap?: GoLiveSnapshot) {
     if (!walletAddress) return;
-    const cfg = config;
+    const cfg = snap?.cfg ?? config;
     // A live config whose limits change (or a switch to live) passes the confirm step first; the server refuses it otherwise.
-    if (cfg.mode === "AUTONOMOUS" && !confirmed && needsLiveConfirm(serverAgentRef.current.config, cfg)) {
-      setError(null); setPendingLive({ cfg, kind: "save" }); return;
+    if (cfg.mode === "AUTONOMOUS" && !snap && needsLiveConfirm(serverAgentRef.current.config, cfg)) {
+      openGoLive(cfg, "save"); return;
     }
     setSaving(true);
     setError(null);
     try {
       // Every save rides the 24h session; an AUTONOMOUS one adds a confirmation when it arms or sizes up (agentLive).
-      const send = (auth: object) => agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config: cfg, ...auth, ...(cfg.mode === "AUTONOMOUS" ? { confirm: LIVE_CONFIRM, armingStamp: armingStamp(cfg) } : {}) }),
-      }, { fallback: "Failed to save config" });
+      const send = (auth: object) => {
+        assertStillMine(snap);
+        return agentRequest(`${AGENT_API}/agent/${walletAddress}/config`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...goLiveBody(cfg), ...auth }),
+        }, { fallback: "Failed to save config" });
+      };
       const r = configIsLive(cfg)
         ? await (await import("./agentLive")).agentLive(walletAddress, labWalletRef.current, "agent.config", send)
         : await agentAuthed(walletAddress, labWalletRef.current, false, send);
       if (r.unknown) { setError(r.line); void fetchAgentData(); return; }
       if (!r.ok) {
-        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { setPendingLive({ cfg, kind: "save" }); }
+        if (cfg.mode === "AUTONOMOUS" && reviewAgain(r)) { openGoLive(cfg, "save"); }
         throw new Error(r.line);
       }
       setPendingLive(null);
@@ -829,11 +881,11 @@ export function AgentView() {
   return (
     <div>
       {posterData && <SharePoster data={posterData} onClose={() => setPosterData(null)} />}
-      {pendingLive && walletAddress && (
+      {pendingLive && (
         <Suspense fallback={null}>
-          <LiveArmingConfirm apiBase={AGENT_API} walletAddress={walletAddress} config={pendingLive.cfg} busy={saving} keyOnly={!!pendingLive.keyOnly}
+          <LiveArmingConfirm apiBase={AGENT_API} walletAddress={pendingLive.wallet} config={pendingLive.cfg} busy={saving} keyOnly={pendingLive.keyOnly}
             onCancel={() => setPendingLive(null)}
-            onConfirm={() => { const p = pendingLive; if (p.kind === "activate") void activateAgent(p.cfg, true); else void saveConfig(true); }} />
+            onConfirm={() => confirmGoLive(pendingLive)} />
         </Suspense>
       )}
       {liveHalt?.halted && config.mode !== "PAPER" && (
