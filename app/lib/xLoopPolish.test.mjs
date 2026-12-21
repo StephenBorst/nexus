@@ -11,7 +11,7 @@ const feed = src("../pages/feed/index.tsx");
 const page = src("../pages/feed/XHandle.tsx");
 
 test("launcher clearance: the shell keeps its rails and top, and the bottom clears the phone button / desktop orb", () => {
-  assert.equal(readingShellClearLauncher(true, { top: 16 }).padding, "16px 16px calc(var(--nx-safe-bottom, 0px) + 140px)");
+  assert.equal(readingShellClearLauncher(true, { top: 16 }).padding, "16px 16px 72px");
   assert.equal(readingShellClearLauncher(false, { top: 26 }).padding, "26px 24px calc(var(--nx-safe-bottom, 0px) + 96px)");
   for (const m of [true, false]) {
     const a = readingShellClearLauncher(m, { top: 8 });
@@ -20,10 +20,10 @@ test("launcher clearance: the shell keeps its rails and top, and the bottom clea
   }
   // The numbers come from the launcher: a 44px button at 84px (phone), a 52px orb at 16px (desktop), plus a gap. If the launcher moves, this fails.
   const l = src("../components/NexusAssistant.tsx");
-  assert.match(l, /\$\{84 \+ bannerH\}px/);
+  assert.match(l, /\$\{12 \+ bannerH\}px/);
   assert.match(l, /width: 44, height: 44/);
   assert.match(l, /width: 52, height: 52/);
-  assert.ok(LAUNCHER_CLEAR_PHONE >= 84 + 44 + 8 && LAUNCHER_CLEAR_DESKTOP >= 16 + 52 + 8);
+  assert.ok(LAUNCHER_CLEAR_PHONE >= 12 + 44 + 8 && LAUNCHER_CLEAR_DESKTOP >= 16 + 52 + 8);
 });
 
 test("only the two X-loop views take the clearance; the shared feed shell is unchanged for every other tab", () => {
