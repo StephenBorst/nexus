@@ -21,7 +21,7 @@ import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { feedRows, FEED_MIN_USD } from "@/lib/smartFeed.mjs";
 import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
-import { scoredWalletConsensus } from "@/lib/smartMoneyConsensus.mjs";
+import { scoredWalletConsensus, consensusText, NO_CONSENSUS_LINE } from "@/lib/smartMoneyConsensus.mjs";
 import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
 import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, stripSegments, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
@@ -543,14 +543,16 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       {board && board.length > 0 && <WalletStrip counts={stripCounts(board, trackMap) as StripCounts} />}
 
       {/* Scored-wallet consensus strip */}
-      {scoredConsensus.length > 0 && (
+      {/* Records read and nothing qualifies = said. No records yet = nothing (unread is not empty). */}
+      {board && board.length > 0 && Object.keys(trackMap).length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10, marginBottom: 4 }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: "#a1a1aa" }}>
             Scored consensus
           </span>
+          {scoredConsensus.length === 0 && <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: C.text.muted }}>{NO_CONSENSUS_LINE}</span>}
           {scoredConsensus.map((item) => (
             <button
-              key={`${item.coin}-${item.side}`}
+              key={item.coin}
               type="button"
               onClick={() => openBracket(item.coin)}
               style={{
@@ -572,7 +574,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             >
               <span style={{ fontWeight: 600 }}>{item.coin}</span>
               <span style={{ color: "#71717a" }}>·</span>
-              <span style={{ color: SIDE_INK }}>{item.count} {item.side.toLowerCase()}</span>
+              <span style={{ color: SIDE_INK }}>{consensusText(item)}</span>
             </button>
           ))}
         </div>
