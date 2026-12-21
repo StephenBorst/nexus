@@ -1,6 +1,7 @@
 import { generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import NexusPageHeader from "@/components/NexusPageHeader";
 import { PointSystemPage } from "@orderly.network/trading-points";
 import { getSymbol } from "@/utils/storage";
 import { useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ export default function PointsIndex() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
+      <NexusPageHeader eyebrow="Points · Rewards" title="Points" sub="Points you earn by trading. Your balance, rank, and earning history appear here once you connect and trade." />
       <PointSystemPage onRouteChange={onRouteChange} />
     </>
   );
