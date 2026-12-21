@@ -10,9 +10,9 @@ export function useNav() {
   const onRouteChange = useCallback(
     (option?: RouteOption) => {
       // The Orderly scaffold's mobile back chevron calls onRouteChange(undefined)
-      // for pages that aren't registered main menus (e.g. /analyze, /arena: their
-      // initialMenu matches nothing in mainMenus, so the scaffold treats them as
-      // sub-pages and its onBack finds no target). Reading option.href used to
+      // for pages that aren't registered main menus (their initialMenu matches
+      // nothing in mainMenus, so the scaffold treats them as sub-pages and its
+      // onBack finds no target). Reading option.href used to
       // throw here, so the button silently did nothing. Treat it as a real back:
       // step back through history when there is any, otherwise land on home
       // (which redirects to the trading page).
