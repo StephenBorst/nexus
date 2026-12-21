@@ -9,6 +9,7 @@ import { generatePageTitle } from "@/utils/utils";
 import { useOrderlyConfig } from "@/utils/config";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import NexusPageHeader from "@/components/NexusPageHeader";
 
 export default function PortfolioPositions() {
   const config = useOrderlyConfig();
@@ -35,6 +36,7 @@ export default function PortfolioPositions() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
+      <NexusPageHeader eyebrow="Portfolio · Positions" title="Positions" sub="Open positions on your connected account. Positions appear here as soon as a trade fills." backHref="/portfolio" backLabel="Portfolio" />
       <Box
         p={6}
         pb={0}

@@ -3,6 +3,7 @@ import { OrdersModule } from "@orderly.network/portfolio";
 import { generatePageTitle } from "@/utils/utils";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import NexusPageHeader from "@/components/NexusPageHeader";
 
 export default function PortfolioOrders() {
   const pageMeta = getPageMeta();
@@ -11,6 +12,7 @@ export default function PortfolioOrders() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
+      <NexusPageHeader eyebrow="Portfolio · Orders" title="Orders" sub="Open and past orders on your connected account. Orders appear here once you place your first trade." backHref="/portfolio" backLabel="Portfolio" />
       <Box
         p={6}
         pb={0}
