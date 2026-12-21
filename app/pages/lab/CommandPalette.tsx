@@ -11,6 +11,8 @@ import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 import { useLiveRows } from "@/hooks/useLivePrices";
 
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
 export interface Command {
   id: string;
   label: string;
@@ -131,15 +133,15 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
       }}
     >
       <div
-        className="nx-fade-in"
+        className="nx-fade-in nx-obsidian"
         role="dialog" aria-modal="true"
         aria-label="Command palette"
         style={{
-          width: "min(560px, calc(100vw - 16px))", maxWidth: "calc(100vw - 16px)", background: "#0f0f11",
-          border: "1px solid #33333a", borderRadius: 8,
+          width: "min(560px, calc(100vw - 16px))", maxWidth: "calc(100vw - 16px)",
           boxShadow: "0 24px 60px rgba(0,0,0,0.6)", overflow: "hidden", overflowX: "clip",
         }}
       >
+        <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", borderBottom: "1px solid #232327" }}>
           <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 13 }}>&#8250;</span>
           <input

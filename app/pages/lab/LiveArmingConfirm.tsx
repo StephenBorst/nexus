@@ -18,6 +18,8 @@ import { errText } from "./helpers";
 import { readKeyRow, registerTradingKey, type KeyRow } from "./tradingKeyClient";
 import type { AgentConfig } from "./types";
 
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+
 interface Props {
   apiBase: string;
   walletAddress: string;
@@ -80,7 +82,7 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !working) onCancel(); }}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.75)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: 16 }}>
       <div role="dialog" aria-modal="true" aria-label={keyOnly ? "Set up your trading key" : "Go live with real money"}
-        style={{ margin: "auto", width: "100%", maxWidth: 460, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 6, padding: 18 }}>
+        className="nx-obsidian" style={{ margin: "auto", width: "100%", maxWidth: 460, padding: 18 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.12em", color: SIGNAL.watch }}>{keyOnly ? "TRADING KEY" : "GO LIVE · REAL MONEY"}</div>
         <div style={{ fontFamily: UI, fontSize: 15, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>
           {keyOnly
@@ -92,9 +94,9 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
             <div key={l.key} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>{l.label}</span>
-                <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright }}>{l.value}</span>
+                <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright, fontVariantNumeric: "tabular-nums" }}>{l.value}</span>
               </div>
-              {l.note && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 4, lineHeight: 1.5 }}>{l.note}</div>}
+              {l.note && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}>{l.note}</div>}
             </div>
           ))}
         </div>

@@ -5,8 +5,10 @@
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TrackedRecordCard } from "@/components/TrackedRecordCard";
-import { SIGNAL } from "@/config/theme";
+import { C, SIGNAL } from "@/config/theme";
 import { useEscapeKey } from "@/utils/a11y";
+
+const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -37,13 +39,13 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
     return () => { cancel = true; };
   }, [source, accountId]);
 
-  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" as const, marginBottom: 3 };
+  const label = { fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase" as const, marginBottom: 3 };
 
   return (
     <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 9000, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div className="nx-fade-in" role="dialog" aria-modal="true" aria-label="Trader detail" style={{ width: "min(620px, 96vw)", maxHeight: "88vh", overflowY: "auto", background: "#0f0f11", border: "1px solid #33333a", borderRadius: 10 }}>
+      <div className="nx-fade-in nx-obsidian" role="dialog" aria-modal="true" aria-label="Trader detail" style={{ width: "min(620px, 96vw)", maxHeight: "88vh", overflowY: "auto" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
         {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderBottom: "1px solid #232327", position: "sticky", top: 0, background: "#0f0f11" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderBottom: "1px solid #232327", position: "sticky", top: 0, background: C.surfaceAlt }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.05em", color: source === "orderly" ? "#3ecf8e" : "#71717a", border: `1px solid ${source === "orderly" ? "#33333a" : "#232327"}`, borderRadius: 3, padding: "1px 5px" }}>{source === "orderly" ? "◆ ORDERLY" : "HL"}</span>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, color: "#f4f4f5" }}>{short(address)}</span>
           <a href={source === "hl" ? `/analyze?address=${address}` : `https://orderly-dashboard.orderly.network/address/${address}`} target="_blank" rel="noopener noreferrer"
@@ -80,16 +82,16 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                   graded window. One quiet strip, not a green hero; the three lifetime
                   clocks (realized · profitable-mkts · W/L) sit together here so they stop
                   competing with the watched grade above. */}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase", marginBottom: 8 }}>Lifetime · all-time, public indexer</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10, marginBottom: 16, padding: "10px 12px", border: "1px solid #232327", borderRadius: 8, background: "#0f0f11" }}>
-                <div><div style={label}>Realized (all-time)</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: d.totalRealized >= 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalRealized >= 0 ? "+" : ""}{usd(d.totalRealized)}</div></div>
-                <div><div style={label}>Unrealized</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: d.totalUnrealized === 0 ? "#52525b" : d.totalUnrealized > 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalUnrealized >= 0 ? "+" : ""}{usd(d.totalUnrealized)}</div></div>
-                <div><div style={label}>Profitable Mkts</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>{d.profitableMarketsPct}%</div></div>
-                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#71717a" }}>{d.wins}W/{d.losses}L</span></div></div>
+                <div><div style={label}>Realized (all-time)</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: d.totalRealized >= 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalRealized >= 0 ? "+" : ""}{usd(d.totalRealized)}</div></div>
+                <div><div style={label}>Unrealized</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: d.totalUnrealized === 0 ? "#52525b" : d.totalUnrealized > 0 ? SIGNAL.posMuted : SIGNAL.negMuted }}>{d.totalUnrealized >= 0 ? "+" : ""}{usd(d.totalUnrealized)}</div></div>
+                <div><div style={label}>Profitable Mkts</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a1a1aa" }}>{d.profitableMarketsPct}%</div></div>
+                <div><div style={label}>Markets</div><div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "#a1a1aa" }}>{d.markets} <span style={{ fontSize: 10, color: "#71717a" }}>{d.wins}W/{d.losses}L</span></div></div>
               </div>
 
               {/* By market */}
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 6 }}>Realized P&amp;L by market</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: C.text.fog, textTransform: "uppercase", marginBottom: 6 }}>Realized P&amp;L by market</div>
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {d.bySymbol.slice(0, 18).map((s) => (
                   <div key={s.sym} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid #232327" }}>
@@ -97,7 +99,7 @@ export function TraderDetail({ source, address, accountId, myAddress, onClose }:
                     {s.open && s.side
                       ? <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#d4d4d8", flexShrink: 0 }}>● {s.side} {usd(s.szUsd)}</span>
                       : null /* Grok: kill "flat" — it read as "no opinion"; the realized number already says the position is closed */}
-                    <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, color: s.realized >= 0 ? "#3ecf8e" : "#f7525f", flexShrink: 0 }}>{s.realized >= 0 ? "+" : ""}{usd(s.realized)}</span>
+                    <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: s.realized >= 0 ? "#3ecf8e" : "#f7525f", flexShrink: 0 }}>{s.realized >= 0 ? "+" : ""}{usd(s.realized)}</span>
                   </div>
                 ))}
               </div>
