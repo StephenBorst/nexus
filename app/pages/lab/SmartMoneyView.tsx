@@ -32,6 +32,9 @@ import { handOffCall } from "@/lib/callHandoff";
 import { openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { bracketOffer } from "@/lib/bracketHandoff.mjs";
 
+const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
+
 // Sides in ink (borst 2026-12-05, brand: green / red is money and price only). The same neutral pill The Feed uses.
 const SIDE_INK = C.text.bright;
 const SIDE_PILL: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", letterSpacing: "0.04em", color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px", flexShrink: 0, whiteSpace: "nowrap" };
@@ -652,7 +655,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 20, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: t.pnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{usd(t.pnl)}</span>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9.5, letterSpacing: "0.12em", color: "#71717a", textTransform: "uppercase" }}>{t.pnlLabel}</span>
-                  {t.roi != null && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>{(t.roi * 100).toFixed(0)}% ROI</span>}
+                  {t.roi != null && <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", fontVariantNumeric: "tabular-nums" }}>{(t.roi * 100).toFixed(0)}% ROI</span>}
                 </div>
                 {/* Open positions: coin · side · size · Trade. */}
                 {t.positions.length > 0 ? (
@@ -728,16 +731,16 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           );
         };
         return (
-        <div style={{ ...agentCardStyle, marginBottom: 12 }}>
+        <div className="nx-obsidian" style={{ ...MERC_CARD, marginBottom: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <div style={agentLabelStyle}>THE WALLETS <span style={{ color: "#71717a" }}>— by stage, then days watched · ◆ Orderly + Hyperliquid</span></div>
-            <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0}
+            <div style={agentLabelStyle}>THE WALLETS <span style={{ color: C.text.fog }}>— by stage, then days watched · ◆ Orderly + Hyperliquid</span></div>
+            <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0} aria-pressed={watchOnly} className={watchOnly ? "nx-pill-silver" : undefined}
               title={watch.length === 0 ? "Star traders below to build a watchlist" : "Show only your watchlist"}
-              style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: watchOnly ? TRACKED : "#71717a", background: watchOnly ? "#1a1a1e" : "none", border: `1px solid ${watchOnly ? "#33333a" : "#232327"}`, borderRadius: 3, padding: "4px 9px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
+              style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: watchOnly ? TRACKED : C.text.fog, background: watchOnly ? undefined : "none", border: watchOnly ? undefined : `1px solid ${C.border}`, borderRadius: 3, padding: "4px 9px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
               ★ Watchlist{watch.length > 0 ? ` (${watch.length})` : ""}
             </button>
           </div>
-          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
             Star ★ a wallet for a note when its Orderly positions open or close (bell; phone under Wallets in alerts).
           </div>
           {watchOnly && base.length === 0 && (

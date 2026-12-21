@@ -51,6 +51,9 @@ import { axisForConfig } from "@/lib/paperParity.mjs";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL, CHIP_SCROLL_GAP } from "@/config/theme";
 import { ProLockNote } from "./ProLockNote";
+
+const SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
+const MERC_CARD: React.CSSProperties = { ...agentCardStyle, background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined };
 // The go-live box + its trading-key step load on demand (auth v2 PR 4b-3), never on /lab's first load.
 const LiveArmingConfirm = lazy(() => import("./LiveArmingConfirm"));
 import { armingStamp, needsLiveConfirm, firstOrderLine, LIVE_CONFIRM } from "@/lib/liveArming.mjs";
@@ -732,8 +735,8 @@ export function AgentView() {
     );
     return (
       <div>
-        <div style={{ ...agentCardStyle, borderColor: "#33333a", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, textAlign: "center", padding: "28px 22px" }}>
-          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 8 }}>Automate</div>
+        <div className="nx-obsidian" style={{ ...MERC_CARD, textAlign: "center", padding: "28px 22px" }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+          <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.fog, letterSpacing: "0.18em", textTransform: "uppercase", marginBottom: 8 }}>Automate</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 26, fontWeight: 700, color: "#f4f4f5", lineHeight: 1.1, letterSpacing: "-0.01em" }}>Autonomous Trading Agent</div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.6, maxWidth: 560, margin: "12px auto 0" }}>
             Runs <strong style={{ color: "#d4d4d8" }}>your</strong> strategy 24/7 inside hard limits. Live trades booked from the exchange’s fills, paper fills checked against the public tape. Order-only keys. It can <strong style={{ color: "#d4d4d8" }}>never withdraw</strong>. Kill it anytime. Start in PAPER.
@@ -951,8 +954,8 @@ export function AgentView() {
         const live = directiveMode === "AUTONOMOUS";
         const num = (n?: number) => (n && n > 0 ? `$${n.toLocaleString(undefined, { maximumFractionDigits: n < 10 ? 4 : 2 })}` : "—");
         return (
-          <div style={{ ...agentCardStyle, borderColor: "#ededf0", background: "#0f0f11", marginBottom: 12 }}>
-            <div style={agentLabelStyle}>▶ TRADE THIS THESIS <span style={{ color: "#71717a" }}>· one shot, managed by the agent</span></div>
+          <div className="nx-obsidian" style={{ ...MERC_CARD, borderColor: C.accent, marginBottom: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+            <div style={agentLabelStyle}>▶ TRADE THIS THESIS <span style={{ color: C.text.fog }}>· one shot, managed by the agent</span></div>
             <div style={{ marginTop: 10 }}>
               <Coachmark storageKey="nexus_coach_arm_v1" badge="STEP 2 / 2" title="Arm in PAPER first">
                 The agent takes <strong style={{ color: "#d4d4d8" }}>this exact trade</strong>. Your direction, stops and targets. It manages the exit: scale-out, trailing, breakeven, timeout. Start in <strong style={{ color: "#d4d4d8" }}>PAPER</strong>. Go live when you trust it. Every close is graded.
@@ -1105,10 +1108,10 @@ export function AgentView() {
               const p = AGENT_PRESETS[key as keyof typeof AGENT_PRESETS];
               const on = activePreset === key;
               return (
-                <button key={key} type="button" title={p.hint} aria-pressed={on} onClick={() => tapPreset(key)} style={{
+                <button key={key} type="button" title={p.hint} aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => tapPreset(key)} style={{
                   flexShrink: 0, minHeight: 36, padding: "6px 12px", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap",
                   fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: on ? 600 : 500,
-                  background: on ? C.surface : C.canvas, border: `1px solid ${on ? C.text.bright : C.border}`, color: on ? C.text.bright : C.text.fog,
+                  background: on ? undefined : C.canvas, border: on ? undefined : `1px solid ${C.border}`, color: on ? C.text.bright : C.text.fog,
                 }}>{p.label}{on ? " ✓" : ""}</button>
               );
             })}
@@ -1120,8 +1123,8 @@ export function AgentView() {
           </div>
           {/* Config at a glance — the whole setup in one strip before the controls, so the
               tab opens as a READ, not a wall of panels. The controls below edit it live. */}
-          <div style={{ ...agentCardStyle, display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", rowGap: 12, borderLeft: "2px solid #ededf0" }}>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: "#71717a", marginRight: 2 }}>Your setup</span>
+          <div className="nx-obsidian" style={{ ...MERC_CARD, display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", rowGap: 12, borderLeft: `2px solid ${C.accent}` }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.fog, marginRight: 2 }}>Your setup</span>
             {([
               ["MODE", String(config.mode ?? "PAPER")],
               ["STYLE", deriveStyle(config)],
@@ -1134,7 +1137,7 @@ export function AgentView() {
             ] as [string, string][]).map(([k, v]) => (
               <span key={k} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.12em", color: "#71717a" }}>{k}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200 }}>{v}</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#ededf0", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200, fontVariantNumeric: "tabular-nums" }}>{v}</span>
               </span>
             ))}
           </div>
@@ -2634,7 +2637,7 @@ export function AgentView() {
                     ].map(({ label, val, color }) => (
                       <div key={label} style={{ textAlign: isMobile ? "left" : "right", flex: isMobile ? "1 1 20%" : undefined }}>
                         <div style={{ ...agentLabelStyle, fontSize: 8 }}>{label}</div>
-                        <div style={{ color, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600 }}>{val}</div>
+                        <div style={{ color, fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{val}</div>
                         {label === "SCORE" && <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>{e.trades}t · {e.daysActive}d</div>}
                       </div>
                     ))}
