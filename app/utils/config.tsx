@@ -326,6 +326,11 @@ const moreMenu: SdkNavItem[] = moreChildren.length
 const allMenuItems: SdkNavItem[] = [...primaryMenus, ...moreMenu];
 // Mobile drawer = fully flat: primary + More's children inline, no "More" wrapper.
 const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
+// Lookup-only additions for the mobile header: /intel and /ops/revenue are not nav items
+// (Intel is a Lab tab, Ops is internal), but their Layouts set initialMenu to those hrefs,
+// so without a top-level match Scaffold gives them the back-chevron sub-page header.
+// The drawer still gets flatMenus, so neither appears in navigation.
+const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel" }, { name: "Ops", href: "/ops/revenue" }];
 
     const supportedBottomNavMenus = [
       "Trading",
@@ -350,7 +355,7 @@ const flatMenus: SdkNavItem[] = [...primaryMenus, ...moreChildren];
       // initialMenu by top-level href only, so pages nested under "More"
       // (/arena, /analyze) matched nothing and got a sub-page back-chevron
       // header with no hamburger/wallet. Desktop keeps the More dropdown.
-      mainMenus: isMobile ? flatMenus : allMenuItems,
+      mainMenus: isMobile ? mobileMenus : allMenuItems,
     };
 
     // No "$ORDER" campaigns pill in the nav: it promoted Orderly's token beside ours and

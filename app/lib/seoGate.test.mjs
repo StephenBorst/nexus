@@ -115,7 +115,7 @@ test("app routes are noindex; the content routes are not", () => {
 });
 
 test("is1200x630Png detects 1200x630 PNG cards and rejects non-PNGs/icons", () => {
-  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08"), true);
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-21"), true);
   assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/record.png"), true);
   assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/board.png"), true);
   assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/thesis/0x123/456.png?v=ACTIVE"), true);
@@ -126,7 +126,7 @@ test("is1200x630Png detects 1200x630 PNG cards and rejects non-PNGs/icons", () =
 });
 
 test("gateRoutePage emits og:image:width, height, and type on edge-rewritten routes", async () => {
-  const html = "<!doctype html><html><head><title>Nexus Trading Labs</title><meta property=\"og:image\" content=\"https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-08\" /></head><body><div id=root></div></body></html>";
+  const html = "<!doctype html><html><head><title>Nexus Trading Labs</title><meta property=\"og:image\" content=\"https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-21\" /></head><body><div id=root></div></body></html>";
   const res = await gateRoutePage({ pathname: "/token", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
   assert.equal(res.status, 200);
   const out = await res.text();
