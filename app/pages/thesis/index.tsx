@@ -350,7 +350,7 @@ export default function ThesisPage() {
     <div style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0 }}>
       {/* Top bar — plain text actions, one style: no boxes, UI face, fog → bright on hover. */}
       <div style={TEXT_ACTION_BAR}>
-        <button onClick={() => navigate(-1)} className="nx-text-action" style={TEXT_ACTION}>← Back</button>
+        <button onClick={() => navigate("/feed")} className="nx-text-action" style={TEXT_ACTION}>← Back to the feed</button>
         <div style={{ flex: 1 }} />
         {/* Discuss THIS call with its author — seeds the DM with the call context */}
         <MessageTraderButton
