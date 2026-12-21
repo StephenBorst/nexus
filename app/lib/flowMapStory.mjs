@@ -97,7 +97,8 @@ export function flowStorySummary(points, windowId = FLOW_DEFAULT_WINDOW) {
 
 /**
  * Lightweight deterministic collision-avoidance pass that places / nudges coin labels.
- * Tries 6 discrete positions around the point, penalizing overlap with previously placed labels and dots.
+ * Tries discrete positions around the point (a near ring, then on desktop a far ring, then a bounded third ring), penalizing overlap with previously placed labels and every point's own mark.
+ * The third ring (2026-12-21) exists for a tight cluster against the plot corner (LINK / SOL / DOGE): when the near and far rings are all blocked it walks 12 angles at 3 growing radii (max ~52px out) before falling back to the least-overlap spot.
  * @param {Array<{ coin: string, x: number, y: number, r?: number }>} pts `r` = half-size of the point's own mark (default 7; a paper-read diamond passes 8), kept clear of every label
  * @param {Box} box
  * @param {{ strict?: boolean, keep?: string | null }} [opts] `strict` (phone, 2026-12-15) = only a collision-free spot counts:
@@ -145,6 +146,19 @@ export function nudgeFlowLabels(pts, box, opts = {}) {
       { x: pt.x + d + 6, y: pt.y - 20, anchor: "start" },
       { x: pt.x - d - 6, y: pt.y - 20, anchor: "end" },
     ];
+    // Third ring, desktop only: 12 angles x 3 radii around the mark, rounded to a tenth so the result is stable. Only reached when every near and far spot is blocked.
+    const wide = [];
+    for (const R of [d + 24, d + 38, d + 52]) {
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6;
+        const c = Math.cos(a);
+        wide.push({
+          x: Math.round((pt.x + R * c) * 10) / 10,
+          y: Math.round((pt.y + R * Math.sin(a) * 0.6 + 3.5) * 10) / 10,
+          anchor: c > 0.35 ? "start" : c < -0.35 ? "end" : "middle",
+        });
+      }
+    }
     const rectOf = (s) => {
       const x0 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
       return [x0 - 1, s.y - LH + 2, x0 + w + 1, s.y + 2];
@@ -162,12 +176,12 @@ export function nudgeFlowLabels(pts, box, opts = {}) {
       }
       return false;
     };
-    if (!pickFree(near) && !opts.strict) pickFree(far);
+    if (!pickFree(near) && !opts.strict && !pickFree(far)) pickFree(wide);
 
     // Nothing free: take the spot that covers the least (not simply the first one), unless this is a phone and the coin isn't the kept one.
     if (!chosen && (!opts.strict || (opts.keep && pt.coin === opts.keep))) {
       let best = Infinity;
-      for (const s of [...near, ...far]) {
+      for (const s of opts.strict ? [...near, ...far] : [...near, ...far, ...wide]) {
         const r = rectOf(s);
         if (!inBox(r, 0)) continue;
         const cover = taken.reduce((sum, t) => sum + area(r, t), 0);
