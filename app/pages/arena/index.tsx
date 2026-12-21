@@ -18,6 +18,7 @@ import { bareTicker } from "@/utils/utils";
 import { pressKey } from "@/utils/a11y";
 import { C, SIGNAL } from "@/config/theme";
 import { tapeLine } from "@/lib/paperTape.mjs";
+import { LAUNCHER_CLEAR_DESKTOP } from "@/lib/pageShell.mjs";
 
 const AGENT_API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
@@ -358,7 +359,10 @@ export default function ArenaPage() {
   const cellBox: React.CSSProperties = isMobile ? { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 } : { display: "contents" };
 
   return (
-    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 60px" : "32px 24px 80px" }}>
+    // Desktop bottom clearance (2026-12-21): the fixed 52px Nexus orb sits 16px up (+ the safe-area inset), so the last rows and the Quickstart
+    // box must scroll fully above it. Was 80px with no safe-area term; now the same 96px the X-loop pages use (pageShell.mjs). Phone unchanged:
+    // its launcher fades out while scrolling down (NexusAssistant useScrollDownHide).
+    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 60px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
       <SectionHeader
         eyebrow="NEXUS ARENA"
         title="The proving ground for AI trading agents"
