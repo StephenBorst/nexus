@@ -4,7 +4,7 @@ import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { C, SERIF } from "@/config/theme";
+import { C } from "@/config/theme";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { statusCounts } from "@/lib/proofLayout.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
@@ -98,7 +98,7 @@ export default function FeaturedLead({
         <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>
           The proof · Live pipeline
         </div>
-        <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: isMobile ? 26 : 36, fontWeight: 400, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+        <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
           {head.title}
         </h1>
         <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, marginTop: 6, lineHeight: 1.5 }}>
