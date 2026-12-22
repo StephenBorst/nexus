@@ -7,7 +7,13 @@ import { formatSymbol, generatePageTitle } from "@/utils/utils";
 import { useOrderlyConfig } from "@/utils/config";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
+import { phoneChartHeight, PHONE_CHART } from "@/lib/labReserve.mjs";
 import { TwapPanel } from "./TwapPanel";
+
+// The chart height this device will draw, read once: the CSS holds it until the chart is in (.nx-trade-hold, index.css).
+function storedChartHeight() {
+  try { return phoneChartHeight(localStorage.getItem(PHONE_CHART.key)); } catch { return PHONE_CHART.max; }
+}
 
 export default function PerpSymbol() {
   const params = useParams();
@@ -15,6 +21,7 @@ export default function PerpSymbol() {
   const config = useOrderlyConfig();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [chartHeight] = useState(storedChartHeight);
 
   useEffect(() => {
     updateSymbol(symbol);
@@ -42,12 +49,14 @@ export default function PerpSymbol() {
       <div style={{ padding: "10px 16px 0" }}>
         <a href="/markets" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "var(--nx-fog, #a1a1aa)", textDecoration: "none" }}>← Markets</a>
       </div>
-      <TradingPage
-        symbol={symbol}
-        onSymbolChange={onSymbolChange}
-        tradingViewConfig={config.tradingPage.tradingViewConfig}
-        sharePnLConfig={config.tradingPage.sharePnLConfig}
-      />
+      <div className="nx-trade-hold" style={{ "--nx-chart-h": `${chartHeight}px` } as React.CSSProperties}>
+        <TradingPage
+          symbol={symbol}
+          onSymbolChange={onSymbolChange}
+          tradingViewConfig={config.tradingPage.tradingViewConfig}
+          sharePnLConfig={config.tradingPage.sharePnLConfig}
+        />
+      </div>
       {/* Native TWAP execution — work a large order over time (our own, on-infra) */}
       <TwapPanel symbol={symbol} />
       <div className="md:hidden pb-2 pt-8 text-center">

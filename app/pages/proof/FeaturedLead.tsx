@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { statusTiles } from "@/lib/proofLayout.mjs";
+import { PROOF_RUNS_MIN_H } from "@/lib/labReserve.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import { useBoardGroups } from "./SignalBoard";
 import Fold from "./Fold";
@@ -28,23 +29,28 @@ type PaperRunCount = {
   openSide?: string | null;
 };
 
+/** undefined = reading, null = couldn't be read, else every read's run as a count. */
 function usePaperFeed() {
-  const [runs, setRuns] = useState<Record<string, PaperRunCount>>({});
+  const [runs, setRuns] = useState<Record<string, PaperRunCount> | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const res = await fetch(`${AGENT_API}/signals/paper-counts`);
         const data = await res.json();
-        if (alive && data?.runs) setRuns(data.runs);
+        if (alive) setRuns(data?.runs ?? null);
       } catch {
-        /* ignore */
+        if (alive) setRuns(null);
       }
     })();
     return () => { alive = false; };
   }, []);
   return runs;
 }
+
+const ANY_LOCK = Object.keys(PROMOTION_LOCKS).length > 0;
+// Never shown (visibility hidden): the note's own words, so it wraps to the same number of lines at any width.
+const NOTE_HOLD = "0 locked after falling back a stage. Already counted above, not on top.";
 
 export default function FeaturedLead({
   isMobile,
@@ -112,10 +118,19 @@ export default function FeaturedLead({
             </div>
           ))}
         </div>
-        {status.note && <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 6 }}>{status.note}</div>}
+        {/* While the board reads, the note's line is held only if some read is locked (the note it will print). */}
+        {(status.note || (!scorecard && ANY_LOCK)) && (
+          <div aria-hidden={!status.note} style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 6, visibility: status.note ? undefined : "hidden" }}>{status.note ?? NOTE_HOLD}</div>
+        )}
       </div>
 
       {/* 2. Closest-to-verdict runs, each a count on a track */}
+      {!paperRuns && (
+        <div role="status" style={{
+          background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", marginBottom: 14, boxSizing: "border-box",
+          minHeight: isMobile ? PROOF_RUNS_MIN_H.mobile : PROOF_RUNS_MIN_H.desktop, fontFamily: UI, fontSize: 13, color: MUTED,
+        }}>{paperRuns === undefined ? "Reading the paper runs…" : "Couldn’t read the paper runs right now."}</div>
+      )}
       {closestRuns.length > 0 && (
         <div
           style={{

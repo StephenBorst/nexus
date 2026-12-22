@@ -17,6 +17,21 @@ export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 113, desktop: 44 });
  *  Wire, not above it). */
 export const HERO_READING_MIN_H_MOBILE = 520;
 
+// ── Trade and /proof hold their space the same way (2026-12-22, phone CLS 0.94 and 0.17 before) ─────────────────────
+/** Orderly's phone chart (@orderly.network/trading 3.5.0, tradingview.script): its height, the range its drag handle
+ *  allows, and the key it keeps a dragged height under. */
+export const PHONE_CHART = Object.freeze({ key: "TRADINGVIEW_MOBILE_HEIGHT", min: 234, max: 354 });
+
+/** The height the phone chart will draw at: what this device dragged it to, else the SDK's default (its max). */
+export function phoneChartHeight(stored) {
+  let v = null;
+  try { v = stored == null ? null : JSON.parse(stored); } catch { v = null; }
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.round(v), PHONE_CHART.min), PHONE_CHART.max) : PHONE_CHART.max;
+}
+
+/** /proof's "Closest to 30-trade verdict" card, full (3 rows on a phone, 4 on desktop), while the counts are unread. */
+export const PROOF_RUNS_MIN_H = Object.freeze({ mobile: 188, desktop: 230 });
+
 /** The status bar's height floor: reading, read or unread alike, so no state change moves the page under it. */
 export function statusBarMinHeight(isMobile) {
   return isMobile ? STATUS_BAR_MIN_H.mobile : STATUS_BAR_MIN_H.desktop;

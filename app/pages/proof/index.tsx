@@ -244,7 +244,8 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
     <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 24 } : { top: 24, bottom: 80 })}>
       {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
-      <div style={{ marginTop: embedded ? 0 : 6 }}>
+      {/* Holds the age line's height while it reads (nothing is drawn then), so the table below doesn't drop. */}
+      <div style={{ marginTop: embedded ? 0 : 6, minHeight: 24 }}>
         <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>

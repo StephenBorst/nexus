@@ -10,8 +10,9 @@ http.createServer((req, res) => {
   const ext = path.extname(f); const t = types[ext] || "application/octet-stream";
   let body = fs.readFileSync(f); const h = { "content-type": t, "cache-control": "no-store" };
   if (/text|javascript|json|svg|wasm/.test(t) && /gzip/.test(req.headers["accept-encoding"] || "")) {
-    if (!cache.has(f)) cache.set(f, zlib.gzipSync(body, { level: 6 }));
-    body = cache.get(f); h["content-encoding"] = "gzip";
+    const at = fs.statSync(f).mtimeMs; // a rebuild in place must not keep serving the old index.html
+    if (cache.get(f)?.at !== at) cache.set(f, { at, gz: zlib.gzipSync(body, { level: 6 }) });
+    body = cache.get(f).gz; h["content-encoding"] = "gzip";
   }
   h["content-length"] = body.length; res.writeHead(200, h); res.end(body);
 }).listen(port, () => console.log("serving", root, port));

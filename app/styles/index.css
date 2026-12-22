@@ -462,6 +462,10 @@ html, body {
 /* Sideways-scrolling rows (Lab tabs on a phone): scroll by touch, no bar. */
 .nx-noscrollbar { scrollbar-width: none; }
 .nx-noscrollbar::-webkit-scrollbar { display: none; }
+/* A sideways-scrolling line that says so: its right edge fades (Trade's market strip on a phone). .nx-fade-end is the
+   trailing spacer, as wide as the fade. */
+.nx-fade-edge { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.nx-fade-end { flex: 0 0 28px; }
 /* Collapsible rows stacked one after another read as one list: no gap between them. */
 .nx-collapsible + .nx-collapsible { margin-top: 0 !important; }
 /* AgentAccordion: a native <details>; hide Safari/Chrome's own disclosure triangle (our chevron is the marker). */
@@ -690,4 +694,29 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   border-radius: 10px;
   background: #ffffff;
   color: var(--nx-canvas);
+}
+
+/* ── Phone tap area without moving anything (2026-12-22) ──────────────────────
+   .nx-tap grows the control's box; these sit inside a line of text or an SDK row, so they grow only the area a finger
+   hits (an invisible ::after). Coin names (CoinLink) and the order book's Settings button were 20x15 and 16x16. */
+@media (max-width: 767px) {
+  .nx-hit, .oui-orderBook button[aria-label="Settings"] { position: relative; }
+  .nx-hit::after, .oui-orderBook button[aria-label="Settings"]::after {
+    content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 100%; min-width: 40px; height: 100%; min-height: 36px;
+  }
+
+  /* ── Trade holds its space while it loads (phone CLS 0.94 → under 0.1) ──────
+     1. The terminal is always taller than one screen, so TWAP never shows where the terminal is about to land.
+     2. The SDK's chart tab drew at 16 px, then 220, then full height, dropping the order form each time. It holds its
+        final height ONLY until the chart is in: collapsed or dragged shorter, it takes its own height again.
+     3. Under 500 px the order book stacks above the order form and takes its height from the form a moment
+        after both mount (16 px until then): it holds about its height until it has one.
+     --nx-chart-h = the height this device's chart draws at (Symbol.tsx); 44 px = the tab row. */
+  .nx-trade-hold { min-height: 100vh; }
+  .nx-trade-hold .oui-trading-topTab:not(:has(.oui-tab-trigger)) { min-height: calc(var(--nx-chart-h, 354px) + 44px); }
+  .nx-trade-hold .oui-trading-topTab [id$="-content-chart"][data-state="active"]:empty { min-height: var(--nx-chart-h, 354px); }
+}
+@media (max-width: 500px) {
+  .nx-trade-hold .oui-trading-orderBookAndEntry > .oui-bg-base-9:is(:empty, [style*="height: 16px"]) { min-height: 587px; }
 }

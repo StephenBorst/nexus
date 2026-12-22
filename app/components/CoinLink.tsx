@@ -8,6 +8,7 @@ export function CoinLink({ coin, children, title }: { coin: string; children?: R
   return (
     <button
       type="button"
+      className="nx-hit"
       onClick={(e) => { e.stopPropagation(); openMarket(coin); }}
       title={title ?? `Everything on ${coinLabel(coin)}`}
       style={{ font: "inherit", color: "inherit", fontWeight: "inherit", letterSpacing: "inherit", background: "none", border: "none", padding: 0, margin: 0, cursor: "pointer", textDecoration: "underline dotted", textUnderlineOffset: 3, textDecorationColor: "rgba(237,237,240,0.35)" }}
