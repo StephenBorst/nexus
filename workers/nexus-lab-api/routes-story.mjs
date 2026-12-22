@@ -3,6 +3,7 @@
 // its 50-row window, the permanent trade ledger (runLedger.mjs), then each traded market's recorded funding and the stored
 // regime. A bot that can't be read is named in `unread` and counted out, never read as "no trades"; unread claims fail the
 // build (a claimed read's house run would be counted as its run). Stored 3 min, served stale while it refreshes.
+// Any site may read it (ACAO "*", like /calls/pulse): public numbers, and the landing page draws them.
 
 import { swrServe } from "./swrCache.mjs";
 import { readJsonStrict, readSeriesStrict } from "./strictRead.mjs";
@@ -53,15 +54,22 @@ export async function composeStory(env, { now = Date.now() } = {}) {
   });
 }
 
+/** json() with the story's open CORS: the same answer for every origin, so no cache can hand one site another's header. */
+const reply = (body, request, status = 200) => {
+  const res = json(body, request, status);
+  res.headers.set("Access-Control-Allow-Origin", "*");
+  return res;
+};
+
 export async function handleStory(parts, request, env, deps = {}) {
   if (!(parts[0] === "signals" && parts[1] === "story" && parts.length === 2 && request.method === "GET")) return null;
   const now = deps.now ?? Date.now();
   try {
     const { body } = await swrServe({ kv: env.LAB_STORE, key: STORY_CACHE_KEY, now, freshMs: STORY_FRESH_MS, waitUntil: deps.waitUntil || null,
       keep: (o) => o.unread.length <= STORY_MAX_UNREAD, compose: () => composeStory(env, { now }) });
-    return json(body, request);
+    return reply(body, request);
   } catch (e) {
     console.error("[story] unread:", String(e?.message || e));
-    return json({ ok: false, error: "story_unread" }, request, 503);
+    return reply({ ok: false, error: "story_unread" }, request, 503);
   }
 }

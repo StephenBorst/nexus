@@ -8,8 +8,12 @@ import {
   makeJsonCacheKey,
   shouldPutJsonCache,
   withCorsHeaders,
+  toStoredJson,
   applyEdgeCacheControl,
 } from "./edgeJsonCache.mjs";
+import { readFileSync } from "node:fs";
+import { edgeCachedFetch } from "./edgeFetch.mjs";
+import { json } from "./shared.mjs";
 
 test("PUBLIC_JSON_CACHE_MAP has the 7 verified public read-only routes with expected TTLs", () => {
   assert.equal(PUBLIC_JSON_CACHE_MAP.get("/calls/pulse"), 120);
@@ -106,4 +110,57 @@ test("applyEdgeCacheControl adds public Cache-Control header if missing or priva
   });
   const modified2 = applyEdgeCacheControl(resp2, 120);
   assert.equal(modified2.headers.get("Cache-Control"), "public, max-age=120");
+});
+
+// ── One site can't poison another's CORS header (2026-12-22) ──────────────────────────────────────────────────────
+// Through the DEPLOYED worker's own fetch wrapper with a fake edge cache that, like Cloudflare's, ignores Vary.
+const LANDING = "https://nexustradinglabs.com", APP = "https://trade.nexustradinglabs.com";
+
+test("the stored copy carries no caller's origin; a public * survives", () => {
+  const of = (o) => new Response("{}", { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": o } });
+  assert.equal(toStoredJson(of(APP)).headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal(toStoredJson(of("*")).headers.get("Access-Control-Allow-Origin"), "*");
+  const hit = withCorsHeaders(of("*"), new Request("https://og.nexustradinglabs.com/calls/pulse", { headers: { Origin: LANDING } }));
+  assert.deepEqual([hit.headers.get("Access-Control-Allow-Origin"), hit.headers.get("Vary")], ["*", null]);
+});
+
+test("whoever warms the cache, each origin gets its own answer, miss and hit", async () => {
+  const saved = globalThis.caches;
+  // the two routes' own replies: the pulse sets "*", a board goes through json()'s cors(request)
+  const routes = {
+    "/calls/pulse": () => new Response("{}", { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } }),
+    "/theses/leaderboard": (r) => json({ rows: [] }, r),
+  };
+  const deployed = edgeCachedFetch(async (r) => routes[new URL(r.url).pathname](r));
+  const get = (path, origin) => deployed(new Request(`https://og.nexustradinglabs.com${path}`, { headers: { Origin: origin } }), {}, {});
+  try {
+    for (const [first, second] of [[LANDING, APP], [APP, LANDING]]) {
+      const edge = new Map();
+      let hits = 0;
+      globalThis.caches = { default: {
+        match: async (r) => { const c = edge.get(r.url); if (c) hits++; return c?.clone(); },
+        put: async (r, res) => { edge.set(r.url, res); },
+      } };
+      for (const origin of [first, second, first]) {
+        const r = await get("/calls/pulse", origin);
+        assert.equal(r.status, 200);
+        assert.equal(r.headers.get("Access-Control-Allow-Origin"), "*", `pulse for ${origin}, warmed by ${first}`);
+      }
+      assert.equal(hits, 2, "the second and third came from the edge");
+      // An app-only board: the app is echoed, another site never is, and a browser keeps the two apart.
+      for (const origin of [first, second, first]) {
+        const r = await get("/theses/leaderboard", origin);
+        assert.equal(r.status, 200);
+        assert.equal(r.headers.get("Access-Control-Allow-Origin"), APP);
+        assert.match(r.headers.get("Vary") || "", /Origin/);
+      }
+      const local = await get("/theses/leaderboard", "http://localhost:5173");
+      assert.equal(local.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173", "worked out per request, not read off the copy");
+      assert.equal(edge.get("https://og.nexustradinglabs.com/theses/leaderboard").headers.get("Access-Control-Allow-Origin"), null);
+    }
+  } finally { globalThis.caches = saved; }
+});
+
+test("index.js serves through this wrapper", () => {
+  assert.match(readFileSync(new URL("./index.js", import.meta.url), "utf8"), /^worker\.fetch = edgeCachedFetch\(worker\.fetch\.bind\(worker\)\);$/m);
 });
