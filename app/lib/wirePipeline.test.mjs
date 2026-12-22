@@ -110,18 +110,12 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(coinStripLine(closedOnly), "PAPER · 2 reads closed a trade on XRP in the last 24h");
   const pepe = coinView(wire, "PEPE");
   assert.equal(coinStripLine(pepe), null, "nothing here = no strip");
-  // Trade's phone row is held, so it always says something, on one line at 360 px (about 48 characters of mono 11).
-  assert.equal(coinStripShort(arb), "PAPER · 1 read in ARB now · 1 closed in 24h");
-  assert.equal(coinStripShort(closedOnly), "PAPER · 2 reads closed XRP in 24h");
-  assert.equal(coinStripShort(pepe), `PAPER · no active read on ${pepe.coin}`);
-  assert.equal(coinStripShort(null), "PAPER · reading…");
-  assert.equal(coinStripShort(coinView(null, "ARB")), "PAPER · unread right now");
-  assert.ok(coinStripShort({ state: "here", coin: "HYPE", open: 12, closed: 10 }).length <= 48);
+  assert.deepEqual([arb, closedOnly, pepe].map(coinStripShort), ["PAPER · 1 open", "PAPER · 2 closed 24h", null], "the phone's short form: what is open, else what just closed");
   assert.equal(coinHeadline(pepe), "No active read on PEPE.", "the quiet line and nothing more");
   assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read on PEPE.");
   assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
   assert.match(coinHeadline(coinView(null, "ARB")), /unread/);
-  for (const s of [coinStripLine(arb), coinStripShort(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
+  for (const s of [coinStripLine(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
 
   const chips = openCoinChips([{ open: { coin: "BTC", openedAt: h(1) } }, { open: { coin: "ARB", openedAt: h(5) } }, { open: { coin: "PERP_ARB_USDC", openedAt: h(2) } }, { open: { coin: "SOL", openedAt: h(9) } }, { open: null }]);
   assert.deepEqual(chips, [{ coin: "ARB", n: 2 }, { coin: "BTC", n: 1 }, { coin: "SOL", n: 1 }], "most reads first, then the newest open");
@@ -165,14 +159,13 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
   const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");
-  assert.match(chip, /flexWrap: isMobile \? "wrap"/, "phone LAB/PAPER stack instead of truncating");
-  // 2026-12-22: the rows are a fixed height, so the chart under them never moves when the counts land (CLS up to 0.37).
-  for (const [f, src] of [["chip", chip], ["paper", strip], ["call button", readFileSync(root("app/components/PositionCallButton.tsx"), "utf8")]]) {
-    assert.match(src, /height: isMobile \? LAB_STRIP_ROW_H/, `${f}: a held row`);
-    assert.doesNotMatch(src, /whiteSpace: isMobile \? "normal"|flexWrap: isMobile \? "wrap" : "nowrap", (?:columnGap|gap)/, `${f}: a row never wraps its own text`);
-  }
-  assert.match(chip, /flex: isMobile \? "1 1 100%"/);
-  assert.match(strip, /maxWidth: isMobile \? "100%"/);
+  // 2026-12-22: the phone bar is ONE fixed line. It wrapped when its data landed and pushed Trade down (CLS up to 0.37).
+  assert.match(chip, /height: isMobile \? 26 : 28 \}\}/, "a fixed height in every state");
+  assert.doesNotMatch(chip, /flexWrap/, "never a second row");
+  assert.match(chip, /overflowX: isMobile \? "auto"/, "a long record scrolls sideways, never cut");
+  assert.match(chip, /nx-fade-edge[\s\S]*nx-fade-end/, "and its edge says so");
+  assert.match(strip, /flex: isMobile \? "0 0 auto"/, "the paper counts are never squeezed");
+  assert.match(strip, /aria-label=\{isMobile \? line/, "the short label keeps the whole sentence as its name");
 });
 
 // borst 2026-11-30: the coin panel's "paper history on this coin" expander.

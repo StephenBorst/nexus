@@ -113,15 +113,11 @@ export function coinStripLine(v) {
   return `PAPER · ${parts.join(" · ")}`;
 }
 
-/** The same line for Trade's phone row: it always says something (the row is held), and fits one line at 360 px. */
+/** The phone's one-line Trade bar: "PAPER · 2 open", else "PAPER · 2 closed 24h". One count: with both, the "Post as a
+ *  call" button beside it left the record no room at 360 px. The full line is the button's name; a tap opens the panel. */
 export function coinStripShort(v) {
-  if (!v) return "PAPER · reading…";
-  if (v.state === "unread") return "PAPER · unread right now";
-  if (v.state !== "here") return `PAPER · no active read on ${v.coin}`;
-  const parts = [];
-  if (v.open) parts.push(`${reads(v.open)} in ${v.coin} now`);
-  if (v.closed) parts.push(v.open ? `${v.closed} closed in 24h` : `${reads(v.closed)} closed ${v.coin} in 24h`);
-  return `PAPER · ${parts.join(" · ")}`;
+  if (!v || v.state !== "here") return null;
+  return `PAPER · ${v.open ? `${v.open} open` : `${v.closed} closed 24h`}`;
 }
 
 /** The card's headline. The quiet line is "No active read on ARB." and nothing more (borst 2026-11-29). */
