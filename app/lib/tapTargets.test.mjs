@@ -109,3 +109,15 @@ test("the Trade market strip fades at its right edge on a phone, and its last fa
   assert.match(bar, /isMobile \? "nx-noscrollbar nx-fade-edge" : undefined/);
   assert.match(bar, /isMobile \? \[<span key="end" aria-hidden="true" className="nx-fade-end" \/>\] : \[\]/);
 });
+
+test("Orderly's chart arrow and checkboxes on Trade have a finger-sized hit area, sized to touch no neighbour (2026-12-22)", () => {
+  const css = src("../styles/index.css");
+  const at = css.indexOf(".nx-hit::after"), rule = css.slice(at, css.indexOf("}", at));
+  assert.match(rule, /\.oui-trading-topTab button\.oui-px-5::after/, "the arrow shares the 40x36 area");
+  const box = css.indexOf('.nx-trade-hold button[role="checkbox"]::after'), b = css.slice(box, css.indexOf("}", box));
+  assert.match(b, /left: calc\(50% - 2px\)[\s\S]*width: 24px; height: 30px/, "8 px free on the left, rows 31 px apart");
+  assert.match(css.slice(css.lastIndexOf("@media", box), box), /max-width: 767px/, "phones only");
+  // An SDK bump that renames the arrow's class would drop its area without a sound.
+  const sdk = src("../../node_modules/@orderly.network/trading/dist/index.mjs");
+  assert.match(sdk, /cn\("oui-trading-topTab"[\s\S]{0,600}?"button", \{ className: "oui-px-5", onClick: props\.toggleContentVisible/);
+});

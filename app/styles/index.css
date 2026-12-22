@@ -714,10 +714,17 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
    .nx-tap grows the control's box; these sit inside a line of text or an SDK row, so they grow only the area a finger
    hits (an invisible ::after). Coin names (CoinLink) and the order book's Settings button were 20x15 and 16x16. */
 @media (max-width: 767px) {
-  .nx-hit, .oui-orderBook button[aria-label="Settings"] { position: relative; }
-  .nx-hit::after, .oui-orderBook button[aria-label="Settings"]::after {
+  .nx-hit, .oui-orderBook button[aria-label="Settings"], .oui-trading-topTab button.oui-px-5 { position: relative; }
+  .nx-hit::after, .oui-orderBook button[aria-label="Settings"]::after, .oui-trading-topTab button.oui-px-5::after {
     content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: 100%; min-width: 40px; height: 100%; min-height: 36px;
+  }
+  /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
+     option's label ends 8 px to the left and the rows are 31 px apart, so 24x30 set 2 px left is the most that touches nothing. */
+  .nx-trade-hold button[role="checkbox"] { position: relative; }
+  .nx-trade-hold button[role="checkbox"]::after {
+    content: ""; position: absolute; top: 50%; left: calc(50% - 2px); transform: translate(-50%, -50%);
+    width: 24px; height: 30px;
   }
 
   /* ── Trade holds its space while it loads (phone CLS 0.94 → under 0.1) ──────
