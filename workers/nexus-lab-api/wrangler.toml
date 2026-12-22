@@ -20,7 +20,8 @@ custom_domain = true
 [triggers]
 # "* * * * *" = the minute grader (minuteGrader.mjs: calls fill and settle on 1-minute bars) and,
 # on every 5th minute, phone alerts for agent trades. index.js returns before the hourly jobs.
-crons = ["0 */12 * * *", "17 * * * *", "* * * * *"]
+# "53 * * * *" = the scoreboard rebuild alone (SCOREBOARD_CRON): an hourly cron gets 15 min of CPU, the minute one 30 s.
+crons = ["0 */12 * * *", "17 * * * *", "53 * * * *", "* * * * *"]
 
 [[kv_namespaces]]
 binding = "LAB_STORE"

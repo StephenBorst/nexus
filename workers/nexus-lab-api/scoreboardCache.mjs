@@ -5,7 +5,7 @@
 // hit Cloudflare 1102 (CPU exceeded). Everything hangs off this payload (/proof, the watcher, /calls/pulse, the
 // landing's record, the x402 feed's grade label), so a failed rebuild in a request blanked all of them at once.
 //
-// Now: the minute cron rebuilds it once an hour in its own invocation (SCOREBOARD_REBUILD_MINUTE) and stores it
+// Now: its own hourly cron rebuilds it (SCOREBOARD_CRON; on the minute cron until 2026-12-22) and stores it
 // with a TTL longer than the gap between builds, plus a last-good copy. A request serves the stored copy; only
 // when there is none does it build (first deploy, a new cache key), and if that build fails it serves the last
 // good copy marked `stale`, never an error page when an older board exists. The payload itself is unchanged.
@@ -13,6 +13,9 @@
 // Pure apart from the injected KV and builder; tested in scoreboardCache.test.mjs.
 
 export const SCOREBOARD_REBUILD_MINUTE = 53;     // away from :17 (hourly jobs), :41 (tape) and :47 (judge)
+// Its own trigger in wrangler.toml, not a branch of the minute cron (2026-12-22): Cloudflare allows a cron that runs at
+// most hourly 15 min of CPU, one that runs more often 30 s.
+export const SCOREBOARD_CRON = `${SCOREBOARD_REBUILD_MINUTE} * * * *`;
 export const SCOREBOARD_TTL_S = 2 * 3600;        // outlives one missed hourly build
 export const SCOREBOARD_LASTGOOD_TTL_S = 24 * 3600;
 

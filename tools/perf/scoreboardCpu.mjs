@@ -1,8 +1,9 @@
 // Scoreboard CPU on the public series (borst 2026-12-05: "run the Scoreboard CPU measurement right before Batch 7
 // registers so we know our headroom against the 30 s Worker limit"). Mirrors lab-api buildAxisScorecard's CPU work
 // (index.js: main card, holdout line, the stress + trend studies' shared events and judges) on a directory of public
-// series, and prints CPU ms per pass. Read-only; no network. The non-public series (cvd / sm / liq / spotcvd) are empty
-// here, so reads that need them fire nothing: this UNDER-counts, and live has run 3–3.6× local (2026-11-30).
+// series, and prints CPU ms per pass. Read-only; no network. cvd / liq / spotcvd aren't public, so stand-ins of the same length are made from the candles
+// (their events mean nothing; their COST is the point: empty ones hid the liquidation reads, over half of the live
+// build, until 2026-12-22). sm stays empty. Live has run 3–3.6× local (2026-11-30, measured without the stand-ins).
 //
 // Usage: node tools/perf/scoreboardCpu.mjs <dir> [runs=3]
 //   <dir> holds oi_<COIN>.json ({points}), c_<COIN>.json ({candles}), b_<COIN>.json ({points}) from
@@ -26,8 +27,10 @@ const dir = process.argv[2];
 const runs = Number(process.argv[3] || 3);
 if (!dir) { console.error("usage: node tools/perf/scoreboardCpu.mjs <dir> [runs]"); process.exit(2); }
 const read = (f, k) => { const p = join(dir, f); if (!existsSync(p)) return []; try { return JSON.parse(readFileSync(p, "utf8"))?.[k] || []; } catch { return []; } };
+const flow = (candles, up, down) => candles.map((c, i) => { const buy = c.v * (c.c >= c.o ? up : down), sell = c.v - buy; return { t: c.t, buy, sell, cvd: buy - sell, longMag: sell * (i % 17 ? 1 : 9), shortMag: buy * (i % 23 ? 1 : 9) }; });
 const load = (coins) => coins.map((coin) => ({ coin, oiHist: read(`oi_${coin}.json`, "points"), candleHist: read(`c_${coin}.json`, "candles"),
-  basisHist: read(`b_${coin}.json`, "points"), cvdHist: [], smHist: [], liqHist: [], spotCvdHist: [] }))
+  basisHist: read(`b_${coin}.json`, "points"), smHist: [] }))
+  .map((s) => ({ ...s, cvdHist: flow(s.candleHist, 0.6, 0.4), liqHist: flow(s.candleHist, 0.7, 0.3), spotCvdHist: flow(s.candleHist, 0.45, 0.55) }))
   .filter((s) => s.oiHist.length >= 2 || s.candleHist.length >= 2);
 
 export function buildOnce(main, hold) {
@@ -64,4 +67,4 @@ for (let i = 0; i < runs; i++) {
 const r = (x) => Math.round(x);
 for (const [i, o] of out.entries()) console.log(`run ${i + 1}: total ${r(o.t.total)} ms CPU · main ${r(o.t.mainCard)} · holdout ${r(o.t.holdout)} · study events ${r(o.t.studyEvents)} · studies ${r(o.t.studies)} · wide stop ${r(o.t.wideStop)} · ${o.events} graded samples`);
 const med = out.map((o) => o.t.total).sort((a, b) => a - b)[Math.floor(out.length / 2)];
-console.log(JSON.stringify({ medianMs: r(med), liveEstimateMs: [r(med * 3), r(med * 3.6)], limitMs: 30000, headroomAtWorst: `${(30000 / (med * 3.6)).toFixed(1)}×`, reads: REGISTERED_READS.length }));
+console.log(JSON.stringify({ medianMs: r(med), liveEstimateMs: [r(med * 3), r(med * 3.6)], limitMs: 15 * 60_000, visitorRebuildLimitMs: 30000, visitorHeadroomAtWorst: `${(30000 / (med * 3.6)).toFixed(1)}×`, reads: REGISTERED_READS.length }));
