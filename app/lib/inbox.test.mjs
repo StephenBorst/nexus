@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { inboxRows, inboxHref, inboxShare, unreadCount, isUnread, ago, INBOX_LABELS, INBOX_MAX } from "./inbox.mjs";
+import { bellTone, inboxRows, inboxHref, inboxShare, unreadCount, isUnread, ago, INBOX_LABELS, INBOX_MAX } from "./inbox.mjs";
 
 const W = "0x" + "ab".repeat(20);
 const fired = { id: "price_x", type: "price_alert", message: "BTC traded above $60,000 at 06:42 UTC (high $60,130).", url: "/lab?tab=intel&market=BTC",
@@ -59,4 +59,11 @@ test("the bell: a Yours tab, no signature prompt on its own, read marked only on
   assert.match(src, /\/read`/);
   assert.match(src, /inboxRows\(/);
   assert.match(src, /Share on 𝕏/);
+});
+
+test("the bell's dot: yours beats signals, nothing new = no dot", () => {
+  assert.equal(bellTone({ yours: 1, signals: 8 }), "yours");
+  assert.equal(bellTone({ yours: 0, signals: 8 }), "signals");
+  assert.equal(bellTone({ yours: 0, signals: 0 }), null);
+  assert.equal(bellTone(), null);
 });

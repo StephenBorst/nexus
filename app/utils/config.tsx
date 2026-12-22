@@ -399,7 +399,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           {/* Mobile declutter: the nav can't fit 10 items on a phone. Collapse the
               desktop-oriented ones (balance summary, device-linking QR flows, the
               sub-account switcher) and keep the essentials — signals, messages,
-              language (no hamburger alternative), network, wallet, identity. */}
+              network, wallet. Language lives in the drawer on phones and tablets (CustomLeftNav). */}
           <Flex itemAlign={"center"} className={isMobile ? "oui-gap-1" : "oui-gap-2"} style={{ flexShrink: 0, overflowX: "clip" }}>
             {!isMobile && <WithWallet>{components.accountSummary}</WithWallet>}
             <PriceFeedDot />
@@ -407,10 +407,10 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
             <WithWallet><MessagesNavButton /></WithWallet>
             {!isMobile && components.linkDevice}
             {!isMobile && components.scanQRCode}
-            {components.languageSwitcher}
+            {!isMobile && components.languageSwitcher}
             {!isMobile && components.subAccount}
             {components.chainMenu}
-            {components.walletConnect}
+            <span className="nx-nav-wallet">{components.walletConnect}</span>
             {/* PFP editor stays on desktop (borst 2026-12-07): at ~390px the six-item right group
                 overflows into the logo; the wallet pill already carries the identity on phone. */}
             {!isMobile && <ProfileAvatar />}

@@ -32,6 +32,12 @@ export function inboxHref(n, wallet) {
 export const isUnread = (n) => !!n && !n.readAt && n.read !== true;
 
 /**
+ * The phone header's bell dot: yours first (an alert fired, a call graded), else general signals, else no dot.
+ * @returns {"yours" | "signals" | null}
+ */
+export const bellTone = ({ yours = 0, signals = 0 } = {}) => (yours > 0 ? "yours" : signals > 0 ? "signals" : null);
+
+/**
  * A fired price alert carries its own numbers, so its share link is rebuilt here (the card re-checks them).
  * @returns {{ text: string, url: string } | null}
  */

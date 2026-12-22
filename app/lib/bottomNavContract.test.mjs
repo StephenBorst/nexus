@@ -13,33 +13,88 @@ test("the default perp symbol matches storage.ts, and /perp redirects to it", ()
   assert.match(src("pages/perp/Index.tsx"), /navigate\(redirectPath, \{ replace: true \}\)/);
 });
 
-test("the bar is opaque canvas with a hairline: no blur, no translucency, no shadow, no gradient", () => {
+test("the dock is a floating capsule: 12px in from the sides, 10px + the inset off the bottom, placed by `bottom`, never padding", () => {
   const bar = block(".nx-bottom-nav");
   assert.match(bar, /position: fixed/);
-  assert.match(bar, /background: var\(--nx-canvas\)/);
-  assert.match(bar, /border-top: 1px solid var\(--nx-border\)/);
-  assert.match(bar, /padding: 0 var\(--nx-safe-right, 0px\) var\(--nx-safe-bottom, 0px\) var\(--nx-safe-left, 0px\)/, "the canvas fills behind the inset");
-  assert.match(bar, /z-index: 800/);
-  for (const f of ["nx-bottom-nav", "nx-bottom-nav-row", "nx-bn-item", "nx-bn-glyph"]) assert.doesNotMatch(block("." + f), /rgba|blur|backdrop|box-shadow|gradient|opacity/, f);
-  assert.doesNotMatch(src("components/PhoneBottomNav.tsx"), /rgba|blur|backdrop|boxShadow|gradient/);
+  assert.match(bar, /left: calc\(12px \+ var\(--nx-safe-left, 0px\)\)/);
+  assert.match(bar, /right: calc\(12px \+ var\(--nx-safe-right, 0px\)\)/);
+  assert.match(bar, /bottom: calc\(var\(--nx-nav-float\) \+ var\(--nx-safe-bottom, 0px\)\)/);
+  assert.match(bar, /height: var\(--nx-nav-row\)/);
+  assert.match(bar, /padding: 0 4px;/, "no inset in the padding: it thrashes layout on Android edge-to-edge");
+  assert.match(bar, /border-radius: 9999px/);
+  assert.match(bar, /z-index: 800/, "under our own sheets (1000+) and every wallet prompt (9999+)");
 });
 
-test("targets: 48px minimum, 10.5px labels, white active / #8e8e93 inactive", () => {
+test("mercury glass: 0.90 obsidian, 12px blur, a lit rim, and solid where glass can't or shouldn't draw", () => {
+  assert.match(css, /--nx-glass: rgba\(12, 13, 16, 0\.90\);/);
+  assert.match(css, /--nx-glass-blur: blur\(12px\) saturate\(140%\);/);
+  assert.match(css, /--nx-glass-rim: inset 0 1px 0 rgba\(255, 255, 255, 0\.32\), inset 0 -1px 0 rgba\(0, 0, 0, 0\.55\);/, "lit top edge, dark bottom edge");
+  assert.match(css, /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{\s*:root \{ --nx-glass: rgb\(12, 13, 16\); \}/);
+  assert.match(css, /@media \(prefers-reduced-transparency: reduce\) \{\s*:root \{ --nx-glass: rgb\(12, 13, 16\); --nx-glass-blur: none; \}/);
+  const bar = block(".nx-bottom-nav");
+  assert.match(bar, /background: var\(--nx-glass-light\), var\(--nx-glass\);/);
+  assert.match(bar, /\n  backdrop-filter: var\(--nx-glass-blur\);/);
+  assert.match(bar, /box-shadow: var\(--nx-glass-rim\), /);
+});
+
+test("the fade under the dock never catches a tap and sits under it", () => {
+  const fade = block(".nx-bottom-fade");
+  assert.match(fade, /pointer-events: none/);
+  assert.match(fade, /z-index: 799/);
+  assert.match(src("components/PhoneBottomNav.tsx"), /<div className="nx-bottom-fade" aria-hidden="true" \/>/);
+});
+
+test("the header's blur is on ::before, never on the header (it would re-anchor the bell's position:fixed panel); phones only", () => {
+  const i = css.indexOf("  .oui-scaffold-topNavbar { background: transparent !important; }");
+  assert.ok(i > 0);
+  assert.ok(css.lastIndexOf("@media (max-width: 767px) {", i) > css.lastIndexOf("\n}\n", i), "inside a 767px block");
+  const layer = block("  .oui-scaffold-topNavbar::before");
+  assert.match(layer, /z-index: -1/);
+  assert.match(layer, /pointer-events: none/);
+  assert.match(layer, /\n    backdrop-filter: var\(--nx-glass-blur\);/);
+  assert.equal((css.match(/\.oui-scaffold-topNavbar/g) || []).length, 3, "the rule, its layer, and the comment by the material");
+  assert.match(src("components/SignalsNavButton.tsx"), /className="nx-fade-in" style=\{\{ position: "fixed"/, "the panel this protects");
+});
+
+test("five equal tabs, 48px targets, every label always shown, one stroke, no tab with a permanent fill", () => {
+  assert.match(block(".nx-bottom-nav-row"), /repeat\(5, minmax\(0, 1fr\)\)/);
   const item = block(".nx-bn-item");
   assert.match(item, /min-height: 48px/);
   assert.match(item, /min-width: 48px/);
   assert.match(item, /font: 500 10\.5px/);
   assert.match(item, /color: #8e8e93/);
-  assert.match(block('.nx-bn-item[data-active="true"]'), /color: #ffffff/);
-  assert.match(block(".nx-bn-trade .nx-bn-glyph"), /width: 44px/);
-  assert.match(block(".nx-bn-trade .nx-bn-glyph"), /background: #ffffff/);
+  assert.match(block('.nx-bn-item[data-active="true"]'), /color: var\(--nx-accent\)/);
+  assert.match(css, /\.nx-bn-item\[data-active="true"\]::before \{ opacity: 1; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.nx-bn-item, \.nx-bn-item::before \{ transition: none; \}/);
+  assert.doesNotMatch(css, /nx-bn-trade/, "the white Trade block is gone");
+  const nav = src("components/PhoneBottomNav.tsx");
+  assert.doesNotMatch(nav, /nx-bn-trade/);
+  assert.match(nav, /const sw = 1\.7;/);
+  assert.match(nav, /<span className="nx-bn-label">\{it\.label\}<\/span>/);
+  assert.match(nav, /aria-label=\{it\.label\} aria-current=\{on \? "page" : undefined\} aria-haspopup=\{it\.id === "menu" \? "dialog" : undefined\}/);
+});
+
+test("the header on phones: language moved to the drawer, dots instead of counts, a capsule wallet button", () => {
+  const cfg = src("utils/config.tsx");
+  assert.match(cfg, /\{!isMobile && components\.languageSwitcher\}/);
+  assert.match(cfg, /<span className="nx-nav-wallet">\{components\.walletConnect\}<\/span>/);
+  const drawer = src("components/CustomLeftNav.tsx");
+  assert.match(drawer, /<LanguageRow \/>/, "the picker still has a home wherever the header drops it");
+  assert.match(drawer, /useLanguageSwitcherScript\(\{\}\)/);
+  const bell = src("components/SignalsNavButton.tsx");
+  assert.match(bell, /\{phone && tone && <span className="nx-nav-dot" data-tone=\{tone\} aria-hidden="true" \/>\}/);
+  assert.match(bell, /\{!phone && badge > 0 && \(/, "desktop keeps the count");
+  assert.match(bell, /aria-label=\{badge > 0 \? `Alerts and signals, \$\{badge\} new`/, "screen readers keep the count");
+  assert.match(bell, /width: phone \? 44 : 32, height: phone \? 44 : 32/);
+  assert.match(src("components/MessagesNavButton.tsx"), /\{phone && unread > 0 && <span className="nx-nav-dot"/);
 });
 
 test("the contract: one block of variables, desktop-neutral, the offset drops back when the bar hides", () => {
   assert.match(css, /--nx-nav-row: 56px;/);
+  assert.match(css, /--nx-nav-float: 10px;/);
   assert.match(css, /--nx-nav-reserve: 0px;/);
   assert.match(css, /--nx-nav-offset: var\(--nx-safe-bottom, 0px\);/, "desktop: the offset is just the inset, exactly what the fixed things had before");
-  assert.match(css, /--nx-nav-reserve: calc\(var\(--nx-nav-row\) \+ var\(--nx-safe-bottom, 0px\)\);/);
+  assert.match(css, /--nx-nav-reserve: calc\(var\(--nx-nav-row\) \+ var\(--nx-nav-float\) \+ var\(--nx-safe-bottom, 0px\)\);/);
   assert.match(css, /html\.nx-bottom-nav-hidden \{ --nx-nav-offset: var\(--nx-safe-bottom, 0px\); \}/);
   // the variables that change on phones sit inside a max-width: 767px block
   const i = css.indexOf("--nx-nav-reserve: calc(");
