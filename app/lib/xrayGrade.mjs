@@ -133,8 +133,11 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
       reasons.push(`Watched record underwater over ${watched.daysTracked ?? days}d`);
     } else if (days < WATCHED_MIN_DAYS) {
       reasons.push(`Watched record: ${days} graded day${days === 1 ? "" : "s"}, needs ${WATCHED_MIN_DAYS}`);
-    } else if (watched.netRealized > 0) {
+    } else if (watched.netRealized > 0 && watched.netWatched > 0) {
       evidence.push({ source: "WATCHED", label: `watched ${days}d · net positive` });
+    } else if (watched.netRealized > 0) {
+      // Not a veto: a 30-day fill record can still clear it. An unread watched sum fails closed here.
+      reasons.push("Watched record: gains came between reads, none net on watched days");
     } else {
       reasons.push("Watched record flat — no edge shown");
     }

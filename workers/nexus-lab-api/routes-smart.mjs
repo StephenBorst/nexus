@@ -325,14 +325,21 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
 // against the last-seen tier per wallet so we never spam — only real crossings, and
 // only ~once/day (the snapshot cadence). Returns true if an event was emitted.
 const XRAY_TIER_RANK = { "": 0, TRACKED: 1, POSITIVE: 2, CONSISTENT: 3 };
+// Stamped on each stored tier: which tier rule wrote it (w1 = watched profit required, 2026-12-22). Every swept wallet
+// goes through here (the board and every watchlist), so a rule change never announces itself as a lost tier.
+const TIER_RULE = "w1:";
 async function emitTierEvent(env, address, series, { venue = "orderly" } = {}) {
   try {
     const tk = xrayTrack(series);
     const toKey = tk.tier ? tk.tier.tier : "";
     const tierKey = `xray:tier:${venue === "hl" ? "hl:" : ""}${address}`; // one tier per record, never shared across venues
-    const prevKey = (await env.LAB_STORE.get(tierKey)) || "";
-    if (toKey === prevKey) return false;
-    await env.LAB_STORE.put(tierKey, toKey, { expirationTtl: 400 * 86400 });
+    const stored = await env.LAB_STORE.get(tierKey);
+    const oldRule = !!stored && !stored.startsWith(TIER_RULE);
+    const prevKey = stored ? stored.slice(oldRule ? 0 : TIER_RULE.length) : "";
+    if (!oldRule && toKey === prevKey) return false;
+    await env.LAB_STORE.put(tierKey, `${TIER_RULE}${toKey}`, { expirationTtl: 400 * 86400 });
+    // A tier stored under the old rule that doesn't rise is re-seeded silently: the rule changed, the wallet didn't.
+    if (oldRule && (XRAY_TIER_RANK[toKey] ?? 0) <= (XRAY_TIER_RANK[prevKey] ?? 0)) return false;
     const up = (XRAY_TIER_RANK[toKey] ?? 0) > (XRAY_TIER_RANK[prevKey] ?? 0);
     const ev = {
       wallet: address, venue, kind: up ? "TIER_UP" : "TIER_DOWN",
@@ -809,7 +816,7 @@ export async function handleSmart(parts, request, env, ctx) {
       out[a] = {
         operatorScore: tk.operatorScore, tier: tk.tier, scored: tk.scored,
         netRealized: tk.netRealized, daysTracked: tk.daysTracked, trend: tk.trend, points: tk.points,
-        gradedWindows: tk.gradedWindows, winWindows: tk.winWindows, lossWindows: tk.lossWindows, gapNet: tk.gapNet, maxDrawdown: tk.maxDrawdown, venue,
+        gradedWindows: tk.gradedWindows, winWindows: tk.winWindows, lossWindows: tk.lossWindows, netWatched: tk.netWatched, gapNet: tk.gapNet, maxDrawdown: tk.maxDrawdown, venue,
       };
     }));
     return json({ tracked: out }, request);

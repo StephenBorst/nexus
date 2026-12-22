@@ -14,9 +14,9 @@ export const SCORE_LINE = "A description of realized P&L days, not a graded edge
 export const STRIP_LINE = "Realized P&L on Orderly and Hyperliquid, watched daily. Not graded against copying.";
 
 /** The stages a wallet can sit at, best first. Colour follows the stage only. */
-export const STAGES = Object.freeze(["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "FLAT", "BUILDING"]);
+export const STAGES = Object.freeze(["CONSISTENT", "POSITIVE", "TRACKED", "GAPS", "UNTIERED", "FLAT", "BUILDING"]);
 export const STAGE_WORD = Object.freeze({
-  CONSISTENT: "Consistent", POSITIVE: "Positive", TRACKED: "Tracked", UNTIERED: "Net negative, no tier", FLAT: "Flat, $0 realized", BUILDING: "Building a record",
+  CONSISTENT: "Consistent", POSITIVE: "Positive", TRACKED: "Tracked", GAPS: "No tier: gains between reads", UNTIERED: "Net negative, no tier", FLAT: "Flat, $0 realized", BUILDING: "Building a record",
 });
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -26,8 +26,9 @@ export function walletStage(tk) {
   if (!tk || !tk.scored) return "BUILDING";
   const t = tk.tier?.tier;
   if (t === "CONSISTENT" || t === "POSITIVE" || t === "TRACKED") return t;
-  // scored but net ≤ 0: xrayTrack gives no tier. A $0 record is not a losing one.
-  return Math.round(num(tk.netRealized) ?? -1) === 0 ? "FLAT" : "UNTIERED";
+  // scored with no tier. Up in total = nothing net on watched days; a $0 record is not a losing one.
+  const net = Math.round(num(tk.netRealized) ?? -1);
+  return net > 0 ? "GAPS" : net === 0 ? "FLAT" : "UNTIERED";
 }
 
 /**
@@ -74,14 +75,31 @@ export function recordFacts(tk) {
   if (!tk) return [];
   const out = [];
   const g = num(tk.gradedWindows), w = num(tk.winWindows);
-  const l = num(tk.lossWindows), gap = num(tk.gapNet);
+  const l = num(tk.lossWindows);
   // "0 of 9 days green" read as nine losing days when all nine were flat: name each kind when the record carries it.
   if (g != null && w != null && g > 0) out.push({ key: "green", text: l != null ? `${g} graded days: ${w} green · ${l} red · ${Math.max(0, g - w - l)} flat` : `${w} of ${g} days green` });
-  if (num(tk.netRealized) != null) out.push({ key: "net", text: `${usdShort(tk.netRealized)} realized while watched`, money: tk.netRealized });
-  // The days and the dollars can be two different samples: say how much landed between reads, outside every graded day.
-  if (gap != null && Math.round(gap) !== 0) out.push({ key: "gap", text: `${usdShort(gap)} of it between reads, in no graded day` });
   if (num(tk.maxDrawdown) != null && tk.maxDrawdown > 0) out.push({ key: "dd", text: `max drawdown $${Math.round(tk.maxDrawdown).toLocaleString("en-US")}` });
   if (num(tk.daysTracked) != null) out.push({ key: "days", text: `${tk.daysTracked}d watched` });
+  return out;
+}
+
+/**
+ * The money, in the two samples it really is: what was booked on watched days (the only part a tier counts) and what
+ * landed between reads, then the total since the first read. Profit from before the first read is in neither.
+ */
+export function moneyRows(tk) {
+  const net = num(tk?.netRealized);
+  if (net == null) return [];
+  const gap = num(tk.gapNet);
+  const watched = num(tk.netWatched) ?? (gap != null ? net - gap : null);
+  const out = [];
+  if (watched != null) {
+    const g = num(tk.gradedWindows);
+    out.push({ key: "watched", label: "Watched days", value: usdShort(watched), money: Math.round(watched), note: g != null ? `${g} graded` : null });
+  }
+  // Between reads is context, never money colour: no tier counts it.
+  if (gap != null && Math.round(gap) !== 0) out.push({ key: "gap", label: "Between reads", value: usdShort(gap), money: null, note: "not counted toward a tier" });
+  out.push({ key: "total", label: "Since first read", value: usdShort(net), money: Math.round(net), note: null });
   return out;
 }
 

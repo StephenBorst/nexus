@@ -1578,9 +1578,11 @@ export function xrayTrack(snapshots) {
   const scored = gradedWindows >= 4;
   const operatorScore = scored ? Math.round(raw * conf * 100) : null;
 
-  // Tier only when scored AND net-positive (negative records stay unranked but visible).
+  // Tier only when scored AND net-positive BOTH ways (borst 2026-12-22): the total since the first read, and what was
+  // booked on watched days. Money that landed between reads too far apart to grade never earns a tier.
+  const netWatched = netGraded;
   let tier = null;
-  if (scored && netRealized > 0) {
+  if (scored && netRealized > 0 && netWatched > 0) {
     if (operatorScore >= 65 && gradedWindows >= 14) tier = { tier: "CONSISTENT", title: "Consistent", glyph: "✦" };
     else if (operatorScore >= 40 && gradedWindows >= 7) tier = { tier: "POSITIVE", title: "Positive", glyph: "◆" };
     else tier = { tier: "TRACKED", title: "Tracked", glyph: "▪" };
@@ -1589,7 +1591,7 @@ export function xrayTrack(snapshots) {
 
   return {
     points, building: false, scored, daysTracked, netRealized,
-    windows, gradedWindows, gapWindows, winWindows, lossWindows, gapNet,
+    windows, gradedWindows, gapWindows, winWindows, lossWindows, netWatched, gapNet,
     winWindowRate, maxDrawdown, bestWindow, worstWindow, curve, trend,
     operatorScore, tier, latest: last,
     currentOpen: last.open || 0,

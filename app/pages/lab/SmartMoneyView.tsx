@@ -7,7 +7,7 @@ import { readStoredSession } from "@/lib/agentSession.mjs";
 import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArrowUp, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { C, SIGNAL } from "@/config/theme";
 import { CoinLink } from "@/components/CoinLink";
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useAccount } from "@orderly.network/hooks";
@@ -24,7 +24,7 @@ import { consensusFromBoard, CONSENSUS_RATIO } from "@/lib/smartConsensus.mjs";
 import { scoredWalletConsensus, consensusText, NO_CONSENSUS_LINE } from "@/lib/smartMoneyConsensus.mjs";
 import { edgeGate } from "@/lib/xrayGrade.mjs";
 import { Details } from "@/components/ReadCard";
-import { walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, stripSegments, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
+import { walletStage, scoreMark, buildingLine, recordFacts, moneyRows, sortWallets, stripCounts, stripSegments, lastMoves, walletLists, NONE_SCORED_LINE, STAGE_WORD, SCORE_LINE, STRIP_LINE, TIER_BARS } from "@/lib/smartLayout.mjs";
 import Fold from "@/pages/proof/Fold";
 import { resolvePerpSymbol, coinLabel } from "@/lib/ticker.mjs";
 import { useLiveRows } from "@/hooks/useLivePrices";
@@ -47,7 +47,7 @@ interface SmPosition { coin: string; sym: string | null; tradeable: boolean; sid
 interface SmTrader { source: "orderly" | "hl"; address: string; accountId?: string; pnl: number; pnlLabel: string; roi?: number | null; accountValue?: number; positions: SmPosition[]; }
 // Compact graded Tracked Record per wallet (from /smart/xray/tracked) — turns the
 // board from a raw-single-number leaderboard into a graded-consistency one.
-interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; lossWindows?: number; gapNet?: number; maxDrawdown?: number; }
+interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; lossWindows?: number; gapNet?: number; netWatched?: number; maxDrawdown?: number; }
 // Graded "tracked signal" — a wallet crossing an Operator-tier boundary.
 interface XrayEvent { wallet: string; kind: "TIER_UP" | "TIER_DOWN"; fromTier: string | null; toTier: string | null; operatorScore: number | null; netRealized: number; ts: number; }
 const TIER_GLYPH: Record<string, string> = { TRACKED: "▪", POSITIVE: "◆", CONSISTENT: "✦" };
@@ -183,7 +183,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
           ) : graded ? (
             <>
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.6 }}>
-                watched <b style={{ color: net >= 0 ? "#3ecf8e" : "#f7525f", fontSize: 14 }}>{net >= 0 ? "+" : ""}{usd(net)}</b> · {track!.daysTracked}d tracked{track!.winWindowRate != null ? <> · <b style={{ color: "#ededf0" }}>{track!.winWindowRate}%</b> green days</> : null}
+                <b style={{ color: net >= 0 ? "#3ecf8e" : "#f7525f", fontSize: 14 }}>{net >= 0 ? "+" : ""}{usd(net)}</b> since first read · {track!.daysTracked}d tracked{track!.winWindowRate != null ? <> · <b style={{ color: "#ededf0" }}>{track!.winWindowRate}%</b> green days</> : null}
               </div>
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 5, lineHeight: 1.5 }}>This is the window you’ve been watching, not lifetime.</div>
             </>
@@ -223,12 +223,13 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
 }
 
 // Colour = stage only, on the ink ladder (visual pass 2026-11-21): bone → fog → muted → faint. No money colours.
-type Stage = "CONSISTENT" | "POSITIVE" | "TRACKED" | "UNTIERED" | "FLAT" | "BUILDING";
+type Stage = "CONSISTENT" | "POSITIVE" | "TRACKED" | "GAPS" | "UNTIERED" | "FLAT" | "BUILDING";
 type StripCounts = { total: number; orderly: number; hl: number; byStage: Record<Stage, number> };
 const STAGE_INK: Record<Stage, { text: string; border: string; dot: string }> = {
   CONSISTENT: { text: "#ededf0", border: "#ededf0", dot: "#ededf0" },
   POSITIVE: { text: "#a1a1aa", border: "#33333a", dot: "#a1a1aa" },
   TRACKED: { text: "#71717a", border: "#232327", dot: "#71717a" },
+  GAPS: { text: C.text.muted, border: C.border, dot: C.text.faint },
   UNTIERED: { text: "#71717a", border: "#232327", dot: "#52525b" },
   FLAT: { text: C.text.muted, border: C.border, dot: C.text.faint },
   BUILDING: { text: "#71717a", border: "#232327", dot: "#52525b" },
@@ -241,13 +242,14 @@ const STAGE_TONE: Record<Stage, { color: string; opacity: number }> = {
   CONSISTENT: { color: C.pos, opacity: 0.8 },
   POSITIVE: { color: C.text.fog, opacity: 1 },
   TRACKED: { color: C.text.muted, opacity: 1 },
+  GAPS: { color: C.text.fog, opacity: 0.35 },
   UNTIERED: { color: C.neg, opacity: 0.7 },
   FLAT: { color: C.text.muted, opacity: 0.45 },
   BUILDING: { color: C.text.faint, opacity: 1 },
 };
 
 function WalletStrip({ counts }: { counts: StripCounts }) {
-  const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "FLAT", "BUILDING"];
+  const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "GAPS", "UNTIERED", "FLAT", "BUILDING"];
   const segments = stripSegments(counts) as { stage: Stage; word: string; count: number; pct: number }[];
   return (
     <section aria-label="The wallets on the board" style={{ borderTop: "1px solid #232327", borderBottom: "1px solid #232327", padding: "12px 0", marginBottom: 14, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -634,7 +636,8 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           const tk = trackMap[t.address.toLowerCase()];
           const stage = stageOf(t);
           const mark = scoreMark(tk) as { pos: number; score: number; ticks: number[] } | null;
-          const facts = recordFacts(tk) as { key: string; text: string; money?: number }[];
+          const facts = recordFacts(tk) as { key: string; text: string }[];
+          const money = moneyRows(tk) as { key: string; label: string; value: string; money: number | null; note: string | null }[];
           const mv = moves[t.address.toLowerCase()];
           const explorer = t.source === "hl" ? `/analyze?address=${t.address}` : `https://orderly-dashboard.orderly.network/address/${t.address}`;
           const lev = (p: SmPosition) => (p.lev ? ` ${p.lev}x` : "");
@@ -707,12 +710,24 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
                         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>score {mark.score} · bars {TIER_BARS.POSITIVE.score} / {TIER_BARS.CONSISTENT.score}</span>
                       </span>
                       <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.6 }}>
-                        {facts.map((f, i) => <span key={f.key}>{i ? " · " : ""}<span style={f.key === "net" && f.money != null ? { color: f.money >= 0 ? "#3ecf8e" : "#f7525f" } : undefined}>{f.text}</span></span>)}
+                        {facts.map((f, i) => <span key={f.key}>{i ? " · " : ""}{f.text}</span>)}
                       </span>
                     </div>
                   ) : (
                     <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>
                       {tk ? `Building a record · ${buildingLine(tk)}` : "No daily record yet: the daily sweep starts it"}
+                    </div>
+                  )}
+                  {/* The money, split by where it was booked: only watched days count toward a tier. */}
+                  {mark && money.length > 0 && (
+                    <div style={{ display: "grid", gridTemplateColumns: "max-content max-content minmax(0, 1fr)", columnGap: 10, rowGap: 3, alignItems: "baseline", fontFamily: "var(--nx-font-mono)", fontSize: 11 }}>
+                      {money.map((m) => (
+                        <Fragment key={m.key}>
+                          <span style={{ color: C.text.muted }}>{m.label}</span>
+                          <span style={{ color: m.money == null || m.money === 0 ? C.text.fog : m.money > 0 ? C.pos : C.neg, textAlign: "right" }}>{m.value}</span>
+                          <span style={{ color: C.text.muted }}>{m.note}</span>
+                        </Fragment>
+                      ))}
                     </div>
                   )}
                   {(mv || (t.accountValue != null && t.accountValue > 0)) && (

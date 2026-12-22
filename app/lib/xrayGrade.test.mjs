@@ -97,7 +97,7 @@ test("gate: negative or PF<=1 graded 30D is a veto", () => {
 });
 
 test("gate: watched Orderly record can carry an Orderly-only wallet", () => {
-  assert.equal(edgeGate({ watched: { netRealized: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true);
+  assert.equal(edgeGate({ watched: { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true);
   const short = edgeGate({ watched: { netRealized: 900, gradedWindows: 6, daysTracked: 6 } });
   assert.equal(short.pass, false);
   assert.match(short.reasons[0], /6 graded days, needs 20/);
@@ -148,7 +148,7 @@ test("hlCoinToOrderly mirrors the worker mapping", () => {
 test("xraySummary composes exactly what the page composes", () => {
   const fill = (daysAgo, pnl, i) => ({ tid: i, coin: "BTC", px: "1", sz: "1", side: "A", time: NOW - daysAgo * DAY, dir: "Close Long", closedPnl: String(pnl), fee: "0" });
   const fills = [...Array.from({ length: 30 }, (_, i) => fill(40 + i, 20, i)), ...Array.from({ length: 22 }, (_, i) => fill(2, i % 3 ? 30 : -15, 100 + i))];
-  const track = { building: false, netRealized: 500, gradedWindows: 25, daysTracked: 26 };
+  const track = { building: false, netRealized: 500, netWatched: 500, gradedWindows: 25, daysTracked: 26 };
   const s = xraySummary({ fills, completeFrom: NOW - 20 * DAY, track, now: NOW });
   const trades = fillsToClosedTrades(fills);
   assert.deepEqual(s.grades, gradeAllWindows(trades, NOW));
@@ -175,8 +175,8 @@ test("a partial 30D window is not a 30-day record: positive isn't evidence, nega
   assert.equal(edgeGate({ hl30: good, hl30CoveredDays: 30 }).pass, true, "a full window still clears");
   assert.equal(edgeGate({ hl30: good }).pass, true, "unknown coverage keeps the old rule");
   const bad = { ...good, net: -10, pf: 0.9 };
-  assert.equal(edgeGate({ hl30: bad, hl30CoveredDays: 5, watched: { netRealized: 900, gradedWindows: 25, daysTracked: 26 } }).pass, false, "a partial loss still vetoes");
-  assert.equal(edgeGate({ hl30: good, hl30CoveredDays: 5, watched: { netRealized: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true, "a 20-day watched record can still clear it");
+  assert.equal(edgeGate({ hl30: bad, hl30CoveredDays: 5, watched: { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 } }).pass, false, "a partial loss still vetoes");
+  assert.equal(edgeGate({ hl30: good, hl30CoveredDays: 5, watched: { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true, "a 20-day watched record can still clear it");
   const s = xraySummary({ fills: [], now: NOW });
   assert.equal(s.gate.pass, false);
 });

@@ -165,3 +165,22 @@ test("a degraded build (HL rows only, Orderly indexer down) keeps the stored Ord
   const none = await resolveSweepBoard({ LAB_STORE: kv() }, { warm: async () => { throw new Error("down"); } });
   assert.deepEqual(none, { source: "none", traders: [] });
 });
+
+test("a tier stored under the old rule drops silently (a private watchlist too); later real moves still announce", async () => {
+  const D = 86_400_000, now = Date.now();
+  // Up only because of one jump between reads; flat on every watched day. A is on nothing but a watchlist.
+  const rows = (first, steps) => [first, ...steps].map(([ago, realized]) => ({ t: now - ago * D, realized, open: 0 }));
+  const gapOnly = rows([40, 0], [[6, 5000], [5, 5000], [4, 5000], [3, 5000], [2, 5000]]);
+  const earned = rows([6, 0], [[5, 10], [4, 20], [3, 30], [2, 40]]);
+  const env = { LAB_STORE: kv({
+    "sm:wl:0xowner": JSON.stringify([A, B]),
+    ["xray:hist:" + A]: JSON.stringify(gapOnly), ["xray:tier:" + A]: "TRACKED",
+    ["xray:hist:" + B]: JSON.stringify(earned), ["xray:tier:" + B]: "",
+  }) };
+  const aggregate = async (a) => full(a === A ? 5000 : 50);
+  const r = await sweepTrackedXray(env, { aggregate, warm: async () => ({ traders: [] }), sleep: async () => {} });
+  assert.equal(r.snapped, 2);
+  assert.equal(env.LAB_STORE.m.get("xray:tier:" + A), "w1:", "re-seeded under the new rule");
+  const events = JSON.parse(env.LAB_STORE.m.get("xray:events"));
+  assert.deepEqual(events.map((e) => [e.wallet, e.kind]), [[B, "TIER_UP"]], "no TIER_DOWN for the rule change; a real gain announces");
+});

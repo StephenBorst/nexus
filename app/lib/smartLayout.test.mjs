@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  SCORE_MIN_WINDOWS, TIER_BARS, STAGES, walletStage, scoreMark, buildingLine, recordFacts, sortWallets, stripCounts, lastMoves, SCORE_LINE, STRIP_LINE,
+  SCORE_MIN_WINDOWS, TIER_BARS, STAGES, walletStage, scoreMark, buildingLine, recordFacts, moneyRows, sortWallets, stripCounts, lastMoves, SCORE_LINE, STRIP_LINE,
 } from "./smartLayout.mjs";
 import { xrayTrack } from "../../workers/nexus-lab-api/logic.mjs";
 import { edgeGate, WATCHED_MIN_DAYS } from "./xrayGrade.mjs";
@@ -35,7 +35,7 @@ test("walletStage + scoreMark: stage from the record; the score only as a dot ag
   assert.equal(walletStage(rec([10, 10])), "BUILDING");
   assert.equal(walletStage(rec(Array(14).fill(100))), "CONSISTENT");
   assert.equal(walletStage(rec([-10, 5, -10, 5, -10])), "UNTIERED");
-  assert.deepEqual(STAGES, ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "FLAT", "BUILDING"]);
+  assert.deepEqual(STAGES, ["CONSISTENT", "POSITIVE", "TRACKED", "GAPS", "UNTIERED", "FLAT", "BUILDING"]);
   const m = scoreMark(rec(Array(14).fill(100)));
   assert.deepEqual(m.ticks, [40, 65]);
   assert.ok(m.pos === m.score && m.score >= 65);
@@ -45,8 +45,8 @@ test("walletStage + scoreMark: stage from the record; the score only as a dot ag
 
 test("recordFacts: the parts the score is made of, from the record; unread parts left out", () => {
   const tk = { gradedWindows: 14, winWindows: 9, netRealized: 12400, maxDrawdown: 3000, daysTracked: 15 };
-  assert.deepEqual(recordFacts(tk).map((f) => f.text), ["9 of 14 days green", "+$12K realized while watched", "max drawdown $3,000", "15d watched"]);
-  assert.deepEqual(recordFacts({ netRealized: -500, daysTracked: 3 }).map((f) => f.text), ["−$500 realized while watched", "3d watched"]);
+  assert.deepEqual(recordFacts(tk).map((f) => f.text), ["9 of 14 days green", "max drawdown $3,000", "15d watched"]);
+  assert.deepEqual(recordFacts({ netRealized: -500, daysTracked: 3 }).map((f) => f.text), ["3d watched"]);
   assert.deepEqual(recordFacts(null), []);
 });
 
@@ -61,7 +61,7 @@ test("sortWallets: stage first, then days watched, then the venue's own order; n
   };
   assert.deepEqual(sortWallets(board, tm).map((t) => t.address), ["0xe", "0xb", "0xc", "0xa", "0xd"], "0xb (8 days) before 0xc (score 60, 7 days)");
   assert.deepEqual(stripCounts([...board.map((b) => ({ ...b, source: "hl" })), { address: "0xf", source: "orderly" }], tm),
-    { total: 6, orderly: 1, hl: 5, byStage: { CONSISTENT: 1, POSITIVE: 2, TRACKED: 1, UNTIERED: 0, FLAT: 0, BUILDING: 2 } });
+    { total: 6, orderly: 1, hl: 5, byStage: { CONSISTENT: 1, POSITIVE: 2, TRACKED: 1, GAPS: 0, UNTIERED: 0, FLAT: 0, BUILDING: 2 } });
 });
 
 test("lastMoves: each wallet's newest move in the feed", () => {
@@ -149,5 +149,42 @@ test("a $0 record is Flat, not net negative, and the split moves no card", () =>
 test("flat days are named, and money booked between reads is said apart from the graded days", () => {
   const facts = recordFacts({ gradedWindows: 9, winWindows: 0, lossWindows: 0, netRealized: 469019, gapNet: 469019 }).map((f) => f.text);
   assert.ok(facts.includes("9 graded days: 0 green · 0 red · 9 flat"), facts.join(" | "));
-  assert.ok(facts.includes("+$469K of it between reads, in no graded day"), facts.join(" | "));
+  const money = moneyRows({ gradedWindows: 9, netRealized: 469019, netWatched: 0, gapNet: 469019 });
+  assert.deepEqual(money.map((m) => [m.label, m.value, m.money, m.note]), [
+    ["Watched days", "$0", 0, "9 graded"],
+    ["Between reads", "+$469K", null, "not counted toward a tier"],
+    ["Since first read", "+$469K", 469019, null],
+  ]);
+});
+
+// Daily reads of realized P&L; a jump across a long hole lands in no graded window.
+const reads = (steps) => {
+  let t = Date.UTC(2026, 7, 1), realized = 0;
+  const out = [{ t, realized }];
+  for (const [days, delta] of steps) { t += days * 86_400_000; realized += delta; out.push({ t, realized, open: 0 }); }
+  return out;
+};
+
+test("a tier and the watched copy path need profit both in total and on watched days", () => {
+  for (const watched of [[0, 0, 0, 0], [-100, -100, -100, -100]]) {
+    const tk = xrayTrack(reads([[30, 50_000], ...watched.map((d) => [1, d])]));
+    assert.ok(tk.netRealized > 0 && tk.netWatched <= 0);
+    assert.equal(tk.tier, null);
+    assert.equal(walletStage(tk), "GAPS");
+  }
+  const down = xrayTrack(reads([[30, -50_000], [1, 100], [1, 100], [1, 100], [1, 100]]));
+  assert.equal(down.tier, null, "up on watched days alone earns nothing");
+  assert.equal(walletStage(down), "UNTIERED");
+  const both = xrayTrack(reads([[30, 50_000], [1, 26], [1, 26], [1, 26], [1, 25]]));
+  assert.ok(both.tier, "any watched profit above zero keeps the tier (no dollar minimum)");
+
+  const days = Array.from({ length: WATCHED_MIN_DAYS }, () => [1, 0]);
+  const gapOnly = edgeGate({ watched: xrayTrack(reads([[30, 9_000], ...days])) });
+  assert.equal(gapOnly.pass, false);
+  assert.match(gapOnly.reasons[0], /between reads/);
+  const earned = edgeGate({ watched: xrayTrack(reads(days.map(() => [1, 10]))) });
+  assert.equal(earned.pass, true);
+  // The 30-day fill record stays its own unlock.
+  const hl30 = { status: "GRADED", net: 100, pf: 2, trades: 25, winRate: 60, min: 20 };
+  assert.equal(edgeGate({ hl30, watched: xrayTrack(reads([[30, 9_000], ...days])) }).pass, true);
 });

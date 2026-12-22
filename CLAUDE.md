@@ -2420,6 +2420,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
   reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles
   are `statusTiles` (Cleared · Leads · Still testing · Judged FAIL, never overlapping; locks are a note; unread = "—").
+- **A tier needs watched profit** (borst 2026-12-22): `xrayTrack` gives a tier only when `netRealized` > 0 AND
+  `netWatched` (the graded windows' sum) > 0; money booked between reads too far apart to grade counts toward neither.
+  No dollar minimum. The watched path of `edgeGate` needs both too; the 30-day fill record stays its own unlock. Positive
+  total with nothing net on watched days = stage `GAPS` ("No tier: gains between reads"). The card shows Watched days ·
+  Between reads · Since first read (`moneyRows`). Stored tiers carry the rule stamp `w1:`: an older one that doesn't rise
+  is re-seeded with no event. A future tier-rule change bumps the stamp.
 - **Hyperliquid watched record** (borst 2026-11-21, rules `app/lib/hlRecord.mjs`, tests `hlRecord.test.mjs` +
   `xraySnapshot.test.mjs`): the same sweep syncs each board HL wallet's fill tape (+ any watched wallet we hold a tape
   for; ≤ 30, ≥ 6 s apart) and stores `xray:hlhist:{addr}`: realized = closed P&L net of fees on the tape since the
