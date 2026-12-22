@@ -2712,6 +2712,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   dragged never leaves a gap; the chart's hold reads the SDK's own saved height. /proof's paper-run card and table hold while
   reading, never after a failure. Measure with `tools/perf/phoneLoad/cls.mjs` (target ≤ 0.1). A small control on a phone gets `nx-hit`
   (an invisible tap area, no layout change); a sideways-scrolling strip gets `nx-fade-edge`.
+  **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
+  phone, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
+  real jump = hold the space, never a higher budget.
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",
