@@ -757,7 +757,19 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
  * The blur lives on ::before, NEVER on the header itself: backdrop-filter makes an element the containing block of its
  * position:fixed children, and the bell's panel is one (it would hang off the 44px header instead of the screen). */
 @media (max-width: 767px) {
-  .oui-scaffold-topNavbar { background: transparent !important; }
+  /* No dead band at the top (borst 2026-12-22, /perp screenshot): the SDK mobile root pads 8px
+     above the header (oui-pt-2) and the header box itself drew ~68px tall around its 44px row
+     (a safe-area-sized extra under the content, on top of the status bar the OS already
+     reserves). Zero the root's top pad and cap the header at its row height: content does not
+     move up into the status bar, the empty glass under it goes. */
+  .oui-scaffold-root { padding-top: 0 !important; }
+  .oui-scaffold-topNavbar {
+    background: transparent !important;
+    height: 44px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box;
+  }
   .oui-scaffold-topNavbar::before {
     content: "";
     position: absolute;
