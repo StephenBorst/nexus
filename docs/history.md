@@ -2747,6 +2747,16 @@ First live runs (2026-12-04): NVDA's own p99 RVOL = 54.7×; XAU / XAG / NAS100 /
   0.0034. The hour-to-hour move of the series is 0.009 (BTC) to 0.051 (AVAX).
 - The 2026-10-11 fix (4 tries in ~10 s) retried inside the same throttled moment; the retries are now minutes apart.
 
+## 2026-12-22 · Open Observatory, step 1
+borst: "paper stays wide open, zero per-read signing or promotion bureaucracy, and real money/claims stay gated"
+(`docs/research/open-observatory.md`).
+- **Read live that day:** 28 paper runs, 449 closed trades, the longest at 36. In all 28, the rows held = the lifetime count
+  = exec's log sequence, so the ledger's first run can backfill every trade.
+- **The "50-trade cap", corrected:** exec already logged every close to a permanent hash-chained log, so no trade was about to
+  be erased. The real gaps: that log left out the stop distance (so no R could be worked out from it), and the pages, the
+  counts and the judge read only the last 50 (a run held past 50 trades would have been recorded LOST).
+- **Two bots started:** session_momentum and basis_relative_fade, the only two registered reads with no paper run.
+
 ## 2026-12-22 · OKX open interest recorder
 - Checked live: OKX's rubik open-interest history answers with all 19 scoreboard coins, 1,440 hourly bars deep, newest first,
   `end` exclusive; the newest bar keeps moving until it closes. The Worker reaches OKX's rubik routes (`/proxy/ls` calls one

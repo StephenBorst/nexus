@@ -1,17 +1,16 @@
 // ── House paper runs: one keyless paper wallet per registered read (borst 2026-11-17, step 2) ─────────────────────────
 // Every registered read gets a paper record that starts accruing at once, so its paper run doesn't wait for a person to
-// make a wallet. The CLAIM still has to be earned: these records move no stage, are judged by nothing until a signed
-// judgment page covers them, and show as COUNTS only (no R sums, no dollars).
+// make a wallet. The CLAIM still has to be earned: these records move no stage, are their first 30 trades are recorded
+// once (app/lib/paperJudge.mjs), and show as COUNTS only (no R sums, no dollars).
 //
 // The id is a hash, not a wallet: "0x" + the first 40 hex of sha256("nexus/house-paper/v1/" + read). No private key
 // is known for it, so nobody can sign for it: no owner signature (requireOwner), no trading key, no live order. It is
 // paper by construction, and the agent routes and exec refuse anything else for it anyway (house paper = read only).
 //
-// Who: every registered read except a read that already has its own paper wallet (level_reclaim, oi_div_reversal_4h)
-// and session_momentum, retired on Nov 13 under the old rule before its run would start. Reads no longer retire
-// (2026-11-20), so "every read keeps running" would give it a run; starting one is borst's call, its own PR (it is the
-// same event session_fade trades the other way, so the two runs would be one bet taken both ways). A new registration
-// adds its read here in the same PR (housePaper.test.mjs fails otherwise).
+// Who: every registered read except one that already has its own paper wallet (level_reclaim, oi_div_reversal_4h). Since
+// 2026-12-22 (docs/research/open-observatory.md) a run needs no signed page. session_momentum runs too: it is the event
+// session_fade trades the other way, so the two are one family on both sides. A new registration adds its read here in
+// the same PR (housePaper.test.mjs fails otherwise).
 //
 // What: the same config the two hand-made paper wallets run (the graded exit, the 11 main-card coins, no filters, caps
 // wide enough never to bind), with signalMode REGISTERED_READ + read (the brain runs the scoreboard's own generator,
@@ -48,13 +47,13 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   sfp_oi_trap: "0x70c48c1c9b17dd800bd3a97a95262469ea41226d",
   oi_coil_break_v2: "0x600bc5b54f45fb0c95ec1265fb2c80546aceb95f",
   relative_reversal: "0xc1fad854d87a081854e493db78fd7ccf699a2282",
+  session_momentum: "0x3bee131b44e862b40cf5dfaf231353ede548c878",     // borst 2026-12-22, open observatory: every read runs
+  basis_relative_fade: "0xfddc126afde18775b9899e8a391e3d24addb56ac",  // borst 2026-12-22, open observatory
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({
   level_reclaim: "has its own paper wallet",
   oi_div_reversal_4h: "has its own paper wallet",
-  session_momentum: "retired Nov 13 under the old rule; a run for it is borst's call (2026-11-20)",
-  basis_relative_fade: "house run pending: its own PR after its own signed judgment page (borst 2026-12-18)",
 });
 
 // ── The wide-stop runs (docs/research/exit-wide-stop-prereg.md Part 2, signed by borst 2026-12-11) ──────────────────────

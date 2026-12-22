@@ -7,6 +7,7 @@
 // Public, read-only, any origin. 404 = the read has no paper wallet; an unreadable state = `unread: true`.
 import { paperRun } from "../../app/lib/paperRun.mjs";
 import { readTape } from "./paperTape.mjs";
+import { withFullRecord } from "./runLedger.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { quietLine } from "../../app/lib/quietLine.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
@@ -35,6 +36,8 @@ export async function buildPaperCounts(env) {
     if (!probe) continue;
     let state = null;
     try { const raw = await kv.get(`agent:state:${probe.wallet.toLowerCase()}`); state = raw ? JSON.parse(raw) : null; } catch { state = null; }
+    // Past 50 trades, the whole record (runLedger.mjs). Unread = the window: the count stands, `exits` says null.
+    try { state = await withFullRecord(env, probe.wallet, state); } catch { /* the window */ }
     const run = paperRun(r.axis, state, null, { wallet: claims[r.axis]?.wallet || null });
     out[r.axis] = run.unread
       ? { wallet: run.wallet, house: run.house, unread: true }
@@ -67,6 +70,8 @@ export async function handlePaperRun(parts, request, env) {
     const raw = await (env.NEXUS_AGENT || env.LAB_STORE).get(`agent:state:${probe.wallet.toLowerCase()}`);
     state = raw ? JSON.parse(raw) : null;
   } catch { state = null; }
+  // Past 50 trades, the whole record from the permanent ledger. Unread = the window alone, marked `windowed`.
+  try { state = await withFullRecord(env, probe.wallet, state); } catch { /* the window */ }
   // Each fill checked against Orderly's public 1-minute tape (paperTape.mjs). Unreadable = no tape block.
   let tape = null;
   try { tape = state ? await readTape(env.LAB_STORE, probe.wallet) : null; } catch { tape = null; }

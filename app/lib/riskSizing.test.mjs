@@ -97,7 +97,7 @@ test("exec: refuses before any read, reads the graded stop before sizing, sizes 
   assert.match(body, /risk_usd: riskTaken\(qty, entryFill\.price, effSl\)/);
   assert.ok(at("const riskSized = !directive && usesRiskSizing(config)") > 0, "a directive keeps its own size");
   // the live Supabase row's columns are unchanged: risk_usd rides on paper rows only
-  assert.match(src, /state\.paper_trades\.unshift\(\{ id: `paper_\$\{Date\.now\(\)\}`, \.\.\.auditable, \.\.\.\(pos\.risk_usd > 0/);
+  assert.match(src, /const row = \{ id: `paper_\$\{Date\.now\(\)\}`, \.\.\.auditable, \.\.\.\(pos\.risk_usd > 0/);
 });
 
 test("lab-api refuses a bad risk-sizing config on every path that stores one, next to the graded-exit check", () => {

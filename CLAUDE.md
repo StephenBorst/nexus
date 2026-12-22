@@ -491,9 +491,9 @@ product is what sits on top:
   Parity read by read, hour by hour: `registeredReadLive.test.mjs`. ~0.35–0.5 s brain CPU a tick with all 16 in use (19 Nov,
   public series). **House paper runs** (borst 2026-11-17, step 2; lab-api var `HOUSE_PAPER_RUNS = "true"` since 2026-11-20): one KEYLESS
   paper record per registered read (`app/lib/housePaper.mjs`): id = "0x" + sha256("nexus/house-paper/v1/" + read)[0:40]
-  (`HOUSE_PAPER_IDS`, recomputed by test; no one holds a key, so no owner signature or trading key exists). 14 runs: every
-  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h have their own wallets, session_momentum was
-  retired Nov 13 under the old rule, a run for it is borst's call); a new registration adds its read in the same PR (test-pinned). Config = `LEVEL_RECLAIM_PAPER_CONFIG` field
+  (`HOUSE_PAPER_IDS`, recomputed by test; no one holds a key, so no owner signature or trading key exists). One per
+  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h, which have their own wallets; **all 30 reads run
+  on paper since 2026-12-22**, no signed page needed: "Open Observatory" below); a new registration adds its read in the same PR (test-pinned). Config = `LEVEL_RECLAIM_PAPER_CONFIG` field
   for field with `signalMode:"REGISTERED_READ"` + `read`. Setup job `housePaperSetup.mjs` (hourly): writes config, a fresh
   state (`started_at`) and the agent:users entry ONCE; a stored config that differs is reported, never rewritten. The
   agent routes 403 `house_paper_readonly` on every non-GET for a house id (before any owner check); exec refuses any
@@ -519,7 +519,7 @@ product is what sits on top:
   (`readsWithClaims`, code wins) → PAPER at the next build; paper run page, pulse and tape checker read it too.
   `GET /pipeline/paper-wallets` (public). **One-tap paper (borst 2026-12-04):** `PAPER_SETUPS` covers EVERY read with a
   house run (generic entries = `readPaperConfig(read)`, the house config exactly, link `deploy=read-paper-<read>`,
-  `setupForDeploy`; session_momentum has none) + the three hand-made ones; a test pins each to `BRAIN_READS` and
+  `setupForDeploy`) + the three hand-made ones; a test pins each to `BRAIN_READS` and
   `registeredReadRefusal`. Every setup link and the Shelf's Clone to Paper load AND start the agent on paper in one tap
   (AgentView `startPaper`, `AgentPrefill.start`): one signature (`requireOwner`), PAPER only, never inverted, never
   over an open position (then it only loads). A visitor's run is their own: it moves no stage and is never judged. **Its judgment page (`app/lib/paperJudgePage.mjs`, `routes-judgesign.mjs`):** for a claimed
@@ -589,8 +589,7 @@ product is what sits on top:
   config; `GET /signals/paper-judge-wide/:read`. **On /proof (build 4):** `GET /signals/wide-stop/:read`
   (`routes-widestop.mjs`: the read's Part 1 row from the stored board + its wide run slim, each half unread on its own) →
   `WideStopSection.tsx` (words `app/lib/wideStopView.mjs`, ink, formats nothing, `useFeed` 5 min) under the house verdict
-  on `/proof/paper/:axis` and compact in each /proof table row's detail (session_momentum has no run page, so the row is
-  its only place). Numbers side by side, no comparative word (test-pinned), rule 4's line, "Nothing here combines them".
+  on `/proof/paper/:axis` and compact in each /proof table row's detail (the row has it too). Numbers side by side, no comparative word (test-pinned), rule 4's line, "Nothing here combines them".
   Nothing else reads the wide runs (no Wire / bell / digest / headline / CLEARED).
 - **Webhook (PRO):** `POST /agent/hook/:token` → `agent:webhook_signal:{addr}` (600s). **Strategy library:**
   `/agent/:a/strategies` + `/publish`; public board ranks by the author's GRADED record, never backtest.
@@ -608,6 +607,21 @@ product is what sits on top:
   strategies (`deployToAgent(..., { replaceFilters: true })`, applied by the receiver). Partial hand-offs keep filters.
 - **Defaults:** new agents start PAPER on the Basis × CVD Stack preset (`DEFAULT_CONFIG` spreads
   `presetById("basis-cvd-stack")` in `app/pages/lab/types.ts`).
+- **Open Observatory** (borst 2026-12-22, `docs/research/open-observatory.md`, pinned to the code by
+  `app/lib/openObservatory.test.mjs`): paper is wide open. Every read runs, nothing is stopped for losing, and starting a bot
+  needs no signed registration, judgment page, promotion or overlap test (overlap = a family label). Still required of each
+  bot: frozen rule + fingerprint + start time, no lookahead, real fees + funding, tape-checked fills, the whole record,
+  break-even beside every win rate, a coin flip on the board. **One gate, unchanged: real orders, paid data and claims** (stage
+  bars, badge bar, locks and CLEARED feed only that). Each bot's first 30 trades are still computed once, as data; the four
+  recorded FAILs stay public. A new bot = its line in that page's table + `HOUSE_RUNS_OPEN` (paperJudge.mjs) + its house id.
+  Where an older line here asks for a signed page before a PAPER run, this one wins.
+- **Permanent trade ledger** (borst 2026-12-22, rules `app/lib/runLedger.mjs`, job `workers/nexus-lab-api/runLedger.mjs`,
+  tested): every closed paper trade of every read's bot (own, claimed, house, wide), whole rows, in LAB_STORE
+  `pledger:v1:{wallet}:{0000}` (500 a chunk, never trimmed; `pledger:manifest:v1` written last). lab-api at :44, before the :47
+  judge, under NexusLock `runLedger`; reads exec's state, never writes it; rows that left the window unseen come back from exec's
+  chain log (`arena:paper:log:*`, which carries the stop + target distances since this change). The paper run page, the
+  counts and the judge read it only once a record is past 50 (`withFullRecord`; unread = the judge throws, the page shows
+  the window). Still on the last 50: `/paper-costs`, parity, users' own agents.
 - **Paper record:** `state.paper_trades` keeps the last 50 rows (a window); the lifetime record is `state.paper_agg`,
   accrued once at close (`app/lib/paperStats.mjs`, shared by exec and the Lab). LIVE (Supabase) and PAPER never mix.
   `paper/reset` clears both and stamps `paper_reset_at`. **Paper P&L (`computePnl`) has NO fees and NO funding;**
@@ -893,7 +907,7 @@ product is what sits on top:
   failed") and parity. **The brain reads a basis hour only once CLOSED** (`BASIS_ROW_FINAL_MS`, h + 30 min, for the group
   AND the coin): a basis hour takes its LAST row, so unlike oi:hist (first row wins) an early read could change; entries
   land ~:30 instead of ~:20. Fingerprinted on tape set 3 (+ `basisGroup` in its ctx, tapes unchanged). +~0.3 s local
-  scoreboard CPU. House run pending its own signed judgment page (`HOUSE_PAPER_SKIP`).
+  scoreboard CPU. House run on since 2026-12-22 (Open Observatory).
 - **Batch 12 · range_z_fade: DRAFT, unsigned** (2026-12-22, `docs/research/batch12-range-z-fade-prereg.md`; body
   `explorerDrafts12.mjs`, off the scoreboard, test-pinned): a coin flat for 72h (efficiency rank ≤ 0.40 of its own 30 days)
   and stretched |z| ≥ 1.75 from its 72h mean → fade it; 24h cooldown. 167 main-card events in 60 days (86 long).

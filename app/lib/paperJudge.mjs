@@ -119,6 +119,10 @@ export const HOUSE_JUDGED_RUNS_OI_COIL_BREAK_V2 = Object.freeze(["oi_coil_break_
 // under the page's Results.
 export const HOUSE_JUDGMENT_DOC_RELATIVE_REVERSAL = "docs/research/paper-judgment-house-run-relative-reversal.md";
 export const HOUSE_JUDGED_RUNS_RELATIVE_REVERSAL = Object.freeze(["relative_reversal"]);
+// Bots with no page of their own (borst 2026-12-22): the ruling fixes the first-30 arithmetic once, for all of them. A new
+// bot adds its line to that page's table and its name here, in the PR that starts it. No signature.
+export const OPEN_OBSERVATORY_DOC = "docs/research/open-observatory.md";
+export const HOUSE_RUNS_OPEN = Object.freeze(["session_momentum", "basis_relative_fade"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
@@ -132,6 +136,7 @@ const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS_SFP_OI_TRAP, doc: HOUSE_JUDGMENT_DOC_SFP_OI_TRAP, signedAt: "2026-12-09T00:00:00Z" }, // borst, 2026-12-09 ("signed")
   { runs: HOUSE_JUDGED_RUNS_OI_COIL_BREAK_V2, doc: HOUSE_JUDGMENT_DOC_OI_COIL_BREAK_V2, signedAt: "2026-12-12T00:00:00Z" }, // drafted 2026-12-12; signed before merge
   { runs: HOUSE_JUDGED_RUNS_RELATIVE_REVERSAL, doc: HOUSE_JUDGMENT_DOC_RELATIVE_REVERSAL, signedAt: "2026-12-18T00:00:00Z" }, // borst, 2026-12-18 ("Signed as written")
+  { runs: HOUSE_RUNS_OPEN, doc: OPEN_OBSERVATORY_DOC, signedAt: "2026-12-22T00:00:00Z" }, // the ruling, borst 2026-12-22
 ]);
 const HOUSE_JUDGMENTS = Object.freeze(Object.fromEntries(HOUSE_PAGES.flatMap((pg) => pg.runs.filter((axis) => HOUSE_PAPER_IDS[axis]).map((axis) => [axis, Object.freeze({
   doc: pg.doc,

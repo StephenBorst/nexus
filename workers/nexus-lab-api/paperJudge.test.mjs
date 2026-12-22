@@ -116,7 +116,7 @@ test("parity isn't read before its window has settled", async () => {
 
 test("the route: 404 for a read with no judgment, 405 for a write, null for another path", async () => {
   const { env } = setup(6);
-  assert.equal((await handlePaperJudge(["signals", "paper-judge", "session_momentum"], new Request("https://x/"), env)).status, 404);
+  assert.equal((await handlePaperJudge(["signals", "paper-judge", "not_registered"], new Request("https://x/"), env)).status, 404);
   assert.equal((await handlePaperJudge(["signals", "paper-judge", "level_reclaim"], new Request("https://x/", { method: "POST" }), env)).status, 405);
   assert.equal(await handlePaperJudge(["signals", "paper-run", "level_reclaim"], new Request("https://x/"), env), null);
   const body = await (await handlePaperJudge(["signals", "paper-judge", "level_reclaim"], new Request("https://x/"), env)).json();
@@ -282,11 +282,11 @@ test("a PASS whose candle tape can't be read is held for the next hour, never st
   assert.deepEqual((await runPaperJudge(env, { eventsFor, nowMs: () => after + H })).level_reclaim, { verdict: "PASS", recorded: true, now: true });
 });
 
-test("the wide-stop run with no house judgment (session_momentum) is judged at 30, never a thrown null window", async () => {
+test("a wide-stop run (session_momentum) is judged from its own table at 30, never a thrown null window", async () => {
   const { WIDE_JUDGMENTS } = await import("../../app/lib/paperJudge.mjs");
   const { PJUDGE_WIDE_KEY } = await import("./paperJudge.mjs");
   assert.ok(WIDE_JUDGMENTS.session_momentum, "a wide run exists");
-  assert.equal(PAPER_JUDGMENTS.session_momentum, undefined, "and no house judgment: the case that threw");
+  assert.notEqual(PAPER_JUDGMENTS.session_momentum.wallet, WIDE_JUDGMENTS.session_momentum.wallet, "apart from its house run");
   const SW = WIDE_JUDGMENTS.session_momentum.wallet.toLowerCase();
   const { state, eventsFor } = setup(30);
   const env = {

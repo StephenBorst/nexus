@@ -383,15 +383,15 @@ test("parity reads the same nine-coin median as the scoreboard, for the config's
 });
 
 // ── Registration ────────────────────────────────────────────────────────────────────────────────────────────────────
-test("registered: on the scoreboard with this very body, counted from 2026-12-19, holdout line, house run pending, no overlap pair", () => {
+test("registered: on the scoreboard with this very body, counted from 2026-12-19, holdout line, house run on, no overlap pair", () => {
   const reg = REGISTERED_READS.find((r) => r.axis === "basis_relative_fade");
   assert.deepEqual({ ...reg }, { axis: "basis_relative_fade", side: "BOTH", registeredAt: "2026-12-19T00:00:00Z", doc: "docs/research/batch11-basis-relative-fade-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
   assert.equal(AXES.find((a) => a.name === "basis_relative_fade")?.gen, basisRelativeFadeEvents);
   assert.equal(EXPLORER_GENS.basis_relative_fade, basisRelativeFadeEvents);
   assert.ok(BRAIN_READS.includes("basis_relative_fade"), "the brain can run it on paper (REGISTERED_READ)");
   assert.deepEqual([...BASIS_GROUP_READS], ["basis_relative_fade"]);
-  assert.match(HOUSE_PAPER_SKIP.basis_relative_fade || "", /own signed judgment page/);
-  assert.equal(HOUSE_PAPER_IDS.basis_relative_fade, undefined);
+  assert.equal(HOUSE_PAPER_SKIP.basis_relative_fade, undefined, "borst 2026-12-22 (open-observatory.md): a run needs no signed page");
+  assert.ok(HOUSE_PAPER_IDS.basis_relative_fade);
   assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes("basis_relative_fade")), [], "borst: no overlap pair (not with funding_basis_split)");
   assert.equal(READ_FINGERPRINTS.basis_relative_fade?.events, 81);
   const stages = JSON.parse(readFileSync(new URL("../../docs/research/pipeline-stages.json", import.meta.url), "utf8"));

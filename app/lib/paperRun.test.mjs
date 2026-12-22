@@ -65,7 +65,7 @@ test("the record starts where exec's does: rows before a reset are left out; a r
 });
 
 test("no paper wallet = null; an unread state = unread, never zeros", () => {
-  assert.equal(paperRun("session_momentum", state()), null);
+  assert.equal(paperRun("not_registered", state()), null);
   assert.equal(paperRun("nope", state()), null);
   const u = paperRun("level_reclaim", null);
   assert.equal(u.unread, true);
@@ -84,7 +84,7 @@ test("GET /signals/paper-run/:axis: public JSON, 404 without a paper wallet, unr
   const body = await ok.json();
   assert.equal(body.ok, true);
   assert.equal(body.count, 3);
-  const missing = await handlePaperRun(["signals", "paper-run", "session_momentum"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith(null) });
+  const missing = await handlePaperRun(["signals", "paper-run", "not_registered"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith(null) });
   assert.equal(missing.status, 404);
   const bad = await (await handlePaperRun(["signals", "paper-run", "level_reclaim"], req(), { LAB_STORE: kvWith(null), NEXUS_AGENT: kvWith("{not json") })).json();
   assert.equal(bad.unread, true);
@@ -102,7 +102,7 @@ test("the run page's head: the live count; a read with no paper wallet = a real 
   assert.match(html, /<title>level_reclaim on paper: 3 of 30 trades \| Nexus Trading Labs<\/title>/);
   assert.match(html, /<meta name="description" content="level_reclaim on paper: 3 of 30 trades\. 1 TP · 2 SL\. Every trade in R/);
   assert.match(html, /<link rel="canonical" href="https:\/\/trade\.nexustradinglabs\.com\/proof\/paper\/level_reclaim" \/>/);
-  const missing = await gatePaperRunPage({ axis: "session_momentum", loadApp, fetchImpl: api(404, { ok: false }) });
+  const missing = await gatePaperRunPage({ axis: "not_registered", loadApp, fetchImpl: api(404, { ok: false }) });
   assert.equal(missing.status, 404);
   assert.equal(missing.headers.get("X-Robots-Tag"), "noindex");
   const down = await gatePaperRunPage({ axis: "level_reclaim", loadApp, fetchImpl: api(503, {}) });
@@ -115,8 +115,11 @@ test("the run page's head: the live count; a read with no paper wallet = a real 
 
 test("exec stamps the stop, target and average-entry flag on PAPER rows only (record, nothing reads them to trade)", () => {
   const src = read("workers/nexus-agent-exec/index.js");
-  const row = src.split("\n").find((l) => l.includes("state.paper_trades.unshift({ id: `paper_${Date.now()}`, ...auditable"));
+  const row = src.split("\n").find((l) => l.includes("const row = { id: `paper_${Date.now()}`, ...auditable"));
   assert.ok(row, "the paper close row");
+  // one row, written to the window AND the permanent chain log, so R can be read from either (borst 2026-12-22)
+  assert.match(src, /state\.paper_trades\.unshift\(row\);/);
+  assert.match(src, /await appendPaperLog\(address, state, env, row\);/);
   assert.ok(row.includes("...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {})"));
   assert.ok(row.includes("...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {})"));
   assert.ok(row.includes("...(pos.dca ? { entry_avg: true } : {})"));
@@ -208,7 +211,7 @@ test("a read without its own paper wallet shows its house run; its own wallet al
   const own = run("level_reclaim", null);
   assert.equal(own.wallet, "0x95e26E980e300C34360933b849457F42c6Bd7622");
   assert.equal(own.house, false);
-  assert.equal(run("session_momentum", null), null, "retired: no run");
+  assert.equal(run("session_momentum", null).wallet, HOUSE_IDS.session_momentum, "runs since 2026-12-22 (open-observatory.md)");
   assert.equal(run("not_a_read", null), null);
 });
 
