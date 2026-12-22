@@ -903,8 +903,9 @@ product is what sits on top:
 - **Batch 13 · oi_coil_break_okx: DRAFT, unsigned** (candidate C, 2026-12-22, `docs/research/batch13-oi-coil-break-okx-prereg.md`
   + `paper-judgment-house-run-oi-coil-break-okx.md`, sign both; body `explorerDrafts13.mjs`, off the scoreboard, test-pinned):
   oi_coil_break_v2's own body and settings with OKX's open interest in place of Orderly's: in COINS (dollars rise with the
-  price), at the bar's END (`t` + 1h), and only rows recorded within 2h of the bar closing (`late: true`, which the
-  registration PR adds to the recorder BEFORE the counted start; a refilled hour the brain never had must not be graded).
+  price), at the bar's END (`t` + 1h), and only rows recorded within 2h of the bar closing (`late: true`, the
+  recorder's mark below; a refilled hour the brain never had must not be graded). **One family** (borst 2026-12-22): v1, v2
+  and this read are ONE idea: both passing = one idea passing, never two; no kill rule; NO further coil variant after it.
   99 main-card events in 58 days (43 long); 46.5% share v2's coin + side within 24h, so it is a test of the data, one bet
   with v2. Count: `powerCheck.mjs <dir> 58 --batch=13 --hurdle --overlap` (needs `okxoi_<COIN>.json`).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
@@ -971,8 +972,10 @@ product is what sits on top:
   {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
   `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the
   newest hour MISSING (`missingHours`): refused hours refill themselves. Closed bars only; `t` = the bar's OPEN, known at
-  t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). RECORDING ONLY
-  (test-pinned); `GET /intel/okx-oi` = rows / missing / error per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
+  t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). A row recorded
+  > 2h after its bar closed (`OKX_OI_LATE_MS`) is stored `late: true`, for good, judged only for bars closing from `lateSince`
+  (the rule's first run; the backfill and older rows carry no mark). RECORDING ONLY
+  (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;

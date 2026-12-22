@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DRAFT_GENS_13, DRAFT_READS_13, OI_COIL_OKX, OKX_OI_LATE_MS, okxOiByHour, oiCoilBreakOkxEvents } from "./explorerDrafts13.mjs";
 import { oiCoilBreakV2Events, OI_COIL_V2 } from "./explorerReads.mjs";
-import { OKX_OI_RUN_MINUTE, okxOiRows } from "./okxOi.mjs";
+import { OKX_OI_RUN_MINUTE, OKX_OI_LATE_MS as RECORDER_LATE_MS, okxOiKey, okxOiRows, runOkxOi } from "./okxOi.mjs";
 import { AXES } from "./axisbt.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
@@ -73,6 +73,25 @@ test("a value belongs to the END of its bar; late, zero and malformed rows are m
   assert.deepEqual([...m], [[t / H + 1, 9]]);
   const [row] = okxOiRows([[String(t), "1", "7.5", "900"]], t + 2 * H); // the recorder's own row shape
   assert.deepEqual([...okxOiByHour([row])], [[t / H + 1, 7.5]]);
+});
+
+test("the real recorder: a refused hour refilled more than 2 hours late is marked, and this read never sees it", async () => {
+  assert.equal(RECORDER_LATE_MS, OKX_OI_LATE_MS, "one limit, two files");
+  const m = {}, env = { NEXUS_AGENT: { get: async (k) => m[k] ?? null, put: async (k, v) => { m[k] = v; } } };
+  const start = T0 + 100 * H + OKX_OI_RUN_MINUTE * 60000;
+  const hourly = (i, refused) => runOkxOi(env, { now: start + i * H, lock: (_k, fn) => fn(), coins: ["BTC"], sleep: async () => {}, random: () => 0,
+    fetchImpl: async (url) => {
+      const end = Number(new URL(url).searchParams.get("end")), data = [];
+      for (let t = Math.min(end, T0 + (101 + i) * H) - H; data.length < 100; t -= H) data.push([String(t), "1", "7.5", "900"]);
+      return { status: 200, headers: { get: () => null }, text: async () => JSON.stringify(refused ? { code: "50011", msg: "busy" } : { code: "0", data }) };
+    } });
+  await hourly(0);
+  for (let i = 1; i <= 5; i++) await hourly(i, true);
+  await hourly(6);                                     // +1 to +4 come more than 2 hours late, +5 and +6 in time
+  const rows = JSON.parse(m[okxOiKey("BTC")]), seen = okxOiByHour(rows);
+  const at = (i) => T0 / H + 100 + i;                  // the hour the bar recorded by run i closes
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((i) => !!rows.find((r) => r.t / H + 1 === at(i)).late), [false, true, true, true, true, false, false]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((i) => seen.has(at(i))), [true, false, false, false, false, true, true]);
 });
 
 // The brain at :10 past each hour holds: prices up to now, CLOSED candles, and the OKX rows the :11 recorder had fetched.

@@ -9,8 +9,8 @@
 //  - `t` is the bar's OPEN: the value belongs to t + 1h, the moment it is final. Read at t it would be a look-ahead.
 //  - `coin`, never `usd`: open interest in dollars rises when the price does, with nobody opening anything.
 //  - `late` = the recorder got the row more than OKX_OI_LATE_MS after the bar closed (a refused call, refilled later). The
-//    brain didn't have it in time, so the grader doesn't get it either: read as missing. The recorder stamps it from
-//    registration on (that PR's job); history filled in before then carries no stamp and counts nowhere.
+//    brain didn't have it in time, so the grader doesn't get it either: read as missing. The recorder stamps it for bars
+//    closing from its first run with the rule (its `lateSince`); older rows carry no stamp and count nowhere.
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { oiCoilBreakV2Events, OI_COIL_V2 } from "./explorerReads.mjs";
 
