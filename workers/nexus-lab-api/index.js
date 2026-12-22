@@ -158,6 +158,7 @@ import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
+import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -979,6 +980,17 @@ const worker = {
           } catch (e) { console.error("[histarc] run failed:", String(e?.message || e)); }
         })());
       }
+      // OKX spot-perp basis into basis:hist (basisRecorder.mjs): three runs an hour, each filling only the coins this hour
+      // still lacks, all before the hour closes at :30. Stamped only while every coin's last 24 hours are ≥ 90% covered.
+      if (BASIS_RUN_MINUTES.includes(minute)) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runBasis(env);
+            if (!r.skipped) console[r.missing.length ? "error" : "log"](`[basis] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "basis");
+          } catch (e) { console.error("[basis] run failed:", String(e?.message || e)); }
+        })());
+      }
       // Hourly: OKX open interest into okxoi:hist (okxOi.mjs), any missed hour refilled. RECORDING ONLY.
       if (minute === OKX_OI_RUN_MINUTE) {
         ctx.waitUntil((async () => {
@@ -1154,14 +1166,13 @@ const worker = {
         console.log(`[liq] snapshotted ${n} coins' liquidation flow`);
       } catch (e) { console.error("[liq] snapshot failed:", String(e)); }
     })());
-    // Hourly: accumulate spot-perp BASIS + CVD (OKX) into basis:hist / cvd:hist — tool #4.
-    // Basis grades fade quality (perp premium = froth, safe to fade); CVD = aggressor flow.
-    // Same accumulate-hourly pattern; seeds both for backtesting. Fail-soft.
+    // Hourly: accumulate perp + spot CVD (OKX aggressor flow) into cvd:hist / spotcvd:hist — tool #4. Fail-soft.
+    // Basis has its own recorder on the minute cron (basisRecorder.mjs).
     ctx.waitUntil((async () => {
       try {
         // The nine + the signed-off holdout (app/lib/recordedUniverse.mjs; changes only by a reviewed edit).
         const n = await snapshotFlow(env, [...FLOW_COINS]);
-        console.log(`[flow] snapshotted ${n} coins' basis/cvd`);
+        console.log(`[flow] snapshotted ${n} coins' cvd`);
       } catch (e) { console.error("[flow] snapshot failed:", String(e)); }
     })());
     // Hourly: record the forecast board per coin into forecast:hist:{COIN} (forecastHist.mjs) — the input lens read B
@@ -3217,6 +3228,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const okxOiRes = await handleOkxOi(parts, request, env);
       if (okxOiRes) return okxOiRes;
+    }
+
+    // ── GET /intel/basis-coverage — how complete basis:hist is over the last 24 hours (basisRecorder.mjs).
+    {
+      const basisRes = await handleBasisCoverage(parts, request, env);
+      if (basisRes) return basisRes;
     }
 
     // ── GET /intel/stablecoin-history — read-only stable:hist (stableHist.mjs): total USD stablecoin supply, daily.

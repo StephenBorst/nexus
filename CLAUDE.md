@@ -939,6 +939,12 @@ product is what sits on top:
   total, one row a day from 2021, read at most every 6h on the hourly cron; a broken or shorter reply is never stored.
   RECORDING ONLY (test-pinned: only index.js reads it); read-only `GET /intel/stablecoin-history`. Cloud sessions can't
   reach stablecoins.llama.fi; check the first live read through that route.
+- **OKX basis recorder (`basis:hist:{COIN}`, `workers/nexus-lab-api/basisRecorder.mjs`, borst 2026-12-22):** two all-coin
+  calls (`/market/tickers` SPOT + SWAP) retried at :17 / :21 / :25 on the minute cron, then per-coin pairs for what's
+  missing; one row per coin per hour bucket, none after h + 28:30 (the brain acts at h + 30). **Never backfill a closed
+  hour** (it would move ~25% of funding_basis_split's settled events; read-pipeline.md). Job `basis` is stamped only while
+  every coin has ≥ 22 of its last 24 hours; 3h without = an owner alert. `GET /intel/basis-coverage`. `snapshotFlow` (:17)
+  records CVD + spot CVD only.
 - **OKX open interest (`okxoi:hist:{COIN}`, `workers/nexus-lab-api/okxOi.mjs`, borst 2026-12-22, for candidate C):** hourly
   {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
   `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the

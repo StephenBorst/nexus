@@ -2739,6 +2739,14 @@ First live runs (2026-12-04): NVDA's own p99 RVOL = 54.7×; XAU / XAG / NAS100 /
   page's commits up to the end of the day counting began), then the page + its history. Measured on the full history:
   every one of the 82 links lands on a commit (pipelineTimeline.test.mjs checks it on a full clone; CI clones shallow).
 
+## 2026-12-22 · OKX basis recorder: coverage
+
+- basis:hist coverage by week (17 coins, oldest first): ~97, 97, 95, 92, 91, 89, 86, 73%. The step down is 2026-12-15 (88 → 75 → 70%).
+- Production answers `okx spot: Too Many Requests` on `/market/tickers` too, so our egress is throttled, not blocked.
+- List vs per-coin basis, fired at the same moment, 112 pairs: mean absolute gap 0.0037 points; per-coin vs itself 0.3 s later
+  0.0034. The hour-to-hour move of the series is 0.009 (BTC) to 0.051 (AVAX).
+- The 2026-10-11 fix (4 tries in ~10 s) retried inside the same throttled moment; the retries are now minutes apart.
+
 ## 2026-12-22 · OKX open interest recorder
 - Checked live: OKX's rubik open-interest history answers with all 19 scoreboard coins, 1,440 hourly bars deep, newest first,
   `end` exclusive; the newest bar keeps moving until it closes. The Worker reaches OKX's rubik routes (`/proxy/ls` calls one
