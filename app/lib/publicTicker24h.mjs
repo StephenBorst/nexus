@@ -1,4 +1,4 @@
-// One place for the public 24h change math, shared by MarketStatStrip and the perp header.
+// One place for the public 24h change math, used by the perp header.
 // The perp header (SymbolInfoBar in @orderly.network/markets-core) reads `change` and `24h_change` off
 // useTickerStream. With no websocket ticker (disconnected) that hook returns the raw public futures row,
 // which carries 24h_open / 24h_close / mark_price but neither of those two fields, so the header showed "--".
@@ -19,12 +19,6 @@ export function change24h(open, last) {
   const l = num(last);
   if (o === null || l === null || o <= 0) return null;
   return { abs: l - o, fraction: (l - o) / o };
-}
-
-// Same, as a percent number (1.5 = +1.5%), or null.
-export function pct24h(open, last) {
-  const c = change24h(open, last);
-  return c ? c.fraction * 100 : null;
 }
 
 // A public futures row in, the same row with change / 24h_change filled in out. Never mutates. A row that

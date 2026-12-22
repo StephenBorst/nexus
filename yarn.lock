@@ -4976,27 +4976,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@privy-io/cross-app-connect@npm:^0.2.1":
-  version: 0.2.3
-  resolution: "@privy-io/cross-app-connect@npm:0.2.3"
-  dependencies:
-    "@noble/curves": "npm:^1.5.0"
-    "@noble/hashes": "npm:1.3.2"
-    "@scure/base": "npm:~1.1.2"
-    fflate: "npm:0.8.2"
-  peerDependencies:
-    "@rainbow-me/rainbowkit": ^2.2.3
-    "@wagmi/core": ^2.16.4
-    viem: ^2.22.23
-  peerDependenciesMeta:
-    "@rainbow-me/rainbowkit":
-      optional: true
-    "@wagmi/core":
-      optional: true
-  checksum: 10c0/01d3f40a8e9f3032e9522d22b368bf0b4721be135b7e0a0556237ca30a8b0fc2835dbf7805bf7f4bb7654baf72ea089bee090b2bf69d5e4c81e1c6030d316611
-  languageName: node
-  linkType: hard
-
 "@privy-io/cross-app-connect@npm:^0.5.2":
   version: 0.5.12
   resolution: "@privy-io/cross-app-connect@npm:0.5.12"
@@ -10276,73 +10255,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@supabase/auth-js@npm:2.108.0":
-  version: 2.108.0
-  resolution: "@supabase/auth-js@npm:2.108.0"
-  dependencies:
-    tslib: "npm:2.8.1"
-  checksum: 10c0/ced0a18d41a56c6cdd2bf3ca9ae32c17055f3b2f76b362b268afe52c6565518d614e0cff6ab386fcd178879c84700555617e4bcbffee3d070ca8e0ea461a28e3
-  languageName: node
-  linkType: hard
-
-"@supabase/functions-js@npm:2.108.0":
-  version: 2.108.0
-  resolution: "@supabase/functions-js@npm:2.108.0"
-  dependencies:
-    tslib: "npm:2.8.1"
-  checksum: 10c0/87a3c83597b00ab1ebe0f5e7dd2b83182f2cf588b32d0d48858b7042eb3b1999d609c2733fbdbc5069ae8eef45a83fe8d693f6220fb4325772357644a0c1a48c
-  languageName: node
-  linkType: hard
-
-"@supabase/phoenix@npm:^0.4.2":
-  version: 0.4.2
-  resolution: "@supabase/phoenix@npm:0.4.2"
-  checksum: 10c0/7d426ea70715539d76ef09a5d2364b335f848ffc32cefdc07b67707a9415c654d3f82ebf611851fceb987bdde31f1f77c088a05c40e372b65221801ca502945c
-  languageName: node
-  linkType: hard
-
-"@supabase/postgrest-js@npm:2.108.0":
-  version: 2.108.0
-  resolution: "@supabase/postgrest-js@npm:2.108.0"
-  dependencies:
-    tslib: "npm:2.8.1"
-  checksum: 10c0/4969437e26231dab59cf4727c8ff88107d11f0012bcda249c685141b26eb26fac570d12da3110dee141e0318e64923a63e07eb92e7165c703c4966781cc111e5
-  languageName: node
-  linkType: hard
-
-"@supabase/realtime-js@npm:2.108.0":
-  version: 2.108.0
-  resolution: "@supabase/realtime-js@npm:2.108.0"
-  dependencies:
-    "@supabase/phoenix": "npm:^0.4.2"
-    tslib: "npm:2.8.1"
-  checksum: 10c0/643d3c7db0717fcfae7abc532e6ae445c18e438d57077f41290cc45aeb6083e024e7c6310f0825e13d51586b9859c5b3c8235fe55dad53f9075525a99b2379eb
-  languageName: node
-  linkType: hard
-
-"@supabase/storage-js@npm:2.108.0":
-  version: 2.108.0
-  resolution: "@supabase/storage-js@npm:2.108.0"
-  dependencies:
-    iceberg-js: "npm:^0.8.1"
-    tslib: "npm:2.8.1"
-  checksum: 10c0/70eb988a78d28ed630094f3e5120fb4d8d0f51e8c8d10e6beff68f890e5c725359cf6ecb1c365a5ae60be24bd8bfc28e2a5807e26a2db02b4913bb190d4eef7f
-  languageName: node
-  linkType: hard
-
-"@supabase/supabase-js@npm:^2.103.3":
-  version: 2.108.0
-  resolution: "@supabase/supabase-js@npm:2.108.0"
-  dependencies:
-    "@supabase/auth-js": "npm:2.108.0"
-    "@supabase/functions-js": "npm:2.108.0"
-    "@supabase/postgrest-js": "npm:2.108.0"
-    "@supabase/realtime-js": "npm:2.108.0"
-    "@supabase/storage-js": "npm:2.108.0"
-  checksum: 10c0/d6b3d41d1f7d47ca34ad0e3bd482f9ea3b40339e7be4f2140371da3e23dd81d8892af9786105eb260cca8b5dafa21cdddfb0033d619ecd079ed7bc48da37c2e7
-  languageName: node
-  linkType: hard
-
 "@swc/helpers@npm:^0.5.0, @swc/helpers@npm:^0.5.11":
   version: 0.5.23
   resolution: "@swc/helpers@npm:0.5.23"
@@ -15420,12 +15332,10 @@ __metadata:
     "@orderly.network/vaults": "npm:^3.5.0"
     "@orderly.network/wallet-connector": "npm:^3.5.0"
     "@orderly.network/wallet-connector-privy": "patch:@orderly.network/wallet-connector-privy@npm%3A3.5.0#~/.yarn/patches/@orderly.network-wallet-connector-privy-npm-3.5.0-3e99ac0dcb.patch"
-    "@privy-io/cross-app-connect": "npm:^0.2.1"
     "@scure/base": "npm:1.2.6"
     "@solana-mobile/wallet-adapter-mobile": "npm:^2.2.0"
     "@solana/wallet-adapter-base": "npm:^0.9.24"
     "@solana/wallet-adapter-wallets": "npm:^0.19.36"
-    "@supabase/supabase-js": "npm:^2.103.3"
     "@tanstack/query-core": "npm:^5.79.0"
     "@types/node": "npm:^20.11.30"
     "@types/react": "npm:^18.2.20"
@@ -15442,8 +15352,6 @@ __metadata:
     eslint-plugin-jsx-a11y: "npm:^6.7.1"
     eslint-plugin-react: "npm:^7.33.2"
     eslint-plugin-react-hooks: "npm:^4.6.0"
-    ip-range-check: "npm:^0.2.0"
-    isbot: "npm:^4.1.0"
     json-stable-stringify: "npm:1.3.0"
     lodash-es: "npm:4.18.1"
     lucide-react: "npm:^0.544.0"
@@ -18092,13 +18000,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"iceberg-js@npm:^0.8.1":
-  version: 0.8.1
-  resolution: "iceberg-js@npm:0.8.1"
-  checksum: 10c0/e504da64cc26e8ad7c5344353a7203c671a740c14eb6086f20505f5e9739cab774493e616032530c962df97f2a855115cc2e89a47dd81581df5917b21a69ec48
-  languageName: node
-  linkType: hard
-
 "iconv-lite@npm:^0.6.2":
   version: 0.6.3
   resolution: "iconv-lite@npm:0.6.3"
@@ -18255,16 +18156,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ip-range-check@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "ip-range-check@npm:0.2.0"
-  dependencies:
-    ipaddr.js: "npm:^1.0.1"
-  checksum: 10c0/3e727ae07ac0483bcd58372233fb0426d182444499c86489768baa797e2bf1e0c1dff6ea31ec7a6a2dc09e1c2f11f3b7760b2a95966cd2e2a6e7f851a5e9c14d
-  languageName: node
-  linkType: hard
-
-"ipaddr.js@npm:1.9.1, ipaddr.js@npm:^1.0.1":
+"ipaddr.js@npm:1.9.1":
   version: 1.9.1
   resolution: "ipaddr.js@npm:1.9.1"
   checksum: 10c0/0486e775047971d3fdb5fb4f063829bac45af299ae0b82dcf3afa2145338e08290563a2a70f34b732d795ecc8311902e541a8530eeb30d75860a78ff4e94ce2a
@@ -18651,13 +18543,6 @@ __metadata:
   version: 1.0.0
   resolution: "isarray@npm:1.0.0"
   checksum: 10c0/18b5be6669be53425f0b84098732670ed4e727e3af33bc7f948aac01782110eb9a18b3b329c5323bcdd3acdaae547ee077d3951317e7f133bff7105264b3003d
-  languageName: node
-  linkType: hard
-
-"isbot@npm:^4.1.0":
-  version: 4.4.0
-  resolution: "isbot@npm:4.4.0"
-  checksum: 10c0/8cccbd8151a859c4a6c46578aa25984a5cad90ff91b375ab644c20f0a2bf02defa5429739b2de94f68b045d37766837e12991d858ad7cdf5f01e0071d4342e49
   languageName: node
   linkType: hard
 
@@ -23864,7 +23749,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.8.1, tslib@npm:^2.0.0, tslib@npm:^2.0.3, tslib@npm:^2.1.0, tslib@npm:^2.3.0, tslib@npm:^2.4.0, tslib@npm:^2.4.1, tslib@npm:^2.6.0, tslib@npm:^2.8.0, tslib@npm:^2.8.1":
+"tslib@npm:^2.0.0, tslib@npm:^2.0.3, tslib@npm:^2.1.0, tslib@npm:^2.3.0, tslib@npm:^2.4.0, tslib@npm:^2.4.1, tslib@npm:^2.6.0, tslib@npm:^2.8.0, tslib@npm:^2.8.1":
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
   checksum: 10c0/9c4759110a19c53f992d9aae23aac5ced636e99887b51b9e61def52611732872ff7668757d4e4c61f19691e36f4da981cd9485e869b4a7408d689f6bf1f14e62

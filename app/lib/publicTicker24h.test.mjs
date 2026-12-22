@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  change24h, pct24h, withPublicChange24h, installPublicTicker24h, PUBLIC_TICKER_24H_GLOBAL,
+  change24h, withPublicChange24h, installPublicTicker24h, PUBLIC_TICKER_24H_GLOBAL,
 } from "./publicTicker24h.mjs";
 
 // Row shape as returned by GET /v1/public/futures/PERP_ETH_USDC (no change / 24h_change fields).
@@ -18,12 +18,6 @@ test("change24h is null for missing, zero, negative or non-numeric open, and for
   for (const open of [undefined, null, "", 0, -1, "abc", NaN]) assert.equal(change24h(open, 5), null);
   assert.equal(change24h(5, undefined), null);
   assert.equal(change24h(5, ""), null);
-});
-
-test("pct24h matches the MarketStatStrip formula: (mark - open) / open * 100", () => {
-  assert.ok(Math.abs(pct24h(1526.45, 1479.65) - ((1479.65 - 1526.45) / 1526.45) * 100) < 1e-12);
-  assert.equal(pct24h(0, 10), null);
-  assert.equal(pct24h("1531.43", "1477.57") < 0, true);
 });
 
 test("withPublicChange24h fills change (fraction) and 24h_change (abs) from 24h_open and 24h_close", () => {
@@ -67,10 +61,6 @@ test("the hooks yarn patch reads the same global, and package.json points at tha
   assert.ok(Object.values(pkg.resolutions || {}).some((v) => v.includes(name)), "resolutions references the patch");
 });
 
-test("MarketStatStrip and main.tsx use the shared helper", () => {
-  const strip = readFileSync(new URL("../components/MarketStatStrip.tsx", import.meta.url), "utf8");
-  assert.match(strip, /from "@\/lib\/publicTicker24h\.mjs"/);
-  assert.match(strip, /pct24h\(/);
-  const main = readFileSync(new URL("../main.tsx", import.meta.url), "utf8");
-  assert.match(main, /installPublicTicker24h\(\)/);
+test("main.tsx registers the helper at boot", () => {
+  assert.match(readFileSync(new URL("../main.tsx", import.meta.url), "utf8"), /installPublicTicker24h\(\)/);
 });
