@@ -18,6 +18,8 @@ export const JOBS = Object.freeze([
   // stay UNLABELLED). 90 min warns well before that; `alert` = the hourly owner alert, not only the daily line.
   { id: "macrolog", label: "macro release log", maxMin: 90, alert: true,
     why: "Past ~6h, releases it missed are lost to the calendar-windows study for good (those hours stay unlabelled)." },
+  // The paper bots' permanent trade ledger (runLedger.mjs): stamped when every bot was read and stored.
+  { id: "ledger", label: "paper trade ledger", maxMin: 24 * 60 },
   // The history archive (histArchive.mjs): stamped only when every series is archived. The rolling window keeps ~90 days,
   // so a late archive loses nothing for weeks; a day's limit leaves plenty of room to fix it.
   { id: "histarc", label: "history archive", maxMin: 24 * 60, alert: true,

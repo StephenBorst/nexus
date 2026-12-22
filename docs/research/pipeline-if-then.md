@@ -225,6 +225,11 @@ registration date, its own 30 events. It inherits no stage from either part.
   it still needs ("114 events · Still testing. Hasn't passed its first bar. Needs …"), never "failing". Every surface
   prints the same stage names (Still testing, Lead, Edge, Tradeable, Paper; CLEARED for the badge).
 
+## Dec 22, 2026: paper no longer waits on this page
+
+`open-observatory.md` (borst): every read runs on paper with no signature, promotion step or overlap test. The stages, bars,
+locks and triggers above now decide one thing only: real orders, paid data and claims. Those are unchanged.
+
 ## What this page doesn't do
 
 It changes no code, no threshold, no preset, no wallet and no flag. Each trigger above is applied in its own PR when its

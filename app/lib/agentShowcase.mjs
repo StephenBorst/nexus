@@ -37,7 +37,7 @@ export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis
   // Furthest along first, then a trade open now, then by name. Unread rows last, never counted as 0.
   rows.sort((a, b) => (a.unread - b.unread) || ((b.count ?? -1) - (a.count ?? -1)) || (b.open - a.open) || a.title.localeCompare(b.title));
   const read = rows.filter((r) => !r.unread);
-  // Registered reads with no paper agent at all (session_momentum: retired before house runs began). Named, so "18 reads"
+  // Registered reads with no paper agent at all (none since 2026-12-22; a new one until its run starts). Named, so "18 reads"
   // here and "19" on /proof don't read as a stale count (borst 2026-12-05).
   // Named as the board names it ("NY open drive (13–15 UTC), followed"), else the id in words (borst 2026-12-05: "Session
   // momentum" appears nowhere on the site).

@@ -29,7 +29,6 @@ test("every read with a run gets a count; house runs are marked; an unread state
   assert.equal(runs.level_reclaim.count, 12);
   assert.equal(runs.btc_lead_lag.unread, true, "no state stored = unread");
   assert.equal(runs.btc_lead_lag.count, undefined);
-  assert.equal(runs.session_momentum, undefined, "retired: no run");
   assert.deepEqual(runs.sfp_oi_trap, { wallet: HOUSE_PAPER_IDS.sfp_oi_trap, house: true, unread: true }, "signed 2026-12-09: the house run is wired, no state stored yet");
   assert.deepEqual(runs.liquidation_flush_absorb, { wallet: HOUSE_PAPER_IDS.liquidation_flush_absorb, house: true, unread: true }, "signed 2026-12-08: the house run is wired, no state stored yet");
   assert.deepEqual(runs.disbelief_squeeze_long, { wallet: HOUSE_PAPER_IDS.disbelief_squeeze_long, house: true, unread: true }, "signed 2026-12-08: the house run is wired, no state stored yet");
@@ -39,9 +38,9 @@ test("every read with a run gets a count; house runs are marked; an unread state
   assert.deepEqual(runs.spot_lead_basis, { wallet: HOUSE_PAPER_IDS.spot_lead_basis, house: true, unread: true }, "signed 2026-12-07: the house run is wired, no state stored yet");
   assert.deepEqual(runs.spot_buys_crowded_perp, { wallet: HOUSE_PAPER_IDS.spot_buys_crowded_perp, house: true, unread: true }, "signed 2026-12-07: the house run is wired, no state stored yet");
   assert.deepEqual(runs.relative_reversal, { wallet: HOUSE_PAPER_IDS.relative_reversal, house: true, unread: true }, "signed 2026-12-18: the house run is wired, no state stored yet");
-  assert.equal(runs.basis_relative_fade, undefined, "registered 2026-12-19: no house run until its own signed judgment page");
-  // every registered read but session_momentum (retired: no run) and basis_relative_fade (house run pending)
-  assert.equal(Object.keys(runs).length, REGISTERED_READS.length - 2);
+  // borst 2026-12-22 (docs/research/open-observatory.md): every registered read runs
+  for (const r of ["session_momentum", "basis_relative_fade"]) assert.deepEqual(runs[r], { wallet: HOUSE_PAPER_IDS[r], house: true, unread: true });
+  assert.equal(Object.keys(runs).length, REGISTERED_READS.length);
   // counts only: no R, no P&L, no size reaches the reply (`wins` is a count of those closed trades, 2026-12-04;
   // openCoin / openSide name where the open trade is, 2026-12-11)
   for (const r of Object.values(runs)) for (const k of Object.keys(r)) assert.ok(["wallet", "house", "count", "wins", "exits", "target", "open", "openCoin", "openSide", "unread"].includes(k), k);

@@ -147,6 +147,7 @@ import { handleFlow } from "./routes-flow.mjs";
 import { snapshotForecasts, FORECAST_HIST_PREFIX } from "./forecastHist.mjs";
 import { snapshotStable, STABLE_HIST_KEY } from "./stableHist.mjs";
 import { ensureHousePaper } from "./housePaperSetup.mjs";
+import { runLedger, LEDGER_RUN_MINUTE } from "./runLedger.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
@@ -945,6 +946,17 @@ const worker = {
         ctx.waitUntil((async () => {
           try { const r = await runPaperTape(env); console.log(`[tape] ${JSON.stringify(r)}`); await stampJob(env, "tape"); }
           catch (e) { console.error("[tape] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly at :44, before the judge: closed paper trades into the permanent ledger (runLedger.mjs). Reads agent state,
+      // writes only its own pledger:* keys.
+      if (minute === LEDGER_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runLedger(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }) });
+            if (r.added || !r.ok || r.short.length) console[r.ok && !r.short.length ? "log" : "error"](`[ledger] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "ledger");
+          } catch (e) { console.error("[ledger] run failed:", String(e?.message || e)); }
         })());
       }
       // Once an hour, after the tape check: the 30-trade paper judgment (paperJudge.mjs; rules locked in

@@ -108,7 +108,7 @@ test("fresh = activation stamped, no trade, no open position, never reset", () =
 test("refusal order: setup, already bound, stage, wallet in use, config, freshness", () => {
   const base = { axis: "session_fade", wallet: PW, stage: "TRADEABLE", claims: {}, config: TEST_CFG, state: FRESH, setups: TEST_SETUPS };
   assert.equal(claimRefusal(base), null);
-  assert.equal(claimRefusal({ ...base, axis: "session_momentum" }).error, "no_paper_setup", "no house run, no brain setup: none (2026-12-04: every read with a house run has one)");
+  assert.equal(claimRefusal({ ...base, setups: {} }).error, "no_paper_setup", "no brain setup: refused first");
   assert.equal(claimRefusal({ ...base, axis: "level_reclaim" }).error, "already_registered", "code registration wins");
   assert.equal(claimRefusal({ ...base, claims: { session_fade: { axis: "session_fade", wallet: PW2 } } }).error, "already_registered");
   assert.equal(claimRefusal({ ...base, stage: "LEAD" }).error, "not_tradeable");
@@ -186,9 +186,9 @@ test("the paper run page and the pulse read a claimed wallet; the code still win
   const { paperRun } = await import("../../app/lib/paperRun.mjs");
   const { signalProgress } = await import("../../app/lib/signalProgress.mjs");
   assert.equal(paperRun("session_fade", null, null, { wallet: PW }).wallet, PW);
-  // no claim: the read's keyless house run (housePaper.mjs); a retired read has none, so still a 404
+  // no claim: the read's keyless house run (housePaper.mjs)
   assert.equal(paperRun("session_fade", null).house, true, "no claim: the house run");
-  assert.equal(paperRun("session_momentum", null), null, "retired, no claim: still a 404");
+  assert.equal(paperRun("session_momentum", null).house, true, "runs since 2026-12-22 (open-observatory.md)");
   assert.equal(paperRun("level_reclaim", null, null, { wallet: PW }).wallet, "0x95e26E980e300C34360933b849457F42c6Bd7622");
   assert.equal(paperRun("not_a_read", null, null, { wallet: PW }), null, "a claim can't invent a read");
   const sc = { pipeline: { reads: [{ axis: "session_fade", stage: "PAPER", paperWallet: PW, numbers: { exitTrades: 40, exitNetBps: 12 } }] } };
@@ -211,7 +211,7 @@ test("every read with a house run has a paper setup the brain trades (2026-12-04
     assert.equal(setupForDeploy(s.deploy)?.axis, read, `${read}: its deploy link finds it`);
     if (read !== "btc_lead_lag") assert.equal(s.deploy, `${READ_PAPER_DEPLOY_PREFIX}${read}`);
   }
-  assert.equal(PAPER_SETUPS.session_momentum, undefined, "no house run, no setup: borst's call (2026-11-20)");
+  assert.ok(PAPER_SETUPS.session_momentum && PAPER_SETUPS.basis_relative_fade, "both run since 2026-12-22 (open-observatory.md)");
   assert.equal(setupForDeploy("read-paper-nope"), null);
   const slugs = Object.values(PAPER_SETUPS).map((s) => s.deploy);
   assert.equal(new Set(slugs).size, slugs.length, "one link per read");

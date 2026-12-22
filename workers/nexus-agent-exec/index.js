@@ -1837,12 +1837,15 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     // `entry_avg`: a DCA position's entry_price is the blended average of its adds, a price no single trade
     // printed, so the tape check (lab-api paperTape.mjs) labels it AVERAGED instead of judging it. Record
     // only, 2026-11-13.
-    state.paper_trades.unshift({ id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}) });
+    const row = { id: `paper_${Date.now()}`, ...auditable, ...(pos.risk_usd > 0 ? { risk_usd: pos.risk_usd } : {}), ...(Number(pos.slPercent) > 0 ? { sl_percent: Number(pos.slPercent) } : {}), ...(paperTpPercent(pos) ? { tp_percent: paperTpPercent(pos) } : {}), ...(pos.dca ? { entry_avg: true } : {}) };
+    state.paper_trades.unshift(row);
     if (state.paper_trades.length > 50) state.paper_trades.pop(); // keep last 50
     // ⚠️ That pop is why the window is NOT the record. Accrue the LIFETIME aggregate
     // here, once, at close — it cannot be rebuilt from a truncated window later.
     state.paper_agg = accruePaperAgg(state.paper_agg, auditable);
-    await appendPaperLog(address, state, env, auditable);
+    // The full row, stop and target distances included, so R can be read from the log too. The chain hashes only
+    // PAPER_FIELDS (paperLedger.mjs, frozen): the extra fields change no head.
+    await appendPaperLog(address, state, env, row);
   } else {
     await logAgentTrade(address, env, auditable);
   }

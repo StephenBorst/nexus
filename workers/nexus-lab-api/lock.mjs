@@ -58,6 +58,8 @@ export const LOCK_KEYS = {
   shadowFinal: (id) => `shadow:final:${id}`, // a closed candidate's numbers, frozen once (shadowCount.mjs)
   // The hourly history archive (histArchive.mjs): one writer at a time over its chunks and manifest.
   histArchive: () => "histarc:run",
+  // The paper bots' permanent trade ledger (runLedger.mjs): one writer at a time over its chunks and manifest.
+  runLedger: () => "pledger:run",
   // The OKX open-interest recorder (okxOi.mjs): one writer at a time over its series and state.
   okxOi: () => "okxoi:run",
   // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.

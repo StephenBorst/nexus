@@ -61,7 +61,9 @@ async function fixture({ signed = false } = {}) {
   const sig = signed ? { by: O, at: new Date(sTs).toISOString(), sigTs: sTs, pageSha256: h, tradesAtSigning: 1, sig: await owner.signMessage({ message: judgmentSignMessage(O, "session_momentum", h, sTs) }) } : null;
   return { claim, draft: { page, sha256: h, signed: sig } };
 }
-const run = (over) => nextRecords({ recover, sha256: sha, setups: TEST_SETUPS, codedJudgments: PAPER_JUDGMENTS, ...over });
+// The fixture's read, as a claimed read the code doesn't judge yet (its house run's entry is dropped once claimed).
+const { session_momentum: _house, ...CODED } = PAPER_JUDGMENTS;
+const run = (over) => nextRecords({ recover, sha256: sha, setups: TEST_SETUPS, codedJudgments: CODED, ...over });
 const PATH = judgmentDocPath("session_momentum");
 
 test("first run: the wallet is recorded and the page drafted, signature pending", async () => {

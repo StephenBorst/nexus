@@ -22,6 +22,7 @@ import { listAllKeys } from "./kvList.mjs";
 import { housePaperWideConfig } from "../../app/lib/housePaper.mjs";
 import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 import { historyReader } from "./histArchive.mjs";
+import { withFullRecord } from "./runLedger.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
 // When a run first waited on unread funding (borst's ruling 2026-12-06, app/lib/paperJudge.mjs FUNDING_RETRY_MS):
@@ -77,7 +78,9 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
   if (!rule) return null;
   const wallet = rule.wallet.toLowerCase();
   const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
-  const state = await readDoc(agentKv, `agent:state:${wallet}`);
+  // Past 50 trades the first 30 are read from the permanent ledger (runLedger.mjs), so a run held for weeks never loses
+  // them. A ledger that can't be read throws, like every other input here.
+  const state = await withFullRecord(env, wallet, await readDoc(agentKv, `agent:state:${wallet}`));
   const win = judgeWindow(axis, state, { judgments });
   // Before 30 closed trades the answer is a count: nothing else is read.
   if (!win) return judgePaperRun(axis, { state, nowMs, judgments });
