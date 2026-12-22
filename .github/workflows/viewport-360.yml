@@ -57,6 +57,9 @@ jobs:
         run: yarn tsx scripts/generate-manifest.ts && yarn vite build
         env:
           NODE_OPTIONS: '--max-old-space-size=6144'
+      # An active announcement reads at once and redraws when its markdown parser arrives (2026-12-22).
+      - name: Active announcement, late parser
+        run: NODE_PATH=$(npm root -g) node tools/viewport/announcement.mjs
       - name: 360px check
         run: NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs --shots viewport-shots
       # A connected wallet + a page chunk that arrives 2 s late must never lock the page (2026-12-22 freeze fix).

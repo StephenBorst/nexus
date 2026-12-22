@@ -4360,6 +4360,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@orderly.network/ui-notification@patch:@orderly.network/ui-notification@npm%3A3.5.0#~/.yarn/patches/@orderly.network-ui-notification-npm-3.5.0-c64b4a4c4f.patch":
+  version: 3.5.0
+  resolution: "@orderly.network/ui-notification@patch:@orderly.network/ui-notification@npm%3A3.5.0#~/.yarn/patches/@orderly.network-ui-notification-npm-3.5.0-c64b4a4c4f.patch::version=3.5.0&hash=5e1ee5"
+  dependencies:
+    "@date-fns/utc": "npm:1.2.0"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    date-fns: "npm:^3.6.0"
+    immer: "npm:^10.1.1"
+    markdown-it: "npm:^14.2.0"
+  peerDependencies:
+    react: ">=18"
+    react-dom: ">=18"
+  checksum: 10c0/40d6dcd7b7eadcef1f01c91caa137dc5974769f361442f61f8b6ff3ea23cf781d890d7a764255025a464c70ffd092281be7605d366999aee65022fbf51bf678c
+  languageName: node
+  linkType: hard
+
 "@orderly.network/ui-order-entry@npm:3.5.0":
   version: 3.5.0
   resolution: "@orderly.network/ui-order-entry@npm:3.5.0"

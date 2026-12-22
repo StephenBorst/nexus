@@ -88,6 +88,7 @@
     "vite-tsconfig-paths": "^5.1.4"
   },
   "resolutions": {
-    "@orderly.network/hooks@npm:3.5.0": "patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch"
+    "@orderly.network/hooks@npm:3.5.0": "patch:@orderly.network/hooks@npm%3A3.5.0#~/.yarn/patches/@orderly.network-hooks-npm-3.5.0-f4f4525a4e.patch",
+    "@orderly.network/ui-notification@npm:3.5.0": "patch:@orderly.network/ui-notification@npm%3A3.5.0#~/.yarn/patches/@orderly.network-ui-notification-npm-3.5.0-c64b4a4c4f.patch"
   }
 }
