@@ -72,7 +72,7 @@ test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper
 });
 
 test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {
-  const { coinRuns, coinView, coinStripLine, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
+  const { coinRuns, coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
   const now = Date.parse("2026-11-29T12:00:00Z");
   const h = (n) => new Date(now - n * 3600_000).toISOString();
   const t = (coin, side, reason, r, closedH) => ({ coin, side, reason, r, closedAt: h(closedH) });
@@ -110,6 +110,7 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(coinStripLine(closedOnly), "PAPER · 2 reads closed a trade on XRP in the last 24h");
   const pepe = coinView(wire, "PEPE");
   assert.equal(coinStripLine(pepe), null, "nothing here = no strip");
+  assert.deepEqual([arb, closedOnly, pepe].map(coinStripShort), ["PAPER · 1 open", "PAPER · 2 closed 24h", null], "the phone's short form: what is open, else what just closed");
   assert.equal(coinHeadline(pepe), "No active read on PEPE.", "the quiet line and nothing more");
   assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read on PEPE.");
   assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
@@ -158,9 +159,13 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
   const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");
-  assert.match(chip, /flexWrap: isMobile \? "wrap"/, "phone LAB/PAPER stack instead of truncating");
-  assert.match(chip, /flex: isMobile \? "1 1 100%"/);
-  assert.match(strip, /maxWidth: isMobile \? "100%"/);
+  // 2026-12-22: the phone bar is ONE fixed line. It wrapped when its data landed and pushed Trade down (CLS up to 0.37).
+  assert.match(chip, /height: isMobile \? 26 : 28 \}\}/, "a fixed height in every state");
+  assert.doesNotMatch(chip, /flexWrap/, "never a second row");
+  assert.match(chip, /overflowX: isMobile \? "auto"/, "a long record scrolls sideways, never cut");
+  assert.match(chip, /nx-fade-edge[\s\S]*nx-fade-end/, "and its edge says so");
+  assert.match(strip, /flex: isMobile \? "0 0 auto"/, "the paper counts are never squeezed");
+  assert.match(strip, /aria-label=\{isMobile \? line/, "the short label keeps the whole sentence as its name");
 });
 
 // borst 2026-11-30: the coin panel's "paper history on this coin" expander.

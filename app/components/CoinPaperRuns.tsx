@@ -19,7 +19,7 @@ import { C, MONO, UI } from "@/config/theme";
 import { useFeed, useNow, type FeedEntry } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
-import { coinView, coinStripLine, coinHeadline, coinEntryLine, PEEKS_LINE, coinHistoryTitle, historyRowLine, HISTORY_LINE } from "@/lib/wirePipeline.mjs";
+import { coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryLine, PEEKS_LINE, coinHistoryTitle, historyRowLine, HISTORY_LINE } from "@/lib/wirePipeline.mjs";
 import { marketCoin } from "@/lib/marketRead.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -110,12 +110,15 @@ export function TradePaperSegment() {
   const isMobile = useIsMobile();
   const { wire } = useWire();
   if (!coin || !wire) return null;
-  const line = coinStripLine(coinView(wire, coin) as View);
+  const v = coinView(wire, coin) as View;
+  const line = coinStripLine(v);
   if (!line) return null;
+  // Phone: the counts alone, whole, pinned right on the bar's one line (the full sentence is its name and the panel's
+  // first line). A second row here pushed the page down when it landed.
   return (
-    <button type="button" onClick={() => openMarket(coin)} title={`Open ${coin}: paper runs, history and every lens`}
-      style={{ display: "flex", alignItems: "center", gap: 8, flex: isMobile ? "1 1 auto" : "0 1 auto", minWidth: 0, maxWidth: isMobile ? "100%" : "55%", minHeight: isMobile ? 26 : undefined, padding: isMobile ? "3px 10px" : "0 14px", background: "transparent", border: "none", borderLeft: isMobile ? "none" : `1px solid ${C.border}`, borderTop: isMobile ? `1px solid ${C.border}` : "none", cursor: "pointer", textAlign: "left" }}>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, lineHeight: 1.35, whiteSpace: isMobile ? "normal" : "nowrap", overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>{line}</span>
+    <button type="button" onClick={() => openMarket(coin)} aria-label={isMobile ? line : undefined} title={`Open ${coin}: paper runs, history and every lens`}
+      style={{ display: "flex", alignItems: "center", gap: isMobile ? 6 : 8, flex: isMobile ? "0 0 auto" : "0 1 auto", minWidth: 0, maxWidth: isMobile ? undefined : "55%", padding: isMobile ? "0 10px" : "0 14px", background: "transparent", border: "none", borderLeft: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile ? coinStripShort(v) : line}</span>
       <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </button>
   );
