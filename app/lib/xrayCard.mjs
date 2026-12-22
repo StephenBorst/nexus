@@ -98,7 +98,7 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
     const graded = days >= WATCHED_MIN_DAYS;
     return {
       ...base, kind: "WATCHED", status: graded ? "GRADED" : "ACCRUING", window: "WATCHED",
-      headline: graded ? `WATCHED ${span}D · ${fmtUsdCompact(track.netRealized)} net` : "WATCHED · ACCRUING",
+      headline: graded ? `${span}D SINCE FIRST READ · ${fmtUsdCompact(track.netRealized)} net` : "SINCE FIRST READ · ACCRUING",
       headlineTone: graded ? tone(track.netRealized) : "flat",
       stats: [
         // Net realized is the headline when graded, so the row carries the per-day average
@@ -111,12 +111,12 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         { label: "GREEN DAYS", value: green, tone: "flat" },
         { label: "MAX DRAWDOWN", value: dd, tone: "flat" },
       ],
-      context: `Orderly network · realized PnL snapshotted daily since we started watching (${span}d)`,
+      context: `Orderly network · realized PnL since first read (${span}d), from daily snapshots`,
       partialNote: null,
       title: graded
-        ? `${who} · Orderly, watched ${span}d · ${fmtUsdCompact(track.netRealized)} net · ${green} green days — Wallet X-Ray`
-        : `${who} · Orderly, watched ${days}/${WATCHED_MIN_DAYS} graded days — Wallet X-Ray`,
-      description: `${fmtUsdCompact(track.netRealized)} realized over ${span} watched days on the Orderly network. Graded from the public indexer, ${stamp}.`,
+        ? `${who} · Orderly, ${span}d since first read · ${fmtUsdCompact(track.netRealized)} net · ${green} green days — Wallet X-Ray`
+        : `${who} · Orderly, ${days}/${WATCHED_MIN_DAYS} graded days since first read — Wallet X-Ray`,
+      description: `${fmtUsdCompact(track.netRealized)} realized since first read (${span}d) on the Orderly network. Graded from the public indexer, ${stamp}.`,
     };
   }
 

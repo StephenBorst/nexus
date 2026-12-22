@@ -613,9 +613,9 @@ export default function AnalyzePage() {
               // Watched grade leads; lifetime is a demoted context line beneath it (Grok).
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wGood ? POS : NEG, letterSpacing: "-0.01em" }}>{wGood ? "Net positive while watched" : "Underwater while watched"}</span>
+                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wGood ? POS : NEG, letterSpacing: "-0.01em" }}>{wGood ? "Net positive since first read" : "Underwater since first read"}</span>
                   <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: wGood ? POS : NEG }}>{wNet >= 0 ? "+" : ""}{usd(wNet)}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>the grade · {track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>{track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
                 </div>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>lifetime {combined >= 0 ? "+" : ""}{usd(combined)} realized · {srcs} · all-time, context only</span>
               </div>
