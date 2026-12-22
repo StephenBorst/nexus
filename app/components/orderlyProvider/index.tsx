@@ -187,7 +187,10 @@ const OrderlyProvider = (props: { children: ReactNode }) => {
 			<AccountSetupErrors />
 			<WalletIntentSlot />
 			<ServiceDisclaimerDialog />
-			{props.children}
+			{/* A page chunk that is still downloading suspends HERE, inside the wallet providers. Without this boundary it
+			    suspended past them, and React rebuilt the whole uncommitted wallet tree over and over (wagmi reconnects
+			    during render), which froze the page for a connected wallet. Test: tools/viewport/lateChunk.mjs. */}
+			<Suspense fallback={<LoadingSpinner />}>{props.children}</Suspense>
 		</OrderlyAppProvider>
 	);
 
