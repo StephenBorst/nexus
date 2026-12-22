@@ -22,6 +22,7 @@ import { syncHlTape, readTape } from "./routes-hltape.mjs";
 import { nextHlRow } from "../../app/lib/hlRecord.mjs";
 import { readBoard } from "./smartBoardReads.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
+import { SWEEP_LAST_KEY, DOWN_STREAK, nextFailing } from "./xraySweepHealth.mjs";
 
 // ── Smart Money (Phase 1) ─────────────────────────────────────────────────────
 // Curated seed of top Hyperliquid traders (snapshotted from the public HL
@@ -218,14 +219,18 @@ export async function readWatchedRecord(env, address) {
 // A PARTIAL read (any broker unread) is never stored (fixed 2026-11-21): its summed realized
 // understates the wallet, and the next full read would book the gap as a day of P&L. It returns
 // the series unchanged with `partial` set, so the sweep can retry it and count what it skipped.
+// That check comes BEFORE "nothing indexed" (2026-12-22): with every broker unread the wallet has 0 markets, so a full
+// indexer outage used to read as a wallet with no record. `why` names what went wrong, `down` = no broker answered,
+// `failed` = the read or the save threw.
 export async function snapshotXray(env, address, agg, { aggregate = xrayAggregate, now = Date.now } = {}) {
   try {
     const a = agg || await aggregate(address);
-    if (!a || a.markets <= 0) return await readXrayHist(env, address); // nothing indexed → don't store noise
-    if (Array.isArray(a.brokersFailed) && a.brokersFailed.length) {
+    if (Array.isArray(a?.brokersFailed) && a.brokersFailed.length) {
       const hist = await readXrayHist(env, address);
-      return Object.assign(hist, { partial: true });
+      const down = a.brokersFailed.length >= ORDERLY_BROKERS.length;
+      return Object.assign(hist, { partial: true, down, why: down ? "no Orderly venue answered" : `unread: ${a.brokersFailed.join(", ")}` });
     }
+    if (!a || a.markets <= 0) return await readXrayHist(env, address); // nothing indexed → don't store noise
     const hist = await readXrayHist(env, address);
     const last = hist[hist.length - 1];
     if (last && Number.isFinite(last.t) && now() - last.t < XRAY_SNAP_MIN_MS) return hist; // fresh enough
@@ -236,7 +241,10 @@ export async function snapshotXray(env, address, agg, { aggregate = xrayAggregat
     const trimmed = hist.slice(-XRAY_HIST_CAP);
     await env.LAB_STORE.put(XRAY_HIST_PREFIX + address.toLowerCase(), JSON.stringify(trimmed), { expirationTtl: XRAY_HIST_TTL });
     return trimmed;
-  } catch { return await readXrayHist(env, address); }
+  } catch (e) {
+    console.error(`[xray] snapshot failed for ${address}:`, String(e?.message || e));
+    return Object.assign(await readXrayHist(env, address), { failed: true, why: "the read or the save failed" });
+  }
 }
 
 // The board traders the sweep targets. Order: the warm board cache; else build the board now (warmBoard, which also
@@ -290,16 +298,23 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
   const targets = [...addrs].slice(0, 200);
   // One wallet at a time, starts ≥ 1 s apart (fixed 2026-11-21): each wallet is 8 indexer reads, and
   // the old 6-wide batches fired 48 at once; live records showed 3 snapshots in 44 days. A partial
-  // read is retried once after 2 s, then skipped (never stored).
-  let snapped = 0, events = 0, partial = 0;
+  // read is retried once after 2 s, then skipped (never stored). Every wallet that didn't read lands in `bad`
+  // (xraySweepHealth.mjs); DOWN_STREAK wallets in a row with no venue answering ends this half, so the sweep still
+  // finishes and records it instead of being killed mid-retry.
+  let snapped = 0, events = 0, partial = 0, failed = 0, downRun = 0, aborted = false;
+  const bad = [], reached = new Set();
   await mapLimit(targets, 1, async (a) => {
+    if (aborted) return;
+    reached.add(`orderly:${a}`);
     try {
       const before = (await readXrayHist(env, a)).length;
       let series = await snapshotXray(env, a, null, deps);
-      if (series.partial) { await sleep(2000); series = await snapshotXray(env, a, null, deps); }
-      if (series.partial) { partial++; return; }
+      if (series.partial && !series.down) { await sleep(2000); series = await snapshotXray(env, a, null, deps); }
+      downRun = series.down ? downRun + 1 : 0;
+      if (downRun >= DOWN_STREAK) aborted = true;
+      if (series.partial || series.failed) { if (series.partial) partial++; else failed++; bad.push({ wallet: a, venue: "orderly", why: series.why }); return; }
       if (series.length > before) { snapped++; if (await emitTierEvent(env, a, series)) events++; }
-    } catch { /* one wallet never stops the sweep */ }
+    } catch (e) { failed++; bad.push({ wallet: a, venue: "orderly", why: "the read or the save failed" }); console.error(`[xray] ${a}:`, String(e?.message || e)); } // one wallet never stops the sweep
   }, { gapMs: 1000, sleep });
 
   // Hyperliquid wallets (2026-11-21): the board's HL wallets + any watched wallet we hold an HL tape for. Each sync
@@ -307,18 +322,33 @@ export async function sweepTrackedXray(env, { sleep = (ms) => new Promise((r) =>
   const hlAddrs = new Set();
   for (const t of board.traders) if (t.source === "hl") hlAddrs.add(t.address);
   for (const a of addrs) { if (hlAddrs.size >= 30) break; if (!hlAddrs.has(a) && await readTapeFn(env, a)) hlAddrs.add(a); }
-  let hlSnapped = 0, hlPartial = 0;
+  // `gap` = the wallet outran HL's 10k-fill window, so its record can't be continued: a limit of the source, for good,
+  // not a failed read. Counted apart: it never makes the sweep look broken.
+  let hlSnapped = 0, hlPartial = 0, hlGap = 0;
   await mapLimit([...hlAddrs].slice(0, 30), 1, async (a) => {
+    reached.add(`hl:${a}`);
     try {
       const before = (await readHlHist(env, a)).length;
       const series = await snapshotHlRecord(env, a, { sync: hlSync, now: hlNow });
-      if (series.partial) { hlPartial++; return; }
+      if (series.refused === "gap") { hlGap++; return; }
+      if (series.partial) { hlPartial++; bad.push({ wallet: a, venue: "hl", why: `its fill tape is ${series.refused}` }); return; }
       if (series.length > before) { hlSnapped++; if (await emitTierEvent(env, a, series, { venue: "hl" })) events++; }
-    } catch { hlPartial++; }
+    } catch (e) { hlPartial++; bad.push({ wallet: a, venue: "hl", why: "the read or the save failed" }); console.error(`[xray] HL ${a}:`, String(e?.message || e)); }
   }, { gapMs: 6000, sleep });
-  const result = { watched: targets.length, snapped, partial, events, board: { source: board.source, traders: board.traders.length }, hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial } };
-  // One line of evidence per sweep (2026-12-06): the logs alone hid that nearly every wallet was skipped as partial.
-  try { await env.LAB_STORE.put("xray:sweep:last", JSON.stringify({ ...result, at: hlNow() }), { expirationTtl: 14 * 86400 }); } catch { /* record only */ }
+  const now = hlNow();
+  let prev = null;
+  try { prev = await readJsonStrict(env.LAB_STORE, SWEEP_LAST_KEY); } catch { /* unread: this sweep's failures count from 1 */ }
+  const listedNow = new Set([...targets.map((a) => `orderly:${a}`), ...[...hlAddrs].map((a) => `hl:${a}`)]);
+  const result = {
+    watched: targets.length, snapped, partial, failed, events, aborted,
+    board: { source: board.source, traders: board.traders.length },
+    hl: { watched: hlAddrs.size, snapped: hlSnapped, partial: hlPartial, gap: hlGap },
+    failing: nextFailing(prev?.failing, bad, { reached, listed: listedNow, now }),
+  };
+  // One record per sweep (2026-12-06): the logs alone hid that nearly every wallet was skipped as partial. Read by the
+  // owner digest (xraySweepHealth.mjs sweepItems); index.js stamps the job's heartbeat only when sweepOk(result).
+  try { await env.LAB_STORE.put(SWEEP_LAST_KEY, JSON.stringify({ ...result, at: now }), { expirationTtl: 14 * 86400 }); }
+  catch (e) { console.error("[xray] sweep record not saved:", String(e?.message || e)); }
   return result;
 }
 

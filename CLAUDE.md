@@ -2476,6 +2476,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   time, starts ≥ 1 s apart (the 6-wide batches fired 48 indexer reads at once; live records had 3 snapshots in 44 days);
   a PARTIAL read (any broker unread) is never stored (it understated realized and booked the gap as P&L), retried once
   after 2 s; the log line counts `partial`.
+  **Its heartbeat** (borst 2026-12-22, `workers/nexus-lab-api/xraySweepHealth.mjs`, tested): job `xraysweep` is stamped only
+  when at most half the wallets failed on each venue (late past 26h = an owner alert); 5 wallets in a row with every venue
+  unread = the sweep stops. `xray:sweep:last` keeps the counts + each wallet failing in a row; 4 in a row = named in the
+  digest's "Needs you". An unread wallet never reads as "no markets".
 - **Flat is not negative, days are not dollars** (borst 2026-12-22): a scored record at $0 is stage `FLAT` (same sort
   rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
   reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles

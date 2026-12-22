@@ -61,13 +61,13 @@ test("Hyperliquid wallets on the board get a daily record from their fill tape; 
   let syncs = 0;
   const hlSync = async (_env, a, { now }) => { syncs++; assert.equal(a, HL); return tapeAt(now); };
   const r1 = await sweepTrackedXray(env, { aggregate, hlSync, hlNow: () => T0, sleep: async () => {} });
-  assert.deepEqual(r1.hl, { watched: 1, snapped: 1, partial: 0 });
+  assert.deepEqual(r1.hl, { watched: 1, snapped: 1, partial: 0, gap: 0 });
   assert.equal(syncs, 1, "the Orderly wallet is not read on Hyperliquid");
   assert.equal((await readHlHist(env, HL))[0].anchor, T0);
 
   const stale = async (_env, _a, { now }) => tapeAt(now - 60 * 60e3);
   const r2 = await sweepTrackedXray(env, { aggregate, hlSync: stale, hlNow: () => T0 + 86_400_000, sleep: async () => {} });
-  assert.deepEqual(r2.hl, { watched: 1, snapped: 0, partial: 1 });
+  assert.deepEqual(r2.hl, { watched: 1, snapped: 0, partial: 1, gap: 0 });
   assert.equal((await readHlHist(env, HL)).length, 1);
 
   const fills = [[1, T0 + 1000, "ETH", "1", "1", "A", "Close Long", "250", "5"]];
@@ -133,7 +133,7 @@ test("a COLD board cache no longer skips the board: the sweep builds it, snapsho
   assert.equal(built, 1);
   assert.deepEqual({ watched: r.watched, snapped: r.snapped }, { watched: 2, snapped: 2 });
   assert.deepEqual(r.board, { source: "live", traders: 2 });
-  assert.deepEqual(r.hl, { watched: 1, snapped: 1, partial: 0 }, "the board's HL wallet is still read from its tape");
+  assert.deepEqual(r.hl, { watched: 1, snapped: 1, partial: 0, gap: 0 }, "the board's HL wallet is still read from its tape");
   assert.equal((await readXrayHist(env, A)).length, 1);
   assert.deepEqual(JSON.parse(env.LAB_STORE.m.get("sm:tracked:board")), [{ address: A, source: "orderly" }, { address: HL, source: "hl" }]);
 });
