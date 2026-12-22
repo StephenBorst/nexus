@@ -900,6 +900,13 @@ product is what sits on top:
   **Kill rule** (`KILL_OVERLAP`): > 50% of its events on `level_reclaim`'s coin + side within 24h = dropped; 40.1% at drafting
   (first half 57.6%), re-run on the signing day and once at its first 50 new events. Count:
   `powerCheck.mjs <dir> 60 --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
+- **Batch 13 · oi_coil_break_okx: DRAFT, unsigned** (candidate C, 2026-12-22, `docs/research/batch13-oi-coil-break-okx-prereg.md`
+  + `paper-judgment-house-run-oi-coil-break-okx.md`, sign both; body `explorerDrafts13.mjs`, off the scoreboard, test-pinned):
+  oi_coil_break_v2's own body and settings with OKX's open interest in place of Orderly's: in COINS (dollars rise with the
+  price), at the bar's END (`t` + 1h), and only rows recorded within 2h of the bar closing (`late: true`, which the
+  registration PR adds to the recorder BEFORE the counted start; a refilled hour the brain never had must not be graded).
+  99 main-card events in 58 days (43 long); 46.5% share v2's coin + side within 24h, so it is a test of the data, one bet
+  with v2. Count: `powerCheck.mjs <dir> 58 --batch=13 --hurdle --overlap` (needs `okxoi_<COIN>.json`).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
