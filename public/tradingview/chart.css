@@ -105,13 +105,3 @@ div[data-section-name='extendLeftTradingLine'] {
     display: flex !important;
 }
 
-
-/* Phone: vertical drag on candles scrolls page (touch-action up front, not TV 5px guess).
-   Pane only: price axis keeps scale drag; pinch stays TradingView's. */
-@media (max-width: 1023.98px) {
-    .chart-markup-table.pane,
-    .chart-markup-table.pane *,
-    .chart-markup-table.time-axis canvas {
-        touch-action: pan-y pinch-zoom !important;
-    }
-}
