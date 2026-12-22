@@ -99,6 +99,7 @@ import { handleXrayShare } from "./routes-xrayshare.mjs";
 import { handleRevenue, freshRevenue } from "./routes-revenue.mjs";
 import { handleHalt } from "./routes-halt.mjs";
 import { handleFunnel } from "./routes-funnel.mjs";
+import { opsTriggerRefusal } from "./opsTriggers.mjs";
 import { handlePaperClaim, readPaperClaims } from "./routes-paperclaim.mjs";
 import { handleSealed } from "./routes-sealed.mjs";
 import { handleJudgeSign } from "./routes-judgesign.mjs";
@@ -1249,6 +1250,10 @@ const worker = {
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
 
+    // The "run this job now" links (deliver-now, grade-now, smart/refresh) need the owner's token (opsTriggers.mjs).
+    const opsRefusal = opsTriggerRefusal(parts, request, env);
+    if (opsRefusal) return json(opsRefusal.body, request, opsRefusal.status);
+
     // A wallet whose trading signature leaked is refused here, in front of every route
     // (revokedTrading.mjs). Off while REVOKED_TRADING_WALLETS is empty.
     {
@@ -1882,9 +1887,8 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=120", "Access-Control-Allow-Origin": "*" } });
     }
 
-    // ── GET /theses/grade-now — ops trigger for the objective grader (no auth,
-    // read-only-ish: it only stamps objective outcomes, which any observer can
-    // recompute). Returns how many calls resolved this run. ──────────────────────
+    // ── GET /theses/grade-now — ops trigger for the objective grader (owner token,
+    // opsTriggers.mjs: a full pass over every Lab record is ours to start). Returns how many calls resolved this run. ──────────────────────
     if (parts[0] === "theses" && parts[1] === "grade-now" && request.method === "GET") {
       try { const n = await gradePublicTheses(env); return json({ graded: n }, request); }
       catch (e) { return json({ error: logError("grade-now", e) }, request, 500); }

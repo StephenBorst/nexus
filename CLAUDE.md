@@ -230,6 +230,10 @@ product is what sits on top:
   `operators_unread`, `log_unread`, `claims_unread`), nothing written; the scoreboard build fails on unread claims (the
   last good board serves: a claimed read can't drop to TRADEABLE and earn a false promotion lock); the regime job stamps
   nothing that run; paper counts / paper run / gap say unread instead of showing the house run as a claimed read's run.
+- **Owner-only job links** (borst 2026-12-22, `workers/nexus-lab-api/opsTriggers.mjs`, tested): `GET /signals/deliver-now`
+  (dry run too), `GET /theses/grade-now` and `/smart/refresh` need header `x-admin-token` = secret `FUNNEL_ADMIN_TOKEN`
+  (fail closed, asked before any route). The cron calls the jobs directly and never goes through them. A new "run it now"
+  link goes in `OPS_TRIGGERS`.
 - **KV list() returns ≤ 1000 keys a page:** every `lab:*` reader in lab-api (grader passes, /feed, leaderboard, theses
   boards, call dedupe, the Holders Room) goes through `workers/nexus-lab-api/kvList.mjs listAllKeys` (2026-11-27;
   `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`).
