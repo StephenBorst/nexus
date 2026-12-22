@@ -137,10 +137,11 @@ The cost every trade pays: 2.5 bps taker on entry + 2.5 bps on exit (5 bps round
 
 - **Scoreboard CPU:** about 100 ms a pass over 19 coins, local node, the same as v2 (it runs v2's body). The registration PR
   times the whole board (`tools/perf/scoreboardCpu.mjs`). One new series a coin to load.
-- **`/lab` first load:** this draft adds **0 bytes**: no built file contains any file it touches. Built on main after #890,
-  `/lab` is 1,069,665 bytes gzip. A trial build with the registration and house-run entries added measured **+162 bytes**:
-  1,069,665 → 1,069,827. The same trial moved one shared file onto `/perp`'s first load: +1,930 bytes, 1,379,193 → 1,381,123,
-  under its cap. The registration PR checks both.
+- **`/lab` first load:** this draft adds **0 bytes**: no built file contains any file it touches. A trial build with the
+  registration and house-run entries added about **20 bytes** gzip to `/lab` (1,069,807 → 1,069,827) and 9 to `/perp`
+  (1,381,114 → 1,381,123). Corrected 2026-12-22: this page first said +162 and +1,930. That was the build, not this read:
+  the same source builds two ways, about 2 KB apart on `/perp`, and the first figures compared one way with the other. The
+  registration PR checks both.
 
 ## What the registration PR must also do
 

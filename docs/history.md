@@ -2794,3 +2794,5 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
   running when this was written and is never called late.
 - **Rulings (borst, on the unsigned page):** no overlap kill rule; `oi_coil_break_v2` and `oi_coil_break_okx` both passing is one
   idea passing; no coil variant after this one. #895 merged the draft unsigned at 09:14 UTC.
+- **Corrected:** #895 gave candidate C's registration as +162 bytes on `/lab` and +1,930 on `/perp`. Two builds of one unchanged
+  source differ by that much. Compared like with like the trial added 20 and 9 bytes.
