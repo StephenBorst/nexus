@@ -6,7 +6,6 @@ import { useLabStorage } from "@/hooks/useLabStorage";
 import { useLabStats } from "@/hooks/useLabStats";
 import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
-import { NexusPro } from "@/components/NexusPro";
 import type { TabId, DayGroup, ProcessedTrade } from "./types";
 import { processTrades, dayGroupsOf } from "@/lib/pnlCalendar.mjs";
 import { useIsMobile } from "./useIsMobile";
@@ -21,7 +20,6 @@ import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
-import TimeStopReminder from "@/components/TimeStopReminder";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { HeroTable } from "./HeroTable";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
@@ -29,21 +27,17 @@ import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
   NewsWire, MarketTable, FlowMap, SmartMoneyView, MispricedBoard, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
   PositioningBoard, FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
+  // Default-screen parts a cold first screen doesn't draw. Each waits in its OWN Suspense, so one never blanks the page.
+  LabStanding, TimeStopReminder, NexusBriefing, DecisionBoard, CreatorEarnings, NexusPro, CommandPalette, PaperToasts,
 } from "./labTabs.lazy";
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
-import { PaperToasts } from "./PaperToasts";
 import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { MarketTape } from "./MarketTape";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { Collapsible } from "./Collapsible";
 import { LabWelcome, OnboardingChecklist } from "./Onboarding";
-import { LabStanding } from "./LabStanding";
-import { CommandPalette } from "./CommandPalette";
-import { CreatorEarnings } from "./CreatorEarnings";
-import { NexusBriefing } from "./NexusBriefing";
-import { DecisionBoard } from "./DecisionBoard";
 import { WatchlistPanel } from "./WatchlistPanel";
 import { RiskDeskPanel } from "./RiskDeskPanel";
 import { LabTitleBar, LabStats, LabTabs, type LabTab } from "./LabHeader";
@@ -321,7 +315,7 @@ export default function TheLabPage() {
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
       <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
-      <TimeStopReminder />
+      <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
       <div style={{ padding: isMobile ? "14px 14px 24px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
@@ -330,7 +324,7 @@ export default function TheLabPage() {
             status chrome (market, network-verify, PRO badge) used to stack ~415px
             ABOVE the content (≈43% of the fold); it now lives in a context strip
             below. Renders nothing when disconnected. */}
-        <LabStanding address={rootWalletAddress} />
+        <Suspense fallback={null}><LabStanding address={rootWalletAddress} /></Suspense>
         {connected && (
           <OnboardingChecklist
             hasThesis={theses.length > 0}
@@ -435,7 +429,7 @@ export default function TheLabPage() {
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
           return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
-            <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open">{briefing}{board}</Collapsible></>;
+            <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open"><Suspense fallback={<TabLoading />}>{briefing}{board}</Suspense></Collapsible></>;
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}
         {activeTab === "flow" && <FlowMap />}
@@ -504,22 +498,24 @@ export default function TheLabPage() {
               Show the market tape
             </button>
           )}
-          {connected && <CreatorEarnings address={rootWalletAddress} />}
+          {connected && <Suspense fallback={null}><CreatorEarnings address={rootWalletAddress} /></Suspense>}
           {/* #nexus-pro: a PRO-locked click's "See PRO" scrolls here (ProLockNote.tsx). */}
           {/* Agent tab: the tier / unlock grid folds into one line ("Tier & unlocks"); a PRO lock's "See PRO" opens it (`nexus:open-pro`). */}
           {connected && (
             <div id="nexus-pro" style={{ scrollMarginTop: 80 }}>
+              <Suspense fallback={null}>
               {activeTab === "agent"
                 ? <Collapsible title="Tier & unlocks" subtitle="what PRO unlocks · hold $NEXUS or subscribe" shortSub="what PRO unlocks" open={tierOpen} onToggle={() => setTierOpen((v) => !v)}>
                     <NexusPro walletAddress={rootWalletAddress} />
                   </Collapsible>
                 : <NexusPro walletAddress={rootWalletAddress} />}
+              </Suspense>
             </div>
           )}
         </div>
       </div>
-      <CommandPalette onSelectTab={setActiveTab} />
-      {activeTab !== "smart" && <PaperToasts />}
+      <Suspense fallback={null}><CommandPalette onSelectTab={setActiveTab} /></Suspense>
+      {activeTab !== "smart" && <Suspense fallback={null}><PaperToasts /></Suspense>}
     </div>
   );
 }

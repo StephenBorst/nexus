@@ -2652,6 +2652,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   $NEXUS balance read (`loadViem`, useNexusTier.ts). `THESIS_DRAFT_KEY` lives in `app/lib/thesisDraft.mjs` (assistantTools
   re-exports it). /lab route JS 622 → 266 KB gzip, /perp and "/" 594 → 531 KB; the rest of /perp's viem is the TWAP
   panel's signer (agentKeys → injectedWallet), left as is.
+  **Lab parts** (borst 2026-12-22, `LAB_PART_LOADERS`): the graded-record strip, time-stop reminder, briefing + board fold, creator
+  earnings, PRO card, ⌘K and paper toasts are their own chunks too, each in its own Suspense (never one that would blank the page).
 - **Phone first load, Phase 3b: the /lab boot layer** (borst 2026-12-17, tests `app/lib/labBoot.test.mjs` +
   `workers/nexus-lab-api/routes-labboot.test.mjs`): `functions/lab` → `gateLabPage` (seoGate.mjs) reads `GET /lab/boot`
   (`routes-labboot.mjs`, rules `app/lib/labBoot.mjs`: the regime line + note, `/intel/wire`'s `pipeline.line`, the Runs

@@ -26,6 +26,27 @@ test("the Lab imports no non-default tab statically: each loads on demand from l
   assert.doesNotMatch(lazyTabs, /from ["']\.\/(?!.*lazy)[A-Z]\w+["']/, "the loader file imports no tab statically either");
 });
 
+// Parts of the default screen that a cold first view doesn't draw (borst 2026-12-22): /lab 1135 → 1090 KB gzip.
+const PARTS = {
+  LabStanding: "./LabStanding", TimeStopReminder: "@/components/TimeStopReminder", NexusBriefing: "./NexusBriefing", DecisionBoard: "./DecisionBoard",
+  CreatorEarnings: "./CreatorEarnings", NexusPro: "@/components/NexusPro", CommandPalette: "./CommandPalette", PaperToasts: "./PaperToasts",
+};
+
+test("the parts below or beside the first screen are their own chunks, each waiting on its own", () => {
+  // The Suspense boundaries open at `at`: 0 = a late chunk would suspend past the Lab and blank the whole page.
+  const depth = (at) => (lab.slice(0, at).match(/<Suspense\b/g) || []).length - (lab.slice(0, at).match(/<\/Suspense>/g) || []).length;
+  for (const [name, mod] of Object.entries(PARTS)) {
+    const esc = mod.replace(/[./@]/g, "\\$&");
+    assert.doesNotMatch(lab, new RegExp(`^import [^;]*from ["']${esc}["']`, "m"), `${name} must not be a static import of the Lab`);
+    assert.match(lazyTabs, new RegExp(`shareLoad\\(\\(\\) => import\\(["']${esc}["']\\)\\)`), `${name} has a loader`);
+    assert.match(lazyTabs, new RegExp(`export const ${name} = lazy\\(`));
+    const uses = [...lab.matchAll(new RegExp(`<${name}\\b`, "g"))];
+    assert.ok(uses.length, `${name} is on the page`);
+    if (name !== "NexusBriefing" && name !== "DecisionBoard") for (const u of uses) assert.ok(depth(u.index) > 0, `${name} sits in a Suspense`);
+  }
+  assert.match(lab, /<Suspense fallback=\{<TabLoading \/>\}>\{briefing\}\{board\}<\/Suspense><\/Collapsible>/, "the fold waits inside itself, not the tab");
+});
+
 test("every loader is prefetched, once, after the page has loaded and gone idle (the overlays' rule), not on Data Saver", () => {
   const keys = [...lazyTabs.slice(lazyTabs.indexOf("LAB_TAB_LOADERS = {"), lazyTabs.indexOf("} as const;")).matchAll(/^\s+(\w+): shareLoad\(/gm)].map((m) => m[1]);
   const order = [...lazyTabs.slice(lazyTabs.indexOf("PREFETCH_ORDER"), lazyTabs.indexOf("]);", lazyTabs.indexOf("PREFETCH_ORDER"))).matchAll(/"(\w+)"/g)].map((m) => m[1]);
