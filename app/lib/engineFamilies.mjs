@@ -11,7 +11,7 @@ export const FAMILIES = Object.freeze([
   Object.freeze({ key: "breakout", name: "Breakout", what: "Trades the break out of a coil, a shelf or a 24h high.",
     reads: Object.freeze(["oi_coil_break", "oi_coil_break_v2", "oi_coil_break_okx", "shelf_breakdown_short", "disbelief_squeeze_long"]) }),
   Object.freeze({ key: "bounce", name: "Bounce", what: "Fades a stretched move back toward normal.",
-    reads: Object.freeze(["rsi_reset_deep", "level_reclaim", "level_reclaim_tight", "oi_div_reversal", "oi_div_reversal_4h", "oi_div_reversal_4h_long", "relative_reversal"]) }),
+    reads: Object.freeze(["rsi_reset_deep", "level_reclaim", "level_reclaim_tight", "oi_div_reversal", "oi_div_reversal_4h", "oi_div_reversal_4h_long", "relative_reversal", "range_z_fade"]) }),
   Object.freeze({ key: "washout", name: "Washout", what: "Trades the snap back after forced selling or a swept high or low.",
     reads: Object.freeze(["liquidation_flush_absorb", "sfp_oi_trap"]) }),
   Object.freeze({ key: "funding", name: "Funding & basis", what: "Trades spot against perps: funding, the price gap, who is buying where.",

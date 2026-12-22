@@ -389,6 +389,18 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 12, signed by borst 2026-12-22 (batch12-range-z-fade-prereg.md): a coin flat for three days and stretched 1.75
+  // deviations from its own three-day average, faded. Two-sided, holdout line included. Paper only. One family with
+  // level_reclaim (42.3% of its events are that read's too), so the two never count as two.
+  Object.freeze({
+    axis: "range_z_fade",
+    side: "BOTH",
+    registeredAt: "2026-12-23T00:00:00Z",
+    doc: "docs/research/batch12-range-z-fade-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

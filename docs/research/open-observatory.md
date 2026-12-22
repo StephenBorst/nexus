@@ -76,12 +76,15 @@ line here, in the PR that starts it. No signature.
 |---|---|---|
 | session_momentum | `0x3bee131b44e862b40cf5dfaf231353ede548c878` | 2026-12-22T00:00:00Z |
 | basis_relative_fade | `0xfddc126afde18775b9899e8a391e3d24addb56ac` | 2026-12-22T00:00:00Z |
+| range_z_fade | `0x78d6b6fae635ce270d9443219b421a8e92117a9e` | 2026-12-22T00:00:00Z |
 
-Both start at 0 trades at the house setup job's first run after the PR deploys. Two facts to read them by:
+Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
 - session_momentum trades the same moment as session_fade, the other way round. They are one family taken on both sides.
 - basis_relative_fade needs all nine basis coins in the same closed hour. Hours lost before the 2026-12-22 recorder fix
   can't be put back, so it may sit out often at first.
+- range_z_fade shares level_reclaim's family (bounce) and is paired with it: when both hold the same coin and side, that
+  counts as one family agreeing, never two.
 
 ## What this page replaces
 

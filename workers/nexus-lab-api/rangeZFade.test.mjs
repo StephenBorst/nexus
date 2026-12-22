@@ -1,13 +1,23 @@
-// Batch-12 explorer DRAFT (docs/research/batch12-range-z-fade-prereg.md, UNSIGNED). Off the scoreboard; nothing trades it.
-// Run: node --test workers/nexus-lab-api/explorerDrafts12.test.mjs
+// range_z_fade (batch 12), REGISTERED, counted from 2026-12-23 (docs/research/batch12-range-z-fade-prereg.md, signed by borst
+// 2026-12-22). Paper only. Synthetic tapes only.
+// Run: node --test workers/nexus-lab-api/rangeZFade.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { DRAFT_GENS_12, DRAFT_READS_12, RANGE_Z_FADE, KILL_OVERLAP, rangeZFadeEvents } from "./explorerDrafts12.mjs";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { DRAFT_READS_12 } from "./explorerDrafts12.mjs";
+import { RANGE_Z_FADE, KILL_OVERLAP, rangeZFadeEvents } from "./rangeZFade.mjs";
 import { overlapShare, killed } from "../../tools/explorers/powerCheck.mjs";
-import { AXES } from "./axisbt.mjs";
+import { AXES, OVERLAP_PAIRS } from "./axisbt.mjs";
+import { registeredReadLive, BRAIN_READS } from "./registeredReadLive.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { READ_FINGERPRINTS } from "../../app/lib/readFingerprints.mjs";
+import { familyOf } from "../../app/lib/engineFamilies.mjs";
+import { consensusOf } from "../../app/lib/marketStory.mjs";
+import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
+import { HOUSE_RUNS_OPEN, PAPER_JUDGMENTS } from "../../app/lib/paperJudge.mjs";
 
+const AXIS = "range_z_fade", sha = (s) => createHash("sha256").update(s).digest("hex");
 const H = 3600_000, T0 = Date.UTC(2026, 9, 1);
 const PAGE = readFileSync(new URL("../../docs/research/batch12-range-z-fade-prereg.md", import.meta.url), "utf8");
 function rng(seed) { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
@@ -45,16 +55,45 @@ function byDefinition(candles, p = RANGE_Z_FADE) {
   return ev;
 }
 
-test("not graded, not traded: unregistered, unsigned, and nothing but the count-only tool imports it", () => {
-  assert.deepEqual(DRAFT_READS_12.map((r) => r.name), ["range_z_fade"]);
-  assert.ok(!AXES.some((a) => DRAFT_GENS_12[a.name]) && !REGISTERED_READS.some((r) => DRAFT_GENS_12[r.axis]));
-  const root = new URL("../../", import.meta.url), users = [];
-  for (const d of ["app", "workers", "tools"]) for (const f of readdirSync(new URL(d, root), { recursive: true }).map(String)) {
-    if (!/\.(mjs|js|ts|tsx)$/.test(f) || f.includes("node_modules") || /explorerDrafts12/.test(f)) continue;
-    if (/(from|import\()\s*["'][^"']*explorerDrafts12/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))) users.push(`${d}/${f}`);
+test("registered as signed: scoreboard, brain (paper) and house run", () => {
+  assert.deepEqual([...DRAFT_READS_12], []);
+  assert.equal(AXES.find((a) => a.name === AXIS)?.gen, rangeZFadeEvents);
+  assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-23T00:00:00Z",
+    doc: "docs/research/batch12-range-z-fade-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+  assert.ok(BRAIN_READS.includes(AXIS) && HOUSE_RUNS_OPEN.includes(AXIS));
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
+  assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);
+  assert.match(PAGE, /^\*\*SIGNED\.\*\* Signed by borst in session on 2026-12-22/m);
+});
+
+test("the page is pinned above Results, and Results carries the fingerprint and the signing-day overlap", () => {
+  const at = PAGE.indexOf("## Results"), results = PAGE.slice(at), fp = READ_FINGERPRINTS[AXIS];
+  assert.equal(sha(PAGE.slice(0, at)), "d4c6e927cb802a29b3128f9c843b2226daa8e0d01a69e374aa12851ba2f73852");
+  for (const s of [fp.sha256, `${fp.events} events`, "42.3%", "57.6%", "33.9%", "20.5%", "The cap is 50%, and always was", "falling market"]) assert.ok(results.includes(s), s);
+});
+
+test("one bet with level_reclaim: same family and paired, so the two agreeing counts once", () => {
+  assert.deepEqual([familyOf(AXIS), familyOf("level_reclaim")], ["bounce", "bounce"]);
+  assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => [...p]), [["level_reclaim", AXIS]]);
+  const at = (axis) => ({ axis, family: familyOf(axis), coin: "BTC", side: "LONG" });
+  assert.deepEqual(consensusOf([at(AXIS), at("level_reclaim")], OVERLAP_PAIRS), [], "the two agreeing is one bet, not an agreement");
+  assert.equal(consensusOf([at(AXIS), at("btc_lead_lag")], OVERLAP_PAIRS)[0].count, "2 families", "the check itself can count to two");
+});
+
+// The brain sees closed candles only. Walked hour by hour through its own entry point, it fires exactly what is graded.
+test("live = graded, hour by hour, holes included", () => {
+  for (const seed of [11, 29]) {
+    const r = rng(seed + 1), candleHist = tape(seed).filter(() => r() > 0.004), live = [];
+    const empty = { oiHist: [], cvdHist: [], smHist: [], basisHist: [], liqHist: [], spotCvdHist: [] };
+    for (let i = 400; i < 1500; i++) {
+      const now = T0 + i * H + 10 * 60000, seen = candleHist.filter((c) => c.t + H <= now);
+      const v = registeredReadLive(AXIS, [{ coin: "ETH", ...empty, candleHist: seen, oiHist: seen.map((c) => ({ t: c.t, price: c.c, oi: 1 })) }], now).ETH;
+      if (v.side) live.push({ t: v.t, side: v.side });
+    }
+    const graded = run(candleHist).filter((e) => e.t >= T0 + 400 * H && e.t < T0 + 1500 * H);
+    assert.ok(graded.length >= 5, `${graded.length}`);
+    assert.deepEqual(live, graded, `seed ${seed}`);
   }
-  assert.deepEqual(users, ["tools/explorers/powerCheck.mjs"]);
-  assert.match(PAGE, /^\*\*DRAFT · unsigned\.\*\*/m);
 });
 
 test("the numbers on the page are the numbers in the code", () => {
