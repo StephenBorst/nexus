@@ -155,7 +155,8 @@ import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mj
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
-import { readSeriesStrict } from "./strictRead.mjs";
+import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
+import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
 import { handleCoinReads, handleCoinMarketReads } from "./routes-coinreads.mjs";
@@ -220,7 +221,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v41:min${min}`; // v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v42:min${min}`; // v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -743,18 +744,20 @@ async function buildAxisScorecard(env, min) {
   const COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", "HYPE", "SUI", "WLD"];
   // A series that can't be read FAILS the build (strictRead.mjs; silent-error sweep 2026-12-06): the cron keeps the last
   // good board served, instead of a board built on fewer events, which could move stages.
-  const readJson = (kv, key) => readSeriesStrict(kv, key);
+  // Archive + rolling window as one series (histArchive.mjs, retention fix 2026-12-22): "since registration" never loses the
+  // rows an event needs, and a missing piece of archive fails the build too.
+  const readHistory = historyReader(AGENT_KV);
   const loadSets = async (coins) => {
   const coinSets = [];
   for (const coin of coins) {
     const [oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist] = await Promise.all([
-      readJson(AGENT_KV, `oi:hist:PERP_${coin}_USDC`),
-      readJson(AGENT_KV, `cvd:hist:${coin}`),
-      readJson(AGENT_KV, `sm:hist:${coin}`),
-      readJson(AGENT_KV, `candle:hist:PERP_${coin}_USDC`),
-      readJson(AGENT_KV, `basis:hist:${coin}`),
-      readJson(AGENT_KV, `liq:hist:${coin}`),
-      readJson(AGENT_KV, `spotcvd:hist:${coin}`), // spot-book CVD, read only by spot_absorb (spot-absorb-prereg.md)
+      readHistory(`oi:hist:PERP_${coin}_USDC`),
+      readHistory(`cvd:hist:${coin}`),
+      readHistory(`sm:hist:${coin}`),
+      readHistory(`candle:hist:PERP_${coin}_USDC`),
+      readHistory(`basis:hist:${coin}`),
+      readHistory(`liq:hist:${coin}`),
+      readHistory(`spotcvd:hist:${coin}`), // spot-book CVD, read only by spot_absorb (spot-absorb-prereg.md)
     ]);
     // Include the coin if EITHER series has data — the candle axes grade off candle:hist
     // depth (backfilled), so a coin with deep candles but shallow oi still belongs. The
@@ -843,6 +846,13 @@ async function buildAxisScorecard(env, min) {
   // graded on both stops, each against random entries on its own stop. Decides nothing; a failure is named, never blank.
   let wideStop;
   try { wideStop = wideStopPart1({ mainSets: studyMain }); } catch (e) { wideStop = { error: whyFailed(e), reads: null }; }
+  // Settled events re-checked against the last build (historyLedger.mjs): a change is recorded, served and alerted. A
+  // failure here is named and never fails the board.
+  let history;
+  try {
+    const rows = [...ledgerRows(registered, studyMain, coinSets, "main"), ...ledgerRows(holdoutRegs, holdoutSets, coinSets.filter((c) => BASKET_COINS.includes(c.coin)), "holdout")];
+    history = { archive: await readHistory.status(), ...(await checkHistory(env.LAB_STORE, rows)) };
+  } catch (e) { history = { error: whyFailed(e), changes: null }; }
   // The regime window's BTC day counts, from Orderly daily candles (one read). A failed read is
   // reported as an error, never as zero days.
   let regime;
@@ -863,6 +873,7 @@ async function buildAxisScorecard(env, min) {
     config: { horizonsHours: [4, 12, 24], minSamples: min, coins: coinSets.map((c) => c.coin) },
     regimeWindow: { ...REGIME_WINDOW, regime, note: "Basis × CVD graded exit, regime window. The axis row's `regimeWindow` block (main card and holdout) grades only events and trades at or after registeredAt. Judged per docs/research/graded-exit-regime-prereg.md; nothing here judges it." },
     ...scorecard,
+    history,
     holdout,
     calendarStudy,
     stressStudy,
@@ -956,12 +967,22 @@ const worker = {
           catch (e) { console.error("[read-house] run failed:", String(e?.message || e)); }
         })());
       }
+      // Hourly check, every 6h of work: the recorders' rolling windows copied into chunks nothing trims (histArchive.mjs).
+      if (minute === ARCHIVE_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runHistArchive(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }) });
+            if (r.added || r.failed?.length) console.log(`[histarc] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "histarc"); // only a run with nothing left unarchived
+          } catch (e) { console.error("[histarc] run failed:", String(e?.message || e)); }
+        })());
+      }
       // Once an hour, its own invocation: rebuild the scoreboard (GET /intel/axis-backtest) so no visitor ever waits on
       // it, and a failed build leaves the last good board served (scoreboardCache.mjs). Same payload, new home.
       if (minute === SCOREBOARD_REBUILD_MINUTE) {
         ctx.waitUntil((async () => {
           const t0 = Date.now();
-          try { await rebuildScoreboard(env.LAB_STORE, axisbtCacheKey(20), () => buildAxisScorecard(env, 20)); console.log(`[scoreboard] rebuilt in ${Date.now() - t0} ms`); await stampJob(env, "scoreboard"); }
+          try { await rebuildScoreboard(env.LAB_STORE, axisbtCacheKey(20), () => buildAxisScorecard(env, 20)); const ms = Date.now() - t0; console.log(`[scoreboard] rebuilt in ${ms} ms`); await stampJob(env, "scoreboard"); await env.LAB_STORE.put(BUILD_MS_KEY, String(ms)); }
           catch (e) { console.error("[scoreboard] rebuild failed:", whyFailed(e)); }
         })());
       }

@@ -5,6 +5,7 @@
 // cache; writes nothing but that cache. A coin whose tape can't be read is named in `unread`, never counted as a skip.
 import { ruleCheck, ruleCheckFor } from "../../app/lib/ruleCheck.mjs";
 import { EXPLORER_GENS } from "./explorerReads.mjs";
+import { historyReader } from "./histArchive.mjs";
 
 export const RULE_CHECK_CACHE = (w) => `engine:rulecheck:v1:${w}`;
 const TTL_S = 600;
@@ -19,10 +20,10 @@ export async function buildRuleCheck(env, wallet, { now = Date.now() } = {}) {
   const check = ruleCheckFor(wallet);
   if (!check) return null;
   const AGENT_KV = env.NEXUS_AGENT || env.LAB_STORE;
-  const events = [], unread = [];
+  const events = [], unread = [], readHistory = historyReader(AGENT_KV); // archive + window: an old setup never rolls off
   for (const coin of check.coins) {
     let candleHist = null;
-    try { const raw = await AGENT_KV.get(`candle:hist:PERP_${coin}_USDC`); candleHist = raw ? JSON.parse(raw) : null; } catch { candleHist = null; }
+    try { candleHist = await readHistory(`candle:hist:PERP_${coin}_USDC`); } catch { candleHist = null; }
     if (!Array.isArray(candleHist) || candleHist.length < 2) { unread.push(coin); continue; }
     for (const read of check.reads) {
       const gen = EXPLORER_GENS[read];

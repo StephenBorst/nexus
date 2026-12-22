@@ -19,7 +19,7 @@ test("each job stamps its own key; a failed stamp never throws", async () => {
 
 test("late jobs by their own limit; never-stamped ones aren't an outage", () => {
   const now = 10_000 * MIN;
-  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, judge: null, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN };
+  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, judge: null, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN, histarc: now - 60 * MIN };
   assert.deepEqual(staleJobs(beats, now).map((j) => j.id), ["m1", "tape"]);
   assert.equal(jobsLine(beats, now), "Late: minute grader (last ran 20 min ago), paper tape check (last ran 3h ago). Check the lab-api logs. No stamp yet: paper judge.");
   const fresh = Object.fromEntries(JOBS.map((j) => [j.id, now - MIN]));
@@ -46,13 +46,13 @@ test("the macro release log: stamped only after a run that read the macro calend
   const job = JOBS.find((j) => j.id === "macrolog");
   assert.equal(job.maxMin, 90);
   assert.ok(job.alert && /lost to the calendar-windows study/.test(job.why));
-  assert.deepEqual(JOBS.filter((j) => j.alert).map((j) => j.id), ["macrolog"], "only the macro log raises the hourly alert");
+  assert.deepEqual(JOBS.filter((j) => j.alert).map((j) => j.id), ["macrolog", "histarc"], "only the macro log and the history archive raise the hourly alert");
   const MIN = 60_000, now = 10_000 * MIN;
   assert.equal(alertJobs(null), null);
   const ok = alertJobs({ macrolog: now - 10 * MIN }, now);
-  assert.deepEqual(ok.map((j) => [j.id, j.late, j.stamped]), [["macrolog", false, true]]);
+  assert.deepEqual(ok.filter((j) => j.id === "macrolog").map((j) => [j.id, j.late, j.stamped]), [["macrolog", false, true]]);
   const late = alertJobs({ macrolog: now - 120 * MIN }, now);
-  assert.deepEqual(late.map((j) => [j.late, j.ageMin]), [[true, 120]]);
+  assert.deepEqual(late.filter((j) => j.id === "macrolog").map((j) => [j.late, j.ageMin]), [[true, 120]]);
   assert.equal(alertJobs({}, now)[0].late, false, "never stamped (first rollout) isn't late");
 
   // The digest's alert: none on the first run (no state), one when it goes late, none while it stays late, one when back.

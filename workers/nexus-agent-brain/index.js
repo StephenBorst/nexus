@@ -23,6 +23,7 @@ import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
 import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
+import { historyReader } from "../nexus-lab-api/histArchive.mjs";
 import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS } from "../nexus-lab-api/basisRelativeFade.mjs";
 import { parseLiveLift, liveLifted, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
@@ -162,11 +163,14 @@ export default {
         const t0 = Date.now();
         const bareOf = (sym) => String(sym).replace(/^PERP_/, "").replace(/_USDC$/, "");
         const coins = coinsFor(readsInUse, [...symbolSet].map(bareOf));
+        // Archive + window, the scoreboard's own history (histArchive.mjs): a cooldown chain (smart_consensus_2x) still
+        // depends on where its series starts months later, so a shorter window here would trade other hours than the grade.
+        const readHistory = historyReader(env.NEXUS_AGENT);
         const sets = [];
         for (const coin of coins) {
           const cs = { coin };
           for (const [k, keyOf] of Object.entries(READ_SERIES)) {
-            try { const raw = await env.NEXUS_AGENT.get(keyOf(coin)); cs[k] = raw ? JSON.parse(raw) : []; }
+            try { cs[k] = await readHistory(keyOf(coin)); }
             catch (e) { console.error(`[brain] ${coin} ${k} read failed:`, e.message); cs[k] = null; }
           }
           sets.push(cs);

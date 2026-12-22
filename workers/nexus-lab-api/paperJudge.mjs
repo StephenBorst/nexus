@@ -20,7 +20,8 @@ import { badgeLine } from "../../app/lib/badgeBar.mjs";
 import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { housePaperWideConfig } from "../../app/lib/housePaper.mjs";
-import { readJsonStrict, readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
+import { historyReader } from "./histArchive.mjs";
 
 export const PJUDGE_KEY = (axis) => `pjudge:${axis}`;
 // When a run first waited on unread funding (borst's ruling 2026-12-06, app/lib/paperJudge.mjs FUNDING_RETRY_MS):
@@ -84,11 +85,11 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
   let tape = null;
   try { tape = await readTape(env.LAB_STORE, wallet); } catch { tape = null; }
   const judged = runRows(state).slice(0, rule.trades);
-  const oiHistBySymbol = {};
+  const oiHistBySymbol = {}, readHistory = historyReader(agentKv);
   for (const sym of [...new Set(judged.map((t) => String(t.symbol || "")))].filter((s) => /^PERP_[A-Z0-9]+_USDC$/.test(s))) {
     // A funding series that can't be read is UNREAD funding (null), never an empty one: borst's ruling 2026-12-06 sends
     // it through the 6h funding wait (PENDING → HELD + the owner alert), so it isn't a skip here. Absent = [].
-    try { oiHistBySymbol[sym] = await readSeriesStrict(agentKv, `oi:hist:${sym}`); }
+    try { oiHistBySymbol[sym] = await readHistory(`oi:hist:${sym}`); }
     catch (e) { if (!(e instanceof SeriesUnread)) throw e; oiHistBySymbol[sym] = null; }
   }
   let parity = null;
@@ -111,9 +112,9 @@ export async function liveJudgment(env, axis, { nowMs = Date.now(), eventsFor = 
 export async function badgeCheckFor(env, j, { config } = {}) {
   const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
   const trades = j.trades || [];
-  const candlesByCoin = {};
+  const candlesByCoin = {}, readHistory = historyReader(agentKv);
   for (const coin of [...new Set(trades.map((t) => String(t.symbol || "").replace(/^PERP_/, "").replace(/_USDC$/, "")))].filter(Boolean)) {
-    candlesByCoin[coin] = await readSeriesStrict(agentKv, `candle:hist:PERP_${coin}_USDC`);
+    candlesByCoin[coin] = await readHistory(`candle:hist:PERP_${coin}_USDC`);
   }
   const since = Date.parse(j.parityWindow?.since);
   const until = Date.parse(trades[trades.length - 1]?.closedAt);

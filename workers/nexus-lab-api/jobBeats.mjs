@@ -18,6 +18,10 @@ export const JOBS = Object.freeze([
   // stay UNLABELLED). 90 min warns well before that; `alert` = the hourly owner alert, not only the daily line.
   { id: "macrolog", label: "macro release log", maxMin: 90, alert: true,
     why: "Past ~6h, releases it missed are lost to the calendar-windows study for good (those hours stay unlabelled)." },
+  // The history archive (histArchive.mjs): stamped only when every series is archived. The rolling window keeps ~90 days,
+  // so a late archive loses nothing for weeks; a day's limit leaves plenty of room to fix it.
+  { id: "histarc", label: "history archive", maxMin: 24 * 60, alert: true,
+    why: "Nothing is lost yet: rows roll off ~90 days after they are recorded, and the next good run catches up." },
 ]);
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
