@@ -66,6 +66,7 @@ export default function LiveArmingConfirm({ apiBase, walletAddress, config, busy
   useEffect(() => {
     if (keyOnly) return;
     let live = true;
+    setCheck({ state: "reading" }); // "Checks passed" is about this wallet and these limits only
     (async () => {
       const r = await agentRequest(`${apiBase}/agent/${walletAddress}/preflight`, { method: "GET" }, { timeoutMs: 10_000 });
       if (!live) return;

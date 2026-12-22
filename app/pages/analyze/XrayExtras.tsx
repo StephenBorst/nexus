@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { C, MONO, UI } from "@/config/theme";
 import { readRecent, RECENT_KEY, walletLabel } from "@/lib/xrayInput.mjs";
-import { sortWallets, walletStage, STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
+import { sortWallets, walletStage, signedNet, STAGE_WORD, STRIP_LINE } from "@/lib/smartLayout.mjs";
 import { compareRows, compareLine } from "@/lib/xrayCompare.mjs";
 import { gradeAllWindows, edgeGate, fillsToClosedTrades, windowComplete } from "@/lib/xrayGrade.mjs";
 import { fetchHLTape, fetchHLPositions } from "@/utils/hyperliquid";
@@ -180,7 +180,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
             if (i < gDays) return NEG;
             return null; // uncompleted day: border
           });
-          const netStr = net != null ? `${net >= 0 ? "+" : ""}${Math.abs(net) >= 1e6 ? (net / 1e6).toFixed(1) + "M" : Math.abs(net) >= 1e3 ? (Math.abs(net) / 1e3).toFixed(0) + "K" : Math.round(net)}` : null;
+          const netStr = signedNet(net);
 
           return (
             <div key={t.address} role="button" tabIndex={0} onClick={() => onPick(t.address)} onKeyDown={pressKey(() => onPick(t.address))}
@@ -202,7 +202,7 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
               </div>
               {netStr && (
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: net != null && net >= 0 ? POS : NEG }}>{netStr}</div>
+                  <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: netStr === "0" ? MUTED : net != null && net >= 0 ? POS : NEG }}>{netStr}</div>
                   <div style={{ fontFamily: UI, fontSize: 10, color: MUTED }}>realized</div>
                 </div>
               )}
