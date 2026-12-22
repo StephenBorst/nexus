@@ -157,6 +157,7 @@ import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
+import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
 import { handleFlowHistory, handleSeriesHistory } from "./routes-flowhist.mjs";
@@ -976,6 +977,16 @@ const worker = {
             if (r.added || r.failed?.length) console.log(`[histarc] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "histarc"); // only a run with nothing left unarchived
           } catch (e) { console.error("[histarc] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly: OKX open interest into okxoi:hist (okxOi.mjs), any missed hour refilled. RECORDING ONLY.
+      if (minute === OKX_OI_RUN_MINUTE) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runOkxOi(env, { lock: lockFor(env, { ttlMs: 5 * 60_000 }) });
+            console.log(`[okx-oi] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "okxoi");
+          } catch (e) { console.error("[okx-oi] run failed:", String(e?.message || e)); }
         })());
       }
       // Once an hour, its own invocation: rebuild the scoreboard (GET /intel/axis-backtest) so no visitor ever waits on
@@ -3200,6 +3211,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       let rows = [];
       try { const raw = await (env.NEXUS_AGENT || env.LAB_STORE).get(FORECAST_HIST_PREFIX + coin); rows = raw ? JSON.parse(raw) : []; } catch { rows = []; }
       return json({ coin, rows, count: rows.length, from: rows[0]?.t ?? null, note: "Recording only (lens read B, not registered). Nothing grades or trades it." }, request);
+    }
+
+    // ── GET /intel/okx-oi[/:coin] — read-only okxoi:hist (okxOi.mjs): OKX's hourly open interest, recording only.
+    {
+      const okxOiRes = await handleOkxOi(parts, request, env);
+      if (okxOiRes) return okxOiRes;
     }
 
     // ── GET /intel/stablecoin-history — read-only stable:hist (stableHist.mjs): total USD stablecoin supply, daily.

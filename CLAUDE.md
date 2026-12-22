@@ -937,6 +937,13 @@ product is what sits on top:
   total, one row a day from 2021, read at most every 6h on the hourly cron; a broken or shorter reply is never stored.
   RECORDING ONLY (test-pinned: only index.js reads it); read-only `GET /intel/stablecoin-history`. Cloud sessions can't
   reach stablecoins.llama.fi; check the first live read through that route.
+- **OKX open interest (`okxoi:hist:{COIN}`, `workers/nexus-lab-api/okxOi.mjs`, borst 2026-12-22, for candidate C):** hourly
+  {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
+  `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the
+  newest hour MISSING (`missingHours`): refused hours refill themselves. Closed bars only; `t` = the bar's OPEN, known at
+  t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). RECORDING ONLY
+  (test-pinned); `GET /intel/okx-oi` = rows / missing / error per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
+  stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on

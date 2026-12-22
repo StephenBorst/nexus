@@ -2738,3 +2738,12 @@ First live runs (2026-12-04): NVDA's own p99 RVOL = 54.7×; XAU / XAG / NAS100 /
   pages: that page, the day before → the day after, `PAGE_RECEIPT_DAYS` 3; registrations: "Committed by <day>", the
   page's commits up to the end of the day counting began), then the page + its history. Measured on the full history:
   every one of the 82 links lands on a commit (pipelineTimeline.test.mjs checks it on a full clone; CI clones shallow).
+
+## 2026-12-22 · OKX open interest recorder
+- Checked live: OKX's rubik open-interest history answers with all 19 scoreboard coins, 1,440 hourly bars deep, newest first,
+  `end` exclusive; the newest bar keeps moving until it closes. The Worker reaches OKX's rubik routes (`/proxy/ls` calls one
+  in production), but only ~26 of 72 burst calls were answered, so the recorder paces itself and refills from history.
+- The recorder's own code filled 60 days for 19 coins with no hole in 6 runs, from a cloud session (not the Worker).
+- Count only, no outcome read: `oi_coil_break_v2`'s exact rule over the last 58 days on OKX open interest fires 100 times on the
+  11 main coins (44 long / 56 short, halves 39 / 61, holdout 82, ~38 one-at-a-time trades) against 157 on Orderly's own.
+  47% of the OKX events have an Orderly-data event on the same coin and side within 24h (29% by chance).

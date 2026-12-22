@@ -22,6 +22,9 @@ export const JOBS = Object.freeze([
   // so a late archive loses nothing for weeks; a day's limit leaves plenty of room to fix it.
   { id: "histarc", label: "history archive", maxMin: 24 * 60, alert: true,
     why: "Nothing is lost yet: rows roll off ~90 days after they are recorded, and the next good run catches up." },
+  // The OKX open-interest recorder (okxOi.mjs): stamped when every coin is up to date. It refills missed hours from OKX's
+  // own 60 days, so a late day costs nothing: the daily line is enough.
+  { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
 ]);
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
