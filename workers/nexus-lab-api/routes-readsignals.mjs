@@ -10,7 +10,7 @@
 import { soldReadGate, soldGrade, soldRows, judgmentFromRecord, SOLD_COINS } from "../../app/lib/soldRead.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { PJUDGE_KEY } from "./paperJudge.mjs";
-import { registeredReadLive, READ_SERIES } from "./registeredReadLive.mjs";
+import { registeredReadLive, READ_SERIES, seriesFor } from "./registeredReadLive.mjs";
 
 export const SOLD_CACHE_KEY = (axis) => `signals:read:${axis}:v1`;
 const SOLD_CACHE_MS = 5 * 60_000;
@@ -33,12 +33,12 @@ export async function liveRead(env, axis, now) {
   const sets = [];
   for (const coin of [...new Set([...SOLD_COINS, "BTC"])]) {
     const cs = { coin };
-    for (const [k, keyOf] of Object.entries(READ_SERIES)) {
-      try { cs[k] = (await readJson(env.NEXUS_AGENT, keyOf(coin))) || []; } catch { cs[k] = null; }
+    for (const k of seriesFor(axis)) {
+      try { cs[k] = (await readJson(env.NEXUS_AGENT, READ_SERIES[k](coin))) || []; } catch { cs[k] = null; }
     }
     sets.push(cs);
   }
-  const unread = sets.filter((cs) => Object.keys(READ_SERIES).some((k) => cs[k] === null)).map((cs) => cs.coin);
+  const unread = sets.filter((cs) => seriesFor(axis).some((k) => cs[k] === null)).map((cs) => cs.coin);
   // btc_lead_lag reads BTC's tape for every coin: no BTC = no coin is read (as the brain does)
   const blind = axis === "btc_lead_lag" && unread.includes("BTC") ? [...SOLD_COINS] : unread;
   const byCoin = registeredReadLive(axis, sets.filter((cs) => !unread.includes(cs.coin)), now);

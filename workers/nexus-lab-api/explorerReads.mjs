@@ -218,6 +218,35 @@ export function oiCoilBreakV2Events(cs, _pmap, _ctx, p = OI_COIL_V2) {
   return ev;
 }
 
+// ── oi_coil_break_okx — docs/research/batch13-oi-coil-break-okx-prereg.md, counts from 2026-12-23T00:00Z ──────────────
+// oi_coil_break_v2's exact rule with ONE thing swapped, whose open interest decides that positions built up: OKX's USDT
+// perp instead of Orderly's own book. Moved unchanged from explorerDrafts13.mjs. One idea with v1 and v2, never a second.
+// Inputs: cs.oiHist (its PRICE only), cs.candleHist, and cs.okxOiHist = the OKX recorder's rows { t, coin, usd, late? }.
+//  - `t` is the bar's OPEN: the value belongs to t + 1h, the moment it is final. Read at t it would be a look-ahead.
+//  - `coin`, never `usd`: open interest in dollars rises when the price does, with nobody opening anything.
+//  - `late` = the recorder got the row more than OKX_OI_LATE_MS after the bar closed (a refused call, refilled later). The
+//    brain didn't have it in time, so the grader doesn't get it either: read as missing. The recorder stamps it for bars
+//    closing from its first run with the rule (its `lateSince`), before this read's counted start.
+export const OI_COIL_OKX = OI_COIL_V2; // the same frozen object: no setting of its own
+// The earliest break stamp after a coil at hour h is h + 2h, so a value in hand by then was always in time.
+export const OKX_OI_LATE_MS = 2 * 3600000;
+/** The reads that need OKX's open interest (cs.okxOiHist): the brain names a missing or stopped series for them. */
+export const OKX_OI_READS = Object.freeze(["oi_coil_break_okx"]);
+
+/** hour (when the value is final) → OKX open interest in coins. Late and malformed rows are left out, never read as 0. */
+export function okxOiByHour(rows) {
+  const m = new Map();
+  for (const r of rows || []) if (r && !r.late && Number.isFinite(r.t) && r.coin > 0) m.set(hourBucket(r.t + 3600000), r.coin);
+  return m;
+}
+
+/** oi_coil_break_v2's own body on the coin's own prices and candles, with OKX's open interest in place of Orderly's. */
+export function oiCoilBreakOkxEvents(cs, pmap, ctx, p = OI_COIL_OKX) {
+  const okx = okxOiByHour(cs?.okxOiHist);
+  if (!okx.size) return [];
+  return oiCoilBreakV2Events({ ...cs, oiHist: (cs.oiHist || []).map((r) => ({ ...r, oi: okx.get(hourBucket(r.t)) ?? null })) }, pmap, ctx, p);
+}
+
 // ── 8 · session_fade — registered 2026-11-06, counts from 2026-11-08T00:00Z ───────────────────────
 // docs/research/session-fade-prereg.md. session_momentum's exact event (the NY open drive, 13:00→15:00 UTC,
 // bigger than its own 30-day median), traded the OTHER way. Not a licence from session_momentum's grade:
@@ -1134,5 +1163,8 @@ export const EXPLORER_READS = Object.freeze([
   // basis against the nine basis coins' median basis, at its own 3rd / 97th percentile, faded. Body basisRelativeFade.mjs
   // (moved unchanged from the drafts file); reads the basis group from its context (axisbt builds it from the main card).
   Object.freeze({ name: "basis_relative_fade", label: "Coin's perp basis at an extreme against the 9-coin group's median basis, faded", gen: basisRelativeFadeEvents }),
+  // batch 13, counts from 2026-12-23 (batch13-oi-coil-break-okx-prereg.md, signed by borst in session 2026-12-22):
+  // oi_coil_break_v2's rule on OKX's open interest. One idea with v1 and v2 (OVERLAP_PAIRS, one family).
+  Object.freeze({ name: "oi_coil_break_okx", label: "OKX positions build in a flat tape, range break followed", gen: oiCoilBreakOkxEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

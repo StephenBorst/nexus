@@ -6,8 +6,8 @@
 // build, until 2026-12-22). sm stays empty. Live has run 3–3.6× local (2026-11-30, measured without the stand-ins).
 //
 // Usage: node tools/perf/scoreboardCpu.mjs <dir> [runs=3]
-//   <dir> holds oi_<COIN>.json ({points}), c_<COIN>.json ({candles}), b_<COIN>.json ({points}) from
-//   /agent/oi-history/PERP_<COIN>_USDC, /agent/candle-history/PERP_<COIN>_USDC and /agent/basis-history/<COIN>.
+//   <dir> holds oi_<COIN>.json ({points}), c_<COIN>.json ({candles}), b_<COIN>.json ({points}), okxoi_<COIN>.json ({rows}) from
+//   /agent/oi-history/PERP_<COIN>_USDC, /agent/candle-history/PERP_<COIN>_USDC, /agent/basis-history/<COIN> and /intel/okx-oi/<COIN>.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runScorecard, runHoldoutScorecard, withoutHoldoutFlow, OVERLAP_PAIRS } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -29,7 +29,7 @@ if (!dir) { console.error("usage: node tools/perf/scoreboardCpu.mjs <dir> [runs]
 const read = (f, k) => { const p = join(dir, f); if (!existsSync(p)) return []; try { return JSON.parse(readFileSync(p, "utf8"))?.[k] || []; } catch { return []; } };
 const flow = (candles, up, down) => candles.map((c, i) => { const buy = c.v * (c.c >= c.o ? up : down), sell = c.v - buy; return { t: c.t, buy, sell, cvd: buy - sell, longMag: sell * (i % 17 ? 1 : 9), shortMag: buy * (i % 23 ? 1 : 9) }; });
 const load = (coins) => coins.map((coin) => ({ coin, oiHist: read(`oi_${coin}.json`, "points"), candleHist: read(`c_${coin}.json`, "candles"),
-  basisHist: read(`b_${coin}.json`, "points"), smHist: [] }))
+  basisHist: read(`b_${coin}.json`, "points"), okxOiHist: read(`okxoi_${coin}.json`, "rows"), smHist: [] }))
   .map((s) => ({ ...s, cvdHist: flow(s.candleHist, 0.6, 0.4), liqHist: flow(s.candleHist, 0.7, 0.3), spotCvdHist: flow(s.candleHist, 0.45, 0.55) }))
   .filter((s) => s.oiHist.length >= 2 || s.candleHist.length >= 2);
 

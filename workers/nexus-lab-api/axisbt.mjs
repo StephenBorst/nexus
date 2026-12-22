@@ -1184,6 +1184,13 @@ export const OVERLAP_PAIRS = Object.freeze([
   // btc_lead_lag (51 vs 40) and session_momentum (56 vs 43) sit near their base rates: borst kept them unpaired.
   ["oi_div_reversal", "relative_reversal"],
   ["oi_div_reversal_4h", "relative_reversal"],
+  // batch 13 (2026-12-22, batch13-oi-coil-break-okx-prereg.md "Overlap", signed): oi_coil_break_v2 on OKX's open interest.
+  // ONE idea with v1 and v2 (borst: "one idea passing, never two"): 46% of its main-card events are v2's too (30% at chance).
+  ["oi_coil_break", "oi_coil_break_okx"],
+  ["oi_coil_break_v2", "oi_coil_break_okx"],
+  ["oi_coil_break_okx", "oi_trend_confirm"],
+  ["oi_coil_break_okx", "or_squeeze_break"],
+  ["oi_coil_break_okx", "disbelief_squeeze_long"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────
@@ -1226,9 +1233,9 @@ export function readOverlap(coinSets, nameA, nameB, { windowH = 24 } = {}) {
 // Eight coins the basis read was never looked at on (app/lib/recordedUniverse.mjs), recorded from
 // 2026-10-16. They are graded on their OWN line and never pooled into the main card.
 // The main card: any holdout coin already on it (SUI, there for its other reads) keeps those reads
-// but gets its basis + CVD series emptied — exactly what the card saw before they were recorded.
+// but gets its flow series (basis, CVD, OKX open interest) emptied — exactly what the card saw before they were recorded.
 export function withoutHoldoutFlow(coinSets, isHoldout) {
-  return (coinSets || []).map((cs) => (isHoldout(cs.coin) ? { ...cs, basisHist: [], cvdHist: [], spotCvdHist: [] } : cs));
+  return (coinSets || []).map((cs) => (isHoldout(cs.coin) ? { ...cs, basisHist: [], cvdHist: [], spotCvdHist: [], okxOiHist: [] } : cs));
 }
 
 // The holdout line: the holdout coins alone, graded by the same runScorecard on `axes` only.

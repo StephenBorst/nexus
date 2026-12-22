@@ -141,6 +141,33 @@ export function fingerprintTapes3() {
 }
 const TAPE_SET_3 = new Set(["relative_reversal", "basis_relative_fade"]);
 
+// Tape set 4 (2026-12-22, oi_coil_break_okx): set 1's tapes, plus a seeded okxoi:hist series in the recorder's row shape
+// (t = the bar's open, so the row for hour i has t = i − 1h). One row in 23 is stamped `late`, which the read must skip.
+function okxOiHistFor(seed, oiHist) {
+  let s = (seed * 60013) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  let coin = 50000;
+  return oiHist.map((r, i) => {
+    coin *= 1 + (rnd() - 0.5) * 0.03;
+    return { t: T0 + (i - 1) * H, coin: Math.round(coin * 1e4) / 1e4, usd: Math.round(coin * r.price), ...(i % 23 === 11 ? { late: true } : {}) };
+  });
+}
+let cached4 = null;
+/** Tape set 4: set 1's tapes with a seeded OKX open-interest series attached (same ids, same ctx). */
+export function fingerprintTapes4() {
+  if (cached4) return cached4;
+  cached4 = fingerprintTapes().map((t) => ({ ...t, cs: { ...t.cs, okxOiHist: okxOiHistFor(Number(t.id.slice(1)), t.cs.oiHist) } }));
+  return cached4;
+}
+const TAPE_SET_4 = new Set(["oi_coil_break_okx"]);
+
+/** sha256 over the tape set 4 tapes: pinned like the other sets. */
+export function tape4Sha256() {
+  const h = createHash("sha256");
+  for (const t of fingerprintTapes4()) h.update(`${t.id}\n${JSON.stringify(t.cs)}\n`);
+  return h.digest("hex");
+}
+
 /** sha256 over tape set 3's inputs (the 11 basket tapes): pinned like the other sets. */
 export function tape3Sha256() {
   const h = createHash("sha256");
@@ -163,12 +190,12 @@ export function tapeSha256() {
 }
 
 /** The events a read fires on the fixed tapes, as `tape|t|side` lines, and their sha256. Reads in TAPE_SET_2
- * run on tape set 2 (they need liq:hist, which set 1 lacks), TAPE_SET_3 on set 3 (the 11-coin basket); every other
+ * run on tape set 2 (they need liq:hist, which set 1 lacks), TAPE_SET_3 on set 3 (the 11-coin basket), TAPE_SET_4 on set 4 (OKX open interest); every other
  * read runs on set 1. */
 export function readFingerprint(name) {
   const axis = AXES.find((a) => a.name === name);
   if (!axis) throw new Error(`${name} is not on the scoreboard`);
-  const tapes = TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
+  const tapes = TAPE_SET_4.has(name) ? fingerprintTapes4() : TAPE_SET_3.has(name) ? fingerprintTapes3().tapes : TAPE_SET_2.has(name) ? fingerprintTapes2() : fingerprintTapes();
   const lines = [];
   for (const t of tapes) {
     for (const e of axis.gen(t.cs, priceByHour(t.cs.oiHist), t.ctx) || []) if (e) lines.push(`${t.id}|${e.t}|${e.side}`);

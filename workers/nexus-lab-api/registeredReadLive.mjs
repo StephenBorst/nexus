@@ -21,10 +21,14 @@
 // The brain loads the nine for it (`coinsFor`) and runs it on CLOSED basis hours only (h + 30 min): a basis hour takes its
 // LAST row, so it is read only once no row can join it. All nine or none, said.
 //
+// oi_coil_break_okx (batch 13, 2026-12-22) reads OKX's open interest (okxoi:hist). No rows, or none for OKX_OI_QUIET_MS =
+// it sits out and says so, never on Orderly's open interest. The limit is longer than an event can outlive its last OKX
+// value (coil + 12h to break + 1h to close + 1h live), so sitting out never skips an event the scoreboard grades.
+//
 // rsi_reset_deep (2026-11-19): its rule moved unchanged to app/lib/rsiReset.mjs; the brain runs it through
 // rsiResetDeepAtStamp, which emits each event at its own row instead of one row later (the generator's loop bound),
 // exactly the events the generator emits once the next row lands (rsiReset.test.mjs).
-import { EXPLORER_GENS, EXPLORER_READS } from "./explorerReads.mjs";
+import { EXPLORER_GENS, EXPLORER_READS, OKX_OI_READS, okxOiByHour } from "./explorerReads.mjs";
 import { rsiResetDeepAtStamp } from "../../app/lib/rsiReset.mjs";
 import { hourBucket, priceByHour } from "../../app/lib/basisStack.mjs";
 import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./relativeReversal.mjs";
@@ -33,6 +37,7 @@ import { BASIS_GROUP_COINS, BASIS_GROUP_READS, BASIS_RELATIVE_FADE, basisGroupCo
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
 export const READ_LIVE = Object.freeze({ maxAgeMs: H, staleMs: 3 * H });
+export const OKX_OI_QUIET_MS = 14 * H;
 /** What the brain runs for each read: the shared bodies the scoreboard grades (explorerReads.mjs), and rsi_reset_deep's. */
 export const BRAIN_GENS = Object.freeze({ ...EXPLORER_GENS, rsi_reset_deep: rsiResetDeepAtStamp });
 /** The reads this mode can run: every registered read. */
@@ -47,7 +52,11 @@ export const READ_SERIES = Object.freeze({
   basisHist: (c) => `basis:hist:${c}`,
   liqHist: (c) => `liq:hist:${c}`,
   spotCvdHist: (c) => `spotcvd:hist:${c}`,
+  okxOiHist: (c) => `okxoi:hist:${c}`, // OKX open interest (okxOi.mjs), read only by oi_coil_break_okx
 });
+/** The series one read needs loaded: OKX open interest only for the reads that use it, so a failed OKX read never makes any
+ *  other read sit a coin out (or go unread in parity). */
+export const seriesFor = (read) => Object.keys(READ_SERIES).filter((k) => k !== "okxOiHist" || OKX_OI_READS.includes(read));
 
 export const usesRegisteredRead = (config) => config?.signalMode === REGISTERED_READ_MODE;
 /** The coins a tick must load to run these reads on the watched coins: the watched ones, BTC (context), and the 11
@@ -77,12 +86,13 @@ function candlesByHour(candleHist) {
   return m;
 }
 
-/** A coin set as the brain has it at `now`: candles once closed (t + 1h ≤ now), any other row once written (t ≤ now). */
+/** A coin set as the brain has it at `now`: candles and OKX open interest once their bar closed (t + 1h ≤ now), any other
+ *  row once written (t ≤ now). */
 export function seenAt(cs, now) {
   const out = { coin: cs.coin };
   for (const k of Object.keys(READ_SERIES)) {
     const rows = Array.isArray(cs[k]) ? cs[k] : [];
-    out[k] = rows.filter((r) => r && Number.isFinite(Number(r.t)) && (k === "candleHist" ? Number(r.t) + H <= now : Number(r.t) <= now));
+    out[k] = rows.filter((r) => r && Number.isFinite(Number(r.t)) && (k === "candleHist" || k === "okxOiHist" ? Number(r.t) + H <= now : Number(r.t) <= now));
   }
   return out;
 }
@@ -90,7 +100,7 @@ export function seenAt(cs, now) {
 /**
  * The read's live verdict per coin at `now`.
  * @param {string} read a BRAIN_READS name
- * @param {object[]} coinSets [{coin, oiHist, candleHist, cvdHist, smHist, basisHist, liqHist, spotCvdHist}] (BTC among them for its context)
+ * @param {object[]} coinSets [{coin, oiHist, candleHist, cvdHist, smHist, basisHist, liqHist, spotCvdHist, okxOiHist}] (BTC among them for its context)
  * @returns {Record<string, {side: "LONG"|"SHORT"|null, t: number|null, reason: string}>} keyed by coin
  */
 export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LIVE) {
@@ -132,6 +142,12 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
     const lastOi = Math.max(...cs.oiHist.map((r) => Number(r.t)));
     const newest = Math.max(lastCandle, lastOi);
     if (now - newest > p.staleMs) { out[cs.coin] = { side: null, t: null, reason: `history stale (${Math.round((now - newest) / H)}h)` }; continue; }
+    if (OKX_OI_READS.includes(read)) {
+      const okx = okxOiByHour(cs.okxOiHist);
+      if (!okx.size) { out[cs.coin] = { side: null, t: null, reason: "no OKX open interest recorded" }; continue; }
+      const quiet = now - Math.max(...okx.keys()) * H;
+      if (quiet > OKX_OI_QUIET_MS) { out[cs.coin] = { side: null, t: null, reason: `OKX open interest stopped (${Math.round(quiet / H)}h)` }; continue; }
+    }
     const input = basisRead ? { ...cs, basisHist: finalBasisRows(cs.basisHist, now) } : cs;
     const fresh = (gen(input, pmap, ctx) || []).filter((e) => e && (e.side === "LONG" || e.side === "SHORT") && e.t <= now && now - e.t < p.maxAgeMs);
     if (!fresh.length) { out[cs.coin] = { side: null, t: null, reason: `no ${read} event this hour` }; continue; }

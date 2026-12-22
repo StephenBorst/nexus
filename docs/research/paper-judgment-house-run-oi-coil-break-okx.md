@@ -90,3 +90,10 @@ grow).
 ## Results
 
 (Append below. Never edit above this line.)
+
+Signed by borst on 2026-12-22, in session, with the registration page, which asks for the two to be signed together ("Go ahead
+with both, paper-only … Sign oi_coil_break_okx now"). No trade had been opened: the house run is wired by the PR that records
+this signature, and it starts at 0 trades at the house setup job's first hourly run after that PR deploys. The record start it
+stamps is appended here in its own PR. The read's official fingerprint is 68 events, sha256
+`022215559a5b9f927f6d3e07e73e8c47f06e93a62cba9c6dbb71a8773c094630`. Its own out-of-sample events count from
+2026-12-23T00:00:00Z.

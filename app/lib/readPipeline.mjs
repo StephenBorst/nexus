@@ -377,6 +377,18 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 13, signed by borst 2026-12-22 (batch13-oi-coil-break-okx-prereg.md): oi_coil_break_v2's exact rule with OKX's
+  // open interest, in coins, deciding that positions built up. Two-sided, holdout line included. ONE idea with
+  // oi_coil_break and oi_coil_break_v2: both passing is one idea passing. The last coil variant.
+  Object.freeze({
+    axis: "oi_coil_break_okx",
+    side: "BOTH",
+    registeredAt: "2026-12-23T00:00:00Z",
+    doc: "docs/research/batch13-oi-coil-break-okx-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

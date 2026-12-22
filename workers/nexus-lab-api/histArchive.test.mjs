@@ -130,7 +130,7 @@ test("the paper brain and the grader read one history: same live answer from arc
   const fires = (from) => Array.from({ length: 24 }, (_, h) => registeredReadLive("smart_consensus_2x", set(from), now - h * H).BTC.side);
   assert.notDeepEqual(fires(805), fires(0), "a different start = different trade hours, 91 days later");
   const src = readFileSync(new URL("../nexus-agent-brain/index.js", import.meta.url), "utf8");
-  assert.match(src, /const readHistory = historyReader\(env\.NEXUS_AGENT\);[\s\S]{0,300}cs\[k\] = await readHistory\(keyOf\(coin\)\)/);
+  assert.match(src, /const readHistory = historyReader\(env\.NEXUS_AGENT\);[\s\S]{0,300}cs\[k\] = await readHistory\(READ_SERIES\[k\]\(coin\)\)/);
 });
 
 test("ledger: quiet while events only accrue; a lost, added or re-graded settled event is recorded once and alerted", async () => {
@@ -162,9 +162,9 @@ test("wired: the archive covers every series the board loads, and every grader r
   const src = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
   const idx = src("./index.js");
   const build = idx.slice(idx.indexOf("async function buildAxisScorecard"), idx.indexOf("// Main card: the twelve"));
-  assert.equal((build.match(/readHistory\(`/g) || []).length, 7); assert.doesNotMatch(build, /readSeriesStrict|AGENT_KV, `/);
+  assert.equal((build.match(/readHistory\(`/g) || []).length, 8); assert.doesNotMatch(build, /readSeriesStrict|AGENT_KV, `/);
   for (const c of build.match(/const COINS = \[(.*?)\]/)[1].match(/[A-Z]+/g)) assert.ok(ARCHIVE_COINS.includes(c), c);
-  assert.equal(ARCHIVE_KEYS.length, 19 * 7);
+  assert.equal(ARCHIVE_KEYS.length, 19 * 8);
   assert.match(idx, /minute === ARCHIVE_RUN_MINUTE[\s\S]{0,400}if \(r\.ok\) await stampJob\(env, "histarc"\)/);
   for (const f of ["./parityEvents.mjs", "./paperJudge.mjs", "./autopsyJob.mjs", "./routes-rulecheck.mjs"]) assert.match(src(f), /historyReader\(/, f);
   assert.match(src("./opsDigest.mjs"), /historyItems\(board\?\.history, nowMs\)/);

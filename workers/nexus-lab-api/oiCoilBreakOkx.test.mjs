@@ -1,14 +1,19 @@
-// Batch-13 explorer DRAFT, candidate C (docs/research/batch13-oi-coil-break-okx-prereg.md + its house-run judgment page,
-// both UNSIGNED). Off the scoreboard; nothing trades it. Synthetic tapes only; no network.
-// Run: node --test workers/nexus-lab-api/explorerDrafts13.test.mjs
+// oi_coil_break_okx (batch 13), REGISTERED, counted from 2026-12-23 (docs/research/batch13-oi-coil-break-okx-prereg.md + its
+// house-run judgment page, signed by borst 2026-12-22): oi_coil_break_v2's rule on OKX's open interest. Synthetic tapes only.
+// Run: node --test workers/nexus-lab-api/oiCoilBreakOkx.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import { DRAFT_GENS_13, DRAFT_READS_13, OI_COIL_OKX, OKX_OI_LATE_MS, okxOiByHour, oiCoilBreakOkxEvents } from "./explorerDrafts13.mjs";
-import { oiCoilBreakV2Events, OI_COIL_V2 } from "./explorerReads.mjs";
+import { readFileSync } from "node:fs";
+import { DRAFT_READS_13 } from "./explorerDrafts13.mjs";
+import { oiCoilBreakV2Events, OI_COIL_V2, OI_COIL_OKX, OKX_OI_LATE_MS, OKX_OI_READS, okxOiByHour, oiCoilBreakOkxEvents } from "./explorerReads.mjs";
 import { OKX_OI_RUN_MINUTE, OKX_OI_LATE_MS as RECORDER_LATE_MS, okxOiKey, okxOiRows, runOkxOi } from "./okxOi.mjs";
-import { AXES } from "./axisbt.mjs";
+import { AXES, OVERLAP_PAIRS, withoutHoldoutFlow, priceByHour } from "./axisbt.mjs";
+import { registeredReadLive, READ_SERIES, seriesFor, OKX_OI_QUIET_MS, BRAIN_READS } from "./registeredReadLive.mjs";
+import { parityEvents } from "./parityEvents.mjs";
+import { ARCHIVE_KEYS } from "./histArchive.mjs";
+import { familyOf } from "../../app/lib/engineFamilies.mjs";
+import { READ_FINGERPRINTS } from "../../app/lib/readFingerprints.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { PAPER_JUDGMENTS } from "../../app/lib/paperJudge.mjs";
@@ -36,19 +41,48 @@ function tape(seed, n = 1400) {
 const run = (cs) => oiCoilBreakOkxEvents(cs, null, {});
 const key = (e) => `${e.t}|${e.side}`;
 
-test("not graded, not traded: unregistered, unsigned, no house run, and only the count-only tool imports it", () => {
-  assert.deepEqual(DRAFT_READS_13.map((r) => r.name), [AXIS]);
-  assert.ok(!AXES.some((a) => DRAFT_GENS_13[a.name]) && !REGISTERED_READS.some((r) => DRAFT_GENS_13[r.axis]));
-  assert.equal(HOUSE_PAPER_IDS[AXIS], undefined);
-  assert.equal(PAPER_JUDGMENTS[AXIS], undefined);
-  const root = new URL("../../", import.meta.url), users = [];
-  for (const d of ["app", "workers", "tools"]) for (const f of readdirSync(new URL(d, root), { recursive: true }).map(String)) {
-    if (!/\.(mjs|js|ts|tsx)$/.test(f) || f.includes("node_modules") || /explorerDrafts13/.test(f)) continue;
-    if (/(from|import\()\s*["'][^"']*explorerDrafts13/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))) users.push(`${d}/${f}`);
+test("registered as signed: scoreboard, brain (paper), house run and its own judgment page", () => {
+  assert.deepEqual([...DRAFT_READS_13], []);
+  assert.equal(AXES.find((a) => a.name === AXIS)?.gen, oiCoilBreakOkxEvents);
+  assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-23T00:00:00Z",
+    doc: "docs/research/batch13-oi-coil-break-okx-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+  assert.ok(BRAIN_READS.includes(AXIS));
+  const j = PAPER_JUDGMENTS[AXIS];
+  assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
+  assert.deepEqual([j.wallet, j.doc, j.signedAt, j.signature], [HOUSE_PAPER_IDS[AXIS], "docs/research/paper-judgment-house-run-oi-coil-break-okx.md", "2026-12-22T00:00:00Z", "signed"]);
+  assert.match(PAGE, /^\*\*SIGNED\.\*\* Signed by borst in session on 2026-12-22/m);
+  const fp = READ_FINGERPRINTS[AXIS];
+  for (const d of [PAGE, JUDGE]) {
+    const results = d.slice(d.indexOf("## Results"));
+    assert.ok(results.includes(fp.sha256) && results.includes(`${fp.events} events`));
   }
-  assert.deepEqual(users, ["tools/explorers/powerCheck.mjs"]);
-  assert.match(PAGE, /^\*\*DRAFT · unsigned\.\*\*/m);
-  assert.match(JUDGE, /\*\*Signature: pending\.\*\*/);
+  assert.match(JUDGE.slice(JUDGE.indexOf("## Results")), /Signed by borst on 2026-12-22/);
+});
+
+test("both pages are pinned above Results: a signed rule is never edited", () => {
+  const above = (d) => sha(d.slice(0, d.indexOf("## Results")));
+  assert.equal(above(PAGE), "f7a8a446f6598cc88a2d06c9ac154b8af120fe676201f26a44d1b95fd89c03b9");
+  assert.equal(above(JUDGE), "7bdd434e0fea04fc6fca6ffc48900d7b64ba6ad09dee06468bb56e7f5d14874d");
+});
+
+test("one idea with v1 and v2: the same family, and paired with both so no pass counts twice", () => {
+  for (const sib of ["oi_coil_break", "oi_coil_break_v2"]) {
+    assert.equal(familyOf(AXIS), familyOf(sib));
+    assert.ok(OVERLAP_PAIRS.some((p) => p.includes(AXIS) && p.includes(sib)), sib);
+  }
+  assert.equal(familyOf(AXIS), "breakout");
+  assert.deepEqual(OVERLAP_PAIRS.filter((p) => p.includes(AXIS)).map((p) => p.find((x) => x !== AXIS)).sort(),
+    ["disbelief_squeeze_long", "oi_coil_break", "oi_coil_break_v2", "oi_trend_confirm", "or_squeeze_break"]);
+});
+
+test("one series, every reader: brain, scoreboard, parity and archive load okxoi:hist; SUI stays out of the main card", () => {
+  assert.equal(READ_SERIES.okxOiHist("BTC"), okxOiKey("BTC"));
+  assert.ok(ARCHIVE_KEYS.includes(okxOiKey("BTC")));
+  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  assert.match(src, /readHistory\(`okxoi:hist:\$\{coin\}`\)/);
+  assert.match(src, /coinSets\.push\(\{ coin, [^}]*okxOiHist \}\)/);
+  const [sui, btc] = withoutHoldoutFlow([{ coin: "SUI", okxOiHist: [1] }, { coin: "BTC", okxOiHist: [1] }], (c) => c === "SUI");
+  assert.deepEqual([sui.okxOiHist, btc.okxOiHist], [[], [1]]);
 });
 
 test("one variable: v2's own frozen settings and body, fed OKX's open interest", () => {
@@ -114,6 +148,44 @@ test("live = graded, hour by hour, with OKX refusing calls: nothing fires on a r
   }
   assert.ok(fired >= 20, `${fired}`);
   assert.ok(lateMattered >= 1, "the late rows change something on these tapes, or this test proves nothing");
+});
+
+// The same walk through the brain's own entry point, with a 20-hour OKX outage refilled late: it fires exactly what the
+// scoreboard grades, names the stopped series, and never falls back to Orderly's open interest.
+test("the brain: registeredReadLive fires the graded events through an OKX outage, and says when OKX stopped", () => {
+  const cs = { ...tape(7), cvdHist: [], smHist: [], basisHist: [], liqHist: [], spotCvdHist: [] };
+  const gap = (t) => t >= T0 + 700 * H && t < T0 + 720 * H;
+  const got = new Map(cs.okxOiHist.map((r) => [r.t, gap(r.t) ? T0 + 721 * H + OKX_OI_RUN_MINUTE * 60000 : r.t + H + OKX_OI_RUN_MINUTE * 60000]));
+  const rows = cs.okxOiHist.map((r) => ({ ...r, ...(got.get(r.t) > r.t + H + OKX_OI_LATE_MS ? { late: true } : {}) }));
+  const live = [], said = new Set();
+  for (let now = T0 + 400 * H + 10 * 60000; now <= T0 + 1399 * H + 10 * 60000; now += H) {
+    const v = registeredReadLive(AXIS, [{ ...cs, okxOiHist: rows.filter((r) => got.get(r.t) <= now) }], now).ETH;
+    if (v.side) live.push(`${v.t}|${v.side}`);
+    if (/stopped/.test(v.reason)) said.add(Math.floor((now - T0) / H));
+  }
+  const graded = run({ ...cs, okxOiHist: rows }).filter((e) => e.t > T0 + 400 * H && e.t <= T0 + 1399 * H).map(key);
+  assert.ok(graded.length >= 5);
+  assert.deepEqual(live, graded);
+  assert.ok(said.size >= 3 && [...said].every((h) => h > 700 && h < 740), [...said].join());
+  assert.deepEqual([...OKX_OI_READS], [AXIS]);
+  assert.equal(OKX_OI_QUIET_MS, (OI_COIL_OKX.breakWithinH + 2) * H, "the longest an event can outlive its last OKX value");
+  const none = registeredReadLive(AXIS, [{ ...cs, okxOiHist: [] }], T0 + 1399 * H).ETH;
+  assert.deepEqual([none.side, none.reason], [null, "no OKX open interest recorded"]);
+});
+
+test("parity reads the same OKX series; one that can't be read is unread, never a DRIFT", async () => {
+  const cs = tape(11), cfg = { mode: "PAPER", signalMode: "REGISTERED_READ", read: AXIS, symbols: ["PERP_ETH_USDC"] };
+  const store = { "oi:hist:PERP_ETH_USDC": cs.oiHist, "candle:hist:PERP_ETH_USDC": cs.candleHist, [okxOiKey("ETH")]: cs.okxOiHist };
+  const kv = (bad) => ({ get: async (k) => { if (k === bad) throw new Error("kv down"); return store[k] ? JSON.stringify(store[k]) : null; } });
+  const ev = await parityEvents(kv(), cfg, AXIS);
+  assert.deepEqual(ev.map((e) => `${e.t}|${e.side}`), oiCoilBreakOkxEvents(cs, priceByHour(cs.oiHist), {}).map(key));
+  assert.ok(ev.length >= 5);
+  await assert.rejects(parityEvents(kv(okxOiKey("ETH")), cfg, AXIS));
+  // and it is nobody else's problem: every other read is loaded without it, in the brain and in parity
+  assert.ok((await parityEvents(kv(okxOiKey("ETH")), { ...cfg, read: "oi_coil_break_v2" }, "oi_coil_break_v2")).length >= 5);
+  assert.ok(seriesFor(AXIS).includes("okxOiHist") && !seriesFor("btc_lead_lag").includes("okxOiHist"));
+  const brain = readFileSync(new URL("../nexus-agent-brain/index.js", import.meta.url), "utf8");
+  assert.match(brain, /for \(const read of readsInUse\) \{[\s\S]{0,300}seriesFor\(read\)\.some\(\(k\) => cs\[k\] === null\)/);
 });
 
 test("the numbers on the page are the numbers in the code", () => {

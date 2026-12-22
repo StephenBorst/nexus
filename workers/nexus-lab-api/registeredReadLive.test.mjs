@@ -71,7 +71,14 @@ function tape(seed, drift = 0.5) {
     if (nextBar) candleHist[i + 1].c = up ? hi * 0.999 : lo * 1.001;
     oiHist[i].oi = oiHist[i - 1].oi * 1.03;
   }
-  return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist, liqHist };
+  // OKX open interest on its own generator (oi_coil_break_okx; t = the bar's open), so the older reads' tape is unchanged
+  let k13 = (seed * 60013) >>> 0, coin13 = 50000;
+  const okxOiHist = oiHist.map((_, i) => {
+    k13 = (k13 * 1664525 + 1013904223) >>> 0;
+    coin13 *= 1 + (k13 / 2 ** 32 - 0.5) * 0.03;
+    return { t: T0 + (i - 1) * H, coin: coin13, usd: 1 };
+  });
+  return { oiHist, candleHist, cvdHist, spotCvdHist, basisHist, smHist, liqHist, okxOiHist };
 }
 // A quiet falling tape (explorerReads.test.mjs's shelf tape, cut to N hours) for the shelf breakdown, which is rare by
 // design (four gates, down regime only); its OI rows ride the same closes so the coin has a price spine.
@@ -134,7 +141,7 @@ test("the mode runs every registered read, each on the body the scoreboard grade
 test("the coin set carries every series the scoreboard loads, under the same KV keys", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   const load = src.slice(src.indexOf("async function buildAxisScorecard"), src.indexOf("// Main card: the twelve"));
-  assert.match(load, /coinSets\.push\(\{ coin, oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist \}\)/);
+  assert.match(load, /coinSets\.push\(\{ coin, oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist, okxOiHist \}\)/);
   for (const [k, keyOf] of Object.entries(READ_SERIES)) {
     const key = keyOf("ETH").replace("ETH", "${coin}");
     assert.ok(load.includes(`readHistory(\`${key}\`)`), `${k}: ${key}`);
@@ -253,7 +260,7 @@ test("the brain computes it only behind REGISTERED_READ_PAPER, for paper configs
   const src = readFileSync(new URL("../nexus-agent-brain/index.js", import.meta.url), "utf8");
   assert.match(src, /env\.REGISTERED_READ_PAPER === "true"/);
   assert.match(src, /config\.signalMode === REGISTERED_READ_MODE && !registeredReadRefusal\(config\)/);
-  assert.match(src, /for \(const read of readsInUse\) \{[\s\S]{0,80}registeredReadLive\(read, readable\)/);
+  assert.match(src, /for \(const read of readsInUse\) \{[\s\S]{0,1200}registeredReadLive\(read, readable\)/);
   const toml = readFileSync(new URL("../nexus-agent-brain/wrangler.toml", import.meta.url), "utf8");
   assert.match(toml, /^REGISTERED_READ_PAPER = "true"$/m);
   // no live lift for this mode: the module never names one
