@@ -2435,6 +2435,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **The ⚡ copy goes through `edgeGate`** like /analyze (it bypassed it before 2026-11-21): the dialog shows Clears /
   Locked + "Open its X-Ray →", the button is disabled and the click gated. The overlays render into `document.body`
   (`createPortal`): the Lab tab's `.nx-fade-in` wrapper keeps a transform, which pinned fixed overlays to the tab.
+- **A failed wallet read is never "flat"** (borst 2026-12-22, `workers/nexus-lab-api/smartBoardReads.mjs`, tested): the board
+  build (cron + `/smart/board`, one `buildBoard`) reads each source fresh (one retry), else carries its last good reading ≤
+  `CARRY_MAX_MS` 3h (`carriedFrom`, LAB_STORE `sm:board:lastgood:v1`, never renewing its own age), else names it in `unread`:
+  then NO `sm:consensus` / `sm:hist` row that hour, and the board is cached 60 s. An empty Orderly ranking or an HL reply
+  without a position list = a failed read. Only a freshly read ranking feeds the OPEN/CLOSE diff (`sm:ord:events`, the wallet
+  alerts). An unreadable `sm:watch` never swaps in the static seed. Rows carry `carried: n` when any wallet was.
 - **Tracked Record sweep** (`sweepTrackedXray`, 12h cron; fixed 2026-11-21, `xraySnapshot.test.mjs`): one wallet at a
   time, starts ≥ 1 s apart (the 6-wide batches fired 48 indexer reads at once; live records had 3 snapshots in 44 days);
   a PARTIAL read (any broker unread) is never stored (it understated realized and booked the gap as P&L), retried once

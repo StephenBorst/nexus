@@ -92,6 +92,17 @@ median stop in bps, fees in R and break-even win rate on the 1.5R contract; coun
 A change to how the grader measures, rather than to a read's rule, is logged here with its date. It applies to every
 read the same way and keeps every name and registration date. A change to a read's rule is still a new registration.
 
+### 2026-12-22 · a tracked wallet that fails to load is no longer counted as flat
+
+- **What changed:** the recorder behind `sm:hist:{coin}` and `sm:consensus` (`workers/nexus-lab-api/smartBoardReads.mjs`). No
+  read's rule changed. A wallet or the Orderly ranking that can't be read keeps its last good reading for up to 3 hours (the
+  row says how many were `carried`); past that the hour is skipped and no row is written.
+- **Why:** one failed Hyperliquid fetch was stored as zero positions, and one failed Orderly ranking as no wallets at all, so
+  the counts dropped and came back. In BTC's recorded rows from 2026-11-20 the count moved by 3 or more wallets in one step 40
+  times, and 22 of those moves were undone within about 3 hours. The rows don't say which moves were failures.
+- **What it re-scores:** nothing. Rows already recorded stay as they are. `smart_consensus_2x` reads cleaner rows from the
+  deploy on, and an hour with no row can't fire.
+
 ### 2026-12-22 · recorded history no longer rolls off the grader
 
 - **What changed:** the scoreboard, parity, the 30-trade judge, the autopsy, the engine rule check and the brain's

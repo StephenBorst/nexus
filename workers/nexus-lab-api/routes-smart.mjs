@@ -20,6 +20,8 @@ import { nextIndex, WL_INDEX_KEY } from "./walletWatch.mjs";
 import { mapLimit } from "./orderlyGet.mjs";
 import { syncHlTape, readTape } from "./routes-hltape.mjs";
 import { nextHlRow } from "../../app/lib/hlRecord.mjs";
+import { readBoard } from "./smartBoardReads.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 
 // ── Smart Money (Phase 1) ─────────────────────────────────────────────────────
 // Curated seed of top Hyperliquid traders (snapshotted from the public HL
@@ -239,7 +241,7 @@ export async function snapshotXray(env, address, agg, { aggregate = xrayAggregat
 
 // The board traders the sweep targets. Order: the warm board cache; else build the board now (warmBoard, which also
 // re-warms the cache); else the last list a sweep stored. Only a live board WITH Orderly rows replaces the stored list,
-// so a degraded build (buildOrderlyBoard swallows indexer errors into []) can't shrink it. { source, traders:[{address, source}] }.
+// so a degraded build (the ranking unread, nothing recent to carry) can't shrink it. { source, traders:[{address, source}] }.
 const SM_TRACKED_BOARD = "sm:tracked:board";
 const SM_TRACKED_TTL = 30 * 86400;
 const ADDR_LC = /^0x[a-f0-9]{40}$/i;
@@ -356,40 +358,41 @@ async function emitTierEvent(env, address, series, { venue = "orderly" } = {}) {
 // Build the Orderly-native smart-money board from the public realized-PnL ranking.
 // One call returns the ecosystem's top traders + their live positions in Orderly
 // symbols — so copies are NATIVE (no cross-venue mismatch, everything tradeable).
+// THROWS when the ranking can't be read (smartBoardReads.mjs decides what a failed read means).
 async function buildOrderlyBoard() {
-  try {
-    const d = await orderlyDashboard("/ranking/realized_pnl?limit=200"); // 200 = endpoint max
-    const rows = d?.data?.rows || [];
-    const coin = (s) => String(s).replace("PERP_", "").replace("_USDC", "");
-    const byAddr = new Map();
-    for (const r of rows) {
-      const a = r.address;
-      if (!a) continue;
-      const e = byAddr.get(a) || { address: a, accountId: r.account_id, realized: 0, posMap: new Map() };
-      e.realized += parseFloat(r.total_realized_pnl || "0");
-      const h = parseFloat(r.holding || "0");
-      if (Math.abs(h) > 1e-9) {
-        const side = h > 0 ? "LONG" : "SHORT";
-        const sym = coin(r.symbol);
-        const key = `${sym}|${side}`;
-        const szUsd = Math.round(Math.abs(parseFloat(r.holding_value || h * parseFloat(r.mark_price || "0"))));
-        const uPnl = Math.round(parseFloat(r.un_realized_pnl || "0"));
-        const prev = e.posMap.get(key);
-        if (prev) { prev.szUsd += szUsd; prev.uPnl += uPnl; }
-        else e.posMap.set(key, { coin: sym, sym, tradeable: true, side, szUsd, entry: parseFloat(r.average_entry_price || "0"), lev: null, uPnl });
-      }
-      byAddr.set(a, e);
+  const d = await orderlyDashboard("/ranking/realized_pnl?limit=200"); // 200 = endpoint max
+  const rows = d?.data?.rows;
+  // The ranking always has rows: an empty or odd reply is a failed read, never "nobody holds anything".
+  if (!Array.isArray(rows) || !rows.length) throw new Error("ord-dash: no ranking rows");
+  const coin = (s) => String(s).replace("PERP_", "").replace("_USDC", "");
+  const byAddr = new Map();
+  for (const r of rows) {
+    const a = r.address;
+    if (!a) continue;
+    const e = byAddr.get(a) || { address: a, accountId: r.account_id, realized: 0, posMap: new Map() };
+    e.realized += parseFloat(r.total_realized_pnl || "0");
+    const h = parseFloat(r.holding || "0");
+    if (Math.abs(h) > 1e-9) {
+      const side = h > 0 ? "LONG" : "SHORT";
+      const sym = coin(r.symbol);
+      const key = `${sym}|${side}`;
+      const szUsd = Math.round(Math.abs(parseFloat(r.holding_value || h * parseFloat(r.mark_price || "0"))));
+      const uPnl = Math.round(parseFloat(r.un_realized_pnl || "0"));
+      const prev = e.posMap.get(key);
+      if (prev) { prev.szUsd += szUsd; prev.uPnl += uPnl; }
+      else e.posMap.set(key, { coin: sym, sym, tradeable: true, side, szUsd, entry: parseFloat(r.average_entry_price || "0"), lev: null, uPnl });
     }
-    return [...byAddr.values()]
-      .map((e) => ({
-        source: "orderly", address: e.address, accountId: e.accountId,
-        pnl: Math.round(e.realized), pnlLabel: "realized", roi: null, accountValue: 0,
-        positions: [...e.posMap.values()].filter((p) => p.szUsd >= 1000).sort((a, b) => b.szUsd - a.szUsd),
-      }))
-      // Actionable first: traders holding live positions lead, then by realized PnL.
-      .sort((a, b) => (b.positions.length ? 1 : 0) - (a.positions.length ? 1 : 0) || b.pnl - a.pnl)
-      .slice(0, 30);
-  } catch { return []; }
+    byAddr.set(a, e);
+  }
+  return [...byAddr.values()]
+    .map((e) => ({
+      source: "orderly", address: e.address, accountId: e.accountId,
+      pnl: Math.round(e.realized), pnlLabel: "realized", roi: null, accountValue: 0,
+      positions: [...e.posMap.values()].filter((p) => p.szUsd >= 1000).sort((a, b) => b.szUsd - a.szUsd),
+    }))
+    // Actionable first: traders holding live positions lead, then by realized PnL.
+    .sort((a, b) => (b.positions.length ? 1 : 0) - (a.positions.length ? 1 : 0) || b.pnl - a.pnl)
+    .slice(0, 30);
 }
 
 // Orderly-native signal feed via position DIFF. The dashboard's raw trade/event
@@ -421,7 +424,7 @@ async function updateOrderlyFeed(env, orderly) {
 // Store smart-money consensus (coin → dominant side + trader count) to the SHARED
 // NEXUS_AGENT namespace so the agent brain can gate entries that fight it
 // (respectSmartMoney). Keyed by bare coin; 1h TTL (fail-safe stale = no gating).
-async function storeConsensus(env, traders) {
+async function storeConsensus(env, traders, carried = 0) {
   try {
     const byCoin = {};
     for (const t of traders) for (const p of t.positions) {
@@ -449,7 +452,9 @@ async function storeConsensus(env, traders) {
         const hist = raw ? JSON.parse(raw) : [];
         const last = hist[hist.length - 1];
         if (last && now - last.t < 55 * 60 * 1000) continue; // keep it hourly
-        hist.push({ t: now, side: out[coin].side, long: out[coin].long, short: out[coin].short });
+        const row = { t: now, side: out[coin].side, long: out[coin].long, short: out[coin].short };
+        if (carried) row.carried = carried; // wallets counted from their last good reading (smartBoardReads.mjs)
+        hist.push(row);
         if (hist.length > 2200) hist.splice(0, hist.length - 2200); // ~90d hourly
         await env.NEXUS_AGENT.put(key, JSON.stringify(hist));
       } catch { /* per-coin best-effort */ }
@@ -545,13 +550,20 @@ export async function refreshSmartSeed(env) {
   return seed.length;
 }
 
-// The active tracked set: freshest auto-refreshed watch, else the static seed.
+// The active tracked set: the auto-refreshed list, else (never stored, or too short) the static seed. null = the stored
+// list couldn't be read: the static seed is 24 OTHER wallets, so using it for one hour looks like everyone trading.
 async function smartSeed(env) {
   try {
-    const raw = await env.LAB_STORE.get("sm:watch");
-    if (raw) { const w = JSON.parse(raw); if (Array.isArray(w.seed) && w.seed.length >= 8) return w.seed; }
-  } catch { /* fall through */ }
-  return SMART_SEED;
+    const w = await readJsonStrict(env.LAB_STORE, "sm:watch", { empty: {} });
+    return Array.isArray(w.seed) && w.seed.length >= 8 ? w.seed : SMART_SEED;
+  } catch (e) { console.error("[smart] tracked list unread:", String(e?.message || e)); return null; }
+}
+
+// One wallet's open positions. THROWS on a reply without a position list: "flat" is only ever an answered, empty list.
+async function readHlWallet(address, coinSet) {
+  const state = await hlInfo({ type: "clearinghouseState", user: address });
+  if (!Array.isArray(state?.assetPositions)) throw new Error("HL: no position list");
+  return { accountValue: Math.round(parseFloat(state.marginSummary?.accountValue || "0")), positions: hlPositions(state, coinSet) };
 }
 
 // ── Hourly cron: snapshot the smart-money consensus + append sm:hist ────────────
@@ -561,27 +573,36 @@ async function smartSeed(env) {
 // This drives the SAME build on the hourly cron (mirroring how the brain accrues
 // oi:hist every tick), so the orthogonal-signal history matures reliably even when
 // nobody's viewing. Also warms the board cache. Best-effort; fail-soft on the cron side.
-export async function warmBoard(env) {
-  const [orderly, seed, coinSet] = await Promise.all([buildOrderlyBoard(), smartSeed(env), orderlyPerpCoins(env)]);
-  const hl = await batched(seed.slice(0, 10), 8, async (s) => {
-    try {
-      const state = await hlInfo({ type: "clearinghouseState", user: s.a });
-      return {
-        source: "hl", address: s.a, pnl: s.p, pnlLabel: "30d", roi: s.r,
-        accountValue: Math.round(parseFloat(state?.marginSummary?.accountValue || "0")),
-        positions: hlPositions(state, coinSet),
-      };
-    } catch {
-      return { source: "hl", address: s.a, pnl: s.p, pnlLabel: "30d", roi: s.r, accountValue: 0, positions: [] };
-    }
+async function buildBoard(env, { sleep, now } = {}) {
+  const [seed, coinSet] = await Promise.all([smartSeed(env), orderlyPerpCoins(env)]);
+  const b = await readBoard(env.LAB_STORE, {
+    readOrderly: buildOrderlyBoard,
+    readWallet: (a) => readHlWallet(a, coinSet),
+    seed: seed && seed.slice(0, 10), // top 10 by 30d PnL
+    eachWallet: (list, fn) => batched(list, 8, fn),
+    sleep, now,
   });
-  const traders = [...orderly, ...hl];
-  await updateOrderlyFeed(env, orderly);
-  await storeConsensus(env, traders); // writes sm:consensus + appends sm:hist:{coin}
-  // Warm the board cache so the next viewer gets an instant, fresh board.
-  const payload = { traders, count: traders.length, orderly: orderly.length, hl: hl.length, updatedAt: Date.now() };
-  try { await env.LAB_STORE.put(SM_BOARD_CACHE, JSON.stringify(payload), { expirationTtl: 600 }); } catch { /* non-fatal */ }
-  return payload;
+  const traders = [...b.orderly, ...b.hl]; // Orderly first (primary)
+  const payload = { traders, count: traders.length, orderly: b.orderly.length, hl: b.hl.length, updatedAt: Date.now() };
+  if (b.carried) payload.carried = b.carried;
+  if (b.unread.length) payload.unread = b.unread;
+  // Warm the board cache so the next viewer gets an instant, fresh board. An incomplete one is retried in a minute.
+  try { await env.LAB_STORE.put(SM_BOARD_CACHE, JSON.stringify(payload), { expirationTtl: Math.max(60, b.unread.length ? 60 : 600) }); } catch { /* non-fatal */ }
+  return { payload, orderly: b.orderly, orderlyFresh: b.orderlyFresh };
+}
+
+// What a board may write down. The open/close feed diffs positions, so only a freshly read ranking feeds it; the
+// consensus counts wallets, so a board with an unread wallet records nothing this hour (the last row stands).
+async function recordBoard(env, { payload, orderly, orderlyFresh }) {
+  if (orderlyFresh) await updateOrderlyFeed(env, orderly);
+  if (payload.unread) { console.error(`[smart] consensus not recorded, unread: ${payload.unread.join(", ")}`); return; }
+  await storeConsensus(env, payload.traders, payload.carried || 0); // writes sm:consensus + appends sm:hist:{coin}
+}
+
+export async function warmBoard(env, opts) {
+  const b = await buildBoard(env, opts);
+  await recordBoard(env, b);
+  return b.payload;
 }
 
 export async function snapshotSmartConsensus(env) {
@@ -695,26 +716,9 @@ export async function handleSmart(parts, request, env, ctx) {
     const CACHE_KEY = SM_BOARD_CACHE;
     const cached = await env.LAB_STORE.get(CACHE_KEY);
     if (cached) return json(JSON.parse(cached), request);
-    const [orderly, seed, coinSet] = await Promise.all([buildOrderlyBoard(), smartSeed(env), orderlyPerpCoins(env)]);
-    // HL secondary — top 10 by 30d PnL, mapped into the unified shape.
-    const hl = await batched(seed.slice(0, 10), 8, async (s) => {
-      try {
-        const state = await hlInfo({ type: "clearinghouseState", user: s.a });
-        return {
-          source: "hl", address: s.a, pnl: s.p, pnlLabel: "30d", roi: s.r,
-          accountValue: Math.round(parseFloat(state?.marginSummary?.accountValue || "0")),
-          positions: hlPositions(state, coinSet),
-        };
-      } catch {
-        return { source: "hl", address: s.a, pnl: s.p, pnlLabel: "30d", roi: s.r, accountValue: 0, positions: [] };
-      }
-    });
-    const traders = [...orderly, ...hl]; // Orderly first (primary)
-    ctx.waitUntil(updateOrderlyFeed(env, orderly)); // diff → Orderly signal feed
-    ctx.waitUntil(storeConsensus(env, traders)); // → agent respectSmartMoney gate
-    const payload = { traders, count: traders.length, orderly: orderly.length, hl: hl.length, updatedAt: Date.now() };
-    await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 600 });
-    return json(payload, request);
+    const b = await buildBoard(env);
+    ctx.waitUntil(recordBoard(env, b)); // the Orderly signal feed + the agent's respectSmartMoney gate
+    return json(b.payload, request);
   }
 
   // ── GET /smart/trader?account_id= — one unified Orderly trader detail ────────
