@@ -894,6 +894,12 @@ product is what sits on top:
   AND the coin): a basis hour takes its LAST row, so unlike oi:hist (first row wins) an early read could change; entries
   land ~:30 instead of ~:20. Fingerprinted on tape set 3 (+ `basisGroup` in its ctx, tapes unchanged). +~0.3 s local
   scoreboard CPU. House run pending its own signed judgment page (`HOUSE_PAPER_SKIP`).
+- **Batch 12 · range_z_fade: DRAFT, unsigned** (2026-12-22, `docs/research/batch12-range-z-fade-prereg.md`; body
+  `explorerDrafts12.mjs`, off the scoreboard, test-pinned): a coin flat for 72h (efficiency rank ≤ 0.40 of its own 30 days)
+  and stretched |z| ≥ 1.75 from its 72h mean → fade it; 24h cooldown. 167 main-card events in 60 days (86 long).
+  **Kill rule** (`KILL_OVERLAP`): > 50% of its events on `level_reclaim`'s coin + side within 24h = dropped; 40.1% at drafting
+  (first half 57.6%), re-run on the signing day and once at its first 50 new events. Count:
+  `powerCheck.mjs <dir> 60 --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
