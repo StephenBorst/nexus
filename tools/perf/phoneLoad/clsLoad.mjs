@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { DATA_HOSTS, clsOf, contentFor } from "./clsRules.mjs";
+import { DATA_HOSTS, clsOf, contentFor, isDesktop } from "./clsRules.mjs";
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
 const LATENCY_MS = 562.5, BYTES_PER_MS = 180;
@@ -14,7 +14,7 @@ export async function measure({ base, route, size, answer, fresh = false, down =
   const browser = await chromium.launch();
   try {
     const [width, height] = (size || "").split("x").map(Number);
-    const device = !size ? devices["Pixel 5"] : width >= 768 ? { viewport: { width, height } } : { ...devices["Pixel 5"], viewport: { width, height } };
+    const device = !size ? devices["Pixel 5"] : isDesktop(size) ? { viewport: { width, height } } : { ...devices["Pixel 5"], viewport: { width, height } };
     const ctx = await browser.newContext({ ...device, serviceWorkers: "block", timezoneId: "UTC", locale: "en-US" });
     await ctx.addInitScript(({ isFresh, startAt }) => {
       // Recorded data ages: the page's clock starts when the data was read and runs on from there (timers untouched).
@@ -46,7 +46,7 @@ export async function measure({ base, route, size, answer, fresh = false, down =
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.goto(base + route, { waitUntil: "load", timeout: 120000 });
     await page.waitForFunction(() => !document.querySelector("#root .nx-loading, #root .nx-boot") && document.querySelector("#root")?.childElementCount, null, { timeout: 90000 }).catch(() => {});
-    if (!down) for (const sel of contentFor(route)) await page.waitForSelector(sel, { state: "attached", timeout: 60000 }).catch(() => { throw new Error(`${sel} never drew: a page that isn't there can't be measured`); });
+    if (!down) for (const sel of contentFor(route, size)) await page.waitForSelector(sel, { state: "attached", timeout: 60000 }).catch(() => { throw new Error(`${sel} never drew: a page that isn't there can't be measured`); });
     // Settled = no shift for 6 s after the route is drawn (capped: a page that never settles still reports).
     const drawn = Date.now();
     for (let last = -1, same = 0; same < 6 && Date.now() - drawn < 30000;) { await page.waitForTimeout(1000); const n = await page.evaluate(() => window.__shifts.length); same = n === last ? same + 1 : 0; last = n; }

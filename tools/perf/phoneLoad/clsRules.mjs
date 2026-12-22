@@ -8,17 +8,26 @@ export const RUNS = 3;
 /** What the gate loads. `size` absent = Pixel 5. */
 export const TARGETS = [
   { name: "/perp phone", route: "/perp/PERP_ETH_USDC" },
+  { name: "/perp desktop", route: "/perp/PERP_ETH_USDC", size: "1440x900" },
   { name: "/proof phone", route: "/proof" },
   { name: "/proof desktop", route: "/proof", size: "1440x900" },
 ];
 
-/** A blank, failed or still-reading page never shifts, so it would score a perfect 0. ALL of these must be drawn first. */
+/** Orderly draws its desktop Trade page from 1024 px (useScreen); a tablet gets the phone one. No size = a Pixel 5. */
+export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1024;
+
+/** A blank, failed or still-reading page never shifts, so it would score a perfect 0. ALL of these must be drawn first.
+ *  Trade is two different pages: DESKTOP_CONTENT names what only the wide one has. */
 export const CONTENT = {
   "/perp": [".oui-orderEntry", ".oui-trading-topTab .oui-tab-trigger", ".oui-orderBook"],
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
   "/lab": ["[role=tablist]"],
 };
-export const contentFor = (route) => CONTENT[Object.keys(CONTENT).find((k) => route.startsWith(k))] || [];
+const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
+export function contentFor(route, size) {
+  const k = Object.keys(CONTENT).find((x) => route.startsWith(x));
+  return (isDesktop(size) && DESKTOP_CONTENT[k]) || CONTENT[k] || [];
+}
 
 /** Public board data the pages read. Every other host is aborted. */
 export const DATA_HOSTS = new Set(["og.nexustradinglabs.com", "api-evm.orderly.org"]);

@@ -42,10 +42,25 @@ test("the SDK still draws the phone Trade page the way the hold rules expect (re
 
 test("the holds end once the chart is in: a collapsed or shortened chart leaves no gap", () => {
   const css = read("../styles/index.css");
+  assert.doesNotMatch(css, /\.nx-trade-hold \{[^}]*min-height/, "no floor once loaded: a folded chart on a tall tablet left 330 px empty");
   // Collapsed = the tab row is there and no content is, so neither rule matches.
   assert.match(css, /\.oui-trading-topTab:not\(:has\(\.oui-tab-trigger\)\) \{ min-height/);
   assert.match(css, /\[id\$="-content-chart"\]\[data-state="active"\]:empty \{ min-height/);
   assert.match(css, /> \.oui-bg-base-9:is\(:empty, \[style\*="height: 16px"\]\) \{ min-height/);
+});
+
+test("desktop Trade: each hold lives only while its part is missing, and the SDK still draws those parts", () => {
+  const css = read("../styles/index.css"), at = css.indexOf(".nx-trade-hold .oui-trading-riskRate-container"), block = css.slice(at, css.indexOf("\n}", at));
+  assert.equal(css.slice(0, at).match(/@media [^{]*\{/g).at(-1), "@media (min-width: 1024px) {", "only Orderly’s desktop page gets these");
+  // Orderly swaps pages at 1024 px: the phone holds must reach every screen that draws the phone page, tablets included.
+  assert.equal(css.slice(0, css.indexOf(".nx-trade-hold:not(:has(.oui-trading-dataList-tabs .oui-tab-trigger)) { min-height: 100vh; }")).match(/@media [^{]*\{/g).at(-1), "@media (max-width: 1023.98px) {");
+  assert.ok(read("../../node_modules/@orderly.network/ui/dist/index.mjs").includes('useMediaQuery("(max-width: 1023.98px)")'));
+  const rules = block.trim().split("\n").map((l) => l.trim());
+  assert.equal(rules.length, 3);
+  for (const r of rules) assert.match(r, /:has\(> \.inner-content:empty\) \{ min-height|:not\(:has\(input\)\) \{ min-height/, "never a height on a part that has drawn");
+  const sdk = read("../../node_modules/@orderly.network/trading/dist/index.mjs");
+  for (const hook of ['className: "oui-trading-riskRate-container"', 'className: "oui-trading-assetsView-container ', '"inner-content oui-transition-transform"']) assert.ok(sdk.includes(hook), hook);
+  assert.ok(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs").includes('className: "oui-expandMarkets-header oui-flex '));
 });
 
 test("/proof holds its paper-run card, age line and table while they read; a failed read says so", () => {

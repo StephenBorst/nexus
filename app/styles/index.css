@@ -726,20 +726,32 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
     content: ""; position: absolute; top: 50%; left: calc(50% - 2px); transform: translate(-50%, -50%);
     width: 24px; height: 30px;
   }
-
-  /* ── Trade holds its space while it loads (phone CLS 0.94 → under 0.1) ──────
-     1. The terminal is always taller than one screen, so TWAP never shows where the terminal is about to land.
+}
+@media (max-width: 1023.98px) {
+  /* ── Trade holds its space while it loads (phone CLS 0.94, tablet 0.49 → under 0.05) ──────
+     Orderly draws this page up to 1023.98 px (useScreen), so a tablet needs the same holds as a phone.
+     1. Until its last part (the positions tabs) is in, the terminal fills a screen, so TWAP never shows where it is about
+        to land. Not after: a tall tablet with the chart folded is shorter than its screen.
      2. The SDK's chart tab drew at 16 px, then 220, then full height, dropping the order form each time. It holds its
         final height ONLY until the chart is in: collapsed or dragged shorter, it takes its own height again.
      3. Under 500 px the order book stacks above the order form and takes its height from the form a moment
         after both mount (16 px until then): it holds about its height until it has one.
      --nx-chart-h = the height this device's chart draws at (Symbol.tsx); 44 px = the tab row. */
-  .nx-trade-hold { min-height: 100vh; }
+  .nx-trade-hold:not(:has(.oui-trading-dataList-tabs .oui-tab-trigger)) { min-height: 100vh; }
   .nx-trade-hold .oui-trading-topTab:not(:has(.oui-tab-trigger)) { min-height: calc(var(--nx-chart-h, 354px) + 44px); }
   .nx-trade-hold .oui-trading-topTab [id$="-content-chart"][data-state="active"]:empty { min-height: var(--nx-chart-h, 354px); }
 }
 @media (max-width: 500px) {
   .nx-trade-hold .oui-trading-orderBookAndEntry > .oui-bg-base-9:is(:empty, [style*="height: 16px"]) { min-height: 587px; }
+}
+/* Desktop Trade, the same rule (CLS 0.058 before): each hold lives only while its part is missing, so a moved, collapsed
+   or resized panel is never held open.
+     1. The risk and wallet cards start empty and pushed the order form down 166 px when they drew.
+     2. "Strict" drew at the left of the markets search row and jumped 284 px right when the search box landed. */
+@media (min-width: 1024px) {
+  .nx-trade-hold .oui-trading-riskRate-container:has(> .inner-content:empty) { min-height: 60px; }
+  .nx-trade-hold .oui-trading-assetsView-container:has(> .inner-content:empty) { min-height: 156px; }
+  .nx-trade-hold .oui-expandMarkets-header:not(:has(input)) { min-height: 37px; justify-content: flex-end; }
 }
 /* ── Phone top header: the same glass (borst 2026-12-22) ──────────────────────────────────────────────────────────────────
  * The blur lives on ::before, NEVER on the header itself: backdrop-filter makes an element the containing block of its
