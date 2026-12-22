@@ -2707,6 +2707,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   state, lines centred (`STATUS_BAR_MIN_H` 113 phone / 44 desktop; collapsing on unread jumped the page, CLS 0.73 with og
   down). The Hero Table's reading line holds `HERO_READING_MIN_H_MOBILE` 520 on a phone only while reading (its failure
   line stays compact). A board added above the Wire on a phone needs the same treatment.
+- **/perp + /proof layout shift** (borst 2026-12-22, rules labReserve.mjs + the `.nx-trade-hold` block in index.css, tested): the
+  chart, order book and tab row hold their loaded height ONLY while Orderly's widgets are empty, so a chart the trader collapsed or
+  dragged never leaves a gap; the chart's hold reads the SDK's own saved height. /proof's paper-run card and table hold while
+  reading, never after a failure. Measure with `tools/perf/phoneLoad/cls.mjs` (target ≤ 0.1). A small control on a phone gets `nx-hit`
+  (an invisible tap area, no layout change); a sideways-scrolling strip gets `nx-fade-edge`.
 
 ## Conventions
 - **Browser-first triage:** borst uses Brave. Before investigating "an embed/preview/wallet popup/fetch doesn't work",

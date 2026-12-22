@@ -31,3 +31,14 @@ Cold loads of `/ /lab /proof /token` (wallet-stack chunks requested: 0 expected)
 (pill, swap, Privy's connect drawer; page errors + React warnings listed, screenshot `connect-drawer.png`), a failed
 wallet download then the retry pill, and each boot signal (seeded returning-session keys, a `privy_oauth_*` return,
 `VITE_LAZY_WALLET=false`) loading the stack at boot.
+
+## Layout shift (CLS)
+
+```bash
+NODE_USE_ENV_PROXY=1 NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/cls.mjs http://localhost:4173 \
+  /perp/PERP_ETH_USDC,/proof --fixtures <dir>          # + --viewport 360x800 · --fresh · --down · --shots <dir>
+```
+
+Same phone and network, but with real public board data, recorded once into `--fixtures` and replayed, so before and after
+see the same bytes; a page whose content never drew is an error, never a 0. Target ≤ 0.1. 2026-12-22, a returning visitor:
+`/perp` 0.938 → 0.001, `/proof` 0.172 → 0.000 (desktop 1440 px: `/proof` 0.447 → 0.002).

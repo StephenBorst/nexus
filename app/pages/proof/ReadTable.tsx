@@ -211,7 +211,7 @@ export default function ReadTable({ scorecard, judgments, paperCounts, counts, i
       </div>
       <p style={{ margin: isMobile ? "6px 0 10px" : "4px 0 8px", fontFamily: UI, fontSize: isMobile ? 12 : 13.5, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
 
-      {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
+      {!rows && <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: scorecard?.failed ? undefined : "100vh" }}>{scorecard?.failed ? "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the scoreboard…"}</div>}
 
       {rows && (
         <div role="table" aria-label="Every registered read" className="nx-obsidian" style={{ overflow: "hidden" }}>

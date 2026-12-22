@@ -92,3 +92,20 @@ test("/proof phone bottom padding is 24px of air: the scaffold root already rese
   const f = src("../pages/proof/index.tsx");
   assert.match(f, /readingShell\(isMobile,\s*isMobile\s*\?\s*\{[^}]*bottom:\s*24[^}]*\}/, "no second nav clearance on the page; the launcher fades while scrolling down");
 });
+
+test("coin names and the order book's Settings button have a finger-sized hit area on a phone, without a bigger box (2026-12-22)", () => {
+  const css = src("../styles/index.css");
+  assert.match(src("../components/CoinLink.tsx"), /className="nx-hit"/);
+  const at = css.indexOf(".nx-hit::after"), rule = css.slice(at, css.indexOf("}", at));
+  assert.match(rule, /\.oui-orderBook button\[aria-label="Settings"\]::after/);
+  assert.match(rule, /position: absolute[\s\S]*min-width: 40px[\s\S]*min-height: 36px/);
+  assert.match(css.slice(css.lastIndexOf("@media", at), at), /max-width: 767px/, "phones only");
+});
+
+test("the Trade market strip fades at its right edge on a phone, and its last fact can scroll clear of the fade (2026-12-22)", () => {
+  const css = src("../styles/index.css"), bar = src("../components/MarketStripBar.tsx");
+  const fade = css.match(/\.nx-fade-edge \{[^}]*#000 calc\(100% - (\d+)px\)/)?.[1];
+  assert.equal(css.match(/\.nx-fade-end \{ flex: 0 0 (\d+)px; \}/)?.[1], fade);
+  assert.match(bar, /isMobile \? "nx-noscrollbar nx-fade-edge" : undefined/);
+  assert.match(bar, /isMobile \? \[<span key="end" aria-hidden="true" className="nx-fade-end" \/>\] : \[\]/);
+});
