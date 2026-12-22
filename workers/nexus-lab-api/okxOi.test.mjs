@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { okxOiRows, newestClosed, runOkxOi, handleOkxOi, okxOiKey, OKX_OI_STATE_KEY, OKX_OI_COINS, OKX_OI_RUN_MINUTE, PAGE, DEPTH_H, MAX_PAGES } from "./okxOi.mjs";
+import { okxOiRows, newestClosed, isLate, OKX_OI_LATE_MS as LATE_MS, runOkxOi, handleOkxOi, okxOiKey, OKX_OI_STATE_KEY, OKX_OI_COINS, OKX_OI_RUN_MINUTE, PAGE, DEPTH_H, MAX_PAGES } from "./okxOi.mjs";
 import { ARCHIVE_COINS } from "./histArchive.mjs";
 import { JOBS } from "./jobBeats.mjs";
 
@@ -82,6 +82,46 @@ test("an hour OKX itself lacks is asked for 3 times, then left missing and still
   assert.ok(!rows.some((r) => r.t === hole));
   assert.equal(rows.find((r) => r.t === newestClosed(NOW)).coin, val(newestClosed(NOW)), "the first closed value stays");
   assert.ok(JSON.parse(k.m[OKX_OI_STATE_KEY]).coins.BTC.changed > 0, "and the difference is counted");
+});
+
+test("late: more than 2 hours after the bar closed; exactly 2 hours is in time; bars closed before the rule began aren't judged", () => {
+  const t = Date.UTC(2026, 11, 22, 3), closed = t + H;
+  assert.equal(LATE_MS, 2 * H);
+  assert.deepEqual([closed + LATE_MS, closed + LATE_MS + 1].map((at) => isLate(t, at, 0)), [false, true]);
+  assert.deepEqual([closed, closed + 1].map((since) => isLate(t, closed + 9 * H, since)), [true, false]);
+});
+
+test("a refused hour refilled within 2 hours is unmarked, a later one is stored late for good", async () => {
+  const k = kv(), env = { NEXUS_AGENT: k }, coins = ["BTC", "ETH"], first = newestClosed(NOW);
+  const run = (i, refuse) => runOkxOi(env, { now: NOW + i * H, lock, coins, fetchImpl: okx({ now: NOW + i * H, refuse }).fetchImpl, ...quiet });
+  const btcRefused = (c) => c === "BTC";
+  const marked = (c) => rowsOf(k, c).filter((r) => r.late).map((r) => (r.t - first) / H);
+  await run(0);
+  assert.deepEqual(marked("BTC"), [], "the 60-day backfill is history, not lateness");
+  await run(1, btcRefused);
+  await run(2);                                        // the hour refused at +1 came one run later: in time
+  assert.deepEqual(marked("BTC"), []);
+  for (const i of [3, 4, 5, 6]) await run(i, btcRefused);
+  const read = async () => (await handleOkxOi(["intel", "okx-oi"], new Request("https://og.nexustradinglabs.com/x"), env)).json();
+  const mid = await read();
+  assert.deepEqual(mid.coins.BTC.arrivals, { inTime: 2, late: 0, stillMissing: 2 }, "an outage shows before it is refilled");
+  await run(7);                                        // refused 4 times: +3, +4, +5 are over 2 hours old, +6 and +7 are not
+  assert.deepEqual([marked("BTC"), marked("ETH")], [[3, 4, 5], []]);
+  const s = await read();
+  assert.equal(s.lateSince, NOW);
+  assert.deepEqual([s.coins.BTC.arrivals, s.coins.ETH.arrivals], [{ inTime: 4, late: 3, stillMissing: 0 }, { inTime: 7, late: 0, stillMissing: 0 }]);
+  await run(8);
+  assert.deepEqual(marked("BTC"), [3, 4, 5], "reading the hour again never clears the mark");
+});
+
+test("a state from before this rule: the rule begins at its first run, stored rows and the rest of the backfill stay unmarked", async () => {
+  const k = kv(), t = newestClosed(NOW), old = { t: t - 30 * H, coin: 5, usd: 250 };
+  k.m[okxOiKey("BTC")] = JSON.stringify([old]);
+  k.m[OKX_OI_STATE_KEY] = JSON.stringify({ at: NOW - H, coins: { BTC: { rows: 1, missing: 1429, absent: {} } } });
+  await runOkxOi({ NEXUS_AGENT: k }, { now: NOW, lock, coins: ["BTC"], fetchImpl: okx().fetchImpl, ...quiet });
+  const rows = rowsOf(k, "BTC"), s = JSON.parse(k.m[OKX_OI_STATE_KEY]);
+  assert.deepEqual([rows.length, rows.filter((r) => "late" in r).length, s.lateSince], [DEEP, 0, NOW]);
+  assert.deepEqual(rows.find((r) => r.t === old.t), old);
 });
 
 test("an hour not published yet is asked for again, however often", async () => {

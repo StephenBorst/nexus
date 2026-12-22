@@ -118,7 +118,7 @@ test("leadCards: the board's lead rows in the board's order, with their gates an
 });
 
 test("the page: one source for the counts, mean R always beside random, no progress fill on a gate", () => {
-  const idx = page("index.tsx"), board = page("SignalBoard.tsx"), cards = page("LeadCards.tsx"), strip = page("ProofStatus.tsx");
+  const idx = page("index.tsx"), board = page("SignalBoard.tsx"), cards = page("LeadCards.tsx");
   assert.match(board, /export function useBoardGroups\(/);
   assert.match(idx, /useBoardGroups\(scorecard\)/, "the strip and the cards take the board's own groups");
   assert.doesNotMatch(idx, /boardGroups\(/, "no second grouping on the page");
@@ -142,7 +142,6 @@ test("the page: one source for the counts, mean R always beside random, no progr
   assert.ok(det > 0 && chk > det && sides > det && cards.indexOf("</Details>") > sides, "checklist + sides inside Details");
   assert.ok(cards.indexOf("<Tiles") < det, "the numbers are never behind the tap");
   assert.doesNotMatch(cards, /Array\.from\(\{ length: target \}/, "no filling paper bar");
-  assert.match(strip, /isMobile \? \{\} : \{ position: "sticky" as const/, "sticky on desktop only");
   // The order of the reads half, and the bar line kept whole (FeaturedLead prints PROOF_BAR_LINE).
   // borst 2026-11-29: the read table (with the status line) comes first; the cards, chart, paper and board sit behind it.
   const order = ["<FeaturedLead", "<ReadTable", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", "<PlainWords", "<MarketStats", "<WeeklyScorecard"].map((t) => idx.indexOf(t));
@@ -151,7 +150,7 @@ test("the page: one source for the counts, mean R always beside random, no progr
   // Still testing stays on the board, behind a tap; the read-by-read table left the overview.
   assert.match(board, /Show the \$\{g\.rows\.length\} still testing/);
   assert.doesNotMatch(page("EngineOverview.tsx"), /function ReadTable/);
-  for (const src of [cards, strip]) assert.doesNotMatch(src, /\bproven\b|has an edge|\+EV/i);
+  assert.doesNotMatch(cards, /\bproven\b|has an edge|\+EV/i);
 });
 
 test("header tiles never overlap: they add to every read, and a lock is a note, not a tile", () => {

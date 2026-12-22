@@ -34,6 +34,7 @@ import { lockProgress } from "../../app/lib/promotionLock.mjs";
 import { watchdogLine, REGWATCH_KEY } from "./regWatch.mjs";
 import { historyItems, slowBuildItems, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readBeats, jobsLine, alertJobs } from "./jobBeats.mjs";
+import { SWEEP_LAST_KEY, sweepItems } from "./xraySweepHealth.mjs";
 import { readPulse } from "./routes-pulse.mjs";
 import { engineBeats } from "../../app/lib/engineBeat.mjs";
 import { RULE_CHECKS, ruleCheckLine } from "../../app/lib/ruleCheck.mjs";
@@ -168,6 +169,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   } catch { holds.push({ key: "badgehold:unread", text: "The judge's held PASSes couldn't be listed this run." }); }
   // Settled events that changed between two scoreboard builds, and a rebuild nearing Cloudflare's CPU limit.
   holds.push(...historyItems(board?.history, nowMs), ...slowBuildItems(await readJson(env.LAB_STORE, BUILD_MS_KEY)));
+  // Wallets the sweep keeps failing to read while the rest read fine (a sweep broken as a whole is its late heartbeat).
+  holds.push(...sweepItems(await readJson(env.LAB_STORE, SWEEP_LAST_KEY)));
   const funnel = await funnelDigestLine(env, nowMs); // yesterday's funnel (funnelStore.mjs); null = nothing counted
   return { asOf: nowMs, ...(funnel ? { funnel } : {}), boardAsOf: board?.asOf || null, stages, reads, paper, pending: [...(stages ? pendingItems(reads) : []), ...holds], receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
 }

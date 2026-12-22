@@ -900,6 +900,14 @@ product is what sits on top:
   **Kill rule** (`KILL_OVERLAP`): > 50% of its events on `level_reclaim`'s coin + side within 24h = dropped; 40.1% at drafting
   (first half 57.6%), re-run on the signing day and once at its first 50 new events. Count:
   `powerCheck.mjs <dir> 60 --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
+- **Batch 13 · oi_coil_break_okx: DRAFT, unsigned** (candidate C, 2026-12-22, `docs/research/batch13-oi-coil-break-okx-prereg.md`
+  + `paper-judgment-house-run-oi-coil-break-okx.md`, sign both; body `explorerDrafts13.mjs`, off the scoreboard, test-pinned):
+  oi_coil_break_v2's own body and settings with OKX's open interest in place of Orderly's: in COINS (dollars rise with the
+  price), at the bar's END (`t` + 1h), and only rows recorded within 2h of the bar closing (`late: true`, the
+  recorder's mark below; a refilled hour the brain never had must not be graded). **One family** (borst 2026-12-22): v1, v2
+  and this read are ONE idea: both passing = one idea passing, never two; no kill rule; NO further coil variant after it.
+  99 main-card events in 58 days (43 long); 46.5% share v2's coin + side within 24h, so it is a test of the data, one bet
+  with v2. Count: `powerCheck.mjs <dir> 58 --batch=13 --hurdle --overlap` (needs `okxoi_<COIN>.json`).
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -964,8 +972,10 @@ product is what sits on top:
   {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
   `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the
   newest hour MISSING (`missingHours`): refused hours refill themselves. Closed bars only; `t` = the bar's OPEN, known at
-  t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). RECORDING ONLY
-  (test-pinned); `GET /intel/okx-oi` = rows / missing / error per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
+  t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). A row recorded
+  > 2h after its bar closed (`OKX_OI_LATE_MS`) is stored `late: true`, for good, judged only for bars closing from `lateSince`
+  (the rule's first run; the backfill and older rows carry no mark). RECORDING ONLY
+  (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
@@ -2466,6 +2476,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   time, starts ≥ 1 s apart (the 6-wide batches fired 48 indexer reads at once; live records had 3 snapshots in 44 days);
   a PARTIAL read (any broker unread) is never stored (it understated realized and booked the gap as P&L), retried once
   after 2 s; the log line counts `partial`.
+  **Its heartbeat** (borst 2026-12-22, `workers/nexus-lab-api/xraySweepHealth.mjs`, tested): job `xraysweep` is stamped only
+  when at most half the wallets failed on each venue (late past 26h = an owner alert); 5 wallets in a row with every venue
+  unread = the sweep stops. `xray:sweep:last` keeps the counts + each wallet failing in a row; 4 in a row = named in the
+  digest's "Needs you". An unread wallet never reads as "no markets".
 - **Flat is not negative, days are not dollars** (borst 2026-12-22): a scored record at $0 is stage `FLAT` (same sort
   rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
   reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles
@@ -2668,7 +2682,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   writes `build/bundle-graph.json` (`bundleGraphPlugin`, `tools/perf/bundleGraph.mjs`; beside build/client, never
   deployed); per route (/lab /proof /intel /perp, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
   cold load downloads before drawing = entry + route chunks + their static imports, raw + gzip 9. Fails past
-  `tools/perf/bundleBudget.json` + max(1.5%, 4 KB gz / 16 KB raw); intended growth = `--write` on purpose; `--breakdown
+  `tools/perf/bundleBudget.json` + max(0.6%, 4 KB gz / 16 KB raw) (6 to 8 KB gz of room a route; 1.5% until 2026-12-22); intended growth = `--write` on purpose; `--breakdown
   /lab` = by package (estimate). At writing /lab 1,118 KB gz, /perp 1,375; ~865 KB of every route is the shared vendor
   chunk (Orderly hooks/ui/scaffold, ethers, Solana + LayerZero via the default Solana adapter, Amplitude, markdown-it via
   ui-notification). No Trade-only widget (trading, order entry, positions, TradingView, prediction, transfer) reaches /lab.
@@ -2683,6 +2697,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   load) imported proofLayout + readTable for the worker-only status line, so /proof's helpers sometimes rode in with it
   (+7 KB gz); `pipelineStatus` now lives in `app/lib/wireStatus.mjs` (test-pinned). A budget jump from an unrelated change:
   diff `routeFiles` of two `bundle-graph.json`s for moved `src`, then cut the import edge, never `--write`.
+  **One source, two builds** (2026-12-22): `readPipeline.mjs` + `pipelineRecords.mjs` ride on /perp's first load in some builds
+  and not in others (1,381,114 vs 1,379,193 gz, nothing changed). A baseline is the larger of the two; never report a size
+  change under ~2 KB without comparing builds that landed the same way.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.
@@ -2703,6 +2720,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Mobile:** inline styles, so no media queries. Fixed-pixel `gridTemplateColumns` are the recurring clip: stack on
   mobile, or scroll dense rows (`overflowX:auto` + `minWidth`), or `flexShrink:0` columns. `useIsMobile()` is per
   component (a missing call white-screens the tab). Calendar cells use a fixed height.
+- **Phone nav shell** (borst 2026-12-22; rules `app/lib/bottomNavRules.mjs`, pins `bottomNavContract.test.mjs`, browser gate
+  viewport360): under 768px a floating capsule dock (12px sides, 10px + inset off the bottom, `--nx-glass*` = 0.90 obsidian + 12px
+  blur + a lit rim), five equal tabs with every label shown; solid under reduce-transparency / no blur support. Anything fixed at
+  the bottom reads `--nx-nav-offset`; page padding is the scaffold root's alone (`--nx-nav-reserve`). The header's glass sits on
+  `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The bell
+  shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label.
 - **Commits** end with the attribution lines the harness reminder supplies (name the model that did the work; never
   hard-code one here). No model ids in commits, PRs or code.
 - **Merge your own green PR** on `StephenBorst/nexus` and `StephenBorst/nexus-landing` (borst 2026-11-14) once CI is

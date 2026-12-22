@@ -85,7 +85,7 @@ jobs:
 
   # Per-route cold-load JS budget (tools/perf/bundleBudget.mjs): builds the app and fails if the JS a cold load of
   # /lab, /proof, /intel or /perp must download before drawing grows past tools/perf/bundleBudget.json by more than
-  # the tolerance (1.5%, at least 4 KB gzip / 16 KB raw). Intended growth = rewrite the baseline on purpose:
+  # the tolerance (0.6%, at least 4 KB gzip / 16 KB raw). Intended growth = rewrite the baseline on purpose:
   # `yarn build && node tools/perf/bundleBudget.mjs --write`. See what a route pays for: `--breakdown /lab`.
   bundle-budget:
     name: Bundle budget

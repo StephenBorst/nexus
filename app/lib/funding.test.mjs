@@ -35,7 +35,7 @@ test("absent data yields null, never a silent 0%", () => {
 
 test("it reproduces the hand-written sites it replaces", () => {
   // The call sites spelled the same arithmetic two ways: `* 1095 * 100` (most of them) and
-  // `* 3 * 365 * 100` (MarketStatStrip). Those are NOT bit-identical — float multiplication
+  // `* 3 * 365 * 100` (a header since removed). Those are NOT bit-identical — float multiplication
   // doesn't associate, so 0.0001 gives 10.95 one way and 10.950000000000001 the other. Both
   // round to the same displayed number, but it is a neat illustration of why one literal
   // written out in eight places is a liability. This module is the `* 1095` form.

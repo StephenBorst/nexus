@@ -16,7 +16,8 @@ import { countUnseen } from "@/lib/signals.mjs";
 import { C, SIGNAL } from "@/config/theme";
 import PushAlertsPanel from "@/components/PushAlertsPanel";
 import { cachedLabAuth, sendSigned, useLabWallet } from "@/hooks/useLabAuth";
-import { inboxRows, unreadCount, ago } from "@/lib/inbox.mjs";
+import { bellTone, inboxRows, unreadCount, ago } from "@/lib/inbox.mjs";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { xShareHref } from "@/lib/xShare.mjs";
 
 type InboxRow = ReturnType<typeof inboxRows>[number];
@@ -48,6 +49,9 @@ export default function SignalsNavButton() {
   const [mine, setMine] = useState<InboxRow[] | null>(null); // null = not read yet (needs the Lab signature)
   const [mineNote, setMineNote] = useState("");
   const [copied, setCopied] = useState("");
+  const phone = useIsMobile(); // a dot on phones, the count badge from 768px up
+  // What was new when the panel opened: opening marks rows seen at once, and on a phone the tab is the only place the number shows.
+  const [fresh, setFresh] = useState({ yours: 0, signals: 0 });
 
   // Your notifications: only while the wallet's Lab signature is already held (never a prompt from the bell itself).
   const readMine = useCallback(async (explicit = false) => {
@@ -112,12 +116,14 @@ export default function SignalsNavButton() {
       // Open on Yours when something of yours is unread; the signals list is marked seen only when it's the tab shown.
       const t = unreadMine > 0 ? "yours" : "signals";
       setTab(t);
+      setFresh({ yours: unreadMine, signals: unseen });
       if (t === "signals") markAllSeen(); else markMineRead();
     }
     return n;
   });
   const pickTab = (t: "yours" | "signals") => { setTab(t); if (t === "signals") markAllSeen(); else markMineRead(); };
   const badge = unseen + unreadMine;
+  const tone = bellTone({ yours: unreadMine, signals: unseen });
 
   // Close on outside click.
   useEffect(() => {
@@ -140,13 +146,14 @@ export default function SignalsNavButton() {
         onClick={toggle}
         title={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
         aria-label={badge > 0 ? `Alerts and signals, ${badge} new` : "Alerts and signals"}
-        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 32, minHeight: 32, width: 32, height: 32, background: "none", border: "none", cursor: "pointer", color: "var(--oui-color-base-contrast-54, #d4d4d8)", padding: 0 }}
+        style={{ appearance: "none", WebkitAppearance: "none", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: phone ? 44 : 32, height: phone ? 44 : 32, background: "none", border: "none", cursor: "pointer", color: "var(--oui-color-base-contrast-54, #d4d4d8)", padding: 0 }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.7 21a2 2 0 0 1-3.4 0" />
         </svg>
-        {badge > 0 && (
+        {phone && tone && <span className="nx-nav-dot" data-tone={tone} aria-hidden="true" />}
+        {!phone && badge > 0 && (
           <span style={{ position: "absolute", top: -2, right: -2, minWidth: 15, height: 15, padding: "0 4px", borderRadius: 8, background: C.accent, color: C.canvas, fontFamily: "var(--nx-font-mono)", fontSize: 9, fontWeight: "bold", lineHeight: "15px", textAlign: "center", boxSizing: "border-box" }}>
             {badge > 9 ? "9+" : badge}
           </span>
@@ -160,7 +167,7 @@ export default function SignalsNavButton() {
           <div role="tablist" style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 10px", borderBottom: "1px solid #232327", position: "sticky", top: 0, background: "#0f0f11", zIndex: 1 }}>
             {(["yours", "signals"] as const).map((t) => {
               const on = tab === t;
-              const n = t === "yours" ? unreadMine : unseen;
+              const n = Math.max(t === "yours" ? unreadMine : unseen, phone ? fresh[t] : 0);
               return (
                 <button key={t} role="tab" aria-selected={on} onClick={() => pickTab(t)}
                   style={{ appearance: "none", background: on ? "#ededf015" : "none", border: `1px solid ${on ? "#ededf055" : "transparent"}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", color: on ? "#ededf0" : "#a1a1aa", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12.5, fontWeight: 600, minHeight: 32 }}>

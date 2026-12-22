@@ -28,6 +28,10 @@ export const JOBS = Object.freeze([
   // The OKX open-interest recorder (okxOi.mjs): stamped when every coin is up to date. It refills missed hours from OKX's
   // own 60 days, so a late day costs nothing: the daily line is enough.
   { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
+  // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
+  // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
+  { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,
+    why: "It counts a run only when it read most of the tracked wallets. Each day it misses is a hole in every Tracked Record: P&L made across a hole is never graded." },
 ]);
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;
