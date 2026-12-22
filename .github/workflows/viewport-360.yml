@@ -2,6 +2,7 @@
 # Builds the app, loads /lab /proof /intel /perp /token /portfolio /feed in headless Chromium at 360×800, and fails if
 # a page scrolls sideways or the app throws / logs an error. Offline: every non-local request is aborted, so the
 # result never depends on Orderly / og / Privy being up. Rules: tools/viewport/viewportRules.mjs.
+# The same build then runs the late-chunk, announcement and layout-shift checks (one build, four checks).
 # Run it locally: `yarn build && NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs`.
 name: Viewport 360
 
@@ -65,6 +66,10 @@ jobs:
       # A connected wallet + a page chunk that arrives 2 s late must never lock the page (2026-12-22 freeze fix).
       - name: Late page chunk, connected wallet
         run: NODE_PATH=$(npm root -g) node tools/viewport/lateChunk.mjs
+      # /perp and /proof must not jump while they load (2026-12-22): median CLS < 0.05, recorded data, no network.
+      # Refresh the recording after a deliberate change: tools/perf/phoneLoad/README.md.
+      - name: Layout shift
+        run: NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs --shots viewport-shots
       - name: Screenshots (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

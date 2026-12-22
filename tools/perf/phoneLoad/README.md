@@ -42,3 +42,29 @@ NODE_USE_ENV_PROXY=1 NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/cls.mjs 
 Same phone and network, but with real public board data, recorded once into `--fixtures` and replayed, so before and after
 see the same bytes; a page whose content never drew is an error, never a 0. Target ≤ 0.1. 2026-12-22, a returning visitor:
 `/perp` 0.938 → 0.001, `/proof` 0.172 → 0.000 (desktop 1440 px: `/proof` 0.447 → 0.002).
+
+### The CI gate
+
+`clsGate.mjs` runs on every PR (workflow "Viewport 360", on the build that job already made; about a minute). `/perp` phone,
+`/proof` phone and `/proof` desktop must each stay under **0.05** (`clsRules.mjs`). Two loads that agree decide it; a third runs
+only when they don't. A page that never drew, or a request that isn't in the recording, fails: neither is ever a 0.
+
+```bash
+yarn build && NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs
+```
+
+It never touches the network: replies come from `clsFixtures.json.gz` (public GETs, no wallet), with the page's clock set
+to when they were read.
+
+- **A number over 0.05, with what moved under it:** the page jumps. Hold the space while it loads (`app/lib/labReserve.mjs`). Re-recording
+  won't fix it.
+- **"not in clsFixtures.json.gz":** the page reads a new or renamed endpoint. Re-record, run the gate, commit the file:
+
+```bash
+yarn build && NODE_USE_ENV_PROXY=1 NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs --record
+```
+
+- **"… never drew":** a selector in `CONTENT` (`clsRules.mjs`) was renamed, by us or by an Orderly SDK bump. Check the page really
+  draws, then update it there.
+
+If a read fails while recording, nothing is written. Never raise the budget to pass a PR.
