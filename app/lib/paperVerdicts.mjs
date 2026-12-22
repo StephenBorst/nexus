@@ -31,11 +31,11 @@ export function slimVerdict(j) {
   };
 }
 
-/** "judged FAIL at 30" | "judged PASS at 30" | "reset before its verdict" | null. For count lines. */
+/** "failed its first 30" | "passed its first 30" | "reset before its first 30 trades" | null. For count lines. */
 export function verdictTag(v) {
   if (!v?.recorded) return null;
-  if (v.verdict === "RESET") return "reset before its verdict";
-  return `judged ${v.verdict} at ${v.target ?? PAPER_MIN_TRADES}`;
+  if (v.verdict === "RESET") return "reset before its first 30 trades";
+  return `${v.verdict === "PASS" ? "passed" : "failed"} its first ${v.target ?? PAPER_MIN_TRADES}`;
 }
 
 /**
@@ -47,19 +47,19 @@ export function verdictWords(v, { cleared = false } = {}) {
   const n = v.target ?? PAPER_MIN_TRADES;
   const avg = bps(v.meanNetBps);
   const after = avg ? `${avg} a trade after fees and funding` : "its average after fees and funding";
-  if (v.verdict === "FAIL") return `Its ${n} paper trades were judged FAIL: ${after}. Nothing goes live. The run keeps trading as data.`;
+  if (v.verdict === "FAIL") return `Its ${n} paper trades are recorded as a fail: ${after}. Nothing goes live. The run keeps trading as data.`;
   if (v.verdict === "RESET") return "Its paper record was reset after the rules were signed, so this run can't be judged. A new run needs a new dated page.";
   // PASS
-  if (cleared) return `Its ${n} paper trades were judged PASS: ${after}, and they beat ${num(v.randomPct) != null ? `${Math.round(v.randomPct)}%` : "the bar's share"} of ${BADGE_BAR.runs} random entries on the same coins and side. CLEARED. Nothing is armed.`;
+  if (cleared) return `Its ${n} paper trades are recorded as a pass: ${after}, and they beat ${num(v.randomPct) != null ? `${Math.round(v.randomPct)}%` : "the bar's share"} of ${BADGE_BAR.runs} random entries on the same coins and side. CLEARED. Nothing is armed.`;
   const why = v.random === "DIDNT_BEAT"
     ? `they didn't beat random entries on the same coins and side (${num(v.randomPct) != null ? `${Math.round(v.randomPct)}%` : "?"} of ${BADGE_BAR.runs}; the bar is ${BADGE_BAR.beatPct}%)`
     : v.random === "BEAT" ? "the read isn't clearable right now (its stage, a lock or the failing label)"
       : `their random-entry check is unread (${num(v.randomUsable) ?? 0} of ${BADGE_BAR.runs} replays usable)`;
-  return `Its ${n} paper trades were judged PASS: ${after}, but ${why}. Not CLEARED. Nothing goes live.`;
+  return `Its ${n} paper trades are recorded as a pass: ${after}, but ${why}. Not CLEARED. Nothing goes live.`;
 }
 
-/** The Wire / bell title: "A paper run was judged: <name> · FAIL". Starts with "A", so the Wire tags no coin from it. */
+/** The Wire / bell title: "A paper run finished its first 30 trades: <name> · fail". Starts with "A", so the Wire tags no coin from it. */
 export function verdictTitle(name, v) {
   if (!v?.recorded) return null;
-  return v.verdict === "RESET" ? `A paper run was reset before its verdict: ${name}` : `A paper run was judged: ${name} · ${v.verdict}`;
+  return v.verdict === "RESET" ? `A paper run was reset before its first 30 trades: ${name}` : `A paper run finished its first 30 trades: ${name} · ${v.verdict.toLowerCase()}`;
 }

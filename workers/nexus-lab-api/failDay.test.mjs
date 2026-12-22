@@ -98,9 +98,9 @@ test("FAIL day: the Wire + bell carry one 'was judged' row per run for a week, e
   const judged = rows.filter((r) => r.judged);
   assert.deepEqual(judged.map((r) => r.id).sort(), [`read-judged-${HOUSE}`, `read-judged-${OWN}`]);
   const own = judged.find((r) => r.id === `read-judged-${OWN}`);
-  assert.equal(own.title, "A paper run was judged: Level reclaim · FAIL");
-  assert.equal(own.detail, "Its 30 paper trades were judged FAIL: −14.2 bps a trade after fees and funding. Nothing goes live. The run keeps trading as data.");
-  assert.match(own.graded, /^paper run judged FAIL at 30 · 31 trades so far · all its signals since Nov 8/);
+  assert.equal(own.title, "A paper run finished its first 30 trades: Level reclaim · fail");
+  assert.equal(own.detail, "Its 30 paper trades are recorded as a fail: −14.2 bps a trade after fees and funding. Nothing goes live. The run keeps trading as data.");
+  assert.match(own.graded, /^paper run failed its first 30 · 31 trades so far · all its signals since Nov 8/);
   assert.equal(own.ts, Date.parse(judgedAt), "dated by the judgment");
   for (const r of judged) for (const t of [r.title, r.detail, r.graded]) assert.doesNotMatch(t, BANNED);
   // failing reads still make no open / close rows (unchanged); the counting read keeps its own
@@ -113,7 +113,7 @@ test("FAIL day: the Wire + bell carry one 'was judged' row per run for a week, e
   // a verdict recorded since the last push goes first, even with a newer paper open in the same hour; once sent, it waits
   const top = pushPick(rows, { id: "read-open-old", ts: NOW - 6 * 3600e3 });
   assert.equal(top.judged, "FAIL");
-  assert.match(pushText(top), /Nexus · a paper run was judged<\/b>\nA paper run was judged: /);
+  assert.match(pushText(top), /Nexus · a paper run finished its first 30 trades<\/b>\nA paper run finished its first 30 trades: /);
   assert.equal(pushPick(rows, { id: top.id, ts: NOW - 600e3 }).id.startsWith(`read-open-${OK}`), true, "after it went out, the newest row again");
   assert.equal(pushPick(rows).judged, "FAIL", "no push recorded yet: the verdict first");
   // after a week the row is gone; the stage line keeps the verdict
@@ -191,10 +191,10 @@ test("FAIL day: Ask Nexus, the read block and every count line say it the same w
 
 test("every other verdict reads plainly too: RESET, a PASS that didn't beat random, a PASS with its check unread", () => {
   const reset = slimVerdict(raw("RESET"));
-  assert.equal(verdictTitle("Level reclaim", reset), "A paper run was reset before its verdict: Level reclaim");
+  assert.equal(verdictTitle("Level reclaim", reset), "A paper run was reset before its first 30 trades: Level reclaim");
   assert.match(verdictWords(reset), /reset after the rules were signed/);
   const pass = slimVerdict(raw("PASS", { meanNetBps: 8.1, randomCheck: { verdict: "DIDNT_BEAT", pctBeaten: 71.2, usable: 300 } }));
-  assert.equal(verdictWords(pass), "Its 30 paper trades were judged PASS: +8.1 bps a trade after fees and funding, but they didn't beat random entries on the same coins and side (71% of 300; the bar is 90%). Not CLEARED. Nothing goes live.");
+  assert.equal(verdictWords(pass), "Its 30 paper trades are recorded as a pass: +8.1 bps a trade after fees and funding, but they didn't beat random entries on the same coins and side (71% of 300; the bar is 90%). Not CLEARED. Nothing goes live.");
   const unread = slimVerdict(raw("PASS", { meanNetBps: 8.1, randomCheck: { verdict: "UNREAD", usable: 120 } }));
   assert.match(verdictWords(unread), /random-entry check is unread \(120 of 300 replays usable\)\. Not CLEARED\./);
   assert.equal(slimVerdict(raw("HELD")), null, "HELD is never recorded, so never a row");
@@ -205,6 +205,6 @@ test("every other verdict reads plainly too: RESET, a PASS that didn't beat rand
   const rows = readRows(sc, runs, NOW, { judgments: { [OK]: pass }, locks: {} });
   const j = rows.find((r) => r.id === `read-judged-${OK}`);
   assert.equal(j.judged, "PASS");
-  assert.match(j.graded, /^paper run judged PASS at 30/);
+  assert.match(j.graded, /^paper run passed its first 30/);
   assert.equal(readStageLine(sc.pipeline.reads[2], runs[OK], false, null).startsWith("21 paper trades closed"), true);
 });

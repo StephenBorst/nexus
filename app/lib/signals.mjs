@@ -116,7 +116,7 @@ export function readRows(scorecard, paperRuns, now = Date.now(), { judgments = {
       const r = Number.isFinite(last.r) ? `, ${signedR(last.r)}` : "";
       out.push({ id: `read-close-${read.axis}-${last.n ?? tc}`, kind: "READ", priority: 80, ts: tc, tab: "intel", path: `/proof/paper/${read.axis}`,
         title: `${last.coin}: a registered read closed a paper ${sideWord(last.side)} (${String(last.outcome || last.reason || "").toLowerCase()}${r})`,
-        detail: `${label}. Closed ${ago(now - tc)}; one trade of the run, judged at 30.`, graded });
+        detail: `${label}. Closed ${ago(now - tc)}; one trade of its paper run.`, graded });
     }
   }
   return out;
