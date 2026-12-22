@@ -11,6 +11,7 @@ import { useAccount, usePositionStream, useOrderStream } from "@orderly.network/
 import { OrderStatus } from "@orderly.network/types";
 import { positionCallDraft, openPositionOn, orderCallDraft, restingEntryOrderOn } from "@/lib/positionCall.mjs";
 import { THESIS_DRAFT_KEY } from "@/lib/thesisDraft.mjs";
+import { LAB_STRIP_ROW_H } from "@/lib/labReserve.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { C, UI } from "@/config/theme";
 
@@ -55,7 +56,7 @@ function PositionCallButtonInner() {
       style={{
         flexShrink: 0, display: "flex", alignItems: "center", gap: 6, background: C.surface, border: "none",
         borderLeft: `1px solid ${C.border}`, color: C.text.bright, fontFamily: UI, fontSize: 12, fontWeight: 600,
-        padding: isMobile ? "0 10px" : "0 16px", minHeight: isMobile ? 26 : undefined, cursor: "pointer", whiteSpace: "nowrap",
+        padding: isMobile ? "0 10px" : "0 16px", height: isMobile ? LAB_STRIP_ROW_H : undefined, cursor: "pointer", whiteSpace: "nowrap",
       }}>
       {isMobile ? "Post as a call →" : `Post your ${d.symbol} ${side} as a call →`}
     </button>

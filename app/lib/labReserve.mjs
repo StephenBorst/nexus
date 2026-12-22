@@ -32,6 +32,10 @@ export function phoneChartHeight(stored) {
   return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.round(v), PHONE_CHART.min), PHONE_CHART.max) : PHONE_CHART.max;
 }
 
+/** The LAB strip on a phone (Trade, Spot): every row is exactly this tall, data or no data. Trade has two: LAB, then PAPER
+ *  (plus the call button). #911's wrapping rows grew 26 to 52 px with the day's counts and pushed the chart down. */
+export const LAB_STRIP_ROW_H = 26;
+
 /** /proof on a phone: the headline (two lines) and the line under it. A one-line week keeps the room, so the numbers stay put. */
 export const PROOF_HEAD_MIN_H_MOBILE = 70;
 /** /proof's story block (headline, second line, numbers, regime, note), held in every state. */

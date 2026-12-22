@@ -10,6 +10,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { pulseLine } from "@/lib/callPulse.mjs";
+import { LAB_STRIP_ROW_H } from "@/lib/labReserve.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { C, MONO, UI } from "@/config/theme";
 
@@ -41,28 +42,34 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
   const { segments, title } = pulseLine(pulse);
   const dot = <span style={{ color: C.text.muted }}>·</span>;
 
+  const counts = segments ? segments.map((s, i) => (
+    <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: isMobile ? 5 : 6, minWidth: 0, flexShrink: isMobile ? 0 : 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+      {isMobile && !i ? null : dot}
+      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: isMobile ? "0.04em" : "0.1em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{isMobile && s.label === "Our engines" ? "Engines" : s.label}</span>
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile ? s.short : s.text}</span>
+    </span>
+  )) : <span style={{ display: "flex", gap: 8, flexShrink: isMobile ? 0 : 1 }}>{dot}<span>every call scored from public price</span></span>;
+
   return (
-    <div style={{ display: "flex", flexWrap: isMobile ? "wrap" : "nowrap", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, minHeight: isMobile ? 26 : 28, height: isMobile ? "auto" : 28 }}>
+    // A phone stacks fixed rows (LAB_STRIP_ROW_H): the record, then on Trade the paper line + the call button. A row never
+    // wraps and never grows with its data; a line too long for the screen scrolls sideways whole, like the market strip below.
+    <div style={{ display: "flex", flexWrap: isMobile ? "wrap" : "nowrap", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, height: isMobile ? "auto" : 28 }}>
     <Link
       to="/proof"
       title={title}
       aria-label={segments ? `Lab. ${segments.map((s) => `${s.label}: ${s.text}`).join(". ")}. See the record.` : "Lab. Every call is scored from public price. See the record."}
       style={{
-        display: "flex", alignItems: "center", flexWrap: isMobile ? "wrap" : "nowrap", columnGap: 8, rowGap: 2, flex: isMobile ? "1 1 100%" : 1, minWidth: 0, minHeight: isMobile ? 26 : undefined,
-        padding: isMobile ? "3px 12px" : "0 16px", fontFamily: UI, fontSize: 12, lineHeight: isMobile ? 1.35 : undefined,
-        color: C.text.fog, textDecoration: "none", whiteSpace: isMobile ? "normal" : "nowrap", overflow: isMobile ? "visible" : "hidden",
+        display: "flex", alignItems: "center", gap: 8, flex: isMobile ? "1 1 100%" : 1, minWidth: 0, height: isMobile ? LAB_STRIP_ROW_H : undefined,
+        padding: isMobile ? "0 12px" : "0 16px", fontFamily: UI, fontSize: 12,
+        color: C.text.fog, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden",
       }}
     >
       <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, letterSpacing: "0.12em", fontWeight: 600, flexShrink: 0 }}>LAB</span>
-      {segments ? segments.map((s) => (
-        <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0, overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>
-          {dot}
-          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{isMobile && s.label === "Our engines" ? "Engines" : s.label}</span>
-          <span style={{ overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>{isMobile ? s.short : s.text}</span>
+      {isMobile ? (
+        <span className="nx-noscrollbar" style={{ display: "flex", alignItems: "baseline", gap: 6, flex: 1, minWidth: 0, overflowX: "auto", overflowY: "hidden" }}>
+          {counts}
         </span>
-      )) : (
-        <span style={{ display: "flex", gap: 8 }}>{dot}<span>every call scored from public price</span></span>
-      )}
+      ) : counts}
       <span style={{ marginLeft: "auto", color: C.text.muted, flexShrink: 0 }}>{isMobile ? "→" : "See the record →"}</span>
     </Link>
     {/* Trade only: this coin's paper line, a sibling of the link (a button never nests inside it). */}
