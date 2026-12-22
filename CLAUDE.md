@@ -2673,6 +2673,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
   scanner's first frame (null = "no code this frame", the loop retries; pinned in firstLoadTrims.test.mjs): −46 KB gz on
   every route.
+  **markdown-it, lazy** (borst 2026-12-22, `.yarn/patches/@orderly.network-ui-notification-*`): Orderly's announcement parser
+  loads with the first announcement: plain text at once, then the cards redraw (`useMarkdownParser`), −46 KB gz on every route. An
+  SDK bump must re-make the patch (`tools/lazyAnnouncementParser.test.mjs`; live card `tools/viewport/announcement.mjs`, 360px workflow).
   **Chunk ties flip** (2026-12-20): Rollup files a module shared by many lazy chunks into one of them by a tie-break that
   moves with small graph changes (the same commit measured 1135 then 1129 KB on /lab). `wirePipeline.mjs` (on /lab's first
   load) imported proofLayout + readTable for the worker-only status line, so /proof's helpers sometimes rode in with it

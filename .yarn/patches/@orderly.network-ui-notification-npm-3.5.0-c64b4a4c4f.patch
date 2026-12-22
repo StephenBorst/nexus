@@ -1,0 +1,226 @@
+diff --git a/dist/index.js b/dist/index.js
+index ac4cd225578596d66b901d6b33c8a0b6777f107b..c9e63f1e8ef058a80f40b1e2b46501394da32a50 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -9,11 +9,9 @@ var reactApp = require('@orderly.network/react-app');
+ var hooks = require('@orderly.network/hooks');
+ var utc = require('@date-fns/utc');
+ var dateFns = require('date-fns');
+-var MarkdownIt = require('markdown-it');
+ 
+ function _interopDefault (e) { return e && e.__esModule ? e : { default: e }; }
+ 
+-var MarkdownIt__default = /*#__PURE__*/_interopDefault(MarkdownIt);
+ 
+ // src/components/announcementCenter/announcementCenter.ui.tsx
+ 
+@@ -1461,7 +1459,37 @@ function AnnouncementVideo({
+     }
+   );
+ }
+-var parser = new MarkdownIt__default.default({ html: false, linkify: false, breaks: true });
++// nexus lazy parser: start
++// markdown-it (~46 KB gzip) loads with the first announcement that needs it, not on every route. Until then (or if it
++// can't load) announcements show as plain text; every component using the parser re-renders once it is in.
++var parser = null;
++var parserLoading = null;
++var parserRetries = 0;
++var parserListeners = /* @__PURE__ */ new Set();
++function requestParser() {
++  if (parser || parserLoading) return;
++  parserLoading = import('markdown-it').then((m) => {
++    const MarkdownIt = typeof m.default === "function" ? m.default : m.default.default;
++    parser = new MarkdownIt({ html: false, linkify: false, breaks: true });
++    for (const listener of [...parserListeners]) listener();
++  }).catch(() => {
++    if (parserRetries++ < 5) setTimeout(() => {
++      parserLoading = null;
++      requestParser();
++    }, 5e3 * parserRetries);
++  });
++}
++function subscribeParser(listener) {
++  parserListeners.add(listener);
++  return () => parserListeners.delete(listener);
++}
++function plainAnnouncement(content) {
++  return content.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[ \t]*(?:#{1,6}|>|[-*+])[ \t]+/gm, "").replace(/\*\*|__|`+/g, "");
++}
++// nexus lazy parser: end
++function useMarkdownParser() {
++  return react.useSyncExternalStore(subscribeParser, () => parser, () => parser);
++}
+ function safeHttpsUrl(url) {
+   if (!url) return void 0;
+   try {
+@@ -1537,6 +1565,10 @@ function announcementExcerpt(content) {
+       return "";
+     }).join("");
+   };
++  if (!parser) {
++    requestParser();
++    return plainAnnouncement(stripped).replace(/\s+/g, " ").trim();
++  }
+   return collect(parser.parse(stripped, {})).replace(/\s+/g, " ").trim();
+ }
+ var classes = {
+@@ -1666,6 +1698,10 @@ function AnnouncementMarkdown({
+   content,
+   className
+ }) {
++  const markdown = useMarkdownParser();
++  react.useEffect(() => {
++    if (!markdown) requestParser();
++  }, [markdown]);
+   return /* @__PURE__ */ jsxRuntime.jsx(
+     "div",
+     {
+@@ -1673,7 +1709,8 @@ function AnnouncementMarkdown({
+         "oui-notification-announcementMarkdown oui-announcement-markdown oui-text-sm oui-space-y-6 oui-break-words oui-font-normal oui-text-base-contrast-80",
+         className
+       ),
+-      children: renderTokens(parser.parse(content, {}))
++      style: markdown ? void 0 : { whiteSpace: "pre-wrap" },
++      children: markdown ? renderTokens(markdown.parse(content, {})) : plainAnnouncement(content)
+     }
+   );
+ }
+@@ -2709,7 +2746,8 @@ function useLiveAnnouncements(enabled = true) {
+       excludeOfficial
+     ]
+   );
+-  const tips = react.useMemo(() => articles.map(toSummary), [articles]);
++  const markdown = useMarkdownParser();
++  const tips = react.useMemo(() => articles.map(toSummary), [articles, markdown]);
+   const cardTips = react.useMemo(
+     () => snapshot.activeLocale === locale ? snapshot.active.rows.filter(visible).map((article) => toSummary(localizeArticle(article, locale))) : [],
+     [
+@@ -2718,7 +2756,8 @@ function useLiveAnnouncements(enabled = true) {
+       locale,
+       marketList,
+       brokerId,
+-      excludeOfficial
++      excludeOfficial,
++      markdown
+     ]
+   );
+   const closeTips = react.useMemo(
+@@ -3624,6 +3663,7 @@ function useMaintenanceAnnouncement() {
+ // src/hooks/useAnnouncement.ts
+ function useAnnouncement(options) {
+   const context = react.useContext(AnnouncementArticlesContext);
++  useMarkdownParser();
+   const automatic = useLiveAnnouncements(!context);
+   const maintenance = useMaintenanceAnnouncement();
+   const source = context?.scaffoldState ?? (context ? { ...automatic.scaffoldState, tips: context.articles.map(toSummary) } : automatic.scaffoldState);
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 389c689100561d38e631b323105d114ec03b75f4..6790c12eb8042d912b83e6cca0c129ca88c5b719 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -7,7 +7,6 @@ import { useAppContext } from '@orderly.network/react-app';
+ import { useMaintenanceStatus, useLocalStorage, MaintenanceStatus, useConfig, useMarketList, useOrderlyContext, useLazyQuery, useMemoizedFn, useWS } from '@orderly.network/hooks';
+ import { UTCDateMini } from '@date-fns/utc';
+ import { format } from 'date-fns';
+-import MarkdownIt from 'markdown-it';
+ 
+ // src/components/announcementCenter/announcementCenter.ui.tsx
+ 
+@@ -1455,7 +1454,37 @@ function AnnouncementVideo({
+     }
+   );
+ }
+-var parser = new MarkdownIt({ html: false, linkify: false, breaks: true });
++// nexus lazy parser: start
++// markdown-it (~46 KB gzip) loads with the first announcement that needs it, not on every route. Until then (or if it
++// can't load) announcements show as plain text; every component using the parser re-renders once it is in.
++var parser = null;
++var parserLoading = null;
++var parserRetries = 0;
++var parserListeners = /* @__PURE__ */ new Set();
++function requestParser() {
++  if (parser || parserLoading) return;
++  parserLoading = import('markdown-it').then((m) => {
++    const MarkdownIt = typeof m.default === "function" ? m.default : m.default.default;
++    parser = new MarkdownIt({ html: false, linkify: false, breaks: true });
++    for (const listener of [...parserListeners]) listener();
++  }).catch(() => {
++    if (parserRetries++ < 5) setTimeout(() => {
++      parserLoading = null;
++      requestParser();
++    }, 5e3 * parserRetries);
++  });
++}
++function subscribeParser(listener) {
++  parserListeners.add(listener);
++  return () => parserListeners.delete(listener);
++}
++function plainAnnouncement(content) {
++  return content.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[ \t]*(?:#{1,6}|>|[-*+])[ \t]+/gm, "").replace(/\*\*|__|`+/g, "");
++}
++// nexus lazy parser: end
++function useMarkdownParser() {
++  return useSyncExternalStore(subscribeParser, () => parser, () => parser);
++}
+ function safeHttpsUrl(url) {
+   if (!url) return void 0;
+   try {
+@@ -1531,6 +1560,10 @@ function announcementExcerpt(content) {
+       return "";
+     }).join("");
+   };
++  if (!parser) {
++    requestParser();
++    return plainAnnouncement(stripped).replace(/\s+/g, " ").trim();
++  }
+   return collect(parser.parse(stripped, {})).replace(/\s+/g, " ").trim();
+ }
+ var classes = {
+@@ -1660,6 +1693,10 @@ function AnnouncementMarkdown({
+   content,
+   className
+ }) {
++  const markdown = useMarkdownParser();
++  useEffect(() => {
++    if (!markdown) requestParser();
++  }, [markdown]);
+   return /* @__PURE__ */ jsx(
+     "div",
+     {
+@@ -1667,7 +1704,8 @@ function AnnouncementMarkdown({
+         "oui-notification-announcementMarkdown oui-announcement-markdown oui-text-sm oui-space-y-6 oui-break-words oui-font-normal oui-text-base-contrast-80",
+         className
+       ),
+-      children: renderTokens(parser.parse(content, {}))
++      style: markdown ? void 0 : { whiteSpace: "pre-wrap" },
++      children: markdown ? renderTokens(markdown.parse(content, {})) : plainAnnouncement(content)
+     }
+   );
+ }
+@@ -2703,7 +2741,8 @@ function useLiveAnnouncements(enabled = true) {
+       excludeOfficial
+     ]
+   );
+-  const tips = useMemo(() => articles.map(toSummary), [articles]);
++  const markdown = useMarkdownParser();
++  const tips = useMemo(() => articles.map(toSummary), [articles, markdown]);
+   const cardTips = useMemo(
+     () => snapshot.activeLocale === locale ? snapshot.active.rows.filter(visible).map((article) => toSummary(localizeArticle(article, locale))) : [],
+     [
+@@ -2712,7 +2751,8 @@ function useLiveAnnouncements(enabled = true) {
+       locale,
+       marketList,
+       brokerId,
+-      excludeOfficial
++      excludeOfficial,
++      markdown
+     ]
+   );
+   const closeTips = useMemo(
+@@ -3618,6 +3658,7 @@ function useMaintenanceAnnouncement() {
+ // src/hooks/useAnnouncement.ts
+ function useAnnouncement(options) {
+   const context = useContext(AnnouncementArticlesContext);
++  useMarkdownParser();
+   const automatic = useLiveAnnouncements(!context);
+   const maintenance = useMaintenanceAnnouncement();
+   const source = context?.scaffoldState ?? (context ? { ...automatic.scaffoldState, tips: context.articles.map(toSummary) } : automatic.scaffoldState);
