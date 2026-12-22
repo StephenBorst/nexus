@@ -772,6 +772,10 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   /* The wallet button is a capsule like the dock. Bone while there is a step to take (connect, create, enable); once the wallet
      is trading it is a quiet outline. "Wrong network" keeps the SDK's amber. */
   .nx-nav-wallet { display: inline-flex; }
+  /* The network badge: 2px each side keeps its 44px tap area off its neighbours'. */
+  .nx-nav-chain:not(:empty) { display: inline-flex; margin: 0 2px; }
+  .nx-nav-chain button { position: relative; }
+  .nx-nav-chain button::after { content: ""; position: absolute; inset: -6px; }
   .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
   .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
   .nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]) {
@@ -785,6 +789,14 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   }
   .nx-nav-wallet button[data-testid$="address-btn"] * { color: var(--nx-accent) !important; }
 }
+/* The SDK's phone-layout network badge (its own header, up to 1023px) is a circle beside the wallet capsule. Its corner triangle
+   goes: a circle would slice through it. */
+@media (max-width: 1023.98px) {
+  .nx-nav-chain button > div { border-radius: 9999px !important; }
+  .nx-nav-chain button > div > .oui-absolute:last-child { display: none; }
+}
+/* Trade's "← Markets" row: the phone dock carries Markets, so the row's height goes to the chart. In CSS, so it never draws first. */
+@media (max-width: 767px) { .nx-perp-back { display: none; } }
 /* The header's unread mark on phones: a 7px dot ringed in the canvas. Bone = something of yours; graphite = general signals. */
 .nx-nav-dot {
   position: absolute;

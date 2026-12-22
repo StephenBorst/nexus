@@ -6,8 +6,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import {
   CHART_COLOR_CONFIG, CHART_OVERRIDES, CHART_STUDIES_OVERRIDES, TV_CSS_VARS, TV_TRADE_VARS, CHART_BG, CHART_UP, CHART_DOWN,
-  isNeutral, isPriceAction,
-} from "./chartTheme.mjs";
+  isNeutral, isPriceAction, PHONE_CHART_OFF } from "./chartTheme.mjs";
 
 const root = (p) => new URL(`../../${p}`, import.meta.url);
 const read = (p) => readFileSync(root(p), "utf8");
@@ -67,4 +66,10 @@ test("the palette check covers the trade view's colour sources and fails on a ti
   }
   const ok = spawnSync(process.execPath, ["tools/check-palette.mjs"], { cwd: new URL("../../", import.meta.url), encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stderr);
+});
+
+test("phone layout only: a vertical thumb drag scrolls the page; the wheel, sideways pan and pinch are untouched", () => {
+  assert.deepEqual([...PHONE_CHART_OFF], ["vert_touch_drag_scroll"]);
+  assert.match(read("app/utils/config.tsx"), /\.\.\.\(isMobile \? \{ disabled_features: \[\.\.\.PHONE_CHART_OFF\] \} : \{\}\)/);
+  assert.match(read("public/tradingview/charting_library/charting_library.d.ts"), /"vert_touch_drag_scroll"/, "the library still has the switch");
 });

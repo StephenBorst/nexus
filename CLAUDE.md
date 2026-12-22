@@ -2744,7 +2744,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   blur + a lit rim), five equal tabs with every label shown; solid under reduce-transparency / no blur support. Anything fixed at
   the bottom reads `--nx-nav-offset`; page padding is the scaffold root's alone (`--nx-nav-reserve`). The header's glass sits on
   `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The bell
-  shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label.
+  shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label. The network badge is a
+  32px circle, 44px to tap (`.nx-nav-chain`). Trade's "← Markets" row is off under 768px in CSS.
+- **Phone chart scroll** (borst 2026-12-22): `PHONE_CHART_OFF` (chartTheme.mjs) turns off TradingView's vertical touch drag in the
+  phone layout, so a thumb on the chart scrolls the page; the desktop wheel still zooms (borst). viewport360 does the real drag.
 - **Commits** end with the attribution lines the harness reminder supplies (name the model that did the work; never
   hard-code one here). No model ids in commits, PRs or code.
 - **Merge your own green PR** on `StephenBorst/nexus` and `StephenBorst/nexus-landing` (borst 2026-11-14) once CI is

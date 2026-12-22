@@ -46,7 +46,7 @@ export default function PerpSymbol() {
   return (
     <div className="h-full" style={{ overflowX: "clip" }}>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div style={{ padding: "10px 16px 0" }}>
+      <div className="nx-perp-back" style={{ padding: "10px 16px 0" }}>
         <a href="/markets" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "var(--nx-fog, #a1a1aa)", textDecoration: "none" }}>← Markets</a>
       </div>
       <div className="nx-trade-hold" style={{ "--nx-chart-h": `${chartHeight}px` } as React.CSSProperties}>

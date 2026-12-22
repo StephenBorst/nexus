@@ -61,6 +61,7 @@ try {
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));
   barResults.push(await checkMenuDrawer("/lab"));
+  barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC"));
   for (const w of [768, 1280]) barResults.push(await checkBarAbsent(w, routes[0]));
 } finally {
   await browser.close();
@@ -257,6 +258,81 @@ async function checkMenuDrawer(route) {
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems };
+}
+
+// Trade on a phone: a thumb dragged up the chart scrolls the page (TradingView used to swallow it), the network badge is a circle
+// with a 44px tap area that overlaps nothing, and the "← Markets" row is gone. Still offline: chartReply
+// makes the candles up. They matter: with no data a "No data here" card covers the chart, and a drag on that card scrolls the
+// page whatever the chart does.
+async function checkTradePhone(route) {
+  const label = `trade on a phone ${route}`;
+  const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await ctx.route(/\/tv\/(config|symbol_info|history|kline_history)\b/, (r) => r.fulfill({ status: 200,
+      body: JSON.stringify(chartReply(new URL(r.request().url()))), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
+    await openDrawn(page, route);
+    problems.push(...await page.evaluate(readBadge));
+    if (await page.locator(".nx-perp-back").isVisible()) problems.push("the Markets row still shows");
+    const frame = page.locator(".nx-trade-hold iframe").first();
+    await frame.waitFor({ state: "visible", timeout: 20000 });
+    const chart = await (await frame.elementHandle()).contentFrame();
+    await chart.waitForSelector("canvas", { timeout: 20000 });
+    await page.waitForTimeout(2500);
+    const b = await frame.boundingBox();
+    const cdp = await ctx.newCDPSession(page), x = b.x + b.width * 0.4, y = b.y + b.height * 0.35;
+    if ((await page.evaluate(([a, c]) => document.elementFromPoint(a, c)?.tagName, [x, y])) !== "IFRAME") problems.push("something covers the chart, so the drag proves nothing");
+    const under = await chart.evaluate(([a, c]) => document.elementFromPoint(a, c)?.tagName, [x - b.x, y - b.y]);
+    if (under !== "CANVAS") problems.push(`the finger lands on ${under}, not the candles, so the drag proves nothing`);
+    const from = await page.evaluate(() => window.scrollY);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 10 * i }] }); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(500);
+    const moved = (await page.evaluate(() => window.scrollY)) - from;
+    if (moved < 60) problems.push(`a 120px thumb drag up the chart scrolled the page ${Math.round(moved)}px: the chart traps it`);
+    if (shots) await page.screenshot({ path: path.join(shots, "trade_phone_after_drag.png") });
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems };
+}
+
+// Orderly's TradingView feed, in its own reply shapes: one market, a candle every step up to now.
+function chartReply(url) {
+  const q = url.searchParams;
+  if (url.pathname.endsWith("/config")) return { supported_resolutions: ["1", "3", "5", "15", "30", "60", "240", "1D", "1W"], supports_group_request: true, supports_search: false };
+  if (url.pathname.endsWith("/symbol_info")) {
+    return { s: "ok", symbol: ["PERP_ETH_USDC"], currency: ["USDC"], description: ["ETH / USDC"], minmovement: [1], pointvalue: [0.01], pricescale: [100],
+      timezone: ["Etc/UTC"], type: ["crypto"], "base-currency": ["ETH"], "exchange-listed": ["Orderly"], "exchange-traded": ["Orderly"],
+      "has-intraday": [true], "has-daily": [true], "session-regular": ["24x7"] };
+  }
+  const res = q.get("resolution") || "15", step = /D/.test(res) ? 86400 : /W/.test(res) ? 604800 : Number(res) * 60;
+  const to = Math.min(Number(q.get("to")), Date.now() / 1000), out = { s: "ok", o: [], c: [], h: [], l: [], v: [], a: [], t: [] };
+  for (let t = Math.max(Math.ceil(Number(q.get("from")) / step) * step, to - 2000 * step); t <= to; t += step) {
+    const i = Math.floor(t / step), o = 1500 + 20 * Math.sin(i / 9), c = 1500 + 20 * Math.sin((i + 1) / 9);
+    out.t.push(Math.floor(i * step)); out.o.push(o); out.c.push(c); out.h.push(Math.max(o, c) + 3); out.l.push(Math.min(o, c) - 3); out.v.push(10); out.a.push(15000);
+  }
+  return out;
+}
+
+// Runs in the page.
+function readBadge() {
+  const btn = document.querySelector(".nx-nav-chain button"), out = [];
+  if (!btn) return ["no network badge in the header"];
+  const face = btn.firstElementChild, r = face.getBoundingClientRect(), t = getComputedStyle(btn, "::after");
+  if (Math.abs(r.width - r.height) > 0.5 || parseFloat(getComputedStyle(face).borderTopLeftRadius) < r.width / 2) out.push("the network badge is not a circle");
+  if ([...face.querySelectorAll(".oui-absolute")].some((e) => e.getBoundingClientRect().width > 0)) out.push("the network badge still shows its corner triangle");
+  const w = parseFloat(t.width), h = parseFloat(t.height);
+  if (w < 44 || h < 44) out.push(`the network badge's tap area is ${w}×${h}, expected 44×44`);
+  const mid = r.left + r.width / 2;
+  for (const o of btn.closest(".nx-nav-chain").parentElement.querySelectorAll("button")) {
+    const q = o.getBoundingClientRect();
+    if (o !== btn && q.width && q.left < mid + w / 2 - 0.5 && q.right > mid - w / 2 + 0.5) out.push(`the network badge's tap area overlaps "${o.getAttribute("aria-label") || o.textContent}"`);
+  }
+  return out;
 }
 
 async function checkBarAbsent(width, route) {
