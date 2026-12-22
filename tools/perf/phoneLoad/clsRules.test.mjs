@@ -6,16 +6,16 @@ import { CLS_BUDGET, RUNS, TARGETS, DATA_HOSTS, clsOf, contentFor, decided, keyO
 
 const here = (p) => new URL(p, import.meta.url);
 
-test("the gate holds /perp and /proof, phone and desktop, under 0.05, by a median of 3", () => {
+test("the gate holds /perp (phone, tablet, desktop) and /proof (phone, desktop) under 0.05, by a median of 3", () => {
   assert.equal(CLS_BUDGET, 0.05);
   assert.equal(RUNS, 3);
   assert.deepEqual(TARGETS.map((t) => [t.name, t.route, t.size]), [
-    ["/perp phone", "/perp/PERP_ETH_USDC", undefined], ["/perp desktop", "/perp/PERP_ETH_USDC", "1440x900"],
+    ["/perp phone", "/perp/PERP_ETH_USDC", undefined], ["/perp tablet", "/perp/PERP_ETH_USDC", "820x1180"], ["/perp desktop", "/perp/PERP_ETH_USDC", "1440x900"],
     ["/proof phone", "/proof", undefined], ["/proof desktop", "/proof", "1440x900"]]);
   for (const t of TARGETS) assert.ok(contentFor(t.route, t.size).length, `${t.name} must name what has to be drawn, or a blank page scores 0`);
   // The phone's tab row isn't on the desktop page, and the cards that used to push the order form down aren't on the phone.
   assert.ok(contentFor("/perp/X").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "360x800").includes(".oui-trading-topTab .oui-tab-trigger"));
-  assert.ok(contentFor("/perp/X", "1000x800").includes(".oui-trading-topTab .oui-tab-trigger"), "a tablet draws the phone page");
+  assert.ok(contentFor("/perp/X", "820x1180").includes(".oui-trading-topTab .oui-tab-trigger"), "a tablet draws the phone page");
   assert.ok(!contentFor("/perp/X", "1440x900").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "1440x900").includes(".oui-assetView"));
   assert.deepEqual(contentFor("/proof", "1440x900"), contentFor("/proof"));
 });

@@ -2728,7 +2728,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   (an invisible tap area, no layout change); Orderly's chart arrow gets 52×36 and Trade's
   checkboxes 24×30 the same way (the most that overlaps no neighbour); a sideways-scrolling strip gets `nx-fade-edge`.
   **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
-  and /proof, phone + desktop each, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
+  phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
   real jump = hold the space, never a higher budget.
   Orderly swaps its phone and desktop pages at 1024 px, not 768: a Trade hold for the phone page runs to 1023.98 px (tablets).
 
