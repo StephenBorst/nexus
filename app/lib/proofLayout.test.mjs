@@ -117,38 +117,11 @@ test("leadCards: the board's lead rows in the board's order, with their gates an
   assert.deepEqual([old.gates, old.next], [[], REG_LEAD.next]);
 });
 
-test("the page: one source for the counts, mean R always beside random, no progress fill on a gate", () => {
-  const idx = page("index.tsx"), board = page("SignalBoard.tsx"), cards = page("LeadCards.tsx");
-  assert.match(board, /export function useBoardGroups\(/);
-  assert.match(idx, /useBoardGroups\(scorecard\)/, "the strip and the cards take the board's own groups");
-  assert.doesNotMatch(idx, /boardGroups\(/, "no second grouping on the page");
-  // Every line that prints a mean R on a card also prints the random entry's.
-  for (const line of cards.split("\n").filter((l) => /fmtR\((c\.pooled|v|p)\.meanR\)/.test(l) && !l.includes("title=") && !l.includes('cap: "ITS AVERAGE"'))) {
-    assert.match(line, /randomR/, `mean R printed alone: ${line.trim()}`);
-  }
-  // Plain words (2026-11-21): no rulers or tracks on a card or the vs-random section; the bars are a checklist.
-  const chart = page("EngineOverview.tsx");
-  for (const src of [cards, chart]) assert.doesNotMatch(src, /rPos\(|chartPct\(|VsRuler|GateTrack|SidePanel/, "no ruler");
-  assert.match(cards, /function Check\(/);
-  assert.match(cards, /beatSentence\(/);
+test("the page (open observatory step 3): story → styles → the open board → first 30 → research folded; no stage leads a row", () => {
+  const idx = page("index.tsx"), chart = page("EngineOverview.tsx");
+  const order = ["<FeaturedLead", "<FamilyRadar", "<OpenBoard", "<First30", 'title="Research notes"', "<SideChart", "<ShadowLane", "<PaperWallets", "<MarketStats", "<WeeklyScorecard", "<PlainWords"].map((t) => idx.indexOf(t));
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), order.join());
+  assert.doesNotMatch(chart, /rPos\(|chartPct\(|VsRuler|GateTrack|SidePanel/, "no ruler");
   assert.match(chart, /vsRandomCards\(rows\)/);
-  assert.match(chart, /Every read vs random trades/);
-  // The tile with its average always sits next to the random average's tile.
-  assert.match(cards, /cap: "ITS AVERAGE"[^\n]*\n\s*\{[^\n]*randomR[^\n]*cap: "RANDOM AVERAGE"/);
-  // Visual pass (2026-11-26): the first view is the chip, the sentence and the tiles; the checklist and the sides sit
-  // behind one Details tap; the paper run is one small line; one card language with the shelf.
-  assert.match(cards, /from "@\/components\/ReadCard"/);
-  const det = cards.indexOf("<Details"), chk = cards.indexOf("TO MOVE UP"), sides = cards.indexOf("<SideLine label=\"LONGS\"");
-  assert.ok(det > 0 && chk > det && sides > det && cards.indexOf("</Details>") > sides, "checklist + sides inside Details");
-  assert.ok(cards.indexOf("<Tiles") < det, "the numbers are never behind the tap");
-  assert.doesNotMatch(cards, /Array\.from\(\{ length: target \}/, "no filling paper bar");
-  // The order of the reads half, and the bar line kept whole (FeaturedLead prints PROOF_BAR_LINE).
-  // borst 2026-11-29: the read table (with the status line) comes first; the cards, chart, paper and board sit behind it.
-  const order = ["<FeaturedLead", "<ReadTable", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", "<PlainWords", "<MarketStats", "<WeeklyScorecard"].map((t) => idx.indexOf(t));
-  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "verdict → table → leads → chart → paper → board → folds");
   assert.match(page("FeaturedLead.tsx"), /\{PROOF_BAR_LINE\}/);
-  // Still testing stays on the board, behind a tap; the read-by-read table left the overview.
-  assert.match(board, /Show the \$\{g\.rows\.length\} still testing/);
-  assert.doesNotMatch(page("EngineOverview.tsx"), /function ReadTable/);
-  assert.doesNotMatch(cards, /\bproven\b|has an edge|\+EV/i);
 });

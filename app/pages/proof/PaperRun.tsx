@@ -179,7 +179,10 @@ export default function PaperRunPage() {
               connected whose paper run IS this read, that run beside this one. The page hands in its own count + judgment,
               so the block prints the page's numbers, not a second copy. */}
           <div style={{ marginTop: 16, maxWidth: 720 }}>
-            <ReadBlock read={axis} wallet={wallet} paper={{ count: run.count, target: run.target }} judgment={judgeRaw} size="full" />
+            <details>
+              <summary style={{ cursor: "pointer", padding: "8px 0", fontFamily: UI, fontSize: 13, color: FOG }}>What real money would take</summary>
+              <ReadBlock read={axis} wallet={wallet} paper={{ count: run.count, target: run.target }} judgment={judgeRaw} size="full" />
+            </details>
             <Link to={`/proof/timeline?read=${encodeURIComponent(axis)}`} style={{ display: "inline-block", marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>Its timeline: every dated change <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
           </div>
           {/* Flat and waiting: why, from the brain's last check (app/lib/quietLine.mjs). Not a grade, not a forecast. */}

@@ -86,6 +86,28 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
 - range_z_fade shares level_reclaim's family (bounce) and is paired with it: when both hold the same coin and side, that
   counts as one family agreeing, never two.
 
+## The two yardstick bots
+
+Added 2026-12-22 (step 3). Neither is a registered read. They trade on paper like every engine: the same exit, the same 11
+coins, the same size, fees, funding and fill checks. Rules, frozen: `app/lib/yardstickBots.mjs`. Each starts at 0 trades at
+the house setup job's first run after its PR deploys, and nothing before that is ever filled in.
+
+| Bot | House id |
+|---|---|
+| Coin flip | `0xccf1506edaea430d3dc145c2c5c57f0f0462ffe5` |
+| Family agreement | `0x84536695d71356d68407299749b8435beb8dc984` |
+
+- **Coin flip** (rule 7 above). Each UTC hour has one pick, a coin and a side, drawn from a public hash of the hour's number.
+  While the bot holds nothing, it takes the current hour's pick. Anyone can recompute every pick. It is one random run, so it
+  is noisy: being ahead of it is not proof of anything.
+- **Family agreement.** Goes with a coin and side when at least two independent families of engines hold it and more families
+  hold it than the other side. It enters only within an hour of the agreement forming, and takes each agreement once. Bots in
+  one family count once; two bots that are a recorded overlap pair count once. It counts each engine's own paper run and
+  nothing else. An engine added later is counted from the day its run starts.
+
+They are left out on purpose: in no total and in no family, no stage, no first-30 record. They can't be CLEARED, sold,
+claimed or armed. Family agreement trades what the engines already hold, so adding it to a total would count that twice.
+
 ## What this page replaces
 
 For paper only: "What each stage does" and "Stacks" in `pipeline-if-then.md` as conditions for running or showing a bot; the
@@ -94,4 +116,5 @@ judgment page for each house run; overlap kill rules in draft pages (`batch12-ra
 `batch13-oi-coil-break-okx-prereg.md`). Studies already signed (stress hours, trend gate, calendar windows, regime window,
 sealed reads, the wide stop) run to their own ends as written.
 
-This page changes how things are run. The Proof and Lab screens still show stage words until their own PRs.
+This page changes how things are run. Since step 3 (2026-12-22) the Proof board and the Lab show what each engine made instead
+of its stage. The stage is still worked out for the money gate and can be read on each engine's own page.

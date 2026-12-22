@@ -169,7 +169,7 @@ test("tideLine: the board's tide in plain words, nothing when unread", () => {
   assert.doesNotMatch(t.rule, /edge|proven/i);
 });
 
-test("the board layout is the signed rule's (pipeline-if-then.md, borst 2026-11-17): CLEARED, the full ladder, never 'proven'", async () => {
+test("the CLEARED rule stays the signed page's (pipeline-if-then.md, borst 2026-11-17); its board layout was replaced by the open board (open-observatory.md, 2026-12-22)", async () => {
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../../docs/research/pipeline-if-then.md", import.meta.url), "utf8");
   const sec = page.slice(page.indexOf("**Board layout and the CLEARED badge**"), page.indexOf("## Stacks")).replace(/\s+/g, " ");
@@ -177,8 +177,4 @@ test("the board layout is the signed rule's (pipeline-if-then.md, borst 2026-11-
   for (const w of ["**Cleared**", "**Leads**", "**Still testing**", "**Retired** last", "full ladder", "no promotion lock",
     "recorded PASS", "Nothing has cleared yet.", "never \"proven\"", "Only a CLEARED read may be marketed or promoted",
     "Never an in-sample number", "signed page"]) assert.ok(sec.includes(w), w);
-  const board = readFileSync(new URL("../pages/proof/SignalBoard.tsx", import.meta.url), "utf8");
-  assert.match(board, /const NOTHING_CLEARED = "Nothing has cleared yet\.";/);
-  assert.match(board, /boardGroups\(scorecard\?\.axes, reads, Object\.keys\(ARCHIVED_READS\), \{ judgments, locks: PROMOTION_LOCKS \}\)/);
-  assert.doesNotMatch(board, /\bproven\b/i);
 });

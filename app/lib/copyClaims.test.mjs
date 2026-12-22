@@ -64,7 +64,7 @@ test("the Thesis Engine leads with Quick Call, and a call names a read, not an e
 
 test("nothing ungraded is called an edge: your own splits, inverted configs, NOISE reads (2026-11-14 sweep)", () => {
   const banned = [
-    ["../pages/proof/SignalBoard.tsx", /avg edge/],
+    ["../components/OpenBoard.tsx", /\bedge\b/],
     ["../pages/proof/FeaturedLead.tsx", /gave the edge back/],
     ["../pages/lab/AgentView.tsx", /fade the edge|the edge is the fade|The edge is yours|operator of[\s\S]{0,60}edge —/],
     ["../pages/lab/AnalyticsView.tsx", /YOUR EDGE|coach my edge/],

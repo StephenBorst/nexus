@@ -25,7 +25,7 @@ test("composes every column for a coin", async () => {
   assert.deepEqual(btc.forecast, { divergent: 1, total: 1 });
   assert.equal(btc.news, 1);
   assert.deepEqual(btc.reads, [{ axis: "oi_div_reversal_4h", side: "LONG" }]);
-  assert.deepEqual(t.unread, ["scoreboard", "regime"], "v2 reads the scoreboard for stages and the 4h regime; this fixture serves neither");
+  assert.deepEqual(t.unread, ["scoreboard", "regime"], "v2 reads the scoreboard for names and the 4h regime; this fixture serves neither");
 });
 
 test("Orderly down = no rows, named, and never cached", async () => {
@@ -58,25 +58,25 @@ test("wired into the worker with the all-markets reader", () => {
 test("v2: hero + inspect, the v1 fields kept, a v2 cache key", async () => {
   assert.equal(TABLE_CACHE_KEY, "intel:table:v2");
   const sc = { axes: [{ name: "oi_div_reversal_4h", label: "OI divergence reversal (4h)" }], pipeline: { reads: [{ axis: "oi_div_reversal_4h", stage: "REGISTERED", numbers: {} }] } };
-  const boards = { ...BOARDS, "/intel/axis-backtest": sc, "/signals/paper-verdicts": { ok: true, verdicts: {} },
+  const boards = { ...BOARDS, "/intel/axis-backtest": sc,
     "/signals/paper-run/oi_div_reversal_4h": { ok: true, open: { coin: "BTC", side: "LONG", openedAt: new Date(NOW - 7200_000).toISOString() }, trades: [] } };
   const t = await composeTable({ LAB_STORE: kv() }, { futures: async () => FUT, dispatch: dispatch(boards), news, now: NOW });
   assert.equal(t.v, 2);
   assert.ok(Array.isArray(t.rows) && "others" in t && "leftOut" in t, "v1 fields kept");
-  assert.deepEqual(t.hero.columns, ["Asset / Engine", "Read", "Stage", "Paper", "Action"]);
+  assert.deepEqual(t.hero.columns, ["Asset / Engine", "Read", "Style", "Paper", "Action"]);
   const [row] = t.hero.rows;
   assert.equal(row.key, "oi_div_reversal_4h:BTC");
-  assert.equal(row.stage, "Still testing");
+  assert.equal(row.style, "Bounce");
   assert.equal(row.paper, "Open · no R yet");
   assert.ok(t.inspect.BTC && Array.isArray(t.inspect.BTC.raw));
   assert.deepEqual(t.unread, ["regime"], "no regime served = named unread; no confluence key");
   assert.ok(!("confluence" in row));
 });
 
-test("v2: a scoreboard that doesn't answer = stage unread, named, the rest served", async () => {
+test("v2: a scoreboard that doesn't answer is named; the engine keeps its style and the rest is served", async () => {
   const boards = { ...BOARDS, "/signals/paper-run/oi_div_reversal_4h": { ok: true, open: { coin: "BTC", side: "LONG", openedAt: new Date(NOW).toISOString() }, trades: [] } };
   const t = await composeTable({ LAB_STORE: kv() }, { futures: async () => FUT, dispatch: dispatch(boards), news, now: NOW });
   assert.ok(t.unread.includes("scoreboard"));
-  assert.equal(t.hero.rows[0].stage, "unread");
+  assert.equal(t.hero.rows[0].style, "Bounce");
   assert.equal(t.hero.rows[0].paper, "Open · no R yet");
 });

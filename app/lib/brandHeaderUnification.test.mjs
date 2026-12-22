@@ -79,7 +79,7 @@ test("semantic verdict colours stay: /proof still reads SIGNAL / yellow / red to
   const theme = read("config/theme.ts");
   assert.match(theme, /watch: "#e0a458"/);
   assert.match(theme, /watchBg: "#1c1710"/);
-  assert.ok(count(read("pages/proof/index.tsx") + read("pages/proof/ReadTable.tsx") + read("pages/proof/LeadCards.tsx"), /SIGNAL\.|C\.neg|C\.pos/g) > 0);
+  assert.ok(count(read("components/MarketStory.tsx") + read("pages/proof/CarrySleeve.tsx"), /SIGNAL\.|C\.neg|C\.pos/g) > 0);
 });
 
 test("the pass adds no colour literals: FeaturedLead has none, LabHeader keeps only the two rgba it already had on main", () => {

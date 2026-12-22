@@ -3,7 +3,7 @@
 // order. This file sorts nothing, filters nothing and computes no number (test-pinned by heroTableRender.test.mjs); "Show
 // all" only reveals rows the server already sent, in its order. Tapping a row opens the Inspector (the coin drawer) with
 // that read pinned first: openMarket(coin, axis). Tone `watch` = a coin input past its stated line (amber), else ink.
-// Phone: each row is two lines (asset / engine + stage, then the read + the paper cell), no sideways scroll.
+// Phone: each row is two lines (asset / engine + style, then the read + the paper cell), no sideways scroll.
 // "Bracket" (borst 2026-12-11, proposal #4) opens the same panel with the Bracket Ticket already open: one tap from a row
 // to the house contract's levels and size. It stops the row's own tap (and Enter) so the two never both fire.
 import { useState } from "react";
@@ -23,15 +23,15 @@ const REFRESH_MS = 60_000;
 
 export type HeroRow = {
   key: string; coin: string; axis: string | null; asset: string; engine: string | null;
-  read: string; stage: string; paper: string; action: string; tone: "ink" | "watch";
+  read: string; style: string; paper: string; action: string; tone: "ink" | "watch";
   confluence?: string; // a finished string from lab-api (heroConfluence.mjs); absent = no line
   paperShort?: string | null; // the paper cell minus what the read line already says
-  cardLine?: string | null;   // a phone card's third line, finished by the server (stage · paperShort)
+  cardLine?: string | null;   // a phone card's third line, finished by the server (style · paperShort)
 };
 // The Runs pills (borst 2026-12-11): each view = row INDEXES into rows, in the served order (heroTable.mjs heroViews).
 // By coin (borst 2026-12-13): ONE row per market; `idx` = its member rows in hero.rows. Every cell is a finished string.
 export type HeroGroup = {
-  key: string; coin: string; asset: string; sub: string | null; reads: string; detail: string | null; stage: string; paper: string;
+  key: string; coin: string; asset: string; sub: string | null; reads: string; detail: string | null; style: string; paper: string;
   tone: "ink" | "watch"; n: number; axis: string | null; cardLine: string | null; idx: number[];
 };
 export type HeroView = { id: string; label: string; count: number; idx: number[]; empty: string; groupCount?: number; groups?: HeroGroup[] };
@@ -170,7 +170,7 @@ function GroupRow({ g, isMobile, open, onToggle, members }: { g: HeroGroup; isMo
   const common = {
     role: "row", tabIndex: 0, onClick: act, onKeyDown: pressKey(act),
     "aria-expanded": many ? open : undefined,
-    "aria-label": `${g.asset}${g.sub ? ` · ${g.sub}` : ""}: ${g.reads}. ${g.stage}. ${g.paper}. ${many ? (open ? "Hides its reads" : "Shows its reads") : "Opens its panel"}`,
+    "aria-label": `${g.asset}${g.sub ? ` · ${g.sub}` : ""}: ${g.reads}. ${g.style}. ${g.paper}. ${many ? (open ? "Hides its reads" : "Shows its reads") : "Opens its panel"}`,
   } as const;
   const chevron = many ? <span aria-hidden style={{ fontSize: WIRE_TYPE.small, color: C.text.fog, width: 14, textAlign: "center", flexShrink: 0 }}>{open ? "▾" : "▸"}</span> : null;
   const asset = (
@@ -220,7 +220,7 @@ function GroupRow({ g, isMobile, open, onToggle, members }: { g: HeroGroup; isMo
         <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45 }}>
           {g.reads}{g.detail && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: SIGNAL.watch, marginTop: 2 }}>{g.detail}</span>}
         </span>
-        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.stage}</span>
+        <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.style}</span>
         <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{g.paper}</span>
         <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10 }}><BracketButton r={g} /></span>
       </div>
@@ -243,11 +243,11 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
   );
   const common = {
     role: "row", tabIndex: 0, onClick: open, onKeyDown: pressKey(open),
-    "aria-label": `${r.asset}${r.engine ? ` · ${r.engine}` : ""}: ${r.read}. ${r.stage}. ${r.paper}. ${r.action}: opens its panel`,
+    "aria-label": `${r.asset}${r.engine ? ` · ${r.engine}` : ""}: ${r.read}. ${r.style}. ${r.paper}. ${r.action}: opens its panel`,
   } as const;
   if (isMobile) {
     // A phone card says each fact once (borst 2026-12-11): the coin + its read's name, Bracket on the right; the read
-    // line; then the stage and what the paper cell adds beyond the read line. A tap anywhere opens the drawer.
+    // line; then the style and what the paper cell adds beyond the read line. A tap anywhere opens the drawer.
     return (
       <div {...common} style={{ padding: "10px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer", minHeight: 44 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -269,7 +269,7 @@ function Row({ r, isMobile }: { r: HeroRow; isMobile: boolean }) {
     <div {...common} style={{ display: "grid", gridTemplateColumns: GRID, gap: 12, alignItems: "center", padding: "8px 12px", borderTop: `1px solid ${C.border}`, cursor: "pointer" }}>
       <span role="cell" style={{ minWidth: 0 }}>{asset}</span>
       <span role="cell" style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: readColor, lineHeight: 1.45, textWrap: "pretty" } as React.CSSProperties}>{r.read}{r.confluence && <span style={{ display: "block", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, marginTop: 2 }}>{r.confluence}</span>}</span>
-      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.stage}</span>
+      <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.style}</span>
       <span role="cell" style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog }}>{r.paper}</span>
       <span role="cell" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright }}>
         <BracketButton r={r} />

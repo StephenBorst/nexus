@@ -146,3 +146,24 @@ test("every bot is kept: own wallets, claims, house and wide runs; the job runs 
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.match(src, /if \(minute === LEDGER_RUN_MINUTE\)[\s\S]{0,500}if \(r\.ok\) await stampJob\(env, "ledger"\)/);
 });
+
+test("a person's own paper agent is kept too; repairs share one read budget and wait their turn, never half-stored", async () => {
+  const env = envOf(), U = "0x" + "a".repeat(40), V = "0x" + "b".repeat(40);
+  env.NEXUS_AGENT.m.set("agent:users", JSON.stringify([U, V]));
+  env.NEXUS_AGENT.m.set(`agent:state:${U}`, JSON.stringify(stateAt(30)));
+  assert.equal((await runLedger(env, { lock })).ok, true);
+  assert.deepEqual(ids(await readLedgerRows(env, U)), upTo(30));
+  // both rolled past rows the ledger never saw; together they need more log reads than one run allows
+  for (const [w, n] of [[U, 330], [V, 260]]) {
+    env.NEXUS_AGENT.m.set(`agent:state:${w}`, JSON.stringify(stateAt(n)));
+    for (const i of upTo(n)) env.NEXUS_AGENT.m.set(paperSeqKey(w, i), JSON.stringify({ row: row(i) }));
+  }
+  const first = await runLedger(env, { lock });
+  assert.deepEqual([first.ok, first.deferred.length, first.short], [true, 1, []]);
+  const waiting = first.deferred[0];
+  assert.equal((await readLedgerRows(env, waiting)).length, waiting === U ? 30 : 0, "nothing half-written");
+  const second = await runLedger(env, { lock });
+  assert.deepEqual([second.deferred, second.short], [[], []]);
+  assert.deepEqual(ids(await readLedgerRows(env, U)), upTo(330));
+  assert.deepEqual(ids(await readLedgerRows(env, V)), upTo(260));
+});

@@ -98,7 +98,7 @@ test("an unread bot is said, never read as no trades; BTC unread says so", () =>
 
 test("no claim words, no advice, anywhere the story prints", () => {
   const s = JSON.stringify([build({ level_reclaim: { rows: times(9, () => row("LONG", true, 1)) } }), FAMILIES.map((f) => [f.name, f.what])]);
-  const ui = ["../components/MarketStory.tsx", "../pages/proof/FamilyRadar.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
+  const ui = ["../components/MarketStory.tsx", "../pages/proof/FamilyRadar.tsx", "../components/OpenBoard.tsx", "../components/OpenBoardDetail.tsx", "../components/Agreements.tsx", "../pages/lab/FamilyStrip.tsx", "../pages/proof/First30.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
   for (const t of [s, ui]) assert.doesNotMatch(t, /\bproven\b|\bedge\b(?!")|validated|guarantee|\bbuy\b|\bsell\b|should/i);
   assert.doesNotMatch(ui, /Math\.|toFixed|toLocaleString|marketStory\.mjs"|engineFamilies\.mjs"/, "the screens format nothing and don't ship the rules");
 });
@@ -107,7 +107,7 @@ test("fixed heights: the skeleton is as tall as what replaces it", () => {
   const radar = readFileSync(new URL("../pages/proof/FamilyRadar.tsx", import.meta.url), "utf8");
   assert.match(radar, /height: h, boxSizing: "border-box"/);
   assert.match(radar, /height: h \* RADAR_ROWS/);
-  assert.match(radar, /height: AGREE_H/);
+  assert.match(radar, /<Agreements /);
   assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
 });
 

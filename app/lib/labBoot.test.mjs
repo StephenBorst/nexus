@@ -4,8 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pickRegime, pickStory, pickActive, labBootReply, BOOT_PARTS, BOOT_GROUPS_MAX } from "./labBoot.mjs";
-import { labBootSnapshotHtml, activeHead, bootAsOf, LAB_BOOT_LAYER_ID } from "./labBootSnapshot.mjs";
+import { pickRegime, pickStory, pickStyles, labBootReply, BOOT_PARTS } from "./labBoot.mjs";
+import { labBootSnapshotHtml, bootAsOf, LAB_BOOT_LAYER_ID } from "./labBootSnapshot.mjs";
 import { withBootLayer, dismissBootLayer, BOOT_LAYER_ATTR, BOOT_LAYER_CAP_S } from "./bootLayer.mjs";
 import { gateLabPage } from "./seoGate.mjs";
 import { BRAND } from "./brand.mjs";
@@ -16,15 +16,10 @@ const INDEX = read("../../index.html");
 // Shapes the live routes served on 2026-12-17, trimmed.
 const REGIME = { v: 2, line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market, not a signal. Not graded.", stale: false, builtAt: 1 };
 const sides = (l, s) => [{ name: "Longs", usd: l, tone: "pos" }, { name: "Shorts", usd: s, tone: "neg" }];
-const STORY = { v: 1, title: "This week longs made money, shorts lost.", windows: [{ label: "This week", sides: sides("+$438", "−$1,754") }, { label: "30 days", sides: sides("−$4,352", "+$4,400") }], families: Array(200).fill({ x: 1 }) };
+const STYLES = [["Session", "+$580"], ["Bounce", "+$125"], ["Washout", "−$260"], ["Breakout", "−$476"], ["Momentum", "−$618"], ["Funding", "−$626"]];
+const STORY = { v: 1, title: "This week longs made money, shorts lost.", windows: [{ label: "This week", sides: sides("+$438", "−$1,754") }, { label: "30 days", sides: sides("−$4,352", "+$4,400") }], families: STYLES.map(([name, usd]) => ({ key: name, name, d7: { usd, tone: "pos" } })) };
 const TOLD = { title: STORY.title, rows: [["This week", "+$438", "−$1,754"], ["30 days", "−$4,352", "+$4,400"]] };
-const group = (coin, i) => ({ key: `g:${coin}`, coin, asset: coin, sub: "7 reads", reads: `${i} long · 1 short`, stage: "Edge · 6 open", detail: "Open bets 3.7× traded", idx: [i] });
-const COINS = ["BTC", "HYPE", "ETH", "SOL", "ARB", "DOGE", "AVAX", "LINK"];
-const TABLE = { hero: { defaultView: "active", views: [
-  { id: "active", label: "Active", count: 39, groupCount: 11, empty: "No paper trade open, or closed in the last 24h, on any market right now.", groups: COINS.map(group) },
-  { id: "all", label: "All 53", count: 53, groupCount: 25, groups: [] },
-] }, inspect: { BTC: { raw: Array(50).fill(1) } } };
-const BOOT = labBootReply({ regime: { data: pickRegime(200, REGIME) }, story: { data: pickStory(200, STORY) }, active: { data: pickActive(200, TABLE) } }, Date.UTC(2026, 11, 17, 14, 5));
+const BOOT = labBootReply({ regime: { data: pickRegime(200, REGIME) }, story: { data: pickStory(200, STORY) }, styles: { data: pickStyles(200, STORY) } }, Date.UTC(2026, 11, 17, 14, 5));
 
 test("the shaper picks each pre-written line, and nothing it can't read", () => {
   assert.deepEqual(pickRegime(200, REGIME), { line: REGIME.line, note: REGIME.note });
@@ -34,12 +29,6 @@ test("the shaper picks each pre-written line, and nothing it can't read", () => 
   assert.deepEqual(pickStory(200, STORY), TOLD);
   assert.equal(pickStory(503, STORY), null);
   assert.equal(pickStory(200, { ...STORY, windows: [STORY.windows[0]] }), null, "half a story is unread, never a 0");
-  const a = pickActive(200, TABLE);
-  assert.equal(a.count, 39); assert.equal(a.groupCount, 11); assert.equal(a.groups.length, BOOT_GROUPS_MAX);
-  assert.deepEqual(a.groups[0], { coin: "BTC", reads: "0 long · 1 short", stage: "Edge · 6 open" });
-  assert.equal(pickActive(200, { hero: { views: [{ id: "all", count: 1, groupCount: 1 }] } }), null);
-  assert.equal(pickActive(200, { hero: { views: [{ id: "active", count: "39" }] } }), null);
-  assert.equal(pickActive(500, TABLE), null);
 });
 
 test("the reply: each part or null, the unread ones named, ~2 KB", () => {
@@ -48,9 +37,9 @@ test("the reply: each part or null, the unread ones named, ~2 KB", () => {
   const size = Buffer.byteLength(JSON.stringify(BOOT));
   assert.ok(size < 2_500, `reply is ${size} B`);
   const part = labBootReply({ regime: { unread: true }, story: { data: TOLD } });
-  assert.deepEqual(part.unread, ["regime", "active"]);
-  assert.equal(part.regime, null); assert.equal(part.active, null);
-  assert.deepEqual(BOOT_PARTS, ["regime", "story", "active"]);
+  assert.deepEqual(part.unread, ["regime", "styles"]);
+  assert.equal(part.regime, null); assert.equal(part.styles, null);
+  assert.deepEqual(BOOT_PARTS, ["regime", "story", "styles"]);
 });
 
 test("the layer: fixed, opaque, capped at 30 s, text only, no links, no money colours", () => {
@@ -63,8 +52,8 @@ test("the layer: fixed, opaque, capped at 30 s, text only, no links, no money co
   assert.match(s, /\{to\{visibility:hidden\}\}/);
   assert.match(s, /Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR/);
   for (const x of [STORY.title, "+$438", "−$1,754", "−$4,352", "+$4,400"]) assert.ok(s.includes(x), x);
-  assert.match(s, /Active · 11 coins/);
-  assert.match(s, /\+ 5 more coins/);
+  for (const [name, usd] of STYLES) assert.ok(s.includes(name) && s.includes(usd), name);
+  assert.doesNotMatch(s, /Edge|Lead\b|stage/i, "no stage on the first paint");
   assert.match(s, /Loading the live Lab… · as of 14:05 UTC/);
   assert.doesNotMatch(s, /<a[\s>]|href=|<button|onclick|<script/i, "nothing to tap: the live page decides every action");
   assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss), "no green or red: nothing here is money");
@@ -78,8 +67,6 @@ test("the layer escapes every served string and draws nothing when nothing read"
   assert.equal(labBootSnapshotHtml(labBootReply({})), null);
   assert.equal(labBootSnapshotHtml(null), null);
   assert.equal(labBootSnapshotHtml({ v: 2, story: TOLD }), null, "an unknown reply version draws nothing");
-  assert.equal(activeHead({ label: "Active", count: 0, groupCount: 0, empty: "Nothing open." }), "Nothing open.");
-  assert.equal(activeHead({ label: "Active", count: 3, groupCount: 1 }), "Active · 1 coin");
   assert.equal(bootAsOf(NaN), "");
 });
 

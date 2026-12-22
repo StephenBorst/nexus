@@ -59,7 +59,7 @@ test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?mark
 test("(a) the Hero Table draws the server's five columns and runs no client math", () => {
   const ui = src("pages/lab/HeroTable.tsx");
   assert.match(ui, /hero\.columns\.map\(/, "headers come from the payload");
-  for (const k of ["r.asset", "r.engine", "r.read", "r.stage", "r.paper", "r.action"]) assert.ok(ui.includes(k), k);
+  for (const k of ["r.asset", "r.engine", "r.read", "r.style", "r.paper", "r.action"]) assert.ok(ui.includes(k), k);
   assert.doesNotMatch(ui, /\.sort\(|\.filter\(|Math\.|reduce\(/, "no sorting, filtering or arithmetic in the browser");
   assert.doesNotMatch(ui, /from "@\/lib\/marketTable\.mjs"|from "@\/lib\/heroTable\.mjs"/, "no grading or table rules imported");
   assert.match(ui, /view\.idx\.map\(\(i\) => hero\.rows\[i\]\)/, "a pill picks the server's own row list for that view");
@@ -94,12 +94,12 @@ test("(b) a row tap opens the Inspector with its read pinned; Advanced starts co
 test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAPER OPEN chips; no column pills", () => {
   const lab = src("pages/lab/index.tsx");
   assert.match(lab, /tabFromParams\(searchParams\)/, "Runs by default");
-  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{showSplash && <LabWelcome />}{runs}"));
+  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <><FamilyStrip isMobile={isMobile} />{runs}{showSplash && <LabWelcome />}"));
   // Wide: the Wire's rail left, the Hero Table right. Phone (borst 2026-12-10): the Hero Table first, then the Wire.
   const [wideLayout, phoneLayout] = runs.split(") : ");
   assert.ok(phoneLayout, "both layouts present");
-  assert.ok(wideLayout.indexOf("<TheWire") >= 0 && wideLayout.indexOf("<TheWire") < wideLayout.indexOf("<HeroTable"), "wide: the Wire, then the Hero Table");
-  assert.ok(phoneLayout.indexOf("<HeroTable") >= 0 && phoneLayout.indexOf("<HeroTable") < phoneLayout.indexOf("<TheWire"), "phone: the Hero Table, then the Wire");
+  assert.ok(wideLayout.indexOf("<TheWire") >= 0 && wideLayout.indexOf("<TheWire") < wideLayout.indexOf("<RunsBoard"), "wide: the Wire, then the board");
+  assert.ok(phoneLayout.indexOf("<RunsBoard") >= 0 && phoneLayout.indexOf("<RunsBoard") < phoneLayout.indexOf("<TheWire"), "phone: the board, then the Wire");
   assert.equal((runs.match(/<TheWire /g) || []).length, 2, "both layouts render the Wire");
   assert.doesNotMatch(runs, /hideRuns/, "the Wire has no open-runs card to hide");
   assert.doesNotMatch(runs, /Collapsible/, "never behind a fold");

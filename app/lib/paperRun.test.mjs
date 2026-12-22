@@ -134,7 +134,7 @@ test("the page shows no dollars or totals, links from /proof, and is routed + in
   const page = read("app/pages/proof/PaperRun.tsx").replace(/\/\/.*$/gm, "");
   assert.doesNotMatch(page, /\bpnl\b|\bqty\b|leverage|reduce\(/, "no money fields, no summing");
   assert.doesNotMatch(page, /C\.(pos|neg|up|down|green|red)\b/, "green/red is for money and price only");
-  assert.match(read("app/pages/proof/ReadTable.tsx"), /<Link to=\{`\/proof\/paper\/\$\{encodeURIComponent\(row\.axis\)\}`\}/);
+  assert.match(read("app/components/OpenBoardDetail.tsx"), /<Link to=\{`\/proof\/paper\/\$\{encodeURIComponent\(r\.axis\)\}`\}/);
   assert.match(read("app/main.tsx"), /\{ path: 'paper\/:axis', element: <PaperRunPage \/> \}/);
   assert.match(read("functions/proof/paper/[axis].js"), /gatePaperRunPage\(\{ axis: params\.axis, loadApp \}\)/);
   assert.ok(sitemapXml().includes("<loc>https://trade.nexustradinglabs.com/proof/paper/level_reclaim</loc>"));

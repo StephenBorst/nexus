@@ -25,15 +25,6 @@ test("no composite score on the caller, agent or desk rows: the record's own num
   assert.match(ORDER_LINES.agents, /not a graded record/);
 });
 
-test("no filling bars on the board: a dot on a track, ticks at the cutoffs the words use", () => {
-  const src = visible(page("SignalBoard.tsx"));
-  assert.doesNotMatch(src, /width: `\$\{b\.pct\}%`/);
-  assert.match(src, /function RandomTrack/);
-  assert.match(src, /RANDOM_CUTOFFS\.worse/);
-  assert.match(src, /RANDOM_CUTOFFS\.beats/);
-  assert.doesNotMatch(src, /verdict === "BELOW_RANDOM" \? NEG/, "worse than random is a word, not money red");
-});
-
 test("one source for the bars: the page's numbers are the pipeline's and the badge bar's", () => {
   assert.ok(PROOF_BAR_LINE.includes(`${PIPELINE_RULES.minEvents}+ trades`));
   assert.ok(paperGateLine().includes(`${PAPER_MIN_TRADES} paper trades`));
@@ -49,7 +40,6 @@ test("one source for the bars: the page's numbers are the pipeline's and the bad
     assert.doesNotMatch(src, /90% of 300/, `${f}: the badge bar's numbers come from BADGE_BAR`);
     assert.doesNotMatch(src, /\?\? (30|95|80|100)\b/, `${f}: no literal fallback for a pipeline bar`);
   }
-  assert.doesNotMatch(visible(page("SignalBoard.tsx")), /minEvents \?\? 30/);
 });
 
 test("the Lead line's holdout caveat follows the served gates", () => {

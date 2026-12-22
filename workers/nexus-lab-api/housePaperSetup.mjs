@@ -5,8 +5,8 @@
 // those three keys, only for the house ids. Moves no stage, signs nothing, trades nothing itself: exec runs the paper
 // trades like any paper agent, the brain computes the read (registeredReadLive.mjs).
 // The wide-stop runs (exit-wide-stop-prereg.md Part 2, signed 2026-12-11) are set up by the same job, the same way: their
-// own ids, the read's house config with exitContract R_CONTRACT_WIDE.
-import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, housePaperPlan } from "../../app/lib/housePaper.mjs";
+// own ids, the read's house config with exitContract R_CONTRACT_WIDE. So are the two yardstick bots (yardstickBots.mjs).
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, YARDSTICK_IDS, housePaperPlan } from "../../app/lib/housePaper.mjs";
 
 export async function ensureHousePaper(env, { now = Date.now() } = {}) {
   if (env.HOUSE_PAPER_RUNS !== "true") return { ok: true, off: true, created: [], issues: [] };
@@ -16,13 +16,14 @@ export async function ensureHousePaper(env, { now = Date.now() } = {}) {
   const runs = [
     ...Object.entries(HOUSE_PAPER_IDS).map(([read, id]) => ({ read, id, wide: false })),
     ...Object.entries(HOUSE_PAPER_WIDE_IDS).map(([read, id]) => ({ read, id, wide: true })),
+    ...Object.entries(YARDSTICK_IDS).map(([read, id]) => ({ read, id, wide: false, yardstick: true })),
   ];
-  for (const { read, id, wide } of runs) {
+  for (const { read, id, wide, yardstick = false } of runs) {
     const name = wide ? `${read} (wide stop)` : read;
     let stored;
     try { const raw = await KV.get(`agent:config:${id}`); stored = raw ? JSON.parse(raw) : null; }
     catch (e) { issues.push(`${name}: config unread (${String(e?.message || e).slice(0, 80)})`); continue; }
-    const plan = housePaperPlan(read, stored, { wide });
+    const plan = housePaperPlan(read, stored, { wide, yardstick });
     if (plan.action === "mismatch") { issues.push(plan.why); continue; }
     if (plan.action === "create") {
       await KV.put(`agent:config:${id}`, JSON.stringify(plan.config));

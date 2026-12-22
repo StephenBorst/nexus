@@ -21,7 +21,7 @@ test("the gate holds /perp and /lab (phone, tablet, desktop) and /proof (phone, 
   assert.deepEqual(contentFor("/proof", "1440x900"), contentFor("/proof"));
   // Drawn = a table row and a Wire row, not the tabs (they draw before any board does). Both names must still be on the page.
   assert.equal(contentFor("/lab").length, 2);
-  for (const [p, name] of [["HeroTable", "Runs and markets"], ["TheWire", "What changed today"]]) assert.ok(fs.readFileSync(here(`../../../app/pages/lab/${p}.tsx`), "utf8").includes(`aria-label="${name}"`), name);
+  for (const [p, name] of [["../../components/OpenBoard", "Every paper bot"], ["TheWire", "What changed today"]]) assert.ok(fs.readFileSync(here(`../../../app/pages/lab/${p}.tsx`), "utf8").includes(`aria-label="${name}"`), name);
 });
 
 test("CLS is the worst session window, and a shift right after a tap doesn't count", () => {

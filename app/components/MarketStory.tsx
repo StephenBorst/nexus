@@ -11,7 +11,15 @@ export type Tone = "pos" | "neg" | "flat";
 export type Cell = { usd: string; tone: Tone; closed: number; closedText: string; rate: string };
 export type Family = { key: string; name: string; what: string; bots: string; d7: Cell; d30: Cell };
 export type Agreement = { coin: string; side: string; head: string; count: string; detail: string };
+/** One paper bot on the open board (app/lib/openBoard.mjs boardRow): every string finished; `sort` = numbers to order by. */
+export type BoardRow = {
+  axis: string; name: string; what?: string; family: string | null; style: string | null; direction: "LONG" | "SHORT" | "BOTH"; unread: boolean;
+  d7: { usd: string; tone: Tone } | null; d30: { usd: string; tone: Tone } | null; all: { usd: string; tone: Tone } | null;
+  closed: number | null; rate: string | null; perTrade: string | null; sort: Record<string, number | null> | null;
+  open: string | null; openCoin: string | null; openSide?: string | null; sides: string[]; since: string | null; leftOut: string | null;
+};
 export type Story = {
+  board?: { rows: BoardRow[]; yardsticks: BoardRow[] };
   builtAt: number; title: string; sub: string; regime: string; note: string; gaps: string | null; line: string;
   windows: { key: string; label: string; sides: { name: string; usd: string; tone: Tone; closed: number }[] }[];
   families: Family[];

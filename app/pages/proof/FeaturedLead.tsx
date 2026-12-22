@@ -8,7 +8,7 @@ import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { STORY_NOTE } from "@/lib/storyWords.mjs";
 import { PROOF_HEAD_MIN_H_MOBILE, PROOF_STORY_MIN_H } from "@/lib/labReserve.mjs";
 import Fold from "./Fold";
-import type { Scorecard } from "./SignalBoard";
+import type { Scorecard } from "./scorecard";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";

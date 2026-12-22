@@ -15,7 +15,7 @@
 // fill that old Orderly has REFUSED on TAPE_MAX_TRIES runs (2026-11-13: Orderly appears to serve 1-minute
 // bars for about 2 days and to refuse older ranges rather than answer empty, so those fills retried every
 // hour forever). NO_DATA carries the reason; it is never a pass.
-import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS } from "../../app/lib/housePaper.mjs";
+import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, YARDSTICK_IDS } from "../../app/lib/housePaper.mjs";
 import { walletLegs, liveLegs, judgeFill, judgeTrigger, tapeSummary, tapeLine, liveTapeLine, TAPE_TOL_BPS } from "../../app/lib/paperTape.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { orderlyJson } from "./backtest.mjs";
@@ -44,6 +44,7 @@ export const proofPaperWallets = (claims = {}) => [...new Set([
   ...Object.values(HOUSE_PAPER_IDS),
   // the wide-stop runs (exit-wide-stop-prereg.md Part 2 rule 5: their judged prices come from the same tape checks)
   ...Object.values(HOUSE_PAPER_WIDE_IDS),
+  ...Object.values(YARDSTICK_IDS),
 ].filter(Boolean).map(lower))];
 
 export async function readTape(kv, wallet) {

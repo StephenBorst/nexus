@@ -230,6 +230,11 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
       // entries come ONLY from its own webhook intents. Explicit case so it can
       // never fall through to the CONFLUENCE default and fire house signals.
       break;
+    case "YARDSTICK":
+      // The coin flip and the family-agreement bot (app/lib/yardstickBots.mjs): index.js gives them their signal and never
+      // asks here. Explicit, so the mode on anyone else's agent can't fall through to the CONFLUENCE default.
+      why = "this mode belongs to the two yardstick bots — sat out";
+      break;
     case "CONFLUENCE":
     default:
       if (fundingSignal !== "NONE" && fundingSignal === oiSignal) { direction = fundingSignal; confidence = 80; why = "confluence"; }

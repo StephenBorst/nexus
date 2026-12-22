@@ -49,3 +49,16 @@ export const AGREE_H = 76;
 export function statusBarMinHeight(isMobile) {
   return isMobile ? STATUS_BAR_MIN_H.mobile : STATUS_BAR_MIN_H.desktop;
 }
+
+/** The open board (OpenBoard.tsx): every row has an exact height, so the board holds its loaded size while it reads. */
+export const BOARD_ROW_H = Object.freeze({ mobile: 104, desktop: 50 });
+export const BOARD_HEAD_H = Object.freeze({ mobile: 96, desktop: 40 });
+/** The two rows to compare against, with their title line. */
+export const YARD_TITLE_H = 40;
+/** The Lab's one-row family strip and the agreement cards under it. */
+export const FAMILY_STRIP_H = 58;
+/** What the board draws before "Show all": its bar, `first` rows, the button, then the two comparison rows. */
+export function openBoardMinHeight(isMobile, first) {
+  const r = isMobile ? BOARD_ROW_H.mobile : BOARD_ROW_H.desktop;
+  return (isMobile ? BOARD_HEAD_H.mobile : BOARD_HEAD_H.desktop) + r * first + 44 + YARD_TITLE_H + r * 2;
+}

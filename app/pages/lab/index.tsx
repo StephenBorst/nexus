@@ -22,7 +22,8 @@ import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
-import { HeroTable } from "./HeroTable";
+import { RunsBoard } from "./RunsBoard";
+import { FamilyStrip } from "./FamilyStrip";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
@@ -417,6 +418,8 @@ export default function TheLabPage() {
           const showSplash = !connected && !guestPreview;
           // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
           // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
+          // The order (open observatory step 3, 2026-12-22): the story (status bar) → this week by style + where styles agree
+          // (FamilyStrip) → the open board, By engine first, By coin (the Hero Table) one tap away (RunsBoard).
           // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
           // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
@@ -424,12 +427,12 @@ export default function TheLabPage() {
           const runs = wide ? (
             <div style={{ display: "grid", gridTemplateColumns: TERMINAL_COLUMNS, gap: TERMINAL_GAP, alignItems: "start", marginBottom: 8 }}>
               <div style={{ position: "sticky", top: 72, maxHeight: "calc(100vh - 88px)", overflowY: "auto", paddingRight: 4 }}><TheWire onOpenBoard={openBoard} /></div>
-              <div style={{ minWidth: 0 }}><HeroTable /></div>
+              <div style={{ minWidth: 0 }}><RunsBoard isMobile={isMobile} /></div>
             </div>
-          ) : <><HeroTable /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
+          ) : <><RunsBoard isMobile={isMobile} /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
-          return <>{showSplash && <LabWelcome />}{runs}<RiskDeskPanel /><WatchlistPanel />
+          return <><FamilyStrip isMobile={isMobile} />{runs}{showSplash && <LabWelcome />}<RiskDeskPanel /><WatchlistPanel />
             <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open"><Suspense fallback={<TabLoading />}>{briefing}{board}</Suspense></Collapsible></>;
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}

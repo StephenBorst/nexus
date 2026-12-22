@@ -58,7 +58,7 @@ test("momentum: facts only, not graded", () => {
   assert.equal(m.graded, NOT_GRADED);
 });
 
-test("a registered read's paper trade leads the bell with its served stage and out-of-sample numbers", () => {
+test("a registered read's paper trade leads the bell with its paper count and out-of-sample numbers", () => {
   const runs = {
     oi_div_reversal_4h: { ok: true, count: 3, target: 30, open: { coin: "ETH", side: "SHORT", openedAt: new Date(NOW - 2 * 3600e3).toISOString() }, trades: [] },
     level_reclaim: { ok: true, count: 8, target: 30, open: null, trades: [{ n: 8, coin: "BTC", side: "LONG", closedAt: new Date(NOW - 6 * 3600e3).toISOString(), outcome: "LOSS", r: -1.02 }] },
@@ -68,7 +68,7 @@ test("a registered read's paper trade leads the bell with its served stage and o
   assert.deepEqual(out.slice(0, 2).map((r) => r.kind), ["READ", "READ"], "graded reads outrank every ungraded row");
   assert.equal(out[0].title, "ETH: a registered read opened a paper short");
   assert.equal(out[0].detail, "Extreme 4h move on falling OI, faded. Opened 2h ago on its paper wallet; it closes on its own stop, target or clock.");
-  assert.equal(out[0].graded, "Stage PAPER · paper run (separate, judged at 30): 3 of 30 · record since registration: 85 signals, mean +0.31R, beats random 99%.");
+  assert.equal(out[0].graded, "3 paper trades closed · all its signals since registration: 85 signals, mean +0.31R, beats random 99%.");
   assert.equal(out[0].path, "/proof/paper/oi_div_reversal_4h");
   assert.equal(out[1].title, "BTC: a registered read closed a paper long (loss, −1.02R)");
   assert.ok(!out.some((r) => /session_momentum|X:/.test(r.id + r.title)), "a retired read never shows");
@@ -77,7 +77,7 @@ test("a registered read's paper trade leads the bell with its served stage and o
 test("a paper trade closed more than a day ago is no longer news", () => {
   const runs = { level_reclaim: { ok: true, count: 8, open: null, trades: [{ n: 8, coin: "BTC", side: "LONG", closedAt: new Date(NOW - 30 * 3600e3).toISOString(), outcome: "LOSS", r: -1 }] } };
   assert.deepEqual(readRows(scorecard, runs, NOW), []);
-  assert.equal(readStageLine({ stage: "REGISTERED", numbers: { events: 0 } }, null), "Stage REGISTERED · record since registration: 0 signals.");
+  assert.equal(readStageLine({ stage: "REGISTERED", numbers: { events: 0 } }, null), "all its signals since registration: 0 signals.");
 });
 
 test("ignores funding below the stretch threshold; tier ids are stable per day", () => {

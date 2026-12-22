@@ -1,4 +1,4 @@
-// GET /signals/story — the market story line, the family radar and the agreement line (rules app/lib/marketStory.mjs,
+// GET /signals/story — the market story line, the family radar, the agreement line and the open board (rules app/lib/marketStory.mjs,
 // families app/lib/engineFamilies.mjs). Read-only, public. Reads each registered read's paper bot: exec's state plus, past
 // its 50-row window, the permanent trade ledger (runLedger.mjs), then each traded market's recorded funding and the stored
 // regime. A bot that can't be read is named in `unread` and counted out, never read as "no trades"; unread claims fail the
@@ -6,51 +6,64 @@
 // Any site may read it (ACAO "*", like /calls/pulse): public numbers, and the landing page draws them.
 
 import { swrServe } from "./swrCache.mjs";
-import { readJsonStrict, readSeriesStrict } from "./strictRead.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { withFullRecord } from "./runLedger.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
-import { OVERLAP_PAIRS } from "./axisbt.mjs";
+import { fundingHistory } from "./paperCostsRead.mjs";
+import { AXES, OVERLAP_PAIRS } from "./axisbt.mjs";
 import { REGIME_KEY, REGIME_STALE_MS } from "./regime.mjs";
 import { json } from "./shared.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
-import { rowsSinceStart } from "../../app/lib/runLedger.mjs";
+import { recordStart, rowsSinceStart } from "../../app/lib/runLedger.mjs";
+import { YARDSTICK_IDS } from "../../app/lib/housePaper.mjs";
+import { splitLabel } from "../../app/lib/signalCard.mjs";
 import { fundingByHour } from "../../app/lib/funding.mjs";
 import { paperFeeRate } from "../../app/lib/paperCosts.mjs";
 import { marketStory } from "../../app/lib/marketStory.mjs";
 
-export const STORY_CACHE_KEY = "signals:story:v1";
+export const STORY_CACHE_KEY = "signals:story:v2";
 export const STORY_FRESH_MS = 3 * 60_000;
 /** More unread bots than this and the build isn't stored: the last good one keeps serving. */
 export const STORY_MAX_UNREAD = 2;
 
 const isDoc = (v) => typeof v === "object" && !Array.isArray(v);
 
-async function readBot(env, axis, claims) {
-  const wallet = paperRun(axis, null, null, { wallet: claims[axis]?.wallet || null })?.wallet;
+const LABELS = new Map(AXES.map((a) => [a.name, splitLabel(a.label).main]));
+
+/** One bot's record: its closed rows since it started and its open trade. `absent: "fresh"` = no state yet means the hourly
+ *  setup job hasn't created it, not that it couldn't be read. */
+async function readBot(env, axis, wallet, { absent = "unread" } = {}) {
   if (!wallet) return { axis, unread: true };
   try {
     const stored = await readJsonStrict(env.NEXUS_AGENT || env.LAB_STORE, `agent:state:${wallet.toLowerCase()}`, { isShape: isDoc });
-    if (!stored) return { axis, unread: true };
+    if (!stored) return absent === "fresh" ? { axis, rows: [], open: null, since: null } : { axis, unread: true };
     const state = await withFullRecord(env, wallet, stored);
     const p = state.current_position;
     const open = p?.paper && p.symbol && (p.direction === "LONG" || p.direction === "SHORT") ? { coin: p.symbol, side: p.direction } : null;
-    return { axis, rows: rowsSinceStart(state, state.paper_trades), open };
+    return { axis, rows: rowsSinceStart(state, state.paper_trades), open, since: recordStart(state) || null };
   } catch { return { axis, unread: true }; }
 }
 
 export async function composeStory(env, { now = Date.now() } = {}) {
   const claims = await readPaperClaims(env);
-  const bots = await Promise.all(REGISTERED_READS.map((r) => readBot(env, r.axis, claims)));
-  const symbols = [...new Set(bots.flatMap((b) => (b.rows || []).map((t) => t.symbol)))];
+  const [bots, yardsticks] = await Promise.all([
+    Promise.all(REGISTERED_READS.map(async (r) => ({
+      ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH",
+    }))),
+    Promise.all(Object.entries(YARDSTICK_IDS).map(([name, id]) => readBot(env, name, id, { absent: "fresh" }))),
+  ]);
+  const symbols = [...new Set([...bots, ...yardsticks].flatMap((b) => (b.rows || []).map((t) => t.symbol)))];
   // Unread funding = null: marketStory leaves those trades out and says how many.
-  const funding = await Promise.all(symbols.map((s) => readSeriesStrict(env.NEXUS_AGENT || env.LAB_STORE, `oi:hist:${s}`).then(fundingByHour, () => null)));
+  // The kept history, not the 91-day window: an all-time total needs the funding of its oldest trade (histArchive.mjs).
+  const history = fundingHistory(env.NEXUS_AGENT || env.LAB_STORE);
+  const funding = await Promise.all(symbols.map(async (s) => { const rows = await history(s); return rows ? fundingByHour(rows) : null; }));
   let regime = null;
   try { regime = await readJsonStrict(env.LAB_STORE, REGIME_KEY, { isShape: isDoc }); } catch { regime = null; }
   const btc4h = regime && now - Number(regime.builtAt) <= REGIME_STALE_MS ? regime.trend?.state ?? null : null;
   return marketStory({
     bots, fundingBySymbol: Object.fromEntries(symbols.map((s, i) => [s, funding[i]])),
-    feeBps: paperFeeRate(env.PAPER_TAKER_FEE_BPS).feeBps, pairs: OVERLAP_PAIRS, btc4h, now,
+    feeBps: paperFeeRate(env.PAPER_TAKER_FEE_BPS).feeBps, pairs: OVERLAP_PAIRS, btc4h, now, yardsticks,
   });
 }
 

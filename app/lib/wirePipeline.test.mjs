@@ -7,7 +7,7 @@ import { slimJudgment, judgmentAxes, PEEKS_LINE, BAR_LINE } from "./wirePipeline
 import { pipelineStatus } from "./wireStatus.mjs";
 import { boardGroups } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
-import { statusLine } from "./readTable.mjs";
+import { statusLine } from "./wireStatus.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 
 const root = (p) => new URL(`../../${p}`, import.meta.url);
@@ -55,7 +55,7 @@ test("the paper lines the coin card + the status bar still say", () => {
 test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
   // borst 2026-12-06: the strategies' line moved INTO the status bar (LabStatusBar), so Runs starts on the Wire + table.
-  assert.match(lab, /return <>\{showSplash && <LabWelcome \/>\}\{runs\}/);
+  assert.match(lab, /return <><FamilyStrip isMobile=\{isMobile\} \/>\{runs\}\{showSplash && <LabWelcome \/>\}/);
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
   const bar = readFileSync(root("app/pages/lab/LabStatusBar.tsx"), "utf8");

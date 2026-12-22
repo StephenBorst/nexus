@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { heroTable, HERO_COLUMNS, HERO_BANNED, rawLines, coinFlags, shortAgo } from "./heroTable.mjs";
 import { marketTable } from "./marketTable.mjs";
-import { STAGE_NAME } from "./readPipeline.mjs";
+import { FAMILIES } from "./engineFamilies.mjs";
 
 const NOW = Date.parse("2026-12-06T18:00:00Z");
 const iso = (h) => new Date(NOW - h * 3600_000).toISOString();
@@ -29,26 +29,26 @@ const RUNS = {
 };
 const build = (o = {}) => {
   const table = marketTable({ futures: FUT, venues: { rows: [] }, smart: { consensus: {} }, forecasts: { markets: [] }, news: { items: [] }, paperRuns: o.runs === undefined ? RUNS : o.runs, now: NOW });
-  return heroTable({ table, sc: o.sc === undefined ? SC : o.sc, paperRuns: o.runs === undefined ? RUNS : o.runs, judgments: {}, locks: {}, now: NOW });
+  return heroTable({ table, sc: o.sc === undefined ? SC : o.sc, paperRuns: o.runs === undefined ? RUNS : o.runs, now: NOW });
 };
 
 test("exactly five columns, every cell a finished string", () => {
   const { hero } = build();
-  assert.deepEqual(hero.columns, ["Asset / Engine", "Read", "Stage", "Paper", "Action"]);
+  assert.deepEqual(hero.columns, ["Asset / Engine", "Read", "Style", "Paper", "Action"]);
   assert.equal(HERO_COLUMNS.length, 5);
   for (const r of hero.rows) {
-    for (const k of ["key", "coin", "asset", "read", "stage", "paper", "action", "tone"]) assert.equal(typeof r[k], "string", `${r.key}.${k}`);
+    for (const k of ["key", "coin", "asset", "read", "style", "paper", "action", "tone"]) assert.equal(typeof r[k], "string", `${r.key}.${k}`);
     assert.ok(r.engine === null || typeof r.engine === "string");
     assert.ok(["ink", "watch"].includes(r.tone));
     assert.equal(r.action, "Inspect");
   }
 });
 
-test("order: open runs first (board order, then newest), then 24h closes, then quiet coins by OI", () => {
+test("order: open runs first (newest first), then 24h closes, then quiet coins by OI", () => {
   const { hero } = build();
   assert.deepEqual(hero.rows.map((r) => r.key), [
-    "btc_lead_lag:ARB",     // LEAD before a failing Still testing read
-    "level_reclaim:ARB",
+    "level_reclaim:ARB",    // opened 1h ago
+    "btc_lead_lag:ARB",     // opened 3h ago
     "oi_coil_break:SOL",    // closed 2h ago
     "coin:BTC", "coin:ETH", // quiet, by open interest ($30M, $9M)
   ]);
@@ -65,29 +65,18 @@ test("an open trade never carries an R; the last close here is one trade's own R
   for (const r of hero.rows) assert.doesNotMatch(r.paper, /total|sum|avg|average|win rate/i);
 });
 
-test("stage words come from the board's one set; quiet coins have none", () => {
-  const { hero } = build();
-  const words = new Set([...Object.values(STAGE_NAME), ...Object.values(STAGE_NAME).map((w) => `${w} · failing`), "CLEARED", "—", "unread"]);
-  for (const r of hero.rows) assert.ok(words.has(r.stage), r.stage);
-  assert.equal(hero.rows.find((r) => r.key === "btc_lead_lag:ARB").stage, "Lead");
-  assert.equal(hero.rows.find((r) => r.key === "level_reclaim:ARB").stage, "Still testing · failing");
-  assert.equal(hero.rows.find((r) => r.key === "coin:BTC").stage, "—");
-  for (const r of hero.rows) assert.doesNotMatch(r.stage, /^[A-F][+-]?$/, "no letter grades");
-});
-
-test("a CLEARED word only through isCleared (recorded PASS that beat random)", () => {
-  const sc = { ...SC, pipeline: { reads: [{ axis: "btc_lead_lag", stage: "PAPER", numbers: {} }] } };
-  const table = marketTable({ futures: FUT, paperRuns: RUNS, now: NOW });
-  const pass = { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 95, randomUsable: 300 };
-  const a = heroTable({ table, sc, paperRuns: RUNS, judgments: { btc_lead_lag: pass }, now: NOW }).hero.rows[0];
-  assert.equal(a.stage, "CLEARED");
-  const b = heroTable({ table, sc, paperRuns: RUNS, judgments: {}, now: NOW }).hero.rows[0];
-  assert.equal(b.stage, "Paper");
+test("style = the engine's family, and no stage word anywhere the table or the drawer prints (2026-12-22)", () => {
+  const { hero, inspect } = build();
+  const names = new Set([...FAMILIES.map((f) => f.name), "—"]);
+  for (const r of hero.rows) assert.ok(names.has(r.style), r.style);
+  assert.equal(hero.rows.find((r) => r.key === "btc_lead_lag:ARB").style, "Momentum");
+  assert.equal(hero.rows.find((r) => r.key === "coin:BTC").style, "—");
+  assert.doesNotMatch(JSON.stringify([hero, inspect]), /\b(stage|lead read|leads|still testing|registered|tradeable|failing|cleared)\b/i);
 });
 
 test("no banned words anywhere a row speaks", () => {
   const { hero, inspect } = build();
-  const text = [...hero.rows.flatMap((r) => [r.read, r.paper, r.stage]), ...Object.values(inspect).flatMap((i) => [...i.raw.map((x) => x.value), ...i.fills.map((f) => f.line), ...i.runs.map((r) => r.line)])];
+  const text = [...hero.rows.flatMap((r) => [r.read, r.paper, r.style]), ...Object.values(inspect).flatMap((i) => [...i.raw.map((x) => x.value), ...i.fills.map((f) => f.line), ...i.runs.map((r) => r.line)])];
   for (const t of text) for (const b of HERO_BANNED) assert.doesNotMatch(t, b, t);
 });
 
@@ -99,8 +88,7 @@ test("the tone is watch only when a coin input is past its stated line", () => {
 });
 
 test("unread says unread: no scoreboard, no paper runs", () => {
-  const noSc = build({ sc: null }).hero.rows.find((r) => r.key === "btc_lead_lag:ARB");
-  assert.equal(noSc.stage, "unread");
+  assert.equal(build({ sc: null }).hero.rows.find((r) => r.key === "btc_lead_lag:ARB").engine, "btc_lead_lag", "no scoreboard: the read's own id, never a made-up name");
   const noRuns = build({ runs: null }).hero;
   assert.ok(noRuns.rows.every((r) => r.key.startsWith("coin:")));
   assert.ok(noRuns.rows.every((r) => r.paper === "unread" && /unread/.test(r.read) || r.tone === "watch"));
@@ -115,7 +103,7 @@ test("inspect: raw numbers as finished pairs, the reads on the coin, fills newes
   assert.match(arb.raw[0].value, /stretched long/);
   assert.equal(arb.raw[0].past, true);
   assert.deepEqual(arb.runs.map((r) => r.axis), ["level_reclaim", "btc_lead_lag"]);
-  assert.equal(arb.runs[0].stage, "Still testing · failing");
+  assert.equal(arb.runs[0].style, "Bounce");
   assert.deepEqual(arb.fills.map((f) => f.kind), ["open", "open", "close"]);
   assert.match(arb.fills[0].line, /no R until it closes/);
   assert.equal(arb.fills[2].line, "Closed long · target +1.50R");
@@ -140,17 +128,13 @@ test("short ages", () => {
   assert.equal(shortAgo("nope", NOW), null);
 });
 
-test("Runs pills: Active / Leads / All N as row indexes into the served order; the page picks, never filters", async () => {
+test("Runs pills: Active / All N as row indexes into the served order; the page picks, never filters", async () => {
   const { HERO_VIEW_EMPTY } = await import("./heroTable.mjs");
   const { hero } = build();
-  assert.deepEqual(hero.views.map((v) => v.id), ["active", "leads", "all"]);
-  assert.deepEqual(hero.views.map((v) => v.label), ["Active", "Leads", `All ${hero.rows.length}`]);
+  assert.deepEqual(hero.views.map((v) => v.id), ["active", "all"]);
+  assert.deepEqual(hero.views.map((v) => v.label), ["Active", `All ${hero.rows.length}`]);
   const by = Object.fromEntries(hero.views.map((v) => [v.id, v]));
-  assert.deepEqual(by.active.idx.map((i) => hero.rows[i].key), ["btc_lead_lag:ARB", "level_reclaim:ARB", "oi_coil_break:SOL"], "open runs + 24h closes");
-  const leads = by.leads.idx.map((i) => hero.rows[i].key);
-  assert.ok(leads.includes("btc_lead_lag:ARB"), "a Lead read's row");
-  assert.ok(!leads.includes("level_reclaim:ARB"), "a Still testing read is not a Lead");
-  assert.ok(by.leads.idx.every((i) => by.active.idx.includes(i)), "Leads is a slice of Active");
+  assert.deepEqual(by.active.idx.map((i) => hero.rows[i].key), ["level_reclaim:ARB", "btc_lead_lag:ARB", "oi_coil_break:SOL"], "open runs + 24h closes");
   assert.deepEqual(by.all.idx, hero.rows.map((_, i) => i));
   for (const v of hero.views) assert.equal(v.count, v.idx.length);
   assert.equal(hero.defaultView, "active");
@@ -158,9 +142,6 @@ test("Runs pills: Active / Leads / All N as row indexes into the served order; t
   const quiet = build({ runs: {} });
   assert.equal(quiet.hero.defaultView, "all");
   assert.equal(quiet.hero.views[0].empty, HERO_VIEW_EMPTY.runsUnread, "unread runs are never 'nothing active'");
-  const noBoard = build({ sc: null });
-  assert.equal(noBoard.hero.views[1].empty, HERO_VIEW_EMPTY.leadsUnread);
-  assert.equal(noBoard.hero.views[1].count, 0, "no board = no row is called a Lead");
 });
 
 test("a card says each fact once: paperShort drops what the read line already says", () => {
@@ -174,12 +155,12 @@ test("a card says each fact once: paperShort drops what the read line already sa
   assert.doesNotMatch(closed.read, /stop|target/, "the exit is said once, in the paper cell");
   assert.equal(hero.rows.find((r) => r.key === "coin:BTC").paperShort, null, "a quiet coin adds nothing on line three");
   assert.equal(hero.rows.find((r) => r.key === "coin:BTC").cardLine, null, "a quiet card is two lines");
-  assert.equal(open.cardLine, `${open.stage} · ${open.paperShort}`);
+  assert.equal(open.cardLine, `${open.style} · ${open.paperShort}`);
 });
 
-test("By coin (2026-12-13): one group per market, the open split stated as facts, the furthest stage, the latest close's own R", () => {
+test("By coin (2026-12-13): one group per market, the open split stated as facts, the styles, the latest close's own R", () => {
   const { hero } = build();
-  assert.deepEqual(hero.groupColumns, ["Asset", "Open reads", "Highest stage", "Paper", "Action"]);
+  assert.deepEqual(hero.groupColumns, ["Asset", "Open reads", "Styles", "Paper", "Action"]);
   const all = hero.views.find((v) => v.id === "all");
   const coins = all.groups.map((g) => g.coin);
   assert.equal(new Set(coins).size, coins.length, "no market appears twice");
@@ -188,15 +169,15 @@ test("By coin (2026-12-13): one group per market, the open split stated as facts
   assert.equal(arb.n, 2);
   assert.equal(arb.reads, "1 long · 1 short", "the open sides side by side, no consensus word");
   assert.equal(arb.axis, null, "several reads: no read is pinned");
-  assert.match(arb.stage, /^Lead · 2 open$|^Lead$|^.+ · 2 open$/, "the furthest stage any read on it has reached + the open count");
+  assert.equal(arb.style, "Bounce, Momentum", "the styles that hold it, never a verdict");
   assert.match(arb.paper, /^Open · no R yet · last close here \+1\.50R$/, "the latest close's own R, never a sum");
   assert.deepEqual(arb.idx.map((i) => hero.rows[i].coin), ["ARB", "ARB"]);
   const sol = all.groups.find((g) => g.coin === "SOL");
   assert.equal(sol.n, 1);
   assert.equal(sol.axis, "oi_coil_break");
   const quiet = all.groups.find((g) => g.coin === "BTC");
-  assert.equal(quiet.stage, "—");
-  for (const g of all.groups) for (const t of [g.reads, g.stage, g.paper, g.detail || ""]) for (const b of HERO_BANNED) assert.doesNotMatch(t, b, t);
+  assert.equal(quiet.style, "—");
+  for (const g of all.groups) for (const t of [g.reads, g.style, g.paper, g.detail || ""]) for (const b of HERO_BANNED) assert.doesNotMatch(t, b, t);
   // every row appears in exactly one group of the view, in the view's order
   assert.deepEqual(all.groups.flatMap((g) => g.idx).sort((a, b) => a - b), all.idx);
   assert.equal(hero.firstGroups, 12);
