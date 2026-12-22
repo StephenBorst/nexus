@@ -92,6 +92,20 @@ median stop in bps, fees in R and break-even win rate on the 1.5R contract; coun
 A change to how the grader measures, rather than to a read's rule, is logged here with its date. It applies to every
 read the same way and keeps every name and registration date. A change to a read's rule is still a new registration.
 
+### 2026-12-22 · the OKX basis recorder stops losing hours
+
+- **What changed:** the recorder behind `basis:hist:{coin}` (`workers/nexus-lab-api/basisRecorder.mjs`). No read's rule
+  changed. Two calls now carry every coin (they were 34), retried at :17, :21 and :25 of each hour. The value is the same:
+  last perp trade against last spot trade.
+- **Why:** OKX refuses many of our calls ("Too Many Requests"). Hours recorded fell from about 88% to about 70% on
+  2026-12-15. `basis_relative_fade` needs 7 of its 9 coins in the same hour and had them in 99 of the last 168.
+- **What it re-scores:** nothing. A row is only ever added to the hour that is still open, so no settled event moves. From
+  the deploy on, the basis reads see more hours, so they can fire more often than they did in the thin weeks.
+- **Why lost hours are not put back:** OKX's minute candles could rebuild them (all 1,044 hours lost on the nine coins since
+  2026-11-08 were readable). But each hour is ranked against the 30 days before it. Put back, they would remove 61 of
+  `funding_basis_split`'s 244 events since registration and add 69 the brain never saw; `spot_lead_basis` would lose 23 of
+  102 and gain 48. Counted by event time only; no result was read.
+
 ### 2026-12-22 · a tracked wallet that fails to load is no longer counted as flat
 
 - **What changed:** the recorder behind `sm:hist:{coin}` and `sm:consensus` (`workers/nexus-lab-api/smartBoardReads.mjs`). No

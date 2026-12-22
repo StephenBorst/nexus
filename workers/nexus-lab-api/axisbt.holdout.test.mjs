@@ -80,7 +80,7 @@ test("the brain records price/OI + candles for the holdout, and nothing in its s
   assert.match(b, /await recordOiForSymbols\(HARNESS_SYMBOLS\.filter\(\(s\) => !OI_CORE_SYMBOLS\.includes\(s\)\), env\);/);
 });
 
-// 1s per call, every call counted one after another (the two tickers really go out together):
+// 1s per call, every call counted one after another:
 // a pessimistic pass. The nine took ~1 call-second each before; real OKX latency is a few hundred ms.
 test("seventeen coins fit the recorder's budget, even at 1s per OKX call", async () => {
   let clock = Date.UTC(2026, 9, 16, 2, 17);
@@ -100,7 +100,7 @@ test("seventeen coins fit the recorder's budget, even at 1s per OKX call", async
   });
   assert.equal(FLOW_COINS.length, 17);
   assert.equal(n, 17);
-  assert.match(logs[0], /basis 17\/17 · cvd 17\/17 · spot cvd 17\/17/);
+  assert.match(logs[0], /cvd 17\/17 · spot cvd 17\/17/);
   assert.ok(clock - started < FLOW_BUDGET_MS * 0.6, `pass took ${(clock - started) / 1000}s of ${FLOW_BUDGET_MS / 1000}s`);
-  for (const c of HOLDOUT_COINS) assert.ok(store.has(`basis:hist:${c}`) && store.has(`cvd:hist:${c}`) && store.has(`spotcvd:hist:${c}`), c);
+  for (const c of HOLDOUT_COINS) assert.ok(store.has(`cvd:hist:${c}`) && store.has(`spotcvd:hist:${c}`), c);
 });
