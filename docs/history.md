@@ -2774,3 +2774,14 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
   stand-ins for the private ones: 12.7 s → 4.2 s today, 49 s → about 10 s on twice the history, output hash identical.
 - **Not done: storing settled grades.** Grading an event is ~6% of the build, and the settled-events check compares each
   build's events with the last build's. If both came from a store it would compare the store with itself.
+
+## 2026-12-22 · Candidate C drafted: oi_coil_break_okx
+- **Recorder, live at 08:11 UTC:** 18,357 rows for 19 coins, no gap inside any series, every coin on the newest closed hour, no
+  stored hour changed. All 18,281 rows a direct pull from OKX also held were identical. The 60-day backfill was still
+  filling, newest first (227 to 527 hours left a coin).
+- **What the draft found:** the recorder refills refused hours, so a graded history can hold a value the brain never had. The
+  draft reads such a row as missing (`late`); the recorder's mark comes with the registration PR.
+- **Counts only:** 99 main-card events in 58 days (43 long / 56 short, halves 38 / 61, 83 distinct hours), holdout 83. Earlier the
+  same day the count was 100: that window ended an hour differently. 46.5% overlap with `oi_coil_break_v2` (29.8% by
+  chance), 47.4% / 45.9% by half.
+- **Scoreboard cron:** the first run on its own schedule built the board at 08:53:58 UTC.

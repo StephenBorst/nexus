@@ -1,0 +1,121 @@
+// Batch-13 explorer DRAFT, candidate C (docs/research/batch13-oi-coil-break-okx-prereg.md + its house-run judgment page,
+// both UNSIGNED). Off the scoreboard; nothing trades it. Synthetic tapes only; no network.
+// Run: node --test workers/nexus-lab-api/explorerDrafts13.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { DRAFT_GENS_13, DRAFT_READS_13, OI_COIL_OKX, OKX_OI_LATE_MS, okxOiByHour, oiCoilBreakOkxEvents } from "./explorerDrafts13.mjs";
+import { oiCoilBreakV2Events, OI_COIL_V2 } from "./explorerReads.mjs";
+import { OKX_OI_RUN_MINUTE, okxOiRows } from "./okxOi.mjs";
+import { AXES } from "./axisbt.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
+import { PAPER_JUDGMENTS } from "../../app/lib/paperJudge.mjs";
+
+const H = 3600_000, T0 = Date.UTC(2026, 6, 1), AXIS = "oi_coil_break_okx";
+const doc = (p) => readFileSync(new URL(`../../docs/research/${p}`, import.meta.url), "utf8");
+const PAGE = doc("batch13-oi-coil-break-okx-prereg.md"), JUDGE = doc("paper-judgment-house-run-oi-coil-break-okx.md");
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+
+// Calm and busy stretches; Orderly's open interest and OKX's drift on their own. OKX's row for the hour ending at i has t = i − 1h.
+function tape(seed, n = 1400) {
+  let s = seed >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  let p = 100, oi = 1000, okx = 50000;
+  const oiHist = [], candleHist = [], okxOiHist = [];
+  for (let i = 0; i < n; i++) {
+    const o = p;
+    p *= 1 + (rnd() - 0.5) * 0.02 * (i % 300 < 60 ? 0.3 : 1.5); oi *= 1 + (rnd() - 0.5) * 0.03; okx *= 1 + (rnd() - 0.5) * 0.03;
+    candleHist.push({ t: T0 + i * H, o, h: Math.max(o, p) * (1 + rnd() * 0.006), l: Math.min(o, p) * (1 - rnd() * 0.006), c: p, v: 1 });
+    oiHist.push({ t: T0 + i * H + 120000, price: p, oi, funding: 0 });
+    okxOiHist.push({ t: T0 + (i - 1) * H, coin: okx, usd: Math.round(okx * p) });
+  }
+  return { coin: "ETH", oiHist, candleHist, okxOiHist };
+}
+const run = (cs) => oiCoilBreakOkxEvents(cs, null, {});
+const key = (e) => `${e.t}|${e.side}`;
+
+test("not graded, not traded: unregistered, unsigned, no house run, and only the count-only tool imports it", () => {
+  assert.deepEqual(DRAFT_READS_13.map((r) => r.name), [AXIS]);
+  assert.ok(!AXES.some((a) => DRAFT_GENS_13[a.name]) && !REGISTERED_READS.some((r) => DRAFT_GENS_13[r.axis]));
+  assert.equal(HOUSE_PAPER_IDS[AXIS], undefined);
+  assert.equal(PAPER_JUDGMENTS[AXIS], undefined);
+  const root = new URL("../../", import.meta.url), users = [];
+  for (const d of ["app", "workers", "tools"]) for (const f of readdirSync(new URL(d, root), { recursive: true }).map(String)) {
+    if (!/\.(mjs|js|ts|tsx)$/.test(f) || f.includes("node_modules") || /explorerDrafts13/.test(f)) continue;
+    if (/(from|import\()\s*["'][^"']*explorerDrafts13/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))) users.push(`${d}/${f}`);
+  }
+  assert.deepEqual(users, ["tools/explorers/powerCheck.mjs"]);
+  assert.match(PAGE, /^\*\*DRAFT · unsigned\.\*\*/m);
+  assert.match(JUDGE, /\*\*Signature: pending\.\*\*/);
+});
+
+test("one variable: v2's own frozen settings and body, fed OKX's open interest", () => {
+  assert.equal(OI_COIL_OKX, OI_COIL_V2);
+  for (const seed of [1, 7, 11]) {
+    const cs = tape(seed);
+    // the same numbers on both venues = exactly v2's events
+    const same = { ...cs, okxOiHist: cs.oiHist.map((r, i) => ({ t: T0 + (i - 1) * H, coin: r.oi, usd: 1 })) };
+    assert.deepEqual(run(same), oiCoilBreakV2Events(cs));
+    assert.ok(run(same).length >= 5);
+    // Orderly's open interest is never read, only its price
+    assert.deepEqual(run({ ...cs, oiHist: cs.oiHist.map((r) => ({ ...r, oi: 1 })) }), run(cs));
+    // neither is the dollar figure
+    assert.deepEqual(run({ ...cs, okxOiHist: cs.okxOiHist.map((r) => ({ ...r, usd: 1 })) }), run(cs));
+  }
+  assert.deepEqual(run({ ...tape(1), okxOiHist: [] }), []);
+  assert.deepEqual(run({ ...tape(1), okxOiHist: undefined }), []);
+});
+
+test("a value belongs to the END of its bar; late, zero and malformed rows are missing, never 0", () => {
+  const t = T0 + 5 * H, m = okxOiByHour([{ t, coin: 9 }, { t: t + H, coin: 8, late: true }, { t: t + 2 * H, coin: 0 }, null, { coin: 3 }]);
+  assert.deepEqual([...m], [[t / H + 1, 9]]);
+  const [row] = okxOiRows([[String(t), "1", "7.5", "900"]], t + 2 * H); // the recorder's own row shape
+  assert.deepEqual([...okxOiByHour([row])], [[t / H + 1, 7.5]]);
+});
+
+// The brain at :10 past each hour holds: prices up to now, CLOSED candles, and the OKX rows the :11 recorder had fetched.
+// A row usually comes on the first run; some are refused once (second run), some for longer (stamped `late`).
+test("live = graded, hour by hour, with OKX refusing calls: nothing fires on a row the brain didn't have", () => {
+  let fired = 0, lateMattered = 0;
+  for (const seed of [1, 7, 11]) {
+    const cs = tape(seed);
+    const got = new Map(cs.okxOiHist.map((r, i) => [r.t, r.t + H + OKX_OI_RUN_MINUTE * 60000 + (i % 7 === 3 ? H : i % 11 === 9 ? 5 * H : 0)]));
+    const rows = cs.okxOiHist.map((r) => ({ ...r, ...(got.get(r.t) > r.t + H + OKX_OI_LATE_MS ? { late: true } : {}) }));
+    const full = { ...cs, okxOiHist: rows }, live = [];
+    for (let now = T0 + 400 * H + 10 * 60000; now <= T0 + 1400 * H + 10 * 60000; now += H) {
+      const seen = { ...cs, oiHist: cs.oiHist.filter((r) => r.t <= now), candleHist: cs.candleHist.filter((c) => c.t + H <= now), okxOiHist: rows.filter((r) => got.get(r.t) <= now) };
+      for (const e of run(seen)) if (e.t > now - H && e.t <= now) live.push(key(e));
+    }
+    const graded = run(full).filter((e) => e.t > T0 + 400 * H).map(key);
+    assert.deepEqual(live, graded, `seed ${seed}`);
+    fired += graded.length;
+    if (run(cs).map(key).join() !== run(full).map(key).join()) lateMattered++;
+  }
+  assert.ok(fired >= 20, `${fired}`);
+  assert.ok(lateMattered >= 1, "the late rows change something on these tapes, or this test proves nothing");
+});
+
+test("the numbers on the page are the numbers in the code", () => {
+  assert.deepEqual({ ...OI_COIL_OKX }, { windowH: 24, lookbackH: 720, flatPct: 0.3, oiBuild: 0.03, breakWithinH: 12, cooldownH: 24, minHistory: 360 });
+  assert.equal(OKX_OI_LATE_MS, 2 * H);
+  for (const s of ["**3%**", "**30th**", "24 candles", "within 12h", "at least 24h after", "at least 15 days", "within **2 hours**", "t + 1h"]) assert.ok(PAGE.includes(s), s);
+});
+
+test("the judgment page: oi_coil_break_v2's signed rules word for word, only rule 3's date moved; the right house id", () => {
+  const rulesOf = (d) => d.slice(d.indexOf("## The rules"), d.indexOf("## Results"));
+  const v2 = rulesOf(doc("paper-judgment-house-run-oi-coil-break-v2.md"));
+  const want = v2.replace("later than 2026-12-12T00:00:00Z", "later than 2026-12-22T00:00:00Z");
+  assert.notEqual(want, v2);
+  assert.equal(rulesOf(JUDGE), want);
+  const rows = [...JUDGE.matchAll(/^\| ([a-z0-9_]+) \| `(0x[0-9a-f]{40})` \|/gm)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(rows, [[AXIS, "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40)]]);
+});
+
+test("the drafted rule is frozen: its events on the seeded tapes, as both pages state them", () => {
+  const ev = [1, 7, 11].map((seed) => run(tape(seed)).map(key)), hash = sha(JSON.stringify(ev)), n = ev.flat().length;
+  const said = new RegExp(`${n} events,\\s+sha256\\s+\`${hash}\``);
+  assert.match(PAGE, said, `${n} events, sha256 ${hash}`);
+  assert.match(JUDGE, said);
+});
