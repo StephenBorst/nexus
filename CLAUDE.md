@@ -2678,7 +2678,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   writes `build/bundle-graph.json` (`bundleGraphPlugin`, `tools/perf/bundleGraph.mjs`; beside build/client, never
   deployed); per route (/lab /proof /intel /perp, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
   cold load downloads before drawing = entry + route chunks + their static imports, raw + gzip 9. Fails past
-  `tools/perf/bundleBudget.json` + max(1.5%, 4 KB gz / 16 KB raw); intended growth = `--write` on purpose; `--breakdown
+  `tools/perf/bundleBudget.json` + max(0.6%, 4 KB gz / 16 KB raw) (6 to 8 KB gz of room a route; 1.5% until 2026-12-22); intended growth = `--write` on purpose; `--breakdown
   /lab` = by package (estimate). At writing /lab 1,118 KB gz, /perp 1,375; ~865 KB of every route is the shared vendor
   chunk (Orderly hooks/ui/scaffold, ethers, Solana + LayerZero via the default Solana adapter, Amplitude, markdown-it via
   ui-notification). No Trade-only widget (trading, order entry, positions, TradingView, prediction, transfer) reaches /lab.
@@ -2693,6 +2693,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   load) imported proofLayout + readTable for the worker-only status line, so /proof's helpers sometimes rode in with it
   (+7 KB gz); `pipelineStatus` now lives in `app/lib/wireStatus.mjs` (test-pinned). A budget jump from an unrelated change:
   diff `routeFiles` of two `bundle-graph.json`s for moved `src`, then cut the import edge, never `--write`.
+  **One source, two builds** (2026-12-22): `readPipeline.mjs` + `pipelineRecords.mjs` ride on /perp's first load in some builds
+  and not in others (1,381,114 vs 1,379,193 gz, nothing changed). A baseline is the larger of the two; never report a size
+  change under ~2 KB without comparing builds that landed the same way.
 - **/lab layout shift** (borst 2026-12-17, `app/lib/labReserve.mjs`, tested): on a phone with an empty store /lab scored
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.

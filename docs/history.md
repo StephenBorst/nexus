@@ -2775,6 +2775,12 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
 - **Not done: storing settled grades.** Grading an event is ~6% of the build, and the settled-events check compares each
   build's events with the last build's. If both came from a store it would compare the store with itself.
 
+## 2026-12-22 · Bundle baselines lowered to today's sizes
+- **Why:** #889 and #890 shrank `/lab`, but its cap was still 1,132,193 bytes gzip against 1,069,807 used: 61 KB of room.
+- **What:** the four baselines are today's `main`, and the room above them went from 1.5% to 0.6% (6 to 8 KB). New caps, gzip:
+  `/lab` 1,076,226 · `/proof` 1,074,755 · `/intel` 1,031,787 · `/perp` 1,389,401.
+- **Found:** building the same source twice gave two results, `/perp` 1,921 bytes apart. The larger one is the baseline.
+
 ## 2026-12-22 · Candidate C drafted: oi_coil_break_okx
 - **Recorder, live at 08:11 UTC:** 18,357 rows for 19 coins, no gap inside any series, every coin on the newest closed hour, no
   stored hour changed. All 18,281 rows a direct pull from OKX also held were identical. The 60-day backfill was still
