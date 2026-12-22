@@ -167,3 +167,10 @@ test("header tiles never overlap: they add to every read, and a lock is a note, 
   assert.ok(statusTiles(null, null, locks).tiles.every((t) => t.value === null));
   assert.equal(statusTiles(groups, judgments, {}).note, null);
 });
+
+test("closest to verdict is a dot on a track, never a filling bar, and never money green", () => {
+  const src = page("FeaturedLead.tsx");
+  const block = src.slice(src.indexOf("Closest to 30-trade verdict"), src.indexOf("<Fold "));
+  assert.match(block, /left: `\$\{p\.pct\}%`/);
+  assert.doesNotMatch(block, /width: `\$\{p\.pct\}%`|C\.pos|C\.neg/);
+});

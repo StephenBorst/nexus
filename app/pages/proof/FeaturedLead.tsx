@@ -115,7 +115,7 @@ export default function FeaturedLead({
         {status.note && <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 6 }}>{status.note}</div>}
       </div>
 
-      {/* 2. Closest-to-verdict runs with progress bars */}
+      {/* 2. Closest-to-verdict runs, each a count on a track */}
       {closestRuns.length > 0 && (
         <div
           style={{
@@ -155,25 +155,11 @@ export default function FeaturedLead({
                     {p.count} / {p.target} trades
                   </span>
                 </div>
-                {/* Visual Progress Bar */}
-                <div
-                  style={{
-                    width: "100%",
-                    height: 5,
-                    borderRadius: 3,
-                    background: C.inset,
-                    border: `1px solid ${C.border}`,
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${p.pct}%`,
-                      height: "100%",
-                      borderRadius: 2,
-                      background: p.pct >= 80 ? C.pos : C.accent,
-                    }}
-                  />
+                {/* Where it stands: a dot on a track with a tick at the target. Ink only, never a bar that fills. */}
+                <div aria-hidden style={{ position: "relative", height: 10 }}>
+                  <span style={{ position: "absolute", left: 0, right: 0, top: 4.5, height: 1, background: C.border }} />
+                  <span style={{ position: "absolute", right: 0, top: 1, width: 1, height: 8, background: C.borderStrong }} />
+                  <span style={{ position: "absolute", top: 2, width: 6, height: 6, marginLeft: -3, borderRadius: "50%", background: BRIGHT, left: `${p.pct}%` }} />
                 </div>
               </div>
             ))}
