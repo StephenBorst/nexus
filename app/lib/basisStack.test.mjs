@@ -1,7 +1,7 @@
 // Run: node --test app/lib/basisStack.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hourBucket, priceByHour, classifyCvdDivergence, cvdSideForRow, basisCvdConfirm, basisSmartConfirm, smByHour, basisLiqConfirm, liqFlushEventsFromHist } from "./basisStack.mjs";
+import { hourBucket, priceByHour, classifyCvdDivergence, cvdSideForRow, basisCvdConfirm, basisSmartConfirm, smByHour, basisLiqConfirm, classifyFlush, liqFlushEventsFromHist } from "./basisStack.mjs";
 import { basisFadeFromHistory } from "./basisFade.mjs";
 import { basisXcvdEvents, basisXsmartEvents, basisXliqEvents, liqFlushEvents } from "../../workers/nexus-lab-api/axisbt.mjs";
 import { deriveSignal } from "../../workers/nexus-agent-brain/logic.mjs";
@@ -216,6 +216,59 @@ test("parity coverage: the liq fixtures actually fire, with and without rewrites
 test("liqFlushEventsFromHist == the scoreboard's liq_flush events (same shared function)", () => {
   const cs = liqTape({ dupes: true, seed: 7 });
   assert.deepEqual(liqFlushEventsFromHist(cs.liqHist), liqFlushEvents(cs));
+});
+
+// The body the scoreboard ran until 2026-12-22, word for word: every row re-sorts the whole history before it.
+function referenceFlush(hist, current) {
+  const pts = (hist || []).filter((p) => Number.isFinite(p?.longMag) && Number.isFinite(p?.shortMag));
+  if (pts.length < 12 || !current) return null;
+  const longs = pts.map((p) => p.longMag).sort((a, b) => a - b);
+  const shorts = pts.map((p) => p.shortMag).sort((a, b) => a - b);
+  const med = (arr) => arr[Math.floor(arr.length / 2)] || 0;
+  const lMed = med(longs), sMed = med(shorts);
+  const lRatio = lMed > 0 ? current.longMag / lMed : (current.longMag > 0 ? 99 : 0);
+  const sRatio = sMed > 0 ? current.shortMag / sMed : (current.shortMag > 0 ? 99 : 0);
+  const FLUSH = 2.5;
+  if (lRatio < FLUSH && sRatio < FLUSH) return null;
+  const side = lRatio >= sRatio ? "DOWN" : "UP";
+  return { side, ratio: Math.round((side === "DOWN" ? lRatio : sRatio) * 10) / 10 };
+}
+function referenceEvents(liqHist, minHist) {
+  const rows = (liqHist || []).filter((p) => p && Number.isFinite(p.longMag) && Number.isFinite(p.shortMag)).sort((a, b) => (a.t || 0) - (b.t || 0));
+  const ev = [];
+  for (let i = minHist; i < rows.length; i++) {
+    const flush = referenceFlush(rows.slice(0, i), rows[i]);
+    if (flush) ev.push({ t: rows[i].t, side: flush.side === "DOWN" ? "LONG" : "SHORT" });
+  }
+  return ev;
+}
+test("the running median fires exactly the old per-row sort's events (ties, zeros, spikes, bad rows, any order)", () => {
+  let fired = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    let x = seed * 7919;
+    const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const zeros = seed % 3 === 0 ? 0.7 : 0.1; // some tapes are mostly zero: their median IS zero (the 99 branch)
+    const mag = () => (rnd() < zeros ? (rnd() < 0.5 ? 0 : -0) : rnd() < 0.3 ? 5 : Math.exp(rnd() * 6)); // 5s = ties
+    const hist = Array.from({ length: 40 + seed * 5 }, (_, i) => ({ t: T0 + i * H, longMag: mag(), shortMag: mag() }));
+    hist[9] = { t: T0 + 9 * H, longMag: NaN, shortMag: 1 };
+    hist[20] = null;
+    if (seed % 2) [hist[3], hist[30]] = [hist[30], hist[3]];
+    for (const minHist of [0, 12, 30]) {
+      const got = liqFlushEventsFromHist(hist, { minHist });
+      assert.deepEqual(got, referenceEvents(hist, minHist), `seed ${seed}, minHist ${minHist}`);
+      fired += got.length;
+    }
+    const rows = hist.filter(Boolean), at = rows.length - 1;
+    assert.deepEqual(classifyFlush(rows.slice(0, at), rows[at]), referenceFlush(rows.slice(0, at), rows[at]));
+  }
+  assert.ok(fired > 1000, `the tapes fire (${fired})`);
+  for (const none of [null, [], [{ t: T0, longMag: 1, shortMag: 1 }]]) assert.deepEqual(liqFlushEventsFromHist(none), []);
+});
+test("one pass, not one sort per row: two years of hourly rows take a moment", () => {
+  const hist = Array.from({ length: 17_520 }, (_, i) => ({ t: T0 + i * H, longMag: (i * 7919) % 1009, shortMag: (i * 104729) % 997 }));
+  const t0 = performance.now();
+  liqFlushEventsFromHist(hist);
+  assert.ok(performance.now() - t0 < 2000); // ~20 ms; the per-row sort took over a minute
 });
 
 test("basisLiqConfirm: agrees / disagrees / quiet / missing", () => {

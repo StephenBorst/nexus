@@ -18,6 +18,7 @@ import { registeredReadLive, coinsFor, READ_LIVE, READ_SERIES, BRAIN_READS } fro
 import { parityEvents } from "./parityEvents.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { READ_FINGERPRINTS } from "../../app/lib/readFingerprints.mjs";
+import { BASIS_RUN_MINUTES, WRITE_UNTIL_MS } from "./basisRecorder.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS, FLOW_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { HOUSE_PAPER_SKIP, HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
@@ -225,9 +226,9 @@ test("an hour's basis bucket closes at h + 30 min: the last moment a row can sti
   assert.deepEqual(finalBasisRows(rows, T0 + 10 * H + 29 * MIN), [], "hour 10 is still open at :29");
   assert.deepEqual(finalBasisRows(rows, T0 + 10 * H + 30 * MIN).map((r) => r.basisPct), [1, 2], "closed at :30, both its rows");
   assert.deepEqual(finalBasisRows(rows, T0 + 11 * H + 30 * MIN).map((r) => r.basisPct), [1, 2, 3]);
-  // the writer: lab-api's hourly cron at :17 (flow.mjs snapshotFlow), so a closed hour is ~10 min after its rows land
-  const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
-  assert.match(toml, /"17 \* \* \* \*"/);
+  // the writer (basisRecorder.mjs) runs at :17, :21, :25 and never writes past :28:30, so a row is readable at the close
+  assert.deepEqual([...BASIS_RUN_MINUTES], [17, 21, 25]);
+  assert.ok(WRITE_UNTIL_MS + 60000 < BASIS_ROW_FINAL_MS, "a minute of KV read lag still fits before the close");
 });
 
 // The live tapes: basis rows land between :12 and :24 (HYPE's always at :28, the slowest coin), and on some hours a coin

@@ -151,7 +151,7 @@ product is what sits on top:
   Nordstern/0x or GeckoTerminal. Read deploy results in the Action log.
 
 ## Cloudflare Workers
-- **nexus-lab-api** (`workers/nexus-lab-api`) → `og.nexustradinglabs.com` = `AGENT_API`. Crons: `17 * * * *` hourly jobs,
+- **nexus-lab-api** (`workers/nexus-lab-api`) → `og.nexustradinglabs.com` = `AGENT_API`. Crons: `17 * * * *` hourly jobs, `53 * * * *` the scoreboard rebuild alone,
   `0 */12`, and `* * * * *` = the minute grader + (every 5th minute) agent push alerts; it returns before the hourly jobs. Its `*.workers.dev` is NOT
   routed (404/1042): always use the custom domain. `GET /agent/:a` returns `state` wholesale.
 - **nexus-agent-exec**: 1-min cron, enters/monitors/closes. Stamps `ops:exec:heartbeat`; `GET /health`.
@@ -249,8 +249,12 @@ product is what sits on top:
   history, or a cooldown chain drifts between brain and grader = false DRIFT); a missing / short chunk or a hole THROWS.
   "Last ~90 days" readers (percentiles, backtests, public routes) stay on the window. A coin or series added to the
   scoreboard joins `ARCHIVE_KEYS`. The build also re-checks every read's settled events against the last build (LAB_STORE
-  `history:ledger:v1`, served as `history`, cache v42); a change = one owner alert. **Rebuild cost now grows** (~1.7× at 180 days,
-  over the 30 s limit before 270 by estimate): an owner alert at 20 s; the build must get cheaper before then, never by cutting history.
+  `history:ledger:v1`, served as `history`, cache v42); a change = one owner alert. **Rebuild cost** (2026-12-22): the hourly
+  run has its OWN cron = 15 min of CPU (on the minute cron it had 30 s, the likely cause of the Dec 21 stall); one started by a visitor
+  (`rebuildBehind`) still stops at 30 s. The liquidation reads re-sorted the whole history per row (over half the build);
+  now one pass (`growingMedian`, basisStack.mjs), so cost grows in line with history, not its square. The owner alert at
+  20 s is clock time split into reading / grading, not CPU. **Never store settled grades to skip work:** the tripwire works
+  because each build re-derives them from the rows, and grading is only ~6% of the build. Never cut history.
 - Observability logs on in every wrangler.toml. "Agents down" is usually idle by design (`direction:NONE`): check the
   exec Triggers → View events before declaring an outage; ~2 ms CPU ticks are normal.
 
@@ -728,8 +732,8 @@ product is what sits on top:
   never re-scan from the start or redo per-coin work that doesn't depend on the coin; time it on the public series
   before registering. A faster body must fire identical events (kept-reference test, as for btc_lead_lag /
   funding_basis_split in explorerReads.test.mjs).
-- **Built on a schedule, not in a request (2026-11-13, `scoreboardCache.mjs`):** the minute cron rebuilds the min-20 board at
-  `SCOREBOARD_REBUILD_MINUTE` (:53) via `buildAxisScorecard(env, min)` (index.js; the route's old body moved unchanged) and
+- **Built on a schedule, not in a request (2026-11-13, `scoreboardCache.mjs`):** its own hourly cron `SCOREBOARD_CRON` (:53; a branch of the
+  minute cron until 2026-12-22) rebuilds the min-20 board via `buildAxisScorecard(env, min)` (index.js; the route's old body moved unchanged) and
   stores it for 2h + a 24h last-good copy. A request serves the stored copy, builds only when none exists, and serves the
   last good one marked `stale` if that build fails (503 `scoreboard_unavailable` only with nothing stored). Check
   `[scoreboard] rebuilt in N ms` in the lab-api logs.
@@ -857,7 +861,7 @@ product is what sits on top:
   2026-12-03T20:17:21Z) have their own page, `paper-judgment-house-runs-batch6.md` (SIGNED by borst 2026-12-03, pinned
   above Results by `paperJudgeBatch6.test.mjs`): the same rules word for word, rule 3's cut-off 2026-12-03
   (`HOUSE_JUDGED_RUNS_B6`). A later house run needs its own signed page the same way. Killed: eth_lead_lag, alt_solo_spike_fade,
-  volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. The scoreboard CPU limit is 30 s (no `limits`, raising it = billing). A registration adds its read
+  volume_climax_fade, funding_flip (pages kept, "KILLED"). `explorerDrafts6.mjs` is empty. The scoreboard's hourly cron has 15 min of CPU (no `limits` set). A registration adds its read
   to pipeline-stages.json AND its `first` event to the generated pipelineHistory.mjs through `timelineEvents` /
   `appendHistory` / `historyModule` (the timeline replays to the snapshot, test-pinned).
 - **Batch 10 · relative_reversal: REGISTERED** (signed by borst in session 2026-12-18, "Signed as written"; counts from
@@ -944,6 +948,12 @@ product is what sits on top:
   total, one row a day from 2021, read at most every 6h on the hourly cron; a broken or shorter reply is never stored.
   RECORDING ONLY (test-pinned: only index.js reads it); read-only `GET /intel/stablecoin-history`. Cloud sessions can't
   reach stablecoins.llama.fi; check the first live read through that route.
+- **OKX basis recorder (`basis:hist:{COIN}`, `workers/nexus-lab-api/basisRecorder.mjs`, borst 2026-12-22):** two all-coin
+  calls (`/market/tickers` SPOT + SWAP) retried at :17 / :21 / :25 on the minute cron, then per-coin pairs for what's
+  missing; one row per coin per hour bucket, none after h + 28:30 (the brain acts at h + 30). **Never backfill a closed
+  hour** (it would move ~25% of funding_basis_split's settled events; read-pipeline.md). Job `basis` is stamped only while
+  every coin has ≥ 22 of its last 24 hours; 3h without = an owner alert. `GET /intel/basis-coverage`. `snapshotFlow` (:17)
+  records CVD + spot CVD only.
 - **OKX open interest (`okxoi:hist:{COIN}`, `workers/nexus-lab-api/okxOi.mjs`, borst 2026-12-22, for candidate C):** hourly
   {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
   `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the

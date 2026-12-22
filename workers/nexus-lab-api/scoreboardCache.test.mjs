@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { rebuildScoreboard, serveScoreboard, lastGoodKey, SCOREBOARD_TTL_S, SCOREBOARD_REBUILD_MINUTE, SCOREBOARD_REFRESH_AFTER_MS } from "./scoreboardCache.mjs";
+import { rebuildScoreboard, serveScoreboard, lastGoodKey, SCOREBOARD_TTL_S, SCOREBOARD_REBUILD_MINUTE, SCOREBOARD_CRON, SCOREBOARD_REFRESH_AFTER_MS } from "./scoreboardCache.mjs";
 
 function fakeKv() {
   const m = new Map(), ttl = new Map();
@@ -55,11 +55,18 @@ test("the served copy outlives the gap between hourly builds", () => {
   assert.ok(SCOREBOARD_TTL_S > 3600);
 });
 
-test("lab-api wires it: the request serves through it, the minute cron rebuilds at its own minute", () => {
+test("lab-api wires it: the request serves through it, its own hourly cron rebuilds it, and nothing else runs on that trigger", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   assert.match(src, /serveScoreboard\(env\.LAB_STORE, CACHE, \(\) => buildAxisScorecard\(env, min\), \{ waitUntil: \(p\) => ctx\.waitUntil\(p\) \}\)/);
-  assert.match(src, /minute === SCOREBOARD_REBUILD_MINUTE/);
-  assert.match(src, /rebuildScoreboard\(env\.LAB_STORE, axisbtCacheKey\(20\), \(\) => buildAxisScorecard\(env, 20\)\)/);
+  assert.equal(SCOREBOARD_CRON, "53 * * * *");
+  const crons = JSON.parse(readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8").match(/^crons = (\[.*\])$/m)[1]);
+  assert.ok(crons.includes(SCOREBOARD_CRON), "the trigger is deployed");
+  // Cloudflare's 15 min of CPU is for a trigger that runs hourly at most: the rebuild sits on that one only.
+  const cron = src.slice(src.indexOf("async scheduled(event, env, ctx)"), src.indexOf("async fetch(request, env, ctx)"));
+  const own = cron.indexOf("if (event.cron === SCOREBOARD_CRON) {"), minuteCron = cron.indexOf('if (event.cron === "* * * * *") {');
+  assert.ok(own > 0 && own < minuteCron);
+  assert.match(cron.slice(own, minuteCron), /rebuildScoreboard\(env\.LAB_STORE, axisbtCacheKey\(20\), \(\) => buildAxisScorecard\(env, 20, timing\)\)[\s\S]*stampJob\(env, "scoreboard"\)[\s\S]*\n {6}return;\n {4}\}/);
+  assert.equal(cron.split("rebuildScoreboard(").length - 1, 1, "and nowhere else on a cron");
   assert.ok(![17, 41, 47].includes(SCOREBOARD_REBUILD_MINUTE) && SCOREBOARD_REBUILD_MINUTE % 5 !== 0,
     "its own minute: not the hourly jobs, the tape, the judge or a push-alert minute");
 });

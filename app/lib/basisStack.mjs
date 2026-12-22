@@ -131,17 +131,36 @@ export function basisSmartConfirm({ basisT, side, smHist }) {
 export const LIQ_FLUSH_MIN_HIST = 12;
 export function classifyFlush(hist, current) {
   const pts = (hist || []).filter((p) => Number.isFinite(p?.longMag) && Number.isFinite(p?.shortMag));
-  if (pts.length < 12 || !current) return null;
+  if (pts.length < LIQ_FLUSH_MIN_HIST || !current) return null;
   const longs = pts.map((p) => p.longMag).sort((a, b) => a - b);
   const shorts = pts.map((p) => p.shortMag).sort((a, b) => a - b);
   const med = (arr) => arr[Math.floor(arr.length / 2)] || 0;
-  const lMed = med(longs), sMed = med(shorts);
+  return flushFromMedians(med(longs), med(shorts), current);
+}
+// The rule itself, given the two trailing medians: one copy for classifyFlush and the whole-series walk below.
+function flushFromMedians(lMed, sMed, current) {
   const lRatio = lMed > 0 ? current.longMag / lMed : (current.longMag > 0 ? 99 : 0);
   const sRatio = sMed > 0 ? current.shortMag / sMed : (current.shortMag > 0 ? 99 : 0);
   const FLUSH = 2.5; // 2.5x the trailing median = a genuine cascade
   if (lRatio < FLUSH && sRatio < FLUSH) return null;
   const side = lRatio >= sRatio ? "DOWN" : "UP"; // DOWN = longs liquidated
   return { side, ratio: Math.round((side === "DOWN" ? lRatio : sRatio) * 10) / 10 };
+}
+// A list kept sorted as rows arrive, so its median is a lookup: the same element classifyFlush's full sort puts at
+// floor(n / 2).
+function growingMedian(capacity) {
+  const buf = new Float64Array(capacity);
+  let n = 0;
+  return {
+    add(x) {
+      let lo = 0, hi = n;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (buf[m] <= x) lo = m + 1; else hi = m; }
+      buf.copyWithin(lo + 1, lo, n);
+      buf[lo] = x;
+      n++;
+    },
+    median: () => (n ? buf[n >> 1] || 0 : 0),
+  };
 }
 
 // The grader's exact row order: finite rows, sorted by t.
@@ -152,14 +171,20 @@ function liqRows(liqHist) {
 function liqFlushAt(rows, i, minHist) {
   if (i < minHist) return null;
   const flush = classifyFlush(rows.slice(0, i), rows[i]);
-  return flush ? { side: flush.side === "DOWN" ? "LONG" : "SHORT", flush } : null;
+  return flush ? { side: flushSide(flush), flush } : null;
 }
-// Every flush event in the series — what the liq_flush axis grades.
+const flushSide = (flush) => (flush.side === "DOWN" ? "LONG" : "SHORT");
+// Every flush event in the series — what the liq_flush axis grades. Walks the rows once with a running median per side
+// (2026-12-22, scoreboard CPU): calling classifyFlush per row re-sorted the whole history every hour, so the cost grew
+// with its square and was over half of the rebuild. Same events, pinned against that per-row path in basisStack.test.mjs.
 export function liqFlushEventsFromHist(liqHist, { minHist = LIQ_FLUSH_MIN_HIST } = {}) {
   const rows = liqRows(liqHist), ev = [];
-  for (let i = minHist; i < rows.length; i++) {
-    const hit = liqFlushAt(rows, i, minHist);
-    if (hit) ev.push({ t: rows[i].t, side: hit.side });
+  const from = Math.max(minHist, LIQ_FLUSH_MIN_HIST); // classifyFlush needs 12 rows whatever minHist says
+  const longs = growingMedian(rows.length), shorts = growingMedian(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const flush = i >= from ? flushFromMedians(longs.median(), shorts.median(), rows[i]) : null;
+    if (flush) ev.push({ t: rows[i].t, side: flushSide(flush) });
+    longs.add(rows[i].longMag); shorts.add(rows[i].shortMag);
   }
   return ev;
 }
