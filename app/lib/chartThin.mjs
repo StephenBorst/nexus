@@ -40,6 +40,17 @@ export function thinSeries(points, max = LINE_MAX) {
 const money = (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 
 /**
+ * Which right-gutter axis labels survive next to the final-value headline label.
+ * All share one x, so an axis label (max / $0 / min) within minGap px of the
+ * final label's y overprints it (seen live: +$6.3k over the dimmer peak label
+ * when the curve ends near its high). The headline wins; the axis label hides.
+ * @returns {boolean[]} one per axis y, same order
+ */
+export function axisLabelsClear(axisYs, finalY, minGap = 14) {
+  return (axisYs || []).map((y) => Math.abs(y - finalY) >= minGap);
+}
+
+/**
  * ≤ max bars. Each bar = `size` consecutive trades summed. Labels: one trade keeps its own label; a bucket says
  * "Trades 41–80 · 40 trades · +$12.30". @returns {{ values: number[], labels: string[] | undefined, size: number }}
  */

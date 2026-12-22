@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { thinSeries, bucketBars, extent, BAR_MAX, LINE_MAX } from "./chartThin.mjs";
+import { thinSeries, bucketBars, extent, axisLabelsClear, BAR_MAX, LINE_MAX } from "./chartThin.mjs";
 
 test("small data passes through untouched", () => {
   const p = [0, 1, -2, 3];
@@ -41,4 +41,13 @@ test("extent never spreads (the stack limit), and the charts use the thinned dat
   assert.match(comp, /bucketBars\(/, "PnlBars buckets its bars");
   const av = readFileSync(new URL("../pages/lab/AnalyticsView.tsx", import.meta.url), "utf8");
   assert.match(av, /bucketBars\(/, "the per-trade legend says when a bar is several trades");
+});
+
+test("axis labels hide when they would overprint the final-value label", () => {
+  // Curve ends near its peak: max label (y=25) vs final label (y=30) collide.
+  assert.deepEqual(axisLabelsClear([25, 100, 165], 30), [false, true, true]);
+  assert.deepEqual(axisLabelsClear([22, 95, 168], 95), [true, false, true], "ending at $0 hides the $0 label");
+  assert.deepEqual(axisLabelsClear([22, 95, 168], 60), [true, true, true], "clear of all three keeps all");
+  const comp = readFileSync(new URL("../pages/lab/components.tsx", import.meta.url), "utf8");
+  assert.match(comp, /axisLabelsClear\(/, "PnlChart gates its axis labels");
 });

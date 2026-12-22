@@ -2,7 +2,7 @@
 // Extracted from index.tsx (god-file split) — prop-driven presentational pieces.
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { thinSeries, bucketBars, extent } from "@/lib/chartThin.mjs";
+import { thinSeries, bucketBars, extent, axisLabelsClear } from "@/lib/chartThin.mjs";
 import { C, SERIF } from "@/config/theme";
 
 // ─── Count-up number ─────────────────────────────────────
@@ -219,6 +219,9 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
     return `${v >= 0 ? "+" : "-"}$${s}`;
   };
   const axisX = cw - gutter + 8;
+  // Axis labels share the final label's x: hide any that would overprint it
+  // (curve ending near its peak put +$6.3k over the dimmer max label).
+  const [showMax, showZeroLabel, showMin] = axisLabelsClear([y(max), zeroY, y(min)], lastY);
 
   return (
     <div ref={measureRef} style={{ width: "100%", overflow: "hidden" }}>
@@ -234,11 +237,15 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
           <line key={i} x1={0} y1={gy} x2={cw - gutter} y2={gy} stroke="#1a1a1e" strokeWidth="1" />
         ))}
         {/* Value axis: max (top), 0 baseline, min (bottom) — the numbers the curve was missing. */}
-        <text x={axisX} y={y(max) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(max)}</text>
-        {showZero && (
+        {showMax && (
+          <text x={axisX} y={y(max) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(max)}</text>
+        )}
+        {showZero && showZeroLabel && (
           <text x={axisX} y={zeroY + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">$0</text>
         )}
-        <text x={axisX} y={y(min) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(min)}</text>
+        {showMin && (
+          <text x={axisX} y={y(min) + 3} fill="#52525b" fontSize="9" fontFamily="var(--nx-font-mono)" textAnchor="start">{fmt(min)}</text>
+        )}
         {showZero && (
           <line x1={0} y1={zeroY} x2={cw - gutter} y2={zeroY} stroke="#33333a" strokeWidth="1" strokeDasharray="2 4" />
         )}
