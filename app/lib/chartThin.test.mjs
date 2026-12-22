@@ -48,6 +48,9 @@ test("axis labels hide when they would overprint the final-value label", () => {
   assert.deepEqual(axisLabelsClear([25, 100, 165], 30), [false, true, true]);
   assert.deepEqual(axisLabelsClear([22, 95, 168], 95), [true, false, true], "ending at $0 hides the $0 label");
   assert.deepEqual(axisLabelsClear([22, 95, 168], 60), [true, true, true], "clear of all three keeps all");
+  // Small low vs big peak: $0 (y=165) sits on min (y=168), final label up top.
+  assert.deepEqual(axisLabelsClear([22, 165, 168], 60), [true, false, true], "$0 yields to min");
+  assert.deepEqual(axisLabelsClear([22, 25, 168], 100), [true, false, true], "$0 yields to max");
   const comp = readFileSync(new URL("../pages/lab/components.tsx", import.meta.url), "utf8");
   assert.match(comp, /axisLabelsClear\(/, "PnlChart gates its axis labels");
 });

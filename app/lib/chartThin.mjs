@@ -40,14 +40,23 @@ export function thinSeries(points, max = LINE_MAX) {
 const money = (v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`;
 
 /**
- * Which right-gutter axis labels survive next to the final-value headline label.
- * All share one x, so an axis label (max / $0 / min) within minGap px of the
- * final label's y overprints it (seen live: +$6.3k over the dimmer peak label
+ * Which right-gutter axis labels survive, given [maxY, zeroY, minY].
+ * All share one x, so an axis label within minGap px of the final-value
+ * headline label overprints it (seen live: +$6.3k over the dimmer peak label
  * when the curve ends near its high). The headline wins; the axis label hides.
+ * Axis labels can also collide with each other: when the low is small next to
+ * the peak, $0 sits a few px above min and the two garble (seen live: $0 over
+ * -$102 at the bottom right). The extent labels (max/min) carry the numbers,
+ * so $0 yields to either; its dashed baseline still draws.
  * @returns {boolean[]} one per axis y, same order
  */
 export function axisLabelsClear(axisYs, finalY, minGap = 14) {
-  return (axisYs || []).map((y) => Math.abs(y - finalY) >= minGap);
+  const ys = axisYs || [];
+  const show = ys.map((y) => Math.abs(y - finalY) >= minGap);
+  if (show[1] && ((show[0] && Math.abs(ys[1] - ys[0]) < minGap) || (show[2] && Math.abs(ys[1] - ys[2]) < minGap))) {
+    show[1] = false;
+  }
+  return show;
 }
 
 /**

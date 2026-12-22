@@ -220,7 +220,8 @@ export function PnlChart({ points: rawPoints }: { points: number[] }) {
   };
   const axisX = cw - gutter + 8;
   // Axis labels share the final label's x: hide any that would overprint it
-  // (curve ending near its peak put +$6.3k over the dimmer max label).
+  // (curve ending near its peak put +$6.3k over the dimmer max label), and
+  // $0 yields to max/min when a small low puts it on top of the min label.
   const [showMax, showZeroLabel, showMin] = axisLabelsClear([y(max), zeroY, y(min)], lastY);
 
   return (
