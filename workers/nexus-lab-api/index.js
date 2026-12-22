@@ -134,6 +134,7 @@ import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mj
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
 import { stampJob } from "./jobBeats.mjs";
+import { sweepOk } from "./xraySweepHealth.mjs";
 import { handleBell, composeBell } from "./routes-bell.mjs";
 import { handleVenues } from "./routes-venues.mjs";
 import { handleEvents } from "./routes-events.mjs";
@@ -1257,7 +1258,11 @@ const worker = {
         catch (e) { console.error("[smart] refresh failed (using static seed):", String(e)); }
       })());
       ctx.waitUntil((async () => {
-        try { const r = await sweepTrackedXray(env); console.log(`[xray] snapshotted ${r.snapped}/${r.watched} watched wallets · ${r.partial} partial reads skipped · board ${r.board.source}/${r.board.traders} · HL ${r.hl.snapped}/${r.hl.watched} (${r.hl.partial} partial)`); }
+        try {
+          const r = await sweepTrackedXray(env);
+          console.log(`[xray] snapshotted ${r.snapped}/${r.watched} watched wallets · ${r.partial} partial, ${r.failed} failed${r.aborted ? " · STOPPED: indexer down" : ""} · board ${r.board.source}/${r.board.traders} · HL ${r.hl.snapped}/${r.hl.watched} (${r.hl.partial} partial, ${r.hl.gap} past the fill window)`);
+          if (sweepOk(r)) await stampJob(env, "xraysweep"); // only a sweep that read most of its wallets
+        }
         catch (e) { console.error("[xray] sweep failed:", String(e)); }
       })());
       // Grow every watched wallet's Hyperliquid fill tape before HL's 10k window drops fills.
