@@ -2544,6 +2544,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   every non-local request + WebSocket is aborted, so the pages render their unread states and CI never depends on Orderly
   / og. Allowlist = abort noise + TradingView's ignored `unload` listener; a new entry needs a stated reason. Playwright is
   global (no lockfile change). Local: `yarn build && NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs [routes] [--shots dir]`.
+- **Late page chunk, connected wallet** (borst 2026-12-22, `tools/viewport/lateChunk.mjs`, a step of the 360px workflow): the
+  page freeze seen on Settings was every route. A page's lazy chunk suspended past the wallet providers, so React rebuilt the
+  uncommitted wallet tree in a loop (wagmi reconnects during render). `{props.children}` now has its own Suspense INSIDE
+  `OrderlyAppProvider` (pinned by `app/lib/walletSuspense.test.mjs`); never move or drop it.
 - `git add` new files and check `git status` before trusting a local build (CI builds a clean checkout).
 - **Price-feed pill + watchdog** (borst 2026-12-11; watchdog 2026-12-19, rules `app/lib/priceFeedWatch.mjs`, hook
   `useAppResumeReconnect.ts`, tests `priceFeedWatch.test.mjs` + `pricePill.test.mjs`): Orderly's WS (net 3.5.0) emits only
