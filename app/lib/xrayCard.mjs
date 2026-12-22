@@ -16,7 +16,7 @@
 //  • Orderly-only wallets (no Hyperliquid tape) show their WATCHED record instead.
 //  • Every card is dated (it's a snapshot) and discloses a partial tape.
 //  • No copy/trade prompt on the card — it's evidence; the copy gate lives on the page.
-import { gradeWindow, tradesInWindow, fmtPf, WATCHED_MIN_DAYS } from "./xrayGrade.mjs";
+import { gradeWindow, tradesInWindow, fmtPf, WATCHED_MIN_DAYS, sinceFirstRead } from "./xrayGrade.mjs";
 import { fmtUsdCompact } from "./fmtUsd.mjs";
 
 const DAY = 86400000;
@@ -96,17 +96,20 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
     const green = track.winWindowRate != null ? `${track.winWindowRate}%` : "—";
     const dd = Number.isFinite(track.maxDrawdown) ? fmtUsdCompact(-Math.abs(track.maxDrawdown)) : "—";
     const graded = days >= WATCHED_MIN_DAYS;
+    const flat = sinceFirstRead(track.netRealized).tone === "flat";
+    const netText = flat ? "$0" : fmtUsdCompact(track.netRealized);
+    const netTone = flat ? "flat" : tone(track.netRealized);
     return {
       ...base, kind: "WATCHED", status: graded ? "GRADED" : "ACCRUING", window: "WATCHED",
-      headline: graded ? `${span}D SINCE FIRST READ · ${fmtUsdCompact(track.netRealized)} net` : "SINCE FIRST READ · ACCRUING",
-      headlineTone: graded ? tone(track.netRealized) : "flat",
+      headline: !graded ? "SINCE FIRST READ · ACCRUING" : flat ? `${span}D · FLAT SINCE FIRST READ` : `${span}D SINCE FIRST READ · ${netText} net`,
+      headlineTone: graded ? netTone : "flat",
       stats: [
         // Net realized is the headline when graded, so the row carries the per-day average
         // instead — the net figure appears once. Accruing cards have no headline number and
         // keep the realised net in the row.
         graded
-          ? { label: "AVG PER DAY", value: fmtUsdCompact(track.netRealized / (span || 1)), tone: tone(track.netRealized) }
-          : { label: "NET REALIZED", value: fmtUsdCompact(track.netRealized), tone: tone(track.netRealized) },
+          ? { label: "AVG PER DAY", value: flat ? "$0" : fmtUsdCompact(track.netRealized / (span || 1)), tone: netTone }
+          : { label: "NET REALIZED", value: netText, tone: netTone },
         { label: "GRADED DAYS", value: `${days}${graded ? "" : `/${WATCHED_MIN_DAYS}`}`, tone: "flat" },
         { label: "GREEN DAYS", value: green, tone: "flat" },
         { label: "MAX DRAWDOWN", value: dd, tone: "flat" },
@@ -114,9 +117,9 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
       context: `Orderly network · realized PnL since first read (${span}d), from daily snapshots`,
       partialNote: null,
       title: graded
-        ? `${who} · Orderly, ${span}d since first read · ${fmtUsdCompact(track.netRealized)} net · ${green} green days — Wallet X-Ray`
+        ? `${who} · Orderly, ${flat ? `flat since first read (${span}d)` : `${span}d since first read · ${netText} net`} · ${green} green days — Wallet X-Ray`
         : `${who} · Orderly, ${days}/${WATCHED_MIN_DAYS} graded days since first read — Wallet X-Ray`,
-      description: `${fmtUsdCompact(track.netRealized)} realized since first read (${span}d) on the Orderly network. Graded from the public indexer, ${stamp}.`,
+      description: `${flat ? "Flat" : `${netText} realized`} since first read (${span}d) on the Orderly network. Graded from the public indexer, ${stamp}.`,
     };
   }
 

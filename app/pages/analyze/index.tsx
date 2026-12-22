@@ -33,7 +33,7 @@ import { deployDirectiveFromThesis } from "@/utils/agentPrefill";
 import { THESIS_DRAFT_KEY } from "@/config/assistantTools";
 import { fetchHLTape, fetchHLPortfolio, fetchHLPositions, HL_FILLS_MAX, type HLFill, type HLPosition } from "@/utils/hyperliquid";
 import {
-  gradeAllWindows, defaultWindow, decayRow, tradesInWindow, windowComplete, edgeGate, watchedWindow,
+  sinceFirstRead, gradeAllWindows, defaultWindow, decayRow, tradesInWindow, windowComplete, edgeGate, watchedWindow,
   hlCoinToOrderly, fillsToClosedTrades,
 } from "@/lib/xrayGrade.mjs";
 import { XrayHome, XrayCompare, type CompareSide } from "./XrayExtras";
@@ -589,12 +589,16 @@ export default function AnalyzePage() {
         const profitablePct = orderly && orderly.venues.length
           ? Math.round(orderly.venues.reduce((a, v) => a + v.profitableMarketsPct, 0) / orderly.venues.length) : null;
         const good = combined >= 0;
+        const flat = sinceFirstRead(combined).tone === "flat";
+        const lifetimeText = flat ? "$0" : `${good ? "+" : ""}${usd(combined)}`;
         // The WATCHED grade is the headline (Grok): realized-PnL over the days we've tracked
         // this wallet. Lifetime flatters; the watched number is what can't be faked. When we
         // have a real tracked window it leads and colors the whole verdict; lifetime demotes.
         const hasWatched = !!track && !track.building && typeof track.netRealized === "number" && (track.daysTracked ?? 0) > 0;
         const wNet = track?.netRealized ?? 0;
-        const wGood = wNet >= 0;
+        const wv = sinceFirstRead(wNet);
+        const wFlat = wv.tone === "flat"; // $0 is ink, never money green or red
+        const wColor = wFlat ? BRIGHT : wv.tone === "pos" ? POS : NEG;
         const srcs = [trades && trades.length ? "Hyperliquid" : null, orderly && orderly.venues.length ? "Orderly" : null].filter(Boolean).join(" + ");
         const stats = ([
           trades && trades.length ? { l: "HL TRADES · ALL", v: String(trades.length), c: BRIGHT } : null,
@@ -603,7 +607,7 @@ export default function AnalyzePage() {
           { l: "OPEN NOW", v: String(openNow), c: openNow ? BRIGHT : FAINT },
         ].filter(Boolean)) as { l: string; v: string; c: string }[];
         return (
-          <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wGood : good) ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
+          <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wFlat : flat) ? MUTED : hasWatched ? wColor : good ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
               <div style={label}>◆ X-RAY VERDICT · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
@@ -613,16 +617,16 @@ export default function AnalyzePage() {
               // Watched grade leads; lifetime is a demoted context line beneath it (Grok).
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wGood ? POS : NEG, letterSpacing: "-0.01em" }}>{wGood ? "Net positive since first read" : "Underwater since first read"}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: wGood ? POS : NEG }}>{wNet >= 0 ? "+" : ""}{usd(wNet)}</span>
+                  <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: wColor, letterSpacing: "-0.01em" }}>{wv.label}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: wColor }}>{wFlat ? "$0" : `${wNet > 0 ? "+" : ""}${usd(wNet)}`}</span>
                   <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>{track!.daysTracked}d tracked{track!.winWindowRate != null ? ` · ${track!.winWindowRate}% green days` : ""}</span>
                 </div>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>lifetime {combined >= 0 ? "+" : ""}{usd(combined)} realized · {srcs} · all-time, context only</span>
+                <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>lifetime {lifetimeText} realized · {srcs} · all-time, context only</span>
               </div>
             ) : (
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
-                <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: good ? POS : NEG, letterSpacing: "-0.01em" }}>{good ? "Net profitable" : "Underwater"}</span>
-                <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: good ? POS : NEG }}>{usd(combined)}</span>
+                <span style={{ fontFamily: UI, fontSize: 24, fontWeight: 700, color: flat ? BRIGHT : good ? POS : NEG, letterSpacing: "-0.01em" }}>{flat ? "Flat, $0 realized" : good ? "Net profitable" : "Underwater"}</span>
+                <span style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: flat ? BRIGHT : good ? POS : NEG }}>{flat ? "" : usd(combined)}</span>
                 <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>
                   {partialTape
                     ? tape?.source === "stored"

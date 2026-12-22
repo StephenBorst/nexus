@@ -153,6 +153,13 @@ export function fmtPf(pf) {
   return Number.isFinite(pf) ? pf.toFixed(2) : "—";
 }
 
+// The verdict on the total since the first read, shared by the X-Ray headline and its share card.
+// Under 50¢ either way is flat: it reads as $0, so it is neither positive nor underwater.
+export function sinceFirstRead(net) {
+  if (Math.abs(net || 0) < 0.5) return { tone: "flat", label: "Flat since first read" };
+  return net > 0 ? { tone: "pos", label: "Net positive since first read" } : { tone: "neg", label: "Underwater since first read" };
+}
+
 // ── Watched-record windows (Orderly) ──────────────────────────────────────────
 // Net realized over the window from the daily snapshot series. Needs a snapshot at or
 // before the window start — if watching began later the window isn't covered and we
