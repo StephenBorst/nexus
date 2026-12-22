@@ -88,9 +88,9 @@ test("copilot dot and panel share one anchor position (2026-12-09)", () => {
   assert.match(f, /p\.y \+ PANEL_H - DOT/);
 });
 
-test("/proof phone bottom padding is 24px of air: the scaffold root already reserves the bottom nav", () => {
+test("/proof bottom clears the floating launcher (2026-12-22 sweep: it covered table values)", () => {
   const f = src("../pages/proof/index.tsx");
-  assert.match(f, /readingShell\(isMobile,\s*isMobile\s*\?\s*\{[^}]*bottom:\s*24[^}]*\}/, "no second nav clearance on the page; the launcher fades while scrolling down");
+  assert.match(f, /readingShellClearLauncher\(isMobile, \{ top: 24 \}\)/);
 });
 
 test("coin names and the order book's Settings button have a finger-sized hit area on a phone, without a bigger box (2026-12-22)", () => {
