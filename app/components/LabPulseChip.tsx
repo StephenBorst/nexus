@@ -42,23 +42,23 @@ export default function LabPulseChip({ trailing, paper }: { trailing?: ReactNode
   const dot = <span style={{ color: C.text.muted }}>·</span>;
 
   return (
-    <div style={{ display: "flex", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, height: isMobile ? 26 : 28 }}>
+    <div style={{ display: "flex", flexWrap: isMobile ? "wrap" : "nowrap", alignItems: "stretch", background: C.surfaceAlt, borderBottom: `1px solid ${C.border}`, minHeight: isMobile ? 26 : 28, height: isMobile ? "auto" : 28 }}>
     <Link
       to="/proof"
       title={title}
       aria-label={segments ? `Lab. ${segments.map((s) => `${s.label}: ${s.text}`).join(". ")}. See the record.` : "Lab. Every call is scored from public price. See the record."}
       style={{
-        display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0,
-        padding: isMobile ? "0 12px" : "0 16px", fontFamily: UI, fontSize: 12,
-        color: C.text.fog, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden",
+        display: "flex", alignItems: "center", flexWrap: isMobile ? "wrap" : "nowrap", columnGap: 8, rowGap: 2, flex: isMobile ? "1 1 100%" : 1, minWidth: 0, minHeight: isMobile ? 26 : undefined,
+        padding: isMobile ? "3px 12px" : "0 16px", fontFamily: UI, fontSize: 12, lineHeight: isMobile ? 1.35 : undefined,
+        color: C.text.fog, textDecoration: "none", whiteSpace: isMobile ? "normal" : "nowrap", overflow: isMobile ? "visible" : "hidden",
       }}
     >
       <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, letterSpacing: "0.12em", fontWeight: 600, flexShrink: 0 }}>LAB</span>
       {segments ? segments.map((s) => (
-        <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+        <span key={s.label} style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0, overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>
           {dot}
           <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted, textTransform: "uppercase", flexShrink: 0 }}>{isMobile && s.label === "Our engines" ? "Engines" : s.label}</span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile ? s.short : s.text}</span>
+          <span style={{ overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>{isMobile ? s.short : s.text}</span>
         </span>
       )) : (
         <span style={{ display: "flex", gap: 8 }}>{dot}<span>every call scored from public price</span></span>

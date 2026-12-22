@@ -112,5 +112,6 @@ test("a double pad (row + float) fails on /perp and /markets, at 0px inset", () 
     assert.match(at(natural + BAR.row + BAR.float)[0], /dead space/, `${route} doubled fails`);
   }
   assert.equal(deadGapFor("/lab"), BAR.maxDeadGap);
+  assert.equal(deadGapFor("/proof"), 96, "launcher clearance cap");
   assert.ok(BAR_EXTRA_ROUTES.includes("/portfolio/setting") && BAR_EXTRA_ROUTES.includes("/markets"));
 });

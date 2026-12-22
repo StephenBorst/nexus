@@ -20,7 +20,7 @@ test("two widths, always centered and never shrink-to-fit", () => {
 test("Spot, Feed and Proof wear the one reading shell; no page keeps its own width", () => {
   for (const f of ["pages/token/Index.tsx", "pages/feed/index.tsx", "pages/proof/index.tsx"]) {
     const s = src(f);
-    assert.match(s, /readingShell\(/, f);
+    assert.match(s, /readingShell(ClearLauncher)?\(/, f);
     assert.doesNotMatch(s, /maxWidth: (860|980|1200),/, `${f} keeps a private width`);
   }
 });
