@@ -121,8 +121,8 @@ test("a wallet on both sides of a coin has no direction there", () => {
 test("consensus words", () => {
   assert.equal(consensusText({ long: 3, short: 0, net: 3 }), "3 long");
   assert.equal(consensusText({ long: 0, short: 2, net: -2 }), "2 short");
-  assert.equal(consensusText({ long: 2, short: 1, net: 1 }), "2L / 1S · net +1L");
-  assert.equal(consensusText({ long: 1, short: 3, net: -2 }), "1L / 3S · net +2S");
+  assert.equal(consensusText({ long: 2, short: 1, net: 1 }), "2L / 1S · net 1L");
+  assert.equal(consensusText({ long: 1, short: 3, net: -2 }), "1L / 3S · net 2S");
   assert.equal(consensusText({ long: 2, short: 2, net: 0 }), "2L / 2S · net 0");
 });
 

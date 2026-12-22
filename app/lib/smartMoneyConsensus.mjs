@@ -81,11 +81,11 @@ export function scoredWalletConsensus(board, trackMap = {}) {
   return out.slice(0, 4);
 }
 
-/** "2 long" when one side only; "2L / 1S · net +1L" when both sides hold it, so 2L / 2S never reads as nobody. */
+/** "2 long" when one side only; "2L / 1S · net 1L" when both sides hold it, so 2L / 2S never reads as nobody. */
 export function consensusText({ long, short, net }) {
   if (!short) return `${long} long`;
   if (!long) return `${short} short`;
-  return `${long}L / ${short}S · net ${net === 0 ? "0" : `+${Math.abs(net)}${net > 0 ? "L" : "S"}`}`;
+  return `${long}L / ${short}S · net ${net === 0 ? "0" : `${Math.abs(net)}${net > 0 ? "L" : "S"}`}`;
 }
 
 export const NO_CONSENSUS_LINE = "No coin held by 2 or more tier wallets.";
