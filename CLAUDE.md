@@ -154,6 +154,10 @@ product is what sits on top:
 - **nexus-lab-api** (`workers/nexus-lab-api`) → `og.nexustradinglabs.com` = `AGENT_API`. Crons: `17 * * * *` hourly jobs, `53 * * * *` the scoreboard rebuild alone,
   `0 */12`, and `* * * * *` = the minute grader + (every 5th minute) agent push alerts; it returns before the hourly jobs. Its `*.workers.dev` is NOT
   routed (404/1042): always use the custom domain. `GET /agent/:a` returns `state` wholesale.
+  **Edge cache + CORS** (2026-12-22, `edgeFetch.mjs` + `edgeJsonCache.mjs`, tested): one stored copy answers every origin, so
+  it carries no caller's header: a route's own `*` is kept, anything else is worked out per request + `Vary: Origin` (the
+  landing and the app share a browser cache). Reads the landing draws (`/calls/pulse`, `/signals/story`) answer `*`;
+  `story.bots` {total, open, unread} is the bot count: never hardcode it.
 - **nexus-agent-exec**: 1-min cron, enters/monitors/closes. Stamps `ops:exec:heartbeat`; `GET /health`.
 - **nexus-agent-brain**: 5-min cron, writes `agent:signal:{addr}` and the hourly history series. Its price/OI delta is
   measured from `market:prev:{symbol}` only when that snapshot is ≤ 12 min old (`prevSnapshotUsable`, shared rule
@@ -2758,6 +2762,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
   and /lab phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
   real jump = hold the space, never a higher budget.
+  **Trade's LAB / PAPER strip on a phone** (2026-12-22, `LAB_STRIP_ROW_H` in labReserve.mjs, pinned by wirePipeline.test.mjs): two rows
+  of exactly 26 px, LAB then PAPER (+ the call button), data or no data; a row never wraps. The PAPER row always says something
+  (`coinStripShort`: reading / unread / "no active read on ETH"). #911's wrapping rows grew 26 to 52 px and scored up to 0.37.
   Orderly swaps its phone and desktop pages at 1024 px, not 768: a Trade hold for the phone page runs to 1023.98 px (tablets).
 
 ## Conventions

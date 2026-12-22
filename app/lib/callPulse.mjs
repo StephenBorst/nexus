@@ -171,13 +171,13 @@ const gradedShort = (b, now) =>
 /**
  * The strip's words, people and engines as separate labelled segments. Real numbers always; a quiet week
  * names the last grade's age. The engine segment appears only when the engines have any record. Unread
- * pulse = no numbers, no claim.
+ * pulse = no numbers, no claim. `short` = the phone's one 360 px line: "4 graded/wk" said once, the engines just "7/wk".
  * @returns {{ segments: { label:string, text:string, short:string }[] | null, title: string }}
  */
 export function pulseLine(p, now = Date.now()) {
   if (!p || !validBlock(p)) return { segments: null, title: "How calls are graded" };
   const open = (n) => `${n} open`;
   const segments = [{ label: "People", text: `${open(p.open)} · ${gradedText(p, now)}`, short: `${open(p.open)} · ${gradedShort(p, now)}` }];
-  if (hasAny(p.engines)) segments.push({ label: "Our engines", text: `${open(p.engines.open)} · ${gradedText(p.engines, now)}`, short: gradedShort(p.engines, now) });
+  if (hasAny(p.engines)) segments.push({ label: "Our engines", text: `${open(p.engines.open)} · ${gradedText(p.engines, now)}`, short: p.gradedWeek > 0 && p.engines.gradedWeek > 0 ? `${p.engines.gradedWeek}/wk` : gradedShort(p.engines, now) });
   return { segments, title: "Every call is scored from public price. People and our engine callers are counted apart. See the record." };
 }

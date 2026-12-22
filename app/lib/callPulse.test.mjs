@@ -74,6 +74,9 @@ test("the strip line: People and Our engines as labelled segments; quiet week = 
   assert.equal(pulseLine({ open: 3, gradedWeek: 2, last: null }, NOW).segments[0].text, "3 open · 2 graded this week");
   // engines with no record at all: no engine segment
   assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 0, last: null } }, NOW).segments.length, 1);
+  // A phone's one line at 360 px: "graded" is said once when both segments are weekly counts.
+  assert.deepEqual(pulseLine({ open: 0, gradedWeek: 4, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments.map((s) => s.short), ["0 open · 4 graded/wk", "7/wk"]);
+  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments[1].short, "7 graded/wk");
   assert.equal(pulseLine(null, NOW).segments, null);
   assert.equal(pulseLine({ open: NaN, gradedWeek: 1 }, NOW).segments, null);
 });

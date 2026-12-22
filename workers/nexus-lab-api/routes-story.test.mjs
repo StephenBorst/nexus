@@ -33,6 +33,7 @@ test("past 50 trades the permanent ledger's rows count too", async () => {
   assert.equal(s.windows[1].sides[0].closed, 80);
   assert.equal(s.families.find((f) => f.key === "session").bots, "6 bots · 1 open");
   assert.equal(s.regime, "BTC 4h DOWN");
+  assert.deepEqual(s.bots, { total: REGISTERED_READS.length, open: 1, unread: 0 }, "the landing's count, never hardcoded");
   assert.ok(storyOk(s), "the client accepts it");
   env.LAB_STORE.fail = (k) => k.startsWith("pledger:");
   assert.deepEqual((await composeStory(env, { now: NOW })).unread, ["session_fade"], "an unread ledger is an unread bot, never a short record");
@@ -57,4 +58,15 @@ test("the route: stored once, only its own cache key written; a mostly unread bu
   assert.equal((await (await ask(bad)).json()).unread.length, REGISTERED_READS.length);
   assert.deepEqual(bad.LAB_STORE.puts, []);
   assert.equal(await handleStory(["signals", "story", "x"], req, env), null);
+});
+
+test("any site may read it, on success and on failure (the landing draws it)", async () => {
+  for (const origin of ["https://nexustradinglabs.com", "https://trade.nexustradinglabs.com"]) {
+    const r = new Request(req.url, { headers: { Origin: origin } }), env = envOf();
+    const go = () => handleStory(["signals", "story"], r, env, { now: NOW });
+    assert.equal((await go()).headers.get("Access-Control-Allow-Origin"), "*", origin);
+    env.LAB_STORE.m.clear(); env.LAB_STORE.fail = (k) => k.includes("paperwallets");
+    const bad = await go();
+    assert.deepEqual([bad.status, bad.headers.get("Access-Control-Allow-Origin")], [503, "*"], origin);
+  }
 });
