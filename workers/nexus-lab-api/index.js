@@ -151,6 +151,7 @@ import { runLedger, LEDGER_RUN_MINUTE } from "./runLedger.mjs";
 import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
+import { handleStory } from "./routes-story.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { runPaperJudge, handlePaperJudge, handlePaperJudgeWide, handlePaperVerdicts } from "./paperJudge.mjs";
@@ -1675,6 +1676,11 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const runRes = await handlePaperRun(parts, request, env);
       if (runRes) return runRes;
+    }
+    // ── /signals/story → what the paper bots say about the market: story line, families, agreement (routes-story.mjs) ─
+    {
+      const storyRes = await handleStory(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
+      if (storyRes) return storyRes;
     }
     // ── /signals/paper-judge/:axis → the 30-trade paper judgment, rules locked before trade 30 (paperJudge.mjs) ─
     {

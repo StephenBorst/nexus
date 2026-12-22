@@ -54,6 +54,20 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
   assert.ok(!full.includes(BRAND.win) && !full.includes(BRAND.loss));
 });
 
+const STORY = { v: 1, title: "This week longs made money, shorts lost.", sub: "A flip: over 30 days shorts made money, longs lost.", regime: "BTC 4h DOWN", note: "Paper.",
+  windows: [{ label: "This week", sides: [{ name: "Longs", usd: "+$438" }, { name: "Shorts", usd: "−$1,754" }] }] };
+test("the market story leads when it reads; the computed claim stays under it, and an unread story leaves the claim on top", async () => {
+  const s = proofSnapshotHtml({ ...PULSE, headline: null }, STORY);
+  assert.match(s, /<h1[^>]*>This week longs made money, shorts lost\.<\/h1>/);
+  assert.match(s, /This week: longs \+\$438, shorts −\$1,754/);
+  assert.ok(s.includes(`Paper only. ${HEADLINE_DEFAULT.title}`));
+  assert.match(proofSnapshotHtml(PULSE, STORY), /level_reclaim cleared the bar\./, "a cleared read is still named");
+  assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss));
+  assert.equal(proofSnapshotHtml(PULSE, null), proofSnapshotHtml(PULSE));
+  const fetchImpl = async (url) => { if (url.endsWith("/signals/story")) throw new Error("down"); return new Response(JSON.stringify(PULSE)); };
+  assert.match(await (await gateProofPage({ pathname: "/proof", loadApp: app(), fetchImpl })).text(), /level_reclaim cleared the bar\./);
+});
+
 test("served text is escaped", () => {
   const s = proofSnapshotHtml({ ...PULSE, headline: { ...PULSE.headline, axes: ["a\"><script>"], title: "<img src=x onerror=alert(1)>" }, signals: [{ ...PULSE.signals[0], axis: "a\"><script>" }] });
   assert.doesNotMatch(s, /<img|<script/);

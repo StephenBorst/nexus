@@ -622,6 +622,20 @@ product is what sits on top:
   chain log (`arena:paper:log:*`, which carries the stop + target distances since this change). The paper run page, the
   counts and the judge read it only once a record is past 50 (`withFullRecord`; unread = the judge throws, the page shows
   the window). Still on the last 50: `/paper-costs`, parity, users' own agents.
+- **Market story + engine families** (open observatory step 2, 2026-12-22; rules `app/lib/marketStory.mjs`, families
+  `app/lib/engineFamilies.mjs`, tested `marketStory.test.mjs` + `routes-story.test.mjs`): `GET /signals/story`
+  (`routes-story.mjs`, cache `signals:story:v1`, served stale-while-revalidate at 3 min) reads every bot's whole record
+  (`withFullRecord`) and serves finished strings: longs and shorts, 7d beside 30d, in **$ per $100 risked** = 100 × (move −
+  fees − recorded funding) ÷ the trade's own stop, summed over every bot's closed trades; BTC 4h from the stored regime.
+  Break-even = average loss ÷ (average win + average loss) on the same trades, always beside the win rate. A trade whose
+  stop or funding can't be read is left out and counted; an unread bot is named; > 2 unread = served, never stored.
+  On /proof: the headline (`FeaturedLead`, the computed claim one line under it) + `FamilyRadar.tsx` (six families, one
+  row each); on /lab: the status bar; both boot layers draw it. It REPLACED the stage counts line, the four header tiles and "Closest
+  to 30-trade verdict" (the read table's Status pills carry the counts; the Wire still serves `pipeline`). Aggregate
+  dollars are allowed here (borst 2026-12-22); one run's own page still prints no running dollar P&L.
+  **Families don't overlap:** a new read's PR adds it to exactly one (test-pinned; a seventh family also moves `RADAR_ROWS`).
+  **Agreement** (`independentFamilies`): 2+ distinct families open on one coin and side, never two reads that are an
+  `OVERLAP_PAIRS` pair. A fact, never a signal; its own paper bot = step 3. Heights are held in labReserve.mjs.
 - **Paper record:** `state.paper_trades` keeps the last 50 rows (a window); the lifetime record is `state.paper_agg`,
   accrued once at close (`app/lib/paperStats.mjs`, shared by exec and the Lab). LIVE (Supabase) and PAPER never mix.
   `paper/reset` clears both and stamps `paper_reset_at`. **Paper P&L (`computePnl`) has NO fees and NO funding;**
@@ -1194,7 +1208,7 @@ product is what sits on top:
   a column (inside the row's detail only, "not counted"). < 5 trades = "—". The note states the payoff once (win 1.5R,
   loss 1R, ~40% break-even). Status = the shared stage word + secondary "locked after falling back · beat N% of random";
   the random entry's R rides on Avg R's tooltip. Order = `boardReadOrder` (failing last), headers re-sort, never ranked by
-  win rate by default. The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
+  win rate by default. (Off the page since 2026-12-22, "Market story".) The status line "0 cleared · 2 leads · 15 still testing" (`statusLine(statusCounts(...))`) replaced
   ProofStatus. **Recorded FAILs counted** (borst 2026-12-12): `statusCounts(groups, judgments)` takes a read whose recorded
   verdict is FAIL out of its group into `failed`, and the line adds " · 1 judged FAIL" only when there is one, so the
   numbers sum to every registered read (0 · 6 · 20 · 1 = 27). Counting only: the row stays where the board puts it;
@@ -2497,7 +2511,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - **Flat is not negative, days are not dollars** (borst 2026-12-22): a scored record at $0 is stage `FLAT` (same sort
   rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
   reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles
-  are `statusTiles` (Cleared · Leads · Still testing · Judged FAIL, never overlapping; locks are a note; unread = "—").
+  were `statusTiles` until 2026-12-22 (Cleared · Leads · Still testing · Judged FAIL, never overlapping; locks are a note; unread = "—").
 - **A tier needs watched profit** (borst 2026-12-22): `xrayTrack` gives a tier only when `netRealized` > 0 AND
   `netWatched` (the graded windows' sum) > 0; money booked between reads too far apart to grade counts toward neither.
   No dollar minimum. The watched path of `edgeGate` needs both too; the 30-day fill record stays its own unlock. Positive

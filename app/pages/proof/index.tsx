@@ -3,7 +3,7 @@
 // callers, autonomous agents, external AI agents (the Arena), and desks (teams). All graded
 // from public data, never self-reported, and kept in a hash-chained ledger anyone can recompute (on-chain anchoring paused).
 // Order (borst, 2026-10-23: "too dense for normal users"; reads half visual-first 2026-11-21): the verdict + the bar
-// → where the reads stand (Cleared · Leads · Still testing, from the board's own groups) → the leads as cards →
+// → the family radar (which style of bot the market is paying, 2026-12-22) → the read table → the leads as cards →
 // every read vs a random entry → the paper wallets → the one board (Still testing on a tap) → the words, the market
 // and the week, folded → graded calls, led by the full record → verified callers → the other records, folded → the
 // ledger line → "How we grade".
@@ -27,10 +27,11 @@ import { engineBeat, ENGINE_QUIET_H } from "@/lib/engineBeat.mjs";
 import SignalBoard, { type Scorecard, useBoardGroups } from "./SignalBoard";
 import WeeklyScorecard from "./WeeklyScorecard";
 import { MarketStats, SideChart, PaperWallets } from "./EngineOverview";
+import FamilyRadar from "./FamilyRadar";
 import ReadTable from "./ReadTable";
 import ShadowLane from "./ShadowLane";
 import LeadCards, { type LeadCard } from "./LeadCards";
-import { statusCounts, leadCards } from "@/lib/proofLayout.mjs";
+import { leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
@@ -172,8 +173,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
 
 /**
  * `embedded` = rendered inside the Lab's Proof tab (borst 2026-12-11): the same page, minus what the Lab already says
- * above it: the headline + its share row (the Lab's status bar prints the same stage counts) and the table's own status
- * line. /proof itself (the public URL, its link cards and boot snapshot) renders it whole.
+ * above it: the story headline + its share row (the Lab's status bar carries the same story). /proof itself (the public URL, its link cards and boot snapshot) renders it whole.
  */
 export default function ProofPage({ embedded = false }: { embedded?: boolean } = {}) {
   useLayoutEffect(() => { dismissBootLayer(); }, []);
@@ -233,7 +233,6 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
   const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const counts = groups ? statusCounts(groups, judgments) : null;
   const leads = useMemo(() => (groups ? (leadCards(groups, paperCounts) as LeadCard[]) : []), [groups, paperCounts]);
 
   const cards = proof?.cards ?? [];
@@ -242,18 +241,21 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
   const page = (
     <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 24 } : { top: 24, bottom: 80 })}>
-      {/* 1 · THE VERDICT — computed from the served stages (proofHeadline); the bar in one sentence. */}
+      {/* 1 · THE STORY — what longs and shorts made this week and over 30 days, from every paper bot (marketStory.mjs), with
+          the one computed claim under it (proofHeadline: a cleared read, or none). */}
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
+      {/* 1b · THE FAMILY RADAR — which style of bot the market is paying, and where different styles agree. */}
+      <FamilyRadar isMobile={isMobile} />
       {/* Holds the age line's height while it reads (nothing is drawn then), so the table below doesn't drop. */}
-      <div style={{ marginTop: embedded ? 0 : 6, minHeight: 24 }}>
+      <div style={{ marginTop: 18, minHeight: 24 }}>
         <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>
 
       {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
-          avg R · status. One set of numbers (since each read was registered); the status line is the board's own counts.
+          avg R · status. One set of numbers (since each read was registered); the Status pills carry the board's counts.
           The misses and the reads still testing stay on it. */}
-      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} counts={counts} isMobile={isMobile} onWords={openWords} embedded={embedded} />
+      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} isMobile={isMobile} onWords={openWords} />
 
       {/* 2b · IN SHADOW (borst 2026-12-10, autopsy-rules.md §4–§5) — patterns an autopsy found in a read's 30 judged
           paper trades, counted forward beside what they leave out. Not live, not traded, not graded. */}

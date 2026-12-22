@@ -185,8 +185,10 @@ export async function gateProofPage({ pathname, loadApp, fetchImpl = fetch, time
   if (!page || page.status !== 200) return page;
   let snapshot = null;
   try {
-    const r = await fetchImpl(`${LAB_API}/calls/pulse`, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } });
-    if (r.status >= 200 && r.status < 300) snapshot = proofSnapshotHtml(await r.json());
+    const read = (path) => fetchImpl(`${LAB_API}${path}`, { signal: AbortSignal.timeout(timeoutMs), cf: { cacheTtl: 60, cacheEverything: true } })
+      .then((r) => (r.status >= 200 && r.status < 300 ? r.json() : null));
+    const [pulse, story] = await Promise.all([read("/calls/pulse"), read("/signals/story").catch(() => null)]);
+    snapshot = proofSnapshotHtml(pulse, story);
   } catch { /* fail open */ }
   if (!snapshot) return page;
   let html;

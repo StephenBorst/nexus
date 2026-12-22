@@ -10,7 +10,7 @@ const req = (method = "GET") => new Request("https://og.nexustradinglabs.com/lab
 const reply = (status, body) => new Response(body == null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const SOURCES = () => ({
   "/intel/regime": () => reply(200, { line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market, not a signal. Not graded.", stale: false }),
-  "/intel/wire": () => reply(200, { pipeline: { line: "0 cleared · 4 leads · 21 still testing" }, rows: [] }),
+  "/signals/story": () => reply(200, { v: 1, title: "This week both sides lost money.", windows: ["This week", "30 days"].map((label) => ({ label, sides: [{ usd: "−$1" }, { usd: "−$2" }] })) }),
   "/intel/table": () => reply(200, { hero: { views: [{ id: "active", label: "Active", count: 3, groupCount: 2, groups: [{ coin: "BTC", reads: "2 long", stage: "Edge · 2 open" }, { coin: "ETH", reads: "1 short", stage: "Lead · 1 open" }] }] } }),
 });
 function setup(over = {}) {
@@ -44,11 +44,11 @@ test("one small reply: three pre-written lines, read in-process, CORS + public c
   const text = await res.text();
   assert.ok(text.length < 2_500, `${text.length} B`);
   const b = JSON.parse(text);
-  assert.deepEqual(asked.sort(), ["/intel/regime", "/intel/table", "/intel/wire"]);
+  assert.deepEqual(asked.sort(), ["/intel/regime", "/intel/table", "/signals/story"]);
   assert.equal(b.builtAt, 1_800_000_000_000);
   assert.deepEqual(b.unread, []);
   assert.equal(b.regime.line, "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR");
-  assert.equal(b.status.line, "0 cleared · 4 leads · 21 still testing");
+  assert.equal(b.story.title, "This week both sides lost money.");
   assert.equal(b.active.groups[1].coin, "ETH");
 });
 
@@ -56,13 +56,13 @@ test("a failed, odd or slow source = that part null and named, never cached; the
   const cache = memCache();
   const { dispatch } = setup({
     "/intel/regime": () => reply(503, { error: "down" }),
-    "/intel/wire": () => { throw new Error("boom"); },
+    "/signals/story": () => { throw new Error("boom"); },
     "/intel/table": () => new Promise((r) => setTimeout(() => r(reply(200, {})), 200)),
   });
   const res = await get({ dispatch, cache, timeoutMs: 20 });
   const b = await res.json();
-  assert.deepEqual(b.unread, ["regime", "status", "active"]);
-  assert.equal(b.regime, null); assert.equal(b.status, null); assert.equal(b.active, null);
+  assert.deepEqual(b.unread, ["regime", "story", "active"]);
+  assert.equal(b.regime, null); assert.equal(b.story, null); assert.equal(b.active, null);
   assert.equal(res.headers.get("Cache-Control"), "public, max-age=10");
   await new Promise((r) => setTimeout(r, 250));
   assert.equal(cache.m.size, 0, "nothing unread is cached");
@@ -73,11 +73,11 @@ test("good reads are shared from the per-location cache, under their own keys", 
   const one = setup();
   await get({ dispatch: one.dispatch, cache });
   assert.equal(cache.m.size, 3);
-  assert.ok([...cache.m.keys()].every((k) => /\/boot\.(regime|status|active)$/.test(k)));
+  assert.ok([...cache.m.keys()].every((k) => /\/boot\.(regime|story|active)$/.test(k)));
   const two = setup();
   const b = await (await get({ dispatch: two.dispatch, cache })).json();
   assert.deepEqual(two.asked, [], "served from the cache");
-  assert.equal(b.status.line, "0 cleared · 4 leads · 21 still testing");
+  assert.equal(b.story.title, "This week both sides lost money.");
   assert.equal(BOOT_TTL_S, 60);
 });
 

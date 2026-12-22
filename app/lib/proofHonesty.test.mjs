@@ -88,7 +88,10 @@ test("no claim words on /proof: no proven / conviction / confluence / agree coun
   for (const f of pages) {
     const src = visible(page(f));
     assert.doesNotMatch(src, /\bproven\b|\bprovably\b|\+EV|guarantee/i, f);
-    assert.doesNotMatch(src, /conviction|confluen|\bagree(s|ment)?\b(?! *ing)|reads? confirm/i, f);
+    assert.doesNotMatch(src, /conviction|confluen|reads? confirm/i, f);
+    // The one place that counts agreement (borst 2026-12-22): distinct engine families on one side, siblings once, labelled.
+    if (f === "FamilyRadar.tsx") assert.match(src, /A fact, not a signal\./);
+    else assert.doesNotMatch(src, /\bagree(s|ment)?\b(?! *ing)/i, f);
     assert.doesNotMatch(src, /\bit’s luck\b|price luck/i, f);
   }
   const carry = visible(page("CarrySleeve.tsx"));

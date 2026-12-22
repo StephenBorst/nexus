@@ -1,56 +1,17 @@
-// ── The top of /proof: visual scoreboard, closest-to-verdict runs & fold ───────────────────────
+// ── The top of /proof: the market story from the paper bots (open observatory step 2, 2026-12-22), the money gate, the method ──
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { usePaperJudgments } from "@/hooks/usePaperJudgments";
 import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
-import { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
+import { useStory, StoryNumbers } from "@/components/MarketStory";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
-import { statusTiles } from "@/lib/proofLayout.mjs";
-import { PROOF_RUNS_MIN_H } from "@/lib/labReserve.mjs";
-import { readTitle } from "@/lib/agentShowcase.mjs";
-import { useBoardGroups } from "./SignalBoard";
+import { PROOF_STORY_MIN_H } from "@/lib/labReserve.mjs";
 import Fold from "./Fold";
 import type { Scorecard } from "./SignalBoard";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
-const AGENT_API = "https://og.nexustradinglabs.com";
-
-type PaperRunCount = {
-  wallet: string;
-  house: boolean;
-  count: number;
-  wins: number;
-  target: number;
-  open: boolean;
-  openCoin?: string | null;
-  openSide?: string | null;
-};
-
-/** undefined = reading, null = couldn't be read, else every read's run as a count. */
-function usePaperFeed() {
-  const [runs, setRuns] = useState<Record<string, PaperRunCount> | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch(`${AGENT_API}/signals/paper-counts`);
-        const data = await res.json();
-        if (alive) setRuns(data?.runs ?? null);
-      } catch {
-        if (alive) setRuns(null);
-      }
-    })();
-    return () => { alive = false; };
-  }, []);
-  return runs;
-}
-
-const ANY_LOCK = Object.keys(PROMOTION_LOCKS).length > 0;
-// Never shown (visibility hidden): the note's own words, so it wraps to the same number of lines at any width.
-const NOTE_HOLD = "0 locked after falling back a stage. Already counted above, not on top.";
 
 export default function FeaturedLead({
   isMobile,
@@ -64,125 +25,33 @@ export default function FeaturedLead({
   shareHref?: string | null;
 }) {
   const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
-  // The headline is a claim computed from the served stage, never typed (proofCopy.test.mjs pins this).
+  // The claim is computed from the served stage, never typed (proofCopy.test.mjs pins this). It is the one gate: a read
+  // that clears is named here; until then the line says nothing has.
   const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
-  const { groups: boardRows } = useBoardGroups(scorecard ?? null);
-  const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const status = statusTiles(groups, judgments ?? null, PROMOTION_LOCKS);
-  const paperRuns = usePaperFeed();
-
-  // Colour only where the count is above zero; an unread board prints a dash, never 0.
-  const tileInk: Record<string, string> = { cleared: C.pos, lead: BRIGHT, testing: FOG, failed: C.neg };
-
-  // Closest to verdict runs (active runs sorted by count descending)
-  const closestRuns = useMemo(() => {
-    const entries = Object.entries(paperRuns || {});
-    return entries
-      .map(([axis, r]) => ({
-        axis,
-        count: Math.min(r.count || 0, r.target || 30),
-        target: r.target || 30,
-        pct: Math.min(100, Math.round(((r.count || 0) / (r.target || 30)) * 100)),
-        open: r.open,
-        coin: r.openCoin,
-        side: r.openSide,
-      }))
-      .filter((r) => r.count > 0 && r.count < r.target)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, isMobile ? 3 : 4);
-  }, [paperRuns, isMobile]);
+  const { story } = useStory();
 
   return (
     <header style={{ marginBottom: isMobile ? 16 : 10, width: "100%", overflowX: "clip" }}>
-      <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: isMobile ? 14 : 8 }}>
+      <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 6 }}>
         <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>
-          The proof · Live pipeline
+          The proof · Paper bots, live
         </div>
-        <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-          {head.title}
-        </h1>
-        <div style={{ fontFamily: UI, fontSize: 13, color: MUTED, marginTop: 6, lineHeight: 1.5 }}>
-          {head.sub} Every read is graded against public price, first touch of target or stop. The tape marks it, not the model.
+        {/* One height while reading, read or unread: nothing under the story moves when it lands. */}
+        <div style={{ minHeight: isMobile ? PROOF_STORY_MIN_H.mobile : PROOF_STORY_MIN_H.desktop }}>
+          <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15, minHeight: isMobile && !story ? 46 : undefined }}>
+            {story ? story.title : story === null ? "The paper bots couldn’t be read right now." : "Reading the paper bots…"}
+          </h1>
+          <div style={{ fontFamily: UI, fontSize: 14, color: FOG, margin: "4px 0 12px", lineHeight: "20px" }}>{story ? story.sub : "\u00a0"}</div>
+          <StoryNumbers story={story} big />
+          <div style={{ fontFamily: MONO, fontSize: 12, lineHeight: "18px", color: BRIGHT, marginTop: 10 }}>{story ? story.regime : "\u00a0"}</div>
+          <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: MUTED }}>{story?.note}</div>
+        </div>
+        <div style={{ fontFamily: UI, fontSize: 13, color: head.cleared ? BRIGHT : FOG, marginTop: 6, lineHeight: 1.5 }}>
+          {head.cleared ? `${head.title} ${head.sub}` : `Paper only. ${head.title}`}
         </div>
       </div>
 
-      {/* 1. Scoreboard summary cards */}
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 8 }}>
-          {status.tiles.map((t) => (
-            <div key={t.key} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-              <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>{t.label}</div>
-              <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: t.value ? tileInk[t.key] : MUTED, marginTop: 2 }}>
-                {t.value ?? "—"}
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* While the board reads, the note's line is held only if some read is locked (the note it will print). */}
-        {(status.note || (!scorecard && ANY_LOCK)) && (
-          <div aria-hidden={!status.note} style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 6, visibility: status.note ? undefined : "hidden" }}>{status.note ?? NOTE_HOLD}</div>
-        )}
-      </div>
-
-      {/* 2. Closest-to-verdict runs, each a count on a track */}
-      {!paperRuns && (
-        <div role="status" style={{
-          background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", marginBottom: 14, boxSizing: "border-box",
-          minHeight: isMobile ? PROOF_RUNS_MIN_H.mobile : PROOF_RUNS_MIN_H.desktop, fontFamily: UI, fontSize: 13, color: MUTED,
-        }}>{paperRuns === undefined ? "Reading the paper runs…" : "Couldn’t read the paper runs right now."}</div>
-      )}
-      {closestRuns.length > 0 && (
-        <div
-          style={{
-            background: C.surfaceAlt,
-            border: `1px solid ${C.border}`,
-            borderRadius: 8,
-            padding: "12px 14px",
-            marginBottom: 14,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
-            <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.15em", textTransform: "uppercase", color: FOG }}>
-              Closest to 30-trade verdict
-            </span>
-            <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>
-              Paper validation gate
-            </span>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {closestRuns.map((p) => (
-              <div key={p.axis} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <Link to={`/proof/paper/${encodeURIComponent(p.axis)}`}
-                    style={{
-                      textDecoration: "none",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>
-                      {readTitle(p.axis)}
-                    </span>
-                  </Link>
-                  <span style={{ fontFamily: MONO, fontSize: 12, color: FOG, whiteSpace: "nowrap" }}>
-                    {p.count} / {p.target} trades
-                  </span>
-                </div>
-                {/* Where it stands: a dot on a track with a tick at the target. Ink only, never a bar that fills. */}
-                <div aria-hidden style={{ position: "relative", height: 10 }}>
-                  <span style={{ position: "absolute", left: 0, right: 0, top: 4.5, height: 1, background: C.border }} />
-                  <span style={{ position: "absolute", right: 0, top: 1, width: 1, height: 8, background: C.borderStrong }} />
-                  <span style={{ position: "absolute", top: 2, width: 6, height: 6, marginLeft: -3, borderRadius: "50%", background: BRIGHT, left: `${p.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Collapsible methodology / explainer copy */}
+      {/* Collapsible methodology / explainer copy */}
       <Fold title="How the proof is measured & graded" note="Methodology, tradeable claims & the Oct 15 receipts">
         <div style={{ paddingTop: 8 }}>
           <p style={{ margin: 0, fontFamily: UI, fontSize: 14, color: FOG, lineHeight: 1.55, maxWidth: 640 }}>

@@ -2812,3 +2812,15 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
   idea passing; no coil variant after this one. #895 merged the draft unsigned at 09:14 UTC.
 - **Corrected:** #895 gave candidate C's registration as +162 bytes on `/lab` and +1,930 on `/perp`. Two builds of one unchanged
   source differ by that much. Compared like with like the trial added 20 and 9 bytes.
+
+## 2026-12-22 · Open Observatory step 2: the market story and the family radar
+- **Why:** borst: show what the market is paying, not which gate each read is stuck at. The top of `/proof` and `/lab` said
+  "0 cleared · 4 leads · 22 still testing · 4 judged FAIL".
+- **What:** `GET /signals/story` from the permanent ledger, dollars per $100 risked after fees and funding, 7 days beside 30.
+  Six families hold the 30 reads, each read in one.
+- **First numbers (about 15:22 UTC):** this week longs -$205 (69 trades), shorts -$1,175 (52); 30 days longs -$4,407 (206),
+  shorts +$4,502 (198). At 10:10 UTC the same day the week read longs +$438, shorts -$1,754: one morning moved it.
+- **Agreement that day:** none. XRP, HYPE, AVAX and BNB each had two bots on one side, all siblings.
+- **Layout-shift recording:** one reply added (`/signals/story`, built by the deployed rules from the public record at the recording's
+  own time), nothing else changed, because the route wasn't live yet. A `--record` after deploy replaces it.
+- **OKX open interest at 15:20 UTC:** `missing` 0 on all 19 coins.

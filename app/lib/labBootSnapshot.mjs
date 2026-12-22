@@ -7,11 +7,12 @@
 //
 // Layout alignment pass (borst 2026-12-18, perf/lab-boot-alignment):
 // The static boot layer mirrors the unauthenticated mobile baseline geometry (NexusTicker 25px + header title & mode
-// tabs + LabStatusBar minHeight 113px + 14px 14px 88px content padding) so the regime line and first coin rows sit on
+// tabs + LabStatusBar minHeight + 14px 14px 88px content padding) so the regime line and first coin rows sit on
 // the exact pixel coordinates before and after dismissBootLayer().
 
 import { BRAND } from "./brand.mjs";
 import { bootLayerHtml } from "./bootLayer.mjs";
+import { STATUS_BAR_MIN_H } from "./labReserve.mjs";
 
 export const LAB_BOOT_LAYER_ID = "nx-lab-boot";
 export const LAB_BOOT_LOADING = "Loading the live Lab…";
@@ -39,8 +40,8 @@ export function activeHead(a) {
 /** The layer's HTML, or null when nothing read (the boot screen alone stays). */
 export function labBootSnapshotHtml(boot) {
   if (!boot || boot.v !== 1) return null;
-  const { regime, status, active } = boot;
-  if (!regime && !status && !active) return null;
+  const { regime, story, active } = boot;
+  if (!regime && !story && !active) return null;
   const B = BRAND;
 
   // Exact mobile GroupRow card styling mirroring HeroTable.tsx
@@ -76,14 +77,20 @@ export function labBootSnapshotHtml(boot) {
     + `</div>`
     + `</header>`;
 
-  // 3. LabStatusBar container: minHeight 113px on mobile, matching statusBarMinHeight(true) in labReserve.mjs
+  // 3. LabStatusBar container: its own minHeight (statusBarMinHeight), the story's title, its numbers, then the regime
+  const cell = (v, extra) => `<span style="font:500 13px/18px ${MONO};min-width:58px;text-align:right;color:${B.fog};${extra || ""}">${escH(v)}</span>`;
+  const th = (v, right) => `<span style="font:11px/16px ${UI};color:${B.muted}${right ? ";text-align:right" : ""}">${v}</span>`;
   const statusBar = `<div style="border-bottom:1px solid ${B.border}">`
-    + `<div style="max-width:1400px;margin:0 auto;box-sizing:border-box;padding:6px 14px;min-height:113px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:space-between;gap:6px 12px">`
-    + (regime ? `<div style="font:12.5px/1.5 ${MONO};color:${B.fog}">`
+    + `<div style="max-width:1400px;margin:0 auto;box-sizing:border-box;padding:8px 14px;min-height:${STATUS_BAR_MIN_H.mobile}px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:space-between;gap:6px 12px">`
+    + (story ? `<div style="flex:1 1 100%;font:600 14px/20px ${UI};color:${B.bright}">${escH(story.title)}</div>`
+      + `<div style="display:grid;grid-template-columns:repeat(3,max-content);column-gap:16px;align-items:baseline;font-variant-numeric:tabular-nums">`
+      + th("Per $100") + th("Longs", true) + th("Shorts", true)
+      + story.rows.map(([label, l, s]) => `<span style="font:12px/18px ${UI};color:${B.fog}">${escH(label)}</span>${cell(l)}${cell(s)}`).join("")
+      + `</div>` : "")
+    + (regime ? `<div style="flex:1 1 100%;font:11px/1.5 ${MONO};color:${B.fog}">`
       + `<span>${escH(regime.line)}</span>`
       + (regime.note ? ` <span style="color:${B.muted}">· ${escH(regime.note)}</span>` : "")
       + `</div>` : "")
-    + (status ? `<div style="font:12px/1.4 ${MONO};color:${B.bright};font-variant-numeric:tabular-nums">${escH(status.line)}</div>` : "")
     + `</div>`
     + `</div>`;
 
