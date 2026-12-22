@@ -78,39 +78,6 @@
 }
 
 
-/* 360px mobile polish for /feed and Alerts surface */
-@media (max-width: 767px) {
-  .nx-feed-wrapper,
-  .nx-alerts-drawer,
-  .nx-alerts-panel {
-    width: 100% !important;
-    overflow-x: clip !important;
-  }
-  /* Feed card labels, timestamps, and badges: flexShrink: 0 */
-  .nx-feed-pill,
-  .nx-feed-badge,
-  .nx-feed-time,
-  .nx-feed-ticker {
-    flex-shrink: 0 !important;
-  }
-  /* Clean 32px touch target on reaction chips and social triggers */
-  .nx-social-chip,
-  .nx-reaction-btn {
-    min-height: 32px !important;
-  }
-  /* Primary feed actions: 44px touch targets */
-  .nx-feed-copy-btn,
-  .nx-feed-cta-primary {
-    min-height: 44px !important;
-  }
-  /* Long titles, messages, and wallet addresses */
-  .nx-feed-title,
-  .nx-feed-msg,
-  .nx-feed-body {
-    overflow-wrap: anywhere !important;
-  }
-}
-
 /* hide trading rewards on mobile */
 .oui-portfolio-page .oui-box.oui-flex.oui-flex-nowrap > div:nth-child(2).oui-box.oui-flex.oui-justify-start.oui-flex-nowrap.oui-relative {
   display: none;
@@ -360,12 +327,6 @@ html, body {
    terminal-black, congruent with the landing hero. (AmbientTexture now only hosts
    the cursor spotlight.) */
 
-/* Card materiality — a hover lift for interactive cards (depth via motion +
-   hairline, never shadow). Opt in with .nx-card-lift on inline-styled cards. */
-.nx-card-lift { transition: border-color var(--nx-dur) var(--nx-ease), transform var(--nx-dur) var(--nx-ease); }
-.nx-card-lift:hover { border-color: var(--nx-border-strong); transform: translateY(-2px); }
-.nx-card-lift:active { transform: translateY(-1px) scale(0.996); }
-
 /* ── Tactile: cursor spotlight ────────────────────────────────────────────────
    A faint highlight that tracks the cursor across a surface — the "it responds
    to you" sheen. --mx/--my are set by AmbientTexture's global pointermove. Pure
@@ -428,7 +389,6 @@ html, body {
   .nx-skeleton::after, .nx-fade-in, .nx-draw, .nx-grow, .nx-area-in,
   .nx-live-dot, .nx-pulse, .nx-paper-pulse, .nx-stagger > * { animation: none; }
   .nx-paper-pulse { opacity: 0; }
-  .nx-card-lift { transition: none; }
 }
 
 /* Feature-card grid (Lab welcome). grid-auto-rows:1fr equalizes EVERY row, so a
