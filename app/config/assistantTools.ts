@@ -960,6 +960,7 @@ export const TOOLS: ToolDef[] = [
             : {
                 days_tracked: trk.daysTracked,
                 net_realized_while_tracked: trk.netRealized,
+                net_on_watched_days: trk.netWatched ?? null, // a tier needs both above zero; the rest landed between reads
                 green_day_rate_pct: trk.winWindowRate,   // null until daily-cadence data accrues
                 consistency_score: trk.operatorScore,    // 0-100, null until ~4 daily windows
                 tier: (trk.tier as { title?: string } | null)?.title ?? null,
