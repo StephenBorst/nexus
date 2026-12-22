@@ -28,8 +28,13 @@ export const ROUTES = {
   "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx"],
 };
 
-/** Growth allowed before a route fails: the larger of `pct` % of the baseline and the byte floor. */
-export const TOLERANCE = { pct: 1.5, minGzip: 4 * 1024, minRaw: 16 * 1024 };
+/**
+ * Growth allowed before a route fails: the larger of `pct` % of the baseline and the byte floor. 0.6 % = 6 to 8 KB gzip a
+ * route (borst 2026-12-22; 1.5 % let 16 to 20 KB through). The same source builds two ways, ~2 KB gzip apart on /perp
+ * (a shared chunk lands on one side or the other), so a baseline is the LARGER of its builds: --write takes only the one
+ * on disk, compare it with the PR check's numbers before committing it.
+ */
+export const TOLERANCE = { pct: 0.6, minGzip: 4 * 1024, minRaw: 16 * 1024 };
 
 /** Every file reachable from `start` through static imports (dynamic imports are not followed). */
 export function staticClosure(graph, start) {
