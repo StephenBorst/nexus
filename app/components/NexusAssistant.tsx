@@ -19,6 +19,7 @@ import { computeEdge } from "@/config/edge";
 import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavioral.mjs";
 import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { useScreen } from "@orderly.network/ui";
 import { useBannerHeight } from "@/hooks/useBannerHeight";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
 import { useOverlayLock } from "@/hooks/useOverlayLock";
@@ -190,6 +191,7 @@ export default function NexusAssistant() {
   }, [histData]);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { isMobile: phonePage } = useScreen(); // Orderly's phone Trade page also draws on tablets
   // Orderly's announcements card height (0 when hidden). On phones the card is a
   // fixed bottom banner; the launcher and the compact panel sit above it.
   const bannerH = useBannerHeight();
@@ -201,7 +203,7 @@ export default function NexusAssistant() {
   // downward scroll (it sat on Proof rows, Arena's Quickstart code, X-Ray content and Feed's Autocopy button). Any upward scroll,
   // or the top of the page, brings it straight back. The scroll rule is per scroll container (useScrollDownHide.ts), because the
   // first scroll-hide (2026-12-06) jittered on Orderly's nested scrollers. Desktop's orb never hides.
-  const placement = launcherPlacement({ pathname: location.pathname, isMobile });
+  const placement = launcherPlacement({ pathname: location.pathname, isMobile, phonePage });
   // A phone in "Desktop site" mode reports a desktop innerWidth, so useIsMobile()
   // is false and we'd render the fixed-height desktop panel — which overflows the
   // small visible viewport and hides the input. screen.width is the PHYSICAL device
@@ -674,7 +676,7 @@ export default function NexusAssistant() {
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
           // bottom also clears Orderly's announcements banner while it's visible.
-          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 16px)" }),
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px)" }),
           // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,

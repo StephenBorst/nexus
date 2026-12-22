@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, headerVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
 const require = createRequire(import.meta.url);
 const argv = process.argv.slice(2);
@@ -57,12 +57,12 @@ const results = [];
 const barResults = [];
 try {
   for (const route of routes) results.push(await checkRoute(route));
-  // Phone bottom nav: present and right at 360 (and with a forced 34px inset) on every route; absent at 768 and 1280.
+  // Bottom nav: present and right at 360 (and with a forced 34px inset) on every route; then the 1024px switch, both sides of it.
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC"));
-  for (const w of [768, 1280]) barResults.push(await checkBarAbsent(w, routes[0]));
+  for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/proof"].map((route) => checkSwitch(w, route))));
 } finally {
   await browser.close();
   server.close();
@@ -335,20 +335,41 @@ function readBadge() {
   return out;
 }
 
-async function checkBarAbsent(width, route) {
-  const label = `bar absent at ${width}px ${route}`;
-  const ctx = await barContext(width, 900);
+// The dock and Orderly's header must switch together at 1024px. /perp has Orderly's own bottom bar to lose, /proof has the ◆ launcher.
+async function checkSwitch(width, route) {
+  const label = `one bar, one header at ${width}px ${route}`;
+  const ctx = await barContext(width, 1180);
   const page = await ctx.newPage();
   const problems = [];
   try {
     await openDrawn(page, route);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(500);
     const a = await page.evaluate(readBar);
-    problems.push(...barVerdict({ width, bar: a.bar }));
+    problems.push(...barVerdict({ width, bar: a.bar, scrollable: a.scrollable, maxGap: deadGapFor(route, width) }));
+    problems.push(...shellVerdict({ width, docked: !!a.bar, nav: await page.evaluate(readShell) }));
+    const w = await measure(page);
+    if (w.scrollWidth > w.clientWidth) problems.push(`scrolls sideways (${w.scrollWidth} > ${w.clientWidth})`);
+    if (shots) {
+      fs.mkdirSync(shots, { recursive: true });
+      await page.screenshot({ path: path.join(shots, `switch${route.replace(/\W+/g, "_")}_${width}.png`) });
+    }
   } catch (e) {
     problems.push(`did not load: ${(e && e.message) || e}`);
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems };
+}
+
+// Runs in the page. "Feed" is a link only the desktop header prints; the launcher is the one fixed box at z-index 900.
+function readShell() {
+  const box = (e) => { const r = e && e.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
+  const head = document.querySelector(".oui-scaffold-topNavbar");
+  const dock = box(document.querySelector(".nx-bottom-nav"));
+  const orb = box([...document.querySelectorAll("div")].find((d) => { const s = getComputedStyle(d); return s.position === "fixed" && s.zIndex === "900"; }));
+  return { deskHeader: !!head && [...head.querySelectorAll("a, button")].some((e) => e.textContent.trim() === "Feed" && box(e)),
+    sdkBar: !!box(document.querySelector(".oui-scaffold-bottomNav")), burger: !!(head && box(head.querySelector('[aria-label="Open navigation menu"]'))),
+    orbOnDock: !!(dock && orb && orb.left < dock.right && orb.right > dock.left && orb.top < dock.bottom && orb.bottom > dock.top) };
 }
 
 // Runs in the page.

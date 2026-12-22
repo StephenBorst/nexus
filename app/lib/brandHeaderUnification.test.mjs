@@ -44,7 +44,7 @@ test("section headers: sans by default, the eyebrow stays fog, the serif path is
   }
 });
 
-test("top-level chrome: Arena, X-Ray, Lab, Proof and Feed all mount the same Scaffold nav (hamburger drawer + wallet connect come from the shared config)", () => {
+test("top-level chrome: Arena, X-Ray, Lab, Proof and Feed all mount the same Scaffold nav (Menu drawer + wallet connect come from the shared config)", () => {
   for (const [f, menu] of [["arena", "/arena"], ["analyze", "/analyze"], ["proof", "/proof"], ["feed", "/feed"], ["lab", "/lab"]]) {
     const src = read(`pages/${f}/Layout.tsx`);
     assert.match(src, /<Scaffold/, `${f} mounts the Scaffold`);
@@ -54,7 +54,7 @@ test("top-level chrome: Arena, X-Ray, Lab, Proof and Feed all mount the same Sca
     assert.doesNotMatch(src, /mainNavProps=\{\{\s*\.\.\.config\.scaffold\.mainNavProps,[^}]*(customRender|hide)/, `${f} does not strip the nav`);
   }
   const cfg = read("utils/config.tsx");
-  assert.match(cfg, /\{isMobile && \(\s*<CustomLeftNav/, "the hamburger drawer is phone-only chrome from the shared config");
+  assert.match(cfg, /phoneDrawer: \{ menus: flatMenus/, "the dock's Menu drawer gets the shared menus");
   assert.match(cfg, /\{components\.walletConnect\}/, "wallet connect is in the shared nav");
 });
 

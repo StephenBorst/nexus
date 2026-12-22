@@ -29,7 +29,6 @@ import {
   getRuntimeConfigNumber,
 } from "./runtime-config";
 import { Link } from "react-router-dom";
-import CustomLeftNav from "@/components/CustomLeftNav";
 import ProfileAvatar from "@/components/ProfileAvatar";
 import MessagesNavButton from "@/components/MessagesNavButton";
 import SignalsNavButton from "@/components/SignalsNavButton";
@@ -69,7 +68,7 @@ export type OrderlyConfig = {
     footerProps: FooterProps;
     bottomNavProps: BottomNavProps;
   };
-  /** The phone Menu tab opens the left drawer with these (same lists the header hamburger gets). */
+  /** The phone Menu tab opens the left drawer with these (phones and tablets). */
   phoneDrawer: { menus: SdkNavItem[]; externalLinks: ReturnType<typeof getCustomMenuItems> };
   tradingPage: {
     tradingViewConfig: TradingPageProps["tradingViewConfig"];
@@ -356,7 +355,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
       // Mobile: hand Scaffold the FLAT list. Its mobile header looks up
       // initialMenu by top-level href only, so pages nested under "More"
       // (/arena, /analyze) matched nothing and got a sub-page back-chevron
-      // header with no hamburger/wallet. Desktop keeps the More dropdown.
+      // header with no wallet button. Desktop keeps the More dropdown.
       mainMenus: isMobile ? mobileMenus : allMenuItems,
     };
 
@@ -372,13 +371,6 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
             className={cn("oui-gap-3", "oui-overflow-hidden")}
             style={{ flexShrink: 0 }}
           >
-            {isMobile && (
-              <CustomLeftNav
-                className="nx-nav-tablet-only"
-                menus={flatMenus}
-                externalLinks={customMenus}
-              />
-            )}
             <Link to="/">
               {isMobile ? (
                 // Mobile: the real Nexus brand mark (icon-only to save nav width),

@@ -18,8 +18,8 @@ const arena = read("pages/arena/index.tsx");
 const nexus = read("components/NexusAssistant.tsx");
 
 // The orb's desktop geometry, read from NexusAssistant rather than restated, so this fails if either side drifts.
-const orbRight = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-safe-bottom, 0px\) \+ (\d+)px\)" \}\)/)?.[1]);
-const orbBottom = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-safe-bottom, 0px\) \+ (\d+)px\)" \}\)/)?.[2]);
+const orbRight = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ (\d+)px\)" \}\)/)?.[1]);
+const orbBottom = Number(nexus.match(/\{ right: "calc\(var\(--nx-safe-right, 0px\) \+ (\d+)px\)", bottom: "calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ (\d+)px\)" \}\)/)?.[2]);
 const orbSize = Number(nexus.match(/width: (\d+), height: \d+, borderRadius: "50%",\n\s+background: "[^"]+", border: `1px solid \$\{GREEN\}`,\n\s+color: GREEN, fontFamily: "var\(--nx-font-ui\)", fontSize: 20/)?.[1]);
 
 test("the desktop orb geometry is readable from source (16px right, 16px bottom, 52px)", () => {

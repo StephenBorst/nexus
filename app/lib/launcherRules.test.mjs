@@ -67,3 +67,9 @@ test("/proof/studies hides the phone button; desktop keeps its orb; other Proof 
   assert.equal(launcherPlacement({ pathname: "/proof", isMobile: true }), "tab");
   assert.equal(launcherPlacement({ pathname: "/proof/studiesx", isMobile: true }), "tab", "only that page");
 });
+
+test("a tablet's Trade page is Orderly's stacked phone page: the orb is hidden there too (it covered Reduce only at 820px)", () => {
+  assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: true }), "hidden");
+  assert.equal(launcherPlacement({ pathname: "/perp/PERP_ETH_USDC", isMobile: false, phonePage: false }), "orb", "desktop Trade keeps it");
+  for (const pathname of ["/proof", "/feed", "/proof/studies"]) assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "orb", pathname);
+});

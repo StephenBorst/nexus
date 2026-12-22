@@ -1,11 +1,10 @@
-import { FC, useCallback } from "react";
+import { FC } from "react";
 import { Link } from "react-router-dom";
 import {
   Sheet,
   SheetContent,
   modal,
   useModal,
-  VectorIcon,
 } from "@orderly.network/ui";
 import { LanguageSwitcher, LeftNavProps, LeftNavItem, useLanguageSwitcherScript } from "@orderly.network/ui-scaffold";
 import { useTranslation } from "@orderly.network/i18n";
@@ -15,38 +14,12 @@ import { groupDrawer } from "@/lib/navGroups.mjs";
 
 type LeftNavUIProps = LeftNavProps &
   {
-    className?: string;
-    logo?: {
-      src: string;
-      alt: string;
-    };
     externalLinks?: Array<{
       name: string;
       href: string;
       target?: string;
     }>;
   };
-
-const LeftNavUI: FC<LeftNavUIProps> = (props) => {
-  const showModal = useCallback(() => {
-    modal.show(LeftNavSheet, {
-      ...props,
-    });
-  }, [props]);
-
-  return (
-    <button
-      onClick={showModal}
-      className={props?.className}
-      aria-label="Open navigation menu"
-      style={{
-        zoom: "1.2",
-      }}
-    >
-      <VectorIcon />
-    </button>
-  );
-};
 
 const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
   const { visible, hide, onOpenChange } = useModal();
@@ -184,9 +157,7 @@ const ExternalNavItem: FC<ExternalNavItemProps> = ({ item }) => {
   );
 };
 
-/** The Menu tab's way in: the same drawer, the same groups, without the header button. */
+/** Opens the drawer. The dock's Menu tab is the only way in (the header hamburger left 2026-12-22, when tablets got the dock). */
 export function openNavDrawer(props: LeftNavUIProps) {
   modal.show(LeftNavSheet, { ...props });
 }
-
-export default LeftNavUI;
