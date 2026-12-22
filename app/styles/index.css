@@ -555,6 +555,25 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   .nx-obsidian, .nx-pill-silver, .nx-labtab::before, .nx-labtab::after { transition: none; }
 }
 
+/* Mercury glass for the phone's nav shell (borst 2026-12-22): the bottom dock (.nx-bottom-nav) and the layer behind the top header
+   (.oui-scaffold-topNavbar::before). 0.90 smoked obsidian + a 12px blur: labels stay readable over a bright card. The machined look is the
+   rim, not the blur: --nx-glass-rim = a lit 1 px top edge + a dark 1 px bottom edge, both inside the hairline. */
+:root {
+  --nx-glass: rgba(12, 13, 16, 0.90);
+  --nx-glass-blur: blur(12px) saturate(140%);
+  --nx-glass-hairline: rgba(255, 255, 255, 0.10);
+  --nx-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  --nx-glass-light: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02) 42%, rgba(255, 255, 255, 0) 64%);
+  --nx-glass-active: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.08));
+  --nx-glass-active-rim: inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --nx-glass: rgb(12, 13, 16); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --nx-glass: rgb(12, 13, 16); --nx-glass-blur: none; }
+}
+
 /* Brand sheen (2026-12-06): a restrained diagonal light behind the top of Spot, Lab, Feed and Proof. Pure CSS, ~4-7% white,
    fades to the dark base well before any dense table; sits BEHIND content (z-index -1 in an isolated context), never catches a click. */
 .nx-sheen { position: relative; isolation: isolate; }
@@ -614,8 +633,9 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 
 /* ── Phone bottom nav + the shared bottom-offset contract (borst 2026-12-21) ──────────────────────────────────────────────
  * One block, everything reads it. --nx-safe-bottom (above) stays the only reader of the device bottom inset.
- *   --nx-nav-row      the bar's row height (the inset is added under it)
- *   --nx-nav-reserve  STABLE: row + inset on phones, 0 at 768+. Scroll padding only (the scaffold root, .oui-scaffold-root above).
+ *   --nx-nav-row      the dock's own height
+ *   --nx-nav-float    the gap under the floating dock (the device inset is added under that)
+ *   --nx-nav-reserve  STABLE: row + float + inset on phones, 0 at 768+. Scroll padding only (the scaffold root, .oui-scaffold-root above).
  *                     It does not change when the bar hides, so nothing jumps when a keyboard or sheet opens.
  *   --nx-nav-offset   LIVE: what is occupied at the bottom edge right now. Anything position:fixed at the bottom (launcher, toasts,
  *                     sticky buy bar, announcements card) uses calc(<its gap> + var(--nx-nav-offset)). Bar showing = reserve;
@@ -625,13 +645,14 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
  */
 :root {
   --nx-nav-row: 56px;
+  --nx-nav-float: 10px;
   --nx-nav-reserve: 0px;
   --nx-nav-offset: var(--nx-safe-bottom, 0px);
   --nx-page-bottom: var(--nx-safe-bottom, 0px);
 }
 @media (max-width: 767px) {
   :root {
-    --nx-nav-reserve: calc(var(--nx-nav-row) + var(--nx-safe-bottom, 0px));
+    --nx-nav-reserve: calc(var(--nx-nav-row) + var(--nx-nav-float) + var(--nx-safe-bottom, 0px));
     --nx-nav-offset: var(--nx-nav-reserve);
     --nx-page-bottom: var(--nx-nav-reserve);
   }
@@ -641,21 +662,38 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 @media (max-width: 767px) {
   .nx-nav-tablet-only { display: none !important; }
 }
+/* The dock: a floating full-radius capsule of mercury glass. It is its own box, so the page stays tappable in the gutters beside it. */
 .nx-bottom-nav {
+  position: fixed;
+  left: calc(12px + var(--nx-safe-left, 0px));
+  right: calc(12px + var(--nx-safe-right, 0px));
+  bottom: calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px));
+  z-index: 800;
+  box-sizing: border-box;
+  height: var(--nx-nav-row);
+  padding: 0 4px;
+  border: 1px solid var(--nx-glass-hairline);
+  border-radius: 9999px;
+  background: var(--nx-glass-light), var(--nx-glass);
+  -webkit-backdrop-filter: var(--nx-glass-blur);
+  backdrop-filter: var(--nx-glass-blur);
+  box-shadow: var(--nx-glass-rim), 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5), 0 14px 30px -6px rgba(0, 0, 0, 0.85);
+}
+/* The page fades out under the dock instead of clipping against the phone's own nav bar. Solid below the dock, gone by its top. */
+.nx-bottom-fade {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 800;
-  box-sizing: border-box;
-  background: var(--nx-canvas);
-  border-top: 1px solid var(--nx-border);
-  padding: 0 var(--nx-safe-right, 0px) var(--nx-safe-bottom, 0px) var(--nx-safe-left, 0px);
+  z-index: 799;
+  height: calc(var(--nx-nav-reserve) + 14px);
+  pointer-events: none;
+  background: linear-gradient(0deg, var(--nx-canvas) calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px)), transparent);
 }
 .nx-bottom-nav-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  height: calc(var(--nx-nav-row) - 1px);
+  height: 100%;
 }
 .nx-bn-item {
   appearance: none;
@@ -665,29 +703,91 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   padding: 0;
   min-height: 48px;
   min-width: 48px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   color: #8e8e93;
   font: 500 10.5px/1 var(--nx-font-ui, sans-serif);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: color var(--nx-dur) var(--nx-ease);
+}
+/* The active tab's own small capsule, in every item so it can fade; equal columns, so no tab ever moves. */
+.nx-bn-item::before {
+  content: "";
+  position: absolute;
+  inset: 4px 1px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: var(--nx-glass-active);
+  box-shadow: var(--nx-glass-active-rim);
+  opacity: 0;
+  transition: opacity var(--nx-dur) var(--nx-ease);
 }
 .nx-bn-item[data-active="true"] {
-  color: #ffffff;
+  color: var(--nx-accent);
   font-weight: 700;
 }
+.nx-bn-item[data-active="true"]::before { opacity: 1; }
+.nx-bn-item:active { color: var(--nx-accent); }
+.nx-bn-item:focus-visible { outline: none; }
+.nx-bn-item:focus-visible::before { opacity: 1; box-shadow: 0 0 0 2px var(--nx-accent); }
 .nx-bn-glyph {
-  height: 28px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.nx-bn-trade .nx-bn-glyph {
-  width: 44px;
-  border-radius: 10px;
-  background: #ffffff;
-  color: var(--nx-canvas);
+@media (prefers-reduced-motion: reduce) {
+  .nx-bn-item, .nx-bn-item::before { transition: none; }
 }
+
+/* ── Phone top header: the same glass (borst 2026-12-22) ──────────────────────────────────────────────────────────────────
+ * The blur lives on ::before, NEVER on the header itself: backdrop-filter makes an element the containing block of its
+ * position:fixed children, and the bell's panel is one (it would hang off the 44px header instead of the screen). */
+@media (max-width: 767px) {
+  .oui-scaffold-topNavbar { background: transparent !important; }
+  .oui-scaffold-topNavbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-bottom: 1px solid var(--nx-glass-hairline);
+    background: var(--nx-glass);
+    -webkit-backdrop-filter: var(--nx-glass-blur);
+    backdrop-filter: var(--nx-glass-blur);
+  }
+  /* The wallet button is a capsule like the dock. Bone while there is a step to take (connect, create, enable); once the wallet
+     is trading it is a quiet outline. "Wrong network" keeps the SDK's amber. */
+  .nx-nav-wallet { display: inline-flex; }
+  .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
+  .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
+  .nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]) {
+    background: var(--nx-accent) !important;
+    color: var(--nx-canvas) !important;
+  }
+  .nx-nav-wallet button[data-testid$="address-btn"] {
+    background: transparent !important;
+    color: var(--nx-accent) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.20) !important;
+  }
+  .nx-nav-wallet button[data-testid$="address-btn"] * { color: var(--nx-accent) !important; }
+}
+/* The header's unread mark on phones: a 7px dot ringed in the canvas. Bone = something of yours; graphite = general signals. */
+.nx-nav-dot {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nx-accent);
+  box-shadow: 0 0 0 2px var(--nx-canvas);
+  pointer-events: none;
+}
+.nx-nav-dot[data-tone="signals"] { background: #8e8e93; }

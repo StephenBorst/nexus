@@ -7,7 +7,8 @@ import {
   useModal,
   VectorIcon,
 } from "@orderly.network/ui";
-import { LeftNavProps, LeftNavItem } from "@orderly.network/ui-scaffold";
+import { LanguageSwitcher, LeftNavProps, LeftNavItem, useLanguageSwitcherScript } from "@orderly.network/ui-scaffold";
+import { useTranslation } from "@orderly.network/i18n";
 import { ExternalLink } from "lucide-react";
 import { withBasePath } from "@/utils/base-path";
 import { groupDrawer } from "@/lib/navGroups.mjs";
@@ -103,12 +104,37 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
                 ))}
               </>
             )}
+            <LanguageRow />
           </div>
         </div>
       </SheetContent>
     </Sheet>
   );
 });
+
+// The language picker's home on phones and tablets (it left the header 2026-12-22). The row opens the SDK's own picker; the SDK's
+// globe trigger is hidden because the row is the trigger. The picker portals to the body, so hiding the trigger never hides it.
+function LanguageRow() {
+  const { t } = useTranslation();
+  const picker = useLanguageSwitcherScript({});
+  if (picker.languages.length <= 1) return null;
+  const current = picker.languages.find((l) => l.localCode === picker.selectedLang)?.displayName;
+  return (
+    <div className="oui-w-full" style={{ borderTop: "1px solid #232327", marginTop: 10, paddingTop: 6, paddingBottom: "calc(8px + var(--nx-safe-bottom, 0px))" }}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => picker.onOpenChange(true)}
+        className="oui-flex oui-w-full oui-items-center oui-justify-between oui-px-3 hover:oui-bg-base-7"
+        style={{ minHeight: 44, gap: 12, background: "none", border: 0, cursor: "pointer", textAlign: "start" }}
+      >
+        <span className="oui-text-base oui-font-semibold oui-text-base-contrast-80">{t("languageSwitcher.language")}</span>
+        {current && <span className="oui-text-sm" style={{ color: "#a1a1aa" }}>{current}</span>}
+      </button>
+      <span style={{ display: "none" }}><LanguageSwitcher {...picker} /></span>
+    </div>
+  );
+}
 
 type NavItemProps = {
   item: LeftNavItem;

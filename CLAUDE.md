@@ -2705,6 +2705,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - **Mobile:** inline styles, so no media queries. Fixed-pixel `gridTemplateColumns` are the recurring clip: stack on
   mobile, or scroll dense rows (`overflowX:auto` + `minWidth`), or `flexShrink:0` columns. `useIsMobile()` is per
   component (a missing call white-screens the tab). Calendar cells use a fixed height.
+- **Phone nav shell** (borst 2026-12-22; rules `app/lib/bottomNavRules.mjs`, pins `bottomNavContract.test.mjs`, browser gate
+  viewport360): under 768px a floating capsule dock (12px sides, 10px + inset off the bottom, `--nx-glass*` = 0.90 obsidian + 12px
+  blur + a lit rim), five equal tabs with every label shown; solid under reduce-transparency / no blur support. Anything fixed at
+  the bottom reads `--nx-nav-offset`; page padding is the scaffold root's alone (`--nx-nav-reserve`). The header's glass sits on
+  `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The bell
+  shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label.
 - **Commits** end with the attribution lines the harness reminder supplies (name the model that did the work; never
   hard-code one here). No model ids in commits, PRs or code.
 - **Merge your own green PR** on `StephenBorst/nexus` and `StephenBorst/nexus-landing` (borst 2026-11-14) once CI is

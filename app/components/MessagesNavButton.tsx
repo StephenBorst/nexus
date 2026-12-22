@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useXMTP } from "@/hooks/useXMTP";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { getLastRead, nsToMs, UNREAD_EVENT } from "@/utils/xmtpUnread";
 
 /**
@@ -14,6 +15,7 @@ import { getLastRead, nsToMs, UNREAD_EVENT } from "@/utils/xmtpUnread";
 export default function MessagesNavButton() {
   const { ready, getConversations, lastMessage, streamAllMessages, myInboxId } = useXMTP();
   const [unread, setUnread] = useState(0);
+  const phone = useIsMobile(); // a dot on phones, like the bell; the count badge from 768px up
   // One count at a time: a burst of messages / read marks runs at most one more after it.
   const running = useRef(false);
   const again = useRef(false);
@@ -89,8 +91,8 @@ export default function MessagesNavButton() {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 28,
-        height: 28,
+        width: phone ? 40 : 28,
+        height: phone ? 44 : 28,
         flexShrink: 0,
         color: "var(--oui-color-base-contrast-54, #d4d4d8)",
         textDecoration: "none",
@@ -100,7 +102,8 @@ export default function MessagesNavButton() {
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="M3 6l9 7 9-7" />
       </svg>
-      {unread > 0 && (
+      {phone && unread > 0 && <span className="nx-nav-dot" style={{ right: 9 }} aria-hidden="true" />}
+      {!phone && unread > 0 && (
         <span
           style={{
             position: "absolute",

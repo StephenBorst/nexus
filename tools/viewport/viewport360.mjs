@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, headerVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
 const require = createRequire(import.meta.url);
 const argv = process.argv.slice(2);
@@ -60,6 +60,7 @@ try {
   // Phone bottom nav: present and right at 360 (and with a forced 34px inset) on every route; absent at 768 and 1280.
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));
+  barResults.push(await checkMenuDrawer("/lab"));
   for (const w of [768, 1280]) barResults.push(await checkBarAbsent(w, routes[0]));
 } finally {
   await browser.close();
@@ -210,6 +211,11 @@ async function checkBar(route) {
     await page.waitForTimeout(800);
     const a = await page.evaluate(readBar);
     const maxGap = deadGapFor(route);
+    problems.push(...headerVerdict(await page.evaluate(readHeader)));
+    if (shots) {
+      fs.mkdirSync(shots, { recursive: true });
+      await page.screenshot({ path: path.join(shots, `dock${route.replace(/\W+/g, "_")}.png`) });
+    }
     problems.push(...barVerdict({ width: VIEWPORT.width, bar: a.bar, scrollable: a.scrollable, maxGap }));
     // The same page with a 34px bottom inset (a 3-button or gesture bar on an edge-to-edge window), forced through the one variable.
     await page.evaluate(() => document.documentElement.style.setProperty("--nx-safe-bottom", "34px"));
@@ -223,6 +229,34 @@ async function checkBar(route) {
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems: [...new Set(problems)] };
+}
+
+// Menu opens the drawer, the dock steps aside, and the drawer holds the language picker the header gave up; its sheet opens on top.
+async function checkMenuDrawer(route) {
+  const label = `menu drawer ${route}`;
+  const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    await page.locator(".nx-bottom-nav button", { hasText: "Menu" }).tap();
+    const row = page.locator('[role="dialog"] button', { hasText: "Language" });
+    await row.waitFor({ state: "visible", timeout: 5000 });
+    await page.waitForTimeout(400);
+    if (await page.locator(".nx-bottom-nav, .nx-bottom-fade").count()) problems.push("the dock shows over the open drawer");
+    await row.tap();
+    const pick = page.getByRole("button", { name: "Español" });
+    await pick.waitFor({ state: "visible", timeout: 5000 }).catch(() => problems.push("the language sheet did not open from the drawer"));
+    await page.waitForTimeout(400);
+    if (!problems.length) {
+      const onTop = await pick.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+      if (!onTop) problems.push("something covers the language sheet");
+    }
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems };
 }
 
 async function checkBarAbsent(width, route) {
@@ -239,6 +273,14 @@ async function checkBarAbsent(width, route) {
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems };
+}
+
+// Runs in the page.
+function readHeader() {
+  const el = document.querySelector(".oui-scaffold-topNavbar");
+  if (!el) return null;
+  const layer = getComputedStyle(el, "::before");
+  return { ownBlur: getComputedStyle(el).backdropFilter, layerBlur: layer.backdropFilter, layerBg: layer.backgroundColor };
 }
 
 // Runs in the page. Last content row = the lowest bottom edge of a leaf element that is not fixed (the bar, toasts, the
@@ -265,5 +307,10 @@ function readBar() {
     }
   };
   walk(document.body, Infinity);
-  return { bar: { bg: getComputedStyle(el).backgroundColor, height: r.height, top: r.top, bottomGap: vh - r.bottom, lastBottom: last }, scrollable };
+  const cs = getComputedStyle(el);
+  const hit = document.elementFromPoint(r.left / 2, r.top + r.height / 2);
+  return { bar: { bg: cs.backgroundColor, blur: cs.backdropFilter, radius: parseFloat(cs.borderTopLeftRadius), height: r.height, top: r.top,
+    left: r.left, rightGap: doc.clientWidth - r.right, bottomGap: vh - r.bottom, lastBottom: last,
+    tabs: [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect().width),
+    gutterHit: hit && hit.closest(".nx-bottom-nav, .nx-bottom-fade") ? "the dock" : null }, scrollable };
 }
