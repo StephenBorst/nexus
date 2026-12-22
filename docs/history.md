@@ -2824,3 +2824,12 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
 - **Layout-shift recording:** one reply added (`/signals/story`, built by the deployed rules from the public record at the recording's
   own time), nothing else changed, because the route wasn't live yet. A `--record` after deploy replaces it.
 - **OKX open interest at 15:20 UTC:** `missing` 0 on all 19 coins.
+
+## /lab joins the layout gate; the story's totals named (borst, 2026-12-22)
+- After #908 went live the gate's recording was re-read from the real API (`--record`), `/signals/story` included, and `/lab` joined
+  it on a phone, a tablet and a desktop. On that data before the fixes: phone 0.036 (one load 0.062), desktop 0.028 (0.049 on the
+  earlier data), 1024 px 0.42, `/proof` phone 0.019. After: 0.001, 0.001, 0.003, 0.003.
+- The status bar was not the main cause: the tape strip arriving late moved everything 24 px, and between 768 and 1280 px nothing
+  held the Hero Table's room.
+- "Per $100 risked" over the numbers read as an average trade. They are sums (that day: 121 closed trades in 7 days, 404 in 30; the six
+  families add up to longs + shorts), so every screen now says "Total across all bots, $100 risked per trade".

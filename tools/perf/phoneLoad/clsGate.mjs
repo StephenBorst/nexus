@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CI gate: /perp and /proof must not jump while they load (.github/workflows/viewport-360.yml). Each target in
+// CI gate: /perp, /proof and /lab must not jump while they load (.github/workflows/viewport-360.yml). Each target in
 // clsRules.mjs is loaded up to 3 times on Slow 4G + 4× CPU; the median CLS must stay under CLS_BUDGET.
 //
 //   yarn build && NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs [--dir build/client] [--shots <dir>]

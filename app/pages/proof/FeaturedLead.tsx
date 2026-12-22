@@ -5,7 +5,8 @@ import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
 import { C } from "@/config/theme";
 import { useStory, StoryNumbers } from "@/components/MarketStory";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
-import { PROOF_STORY_MIN_H } from "@/lib/labReserve.mjs";
+import { STORY_NOTE } from "@/lib/storyWords.mjs";
+import { PROOF_HEAD_MIN_H_MOBILE, PROOF_STORY_MIN_H } from "@/lib/labReserve.mjs";
 import Fold from "./Fold";
 import type { Scorecard } from "./SignalBoard";
 
@@ -38,13 +39,15 @@ export default function FeaturedLead({
         </div>
         {/* One height while reading, read or unread: nothing under the story moves when it lands. */}
         <div style={{ minHeight: isMobile ? PROOF_STORY_MIN_H.mobile : PROOF_STORY_MIN_H.desktop }}>
-          <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15, minHeight: isMobile && !story ? 46 : undefined }}>
+          <div style={{ minHeight: isMobile ? PROOF_HEAD_MIN_H_MOBILE : undefined, marginBottom: 12 }}>
+          <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
             {story ? story.title : story === null ? "The paper bots couldn’t be read right now." : "Reading the paper bots…"}
           </h1>
-          <div style={{ fontFamily: UI, fontSize: 14, color: FOG, margin: "4px 0 12px", lineHeight: "20px" }}>{story ? story.sub : "\u00a0"}</div>
+          <div style={{ fontFamily: UI, fontSize: 14, color: FOG, marginTop: 4, lineHeight: "20px" }}>{story ? story.sub : "\u00a0"}</div>
+          </div>
           <StoryNumbers story={story} big />
           <div style={{ fontFamily: MONO, fontSize: 12, lineHeight: "18px", color: BRIGHT, marginTop: 10 }}>{story ? story.regime : "\u00a0"}</div>
-          <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: MUTED }}>{story?.note}</div>
+          <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: MUTED }}>{story ? STORY_NOTE : null}</div>
         </div>
         <div style={{ fontFamily: UI, fontSize: 13, color: head.cleared ? BRIGHT : FOG, marginTop: 6, lineHeight: 1.5 }}>
           {head.cleared ? `${head.title} ${head.sub}` : `Paper only. ${head.title}`}

@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { terminalStrip } from "@/lib/pageShell.mjs";
 import { useStory, StoryNumbers } from "@/components/MarketStory";
+import { STORY_NOTE, STORY_TOTAL } from "@/lib/storyWords.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { useRegime, RegimeText } from "./RegimeLine";
 import { statusBarMinHeight } from "@/lib/labReserve.mjs";
@@ -30,15 +31,16 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
       <div style={{
         ...terminalStrip(isMobile, { top: 8, bottom: 8 }),
         minHeight: statusBarMinHeight(isMobile),
-        display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "space-between", gap: isMobile ? "6px 12px" : "4px 28px",
+        display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "space-between", gap: isMobile ? "6px 12px" : "4px 20px",
       }}>
-        <div role="status" title={story?.note} style={{ flex: isMobile ? "1 1 100%" : "1 1 auto", minWidth: 0, maxWidth: isMobile ? "100%" : 420 }}>
+        <div role="status" title={STORY_NOTE} style={{ flex: isMobile ? "1 1 100%" : "0 0 330px", minWidth: 0 }}>
           <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: story ? C.text.bright : C.text.muted }}>{story ? story.title : story === null ? "Paper bots unread right now." : "Reading the paper bots…"}</div>
           {!isMobile && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: C.text.fog }}>{story ? story.sub : "\u00a0"}</div>}
+          <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: C.text.muted }}>{STORY_TOTAL}</div>
         </div>
         <StoryNumbers story={story} />
         {isMobile && !onProof && link}
-        <div style={{ display: "grid", justifyItems: "start", flex: isMobile ? "1 1 100%" : "1 1 300px", maxWidth: isMobile ? undefined : "max-content", minHeight: isMobile ? 51 : undefined }}>
+        <div style={{ display: "grid", justifyItems: "start", flex: isMobile ? "1 1 100%" : "1 1 300px", minHeight: isMobile ? 51 : undefined }}>
           {regime === undefined
             ? <span role="status" style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Regime · reading…</span>
             : <RegimeText r={regime} />}

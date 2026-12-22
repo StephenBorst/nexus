@@ -14,12 +14,13 @@
 //
 // Pure: no fetch, no KV. Tested: marketStory.test.mjs.
 
+import { RISK_USD, STORY_NOTE, STORY_TOTAL } from "./storyWords.mjs";
 import { FAMILIES } from "./engineFamilies.mjs";
 import { heldFundingBps } from "./funding.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 
 const DAY = 86_400_000;
-export const RISK_USD = 100;
+export { RISK_USD, STORY_NOTE };
 /** Under this many closed trades a side or a win rate says "too few" instead of a verdict. */
 export const STORY_MIN_TRADES = 5;
 export const WINDOWS = Object.freeze([
@@ -28,7 +29,6 @@ export const WINDOWS = Object.freeze([
 ]);
 export const CONSENSUS_MAX = 3;
 
-export const STORY_NOTE = `Paper trades by all our bots, $${RISK_USD} risked on each, after fees and funding. 30 days includes this week.`;
 export const CONSENSUS_NONE = "No two families hold the same side of a coin right now.";
 
 const ms = (v) => { const n = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(n) ? n : null; };
@@ -190,7 +190,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   const say = (w) => `${w.label}: ${w.sides.map((s) => `${s.name.toLowerCase()} ${s.usd}`).join(", ")}`;
   return {
     v: 1, builtAt: now, ...head, regime, note: STORY_NOTE, gaps: gaps.length ? `${gaps.join(" · ")}.` : null,
-    line: `${windows.map(say).join(" · ")} (per $${RISK_USD} risked, paper) · ${regime}`,
+    line: `${windows.map(say).join(" · ")} (${STORY_TOTAL}, on paper) · ${regime}`,
     windows: windows.map(({ raw: _raw, ...w }) => w),
     families,
     consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE,

@@ -12,6 +12,7 @@
 
 import { BRAND } from "./brand.mjs";
 import { bootLayerHtml } from "./bootLayer.mjs";
+import { STORY_TOTAL } from "./storyWords.mjs";
 import { STATUS_BAR_MIN_H } from "./labReserve.mjs";
 
 export const LAB_BOOT_LAYER_ID = "nx-lab-boot";
@@ -82,9 +83,9 @@ export function labBootSnapshotHtml(boot) {
   const th = (v, right) => `<span style="font:11px/16px ${UI};color:${B.muted}${right ? ";text-align:right" : ""}">${v}</span>`;
   const statusBar = `<div style="border-bottom:1px solid ${B.border}">`
     + `<div style="max-width:1400px;margin:0 auto;box-sizing:border-box;padding:8px 14px;min-height:${STATUS_BAR_MIN_H.mobile}px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:space-between;gap:6px 12px">`
-    + (story ? `<div style="flex:1 1 100%;font:600 14px/20px ${UI};color:${B.bright}">${escH(story.title)}</div>`
+    + (story ? `<div style="flex:1 1 100%;font:600 14px/20px ${UI};color:${B.bright}">${escH(story.title)}<div style="font:400 12px/16px ${UI};color:${B.muted}">${escH(STORY_TOTAL)}</div></div>`
       + `<div style="display:grid;grid-template-columns:repeat(3,max-content);column-gap:16px;align-items:baseline;font-variant-numeric:tabular-nums">`
-      + th("Per $100") + th("Longs", true) + th("Shorts", true)
+      + th("Total") + th("Longs", true) + th("Shorts", true)
       + story.rows.map(([label, l, s]) => `<span style="font:12px/18px ${UI};color:${B.fog}">${escH(label)}</span>${cell(l)}${cell(s)}`).join("")
       + `</div>` : "")
     + (regime ? `<div style="flex:1 1 100%;font:11px/1.5 ${MONO};color:${B.fog}">`
