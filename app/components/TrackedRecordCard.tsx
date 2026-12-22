@@ -140,7 +140,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
               </div>
             )}
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
-              Graded from the change in realized PnL between daily snapshots. The P&amp;L earned while watched, not lifetime history.{track.gapWindows ? " Long gaps between snapshots are excluded from the consistency read so a month can't pose as a green day." : " Score is earned from a track length, so a short streak can't inflate it."}
+              Graded from the change in realized PnL between daily snapshots. Realized P&amp;L since first read, not lifetime history.{track.gapWindows ? " Long gaps between snapshots are excluded from the consistency read so a month can't pose as a green day." : " Score is earned from a track length, so a short streak can't inflate it."}
             </div>
           </>
         )}

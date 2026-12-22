@@ -49,7 +49,7 @@ test("Orderly-only wallet shows its watched record", () => {
   const c = xrayCard({ address: W, trades: [], track, now: NOW });
   assert.equal(c.kind, "WATCHED");
   assert.equal(c.status, "GRADED");
-  assert.equal(c.headline, "WATCHED 27D · +$4200.00 net");
+  assert.equal(c.headline, "27D SINCE FIRST READ · +$4200.00 net");
   assert.deepEqual(c.stats.map((s) => s.value), ["+$155.56", "26", "62%", "-$800.00"]);
   assert.ok(!c.stats.map((s) => s.value).includes("+$4200.00"), "the headline net never repeats in the stat row");
   const young = xrayCard({ address: W, trades: [], track: { ...track, gradedWindows: 6, daysTracked: 6 }, now: NOW });
@@ -90,4 +90,15 @@ test("version key changes when the tape or watched record grows", () => {
 test("helpers", () => {
   assert.equal(shortAddr(W), "0xDa74…987d");
   assert.equal(utcStamp(Date.UTC(2025, 0, 3, 9, 5), NOW), "Jan 3 2025 · 09:05 UTC");
+});
+
+test("the Orderly card words its total as 'since first read', never as watched time", () => {
+  const track = { building: false, netRealized: 469000, gradedWindows: 26, daysTracked: 129, winWindowRate: 62, maxDrawdown: 800 };
+  for (const t of [track, { ...track, gradedWindows: 3 }]) {
+    const c = xrayCard({ address: W, trades: [], track: t, now: NOW });
+    for (const s of [c.headline, c.context, c.title, c.description]) {
+      assert.match(s, /since first read/i);
+      assert.doesNotMatch(s, /watch/i);
+    }
+  }
 });
