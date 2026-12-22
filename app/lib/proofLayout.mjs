@@ -33,27 +33,6 @@ export function statusCounts(groups, judgments) {
   return { cleared: n("cleared"), lead: n("lead"), testing: n("testing"), ...(failed > 0 ? { failed } : {}) };
 }
 
-/**
- * The /proof header's tiles (borst 2026-12-22): four groups that never overlap, so they add to every registered read.
- * A lock is NOT a fifth group (a locked read still sits in Leads, Still testing or Judged FAIL), so it's a note.
- * No groups (board unread) = every value null, never 0.
- */
-export function statusTiles(groups, judgments, locks = {}) {
-  const c = Array.isArray(groups) ? statusCounts(groups, judgments) : null;
-  const tiles = [
-    { key: "cleared", label: "Cleared", value: c ? c.cleared : null },
-    { key: "lead", label: "Leads", value: c ? c.lead : null },
-    { key: "testing", label: "Still testing", value: c ? c.testing : null },
-    { key: "failed", label: "Judged FAIL", value: c ? c.failed ?? 0 : null },
-  ];
-  const axes = (Array.isArray(groups) ? groups : [])
-    .filter((g) => g.key === "cleared" || g.key === "lead" || g.key === "testing")
-    .flatMap((g) => g.rows.map((r) => r?.a?.name ?? r?.reg?.axis));
-  const locked = axes.filter((a) => locks?.[a]).length;
-  const note = locked ? `${locked} locked after falling back a stage. Already counted above, not on top.` : null;
-  return { tiles, locked, note };
-}
-
 /** A read's mean R beside a random entry's on the same coins and hours (new data, pooled), and the share it beat. */
 export function vsRandom(axisRow) {
   const o = axisRow?.oos;

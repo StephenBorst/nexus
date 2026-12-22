@@ -56,9 +56,9 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
   assert.match(page, /return embedded \? page : <div className="nx-sheen">/);
 });
 
-test("the table: the status line only when not embedded; the Direction pills on both layouts", () => {
+test("the table: no status line (the pills carry the counts); the Direction pills on both layouts", () => {
   const t = code("pages/proof/ReadTable.tsx");
-  assert.match(t, /\{!embedded && <div[^>]*>\{statusLine\(counts\)\}<\/div>\}/);
+  assert.doesNotMatch(t, /statusLine/);
   assert.equal((t.match(/\{dirPills\}/g) || []).length, 2, "desktop toolbar + phone toolbar");
   assert.match(t, /DIRECTION_FILTERS\.map/);
   assert.doesNotMatch(t, /\b(rows|base)\.(filter|sort)\(/, "the rows are filtered and sorted through the rules file, not in place");
@@ -67,7 +67,7 @@ test("the table: the status line only when not embedded; the Direction pills on 
 
 test("the status bar: 'Full record' opens the Proof tab inside the Lab, and is gone while it is open", () => {
   const bar = code("pages/lab/LabStatusBar.tsx");
-  assert.match(bar, /onProof \? \(/, "on the Proof tab the line stays, the link has nothing left to open");
+  assert.match(bar, /\{isMobile && !onProof && link\}[\s\S]*\{!isMobile && !onProof && link\}/, "on the Proof tab the story stays, the link has nothing left to open");
   assert.match(bar, /onOpenProof\(\)/);
   assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/, "a real link too: new tab / no script lands on the Proof tab (a phone has no Lab Proof tab: /proof)");
   assert.doesNotMatch(bar, /to="\/proof"/);

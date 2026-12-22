@@ -3,7 +3,7 @@
 // it as a fixed layer over the boot screen (labBootSnapshot.mjs) until the Lab itself paints. Three pre-written lines,
 // each picked from the board the live Lab reads, never re-derived here:
 //   regime = /intel/regime `line` + `note` (the status bar's regime line; a stale snapshot is left out, not shown old)
-//   status = /intel/wire `pipeline.line` (the status bar's "0 cleared · 4 leads · …")
+//   story  = /signals/story `title` + `windows` (the status bar's market story: longs and shorts, this week and 30 days)
 //   active = /intel/table `hero.views` "active" (the Runs tab's Active view: its count, coin groups, the top few groups)
 // A part whose source didn't read is null and named in `unread`; never a 0 or an empty list in its place. Pure.
 
@@ -22,11 +22,12 @@ export function pickRegime(status, body) {
   return { line, note: str(body.note) };
 }
 
-/** /intel/wire → { line } (the board's own counts in words) or null. */
-export function pickStatus(status, body) {
+/** /signals/story → { title, rows: [[label, longs, shorts]] } (finished strings) or null. */
+export function pickStory(status, body) {
   if (!ok(status)) return null;
-  const line = str(body?.pipeline?.line);
-  return line ? { line } : null;
+  const title = str(body?.title);
+  const rows = (Array.isArray(body?.windows) ? body.windows : []).map((w) => [str(w?.label), str(w?.sides?.[0]?.usd), str(w?.sides?.[1]?.usd)]);
+  return title && rows.length === 2 && rows.every((x) => x.every(Boolean)) ? { title, rows } : null;
 }
 
 /** /intel/table → the Active view: { label, count, groupCount, empty, groups: [{ coin, reads, stage }] } or null. */
@@ -47,7 +48,7 @@ export function pickActive(status, body) {
 
 export const BOOT_SOURCES = Object.freeze({
   regime: { path: "/intel/regime", pick: pickRegime },
-  status: { path: "/intel/wire", pick: pickStatus },
+  story: { path: "/signals/story", pick: pickStory },
   active: { path: "/intel/table", pick: pickActive },
 });
 export const BOOT_PARTS = Object.freeze(Object.keys(BOOT_SOURCES));

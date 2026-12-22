@@ -3,20 +3,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, PHONE_CHART, PROOF_RUNS_MIN_H, phoneChartHeight, statusBarMinHeight } from "./labReserve.mjs";
+import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, PHONE_CHART, phoneChartHeight, statusBarMinHeight } from "./labReserve.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("the status bar holds its loaded height in every state (collapsing on unread jumped the page: CLS 0.73)", () => {
-  assert.equal(statusBarMinHeight(true), 113);
-  assert.equal(statusBarMinHeight(false), 44);
-  assert.deepEqual(STATUS_BAR_MIN_H, { mobile: 113, desktop: 44 });
+  assert.equal(statusBarMinHeight(true), 154);
+  assert.equal(statusBarMinHeight(false), 69);
+  assert.deepEqual(STATUS_BAR_MIN_H, { mobile: 154, desktop: 69 });
   assert.equal(HERO_READING_MIN_H_MOBILE, 520);
 });
 
 test("the status bar renders while reading (it used to return null, then pop in 114 px tall)", () => {
   const src = read("../pages/lab/LabStatusBar.tsx");
   assert.doesNotMatch(src, /regime === undefined && pipeline === undefined\) return null/);
+  assert.match(src, /"Reading the paper bots…"/);
   assert.match(src, /minHeight: statusBarMinHeight\(isMobile\),\n\s*display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center"/);
   assert.match(src, /Regime · reading…/);
 });
@@ -63,11 +64,7 @@ test("desktop Trade: each hold lives only while its part is missing, and the SDK
   assert.ok(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs").includes('className: "oui-expandMarkets-header oui-flex '));
 });
 
-test("/proof holds its paper-run card, age line and table while they read; a failed read says so", () => {
-  const lead = read("../pages/proof/FeaturedLead.tsx");
-  assert.deepEqual(PROOF_RUNS_MIN_H, { mobile: 188, desktop: 230 });
-  assert.match(lead, /minHeight: isMobile \? PROOF_RUNS_MIN_H\.mobile : PROOF_RUNS_MIN_H\.desktop/);
-  assert.match(lead, /paperRuns === undefined \? "Reading the paper runs…" : "Couldn’t read the paper runs right now\."/);
+test("/proof holds its age line and table while they read (its story and radar: marketStory.test.mjs)", () => {
   assert.match(read("../pages/proof/index.tsx"), /minHeight: 24 \}\}>\s*<FeedAgeLine/);
   assert.match(read("../pages/proof/ReadTable.tsx"), /minHeight: scorecard\?\.failed \? undefined : "100vh"/);
 });

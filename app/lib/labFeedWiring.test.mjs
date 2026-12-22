@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const RUNS = ["app/pages/lab/TheWire.tsx", "app/pages/lab/HeroTable.tsx", "app/pages/lab/LabStatusBar.tsx",
+const RUNS = ["app/pages/lab/TheWire.tsx", "app/pages/lab/HeroTable.tsx", "app/components/MarketStory.tsx",
   "app/pages/lab/RegimeLine.tsx", "app/pages/lab/PaperToasts.tsx"];
 
 test("the Runs components read through useFeed, never their own polling", () => {
@@ -49,7 +49,7 @@ test("S2: the moved surfaces read through the feed: no private read, no timer of
 });
 
 test("S2: one URL, one saved copy and one check per board, from feedSources", () => {
-  for (const f of ["app/components/CoinPaperRuns.tsx", "app/pages/lab/TheWire.tsx", "app/pages/lab/LabStatusBar.tsx", "app/pages/lab/PaperToasts.tsx"]) {
+  for (const f of ["app/components/CoinPaperRuns.tsx", "app/pages/lab/TheWire.tsx", "app/pages/lab/PaperToasts.tsx"]) {
     assert.match(read(f), /import \{[^}]*WIRE_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/, `${f} reads the Wire from feedSources`);
   }
   for (const f of ["app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx", "app/pages/lab/HeroTable.tsx"]) {
@@ -57,6 +57,7 @@ test("S2: one URL, one saved copy and one check per board, from feedSources", ()
     assert.match(src, /import \{[^}]*TABLE_URL[^}]*\} from "@\/lib\/feedSources\.mjs"/, `${f} reads the table from feedSources`);
     assert.doesNotMatch(src, /"https:\/\/og\.nexustradinglabs\.com\/intel\/table"/, `${f} has no private copy of the URL`);
   }
+  assert.match(read("app/components/MarketStory.tsx"), /useFeed<Story>\(STORY_URL, \{[^}]*copyKey: STORY_COPY, valid: storyOk/, "one story for the Lab bar, /proof's headline and the radar");
   assert.match(read("app/pages/lab/MarketTable.tsx"), /copyKey: TABLE_COPY/);
   assert.match(read("app/components/InspectorSections.tsx"), /copyKey: TABLE_COPY/);
   assert.match(read("app/pages/lab/HeroTable.tsx"), /const LAST_KEY = TABLE_COPY;/, "the Hero Table and the raw table keep ONE saved table");

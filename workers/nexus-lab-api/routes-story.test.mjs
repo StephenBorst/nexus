@@ -1,0 +1,60 @@
+// GET /signals/story: reads the whole record, says what it couldn't read, never writes a bot's state. Fake KV; no network.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { composeStory, handleStory, STORY_CACHE_KEY } from "./routes-story.mjs";
+import { REGIME_KEY } from "./regime.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
+import { ledgerChunkKey } from "../../app/lib/runLedger.mjs";
+import { storyOk } from "../../app/lib/feedSources.mjs";
+
+const H = 3_600_000, NOW = Date.UTC(2026, 11, 22, 12), SYM = "PERP_ETH_USDC", W = HOUSE_PAPER_IDS.session_fade;
+const iso = (t) => new Date(t).toISOString();
+const row = (n) => ({ symbol: SYM, direction: "LONG", entry_price: 100, exit_price: 103, sl_percent: 2, qty: 1, pnl: 3, reason: "TP", opened_at: iso(NOW - (n * 2 + 1) * H), closed_at: iso(NOW - n * 2 * H) });
+const kv = () => { const m = new Map(), puts = []; return { m, puts, fail: () => false, async get(k) { if (this.fail(k)) throw new Error("kv 500"); return m.get(k) ?? null; }, async put(k, v) { puts.push(k); m.set(k, v); }, async delete(k) { m.delete(k); } }; };
+function envOf() {
+  const env = { NEXUS_AGENT: kv(), LAB_STORE: kv(), PAPER_TAKER_FEE_BPS: "2.5" };
+  for (const r of REGISTERED_READS) {
+    const w = (r.paperWallet || HOUSE_PAPER_IDS[r.axis]).toLowerCase();
+    env.NEXUS_AGENT.m.set(`agent:state:${w}`, JSON.stringify({ started_at: NOW - 40 * 24 * H, paper_trades: [], paper_agg: { trades: 0 }, current_position: null }));
+  }
+  env.NEXUS_AGENT.m.set(`oi:hist:${SYM}`, JSON.stringify(Array.from({ length: 1000 }, (_, i) => ({ t: NOW - (1000 - i) * H, price: 100, funding: 0 }))));
+  env.LAB_STORE.m.set(REGIME_KEY, JSON.stringify({ builtAt: NOW - 60_000, trend: { state: "DOWN" } }));
+  return env;
+}
+const req = new Request("https://og.nexustradinglabs.com/signals/story");
+const ask = (env) => handleStory(["signals", "story"], req, env, { now: NOW });
+
+test("past 50 trades the permanent ledger's rows count too", async () => {
+  const env = envOf(), all = Array.from({ length: 80 }, (_, i) => row(i));
+  env.NEXUS_AGENT.m.set(`agent:state:${W}`, JSON.stringify({ started_at: NOW - 40 * 24 * H, paper_trades: all.slice(0, 50), paper_agg: { trades: 80 }, current_position: { paper: true, symbol: SYM, direction: "SHORT" } }));
+  env.LAB_STORE.m.set(ledgerChunkKey(W, 0), JSON.stringify([...all].reverse()));
+  const s = await composeStory(env, { now: NOW });
+  assert.equal(s.windows[1].sides[0].closed, 80);
+  assert.equal(s.families.find((f) => f.key === "session").bots, "6 bots · 1 open");
+  assert.equal(s.regime, "BTC 4h DOWN");
+  assert.ok(storyOk(s), "the client accepts it");
+  env.LAB_STORE.fail = (k) => k.startsWith("pledger:");
+  assert.deepEqual((await composeStory(env, { now: NOW })).unread, ["session_fade"], "an unread ledger is an unread bot, never a short record");
+});
+
+test("a failed state read is unread; unread claims fail the build; a stale regime is unread", async () => {
+  const env = envOf();
+  env.NEXUS_AGENT.fail = (k) => k === `agent:state:${W}`;
+  env.LAB_STORE.m.set(REGIME_KEY, JSON.stringify({ builtAt: NOW - 3 * H, trend: { state: "UP" } }));
+  const s = await composeStory(env, { now: NOW });
+  assert.deepEqual(s.unread, ["session_fade"]);
+  assert.equal(s.regime, "BTC 4h unread");
+  env.LAB_STORE.fail = (k) => k.includes("paperwallets");
+  assert.equal((await ask(env)).status, 503);
+});
+
+test("the route: stored once, only its own cache key written; a mostly unread build is served but never stored", async () => {
+  const env = envOf();
+  assert.equal((await ask(env)).status, 200);
+  assert.deepEqual([env.LAB_STORE.puts, env.NEXUS_AGENT.puts], [[STORY_CACHE_KEY], []]);
+  const bad = envOf(); bad.NEXUS_AGENT.fail = (k) => k.startsWith("agent:state:");
+  assert.equal((await (await ask(bad)).json()).unread.length, REGISTERED_READS.length);
+  assert.deepEqual(bad.LAB_STORE.puts, []);
+  assert.equal(await handleStory(["signals", "story", "x"], req, env), null);
+});

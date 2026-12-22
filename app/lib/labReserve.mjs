@@ -8,9 +8,9 @@
 // probe in the PR); the boards look the same once loaded. Tested (labReserve.test.mjs).
 
 /** The status bar's inner strip (padding included, border-box), held in every state, lines centred:
- *  phone = both halves wrap (regime + its chip on two lines, the strategies line + "Full record" on three); desktop =
- *  one row (the 32 px link + 6 + 6). */
-export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 113, desktop: 44 });
+ *  phone = the story's title (20), its numbers beside "Full record" (52), the regime's two lines + the agreement line
+ *  (54), two 6 px gaps, 8 + 8; desktop = one row (the numbers' 52 + 8 + 8). */
+export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 154, desktop: 69 });
 
 /** The Hero Table's reading placeholder on a phone: about the shortest table Active serves (pills + three coin groups +
  *  its note), so the Wire under it stays below the fold until the table lands. Desktop: none (the table sits beside the
@@ -29,8 +29,12 @@ export function phoneChartHeight(stored) {
   return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.round(v), PHONE_CHART.min), PHONE_CHART.max) : PHONE_CHART.max;
 }
 
-/** /proof's "Closest to 30-trade verdict" card, full (3 rows on a phone, 4 on desktop), while the counts are unread. */
-export const PROOF_RUNS_MIN_H = Object.freeze({ mobile: 188, desktop: 230 });
+/** /proof's story block (headline, second line, numbers, regime, note), held in every state. */
+export const PROOF_STORY_MIN_H = Object.freeze({ mobile: 236, desktop: 196 });
+/** The family radar: exact row height (not a floor), the row count its skeleton draws, and the agreement strip. */
+export const RADAR_ROW_H = Object.freeze({ mobile: 68, desktop: 52 });
+export const RADAR_ROWS = 6; // = FAMILIES.length (engineFamilies.mjs), pinned by test: that file stays out of the app bundle
+export const AGREE_H = 76;
 
 /** The status bar's height floor: reading, read or unread alike, so no state change moves the page under it. */
 export function statusBarMinHeight(isMobile) {

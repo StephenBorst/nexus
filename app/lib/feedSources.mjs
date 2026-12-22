@@ -24,6 +24,12 @@ export const boardStamp = (b) => Date.parse(b?.asOf ?? "");
 /** /proof's boards change at most hourly (the scoreboard is rebuilt at :53): read every 5 minutes while the tab shows. */
 export const PROOF_EVERY_MS = 5 * 60_000;
 
+/** The market story (GET /signals/story): the Lab's status bar, /proof's headline, the family radar (marketStory.mjs). */
+export const STORY_URL = `${API}/signals/story`;
+export const STORY_COPY = "nx_story_last_v1";
+export const storyOk = (b) => b?.v === 1 && Array.isArray(b.windows) && Array.isArray(b.families) && Array.isArray(b.consensus?.items);
+export const STORY_EVERY_MS = 3 * 60_000;
+
 /** A wallet's own calls (GET /theses/status/:wallet): the Wire's "Your call" rows and the table's ● dots. */
 export const statusUrl = (wallet) => (wallet ? `${API}/theses/status/${encodeURIComponent(wallet)}` : null);
 export const statusOk = (b) => Array.isArray(b?.calls);
