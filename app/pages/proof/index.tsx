@@ -13,7 +13,7 @@ import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
 import { useNavigate } from "react-router-dom";
-import { readingShell } from "@/lib/pageShell.mjs";
+import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import CarrySleeve from "./CarrySleeve";
 import FeaturedLead from "./FeaturedLead";
@@ -240,7 +240,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const record = callsRecordLine(proof?.summary);
 
   const page = (
-    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShell(isMobile, isMobile ? { top: 24, bottom: 24 } : { top: 24, bottom: 80 })}>
+    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: 24 })}>
       {/* 1 · THE STORY — what longs and shorts made this week and over 30 days, from every paper bot (marketStory.mjs), with
           the one computed claim under it (proofHeadline: a cleared read, or none). */}
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}

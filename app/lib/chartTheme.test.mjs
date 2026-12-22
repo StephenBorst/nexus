@@ -72,4 +72,7 @@ test("phone layout only: a vertical thumb drag scrolls the page; the wheel, side
   assert.deepEqual([...PHONE_CHART_OFF], ["vert_touch_drag_scroll"]);
   assert.match(read("app/utils/config.tsx"), /\.\.\.\(isMobile \? \{ disabled_features: \[\.\.\.PHONE_CHART_OFF\] \} : \{\}\)/);
   assert.match(read("public/tradingview/charting_library/charting_library.d.ts"), /"vert_touch_drag_scroll"/, "the library still has the switch");
+  const css = read("public/tradingview/chart.css");
+  assert.match(css, /\.chart-markup-table\.pane,[\s\S]*touch-action: pan-y pinch-zoom !important;/, "pane declares pan-y up front");
+  assert.doesNotMatch(css, /price-axis-container[^}]*touch-action/, "price axis keeps scale drag");
 });

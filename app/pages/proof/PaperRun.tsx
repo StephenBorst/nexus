@@ -23,6 +23,7 @@ import { VerdictShare } from "@/components/VerdictShare";
 import { WideStopSection } from "@/components/WideStopSection";
 import { WIDE_STOP_READS } from "@/lib/wideStop.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
+import { LAUNCHER_CLEAR_DESKTOP, LAUNCHER_CLEAR_PHONE } from "@/lib/pageShell.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -125,7 +126,7 @@ export default function PaperRunPage() {
   const pad = isMobile ? 16 : 32;
 
   return (
-    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>
+    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px ${isMobile ? `${LAUNCHER_CLEAR_PHONE}px` : `calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)`}`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta title={line ? `${axis} on paper` : "On paper"} description={line || "A read’s paper run, every trade in R."} />
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · On paper

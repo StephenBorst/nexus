@@ -55,7 +55,7 @@ function PositionCallButtonInner() {
       style={{
         flexShrink: 0, display: "flex", alignItems: "center", gap: 6, background: C.surface, border: "none",
         borderLeft: `1px solid ${C.border}`, color: C.text.bright, fontFamily: UI, fontSize: 12, fontWeight: 600,
-        padding: isMobile ? "0 10px" : "0 16px", cursor: "pointer", whiteSpace: "nowrap",
+        padding: isMobile ? "0 10px" : "0 16px", minHeight: isMobile ? 26 : undefined, cursor: "pointer", whiteSpace: "nowrap",
       }}>
       {isMobile ? "Post as a call →" : `Post your ${d.symbol} ${side} as a call →`}
     </button>

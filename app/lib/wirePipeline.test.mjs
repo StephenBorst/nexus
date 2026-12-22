@@ -157,6 +157,10 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   assert.doesNotMatch(perp, /<TradePaperStrip/, "no second strip under the market read line");
   const strip = readFileSync(root("app/components/CoinPaperRuns.tsx"), "utf8");
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
+  const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");
+  assert.match(chip, /flexWrap: isMobile \? "wrap"/, "phone LAB/PAPER stack instead of truncating");
+  assert.match(chip, /flex: isMobile \? "1 1 100%"/);
+  assert.match(strip, /maxWidth: isMobile \? "100%"/);
 });
 
 // borst 2026-11-30: the coin panel's "paper history on this coin" expander.

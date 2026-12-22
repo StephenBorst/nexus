@@ -114,8 +114,8 @@ export function TradePaperSegment() {
   if (!line) return null;
   return (
     <button type="button" onClick={() => openMarket(coin)} title={`Open ${coin}: paper runs, history and every lens`}
-      style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, maxWidth: isMobile ? "46%" : "55%", padding: isMobile ? "0 10px" : "0 14px", background: "transparent", border: "none", borderLeft: `1px solid ${C.border}`, cursor: "pointer", textAlign: "left" }}>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
+      style={{ display: "flex", alignItems: "center", gap: 8, flex: isMobile ? "1 1 auto" : "0 1 auto", minWidth: 0, maxWidth: isMobile ? "100%" : "55%", minHeight: isMobile ? 26 : undefined, padding: isMobile ? "3px 10px" : "0 14px", background: "transparent", border: "none", borderLeft: isMobile ? "none" : `1px solid ${C.border}`, borderTop: isMobile ? `1px solid ${C.border}` : "none", cursor: "pointer", textAlign: "left" }}>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, minWidth: 0, lineHeight: 1.35, whiteSpace: isMobile ? "normal" : "nowrap", overflow: isMobile ? "visible" : "hidden", textOverflow: isMobile ? "clip" : "ellipsis" }}>{line}</span>
       <span aria-hidden="true" style={{ fontFamily: UI, fontSize: 12, color: C.text.bright, flexShrink: 0 }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></span>
     </button>
   );
