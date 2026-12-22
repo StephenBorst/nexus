@@ -45,8 +45,8 @@ see the same bytes; a page whose content never drew is an error, never a 0. Targ
 
 ### The CI gate
 
-`clsGate.mjs` runs on every PR (workflow "Viewport 360", on the build that job already made; about a minute). `/perp` phone,
-`/proof` phone and `/proof` desktop must each stay under **0.05** (`clsRules.mjs`). Two loads that agree decide it; a third runs
+`clsGate.mjs` runs on every PR (workflow "Viewport 360", on the build that job already made; about a minute). `/perp` and
+`/proof`, each on a phone and on a 1440×900 desktop, must stay under **0.05** (`clsRules.mjs`). Two loads that agree decide it; a third runs
 only when they don't. A page that never drew, or a request that isn't in the recording, fails: neither is ever a 0.
 
 ```bash
@@ -64,7 +64,7 @@ to when they were read.
 yarn build && NODE_USE_ENV_PROXY=1 NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs --record
 ```
 
-- **"… never drew":** a selector in `CONTENT` (`clsRules.mjs`) was renamed, by us or by an Orderly SDK bump. Check the page really
+- **"… never drew":** a selector in `CONTENT` / `DESKTOP_CONTENT` (`clsRules.mjs`) was renamed, by us or by an Orderly SDK bump. Check the page really
   draws, then update it there.
 
 If a read fails while recording, nothing is written. Never raise the budget to pass a PR.
