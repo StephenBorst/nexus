@@ -2747,3 +2747,22 @@ First live runs (2026-12-04): NVDA's own p99 RVOL = 54.7×; XAU / XAG / NAS100 /
 - Count only, no outcome read: `oi_coil_break_v2`'s exact rule over the last 58 days on OKX open interest fires 100 times on the
   11 main coins (44 long / 56 short, halves 39 / 61, holdout 82, ~38 one-at-a-time trades) against 157 on Orderly's own.
   47% of the OKX events have an Orderly-data event on the same coin and side within 24h (29% by chance).
+
+## 2026-12-22 · The scoreboard rebuild: its own cron, and one pass over the liquidation history
+The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 30 s of CPU", hours after a digest said
+"Late: scoreboard rebuild (last ran 5h ago)".
+- **What the 25 s was:** clock time (`Date.now()` around the reads, the build and the writes), not CPU. A Worker can't read
+  its own CPU, and its clock only moves on I/O. The build now reads every series before grading, so the alert can say how
+  much was reading and how much was grading.
+- **Which limit applied:** the rebuild was a branch of the `* * * * *` cron. Cloudflare allows a cron that runs more often
+  than hourly 30 s of CPU, and an hourly one 15 min. It now has its own trigger, `53 * * * *`.
+- **The stall was before #880:** the digest (Dec 21, 15:49 UTC) puts the last scheduled success near 10:53 UTC; #880 merged
+  Dec 22, 03:16 UTC. No deploy ran 09:00–14:30 UTC. The served board that day was built at 14:18:38 UTC, off the :53 schedule,
+  right after the :17 hourly jobs that read it (`rebuildBehind`; that cron has 15 min of CPU). The same build failing at :53
+  and passing there points at the CPU limit, not memory. Inferred: the Worker's own logs weren't readable from the session.
+- **Why it was slow:** `liqFlushEventsFromHist` called `classifyFlush` per row, which filtered and sorted every earlier row,
+  for three reads. Cost grew with the square of the history. The CPU benchmark left that series empty, so it never showed.
+  Now a running median: same events (pinned against the old body on 60 seeded tapes). Local CPU, real public series with
+  stand-ins for the private ones: 12.7 s → 4.2 s today, 49 s → about 10 s on twice the history, output hash identical.
+- **Not done: storing settled grades.** Grading an event is ~6% of the build, and the settled-events check compares each
+  build's events with the last build's. If both came from a store it would compare the store with itself.

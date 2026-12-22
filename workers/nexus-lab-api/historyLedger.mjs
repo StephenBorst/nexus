@@ -68,9 +68,17 @@ export function historyItems(history, now = Date.now()) {
   });
 }
 
-export const SLOW_BUILD_MS = 20_000; // Cloudflare stops a Worker at 30 s of CPU
+// The hourly rebuild has 15 min of CPU (its own cron), but one started by a visitor's request stops at 30 s.
+export const SLOW_BUILD_MS = 20_000;
 export const BUILD_MS_KEY = "ops:scoreboard:ms";
-/** History only grows now, so the rebuild gets slower. Say so well before the limit. */
-export function slowBuildItems(ms) {
-  return Number(ms) >= SLOW_BUILD_MS ? [{ key: "scoreboard:slow", text: `The scoreboard rebuild took ${Math.round(ms / 1000)} s; Cloudflare stops it at 30 s of CPU. It grows as history is kept: make the build cheaper before it stops updating.` }] : [];
+/**
+ * History only grows now, so the rebuild gets slower. Say so well before it matters. `took` = { ms, loadMs } as the cron
+ * stores it (a bare number before 2026-12-22): time on the clock from start to stored, NOT CPU, which a Worker can't read.
+ */
+export function slowBuildItems(took) {
+  const { ms, loadMs } = took && typeof took === "object" ? took : { ms: took };
+  if (!(Number(ms) >= SLOW_BUILD_MS)) return [];
+  const s = (x) => Math.round(x / 1000);
+  const split = Number.isFinite(loadMs) ? ` (${s(loadMs)} s reading history, ${s(ms - loadMs)} s grading and storing)` : "";
+  return [{ key: "scoreboard:slow", text: `The scoreboard rebuild took ${s(ms)} s on the clock${split}. The hourly run has 15 min of CPU, so the board keeps updating, but a rebuild started by a visitor stops at 30 s of CPU. It grows as history is kept: make the build cheaper.` }];
 }

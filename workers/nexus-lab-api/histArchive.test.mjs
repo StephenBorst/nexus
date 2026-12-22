@@ -154,6 +154,8 @@ test("ledger: quiet while events only accrue; a lost, added or re-graded settled
   await assert.rejects(() => go(base, now)); assert.equal(LAB.m.get(LEDGER_KEY), before, "an unread ledger is never re-baselined");
   assert.ok(SETTLED_MS > 168 * H);
   assert.equal(slowBuildItems(12_000).length, 0); assert.equal(slowBuildItems(null).length, 0); assert.equal(slowBuildItems(21_000).length, 1);
+  assert.equal(slowBuildItems({ ms: 12_000, loadMs: 9_000 }).length, 0);
+  assert.match(slowBuildItems({ ms: 25_000, loadMs: 9_000 })[0].text, /took 25 s on the clock \(9 s reading history, 16 s grading and storing\)/);
 });
 
 test("wired: the archive covers every series the board loads, and every grader reads through it", () => {
