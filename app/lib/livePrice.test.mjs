@@ -36,7 +36,7 @@ test("tab names and the one-tap briefing fold (2026-12-04, fold renamed 2026-12-
   assert.match(modes, /id: "smart", label: "Smart Money"/);
   assert.match(modes, /id: "thesis", label: "Thesis Engine"/);
   // 2026-12-07: the "More" fold is one toggle, "Briefing & all coins"; ONE tap opens the briefing and the board, no accordion inside.
-  assert.match(lab, /<Collapsible title="Briefing & all coins"[^>]*>\{briefing\}\{board\}<\/Collapsible>/, "kept under one fold, never deleted");
+  assert.match(lab, /<Collapsible title="Briefing & all coins"[^>]*><Suspense fallback=\{<TabLoading \/>\}>\{briefing\}\{board\}<\/Suspense><\/Collapsible>/, "kept under one fold, never deleted");
   assert.doesNotMatch(lab, /<Collapsible title="More"/, "the old More fold is gone");
   assert.doesNotMatch(lab, /<Collapsible title="Every coin at a glance"/, "no inner board accordion on Runs");
   assert.match(lab, /<NexusBriefing\s+flat\b/, "the briefing renders flat inside the one fold");

@@ -4,7 +4,8 @@
 // loader (memoised by shareLoad, so a chunk downloads once) backs both the lazy() component and the idle prefetch, so
 // once the page has loaded and gone idle every tab is already on the device and the first switch is instant.
 //
-// Runs (TheWire, HeroTable, risk, Watching, the briefing + board fold) stays static: it IS the first paint.
+// Runs (TheWire, HeroTable, risk, Watching) stays static: it IS the first paint. The Lab's other default-screen parts, none
+// of them on a visitor's first screen, load beside it as their own chunks (LAB_PART_LOADERS, borst 2026-12-22, −44 KB gzip).
 import { lazy } from "react";
 import { shareLoad } from "@/lib/routePreload.mjs";
 import { scheduleDeferredMount } from "@/lib/deferredMount.mjs";
@@ -54,6 +55,31 @@ export const PositioningBoard = lazy(() => L.positioning().then((m) => ({ defaul
 export const CatalystBoard = lazy(() => L.catalysts().then((m) => ({ default: m.CatalystBoard })));
 export const ForecastDivergence = lazy(() => L.forecast().then((m) => ({ default: m.ForecastDivergence })));
 export const QSignals = lazy(() => L.qsignals().then((m) => ({ default: m.QSignals })));
+
+/**
+ * The Lab's parts that a cold first screen doesn't draw: a connected wallet's record / PRO / earnings / time-stop lines, the
+ * briefing + board fold, ⌘K and the paper toasts. Not in the idle prefetch: each is fetched as soon as the Lab renders it.
+ */
+export const LAB_PART_LOADERS = {
+  standing: shareLoad(() => import("./LabStanding")),
+  timeStop: shareLoad(() => import("@/components/TimeStopReminder")),
+  briefing: shareLoad(() => import("./NexusBriefing")),
+  board: shareLoad(() => import("./DecisionBoard")),
+  earnings: shareLoad(() => import("./CreatorEarnings")),
+  pro: shareLoad(() => import("@/components/NexusPro")),
+  palette: shareLoad(() => import("./CommandPalette")),
+  toasts: shareLoad(() => import("./PaperToasts")),
+} as const;
+
+const P = LAB_PART_LOADERS;
+export const LabStanding = lazy(() => P.standing().then((m) => ({ default: m.LabStanding })));
+export const TimeStopReminder = lazy(() => P.timeStop());
+export const NexusBriefing = lazy(() => P.briefing().then((m) => ({ default: m.NexusBriefing })));
+export const DecisionBoard = lazy(() => P.board().then((m) => ({ default: m.DecisionBoard })));
+export const CreatorEarnings = lazy(() => P.earnings().then((m) => ({ default: m.CreatorEarnings })));
+export const NexusPro = lazy(() => P.pro().then((m) => ({ default: m.NexusPro })));
+export const CommandPalette = lazy(() => P.palette().then((m) => ({ default: m.CommandPalette })));
+export const PaperToasts = lazy(() => P.toasts().then((m) => ({ default: m.PaperToasts })));
 
 /** The order the idle prefetch fetches in: the tabs people open first, then the deep boards. */
 export const PREFETCH_ORDER: readonly (keyof typeof LAB_TAB_LOADERS)[] = Object.freeze([
