@@ -1,6 +1,10 @@
 # `oi_coil_break_okx` · pre-registration
 
-**DRAFT · unsigned.** Batch 13 (2026-12-22), one read: "candidate C" of the strategy audit of 2026-12-22, drafted from the
+**SIGNED.** Signed by borst in session on 2026-12-22 ("Go ahead with both, paper-only … Sign oi_coil_break_okx now, and
+confirm it stays mapped to the same family/idea slot as oi_coil_break_v2 so sibling counting stays clean").
+**Out-of-sample events start at 2026-12-23T00:00:00Z**, the next 00:00 UTC after the registration PR merges. The
+registration PR wired it and its house paper run (below). Paper only.
+Batch 13 (2026-12-22), one read: "candidate C" of the strategy audit of 2026-12-22, drafted from the
 signed template (`docs/research/prereg-template.md`) at borst's request. Counted with
 `powerCheck.mjs <dir> 58 --batch=13 --hurdle --overlap`. No return, hit rate or R of this rule has been computed on any data.
 
@@ -167,8 +171,31 @@ Decisions for borst:
 2. **No kill rule on the overlap with v2, one family with it, and no coil variant after this one**, as you ruled on 2026-12-22?
 3. **House run** wired in the registration PR, judged by its own page (sign both)?
 
-*borst's words, in session, with the date.*
+Signed by borst in session on 2026-12-22: "Go ahead with both, paper-only … Sign oi_coil_break_okx now, and confirm it stays
+mapped to the same family/idea slot as oi_coil_break_v2 so sibling counting stays clean." The three decisions as drafted.
 
 ## Results
 
 (Append below. Never edit above this line.)
+
+Registered 2026-12-22 by the registration PR on branch claude/quirky-davinci-cv4pj5. Counted start: 2026-12-23T00:00:00Z
+(the next 00:00 UTC after the registration PR merges; Dec 23 only if merged Dec 22 UTC). Fingerprint: 68 events, sha256
+`022215559a5b9f927f6d3e07e73e8c47f06e93a62cba9c6dbb71a8773c094630` (on tape set 4: set 1's tapes with a seeded OKX
+open-interest series). The draft test's hash is unmoved (33 events, the one stated above).
+
+**The count on the signing day** (public series read 2026-12-22 17:39 UTC, 58 days): 102 main-card events (44 long), 40 in the
+first half and 62 in the second, 83 on the holdout, all 102 on an hour the grader can grade. Overlap with
+`oi_coil_break_v2` 46.1% (chance 29.9%). Median stop 263 bps long, 265 bps short; break-even win rate 40.8% on each side.
+
+**The recorder.** Late rows are marked for bars closing from 2026-12-22T10:11:20Z on, before the counted start. All 19 coins
+had 0 hours missing, and every hour since then had arrived in time.
+
+**Choices the page left open.**
+- `okxOiHist` joined `READ_SERIES`, so the brain, the scoreboard and parity read one series, and the history archive copies it
+  like the others. Only this read loads it (`seriesFor`), so a failed OKX read never makes another read sit a coin out.
+- "Stale" for the brain = no usable OKX value for 14 hours. That is longer than an event can outlive its last OKX value
+  (12 hours to break, 1 to close, 1 live), so sitting out never skips an event the scoreboard grades.
+- On the main card SUI (a holdout coin) gets no OKX series, as with its basis and CVD.
+
+**One family, checked in code.** `familyOf` puts it in `breakout` with v1 and v2, and `OVERLAP_PAIRS` pairs it with both. Both
+passing is one idea passing.

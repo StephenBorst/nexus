@@ -1,4 +1,5 @@
-// okxOi.mjs — the OKX open-interest recorder. Recording only; no network. Run: node --test workers/nexus-lab-api/okxOi.test.mjs
+// okxOi.mjs — the OKX open-interest recorder and who reads it; no network. Run: node --test workers/nexus-lab-api/okxOi.test.mjs
+import { BRAIN_READS, seriesFor } from "./registeredReadLive.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -167,12 +168,19 @@ test("the route: completeness per coin, one coin's rows, 404 on an unknown coin,
   assert.equal((await handleOkxOi(["intel", "okx-oi"], req, env)).status, 503);
 });
 
-test("recording only: nothing that grades, trades, gates or shows reads it; wired once, away from the :17 OKX burst", () => {
+test("one registered read reads it, on paper: every reader is named here; wired once, away from the :17 OKX burst", () => {
   const root = new URL("../../", import.meta.url);
   const users = ["workers/nexus-agent-brain", "workers/nexus-agent-exec", "workers/nexus-lab-api", "app"].flatMap((d) =>
     readdirSync(new URL(d, root), { recursive: true }).map(String).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !f.includes("node_modules") && !/\.test\.mjs$/.test(f))
       .filter((f) => /okxOi\.mjs|okxoi:hist|intel\/okx-oi/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))).map((f) => `${d}/${f}`)).sort();
-  assert.deepEqual(users.filter((f) => !/okxOi\.mjs$|jobBeats\.mjs$|lock\.mjs$/.test(f)), ["workers/nexus-lab-api/index.js"]);
+  assert.deepEqual(users.filter((f) => !/okxOi\.mjs$|jobBeats\.mjs$|lock\.mjs$/.test(f)), [
+    "app/lib/readFingerprints.mjs",                 // a comment: tape set 4
+    "workers/nexus-lab-api/index.js",               // the recorder job, its route, the scoreboard's loader
+    "workers/nexus-lab-api/readFingerprint.mjs",    // a comment: tape set 4
+    "workers/nexus-lab-api/registeredReadLive.mjs", // READ_SERIES: brain, parity, archive
+  ]);
+  // the rule itself: one generator names the series, and every other read is loaded without it
+  assert.deepEqual(BRAIN_READS.filter((r) => seriesFor(r).includes("okxOiHist")), ["oi_coil_break_okx"]);
   assert.deepEqual(OKX_OI_COINS, ARCHIVE_COINS);
   assert.equal(OKX_OI_COINS.length, 19);
   assert.ok(Math.abs(OKX_OI_RUN_MINUTE - 17) >= 5 && OKX_OI_RUN_MINUTE % 5 !== 0);

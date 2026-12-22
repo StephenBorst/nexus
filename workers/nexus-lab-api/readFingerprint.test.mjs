@@ -4,8 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { readFingerprint, tapeSha256, tape2Sha256, tape3Sha256, fingerprintTapes } from "./readFingerprint.mjs";
-import { READ_FINGERPRINTS, TAPES_SHA256, TAPES2_SHA256, TAPES3_SHA256 } from "../../app/lib/readFingerprints.mjs";
+import { readFingerprint, tapeSha256, tape2Sha256, tape3Sha256, tape4Sha256, fingerprintTapes } from "./readFingerprint.mjs";
+import { READ_FINGERPRINTS, TAPES_SHA256, TAPES2_SHA256, TAPES3_SHA256, TAPES4_SHA256 } from "../../app/lib/readFingerprints.mjs";
 import { REGISTERED_READS, ARCHIVED_READS } from "../../app/lib/readPipeline.mjs";
 
 test("the tapes are the recorded tapes", () => {
@@ -18,6 +18,10 @@ test("the second tape set is the recorded one", () => {
 
 test("the third tape set is the recorded one", () => {
   assert.equal(tape3Sha256(), TAPES3_SHA256, "tape set 3 changed: it is pinned beside sets 1 and 2, never edited");
+});
+
+test("the fourth tape set is the recorded one", () => {
+  assert.equal(tape4Sha256(), TAPES4_SHA256, "tape set 4 changed: it is pinned beside sets 1 to 3, never edited");
 });
 
 test("every registered read fires on the tapes and matches its recorded fingerprint; no stray entries", () => {

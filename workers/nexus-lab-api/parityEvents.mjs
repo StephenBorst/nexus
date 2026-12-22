@@ -2,7 +2,7 @@
 // One copy for GET /agent/:a/parity and the 30-trade judge (paperJudge.mjs): the same KV series the scoreboard
 // reads, the same axis generator (axisbt AXES), per coin in the config. Read-only.
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
-import { READ_SERIES, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
+import { READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
 import { historyReader } from "./histArchive.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
@@ -43,7 +43,7 @@ async function registeredReadEvents(readJson, config, gen) {
   const coins = [...new Set((config?.symbols || []).map(coinOf))];
   const load = async (coin) => {
     const cs = { coin };
-    for (const [k, keyOf] of Object.entries(READ_SERIES)) cs[k] = await readJson(keyOf(coin));
+    for (const k of seriesFor(config?.read)) cs[k] = await readJson(READ_SERIES[k](coin));
     return cs;
   };
   const sets = [];

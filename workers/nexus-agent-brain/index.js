@@ -22,7 +22,7 @@ import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/l
 import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
-import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
+import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
 import { historyReader } from "../nexus-lab-api/histArchive.mjs";
 import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS } from "../nexus-lab-api/basisRelativeFade.mjs";
@@ -169,20 +169,21 @@ export default {
         const sets = [];
         for (const coin of coins) {
           const cs = { coin };
-          for (const [k, keyOf] of Object.entries(READ_SERIES)) {
-            try { cs[k] = await readHistory(keyOf(coin)); }
+          for (const k of new Set(readsInUse.flatMap(seriesFor))) {
+            try { cs[k] = await readHistory(READ_SERIES[k](coin)); }
             catch (e) { console.error(`[brain] ${coin} ${k} read failed:`, e.message); cs[k] = null; }
           }
           sets.push(cs);
         }
-        // a coin whose series couldn't be read sits out with the reason (never run on a partial set)
-        const unreadCoins = new Set(sets.filter((cs) => Object.keys(READ_SERIES).some((k) => cs[k] === null)).map((cs) => cs.coin));
-        const readable = sets.filter((cs) => !unreadCoins.has(cs.coin));
-        // a basket read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
-        const basketUnread = BASKET_COINS.filter((c) => unreadCoins.has(c));
-        // the basis group (basis_relative_fade) the same way: all nine basis coins read this tick, or it sits out
-        const basisUnread = BASIS_GROUP_COINS.filter((c) => unreadCoins.has(c));
         for (const read of readsInUse) {
+          // a coin whose series couldn't be read sits out with the reason (never run on a partial set); only the series THIS
+          // read needs count, so a failed OKX read touches no other read
+          const unreadCoins = new Set(sets.filter((cs) => seriesFor(read).some((k) => cs[k] === null)).map((cs) => cs.coin));
+          const readable = sets.filter((cs) => !unreadCoins.has(cs.coin));
+          // a basket read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
+          const basketUnread = BASKET_COINS.filter((c) => unreadCoins.has(c));
+          // the basis group (basis_relative_fade) the same way: all nine basis coins read this tick, or it sits out
+          const basisUnread = BASIS_GROUP_COINS.filter((c) => unreadCoins.has(c));
           let byCoin = {};
           try { byCoin = registeredReadLive(read, readable); }
           catch (e) { console.error(`[brain] ${read} failed:`, e.message); }
@@ -199,7 +200,7 @@ export default {
             rawBySymbol[symbol].registeredReads = { ...(rawBySymbol[symbol].registeredReads || {}), [read]: v };
           }
         }
-        console.log(`[brain] registered reads ${readsInUse.join(",")} on ${readable.length} coins in ${Date.now() - t0} ms`);
+        console.log(`[brain] registered reads ${readsInUse.join(",")} on ${sets.length} coins in ${Date.now() - t0} ms`);
       }
 
       // Market-wide regime — computed once per tick, only if someone opted in.

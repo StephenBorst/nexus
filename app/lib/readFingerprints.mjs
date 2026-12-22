@@ -16,6 +16,10 @@ export const TAPES2_SHA256 = "31e0de9338f6317eee8d94afbf6bc475161d33f37c3bc18817
 // basis_relative_fade, whose context adds the nine basis coins' median basis built from the same tapes).
 export const TAPES3_SHA256 = "20f8b751b4c10235db721ef12904376482116cc9537d9dd7cd56ae8a0a8e84a1";
 
+// Tape set 4 (fingerprintTapes4): set 1's tapes plus a seeded OKX open-interest series (okxoi:hist's row shape), for
+// oi_coil_break_okx.
+export const TAPES4_SHA256 = "a3940f6af3bc49e136b79b244c619da5136a669d771ed1256f4d1081f52daedd";
+
 export const READ_FINGERPRINTS = Object.freeze({
   rsi_reset_deep: Object.freeze({ at: "2026-11-20", events: 48, sha256: "d683ee0b625b1a642f65853960ee425b18716fffd7310b7e0ee1f472e5e1ffb3" }),
   level_reclaim: Object.freeze({ at: "2026-11-20", events: 85, sha256: "4ee72442a922259aac81cf3bd394ef78901637d8a4b5b1df0dc900891400678b" }),
@@ -62,4 +66,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 11, registered 2026-12-19 (signed by borst, PR #764): the coin's basis against the nine basis coins' median
   // basis, at its own 3rd / 97th percentile, faded. Fingerprinted on tape set 3 (the basis group in its context).
   basis_relative_fade: Object.freeze({ at: "2026-12-18", events: 81, sha256: "042b1eaebb0f2f6999b700362c7bf24e0ae045357f3a7fbddc225c7c953c10a5" }),
+  // batch 13, registered 2026-12-22 (signed by borst in session): oi_coil_break_v2's rule on OKX's open interest.
+  // Fingerprinted on tape set 4 (set 1 has no OKX series). v2's own line above is unmoved.
+  oi_coil_break_okx: Object.freeze({ at: "2026-12-22", events: 68, sha256: "022215559a5b9f927f6d3e07e73e8c47f06e93a62cba9c6dbb71a8773c094630" }),
 });

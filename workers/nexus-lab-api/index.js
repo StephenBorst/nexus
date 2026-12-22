@@ -227,7 +227,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v42:min${min}`; // v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v43:min${min}`; // v43 = + oi_coil_break_okx (batch 13, counts from 2026-12-23) + its five overlap pairs · v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -759,7 +759,7 @@ async function buildAxisScorecard(env, min, timing = {}) {
   const loadSets = async (coins) => {
   const coinSets = [];
   for (const coin of coins) {
-    const [oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist] = await Promise.all([
+    const [oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist, okxOiHist] = await Promise.all([
       readHistory(`oi:hist:PERP_${coin}_USDC`),
       readHistory(`cvd:hist:${coin}`),
       readHistory(`sm:hist:${coin}`),
@@ -767,11 +767,12 @@ async function buildAxisScorecard(env, min, timing = {}) {
       readHistory(`basis:hist:${coin}`),
       readHistory(`liq:hist:${coin}`),
       readHistory(`spotcvd:hist:${coin}`), // spot-book CVD, read only by spot_absorb (spot-absorb-prereg.md)
+      readHistory(`okxoi:hist:${coin}`), // OKX open interest, read only by oi_coil_break_okx (batch13-oi-coil-break-okx-prereg.md)
     ]);
     // Include the coin if EITHER series has data — the candle axes grade off candle:hist
     // depth (backfilled), so a coin with deep candles but shallow oi still belongs. The
     // basis/liq axes ride the same price spine (oi/candle) for forward-return + R grading.
-    if ((oiHist || []).length >= 2 || (candleHist || []).length >= 2) coinSets.push({ coin, oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist });
+    if ((oiHist || []).length >= 2 || (candleHist || []).length >= 2) coinSets.push({ coin, oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist, okxOiHist });
   }
   return coinSets;
   };
@@ -1025,7 +1026,7 @@ const worker = {
           } catch (e) { console.error("[basis] run failed:", String(e?.message || e)); }
         })());
       }
-      // Hourly: OKX open interest into okxoi:hist (okxOi.mjs), any missed hour refilled. RECORDING ONLY.
+      // Hourly: OKX open interest into okxoi:hist (okxOi.mjs), any missed hour refilled (oi_coil_break_okx reads it).
       if (minute === OKX_OI_RUN_MINUTE) {
         ctx.waitUntil((async () => {
           try {
@@ -3258,7 +3259,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       return json({ coin, rows, count: rows.length, from: rows[0]?.t ?? null, note: "Recording only (lens read B, not registered). Nothing grades or trades it." }, request);
     }
 
-    // ── GET /intel/okx-oi[/:coin] — read-only okxoi:hist (okxOi.mjs): OKX's hourly open interest, recording only.
+    // ── GET /intel/okx-oi[/:coin] — read-only okxoi:hist (okxOi.mjs): OKX's hourly open interest.
     {
       const okxOiRes = await handleOkxOi(parts, request, env);
       if (okxOiRes) return okxOiRes;

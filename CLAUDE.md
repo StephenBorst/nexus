@@ -492,7 +492,7 @@ product is what sits on top:
   public series). **House paper runs** (borst 2026-11-17, step 2; lab-api var `HOUSE_PAPER_RUNS = "true"` since 2026-11-20): one KEYLESS
   paper record per registered read (`app/lib/housePaper.mjs`): id = "0x" + sha256("nexus/house-paper/v1/" + read)[0:40]
   (`HOUSE_PAPER_IDS`, recomputed by test; no one holds a key, so no owner signature or trading key exists). One per
-  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h, which have their own wallets; **all 30 reads run
+  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h, which have their own wallets; **all 31 reads run
   on paper since 2026-12-22**, no signed page needed: "Open Observatory" below); a new registration adds its read in the same PR (test-pinned). Config = `LEVEL_RECLAIM_PAPER_CONFIG` field
   for field with `signalMode:"REGISTERED_READ"` + `read`. Setup job `housePaperSetup.mjs` (hourly): writes config, a fresh
   state (`started_at`) and the agent:users entry ONCE; a stored config that differs is reported, never rewritten. The
@@ -926,16 +926,22 @@ product is what sits on top:
   `explorerDrafts12.mjs`, off the scoreboard, test-pinned): a coin flat for 72h (efficiency rank ≤ 0.40 of its own 30 days)
   and stretched |z| ≥ 1.75 from its 72h mean → fade it; 24h cooldown. 167 main-card events in 60 days (86 long).
   **Kill rule** (`KILL_OVERLAP`): > 50% of its events on `level_reclaim`'s coin + side within 24h = dropped; 40.1% at drafting
-  (first half 57.6%), re-run on the signing day and once at its first 50 new events. Count:
+  (first half 57.6%), re-run on the signing day and once at its first 50 new events. **Re-run 2026-12-22: 42.3% (71 of 168,
+  chance 20.5%; halves 57.6 / 33.9). borst's own line that day was 40% ("40% or higher, stop"): NOT signed, waits for his
+  word.** The page's cap has always been 50%; 40.1% was the measured share, never a cap. Count:
   `powerCheck.mjs <dir> 60 --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
-- **Batch 13 · oi_coil_break_okx: DRAFT, unsigned** (candidate C, 2026-12-22, `docs/research/batch13-oi-coil-break-okx-prereg.md`
-  + `paper-judgment-house-run-oi-coil-break-okx.md`, sign both; body `explorerDrafts13.mjs`, off the scoreboard, test-pinned):
+- **Batch 13 · oi_coil_break_okx: REGISTERED, paper only** (candidate C; signed by borst in session 2026-12-22, counts from
+  2026-12-23T00:00Z; `docs/research/batch13-oi-coil-break-okx-prereg.md` + `paper-judgment-house-run-oi-coil-break-okx.md`,
+  both pinned above Results by `workers/nexus-lab-api/oiCoilBreakOkx.test.mjs`; body in explorerReads.mjs, moved unchanged):
   oi_coil_break_v2's own body and settings with OKX's open interest in place of Orderly's: in COINS (dollars rise with the
   price), at the bar's END (`t` + 1h), and only rows recorded within 2h of the bar closing (`late: true`, the
   recorder's mark below; a refilled hour the brain never had must not be graded). **One family** (borst 2026-12-22): v1, v2
-  and this read are ONE idea: both passing = one idea passing, never two; no kill rule; NO further coil variant after it.
-  99 main-card events in 58 days (43 long); 46.5% share v2's coin + side within 24h, so it is a test of the data, one bet
-  with v2. Count: `powerCheck.mjs <dir> 58 --batch=13 --hurdle --overlap` (needs `okxoi_<COIN>.json`).
+  and this read are ONE idea (`breakout`, `OVERLAP_PAIRS` with both): both passing = one idea passing, never two; no kill
+  rule; NO further coil variant after it. 102 main-card events in 58 days (44 long), 46.1% on v2's coin + side within 24h.
+  **Its series touches no other read** (`seriesFor(read)`, registeredReadLive.mjs): the brain, parity and the paid feed load
+  `okxOiHist` only for it, so a failed OKX read never makes another read sit out. No usable OKX value for 14h
+  (`OKX_OI_QUIET_MS`, longer than an event can outlive its last one) = it sits out and says so; never Orderly's OI instead.
+  Fingerprinted on tape set 4 (`TAPES4_SHA256`: set 1 + a seeded OKX series). House run `0xea8d…92d4`, its own judgment page.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -997,13 +1003,13 @@ product is what sits on top:
   every coin has ≥ 22 of its last 24 hours; 3h without = an owner alert. `GET /intel/basis-coverage`. `snapshotFlow` (:17)
   records CVD + spot CVD only.
 - **OKX open interest (`okxoi:hist:{COIN}`, `workers/nexus-lab-api/okxOi.mjs`, borst 2026-12-22, for candidate C):** hourly
-  {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (so not in
-  `ARCHIVE_KEYS`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the
+  {t, coin, usd} on OKX's USDT perps for the scoreboard's 19 coins, lab-api at :11, never trimmed (archived all the
+  same: `ARCHIVE_KEYS` is every `READ_SERIES`). OKX answers our Worker but refuses many calls in a burst, so each run asks its 60-day history for the
   newest hour MISSING (`missingHours`): refused hours refill themselves. Closed bars only; `t` = the bar's OPEN, known at
   t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). A row recorded
   > 2h after its bar closed (`OKX_OI_LATE_MS`) is stored `late: true`, for good, judged only for bars closing from `lateSince`
-  (the rule's first run; the backfill and older rows carry no mark). RECORDING ONLY
-  (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
+  (the rule's first run; the backfill and older rows carry no mark). Read by ONE
+  registered read, oi_coil_break_okx (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
@@ -1070,7 +1076,8 @@ product is what sits on top:
 - **Overlap pairs** (`OVERLAP_PAIRS`, axisbt.mjs → the scoreboard's `overlap` block): basis_x_cvd×rsi_reset_deep,
   level_reclaim×{level_reclaim_tight, session_fade, spot_absorb}, session_fade×oi_div_reversal_4h,
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
-  oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short. A filtered read and its
+  oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
+  oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.

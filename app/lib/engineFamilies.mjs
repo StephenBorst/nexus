@@ -9,7 +9,7 @@ export const FAMILIES = Object.freeze([
   Object.freeze({ key: "momentum", name: "Momentum", what: "Goes with a move, a leader coin or the tracked wallets.",
     reads: Object.freeze(["confluence_follow", "bb_rsi_momentum", "oi_trend_confirm", "btc_lead_lag", "btc_lead_lag_short", "smart_consensus_2x"]) }),
   Object.freeze({ key: "breakout", name: "Breakout", what: "Trades the break out of a coil, a shelf or a 24h high.",
-    reads: Object.freeze(["oi_coil_break", "oi_coil_break_v2", "shelf_breakdown_short", "disbelief_squeeze_long"]) }),
+    reads: Object.freeze(["oi_coil_break", "oi_coil_break_v2", "oi_coil_break_okx", "shelf_breakdown_short", "disbelief_squeeze_long"]) }),
   Object.freeze({ key: "bounce", name: "Bounce", what: "Fades a stretched move back toward normal.",
     reads: Object.freeze(["rsi_reset_deep", "level_reclaim", "level_reclaim_tight", "oi_div_reversal", "oi_div_reversal_4h", "oi_div_reversal_4h_long", "relative_reversal"]) }),
   Object.freeze({ key: "washout", name: "Washout", what: "Trades the snap back after forced selling or a swept high or low.",

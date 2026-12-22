@@ -1,6 +1,7 @@
 // okxoi:hist:{COIN} — hourly open interest on OKX's USDT perps (borst 2026-12-22, "OKX OI recorder (for C)").
-// RECORDING ONLY: nothing grades, trades, gates or shows it (test-pinned: no grader, brain, exec or app file names it).
-// Our recorded oi:hist is Orderly's own open interest; a read on OKX's is its own signed page first.
+// Read by ONE registered read, oi_coil_break_okx (signed 2026-12-22, batch13-oi-coil-break-okx-prereg.md), through
+// READ_SERIES (registeredReadLive.mjs) and the scoreboard's loader; no other rule reads it (test-pinned).
+// Our recorded oi:hist is Orderly's own open interest and never moves to this series.
 //
 // Source: `GET /api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=1H` (public, keyless).
 // Rows newest first: [ts, oi in contracts, oiCcy in coins, oiUsd]; ≤ 100 a page; `end` = rows EARLIER than it (exclusive);
@@ -12,7 +13,7 @@
 // OKX answers our Worker but refuses many calls in a burst (shared Cloudflare egress), and a one-shot hourly reading
 // loses that hour for good (basis:hist). This endpoint has history, so each run asks for the newest hour it is MISSING:
 // a refused hour, an outage up to 60 days and the first backfill are all the same step, done until nothing is missing.
-// The series is never trimmed (~0.5 MB a coin a year), so it needs no archive.
+// The series is never trimmed (~0.5 MB a coin a year). histArchive.mjs copies it like every series the scoreboard loads.
 //
 // LATE rows (borst 2026-12-22): a refused hour refilled later is right, but nobody had it at the time. A row recorded more
 // than OKX_OI_LATE_MS after its bar closed is stored with `late: true`, for good, so a read can leave it out of its grade the
@@ -36,7 +37,7 @@ export const MAX_PAGES = 60;                        // a run: 19 newest pages + 
 export const BUDGET_MS = 120_000;
 export const GAP_MS = 300;
 const CLOSE_LAG_MS = 5 * 60_000;                    // a bar counts as closed 5 min after its hour
-export const OKX_OI_LATE_MS = 2 * H;               // the draft read's own limit (explorerDrafts13.mjs), pinned equal by test
+export const OKX_OI_LATE_MS = 2 * H;               // the read's own limit (explorerReads.mjs), pinned equal by test
 const GIVE_UP_AFTER = 3;                            // answers that didn't hold an hour before we stop asking for it
 const FRESH_H = 6;
 
@@ -150,7 +151,7 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
   });
 }
 
-const NOTE = "Recording only (OKX USDT perps, hourly). Nothing grades, trades or shows it. t = the bar's open; its value is known at t + 1h. late = recorded more than 2h after its bar closed; judged for bars closing from lateSince on.";
+const NOTE = "OKX USDT perps, hourly. Read by one registered read, oi_coil_break_okx (paper only). t = the bar's open; its value is known at t + 1h. late = recorded more than 2h after its bar closed; judged for bars closing from lateSince on.";
 
 /** GET /intel/okx-oi (how complete each coin is) and /intel/okx-oi/:coin (the rows). Read-only, public market data. */
 export async function handleOkxOi(parts, request, env) {
