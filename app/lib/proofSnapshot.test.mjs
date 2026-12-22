@@ -84,7 +84,7 @@ test("the Function: meta + snapshot over the real index.html's boot screen, puls
   assert.match(html, new RegExp(`id="${PROOF_BOOT_LAYER_ID}"[\\s\\S]*data-nx-boot-layer=""`), "the boot layer is written before #root");
   assert.match(html, /<div id="root">\s*<div class="nx-boot"/, "React's root is untouched");
   assert.match(html, /class="nx-boot-sub"/, "the boot screen stays under the layer");
-  assert.match(html, /<title>Proof: the public record \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<title>Proof: every bot, on paper, in public \| Nexus Trading Labs<\/title>/);
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
 });
 
@@ -99,7 +99,7 @@ test("fail open: a dead, slow or odd pulse serves the page with its meta and the
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.match(html, /class="nx-boot-sub"/);
-    assert.match(html, /<title>Proof: the public record/);
+    assert.match(html, /<title>Proof: every bot, on paper, in public/);
   }
   const notFound = await gateProofPage({ pathname: "/proof", loadApp: app("x", 404), fetchImpl: serving(PULSE).fetchImpl });
   assert.equal(notFound.status, 404, "the app shell missing is passed through untouched");

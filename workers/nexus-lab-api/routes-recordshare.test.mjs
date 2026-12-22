@@ -27,7 +27,7 @@ test("card: brand colours only, no green/red (counts, not money), bone top rule,
   const down = buildRecordCardSvg(recordCard(null, NOW));
   assert.match(down, /Live counts are unavailable right now\./);
   assert.ok(!/proven|cleared/.test(down), "an unreadable pulse makes no claim about the signals");
-  assert.match(buildRecordCardSvg(recordCard({ ...PULSE, headline: { cleared: false }, signals: [] }, NOW)), /Nothing has proven itself yet\./);
+  assert.match(buildRecordCardSvg(recordCard({ ...PULSE, headline: { cleared: false }, signals: [] }, NOW)), /No bot has cleared for real money yet\./);
 });
 
 test("routes: share page carries the versioned card and forwards to /proof; png renders; other paths fall through", async () => {

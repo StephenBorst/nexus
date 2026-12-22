@@ -12,7 +12,7 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 
 export const SITE_TITLE = "Nexus Trading Labs";
 const SUFFIX = ` | ${SITE_TITLE}`;
-export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-12-21`;
+export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-12-22`;
 // /proof's card: the record's counts (routes-recordshare.mjs), the same card its share link unfurls into.
 const RECORD_IMAGE = "https://og.nexustradinglabs.com/og/record.png";
 const BOARD_IMAGE = "https://og.nexustradinglabs.com/og/board.png";
@@ -25,14 +25,14 @@ export const dailyImage = (url, now = Date.now()) => `${url}${String(url).includ
 
 export const ROUTE_META = Object.freeze({
   "/proof": {
-    name: "Proof: the public record",
-    description: "Every read we run and every call posted here, graded from public Orderly price. Losses stay up. Reads that fail stay listed. Anyone can re-run the grade.",
+    name: "Proof: every bot, on paper, in public",
+    description: "What each of our 30+ paper trading bots made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
     image: RECORD_IMAGE,
     dailyImage: true,
   },
   "/lab": {
-    name: "The Lab: plan, run and grade a trade",
-    description: "Write a call with an entry, a stop and a target, or run a paper agent on a registered read. Every published call is graded from public price, wins and losses.",
+    name: "The Lab: where the bots run",
+    description: "See what 30+ trading bots are holding on paper right now, run one yourself on paper, or write a call of your own with an entry, a stop and a target.",
     image: BOARD_IMAGE,
   },
   "/feed": {

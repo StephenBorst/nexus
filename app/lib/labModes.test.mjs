@@ -17,7 +17,7 @@ test("the modes: Runs · Flow · Proof · Tools; the three tools on the bar, the
   assert.deepEqual(toolTabs("boards", false).map((t) => t.short), ["Boards", "Smart", "Thesis"]);
   assert.deepEqual(toolTabs("boards", true).map((t) => t.id), TOOL_TABS.map((t) => t.id), "More + shows the whole row, Auto trader first among the extras");
   assert.equal(toolTabs("agent", false).length, TOOL_TABS.length, "Auto trader open = the full row");
-  // the trader workflow, Plan it → Run it → Prove it (borst 2026-12-11), the full row in this order
+  // the trader workflow, plan → run → record (borst 2026-12-11), the full row in this order
   assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
   assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
 });

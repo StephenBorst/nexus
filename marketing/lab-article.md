@@ -15,15 +15,15 @@ There are a hundred places to get leverage. They all look the same: a chart, a b
 
 So we'll say it: **the exchange is not the product.** It's the rails.
 
-Nexus Trading Labs is built on one conviction — the edge was never in the venue, it's in the *layer on top of it.* That layer is **The Lab.** Plan it. Run it. Prove it. Here's what that actually means, with nothing hand-waved.
+Nexus Trading Labs is built on one conviction — the edge was never in the venue, it's in the *layer on top of it.* That layer is **The Lab.** Here's what that actually means, with nothing hand-waved.
 
-#### Plan it.
+#### Planning a trade
 
 Most people enter on a feeling and exit on a worse one. The Lab makes you build the trade before you take it: size, risk-to-reward, funding cost, live P&L — structured in the Thesis Engine before a dollar moves.
 
 Publish that thesis and it's registered **on-chain.** Timestamped. Un-backdateable. You don't get to quietly bury the losers later. That friction *is* the feature — a track record only means something when you can't edit it after the candle prints.
 
-#### Run it.
+#### Running it
 
 Or hand the trade to a machine that doesn't get scared or greedy.
 
@@ -38,7 +38,7 @@ And here's the part most "trading bots" won't say out loud: **the agent is not t
 
 And when it takes a live position, that call hits the public feed in real time — entry, stop, target — graded like everyone else's. The agent doesn't get to hide its losers either. Nothing here does.
 
-#### Prove it.
+#### Keeping the record
 
 This is the part no one else will do, because it's the part that can embarrass you. It's also the entire moat.
 
@@ -88,7 +88,7 @@ There are a hundred places to get leverage. They're all the same.
 
 The exchange was never the product. It's the rails.
 
-We built the layer on top — where you plan a trade, run it, and prove it on a record nobody can fake.
+We built the layer on top — where you plan a trade, run it, and keep a record nobody can fake.
 
 Why Nexus is different 👇
 ```
@@ -129,14 +129,14 @@ Meet the Nexus Agent 👇
 ## PULL-QUOTES (apply X editor "Quote" block; ~one per section)
 
 - Under opening: **The exchange was never the product. It's the rails.**
-- End of Plan it.: **A track record only means something when you can't edit it after the candle prints.**
-- Inside Run it.: **Order-only keys. The agent can open and close — it physically cannot move your funds.**
-- Centerpiece of Prove it. (give it whitespace — most-screenshotted): **We literally cannot fake a number.**
-- End of Prove it.: **Every track record in crypto is a number in someone's database. Ours is anchored to Arbitrum hourly.**
+- End of "Planning a trade": **A track record only means something when you can't edit it after the candle prints.**
+- Inside "Running it": **Order-only keys. The agent can open and close — it physically cannot move your funds.**
+- Centerpiece of "Keeping the record" (give it whitespace — most-screenshotted): **We literally cannot fake a number.**
+- End of "Keeping the record": **Every track record in crypto is a number in someone's database. Ours is anchored to Arbitrum hourly.**
 - Closer above CTA: **The DEX is a commodity. The Lab is the moat. The proof is on-chain.**
 
 ### Editor formatting notes
-- H2 the section headers (Plan it. / Run it. / Prove it. / $NEXUS.) for rhythm + clickable outline.
+- H2 the section headers (Planning a trade / Running it / Keeping the record / $NEXUS.) for rhythm + clickable outline.
 - Keep "We literally cannot fake a number." as its own standalone quote block with empty lines around it.
 - Bold the inline lead-ins (Order-only keys., Keys encrypted at rest.) so the guardrail list scans fast.
 - The → arrows render cleaner than default bullets in X Articles.

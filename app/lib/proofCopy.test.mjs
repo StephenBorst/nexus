@@ -114,7 +114,7 @@ test("proofHeadline: no claim until a read is CLEARED (served Tradeable/Paper, n
   const read = (stage, exitTrades, exitNetBps, axis = "level_reclaim") => ({ axis, stage, numbers: { events: 68, meanR: 0.38, exitTrades, exitNetBps } });
   const board = (...reads) => ({ asOf, axes: [], pipeline: { reads } });
   // The default holds while nothing has cleared, and whenever the board can't be trusted.
-  assert.equal(HEADLINE_DEFAULT.title, "Nothing has proven itself yet.");
+  assert.equal(HEADLINE_DEFAULT.title, "No bot has cleared for real money yet.");
   for (const sc of [null, undefined, { failed: true, axes: [] }, { axes: [] }, board(read("EDGE", 31, -0.8)), board(read("LEAD", 0, 0))]) {
     assert.deepEqual(proofHeadline(sc, now), HEADLINE_DEFAULT);
   }
@@ -150,7 +150,7 @@ test("the /proof headline is computed, not typed: FeaturedLead renders proofHead
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8");
   assert.match(src, /proofHeadline\(/);
-  assert.ok(!/>\s*Nothing has proven itself yet\./.test(src), "the default line lives in proofCopy.mjs, not typed into the page");
+  assert.ok(!/>\s*No bot has cleared for real money yet\./.test(src), "the default line lives in proofCopy.mjs, not typed into the page");
 });
 
 test("PLAIN_WORDS: every tier word the signal board prints has a plain line; no tier is called proven or an edge", async () => {

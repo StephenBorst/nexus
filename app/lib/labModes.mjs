@@ -3,7 +3,7 @@
 // Flow  = the Flow Map (borst 2026-12-11): every market by 4h price vs 4h open interest, one tap from anywhere.
 // Proof = /proof's own page inside the Lab (borst 2026-12-11; it replaced the Shelf tab): every read, sortable, filterable by
 //         direction, `Paper →` on each row. /proof stays the public URL.
-// Tools = one switcher for the working tabs, in the trader's workflow order (borst 2026-12-11, "Plan it. Run it. Prove it."):
+// Tools = one switcher for the working tabs, in the trader's workflow order (borst 2026-12-11):
 //         Market boards · Smart Money · Thesis Engine · Auto trader · Copy Trades · Trading Log · Analytics · Holders Room.
 //         Three sit on the bar (Market boards, Smart Money, Thesis Engine); the rest, Auto trader first, are under More.
 //         Tools opens on Market boards (borst 2026-12-11). Quick Trade is retired (borst 2026-12-11, PR C): the Bracket

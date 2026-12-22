@@ -22,11 +22,11 @@ export function LabWelcome() {
       <div style={{ textAlign: "center", marginBottom: 32 }}>
         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0", letterSpacing: "0.3em", marginBottom: 12, textShadow: "0 0 12px rgba(237,237,240,0.5)" }}>THE LAB</div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 34, color: C.text.bright, fontWeight: 600, marginBottom: 14, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
-          Plan it. Run it. <span style={{ fontStyle: "italic" }}>Prove it.</span>
+          Where the bots run
         </div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, color: "#a1a1aa", maxWidth: 580, margin: "0 auto", lineHeight: 1.6 }}>
-          Plan the trade. Run it yourself or hand it to an agent. Every call graded from public price.
-          Connect a wallet to load your data.
+          30+ trading bots run here on paper, and the losers stay up. You can plan a trade of your own or give
+          an agent your rules. Connect a wallet to load your data.
         </div>
       </div>
       {/* .nx-feature-grid carries grid-auto-rows:1fr so the 2-card second row can't

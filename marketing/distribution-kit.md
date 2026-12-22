@@ -13,10 +13,10 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 ## 1. Blurbs (brand voice — proper casing, no hype)
 
 **One-liner (chat drop):**
-> Nexus Trading Labs — a non-custodial perp terminal that grades your track record on-chain. Plan it, run it, prove it. 140+ markets, no login to look around → trade.nexustradinglabs.com
+> Nexus Trading Labs — a non-custodial perp terminal with 30+ trading bots running on paper, in public. 140+ markets, no login to look around → trade.nexustradinglabs.com
 
 **Short (2 sentences):**
-> Nexus turns every position into a process: plan it in the Thesis Engine, run it with a non-custodial agent, and prove it on leaderboards graded from public data and kept in a hash-chained ledger. It's the trading terminal built on one idea — verify, don't trust.
+> Nexus runs 30+ trading bots on paper, in public, and leaves the losing ones up. You can also plan your own trades in the Thesis Engine, run a non-custodial agent, and have your calls graded from public price.
 
 **Medium (warm intro / partner DM):**
 > Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, timestamped on-chain), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
@@ -24,7 +24,7 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 ## 1b. Blurbs (founder voice — lowercase, direct, for personal drops)
 
 **One-liner:**
-> built a perp terminal that grades your track record on-chain. no self-reported pnl. plan it, run it, prove it. non-custodial, 140+ markets → trade.nexustradinglabs.com
+> built a perp terminal and put 30+ trading bots on it, on paper, in public. the losers stay up. non-custodial, 140+ markets → trade.nexustradinglabs.com
 
 **Short:**
 > most trading apps just let you gamble and lie about it. nexus grades every call and every agent trade against public price and writes the receipt on-chain. a track record you can't fake. verify, don't trust.
@@ -37,10 +37,10 @@ Post in the @nexustradinglab register (milestone-alert format), or adapt to foun
 voice for your personal account. Each is true.
 
 **Day 1 — the thesis (pin candidate)**
-> Most apps just let you trade. Nexus turns every position into a process:
+> What Nexus does with a trade:
 > → plan it in the Thesis Engine (sized by R:R, timestamped on-chain)
 > → run it with a non-custodial agent
-> → prove it on leaderboards graded from public data
+> → see it graded from public price, win or lose
 >
 > A track record you can't fake. Verify, don't trust. ⚡
 > trade.nexustradinglabs.com
@@ -82,7 +82,7 @@ voice for your personal account. Each is true.
 
 **Day 7 — CTA / recap**
 >
-> Plan it. Run it. Prove it.
+> 30+ trading bots on paper, in public.
 > 140+ perp markets · non-custodial · on-chain-graded · no login to browse.
 >
 > trade.nexustradinglabs.com
@@ -103,11 +103,11 @@ Keep the ask specific and small. A polished asset + a clear small ask beats a wa
 ## 4. Video / demo (the human part — Claude preps, you record)
 
 Script + kit exist: see `marketing/` (lab-article, build-in-public-series) and the
-video-kit. The 21-second Plan/Run/Prove script is the fastest first video:
+video-kit. The 21-second script is the fastest first video:
 1. Open on the terminal (Market Regime + a thesis being sized).
-2. "Plan it" — draft a thesis, R:R snaps in.
-3. "Run it" — hand it to the agent (paper mode).
-4. "Prove it" — cut to the leaderboard / a graded call + the on-chain anchor.
-5. End card: "verify, don't trust — trade.nexustradinglabs.com"
+2. Draft a thesis, R:R snaps in.
+3. Hand it to the agent (paper mode).
+4. Cut to the board of paper bots, a losing one included.
+5. End card: trade.nexustradinglabs.com
 
 Ask Claude for the full shot list + captions when you're ready to record.

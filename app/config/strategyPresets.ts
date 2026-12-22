@@ -77,9 +77,9 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
   {
     id: "regime-gated-invert",
     name: "Regime-Gated Invert",
-    tag: "LEAD · NOT YET ROBUST",
+    tag: "LOSING SO FAR",
     accent: "#e0a458",
-    blurb: "Fades the confluence signal (funding + OI agree), and only where fading has paid: high volatility (ATR% ≥ 0.7), US/Europe sessions, fresh signals only. It beats raw confluence on the same window — smaller loss, higher win rate — but both are still net negative, and the cross-market walk-forward comes back NOT ROBUST (net-positive on 1 of 4 markets). A lead worth papering, not an edge. PAPER only until it has a graded record.",
+    blurb: "Fades the confluence signal (funding + OI agree), and only where fading has paid: high volatility (ATR% ≥ 0.7), US/Europe sessions, fresh signals only. It beats raw confluence on the same window — smaller loss, higher win rate — but both are still net negative, and the cross-market walk-forward comes back NOT ROBUST (net-positive on 1 of 4 markets). Worth watching on paper, no more than that. PAPER only until it has a graded record.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_HYPE_USDC"],
       signalMode: "CONFLUENCE", invertSignal: true,

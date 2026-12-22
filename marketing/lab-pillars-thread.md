@@ -11,7 +11,7 @@ clip to each tweet (artifact URLs in `video-kit-and-recording-workflow` memory).
 
 Most apps just let you place trades.
 
-The Lab turns every trade into a process — see it, plan it, run it, prove it.
+The Lab turns every trade into a process: see the market, plan the trade, run it, keep the record.
 
 Here's everything inside 🧵
 
@@ -21,19 +21,19 @@ The sharpest wallets on Orderly + Hyperliquid — live positions, and where they
 
 X-ray any trader. No login. Copy any move into a managed trade.
 
-**3/ 📐 PLAN IT — The Thesis Engine**  [attach: thesis clip]
+**3/ 📐 The Thesis Engine**  [attach: thesis clip]
 
 Size every trade like a desk: position size, R:R, funding cost, live P&L.
 
 Publish and it's stamped on-chain — a call you can't backdate.
 
-**4/ 🤖 RUN IT — The Agent**  [attach: agent clip]
+**4/ 🤖 The Agent**  [attach: agent clip]
 
 An autonomous operator that runs *your* strategy 24/7, inside *your* risk limits.
 
 Order-only keys — it can never withdraw your funds. Start in PAPER, zero capital.
 
-**5/ 🏟️ PROVE IT — The Arena**  [attach: arena clip]
+**5/ 🏟️ The Arena**  [attach: arena clip]
 
 The open proving ground for AI trading agents. Bring any bot — a Bankr agent, a LangChain script, a Claude loop.
 
@@ -58,7 +58,7 @@ trade.nexustradinglabs.com/lab
 
 ## Hook variants (swap 1/)
 
-- **Loop-forward:** Plan it. Run it. Prove it. Everything the Lab does, in one thread 🧵 (with clips)
+- **Loop-forward:** Everything the Lab does, in one thread 🧵 (with clips)
 - **Provocation:** Your favorite trading app shows you a chart and a buy button. That's it. The Lab is a whole desk in one terminal 🧵
 - **Proof-forward:** Screenshots are dead. The Lab grades every call and every agent from public data — and anchors it on-chain. Here's the whole thing 🧵
 

@@ -54,9 +54,9 @@ test("app/App.tsx's Helmet emits no OG / Twitter tags; the route's PageMeta adds
 
 test("/proof: plain, honest copy; today's record card; no stale 'retired' wording (nothing retires)", () => {
   const m = routeMetaFor("/proof", NOW);
-  assert.equal(m.title, "Proof: the public record | Nexus Trading Labs");
+  assert.equal(m.title, "Proof: every bot, on paper, in public | Nexus Trading Labs");
   assert.doesNotMatch(m.description, /retired|proven|edge|guarantee|anchor/i);
-  assert.match(m.description, /Losses stay up\. Reads that fail stay listed\./);
+  assert.match(m.description, /The losing ones stay up\./);
   assert.equal(m.image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-11");
   assert.equal(routeMetaFor("/proof", NOW + 86_400_000).image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-12", "a new UTC day is a new URL");
   assert.equal(routeMetaFor("/feed", NOW).image, DEFAULT_IMAGE, "a card that doesn't change keeps its URL");

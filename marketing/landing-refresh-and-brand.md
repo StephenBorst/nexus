@@ -13,7 +13,7 @@
 ### Hero headline (swap the current one)
 Primary:
 ```
-Plan it. Run it. Prove it on a record nobody can fake.
+30+ trading bots, on paper, in public.
 ```
 Alt (bolder, moat-forward):
 ```
@@ -43,15 +43,15 @@ JUST SHIPPED
 
 ### Three-pillar section (if the landing has a features grid, use these)
 ```
-PLAN IT
+PLANNING
 Build the trade before you take it — size, R:R, funding cost, live P&L. Publish it
 on-chain, timestamped, un-backdateable.
 
-RUN IT
+RUNNING
 An autonomous agent with order-only keys that physically can't touch your funds.
 Hard risk caps, one-tap kill, paper mode. Or hand it YOUR exact directional trade.
 
-PROVE IT
+THE RECORD
 No self-reported P&L. Calls graded from public price, trades auditable against
 Orderly, the ledger anchored to Arbitrum. Recompute it yourself.
 ```
