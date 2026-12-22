@@ -20,10 +20,11 @@
 //             basis_relative_fade registered, 2026-12-19) and prints each generator's time per pass. Their ctx adds `b11`
 //             (batch11Context: the group's median 24h OI change and 72h move, main-card sets only). Every ctx but batch 6's
 //             also carries ctx.basisGroup (basisRelativeFade.mjs, the nine basis coins' median basis) for the registered read.
-//   --batch=12 counts the UNREGISTERED batch-12 draft (explorerDrafts12.mjs: range_z_fade) and prints its time per pass.
+//   --batch=12 counts range_z_fade alone (registered 2026-12-22, rangeZFade.mjs) and prints its time per pass. With
+//             --overlap it prints the page's kill rule, due once more at its first 50 main-card events since 2026-12-23.
 //   Batch 13 (oi_coil_break_okx) is registered since 2026-12-22, so the default run counts it. It also needs
 //             okxoi_<COIN>.json ({rows}) from /intel/okx-oi/<COIN> (OKX kept 60 days before our recorder: count over 58).
-//   --overlap also prints, for each draft counted, how much of it is a registered read's bet already: the share of its
+//   --overlap also prints, for each read counted, how much of it is a registered read's bet already: the share of its
 //             main-card events with that read's event on the same coin and side within 24h, beside the chance rate (the
 //             read's events moved 3 days either way), each half of the window, and batch 12's kill rule. Event times and sides only.
 //   <dir> holds oi_<COIN>.json ({points}) and c_<COIN>.json ({candles}) from the public routes
@@ -45,7 +46,7 @@ import { DRAFT_GENS_6 } from "../../workers/nexus-lab-api/explorerDrafts6.mjs";
 import { DRAFT_GENS_7 } from "../../workers/nexus-lab-api/explorerDrafts7.mjs";
 import { DRAFT_GENS_10 } from "../../workers/nexus-lab-api/explorerDrafts10.mjs";
 import { DRAFT_GENS_11, batch11Context } from "../../workers/nexus-lab-api/explorerDrafts11.mjs";
-import { DRAFT_GENS_12, KILL_OVERLAP } from "../../workers/nexus-lab-api/explorerDrafts12.mjs";
+import { KILL_OVERLAP } from "../../workers/nexus-lab-api/rangeZFade.mjs";
 import { basketContext } from "../../workers/nexus-lab-api/relativeReversal.mjs";
 import { basisGroupContext } from "../../workers/nexus-lab-api/basisRelativeFade.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
@@ -78,6 +79,8 @@ const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", 
 // The reads to count. A new explorer is counted here BEFORE it is registered (add its generator
 // to a list like this one; never to the scoreboard's AXES until its registration is signed).
 const READS = { ...EXPLORER_GENS };
+// Batch 12 is registered but still counted alone: its page checks the overlap once more at its first 50 new events.
+const BATCH_12 = { range_z_fade: EXPLORER_GENS.range_z_fade };
 
 // BTC's hour → candle map, keyed like axisbt's candlesByHour (the ctx every generator gets there).
 const candlesOf = (sets, coin) => {
@@ -157,7 +160,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points"),
     smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points"), okxOiHist: load(`okxoi_${coin}.json`, "rows") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const reads = batch12 ? DRAFT_GENS_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const reads = batch12 ? BATCH_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
   const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...basisGroupContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
@@ -179,7 +182,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const from = now - days * DAY, mid = now - (days * DAY) / 2;
     const mains = sets.filter((s) => group(MAIN).includes(s.coin));
     const events = (gen) => mains.flatMap((cs) => (gen(cs, null, ctx) || []).filter((e) => e.t >= from - 4 * DAY && e.t <= now).map((e) => ({ coin: cs.coin, side: e.side, t: e.t })));
-    const registered = Object.entries(READS).map(([n, gen]) => [n, events(gen)]);
+    const registered = Object.entries(READS).filter(([n]) => !reads[n]).map(([n, gen]) => [n, events(gen)]);
     const pct = (x) => `${(x * 100).toFixed(1)}%`;
     for (const [name, gen] of Object.entries(reads)) {
       const E = events(gen).filter((e) => e.t >= from);

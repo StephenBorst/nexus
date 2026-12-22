@@ -492,7 +492,7 @@ product is what sits on top:
   public series). **House paper runs** (borst 2026-11-17, step 2; lab-api var `HOUSE_PAPER_RUNS = "true"` since 2026-11-20): one KEYLESS
   paper record per registered read (`app/lib/housePaper.mjs`): id = "0x" + sha256("nexus/house-paper/v1/" + read)[0:40]
   (`HOUSE_PAPER_IDS`, recomputed by test; no one holds a key, so no owner signature or trading key exists). One per
-  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h, which have their own wallets; **all 31 reads run
+  registered read but `HOUSE_PAPER_SKIP` (level_reclaim + oi_div_reversal_4h, which have their own wallets; **all 32 reads run
   on paper since 2026-12-22**, no signed page needed: "Open Observatory" below); a new registration adds its read in the same PR (test-pinned). Config = `LEVEL_RECLAIM_PAPER_CONFIG` field
   for field with `signalMode:"REGISTERED_READ"` + `read`. Setup job `housePaperSetup.mjs` (hourly): writes config, a fresh
   state (`started_at`) and the agent:users entry ONCE; a stored config that differs is reported, never rewritten. The
@@ -923,14 +923,15 @@ product is what sits on top:
   AND the coin): a basis hour takes its LAST row, so unlike oi:hist (first row wins) an early read could change; entries
   land ~:30 instead of ~:20. Fingerprinted on tape set 3 (+ `basisGroup` in its ctx, tapes unchanged). +~0.3 s local
   scoreboard CPU. House run on since 2026-12-22 (Open Observatory).
-- **Batch 12 · range_z_fade: DRAFT, unsigned** (2026-12-22, `docs/research/batch12-range-z-fade-prereg.md`; body
-  `explorerDrafts12.mjs`, off the scoreboard, test-pinned): a coin flat for 72h (efficiency rank ≤ 0.40 of its own 30 days)
-  and stretched |z| ≥ 1.75 from its 72h mean → fade it; 24h cooldown. 167 main-card events in 60 days (86 long).
-  **Kill rule** (`KILL_OVERLAP`): > 50% of its events on `level_reclaim`'s coin + side within 24h = dropped; 40.1% at drafting
-  (first half 57.6%), re-run on the signing day and once at its first 50 new events. **Re-run 2026-12-22: 42.3% (71 of 168,
-  chance 20.5%; halves 57.6 / 33.9). borst's own line that day was 40% ("40% or higher, stop"): NOT signed, waits for his
-  word.** The page's cap has always been 50%; 40.1% was the measured share, never a cap. Count:
-  `powerCheck.mjs <dir> 60 --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
+- **Batch 12 · range_z_fade: REGISTERED, paper only** (signed by borst in session 2026-12-22, counts from 2026-12-23T00:00Z;
+  `docs/research/batch12-range-z-fade-prereg.md`, pinned above Results by `workers/nexus-lab-api/rangeZFade.test.mjs`; body
+  `rangeZFade.mjs`): a coin flat for 72h (efficiency rank ≤ 0.40 of its own 30 days) and stretched |z| ≥ 1.75 from its 72h
+  mean → fade it; 24h cooldown; candles only. 168 main-card events in 60 days (86 long). **One bet with level_reclaim**: both
+  in the `bounce` family and an `OVERLAP_PAIRS` pair. House run `0x78d6…7a9e`, first 30 by the open-observatory table.
+  **Kill rule** (`KILL_OVERLAP`, cap 50% since #888): share of its events on `level_reclaim`'s coin + side within 24h. 40.1% at
+  drafting, 42.3% on the signing day (chance 20.5%; halves 57.6 / 33.9). **Still due once: at its first 50 new main-card
+  events, > 50% = borst archives it by hand.** borst's one-day 40% pause was a misreading of the 40.1%, lifted. Count:
+  `powerCheck.mjs <dir> <days> --batch=12 --hurdle --overlap` (`--overlap` works for any draft batch).
 - **Batch 13 · oi_coil_break_okx: REGISTERED, paper only** (candidate C; signed by borst in session 2026-12-22, counts from
   2026-12-23T00:00Z; `docs/research/batch13-oi-coil-break-okx-prereg.md` + `paper-judgment-house-run-oi-coil-break-okx.md`,
   both pinned above Results by `workers/nexus-lab-api/oiCoilBreakOkx.test.mjs`; body in explorerReads.mjs, moved unchanged):
@@ -1078,7 +1079,8 @@ product is what sits on top:
   level_reclaim×{level_reclaim_tight, session_fade, spot_absorb}, session_fade×oi_div_reversal_4h,
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
   oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
-  oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13). A filtered read and its
+  oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13),
+  level_reclaim×range_z_fade (batch 12). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.

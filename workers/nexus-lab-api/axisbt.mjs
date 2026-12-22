@@ -1191,6 +1191,9 @@ export const OVERLAP_PAIRS = Object.freeze([
   ["oi_coil_break_okx", "oi_trend_confirm"],
   ["oi_coil_break_okx", "or_squeeze_break"],
   ["oi_coil_break_okx", "disbelief_squeeze_long"],
+  // batch 12 (2026-12-22, batch12-range-z-fade-prereg.md "Overlap", signed): both buy a dip (or sell a pop) that didn't
+  // follow through. 42.3% of range_z_fade's main-card events are level_reclaim's too (20.5% at chance), so never two bets.
+  ["level_reclaim", "range_z_fade"],
 ]);
 
 // ── OVERLAP: are two reads one bet? ────────────────────────────────────────────────────────

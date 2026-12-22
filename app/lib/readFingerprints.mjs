@@ -69,4 +69,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 13, registered 2026-12-22 (signed by borst in session): oi_coil_break_v2's rule on OKX's open interest.
   // Fingerprinted on tape set 4 (set 1 has no OKX series). v2's own line above is unmoved.
   oi_coil_break_okx: Object.freeze({ at: "2026-12-22", events: 68, sha256: "022215559a5b9f927f6d3e07e73e8c47f06e93a62cba9c6dbb71a8773c094630" }),
+  // batch 12, registered 2026-12-22 (signed by borst in session): flat for three days, then stretched from its own average,
+  // faded. Fingerprinted on tape set 1 (it reads candles only).
+  range_z_fade: Object.freeze({ at: "2026-12-22", events: 77, sha256: "0bec03f800da8cd91d62c7bf3df2cb78558e3f0400330fc3e142b86bd71ceaec" }),
 });

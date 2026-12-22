@@ -19,6 +19,7 @@ import { regimeInputs, regimeAt } from "./regime.mjs";
 import { volAtFrom } from "./closeWrapVol.mjs";
 import { relativeReversalEvents } from "./relativeReversal.mjs";
 import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
+import { rangeZFadeEvents } from "./rangeZFade.mjs";
 import { quantileFloor } from "../../app/lib/orderStat.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 
@@ -1166,5 +1167,8 @@ export const EXPLORER_READS = Object.freeze([
   // batch 13, counts from 2026-12-23 (batch13-oi-coil-break-okx-prereg.md, signed by borst in session 2026-12-22):
   // oi_coil_break_v2's rule on OKX's open interest. One idea with v1 and v2 (OVERLAP_PAIRS, one family).
   Object.freeze({ name: "oi_coil_break_okx", label: "OKX positions build in a flat tape, range break followed", gen: oiCoilBreakOkxEvents }),
+  // batch 12, counts from 2026-12-23 (batch12-range-z-fade-prereg.md, signed by borst in session 2026-12-22): flat for three
+  // days, then stretched from its own average, faded. Body rangeZFade.mjs. One family with level_reclaim, and paired with it.
+  Object.freeze({ name: "range_z_fade", label: "Stretched inside a flat range: fade it", gen: rangeZFadeEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));
