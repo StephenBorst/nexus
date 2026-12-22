@@ -8,6 +8,7 @@ export const RUNS = 3;
 /** What the gate loads. `size` absent = Pixel 5. */
 export const TARGETS = [
   { name: "/perp phone", route: "/perp/PERP_ETH_USDC" },
+  { name: "/perp tablet", route: "/perp/PERP_ETH_USDC", size: "820x1180" },
   { name: "/perp desktop", route: "/perp/PERP_ETH_USDC", size: "1440x900" },
   { name: "/proof phone", route: "/proof" },
   { name: "/proof desktop", route: "/proof", size: "1440x900" },
