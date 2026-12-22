@@ -535,6 +535,11 @@ product is what sits on top:
 - **Exits** (`evaluateExit`, exec `logic.mjs`): SL → TIMEOUT → trail before TP; `takeProfits` ladder OVERRIDES
   `tpPercent` (`normTakeProfits`); DCA has its own monitor path. Exit vocabulary: `SL · TIMEOUT · TRAIL · BE · TP ·
   TP_PARTIAL · KILLED · WEBHOOK_CLOSE` (no "signal flip").
+  **`DELISTED`** (borst 2026-12-22, `nexus-agent-exec/delisted.mjs`, tested on the deployed worker): a PAPER position in a
+  market Orderly delisted closes at the last mark read, after 10 unbroken minutes of BOTH a strict 2xx `success:true` with no
+  `data` on `/v1/public/futures/{symbol}` AND its absence from a whole `/v1/public/info` list. Any other answer (429, 5xx,
+  timeout, challenge, short list) restarts the count. LIVE positions are never touched by it. The judge counts the trade as one
+  of the 30 at that price; its exit tape check is NO_DATA (final after 3 days).
 - **Exchange-side backstop stop** (`nexus-agent-exec/backstop.mjs`, 2026-11-07; live plan §5 item 2): each LIVE
   single-entry position also rests a reduce-only Orderly position stop (`POSITIONAL_TP_SL`, STOP_LOSS child,
   CLOSE_POSITION, mark trigger, built as the SDK builds it) at 1.5× its stop distance beyond the entry, snapped away

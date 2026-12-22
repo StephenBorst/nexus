@@ -92,6 +92,16 @@ median stop in bps, fees in R and break-even win rate on the 1.5R contract; coun
 A change to how the grader measures, rather than to a read's rule, is logged here with its date. It applies to every
 read the same way and keeps every name and registration date. A change to a read's rule is still a new registration.
 
+### 2026-12-22 · a paper trade in a market Orderly delists closes at its last mark
+
+- **What changed:** exec (`workers/nexus-agent-exec/delisted.mjs`). No read's rule changed. Once Orderly has answered for 10
+  unbroken minutes that a market is gone (its own endpoint and the full market list), a paper position there closes at the
+  last mark exec read, reason `DELISTED`. A refused or failed read never counts towards it.
+- **Why:** with no price its stop and target could never fire. It would have sat until the 168h time stop, blocking its run,
+  and its unread funding would have held a 30-trade verdict. Found before WLD's delisting on 2026-12-23 08:00 UTC.
+- **What it re-scores:** nothing. A trade closed this way counts as one of the run's 30, judged on that price with fees and
+  funding like any other. Its exit has no 1-minute bar to check, so it is counted as unchecked.
+
 ### 2026-12-22 · a tracked wallet that fails to load is no longer counted as flat
 
 - **What changed:** the recorder behind `sm:hist:{coin}` and `sm:consensus` (`workers/nexus-lab-api/smartBoardReads.mjs`). No
