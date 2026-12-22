@@ -50,22 +50,33 @@ export function shouldPutJsonCache(response) {
   return ct.startsWith("application/json");
 }
 
+const ACAO = "Access-Control-Allow-Origin";
+
 /**
- * Re-applies the incoming request CORS headers onto a cached response
- * so an edge HIT across origins (e.g. nexustradinglabs.com vs trade.nexustradinglabs.com)
- * always returns the correct Access-Control-Allow-Origin.
+ * CORS for THIS request on a response that may be shared through a cache. The route's own "*" (a public read any site
+ * may make, e.g. /calls/pulse for the landing) is kept: it is the same for every caller. Anything else is worked out
+ * from this request's Origin and marked `Vary: Origin`: nexustradinglabs.com and trade.nexustradinglabs.com are one site
+ * to a browser, so they share its HTTP cache too. Until 2026-12-22 a hit overwrote the "*" with the app's origin, and
+ * the landing's record panel was blocked for as long as the copy lived.
  */
 export function withCorsHeaders(response, request) {
-  const nextHeaders = new Headers(response.headers);
-  const corsHeaders = cors(request);
-  for (const [k, v] of Object.entries(corsHeaders)) {
-    nextHeaders.set(k, v);
+  const headers = new Headers(response.headers);
+  if (headers.get(ACAO) !== "*") {
+    for (const [k, v] of Object.entries(cors(request))) headers.set(k, v);
+    const vary = headers.get("Vary");
+    if (!/(^|,)\s*(origin|\*)\s*(,|$)/i.test(vary || "")) headers.set("Vary", vary ? `${vary}, Origin` : "Origin");
   }
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: nextHeaders,
-  });
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+/**
+ * The copy that goes into the edge cache: no caller's origin on it (Cloudflare's Cache API ignores Vary, so one stored
+ * copy answers every origin). Only a "*" is stored; `withCorsHeaders` fills in the rest per request.
+ */
+export function toStoredJson(response) {
+  const headers = new Headers(response.headers);
+  if (headers.get(ACAO) !== "*") headers.delete(ACAO);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /**
