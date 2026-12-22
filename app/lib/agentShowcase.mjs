@@ -18,7 +18,7 @@ const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1
  *  "Level reclaim". */
 export function readTitle(id) {
   const words = String(id || "").split("_").filter(Boolean);
-  return words.map((w) => (ACRONYMS.has(w) ? w.toUpperCase().replace(/^(\d+)([A-Z])$/, (_, n, u) => n + u.toLowerCase()) : w[0].toUpperCase() + w.slice(1))).join(" ");
+  return words.map((w) => (/^v\d+$/.test(w) ? w : ACRONYMS.has(w) ? w.toUpperCase().replace(/^(\d+)([A-Z])$/, (_, n, u) => n + u.toLowerCase()) : w[0].toUpperCase() + w.slice(1))).join(" ");
 }
 
 /**

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { statusCounts, vsRandom, sideVsRandom, vsRandomText, gateLine, paperRun, leadCards, randomWord, beatSentence, vsRandomCards, RANDOM_WORDS } from "./proofLayout.mjs";
+import { statusCounts, vsRandom, sideVsRandom, vsRandomText, gateLine, paperRun, leadCards, randomWord, beatSentence, vsRandomCards, RANDOM_WORDS, statusTiles } from "./proofLayout.mjs";
 import { baselineVerdict } from "../../workers/nexus-lab-api/backtest.mjs";
 import { boardGroups } from "./signalCard.mjs";
 
@@ -152,4 +152,18 @@ test("the page: one source for the counts, mean R always beside random, no progr
   assert.match(board, /Show the \$\{g\.rows\.length\} still testing/);
   assert.doesNotMatch(page("EngineOverview.tsx"), /function ReadTable/);
   for (const src of [cards, strip]) assert.doesNotMatch(src, /\bproven\b|has an edge|\+EV/i);
+});
+
+test("header tiles never overlap: they add to every read, and a lock is a note, not a tile", () => {
+  const row = (name) => ({ a: { name } });
+  const groups = [{ key: "lead", rows: [row("a"), row("b")] }, { key: "testing", rows: [row("c"), row("d"), row("e")] }, { key: "below", rows: [row("x")] }];
+  const judgments = { b: { recorded: true, verdict: "FAIL" }, e: { recorded: true, verdict: "FAIL" } };
+  const locks = { a: {}, b: {}, c: {}, x: {} };
+  const { tiles, locked, note } = statusTiles(groups, judgments, locks);
+  assert.deepEqual(tiles.map((t) => [t.key, t.value]), [["cleared", 0], ["lead", 1], ["testing", 2], ["failed", 2]]);
+  assert.equal(tiles.reduce((s, t) => s + t.value, 0), 5);
+  assert.equal(locked, 3);
+  assert.match(note, /^3 locked/);
+  assert.ok(statusTiles(null, null, locks).tiles.every((t) => t.value === null));
+  assert.equal(statusTiles(groups, judgments, {}).note, null);
 });

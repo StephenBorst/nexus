@@ -1549,6 +1549,7 @@ export function xrayTrack(snapshots) {
 
   // Consistency reads ONLY the daily-cadence (graded) windows.
   const winWindows = graded.filter((d) => d > 0).length;
+  const lossWindows = graded.filter((d) => d < 0).length;
   const winWindowRate = gradedWindows ? round((winWindows / gradedWindows) * 100, 1) : null;
   const bestWindow = gradedWindows ? Math.max(...graded) : 0;
   const worstWindow = gradedWindows ? Math.min(...graded) : 0;
@@ -1560,6 +1561,8 @@ export function xrayTrack(snapshots) {
 
   // Score inputs are graded-window-only so gaps can't move them.
   const netGraded = graded.reduce((s, d) => s + d, 0);
+  // Booked between reads too far apart to grade: in netRealized, in no graded day.
+  const gapNet = netRealized - netGraded;
   const gradedFlow = graded.reduce((s, d) => s + Math.abs(d), 0);
   // "Retention": share of gross realized flow that stuck as NET profit (a
   // profit-factor cousin honest to per-window data). Negative → clamped to 0.
@@ -1586,7 +1589,7 @@ export function xrayTrack(snapshots) {
 
   return {
     points, building: false, scored, daysTracked, netRealized,
-    windows, gradedWindows, gapWindows, winWindows,
+    windows, gradedWindows, gapWindows, winWindows, lossWindows, gapNet,
     winWindowRate, maxDrawdown, bestWindow, worstWindow, curve, trend,
     operatorScore, tier, latest: last,
     currentOpen: last.open || 0,

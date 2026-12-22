@@ -47,7 +47,7 @@ interface SmPosition { coin: string; sym: string | null; tradeable: boolean; sid
 interface SmTrader { source: "orderly" | "hl"; address: string; accountId?: string; pnl: number; pnlLabel: string; roi?: number | null; accountValue?: number; positions: SmPosition[]; }
 // Compact graded Tracked Record per wallet (from /smart/xray/tracked) — turns the
 // board from a raw-single-number leaderboard into a graded-consistency one.
-interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; maxDrawdown?: number; }
+interface TrackChip { operatorScore: number | null; tier: { tier: string; title: string; glyph: string } | null; scored: boolean; netRealized: number; daysTracked: number; trend: "UP" | "DOWN" | "FLAT"; points: number; gradedWindows?: number; winWindows?: number; lossWindows?: number; gapNet?: number; maxDrawdown?: number; }
 // Graded "tracked signal" — a wallet crossing an Operator-tier boundary.
 interface XrayEvent { wallet: string; kind: "TIER_UP" | "TIER_DOWN"; fromTier: string | null; toTier: string | null; operatorScore: number | null; netRealized: number; ts: number; }
 const TIER_GLYPH: Record<string, string> = { TRACKED: "▪", POSITIVE: "◆", CONSISTENT: "✦" };
@@ -223,13 +223,14 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
 }
 
 // Colour = stage only, on the ink ladder (visual pass 2026-11-21): bone → fog → muted → faint. No money colours.
-type Stage = "CONSISTENT" | "POSITIVE" | "TRACKED" | "UNTIERED" | "BUILDING";
+type Stage = "CONSISTENT" | "POSITIVE" | "TRACKED" | "UNTIERED" | "FLAT" | "BUILDING";
 type StripCounts = { total: number; orderly: number; hl: number; byStage: Record<Stage, number> };
 const STAGE_INK: Record<Stage, { text: string; border: string; dot: string }> = {
   CONSISTENT: { text: "#ededf0", border: "#ededf0", dot: "#ededf0" },
   POSITIVE: { text: "#a1a1aa", border: "#33333a", dot: "#a1a1aa" },
   TRACKED: { text: "#71717a", border: "#232327", dot: "#71717a" },
   UNTIERED: { text: "#71717a", border: "#232327", dot: "#52525b" },
+  FLAT: { text: C.text.muted, border: C.border, dot: C.text.faint },
   BUILDING: { text: "#71717a", border: "#232327", dot: "#52525b" },
 };
 
@@ -241,11 +242,12 @@ const STAGE_TONE: Record<Stage, { color: string; opacity: number }> = {
   POSITIVE: { color: C.text.fog, opacity: 1 },
   TRACKED: { color: C.text.muted, opacity: 1 },
   UNTIERED: { color: C.neg, opacity: 0.7 },
+  FLAT: { color: C.text.muted, opacity: 0.45 },
   BUILDING: { color: C.text.faint, opacity: 1 },
 };
 
 function WalletStrip({ counts }: { counts: StripCounts }) {
-  const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "BUILDING"];
+  const order: Stage[] = ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "FLAT", "BUILDING"];
   const segments = stripSegments(counts) as { stage: Stage; word: string; count: number; pct: number }[];
   return (
     <section aria-label="The wallets on the board" style={{ borderTop: "1px solid #232327", borderBottom: "1px solid #232327", padding: "12px 0", marginBottom: 14, display: "flex", flexDirection: "column", gap: 8 }}>

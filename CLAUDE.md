@@ -2416,6 +2416,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   time, starts ≥ 1 s apart (the 6-wide batches fired 48 indexer reads at once; live records had 3 snapshots in 44 days);
   a PARTIAL read (any broker unread) is never stored (it understated realized and booked the gap as P&L), retried once
   after 2 s; the log line counts `partial`.
+- **Flat is not negative, days are not dollars** (borst 2026-12-22): a scored record at $0 is stage `FLAT` (same sort
+  rank as net negative). The facts line names green · red · flat graded days, and `gapNet` (realized booked between
+  reads too far apart to grade) on its own: a wallet once read "0 of 9 days green" beside +$469K. /proof's header tiles
+  are `statusTiles` (Cleared · Leads · Still testing · Judged FAIL, never overlapping; locks are a note; unread = "—").
 - **Hyperliquid watched record** (borst 2026-11-21, rules `app/lib/hlRecord.mjs`, tests `hlRecord.test.mjs` +
   `xraySnapshot.test.mjs`): the same sweep syncs each board HL wallet's fill tape (+ any watched wallet we hold a tape
   for; ≤ 30, ≥ 6 s apart) and stores `xray:hlhist:{addr}`: realized = closed P&L net of fees on the tape since the
