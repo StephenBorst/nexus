@@ -1125,7 +1125,7 @@ export const EXPLORER_READS = Object.freeze([
   // wave 1, registered 2026-12-09 (wave1-sfp-oi-trap-prereg.md)
   Object.freeze({ name: "sfp_oi_trap", label: "24h extreme swept on an OI jump, close back inside within 2 bars: fade the failed sweep", gen: sfpOiTrapShared }),
   // registered <signing> (oi-coil-break-v2-prereg.md): oi_coil_break with the cooldown applied in break order
-  Object.freeze({ name: "oi_coil_break_v2", label: "OI builds into a flat tape, range break followed (breaks taken in time order)", gen: oiCoilBreakV2Events }),
+  Object.freeze({ name: "oi_coil_break_v2", label: "v2 · OI builds into a flat tape, range break followed", gen: oiCoilBreakV2Events }),
   // batch 10, registered 2026-12-18 (batch10-relative-reversal-prereg.md, signed by borst in session): the coin's 24h
   // move against the 11 main-card coins' median, at its own 3rd / 97th percentile, faded. Body relativeReversal.mjs;
   // reads the 11-coin basket from its context (axisbt buildEvents builds it from the main card only).

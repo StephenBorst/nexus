@@ -809,7 +809,7 @@ export async function handleSmart(parts, request, env, ctx) {
       out[a] = {
         operatorScore: tk.operatorScore, tier: tk.tier, scored: tk.scored,
         netRealized: tk.netRealized, daysTracked: tk.daysTracked, trend: tk.trend, points: tk.points,
-        gradedWindows: tk.gradedWindows, winWindows: tk.winWindows, maxDrawdown: tk.maxDrawdown, venue,
+        gradedWindows: tk.gradedWindows, winWindows: tk.winWindows, lossWindows: tk.lossWindows, gapNet: tk.gapNet, maxDrawdown: tk.maxDrawdown, venue,
       };
     }));
     return json({ tracked: out }, request);

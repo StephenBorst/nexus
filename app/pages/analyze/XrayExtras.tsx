@@ -175,9 +175,12 @@ export function XrayHome({ onPick }: { onPick: (address: string, name?: string) 
           const net = typeof tk?.netRealized === "number" ? tk.netRealized : null;
           const gDays = typeof tk?.gradedWindows === "number" ? tk.gradedWindows : 0;
           const wDays = typeof tk?.winWindows === "number" ? tk.winWindows : 0;
+          // Without the served count, a non-green day stays red as before.
+          const lDays = typeof tk?.lossWindows === "number" ? tk.lossWindows : gDays - wDays;
           const pips = Array.from({ length: 5 }, (_, i) => {
             if (i < wDays) return POS;
-            if (i < gDays) return NEG;
+            if (i < wDays + lDays) return NEG;
+            if (i < gDays) return MUTED; // a flat day is not a losing one
             return null; // uncompleted day: border
           });
           const netStr = signedNet(net);

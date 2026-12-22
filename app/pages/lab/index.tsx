@@ -519,7 +519,7 @@ export default function TheLabPage() {
         </div>
       </div>
       <CommandPalette onSelectTab={setActiveTab} />
-      <PaperToasts />
+      {activeTab !== "smart" && <PaperToasts />}
     </div>
   );
 }

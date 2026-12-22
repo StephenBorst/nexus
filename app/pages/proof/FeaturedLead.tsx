@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
 import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
-import { statusCounts } from "@/lib/proofLayout.mjs";
+import { statusTiles } from "@/lib/proofLayout.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import { useBoardGroups } from "./SignalBoard";
 import Fold from "./Fold";
@@ -62,17 +62,11 @@ export default function FeaturedLead({
   const head = proofHeadline(scorecard ?? null, Date.now(), { judgments, locks: PROMOTION_LOCKS });
   const { groups: boardRows } = useBoardGroups(scorecard ?? null);
   const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const counts = groups ? statusCounts(groups, judgments ?? null) : null;
+  const status = statusTiles(groups, judgments ?? null, PROMOTION_LOCKS);
   const paperRuns = usePaperFeed();
 
-  // Dynamic scoreboard stats
-  const clearedCount = counts?.cleared ?? 0;
-  const heldCount = useMemo(() => Object.keys(PROMOTION_LOCKS || {}).length, []);
-  const failCount = useMemo(() => {
-    const list = Object.values(judgments || {});
-    return list.filter((j) => (j as { verdict?: string }).verdict === "FAIL").length;
-  }, [judgments]);
-  const testingCount = counts?.testing ?? 0;
+  // Colour only where the count is above zero; an unread board prints a dash, never 0.
+  const tileInk: Record<string, string> = { cleared: C.pos, lead: BRIGHT, testing: FOG, failed: C.neg };
 
   // Closest to verdict runs (active runs sorted by count descending)
   const closestRuns = useMemo(() => {
@@ -107,41 +101,18 @@ export default function FeaturedLead({
       </div>
 
       {/* 1. Scoreboard summary cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))",
-          gap: 8,
-          marginBottom: 14,
-        }}
-      >
-        <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Cleared</div>
-          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: clearedCount > 0 ? C.pos : BRIGHT, marginTop: 2 }}>
-            {clearedCount}
-          </div>
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+          {status.tiles.map((t) => (
+            <div key={t.key} style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
+              <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>{t.label}</div>
+              <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: t.value ? tileInk[t.key] : MUTED, marginTop: 2 }}>
+                {t.value ?? "—"}
+              </div>
+            </div>
+          ))}
         </div>
-
-        <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Held / Locked</div>
-          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: C.warn, marginTop: 2 }}>
-            {heldCount}
-          </div>
-        </div>
-
-        <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Judged Fail</div>
-          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: failCount > 0 ? C.neg : MUTED, marginTop: 2 }}>
-            {failCount}
-          </div>
-        </div>
-
-        <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED }}>Still Testing</div>
-          <div style={{ fontFamily: MONO, fontSize: 22, fontWeight: 700, color: FOG, marginTop: 2 }}>
-            {testingCount}
-          </div>
-        </div>
+        {status.note && <div style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginTop: 6 }}>{status.note}</div>}
       </div>
 
       {/* 2. Closest-to-verdict runs with progress bars */}

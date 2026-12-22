@@ -35,7 +35,7 @@ test("walletStage + scoreMark: stage from the record; the score only as a dot ag
   assert.equal(walletStage(rec([10, 10])), "BUILDING");
   assert.equal(walletStage(rec(Array(14).fill(100))), "CONSISTENT");
   assert.equal(walletStage(rec([-10, 5, -10, 5, -10])), "UNTIERED");
-  assert.deepEqual(STAGES, ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "BUILDING"]);
+  assert.deepEqual(STAGES, ["CONSISTENT", "POSITIVE", "TRACKED", "UNTIERED", "FLAT", "BUILDING"]);
   const m = scoreMark(rec(Array(14).fill(100)));
   assert.deepEqual(m.ticks, [40, 65]);
   assert.ok(m.pos === m.score && m.score >= 65);
@@ -61,7 +61,7 @@ test("sortWallets: stage first, then days watched, then the venue's own order; n
   };
   assert.deepEqual(sortWallets(board, tm).map((t) => t.address), ["0xe", "0xb", "0xc", "0xa", "0xd"], "0xb (8 days) before 0xc (score 60, 7 days)");
   assert.deepEqual(stripCounts([...board.map((b) => ({ ...b, source: "hl" })), { address: "0xf", source: "orderly" }], tm),
-    { total: 6, orderly: 1, hl: 5, byStage: { CONSISTENT: 1, POSITIVE: 2, TRACKED: 1, UNTIERED: 0, BUILDING: 2 } });
+    { total: 6, orderly: 1, hl: 5, byStage: { CONSISTENT: 1, POSITIVE: 2, TRACKED: 1, UNTIERED: 0, FLAT: 0, BUILDING: 2 } });
 });
 
 test("lastMoves: each wallet's newest move in the feed", () => {
@@ -136,4 +136,18 @@ test("one card a wallet: P&L + positions + Trade up front, the record's detail b
   for (const t of ["{usd(t.pnl)}", "tradeBtn(", "STAGE_WORD[stage]", "toggleWatch(", "{p.coin}"]) assert.ok(card.indexOf(t) > 0 && card.indexOf(t) < det, `${t} in the first view`);
   for (const t of ["Building a record", "score {mark.score}", "last move:", "uPnL <span"]) assert.ok(card.indexOf(t) > det && card.indexOf(t) < end, `${t} behind Details`);
   assert.match(v, /from "@\/components\/ReadCard"/, "the same Details as /proof and the shelf");
+});
+
+test("a $0 record is Flat, not net negative, and the split moves no card", () => {
+  const tk = (netRealized, gradedWindows) => ({ scored: true, netRealized, gradedWindows });
+  assert.equal(walletStage(tk(0, 10)), "FLAT");
+  assert.equal(walletStage(tk(-233, 8)), "UNTIERED");
+  const board = [{ address: "0xa" }, { address: "0xb" }];
+  assert.deepEqual(sortWallets(board, { "0xa": tk(0, 10), "0xb": tk(-5, 8) }).map((t) => t.address), ["0xa", "0xb"]);
+});
+
+test("flat days are named, and money booked between reads is said apart from the graded days", () => {
+  const facts = recordFacts({ gradedWindows: 9, winWindows: 0, lossWindows: 0, netRealized: 469019, gapNet: 469019 }).map((f) => f.text);
+  assert.ok(facts.includes("9 graded days: 0 green · 0 red · 9 flat"), facts.join(" | "));
+  assert.ok(facts.includes("+$469K of it between reads, in no graded day"), facts.join(" | "));
 });
