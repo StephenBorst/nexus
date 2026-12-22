@@ -23,7 +23,11 @@ test("parity events on an unreadable series throw (unread), never an empty event
 test("the scoreboard build reads its series strictly (a failed read fails the build; the last good board serves)", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async function buildAxisScorecard("), src.indexOf("const loadSets = async (coins)"));
-  assert.match(body, /readSeriesStrict\(kv, key\)/);
+  // through the archive + window reader (histArchive.mjs), which is built on readSeriesStrict / readJsonStrict only and
+  // whose own failures throw (histArchive.test.mjs)
+  assert.match(body, /const readHistory = historyReader\(AGENT_KV\);/);
+  const arc = readFileSync(new URL("./histArchive.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(arc.slice(arc.indexOf("export function historyReader")), /catch|kv\.get/);
   assert.doesNotMatch(body, /catch \{ return \[\]; \}/);
 });
 

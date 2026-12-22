@@ -235,6 +235,16 @@ product is what sits on top:
   `kvList.test.mjs` fails on a single-page `list({ prefix: "lab:" })`).
 - KV: brain/exec/lab-api agent routes share `NEXUS_AGENT` = `c3c0582ec71c4d049d0795872f39f033`; lab data = `LAB_STORE`.
   Agent keys: `agent:users|config|key|state|signal|pending|kill:{addr}`.
+- **Recorded history is kept** (retention fix, borst 2026-12-22; `workers/nexus-lab-api/histArchive.mjs` + `historyLedger.mjs`,
+  tested): the `*:hist:*` writers keep a rolling 2,200-row window (~91 days); lab-api at :35 (work every 6h, NexusLock
+  `histArchive`) copies every series the scoreboard loads into quarter chunks `histarc:{hotKey}:{2026Q4}` that nothing
+  trims (`histarc:manifest:v1` last). **Anything that grades, judges or trades a registered read reads through
+  `historyReader(kv)`** (scoreboard, parityEvents, paperJudge, autopsy, rule check, the brain's registered reads: one
+  history, or a cooldown chain drifts between brain and grader = false DRIFT); a missing / short chunk or a hole THROWS.
+  "Last ~90 days" readers (percentiles, backtests, public routes) stay on the window. A coin or series added to the
+  scoreboard joins `ARCHIVE_KEYS`. The build also re-checks every read's settled events against the last build (LAB_STORE
+  `history:ledger:v1`, served as `history`, cache v42); a change = one owner alert. **Rebuild cost now grows** (~1.7× at 180 days,
+  over the 30 s limit before 270 by estimate): an owner alert at 20 s; the build must get cheaper before then, never by cutting history.
 - Observability logs on in every wrangler.toml. "Agents down" is usually idle by design (`direction:NONE`): check the
   exec Triggers → View events before declaring an outage; ~2 ms CPU ticks are normal.
 

@@ -351,7 +351,7 @@ test("batch 3 registrations: future-dated docs, spot_absorb waits for 14 days of
   assert.deepEqual([kept.spotCvdHist, emptied.spotCvdHist], [[1], []]);
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /readJson\(AGENT_KV, `spotcvd:hist:\$\{coin\}`\)/, "the scoreboard loads the spot series");
+  assert.match(src, /readHistory\(`spotcvd:hist:\$\{coin\}`\)/, "the scoreboard loads the spot series");
 });
 
 // ── btc_lead_lag (registered 2026-11-07, btc-lead-lag-prereg.md) ──────────────────────────────────────

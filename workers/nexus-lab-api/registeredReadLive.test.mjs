@@ -137,7 +137,7 @@ test("the coin set carries every series the scoreboard loads, under the same KV 
   assert.match(load, /coinSets\.push\(\{ coin, oiHist, cvdHist, smHist, candleHist, basisHist, liqHist, spotCvdHist \}\)/);
   for (const [k, keyOf] of Object.entries(READ_SERIES)) {
     const key = keyOf("ETH").replace("ETH", "${coin}");
-    assert.ok(load.includes(`readJson(AGENT_KV, \`${key}\`)`), `${k}: ${key}`);
+    assert.ok(load.includes(`readHistory(\`${key}\`)`), `${k}: ${key}`);
   }
   // the referee above copies buildEvents's call: pin that call so a change there fails here
   const ax = readFileSync(new URL("./axisbt.mjs", import.meta.url), "utf8");

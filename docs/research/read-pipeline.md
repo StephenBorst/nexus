@@ -92,6 +92,20 @@ median stop in bps, fees in R and break-even win rate on the 1.5R contract; coun
 A change to how the grader measures, rather than to a read's rule, is logged here with its date. It applies to every
 read the same way and keeps every name and registration date. A change to a read's rule is still a new registration.
 
+### 2026-12-22 · recorded history no longer rolls off the grader
+
+- **What changed:** the scoreboard, parity, the 30-trade judge, the autopsy, the engine rule check and the brain's
+  registered reads now read each hourly series as archive + rolling window (`workers/nexus-lab-api/histArchive.mjs`).
+  They used to read the window alone: the newest 2,200 rows, about 91 days. No read's rule changed.
+- **Why:** each record since registration is re-derived from those rows on every rebuild, and an event needs up to about 30
+  days of rows before it. On the public series of 2026-12-22, 30 more days of roll-off removed 41 of
+  oi_div_reversal_4h's 211 events and added 7 that never fired; funding_basis_split lost 11 of 244 and gained 18.
+- **What it re-scores today:** nothing. Until rows roll off, archive + window is the window. After that, all-history rows
+  keep growing instead of sliding, and random entries are drawn from the whole recorded span.
+- **What it can't do:** rows deleted before the first archive run are gone. Every read's registration is inside what was kept.
+- **Tripwire:** `history.changes` on `/intel/axis-backtest` lists any settled event set that differs from the last build
+  (`historyLedger.mjs`). A deliberate measurement change will show there once; log it here.
+
 ### 2026-10-30 · the price spine keeps the first row in each hour
 
 - **What changed:** `priceByHour` (`app/lib/basisStack.mjs`), shared by the brain, the scoreboard, parity and the

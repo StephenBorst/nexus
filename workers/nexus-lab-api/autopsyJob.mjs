@@ -15,7 +15,8 @@ import { readLabels, readTitle } from "../../app/lib/agentShowcase.mjs";
 import { fundingByHour, FUNDING_CARRY_H } from "../../app/lib/funding.mjs";
 import { paperExcursion } from "../../app/lib/excursion.mjs";
 import { regimeInputs, regimeAt } from "./regime.mjs";
-import { readSeriesStrict, readJsonStrict, SeriesUnread } from "./strictRead.mjs";
+import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
+import { historyReader } from "./histArchive.mjs";
 import { listAllKeys } from "./kvList.mjs";
 import { lastGoodKey } from "./scoreboardCache.mjs";
 import { withLock, LOCK_KEYS } from "./lock.mjs";
@@ -104,8 +105,8 @@ export function contextFor(trades, series) {
 /** Read every series an autopsy needs. A failed read = null for that series + its key in `failed`. */
 async function readSeries(env, trades) {
   const kv = env.NEXUS_AGENT || env.LAB_STORE;
-  const failed = [];
-  const one = async (key) => { try { return await readSeriesStrict(kv, key); } catch (e) { if (e instanceof SeriesUnread) { failed.push(key); return null; } throw e; } };
+  const failed = [], readHistory = historyReader(kv);
+  const one = async (key) => { try { return await readHistory(key); } catch (e) { if (e instanceof SeriesUnread) { failed.push(key); return null; } throw e; } };
   const coins = [...new Set(trades.map((t) => coinOf(t.symbol)).filter(Boolean))].sort();
   const series = { btc: await one("candle:hist:PERP_BTC_USDC"), oi: {}, candles: {} };
   for (const c of coins) {

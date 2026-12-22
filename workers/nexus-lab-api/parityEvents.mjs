@@ -3,7 +3,7 @@
 // reads, the same axis generator (axisbt AXES), per coin in the config. Read-only.
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
 import { READ_SERIES, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
-import { readSeriesStrict } from "./strictRead.mjs";
+import { historyReader } from "./histArchive.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
 
@@ -14,7 +14,8 @@ export async function parityEvents(kv, config, axis) {
   const gen = AXES.find((a) => a.name === axis)?.gen;
   if (!gen) return [];
   // A series that can't be read throws (strictRead.mjs): parity is then unread, never a DRIFT on missing events.
-  const readJson = (key) => readSeriesStrict(kv, key);
+  // Archive + window (histArchive.mjs), the scoreboard's own history: a graded event never leaves parity by rolling off.
+  const readJson = historyReader(kv);
   if (config?.signalMode === REGISTERED_READ_MODE) return registeredReadEvents(readJson, config, gen);
   const coins = [...new Set((config?.symbols || []).map(coinOf))];
   const events = [];
