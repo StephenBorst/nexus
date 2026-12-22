@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CHART_COLOR_CONFIG, CHART_OVERRIDES, CHART_STUDIES_OVERRIDES } from "@/lib/chartTheme.mjs";
+import { CHART_COLOR_CONFIG, CHART_OVERRIDES, CHART_STUDIES_OVERRIDES, PHONE_CHART_OFF } from "@/lib/chartTheme.mjs";
 import { useTranslation } from "@orderly.network/i18n";
 import { TradingPageProps } from "@orderly.network/trading";
 import {
@@ -409,7 +409,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
             {!isMobile && components.scanQRCode}
             {!isMobile && components.languageSwitcher}
             {!isMobile && components.subAccount}
-            {components.chainMenu}
+            <span className="nx-nav-chain">{components.chainMenu}</span>
             <span className="nx-nav-wallet">{components.walletConnect}</span>
             {/* PFP editor stays on desktop (borst 2026-12-07): at ~390px the six-item right group
                 overflows into the logo; the wallet pill already carries the identity on phone. */}
@@ -483,6 +483,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           // SDK's slate / purple defaults (pane, grid, separator, teal volume) never show.
           colorConfig: { ...getColorConfig(), ...CHART_COLOR_CONFIG },
           overrides: { ...CHART_OVERRIDES },
+          ...(isMobile ? { disabled_features: [...PHONE_CHART_OFF] } : {}),
           // The SDK types this as EVERY study key; TradingView reads a partial map (only the keys given change).
           studiesOverrides: { ...CHART_STUDIES_OVERRIDES } as unknown as NonNullable<TradingPageProps["tradingViewConfig"]>["studiesOverrides"],
         },

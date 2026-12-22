@@ -142,3 +142,19 @@ test("the Lab: phone trims to Runs · Flow · Tools and sends the Proof tab to /
   const bar = src("pages/lab/LabStatusBar.tsx");
   assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/);
 });
+
+test("the network badge: a circle without the SDK's corner triangle, 44px to tap; the triangle's markup is still the SDK's", () => {
+  assert.match(src("utils/config.tsx"), /<span className="nx-nav-chain">\{components\.chainMenu\}<\/span>/);
+  assert.match(css, /\.nx-nav-chain button > div \{ border-radius: 9999px !important; \}/);
+  assert.match(css, /\.nx-nav-chain button > div > \.oui-absolute:last-child \{ display: none; \}/);
+  assert.match(css, /\.nx-nav-chain button::after \{ content: ""; position: absolute; inset: -6px; \}/, "32px + 6 each side = 44");
+  const sdk = readFileSync(new URL("../../node_modules/@orderly.network/ui-scaffold/dist/index.mjs", import.meta.url), "utf8");
+  const ui = sdk.slice(sdk.indexOf("var ChainMenuUiMobile"), sdk.indexOf("var ChainMenuWidget"));
+  assert.match(ui, /oui-h-8 oui-w-8/);
+  assert.match(ui, /className: "oui-absolute oui-end-0 oui-bottom-0"/);
+});
+
+test("Trade on phones: the Markets row is off in CSS only (never drawn, then removed); 768+ keeps it", () => {
+  assert.match(css, /@media \(max-width: 767px\) \{ \.nx-perp-back \{ display: none; \} \}/);
+  assert.match(src("pages/perp/Symbol.tsx"), /<div className="nx-perp-back"[^>]*>\s*<a href="\/markets"/);
+});

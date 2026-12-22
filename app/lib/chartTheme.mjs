@@ -14,6 +14,10 @@ export const CHART_DOWN = "#f7525f";
 /** The trade page's canvas: true neutral, one step off the status bar's pure black. */
 export const CHART_BG = "#0a0a0a";
 
+/** On the phone layout a thumb dragged up or down the chart scrolls the page instead of moving the candles, which trapped it
+ *  there. A touch-only switch: sideways pan, pinch zoom, the price scale's own drag and every mouse wheel stay TradingView's. */
+export const PHONE_CHART_OFF = Object.freeze(["vert_touch_drag_scroll"]);
+
 /** Orderly's chart colorConfig (ui-tradingview getColorConfig). Merged LAST in config.tsx, so it always wins. */
 export const CHART_COLOR_CONFIG = Object.freeze({
   chartBG: CHART_BG,
