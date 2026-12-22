@@ -2785,3 +2785,14 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
   same day the count was 100: that window ended an hour differently. 46.5% overlap with `oi_coil_break_v2` (29.8% by
   chance), 47.4% / 45.9% by half.
 - **Scoreboard cron:** the first run on its own schedule built the board at 08:53:58 UTC.
+
+## 2026-12-22 · OKX recorder marks late hours; candidate C's rulings
+- **Why:** candidate C ignores an hour of OKX open interest that came more than 2 hours after its bar closed. borst asked for
+  the mark before signing, to measure how often that happens live.
+- **What:** `late: true` on the row, plus `lateSince` and each coin's `arrivals` on `GET /intel/okx-oi`. `stillMissing` counts
+  hours past the limit that have not come at all, so an outage shows before it is refilled. The 60-day backfill was still
+  running when this was written and is never called late.
+- **Rulings (borst, on the unsigned page):** no overlap kill rule; `oi_coil_break_v2` and `oi_coil_break_okx` both passing is one
+  idea passing; no coil variant after this one. #895 merged the draft unsigned at 09:14 UTC.
+- **Corrected:** #895 gave candidate C's registration as +162 bytes on `/lab` and +1,930 on `/perp`. Two builds of one unchanged
+  source differ by that much. Compared like with like the trial added 20 and 9 bytes.

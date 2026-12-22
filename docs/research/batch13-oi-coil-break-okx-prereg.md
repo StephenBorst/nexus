@@ -84,8 +84,10 @@ read's events moved 3 days either way.
 
 - By half: 47.4% of the first 38 events overlap v2, and 45.9% of the last 61. Steady.
 - So changing the data changes about half of the trades. The other half is v2's bet again, and that half is one bet.
-- **No kill rule.** Sharing trades with v2 is the design: the two are compared. What the overlap decides is how a result may
-  be read: if both pass, that is one idea passing, never two.
+- **No kill rule** (borst, 2026-12-22). Sharing trades with v2 is the design: the two are compared.
+- **One family** (borst, 2026-12-22). `oi_coil_break`, `oi_coil_break_v2` and this read are one idea. If v2 and this read both
+  pass, that is **one idea passing, never two**, and it is said that way wherever their results are shown together.
+- **The last coil variant** (borst, 2026-12-22). No further version of the coil break is registered after this one.
 
 **`OVERLAP_PAIRS` on registration:** `oi_coil_break_okx` × each of `oi_coil_break`, `oi_coil_break_v2`, `oi_trend_confirm`,
 `or_squeeze_break`, `disbelief_squeeze_long`.
@@ -135,15 +137,18 @@ The cost every trade pays: 2.5 bps taker on entry + 2.5 bps on exit (5 bps round
 
 - **Scoreboard CPU:** about 100 ms a pass over 19 coins, local node, the same as v2 (it runs v2's body). The registration PR
   times the whole board (`tools/perf/scoreboardCpu.mjs`). One new series a coin to load.
-- **`/lab` first load:** this draft adds **0 bytes**: no built file contains any file it touches. Built on main after #890,
-  `/lab` is 1,069,665 bytes gzip. A trial build with the registration and house-run entries added measured **+162 bytes**:
-  1,069,665 → 1,069,827. The same trial moved one shared file onto `/perp`'s first load: +1,930 bytes, 1,379,193 → 1,381,123,
-  under its cap. The registration PR checks both.
+- **`/lab` first load:** this draft adds **0 bytes**: no built file contains any file it touches. A trial build with the
+  registration and house-run entries added about **20 bytes** gzip to `/lab` (1,069,807 → 1,069,827) and 9 to `/perp`
+  (1,381,114 → 1,381,123). Corrected 2026-12-22: this page first said +162 and +1,930. That was the build, not this read:
+  the same source builds two ways, about 2 KB apart on `/perp`, and the first figures compared one way with the other. The
+  registration PR checks both.
 
 ## What the registration PR must also do
 
-- **The recorder's `late` stamp, before the counted start.** `okxOi.mjs` marks a row `late: true` when it is recorded more
-  than 2 hours after its bar closed (`OKX_OI_LATE_MS`). Rows filled in earlier carry no mark, and no event that counts reads one.
+- **Check the recorder's `late` mark began before the counted start.** `okxOi.mjs` marks a row `late: true` when it is recorded
+  more than 2 hours after its bar closed (`OKX_OI_LATE_MS`), for bars closing from `lateSince` on (`/intel/okx-oi`). Older rows
+  carry no mark, so the backfill must be complete too (`missing` 0) before the counted start: then every unmarked row was
+  already in hand when the first live hour ran.
 - Move the generator out of the drafts file unchanged. Fingerprint (a tape set with OKX's open interest),
   `pipeline-stages.json`, the timeline's first event, the `OVERLAP_PAIRS` lines.
 - `okxOiHist` joins `READ_SERIES`: the brain, the scoreboard, parity and the paid-feed gate all load it. The recorder's own
@@ -159,7 +164,7 @@ The cost every trade pays: 2.5 bps taker on entry + 2.5 bps on exit (5 bps round
 Decisions for borst:
 
 1. **Sign the rule as drafted** (v2's settings, OKX's open interest in coins, the 2-hour rule), or drop it?
-2. **No kill rule on the overlap with v2**, for the reason above?
+2. **No kill rule on the overlap with v2, one family with it, and no coil variant after this one**, as you ruled on 2026-12-22?
 3. **House run** wired in the registration PR, judged by its own page (sign both)?
 
 *borst's words, in session, with the date.*

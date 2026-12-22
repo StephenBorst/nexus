@@ -13,6 +13,11 @@
 // loses that hour for good (basis:hist). This endpoint has history, so each run asks for the newest hour it is MISSING:
 // a refused hour, an outage up to 60 days and the first backfill are all the same step, done until nothing is missing.
 // The series is never trimmed (~0.5 MB a coin a year), so it needs no archive.
+//
+// LATE rows (borst 2026-12-22): a refused hour refilled later is right, but nobody had it at the time. A row recorded more
+// than OKX_OI_LATE_MS after its bar closed is stored with `late: true`, for good, so a read can leave it out of its grade the
+// way its live run had to. Judged only for bars closing from `lateSince` on (this rule's first run): older hours are the
+// one-time backfill or were stored unmarked, and nobody can say now when they came. They carry no mark.
 import { okxGetAll } from "./okx.mjs";
 import { readJsonStrict, readSeriesStrict } from "./strictRead.mjs";
 import { ARCHIVE_COINS } from "./histArchive.mjs";
@@ -31,6 +36,7 @@ export const MAX_PAGES = 60;                        // a run: 19 newest pages + 
 export const BUDGET_MS = 120_000;
 export const GAP_MS = 300;
 const CLOSE_LAG_MS = 5 * 60_000;                    // a bar counts as closed 5 min after its hour
+export const OKX_OI_LATE_MS = 2 * H;               // the draft read's own limit (explorerDrafts13.mjs), pinned equal by test
 const GIVE_UP_AFTER = 3;                            // answers that didn't hold an hour before we stop asking for it
 const FRESH_H = 6;
 
@@ -56,11 +62,22 @@ export function missingHours(have, now) {
   return out;
 }
 
+/** Did a bar recorded at `at` come too late to trade on? Bars that closed before `since` aren't judged. */
+export const isLate = (t, at, since) => t + H >= since && at > t + H + OKX_OI_LATE_MS;
+
+/** How a coin's hours since `since` arrived: in time, late, or past the limit and still not here. */
+export function arrivals(rows, now, since) {
+  const out = { inTime: 0, late: 0, stillMissing: 0 };
+  for (const r of rows.values()) if (r.t + H >= since) out[r.late ? "late" : "inTime"]++;
+  for (let t = hourOf(since + H - 1) - H; t <= newestClosed(now); t += H) if (!rows.has(t) && isLate(t, now, since)) out.stillMissing++;
+  return out;
+}
+
 /**
  * One coin, one page: the newest missing hour and the 99 before it. Mutates `s` (rows by hour + its state).
  * A stored hour is never rewritten: a different value for it is counted in `changed` (this run's) and dropped.
  */
-async function fillPage(coin, s, now, get) {
+async function fillPage(coin, s, now, get, since) {
   const want = missingHours(s.rows, now).find((t) => (s.absent[t] || 0) < GIVE_UP_AFTER);
   if (want == null) return "full";
   const r = await okxGetAll([`${OKX_OI_URL}?instId=${coin}-USDT-SWAP&period=1H&limit=${PAGE}&end=${want + H}`], get);
@@ -69,7 +86,7 @@ async function fillPage(coin, s, now, get) {
   const rows = okxOiRows(r.json[0].data, now);
   for (const row of rows) {
     const old = s.rows.get(row.t);
-    if (!old) { s.rows.set(row.t, row); s.added++; delete s.absent[row.t]; }
+    if (!old) { s.rows.set(row.t, isLate(row.t, now, since) ? { ...row, late: true } : row); s.added++; delete s.absent[row.t]; }
     else if (old.coin !== row.coin || old.usd !== row.usd) s.changed++;
   }
   // Asked and answered without these hours: a full page covers down to its oldest row, a short one its whole 100 hours.
@@ -92,7 +109,8 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
     const deadline = clock() + BUDGET_MS;
     const get = { tries: 3, fetchImpl, sleep, random, deadline, now: clock };
     const prev = await readJsonStrict(kv, OKX_OI_STATE_KEY, { empty: { coins: {} }, isShape: (v) => !!v?.coins && typeof v.coins === "object" });
-    const state = { at: now, coins: { ...prev.coins } }, series = new Map(), unread = [];
+    const since = Number.isFinite(prev.lateSince) ? prev.lateSince : now;
+    const state = { at: now, lateSince: since, coins: { ...prev.coins } }, series = new Map(), unread = [];
     for (const coin of coins) {
       try {
         const rows = await readSeriesStrict(kv, okxOiKey(coin));
@@ -109,7 +127,7 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
       const again = [];
       for (const coin of todo) {
         if (pages >= MAX_PAGES || clock() >= deadline) break;
-        const did = await fillPage(coin, series.get(coin), now, get);
+        const did = await fillPage(coin, series.get(coin), now, get, since);
         if (did === "full") continue;
         pages++;
         if (did === "read") again.push(coin); // a refused coin waits for the next hour
@@ -123,7 +141,8 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
       if (s.added) await kv.put(okxOiKey(coin), JSON.stringify(rows));
       added += s.added;
       state.coins[coin] = { rows: rows.length, from: rows[0]?.t ?? null, to: rows.at(-1)?.t ?? null,
-        missing: missingHours(s.rows, now).length, changed: s.changed, absent: s.absent, error: s.error };
+        missing: missingHours(s.rows, now).length, changed: s.changed, absent: s.absent, error: s.error,
+        arrivals: arrivals(s.rows, now, since) };
     }
     await kv.put(OKX_OI_STATE_KEY, JSON.stringify(state));
     const late = coins.filter((c) => unread.includes(c) || !(state.coins[c]?.to >= newestClosed(now) - FRESH_H * H));
@@ -131,7 +150,7 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
   });
 }
 
-const NOTE = "Recording only (OKX USDT perps, hourly). Nothing grades, trades or shows it. t = the bar's open; its value is known at t + 1h.";
+const NOTE = "Recording only (OKX USDT perps, hourly). Nothing grades, trades or shows it. t = the bar's open; its value is known at t + 1h. late = recorded more than 2h after its bar closed; judged for bars closing from lateSince on.";
 
 /** GET /intel/okx-oi (how complete each coin is) and /intel/okx-oi/:coin (the rows). Read-only, public market data. */
 export async function handleOkxOi(parts, request, env) {
@@ -142,9 +161,9 @@ export async function handleOkxOi(parts, request, env) {
       const s = await readJsonStrict(kv, OKX_OI_STATE_KEY, { empty: { at: null, coins: {} } });
       const coins = Object.fromEntries(OKX_OI_COINS.map((c) => {
         const x = s.coins?.[c];
-        return [c, x ? { rows: x.rows, from: x.from, to: x.to, missing: x.missing, changed: x.changed, error: x.error } : null];
+        return [c, x ? { rows: x.rows, from: x.from, to: x.to, missing: x.missing, changed: x.changed, error: x.error, arrivals: x.arrivals ?? null } : null];
       }));
-      return json({ at: s.at, coins, source: OKX_OI_URL, note: NOTE }, request);
+      return json({ at: s.at, lateSince: s.lateSince ?? null, coins, source: OKX_OI_URL, note: NOTE }, request);
     }
     const coin = String(parts[2]).toUpperCase();
     if (!OKX_OI_COINS.includes(coin)) return json({ error: "coin not recorded", coins: OKX_OI_COINS }, request, 404);
