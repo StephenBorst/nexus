@@ -87,7 +87,8 @@ export const BAR = Object.freeze({ row: 56, float: 10, side: 12, minTab: 48, bg:
 export const TIGHT_GAP_ROUTES = Object.freeze(["/perp"]);
 /** Bar-only routes beyond ROUTES: /markets (its own list layout), /portfolio/setting because that layout reserves the bar by itself. */
 export const BAR_EXTRA_ROUTES = Object.freeze(["/markets", "/portfolio/setting"]);
-export const deadGapFor = (route) => (TIGHT_GAP_ROUTES.includes(route) ? BAR.tightDeadGap : BAR.maxDeadGap);
+export const LAUNCHER_GAP_ROUTES = Object.freeze(["/proof"]);
+export const deadGapFor = (route) => (TIGHT_GAP_ROUTES.includes(route) ? BAR.tightDeadGap : LAUNCHER_GAP_ROUTES.includes(route) ? 96 : BAR.maxDeadGap);
 
 /**
  * Problems (plain lines) for one reading of the bar. `bar` is null when there is no .nx-bottom-nav in the DOM, else
