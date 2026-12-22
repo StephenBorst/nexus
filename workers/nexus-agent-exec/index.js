@@ -19,6 +19,7 @@ import bs58 from "bs58";
 import { accruePaperAgg } from "../../app/lib/paperStats.mjs";
 import { nextPaperHead, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
 import { runKill } from "./killSwitch.mjs";
+import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./delisted.mjs";
 import { backstopWanted, backstopTrigger, backstopOrder, algoOrderIdFrom, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, BACKSTOP_MAX_TRIES, BACKSTOP_MULT } from "./backstop.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, HALT_READ_FAILED, haltBlocksEntry } from "../../app/lib/liveHalt.mjs";
@@ -317,6 +318,17 @@ function getMarkPrice(symbol, env, cache) {
     })());
   }
   return cache.get(symbol);
+}
+
+// Is this market gone from Orderly right now (delisted.mjs)? Its own strict reads: orderlyPublicGet hands back the JSON of
+// a 5xx as if it were an answer, so here anything but a 2xx throws and counts as "not delisted". Once per symbol per tick.
+function marketDelisted(symbol, cache) {
+  const strict = (path) => {
+    const key = `strict:${path}`;
+    if (!cache.has(key)) cache.set(key, orderlyGet(`${ORDERLY_API}${path}`, { httpErrors: "throw" }));
+    return cache.get(key);
+  };
+  return delistedNow(symbol, strict);
 }
 
 const BATCH_SIZE = 10; // bounded concurrency — fast without hammering the APIs
@@ -1365,9 +1377,21 @@ async function monitorPosition(address, state, config, env, cache) {
   let currentPrice;
   try {
     currentPrice = await getMarkPrice(pos.symbol, env, cache);
+    delete pos.delist; // Orderly still answers for this market
   } catch (e) {
     currentPrice = pos.current_price;
     console.error(`[exec] ${address.slice(0, 10)} mark price fetch failed, using cached ${currentPrice}:`, e.message);
+    // PAPER only: no price because Orderly DELISTED the market? A refused read (429, timeout, challenge page) is an
+    // OrderlyError and is never asked. Ten minutes of the exact delisted answer (delisted.mjs) closes the position at the
+    // last mark read; anything else in between starts the count again.
+    if (pos.paper) {
+      pos.delist = nextDelist(pos.delist, !refusedRead(e) && await marketDelisted(pos.symbol, cache), Date.now());
+      if (delistConfirmed(pos.delist) && Number.isFinite(currentPrice) && currentPrice > 0) {
+        console.log(`[exec] ${address.slice(0, 10)} ${pos.symbol} is delisted on Orderly: closing the paper position at the last mark ${currentPrice}`);
+        await closePosition(address, state, config, env, "DELISTED", cache, currentPrice);
+        return;
+      }
+    }
   }
 
   // No usable price at all (no cached value either): the only exit we can judge
