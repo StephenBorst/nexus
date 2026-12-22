@@ -45,8 +45,14 @@ test("the fade under the dock never catches a tap and sits under it", () => {
 });
 
 test("the header's blur is on ::before, never on the header (it would re-anchor the bell's position:fixed panel); phones only", () => {
-  const i = css.indexOf("  .oui-scaffold-topNavbar { background: transparent !important; }");
+  const i = css.indexOf("  .oui-scaffold-topNavbar {");
   assert.ok(i > 0);
+  const header = block("  .oui-scaffold-topNavbar");
+  assert.match(header, /background: transparent !important;/);
+  assert.match(header, /height: 44px !important;/, "capped at the 44px row: no safe-area-sized dead glass under the content");
+  assert.match(header, /padding-top: 0 !important;/);
+  assert.match(header, /padding-bottom: 0 !important;/);
+  assert.match(css, /\.oui-scaffold-root \{ padding-top: 0 !important; \}/, "the SDK root's oui-pt-2 dead band above the header is gone");
   assert.ok(css.lastIndexOf("@media (max-width: 767px) {", i) > css.lastIndexOf("\n}\n", i), "inside a 767px block");
   const layer = block("  .oui-scaffold-topNavbar::before");
   assert.match(layer, /z-index: -1/);
