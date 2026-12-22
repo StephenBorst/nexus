@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
 const require = createRequire(import.meta.url);
 const argv = process.argv.slice(2);
@@ -58,7 +58,8 @@ const barResults = [];
 try {
   for (const route of routes) results.push(await checkRoute(route));
   // Phone bottom nav: present and right at 360 (and with a forced 34px inset) on every route; absent at 768 and 1280.
-  for (const route of routes) barResults.push(await checkBar(route));
+  for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
+  barResults.push(await checkBarUnderDisclaimer("/lab"));
   for (const w of [768, 1280]) barResults.push(await checkBarAbsent(w, routes[0]));
 } finally {
   await browser.close();
@@ -148,10 +149,13 @@ function findOffenders() {
 }
 
 // ── Phone bottom nav checks. Their own contexts, so the checks above see exactly what they always saw. The app shows an onboarding
-// modal on non-public routes for a fresh browser, and the bar hides under a modal by design, so these contexts are marked onboarded.
-async function barContext(width, height) {
+// modal and the Service Disclaimer on a fresh browser, and the bar hides under a dialog by design, so these contexts are marked
+// onboarded and the disclaimer accepted: the layout checks read the screen a returning visitor sees.
+async function barContext(width, height, { accepted = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { try { localStorage.setItem("ntl_onboarded", "true"); } catch { /* storage blocked */ } });
+  await ctx.addInitScript((ok) => {
+    try { localStorage.setItem("ntl_onboarded", "true"); if (ok) localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* storage blocked */ }
+  }, accepted);
   await ctx.route("**/*", (r) => (isLocal(r.request().url(), origin) ? r.continue() : r.abort("internetdisconnected")));
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());
   return ctx;
@@ -166,6 +170,24 @@ async function openDrawn(page, route) {
   await page.waitForTimeout(SETTLE_MS);
 }
 
+// The other half: while the disclaimer is up, the bar is gone (a tab must not walk past it).
+async function checkBarUnderDisclaimer(route) {
+  const label = `bar hidden under the disclaimer ${route}`;
+  const ctx = await barContext(VIEWPORT.width, VIEWPORT.height, { accepted: false });
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    const seen = await page.evaluate(() => ({ dialog: (document.querySelector('[role="dialog"][data-state="open"]')?.textContent || "").includes("Service Disclaimer"), bar: !!document.querySelector(".nx-bottom-nav") }));
+    if (!seen.dialog) problems.push("the Service Disclaimer did not open for a fresh visitor");
+    else if (seen.bar) problems.push("the bottom nav shows under the open disclaimer");
+  } catch (e) {
+    problems.push(`did not load: ${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: label, ok: problems.length === 0, problems };
+}
+
 async function checkBar(route) {
   const label = `bar ${route}`;
   const ctx = await barContext(VIEWPORT.width, VIEWPORT.height);
@@ -173,17 +195,29 @@ async function checkBar(route) {
   const problems = [];
   try {
     await openDrawn(page, route);
+    // Offline a page can be shorter than the screen, which would skip the dead-gap check (a doubled pad on /markets passed that
+    // way). A tall spacer above the page's content makes every route scroll, and leaves the bottom spacing as it is.
+    const spaced = await page.evaluate(() => {
+      const host = document.querySelector(".oui-scaffold-container");
+      if (!host) return false;
+      const s = document.createElement("div");
+      s.style.cssText = "height:1200px;flex-shrink:0";
+      host.prepend(s);
+      return true;
+    });
+    if (!spaced) problems.push("no .oui-scaffold-container to measure");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(800);
     const a = await page.evaluate(readBar);
-    problems.push(...barVerdict({ width: VIEWPORT.width, bar: a.bar, scrollable: a.scrollable }));
+    const maxGap = deadGapFor(route);
+    problems.push(...barVerdict({ width: VIEWPORT.width, bar: a.bar, scrollable: a.scrollable, maxGap }));
     // The same page with a 34px bottom inset (a 3-button or gesture bar on an edge-to-edge window), forced through the one variable.
     await page.evaluate(() => document.documentElement.style.setProperty("--nx-safe-bottom", "34px"));
     await page.waitForTimeout(500);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(300);
     const b = await page.evaluate(readBar);
-    problems.push(...barVerdict({ width: VIEWPORT.width, bar: b.bar, scrollable: b.scrollable, inset: 34, label: "with a 34px inset" }));
+    problems.push(...barVerdict({ width: VIEWPORT.width, bar: b.bar, scrollable: b.scrollable, inset: 34, label: "with a 34px inset", maxGap }));
   } catch (e) {
     problems.push(`did not load: ${(e && e.message) || e}`);
   }

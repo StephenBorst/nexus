@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, BAR } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
 test("the gate checks the 7 swept routes at 360×800", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
@@ -84,6 +84,18 @@ test("bottom nav gate: content under the bar and double padding both fail; a sho
   const ok = { bg: "rgb(10, 10, 11)", height: 56, top: 744, bottomGap: 0, lastBottom: 720 };
   assert.match(barVerdict({ width: 360, bar: { ...ok, lastBottom: 760 } })[0], /under the bottom nav/);
   assert.match(barVerdict({ width: 360, bar: { ...ok, lastBottom: 600 } })[0], /dead space/);
-  assert.deepEqual(barVerdict({ width: 360, bar: { ...ok, lastBottom: 672 } }), [], "the launcher's 72px is allowed");
+  assert.deepEqual(barVerdict({ width: 360, bar: { ...ok, lastBottom: 680 } }), [], "64px of air is the cap");
+  assert.match(barVerdict({ width: 360, bar: { ...ok, lastBottom: 679 } })[0], /over 64/);
   assert.deepEqual(barVerdict({ width: 360, scrollable: false, bar: { ...ok, lastBottom: 300 } }), [], "a page shorter than the screen has a gap by nature");
+});
+
+test("a 56px double pad fails on /perp and /markets, at 0px inset", () => {
+  assert.deepEqual([...TIGHT_GAP_ROUTES], ["/perp"]);
+  for (const [route, natural] of [["/perp", 10], ["/markets", 52]]) { // the gaps the offline gate measures
+    const at = (gap) => barVerdict({ width: 360, bar: { bg: BAR.bg, height: 56, top: 744, bottomGap: 0, lastBottom: 744 - gap }, maxGap: deadGapFor(route) });
+    assert.deepEqual(at(natural), [], `${route} as it is passes`);
+    assert.match(at(natural + 56)[0], /dead space/, `${route} + 56 fails`);
+  }
+  assert.equal(deadGapFor("/lab"), BAR.maxDeadGap);
+  assert.ok(BAR_EXTRA_ROUTES.includes("/portfolio/setting") && BAR_EXTRA_ROUTES.includes("/markets"));
 });

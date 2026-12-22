@@ -1493,10 +1493,10 @@ export default function TokenTerminal() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div className="nx-sheen" style={{ background: BG, minHeight: "100dvh", overflowX: "clip" }}>
+      <div className="nx-sheen" style={{ background: BG, minHeight: isMobile ? undefined : "100dvh", overflowX: "clip" }}>
         {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
             Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
-        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 80 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
+        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
         <SectionHeader title="Trade any token." />
         {/* Back to the Spot landing (movers + majors + search) — a token detail otherwise had no
             way home except leaving Spot and returning. Shows on any resolved/searching state. */}
@@ -1585,7 +1585,7 @@ export default function TokenTerminal() {
               </div>
               {(wallet || solSigner.address) && <MajorsRow onOpen={(href) => navigate(href)} viewed={viewed} />}
             </div>
-            <div id="cross-chain" ref={xcRef} style={{ maxWidth: 640, marginTop: 14, marginBottom: 88 }}>
+            <div id="cross-chain" ref={xcRef} style={{ maxWidth: 640, marginTop: 14, marginBottom: isMobile ? 0 : 88 }}>
               {/* Folded by default (borst, 2026-11-05): Spot leads with tokens. It opens on its own when it is
                   the reason you're here: a bridge prompt sent you (xcPreset) or a transfer is still moving
                   (tracking resumes only while the card is mounted). The key re-mounts the fold with the preset. */}

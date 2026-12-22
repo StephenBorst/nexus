@@ -188,6 +188,11 @@ html, body {
   .oui-scaffold-root {
     padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px)) !important;
   }
+  /* The portfolio layout has no .oui-scaffold-root, so nothing above reserves the bar there (/portfolio/setting's last row sat
+     under it). Same owner, its own scroller: the SDK container that sits beside the SDK footer, outside the scaffold root. */
+  :not(.oui-scaffold-root) > .oui-scaffold-container:has(+ .oui-scaffold-bottomNav) {
+    padding-bottom: calc(12px + var(--nx-nav-reserve, 0px)) !important;
+  }
   /* The SDK's own phone bottom bar (64px footer) is replaced by .nx-bottom-nav below; this selector is the SDK footer only. */
   .oui-scaffold-bottomNav {
     display: none !important;

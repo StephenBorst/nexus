@@ -52,7 +52,9 @@ test("one owner of clearance: the scaffold root pads banner + reserve; the SDK b
   const hideAt = phoneBlock.indexOf(".oui-scaffold-bottomNav {");
   assert.ok(hideAt > 0 && hideAt < phoneBlock.indexOf("\n}\n"), "the SDK footer rule is inside the 767px block");
   assert.match(phoneBlock.slice(hideAt, hideAt + 80), /display: none !important/);
-  assert.equal((css.match(/\.oui-scaffold-bottomNav/g) || []).length, 1, "one selector, the SDK footer only");
+  // Outside the scaffold root (the portfolio layout) the container beside the SDK footer reserves the bar itself.
+  assert.match(phoneBlock, /:not\(\.oui-scaffold-root\) > \.oui-scaffold-container:has\(\+ \.oui-scaffold-bottomNav\) \{\s*padding-bottom: calc\(12px \+ var\(--nx-nav-reserve, 0px\)\) !important;/);
+  assert.equal((css.match(/\.oui-scaffold-bottomNav \{/g) || []).length, 1, "one rule hides the SDK footer");
 });
 
 test("--nx-safe-bottom is the only reader of env(safe-area-inset-bottom) in app code", () => {
@@ -69,7 +71,8 @@ test("fixed bottom things read the offset, so none sits under the bar", () => {
 });
 
 test("the shell: mounted once beside the Outlet; the header hamburger is hidden on phones only; no SDK bar swap in JS", () => {
-  assert.match(src("App.tsx"), /<Outlet \/>\s*<PhoneBottomNav \/>/);
+  assert.match(src("App.tsx"), /<Outlet \/>\s*<Suspense fallback=\{null\}><PhoneBottomNav \/><\/Suspense>/);
+  assert.match(src("App.tsx"), /const PhoneBottomNav = lazy\(\(\) => import\("@\/components\/PhoneBottomNav"\)\);/, "out of the entry chunk");
   assert.match(src("utils/config.tsx"), /className="nx-nav-tablet-only"/);
   assert.match(css, /@media \(max-width: 767px\) \{\s*\.nx-nav-tablet-only \{ display: none !important; \}/);
   assert.match(src("utils/config.tsx"), /bottomNavProps: \{\s*mainMenus: bottomNavMenus,/, "768+ keeps the SDK bar's menus untouched");
