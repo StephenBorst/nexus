@@ -2756,6 +2756,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
   and /lab phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
   real jump = hold the space, never a higher budget.
+  **Trade's LAB / PAPER strip on a phone** (2026-12-22, `LAB_STRIP_ROW_H` in labReserve.mjs, pinned by wirePipeline.test.mjs): two rows
+  of exactly 26 px, LAB then PAPER (+ the call button), data or no data; a row never wraps. The PAPER row always says something
+  (`coinStripShort`: reading / unread / "no active read on ETH"). #911's wrapping rows grew 26 to 52 px and scored up to 0.37.
   Orderly swaps its phone and desktop pages at 1024 px, not 768: a Trade hold for the phone page runs to 1023.98 px (tablets).
 
 ## Conventions

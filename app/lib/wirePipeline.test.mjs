@@ -72,7 +72,7 @@ test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper
 });
 
 test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {
-  const { coinRuns, coinView, coinStripLine, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
+  const { coinRuns, coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
   const now = Date.parse("2026-11-29T12:00:00Z");
   const h = (n) => new Date(now - n * 3600_000).toISOString();
   const t = (coin, side, reason, r, closedH) => ({ coin, side, reason, r, closedAt: h(closedH) });
@@ -110,11 +110,18 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(coinStripLine(closedOnly), "PAPER · 2 reads closed a trade on XRP in the last 24h");
   const pepe = coinView(wire, "PEPE");
   assert.equal(coinStripLine(pepe), null, "nothing here = no strip");
+  // Trade's phone row is held, so it always says something, on one line at 360 px (about 48 characters of mono 11).
+  assert.equal(coinStripShort(arb), "PAPER · 1 read in ARB now · 1 closed in 24h");
+  assert.equal(coinStripShort(closedOnly), "PAPER · 2 reads closed XRP in 24h");
+  assert.equal(coinStripShort(pepe), `PAPER · no active read on ${pepe.coin}`);
+  assert.equal(coinStripShort(null), "PAPER · reading…");
+  assert.equal(coinStripShort(coinView(null, "ARB")), "PAPER · unread right now");
+  assert.ok(coinStripShort({ state: "here", coin: "HYPE", open: 12, closed: 10 }).length <= 48);
   assert.equal(coinHeadline(pepe), "No active read on PEPE.", "the quiet line and nothing more");
   assert.equal(coinHeadline(coinView({ coins: {}, runs: [] }, "PEPE")), "No active read on PEPE.");
   assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
   assert.match(coinHeadline(coinView(null, "ARB")), /unread/);
-  for (const s of [coinStripLine(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
+  for (const s of [coinStripLine(arb), coinStripShort(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
 
   const chips = openCoinChips([{ open: { coin: "BTC", openedAt: h(1) } }, { open: { coin: "ARB", openedAt: h(5) } }, { open: { coin: "PERP_ARB_USDC", openedAt: h(2) } }, { open: { coin: "SOL", openedAt: h(9) } }, { open: null }]);
   assert.deepEqual(chips, [{ coin: "ARB", n: 2 }, { coin: "BTC", n: 1 }, { coin: "SOL", n: 1 }], "most reads first, then the newest open");
@@ -159,6 +166,11 @@ test("the Wire keeps only its quiet-state paper events, and the coin panel leads
   assert.match(strip, /onClick=\{\(\) => openMarket\(coin\)\}/, "the Trade line opens the coin panel");
   const chip = readFileSync(root("app/components/LabPulseChip.tsx"), "utf8");
   assert.match(chip, /flexWrap: isMobile \? "wrap"/, "phone LAB/PAPER stack instead of truncating");
+  // 2026-12-22: the rows are a fixed height, so the chart under them never moves when the counts land (CLS up to 0.37).
+  for (const [f, src] of [["chip", chip], ["paper", strip], ["call button", readFileSync(root("app/components/PositionCallButton.tsx"), "utf8")]]) {
+    assert.match(src, /height: isMobile \? LAB_STRIP_ROW_H/, `${f}: a held row`);
+    assert.doesNotMatch(src, /whiteSpace: isMobile \? "normal"|flexWrap: isMobile \? "wrap" : "nowrap", (?:columnGap|gap)/, `${f}: a row never wraps its own text`);
+  }
   assert.match(chip, /flex: isMobile \? "1 1 100%"/);
   assert.match(strip, /maxWidth: isMobile \? "100%"/);
 });
