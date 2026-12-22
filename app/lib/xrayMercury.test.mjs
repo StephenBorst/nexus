@@ -83,7 +83,8 @@ test("no new colours, no new mono buttons, and the semantic colours stay", () =>
   const known = new Set(["#ededf0", "#3ecf8e", "#f7525f", "#fbbf24", "#a1a1aa", "#71717a", "#52525b", "#f4f4f5", "#232327", "#141416", "#08080a", "#0a0a0b"]);
   for (const s of [idx, pan, ext]) for (const h of hex(s)) assert.ok(known.has(h.toLowerCase()), `${h} was already in these files`);
   assert.match(pan, /color: s\.c/, "the grade stats still colour by sign");
-  assert.match(idx, /color: good \? POS : NEG|\(hasWatched \? wGood : good\) \? POS : NEG/, "the verdict keeps its green/red");
+  assert.match(idx, /color: flat \? BRIGHT : good \? POS : NEG/, "the all-time verdict keeps its green/red, flat is ink");
+  assert.match(idx, /const wColor = wFlat \? BRIGHT : wv\.tone === "pos" \? POS : NEG;/, "so does the since-first-read verdict");
   assert.match(pan, /color: WARN/, "the partial-tape warning keeps its amber");
 });
 

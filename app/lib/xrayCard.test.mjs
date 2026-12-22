@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { xrayCard, cardVersion, utcStamp, shortAddr } from "./xrayCard.mjs";
-import { fillsToClosedTrades } from "./xrayGrade.mjs";
+import { fillsToClosedTrades, sinceFirstRead } from "./xrayGrade.mjs";
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 8, 25, 14, 0);
@@ -101,4 +101,21 @@ test("the Orderly card words its total as 'since first read', never as watched t
       assert.doesNotMatch(s, /watch/i);
     }
   }
+});
+
+test("a $0 wallet is flat since first read: ink, no money colour, no sign", () => {
+  for (const n of [0, 0.49, -0.49]) {
+    assert.deepEqual(sinceFirstRead(n), { tone: "flat", label: "Flat since first read" });
+    const c = xrayCard({ address: W, trades: [], track: { building: false, netRealized: n, gradedWindows: 26, daysTracked: 129, winWindowRate: 0, maxDrawdown: 0 }, now: NOW });
+    assert.equal(c.headline, "129D · FLAT SINCE FIRST READ");
+    assert.equal(c.headlineTone, "flat");
+    assert.deepEqual([c.stats[0].value, c.stats[0].tone], ["$0", "flat"]);
+    assert.match(c.title, /flat since first read/);
+    assert.match(c.description, /^Flat since first read \(129d\)/);
+    const young = xrayCard({ address: W, trades: [], track: { building: false, netRealized: n, gradedWindows: 3, daysTracked: 3 }, now: NOW });
+    assert.deepEqual([young.stats[0].value, young.stats[0].tone], ["$0", "flat"]);
+    assert.doesNotMatch(young.description, /[+-]\$/);
+  }
+  assert.equal(sinceFirstRead(0.5).tone, "pos");
+  assert.equal(sinceFirstRead(-0.5).tone, "neg");
 });
