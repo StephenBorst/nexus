@@ -9,6 +9,7 @@ import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePi
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
+import { useOverlayLock } from "@/hooks/useOverlayLock";
 import FunnelTracker from "@/components/FunnelTracker";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
@@ -59,6 +60,8 @@ if (guestParam || isPublicRoute) {
 // them before its first paint. Both now load as their own chunks.
 const OnboardingModal = lazy(() => import("@/components/OnboardingModal"));
 const NexusAssistant = lazy(() => import("@/components/NexusAssistant"));
+// Its own chunk: the entry bundle is at its budget. The bar's room is reserved in CSS, so nothing shifts when it arrives.
+const PhoneBottomNav = lazy(() => import("@/components/PhoneBottomNav"));
 // One drawer for every coin, opened from any page with openMarket() (app/lib/marketDrawerEvent.mjs).
 const MarketDrawer = lazy(() => import("@/components/MarketDrawer"));
 // "X just opened LONG BTC" toasts: polling, never on screen at first paint.
@@ -155,6 +158,7 @@ export default function App() {
   // scrolled-down feed dropped you into the MIDDLE of the profile instead of its top.
   const { pathname } = useLocation();
   const overlays = useDeferredOverlays();
+  useOverlayLock(showOnboarding);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
@@ -197,6 +201,7 @@ export default function App() {
         <AppResumeReconnect />
         <FunnelTracker />
         <Outlet />
+        <Suspense fallback={null}><PhoneBottomNav /></Suspense>
         {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
         <BannerHeightProbe />

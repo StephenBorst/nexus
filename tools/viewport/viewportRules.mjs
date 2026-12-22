@@ -74,3 +74,39 @@ export function isLocal(url, origin) {
 
 function oneLine(s) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, 300); }
 function dedupe(a) { return [...new Set(a)]; }
+
+// ── Phone bottom nav checks (2026-12-21) ──
+// The bar is phone-only (under 768px): present, #0a0a0b, docked, no taller than row + inset, the last content row clears it,
+// and no big dead gap above it (that is double padding: the scaffold root already pads the bar, a page must not add it again).
+// The dead gap is the space between the last content row and the bar. A double pad adds the bar's 56px to whatever the page
+// already leaves, so each cap has to sit under "natural gap + 56". As the offline gate draws them: /perp ends 10px above the bar
+// (cap 40), the other pages end under 64px above it and over 8px (cap 64; /markets' empty list sits at 52). A page that clears
+// the launcher on purpose (72px, LAUNCHER_CLEAR_PHONE: /arena) is not in the gate; adding it needs its own cap.
+export const BAR = Object.freeze({ row: 56, bg: "rgb(10, 10, 11)", maxDeadGap: 64, tightDeadGap: 40, phoneMax: 767 });
+export const TIGHT_GAP_ROUTES = Object.freeze(["/perp"]);
+/** Bar-only routes beyond ROUTES: /markets (its own list layout), /portfolio/setting because that layout reserves the bar by itself. */
+export const BAR_EXTRA_ROUTES = Object.freeze(["/markets", "/portfolio/setting"]);
+export const deadGapFor = (route) => (TIGHT_GAP_ROUTES.includes(route) ? BAR.tightDeadGap : BAR.maxDeadGap);
+
+/**
+ * Problems (plain lines) for one reading of the bar. `bar` is null when there is no .nx-bottom-nav in the DOM, else
+ * { bg, height, top, bottomGap, lastBottom } in viewport px. `scrollable` = the page is taller than the viewport (the gap
+ * check only means something at the bottom of a scrollable page). `inset` = the bottom inset in force for this reading.
+ */
+export function barVerdict({ width, bar, scrollable = true, inset = 0, label = "", maxGap = BAR.maxDeadGap } = {}) {
+  const p = [];
+  const at = label ? `${label}: ` : "";
+  if (!(width <= BAR.phoneMax)) {
+    if (bar) p.push(`${at}bottom nav is mounted at ${width}px (it is phone-only, under 768)`);
+    return p;
+  }
+  if (!bar) { p.push(`${at}bottom nav missing at ${width}px`); return p; }
+  if (bar.bg !== BAR.bg) p.push(`${at}bottom nav background is ${bar.bg}, expected ${BAR.bg}`);
+  if (bar.height > BAR.row + inset + 1) p.push(`${at}bottom nav is ${Math.round(bar.height)}px tall, more than row ${BAR.row} + inset ${inset}`);
+  if (Math.abs(bar.bottomGap) > 1) p.push(`${at}bottom nav is not docked: ${Math.round(bar.bottomGap)}px between it and the screen edge`);
+  if (bar.lastBottom != null) {
+    if (bar.lastBottom > bar.top + 0.5) p.push(`${at}content runs ${Math.round(bar.lastBottom - bar.top)}px under the bottom nav`);
+    else if (scrollable && bar.top - bar.lastBottom > maxGap) p.push(`${at}${Math.round(bar.top - bar.lastBottom)}px of dead space above the bottom nav (over ${maxGap}: double padding?)`);
+  }
+  return p;
+}

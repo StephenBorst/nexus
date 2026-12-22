@@ -122,3 +122,18 @@ Steps:
 6. **Release:** upload the `.apk` (the portal reads the package name from it), mint the Release NFT, submit for review.
 7. Updates later: bump `versionCode`/`versionName`, sign with the dApp Store key, submit a new release.
 
+
+## Phone bottom nav and insets (2026-12-21)
+
+The site is the app: the TWA is just Chrome around it, and this repo is web-only (there is no Android project here; PWABuilder
+packages it). The phone (under 768px) gets a docked bottom nav, `app/components/PhoneBottomNav.tsx`. Its background is the canvas
+(#0a0a0b, same as the manifest theme_color), and it pads `--nx-safe-bottom` (the only reader of `env(safe-area-inset-bottom)`),
+so the same colour fills behind a 3-button or gesture bar when the window is edge-to-edge. In a Chrome-hosted TWA the system bar
+normally sits outside the web viewport (inset 0) and the bar docks right above it.
+
+Check on a device, in both 3-button and gesture navigation: no gray strip under the bar, and the last row of every page clears it.
+If the system nav bar shows a gray scrim, set its colour to #0a0a0b in the PWABuilder package settings (Android: navigation bar
+colour / contrast enforced) and rebuild. WindowInsetsCompat.Type.systemBars() and API 35/36 targeting live in that package, not here.
+
+The shared bottom-offset contract (`--nx-nav-row`, `--nx-nav-reserve`, `--nx-nav-offset`, `--nx-page-bottom`) is documented at the end of
+`app/styles/index.css`.

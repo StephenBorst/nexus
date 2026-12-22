@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Navigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
 import { useLabStats } from "@/hooks/useLabStats";
@@ -159,11 +159,13 @@ export default function TheLabPage() {
   useEffect(() => {
     const onTab = (e: Event) => {
       const t = normTab((e as CustomEvent).detail?.tab);
+      // Phones have no Proof tab in the Lab (2026-12-21): AgentView's link to it goes to /proof (a push, so Back returns here).
+      if (t === "proof" && window.matchMedia("(max-width: 767px)").matches) { navigate("/proof"); return; }
       if (t) setActiveTabRaw(t);
     };
     window.addEventListener("nexus:lab-tab", onTab);
     return () => window.removeEventListener("nexus:lab-tab", onTab);
-  }, []);
+  }, [navigate]);
   // Onboarding: mark the agent step done once the user has opened the flagship at least
   // once (persisted so it stays checked across sessions). Live state so the checkmark
   // ticks the moment they land on the tab, not on next mount.
@@ -231,7 +233,7 @@ export default function TheLabPage() {
   const mode = modeOfTab(activeTab);
   const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
   useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
-  const modeTabs: LabTab[] = LAB_MODES.map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
+  const modeTabs: LabTab[] = LAB_MODES.filter((m) => !(isMobile && m.id === "proof")).map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
   const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "boards";
   const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
@@ -292,6 +294,8 @@ export default function TheLabPage() {
       canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
   );
 
+  // Phone: the Lab has no Proof tab; any link that lands on it (?tab=proof, ?tab=shelf, ?mode=proof, ?mode=shelf, a rotate from desktop) goes to /proof.
+  if (isMobile && activeTab === "proof") return <Navigate to="/proof" replace />;
   return (
     <div className="nx-sheen" style={{ background: C.canvas, padding: 0 }}>
       {/* ── LIVE MARKET TAPE ── directly under the site nav, like Feed and the landing page (2026-12-06); a thin,
@@ -320,7 +324,7 @@ export default function TheLabPage() {
       <TimeStopReminder />
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
           of the fixed bottom-right NEXUS FAB, instead of resting under it. */}
-      <div style={{ padding: isMobile ? "14px 14px 88px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
+      <div style={{ padding: isMobile ? "14px 14px 24px" : "14px 20px 24px", maxWidth: LAB_MAX_W, margin: "0 auto" }}>
         {/* Information hierarchy: the graded record (the moat claim) + onboarding
             lead, then the active tab — the task the user came for. The ambient promo/
             status chrome (market, network-verify, PRO badge) used to stack ~415px
@@ -492,7 +496,7 @@ export default function TheLabPage() {
         {/* Mobile: the page now sizes to content (no minHeight:100dvh canyon), so the footer sits on
             the last lens. Just a small bottom pad keeps BUY $NEXUS ~24px clear of the floating ◆ — no
             140px black lake. Desktop spacing is unchanged. */}
-        <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 88 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 24 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
           {tapeHidden && (
             <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}

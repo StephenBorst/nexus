@@ -41,7 +41,7 @@ test("the phone launcher is a draggable floating button, hidden on Trade and an 
   // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
   // off-screen and untappable. 44px round, inset 12px from the edge by default, draggable like the
   // desktop orb (borst 2026-12-07: he dragged it on his phone before the edge tab took the drag away).
-  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: "calc\(var\(--nx-safe-right, 0px\) \+ 12px\)", bottom: `calc\(\$\{84 \+ bannerH\}px \+ var\(--nx-safe-bottom, 0px\)\)` \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
+  assert.match(f, /anchor \? \{ left: anchor\.x, top: anchor\.y \} : asTab \? \{ right: "calc\(var\(--nx-safe-right, 0px\) \+ 12px\)", bottom: `calc\(\$\{12 \+ bannerH\}px \+ var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\)\)` \}/, "a saved drag position wins on phone too; the default clears the bottom nav AND the announcements banner");
   assert.match(f, /const bannerH = useBannerHeight\(\);/, "the launcher reads the live banner height");
   assert.match(f, /window\.innerHeight - h - \(isMobile \? bannerH : 0\)/, "a dragged or clamped anchor stays above the banner on phones");
   assert.match(f, /width: 44, height: 44/, "44px round button, a real tap target");
@@ -65,7 +65,7 @@ test("Orderly announcements banner: live height pads phone content and lifts the
   assert.match(app, /<BannerHeightProbe \/>/, "mounted once in the app shell, every page");
   const css = src("../styles/index.css");
   assert.match(css, /--nx-banner-height: 0px;/);
-  assert.match(css, /\.oui-scaffold-root \{\s*padding-bottom: var\(--nx-banner-height, 0px\) !important;/, "phone content scrolls clear of the banner");
+  assert.match(css, /\.oui-scaffold-root \{\s*padding-bottom: calc\(var\(--nx-banner-height, 0px\) \+ var\(--nx-nav-reserve, 0px\)\) !important;/, "phone content scrolls clear of the banner");
   assert.match(css, /\.oui-notification-previous-btn,\s*\.oui-notification-next-btn/, "Prev/Next circles get the 40px floor");
   assert.match(css, /\.oui-notification-close-all-btn \{ min-height: 40px/, "Close-all gets the 40px floor");
   assert.match(css, /svg\.oui-absolute\.oui-start-6\.oui-text-base-contrast-54/, "scaffold back chevron gets the 40px floor");
@@ -88,7 +88,7 @@ test("copilot dot and panel share one anchor position (2026-12-09)", () => {
   assert.match(f, /p\.y \+ PANEL_H - DOT/);
 });
 
-test("/proof bottom padding clears floating copilot diamond on phones", () => {
+test("/proof phone bottom padding is 24px of air: the scaffold root already reserves the bottom nav", () => {
   const f = src("../pages/proof/index.tsx");
-  assert.match(f, /readingShell\(isMobile,\s*isMobile\s*\?\s*\{[^}]*bottom:\s*144[^}]*\}/, "readingShell bottom padding is 144px on phone to clear 84px nav + 52px diamond + 8px margin");
+  assert.match(f, /readingShell\(isMobile,\s*isMobile\s*\?\s*\{[^}]*bottom:\s*24[^}]*\}/, "no second nav clearance on the page; the launcher fades while scrolling down");
 });

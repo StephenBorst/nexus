@@ -492,7 +492,7 @@ export default function AnalyzePage() {
   const hasResult = !loading && !!address && ((trades && trades.length > 0) || (orderly && orderly.venues.length > 0));
 
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px calc(var(--nx-safe-bottom, 0px) + 96px)" : "32px 24px calc(var(--nx-safe-bottom, 0px) + 96px)", color: BRIGHT }}>
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : "32px 24px calc(var(--nx-safe-bottom, 0px) + 96px)", color: BRIGHT }}>
       {address && (
         <button
           type="button"

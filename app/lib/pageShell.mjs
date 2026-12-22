@@ -23,13 +23,15 @@ export function readingShell(isMobile, { top = 0, bottom = 0 } = {}) {
 // Phone: the launcher is a 44px button 84px above the bottom (+ the safe-area inset); the phone scroller already pads for
 // Orderly's banner (--nx-banner-height, index.css), so only 84 + 44 + a 12px gap is added here. Desktop: the 52px orb sits 16px
 // up, so 16 + 52 + a 28px gap. Used by the two X-loop views only; every other reading page keeps readingShell's own bottom.
-export const LAUNCHER_CLEAR_PHONE = 140;
+// 2026-12-21: the phone scaffold root pads the bottom nav + inset itself (--nx-nav-reserve), so a page only clears the launcher's
+// own footprint above the bar: 12px gap + 44px button + 16px air. No inset term on phones.
+export const LAUNCHER_CLEAR_PHONE = 72;
 export const LAUNCHER_CLEAR_DESKTOP = 96;
 
 /** @param {boolean} isMobile @param {{ top?: number }} [pad] @returns {Css} */
 export function readingShellClearLauncher(isMobile, { top = 0 } = {}) {
   const x = readingInset(isMobile);
-  const clear = `calc(var(--nx-safe-bottom, 0px) + ${isMobile ? LAUNCHER_CLEAR_PHONE : LAUNCHER_CLEAR_DESKTOP}px)`;
+  const clear = isMobile ? `${LAUNCHER_CLEAR_PHONE}px` : `calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)`;
   return { ...readingShell(isMobile, { top }), padding: `${top}px ${x}px ${clear}` };
 }
 

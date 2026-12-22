@@ -523,7 +523,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
           onConfirm={() => { const c = pendingCopy; setPendingCopy(null); doCopy(c.sym, c.side, c.refPrice, c.lev, c.leader); }} />
       )}
       {toast && (
-        <div className="nx-fade-in" style={{ position: "fixed", bottom: 20, left: 20, zIndex: 8000, background: "#0f0f11", border: "1px solid #33333a", borderLeft: `3px solid ${TRACKED}`, borderRadius: 6, padding: "10px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: TRACKED, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
+        <div className="nx-fade-in" style={{ position: "fixed", bottom: "calc(20px + var(--nx-nav-offset, 0px))", left: 20, zIndex: 8000, background: "#0f0f11", border: "1px solid #33333a", borderLeft: `3px solid ${TRACKED}`, borderRadius: 6, padding: "10px 14px", fontFamily: "var(--nx-font-mono)", fontSize: 11, color: TRACKED, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
           {toast}
         </div>
       )}

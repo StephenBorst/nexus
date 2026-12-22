@@ -21,6 +21,7 @@ import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useBannerHeight } from "@/hooks/useBannerHeight";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
+import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { useScrollDownHide } from "@/hooks/useScrollDownHide";
 import { launcherPlacement } from "@/lib/launcherRules.mjs";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -213,6 +214,7 @@ export default function NexusAssistant() {
   const panelH = compact ? "80dvh" : 560;
   const typing = useTypingFocus(isMobile && !open);
   const scrollHidden = useScrollDownHide(isMobile && !open);
+  useOverlayLock(open);
   const orbHidden = typing || scrollHidden;
   const reduceMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [view, setView] = useState<"chat" | "settings">("chat");
@@ -672,7 +674,7 @@ export default function NexusAssistant() {
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
           // bottom also clears Orderly's announcements banner while it's visible.
-          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${84 + bannerH}px + var(--nx-safe-bottom, 0px))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 16px)" }),
+          ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-safe-bottom, 0px) + 16px)" }),
           // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,

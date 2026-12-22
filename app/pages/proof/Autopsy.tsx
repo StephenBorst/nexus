@@ -62,7 +62,7 @@ export default function AutopsyPage() {
   const paperHref = `/proof/paper/${encodeURIComponent(axis)}`;
 
   return (
-    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px calc(var(--nx-safe-bottom, 0px) + 96px)`, fontFamily: UI, color: BRIGHT }}>
+    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px ${isMobile ? "72px" : "calc(var(--nx-safe-bottom, 0px) + 96px)"}`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta title={v.state === "ok" && v.name ? `${readTitle(v.name)}: autopsy` : "Autopsy"} description={v.note} />
       <div style={{ ...kickerStyle, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · <Link to={paperHref} style={{ color: FOG, textDecoration: "none" }}>On paper</Link> · Autopsy

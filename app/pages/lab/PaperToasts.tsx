@@ -32,7 +32,7 @@ export function PaperToasts() {
   }, [toasts]);
   if (!toasts.length) return null;
   return (
-    <div role="status" aria-live="polite" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 9990, display: "flex", flexDirection: "column", gap: 8, maxWidth: "calc(100vw - 32px)", width: 340 }}>
+    <div role="status" aria-live="polite" style={{ position: "fixed", left: 16, bottom: "calc(16px + var(--nx-nav-offset, 0px))", zIndex: 9990, display: "flex", flexDirection: "column", gap: 8, maxWidth: "calc(100vw - 32px)", width: 340 }}>
       {toasts.map((e) => (
         <button key={toastKey(e)} type="button" className="nx-fade-in" onClick={() => { openMarket(e.coin, e.axis); setToasts((cur) => cur.filter((x) => toastKey(x) !== toastKey(e))); }}
           style={{ textAlign: "left", cursor: "pointer", padding: "10px 12px", borderRadius: 8, background: C.surface, border: `1px solid ${C.borderStrong}`, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>

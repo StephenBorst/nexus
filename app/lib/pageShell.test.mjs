@@ -33,3 +33,13 @@ test("Lab: the regime / status bar sits on the same rails as the header and body
   assert.match(lab, /TERMINAL_COLUMNS/);
   assert.doesNotMatch(lab, /1440/);
 });
+
+test("phone clearance: the scaffold root pads the bar and inset, so a page adds only the launcher footprint; desktop keeps its inset term", async () => {
+  const { LAUNCHER_CLEAR_PHONE, LAUNCHER_CLEAR_DESKTOP, readingShellClearLauncher } = await import("./pageShell.mjs");
+  assert.equal(LAUNCHER_CLEAR_PHONE, 72);
+  assert.ok(LAUNCHER_CLEAR_PHONE >= 12 + 44 + 8, "12px gap + 44px launcher + an 8px gap");
+  const phone = readingShellClearLauncher(true, { top: 16 }).padding;
+  assert.equal(phone, "16px 16px 72px");
+  assert.doesNotMatch(phone, /safe-bottom|nav-reserve|nav-offset/, "no inset or bar term: the scaffold root owns it");
+  assert.match(readingShellClearLauncher(false, { top: 26 }).padding, new RegExp("calc\\(var\\(--nx-safe-bottom, 0px\\) \\+ " + LAUNCHER_CLEAR_DESKTOP + "px\\)"));
+});

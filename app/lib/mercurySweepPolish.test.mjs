@@ -28,7 +28,7 @@ test("OI table: the two flexible tracks are tighter and the column heads use the
 });
 
 test("/proof: desktop top padding and table spacing are tighter; the phone layout keeps its values", () => {
-  assert.match(proof, /\{ top: 24, bottom: 144 \} : \{ top: 24, bottom: 80 \}/);
+  assert.match(proof, /\{ top: 24, bottom: 24 \} : \{ top: 24, bottom: 80 \}/);
   assert.match(readTable, /marginTop: isMobile \? 28 : 12/);
   assert.match(readTable, /padding: isMobile \? "12px 12px" : "6px 14px"/);
   assert.doesNotMatch(readTable, /nowrap.*single-line/, "no single-line row rewrite in this PR");

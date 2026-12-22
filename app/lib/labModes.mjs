@@ -74,3 +74,8 @@ export function toolTabs(activeTab, showMore) {
   const inMore = TOOL_TABS.some((t) => t.more && t.id === activeTab);
   return TOOL_TABS.filter((t) => !t.more || showMore || inMore);
 }
+
+/** True when a Lab URL opens the Proof tab (?tab=proof|shelf, or ?mode=proof|shelf with no ?tab=). Phones send these to /proof. */
+export function opensProofTab(params) {
+  return tabFromParams(params) === "proof";
+}

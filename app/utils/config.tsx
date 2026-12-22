@@ -69,6 +69,8 @@ export type OrderlyConfig = {
     footerProps: FooterProps;
     bottomNavProps: BottomNavProps;
   };
+  /** The phone Menu tab opens the left drawer with these (same lists the header hamburger gets). */
+  phoneDrawer: { menus: SdkNavItem[]; externalLinks: ReturnType<typeof getCustomMenuItems> };
   tradingPage: {
     tradingViewConfig: TradingPageProps["tradingViewConfig"];
     sharePnLConfig: TradingPageProps["sharePnLConfig"];
@@ -372,6 +374,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           >
             {isMobile && (
               <CustomLeftNav
+                className="nx-nav-tablet-only"
                 menus={flatMenus}
                 externalLinks={customMenus}
               />
@@ -468,6 +471,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           },
         },
       },
+      phoneDrawer: { menus: flatMenus, externalLinks: customMenus },
       tradingPage: {
         tradingViewConfig: {
           scriptSRC: withBasePath(

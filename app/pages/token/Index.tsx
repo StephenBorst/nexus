@@ -141,7 +141,7 @@ const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b";
 const POS = "#3ecf8e", NEG = "#f7525f";
 // The phone Buy/Sell bar sits at the bottom edge, above the phone's home-indicator inset. Spot has no
 // SDK bottom nav (it shows only on Markets/Trade/Portfolio) and the ◆ orb sits at 84px, clear above it.
-const STICKY_BAR_BOTTOM = "calc(12px + env(safe-area-inset-bottom, 0px))";
+const STICKY_BAR_BOTTOM = "calc(12px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))";
 // The gap under the bar (its 12px offset plus 2px of air). A ticket rising from below meets the bar the
 // moment its top passes the bar's BOTTOM edge, so that's where the bar hides. The home-indicator inset
 // is added at runtime (safeAreaBottomPx), since the bar sits that much higher on those phones.
@@ -150,7 +150,7 @@ const STICKY_BAR_CLEARANCE = 14;
 function safeAreaBottomPx(): number {
   try {
     const d = document.createElement("div");
-    d.style.cssText = "position:fixed;bottom:0;left:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom, 0px)";
+    d.style.cssText = "position:fixed;bottom:0;left:0;visibility:hidden;pointer-events:none;padding-bottom:var(--nx-nav-offset, var(--nx-safe-bottom, 0px))";
     document.body.appendChild(d);
     const v = parseFloat(getComputedStyle(d).paddingBottom) || 0;
     d.remove();
@@ -1493,10 +1493,10 @@ export default function TokenTerminal() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div className="nx-sheen" style={{ background: BG, minHeight: "100dvh", overflowX: "clip" }}>
+      <div className="nx-sheen" style={{ background: BG, minHeight: isMobile ? undefined : "100dvh", overflowX: "clip" }}>
         {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
             Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
-        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 80 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
+        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
         <SectionHeader title="Trade any token." />
         {/* Back to the Spot landing (movers + majors + search) — a token detail otherwise had no
             way home except leaving Spot and returning. Shows on any resolved/searching state. */}
@@ -1585,7 +1585,7 @@ export default function TokenTerminal() {
               </div>
               {(wallet || solSigner.address) && <MajorsRow onOpen={(href) => navigate(href)} viewed={viewed} />}
             </div>
-            <div id="cross-chain" ref={xcRef} style={{ maxWidth: 640, marginTop: 14, marginBottom: 88 }}>
+            <div id="cross-chain" ref={xcRef} style={{ maxWidth: 640, marginTop: 14, marginBottom: isMobile ? 0 : 88 }}>
               {/* Folded by default (borst, 2026-11-05): Spot leads with tokens. It opens on its own when it is
                   the reason you're here: a bridge prompt sent you (xcPreset) or a transfer is still moving
                   (tracking resumes only while the card is mounted). The key re-mounts the fold with the preset. */}

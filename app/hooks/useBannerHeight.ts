@@ -38,6 +38,23 @@ function measure(el: HTMLElement | null): number {
   return Math.ceil(el.getBoundingClientRect().height) + BANNER_CLEARANCE;
 }
 
+// Phones: the card floats at the inset + 8px, which is under the bottom nav. Lift it by the live offset (index.css contract).
+const LIFT = "calc(var(--nx-nav-offset, 0px) + 8px)";
+const squash = (v: string) => v.replace(/\s+/g, "");
+function lift(el: HTMLElement) {
+  try {
+    const phone = window.matchMedia("(max-width: 767px)").matches;
+    if (!phone) {
+      if (el.dataset.nxLift) { el.style.removeProperty("bottom"); delete el.dataset.nxLift; }
+      return;
+    }
+    if (squash(el.style.getPropertyValue("bottom")) !== squash(LIFT) || el.style.getPropertyPriority("bottom") !== "important") {
+      el.style.setProperty("bottom", LIFT, "important");
+      el.dataset.nxLift = "1";
+    }
+  } catch { /* non-browser */ }
+}
+
 function start() {
   if (started) return;
   started = true;
@@ -59,6 +76,7 @@ function start() {
         ro.observe(el);
       }
     }
+    if (current) lift(current);
     publish(measure(current));
   };
   apply();

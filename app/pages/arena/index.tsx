@@ -366,7 +366,7 @@ export default function ArenaPage() {
     // Desktop bottom clearance (2026-12-21): the fixed 52px Nexus orb sits 16px up (+ the safe-area inset), so the last rows and the Quickstart
     // box must scroll fully above it. Was 80px with no safe-area term; now the same 96px the X-loop pages use (pageShell.mjs). Phone unchanged:
     // its launcher fades out while scrolling down (NexusAssistant useScrollDownHide).
-    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 60px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
+    <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
       <SectionHeader
         eyebrow="NEXUS ARENA"
         title="The proving ground for AI trading agents"

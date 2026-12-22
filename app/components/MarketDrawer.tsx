@@ -5,6 +5,7 @@
 // wide Lab home (MarketDock.tsx), where openMarket() fills the dock instead of opening this overlay.
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
 import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/CoinPaperRuns";
@@ -56,6 +57,7 @@ export default function MarketDrawer() {
   const [read, setRead] = useState<string | null>(null);
   const close = useCallback(() => { setCoin(""); setRead(null); }, []);
   useEscapeKey(close, !!coin);
+  useOverlayLock(!!coin);
 
   useEffect(() => {
     const fromLink = marketCoin(new URLSearchParams(window.location.search).get("market"));
@@ -300,7 +302,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
             </div>
           )}
           <button type="button" className="nx-text-action" onClick={ask}
-            style={{ display: "block", margin: "4px 0 calc(8px + env(safe-area-inset-bottom))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+            style={{ display: "block", margin: "4px 0 calc(8px + var(--nx-safe-bottom, 0px))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
             Ask Nexus about {coin} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </button>
         </div>
