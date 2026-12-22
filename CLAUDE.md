@@ -111,6 +111,8 @@ product is what sits on top:
 - Nav + global chrome: `app/utils/config.tsx` (top-nav order by href in `NAV_HREF_ORDER`). Lab storage:
   `app/hooks/useLabStorage.ts` (KV via lab-api). XMTP: `app/hooks/useXMTP.ts` (production), unread `app/utils/xmtpUnread.ts`.
 - **Yarn 4**: `yarn add`, never `npm install` at the root (a root `package-lock.json` breaks CI install). Workers use npm.
+  `.yarn/cache` is not tracked (2026-12-22: 1,973 unused zips, 1.18 GB, removed): Yarn 4 keeps its cache in the user folder.
+  Only `.yarn/patches` belongs in git.
 
 ## Deployment
 - **Repos:** prod = `StephenBorst/nexus` (fork of Orderly's `nexus-4421`, which deploys only to GitHub Pages). The
