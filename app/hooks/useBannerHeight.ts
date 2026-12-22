@@ -11,6 +11,7 @@
 // container toggles data-state rather than unmounting, so a close resets the
 // value to 0 through the same measure path (never a stale height).
 import { useEffect, useState } from "react";
+import { NAV_DOCK_QUERY } from "@/lib/bottomNavRules.mjs";
 
 let height = 0;
 const listeners = new Set<(h: number) => void>();
@@ -38,13 +39,13 @@ function measure(el: HTMLElement | null): number {
   return Math.ceil(el.getBoundingClientRect().height) + BANNER_CLEARANCE;
 }
 
-// Phones: the card floats at the inset + 8px, which is under the bottom nav. Lift it by the live offset (index.css contract).
+// Phones and tablets: the card floats at the inset + 8px, which is under the bottom nav. Lift it by the live offset (index.css contract).
 const LIFT = "calc(var(--nx-nav-offset, 0px) + 8px)";
 const squash = (v: string) => v.replace(/\s+/g, "");
 function lift(el: HTMLElement) {
   try {
-    const phone = window.matchMedia("(max-width: 767px)").matches;
-    if (!phone) {
+    const docked = window.matchMedia(NAV_DOCK_QUERY).matches;
+    if (!docked) {
       if (el.dataset.nxLift) { el.style.removeProperty("bottom"); delete el.dataset.nxLift; }
       return;
     }

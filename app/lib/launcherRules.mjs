@@ -1,8 +1,8 @@
 // Where the ◆ copilot launcher lives (pure; tests: launcherRules.test.mjs).
 //
-// Desktop: the floating orb, unchanged.
+// Desktop and tablets: the floating orb (on a tablet it sits above the dock).
 // Phone (borst 2026-12-06 phone sweep, revised 2026-12-07): never a floating circle.
-//   - Trade (/perp, /perp/:symbol) and an open Spot token (/token/:query) hold an order book, so the
+//   - Trade (/perp, /perp/:symbol; tablets too, they get the same stacked page) and an open Spot token (/token/:query) hold an order book, so the
 //     launcher is hidden outright and can never touch a quantity column.
 //   - The Lab (/lab): hidden on every screen size; its header has an "Ask ◆" button instead.
 //   - Everywhere else (Lab, Feed, Proof, Spot landing, ...) it is a compact floating button inset from
@@ -10,10 +10,11 @@
 //     off-screen and untappable, so the phone home is a real button, not a tab.)
 
 /**
- * @param {{ pathname?: string, isMobile: boolean }} args
+ * `phonePage` = Orderly draws its phone Trade page (useScreen, up to 1023.98px): a tablet has the same stacked order form.
+ * @param {{ pathname?: string, isMobile: boolean, phonePage?: boolean }} args
  * @returns {"orb" | "tab" | "hidden"}
  */
-export function launcherPlacement({ pathname, isMobile }) {
+export function launcherPlacement({ pathname, isMobile, phonePage = isMobile }) {
   const p = String(pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
   // The Lab (2026-12-15): no floating launcher; the Lab header carries "Ask ◆" beside ⌘K. The copilot stays mounted
   // there (its panel and the `nexus:assistant-ask` listener are what every "Ask Nexus about this" button reaches).
@@ -25,8 +26,9 @@ export function launcherPlacement({ pathname, isMobile }) {
   // the token page its own "Ask Nexus about X". The copilot stays mounted for both.
   if (p === "/token" || p.startsWith("/token/")) return "hidden";
   if (isMobile && (p === "/proof/studies" || p.startsWith("/proof/studies/"))) return "hidden";
+  // Trade: at 820px the orb covered "Reduce only" (2026-12-22). The coin panel's "Ask Nexus about X" is the way in there.
+  if ((isMobile || phonePage) && (p === "/perp" || p.startsWith("/perp/"))) return "hidden";
   if (!isMobile) return "orb";
-  if (p === "/perp" || p.startsWith("/perp/")) return "hidden";
   if (p.startsWith("/token/")) return "hidden";
   return "tab";
 }

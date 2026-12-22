@@ -1,23 +1,36 @@
-// Source pins for the phone bottom nav and the shared bottom-offset contract. Run: node --test app/lib/bottomNavContract.test.mjs
+// Source pins for the bottom nav (phones and tablets) and the shared bottom-offset contract. Run: node --test app/lib/bottomNavContract.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DEFAULT_PERP_SYMBOL } from "./bottomNavRules.mjs";
+import { DEFAULT_PERP_SYMBOL, NAV_DOCK_QUERY } from "./bottomNavRules.mjs";
 
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = src("styles/index.css");
 const block = (sel) => { const i = css.indexOf(sel + " {"); assert.ok(i >= 0, sel + " exists"); return css.slice(i, css.indexOf("}", i) + 1); };
+
+// The dock's own media block, from its query to the closing brace.
+const dockAt = css.indexOf(`@media ${NAV_DOCK_QUERY} {\n  :root {`);
+assert.ok(dockAt > 0, "index.css repeats NAV_DOCK_QUERY");
+const dockBlock = css.slice(dockAt, css.indexOf("\n}\n", dockAt));
+
+test("one cut: the dock, its CSS and Orderly's phone header all switch on Orderly's own query, so no dock under a desktop header", () => {
+  const sdk = readFileSync(new URL("../../node_modules/@orderly.network/ui/dist/index.mjs", import.meta.url), "utf8");
+  assert.match(sdk, /function useScreen\(\) \{\s*const isMobile = useMediaQuery\("\(max-width: 1023\.98px\)"\);/, "an SDK bump that moves its cut fails here");
+  assert.equal(NAV_DOCK_QUERY, "(max-width: 1023.98px)");
+  assert.match(src("components/PhoneBottomNav.tsx"), /const \{ isMobile: docked \} = useScreen\(\);/);
+  assert.match(src("hooks/useBannerHeight.ts"), /matchMedia\(NAV_DOCK_QUERY\)/, "the announcements card lifts over the dock on tablets too");
+});
 
 test("the default perp symbol matches storage.ts, and /perp redirects to it", () => {
   assert.match(src("utils/storage.ts"), new RegExp(`DEFAULT_SYMBOL = "${DEFAULT_PERP_SYMBOL}"`));
   assert.match(src("pages/perp/Index.tsx"), /navigate\(redirectPath, \{ replace: true \}\)/);
 });
 
-test("the dock is a floating capsule: 12px in from the sides, 10px + the inset off the bottom, placed by `bottom`, never padding", () => {
+test("the dock is a floating capsule: 12px in from the sides, 480px at most and centred, 10px + the inset off the bottom, placed by `bottom`, never padding", () => {
   const bar = block(".nx-bottom-nav");
   assert.match(bar, /position: fixed/);
-  assert.match(bar, /left: calc\(12px \+ var\(--nx-safe-left, 0px\)\)/);
-  assert.match(bar, /right: calc\(12px \+ var\(--nx-safe-right, 0px\)\)/);
+  assert.match(bar, /left: max\(12px \+ var\(--nx-safe-left, 0px\), 50% - 240px\);/);
+  assert.match(bar, /right: max\(12px \+ var\(--nx-safe-right, 0px\), 50% - 240px\);/);
   assert.match(bar, /bottom: calc\(var\(--nx-nav-float\) \+ var\(--nx-safe-bottom, 0px\)\)/);
   assert.match(bar, /height: var\(--nx-nav-row\)/);
   assert.match(bar, /padding: 0 4px;/, "no inset in the padding: it thrashes layout on Android edge-to-edge");
@@ -102,19 +115,14 @@ test("the contract: one block of variables, desktop-neutral, the offset drops ba
   assert.match(css, /--nx-nav-offset: var\(--nx-safe-bottom, 0px\);/, "desktop: the offset is just the inset, exactly what the fixed things had before");
   assert.match(css, /--nx-nav-reserve: calc\(var\(--nx-nav-row\) \+ var\(--nx-nav-float\) \+ var\(--nx-safe-bottom, 0px\)\);/);
   assert.match(css, /html\.nx-bottom-nav-hidden \{ --nx-nav-offset: var\(--nx-safe-bottom, 0px\); \}/);
-  // the variables that change on phones sit inside a max-width: 767px block
-  const i = css.indexOf("--nx-nav-reserve: calc(");
-  assert.ok(css.lastIndexOf("@media (max-width: 767px)", i) > css.lastIndexOf("}\n\n", i), "phone values live in the 767px block");
+  assert.ok(dockBlock.includes("--nx-nav-reserve: calc("), "the live values sit in the dock's own block");
 });
 
-test("one owner of clearance: the scaffold root pads banner + reserve; the SDK bar is hidden on phones only", () => {
-  assert.match(css, /\.oui-scaffold-root \{\s*padding-bottom: calc\(var\(--nx-banner-height, 0px\) \+ var\(--nx-nav-reserve, 0px\)\) !important;/);
-  const phoneBlock = css.slice(css.indexOf("@media (max-width: 767px) {\n  /* Wallet-webview dead strip"));
-  const hideAt = phoneBlock.indexOf(".oui-scaffold-bottomNav {");
-  assert.ok(hideAt > 0 && hideAt < phoneBlock.indexOf("\n}\n"), "the SDK footer rule is inside the 767px block");
-  assert.match(phoneBlock.slice(hideAt, hideAt + 80), /display: none !important/);
+test("one owner of clearance: the scaffold root pads banner + reserve; the SDK bar is hidden wherever the dock draws", () => {
+  assert.match(dockBlock, /\.oui-scaffold-root \{\s*padding-bottom: calc\(var\(--nx-banner-height, 0px\) \+ var\(--nx-nav-reserve, 0px\)\) !important;/);
+  assert.match(dockBlock, /\n  \.oui-scaffold-bottomNav \{\s*display: none !important;/);
   // Outside the scaffold root (the portfolio layout) the container beside the SDK footer reserves the bar itself.
-  assert.match(phoneBlock, /:not\(\.oui-scaffold-root\) > \.oui-scaffold-container:has\(\+ \.oui-scaffold-bottomNav\) \{\s*padding-bottom: calc\(12px \+ var\(--nx-nav-reserve, 0px\)\) !important;/);
+  assert.match(dockBlock, /:not\(\.oui-scaffold-root\) > \.oui-scaffold-container:has\(\+ \.oui-scaffold-bottomNav\) \{\s*padding-bottom: calc\(12px \+ var\(--nx-nav-reserve, 0px\)\) !important;/);
   assert.equal((css.match(/\.oui-scaffold-bottomNav \{/g) || []).length, 1, "one rule hides the SDK footer");
 });
 
@@ -128,16 +136,15 @@ test("--nx-safe-bottom is the only reader of env(safe-area-inset-bottom) in app 
 test("fixed bottom things read the offset, so none sits under the bar", () => {
   for (const f of ["components/LiveAlerts.tsx", "pages/lab/PaperToasts.tsx", "pages/lab/SmartMoneyView.tsx", "pages/token/Index.tsx"]) assert.match(src(f), /--nx-nav-offset/, f);
   assert.match(src("components/NexusAssistant.tsx"), /bottom: `calc\(\$\{12 \+ bannerH\}px \+ var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\)\)`/);
+  assert.match(src("components/NexusAssistant.tsx"), /bottom: "calc\(var\(--nx-nav-offset, var\(--nx-safe-bottom, 0px\)\) \+ 16px\)"/, "the orb sits above the dock on a tablet");
   assert.match(src("hooks/useBannerHeight.ts"), /--nx-nav-offset/);
 });
 
-test("the shell: mounted once beside the Outlet; the header hamburger is hidden on phones only; no SDK bar swap in JS", () => {
+test("the shell: mounted once beside the Outlet; no second Menu button in the header", () => {
   assert.match(src("App.tsx"), /<Outlet \/>\s*<Suspense fallback=\{null\}><PhoneBottomNav \/><\/Suspense>/);
   assert.match(src("App.tsx"), /const PhoneBottomNav = lazy\(\(\) => import\("@\/components\/PhoneBottomNav"\)\);/, "out of the entry chunk");
-  assert.match(src("utils/config.tsx"), /className="nx-nav-tablet-only"/);
-  assert.match(css, /@media \(max-width: 767px\) \{\s*\.nx-nav-tablet-only \{ display: none !important; \}/);
-  assert.match(src("utils/config.tsx"), /bottomNavProps: \{\s*mainMenus: bottomNavMenus,/, "768+ keeps the SDK bar's menus untouched");
-  assert.match(src("components/PhoneBottomNav.tsx"), /if \(!phone \|\| hidden\) return null;/, "no DOM at 768+");
+  assert.doesNotMatch(src("utils/config.tsx") + css, /<CustomLeftNav|nx-nav-tablet-only/, "the dock's Menu tab is the one way into the drawer");
+  assert.match(src("components/PhoneBottomNav.tsx"), /if \(!docked \|\| hidden\) return null;/, "no DOM at 1024+");
 });
 
 test("the Lab: phone trims to Runs · Flow · Tools and sends the Proof tab to /proof; desktop keeps it", () => {

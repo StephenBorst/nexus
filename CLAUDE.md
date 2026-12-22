@@ -2759,12 +2759,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   mobile, or scroll dense rows (`overflowX:auto` + `minWidth`), or `flexShrink:0` columns. `useIsMobile()` is per
   component (a missing call white-screens the tab). Calendar cells use a fixed height.
 - **Phone nav shell** (borst 2026-12-22; rules `app/lib/bottomNavRules.mjs`, pins `bottomNavContract.test.mjs`, browser gate
-  viewport360): under 768px a floating capsule dock (12px sides, 10px + inset off the bottom, `--nx-glass*` = 0.90 obsidian + 12px
+  viewport360): wherever Orderly draws its phone header (`useScreen`, ≤ 1023.98px, `NAV_DOCK_QUERY`: phones AND tablets, never beside the desktop header) a floating capsule dock (12px sides, ≤ 480px centred, 10px + inset off the bottom, `--nx-glass*` = 0.90 obsidian + 12px
   blur + a lit rim), five equal tabs with every label shown; solid under reduce-transparency / no blur support. Anything fixed at
   the bottom reads `--nx-nav-offset`; page padding is the scaffold root's alone (`--nx-nav-reserve`). The header's glass sits on
   `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The bell
   shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label. The network badge is a
-  32px circle, 44px to tap (`.nx-nav-chain`). Trade's "← Markets" row is off under 768px in CSS.
+  32px circle, 44px to tap (`.nx-nav-chain`). The dock's Menu tab is the only way into the drawer (no header hamburger). The ◆ orb is hidden
+  on a tablet's Trade page as on a phone's. Trade's "← Markets" row is off under 768px in CSS.
 - **Phone chart scroll** (borst 2026-12-22): `PHONE_CHART_OFF` (chartTheme.mjs) turns off TradingView's vertical touch drag in the
   phone layout, so a thumb on the chart scrolls the page; the desktop wheel still zooms (borst). viewport360 does the real drag.
 - **Commits** end with the attribution lines the harness reminder supplies (name the model that did the work; never

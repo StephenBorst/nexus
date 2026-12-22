@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
 test("the gate checks the 7 swept routes at 360×800", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
@@ -63,12 +63,18 @@ test("only the local build is let through", () => {
 // A right dock at 360×800 with no inset: 56 tall, 10 off the bottom, so its top is 734.
 const ok = { bg: BAR.bg, blur: "blur(12px) saturate(1.4)", radius: 9999, height: 56, top: 734, left: 12, rightGap: 12, bottomGap: 10, tabs: [65, 65, 65, 65, 65], gutterHit: null, lastBottom: 710 };
 
-test("bottom nav gate: phone needs the bar; 768 and up must not have it", () => {
+test("bottom nav gate: phones and tablets need the bar; 1024 and up must not have it", () => {
   assert.deepEqual(barVerdict({ width: 360, bar: ok }), []);
-  assert.deepEqual(barVerdict({ width: 768, bar: null }), []);
+  for (const width of [768, 820, 1023]) {
+    const side = (width - 480) / 2;
+    assert.deepEqual(barVerdict({ width, bar: { ...ok, left: side, rightGap: side } }), [], `${width}: 480px, centred`);
+    assert.match(barVerdict({ width, bar: ok })[0], /side gaps/, `${width}: a full-width dock fails`);
+    assert.equal(barVerdict({ width, bar: null }).length, 1);
+  }
+  assert.deepEqual(barVerdict({ width: 1024, bar: null }), []);
   assert.deepEqual(barVerdict({ width: 1280, bar: null }), []);
   assert.equal(barVerdict({ width: 360, bar: null }).length, 1);
-  assert.equal(barVerdict({ width: 768, bar: ok }).length, 1);
+  assert.equal(barVerdict({ width: 1024, bar: ok }).length, 1);
   assert.equal(barVerdict({ width: 1280, bar: ok }).length, 1);
 });
 
@@ -114,4 +120,20 @@ test("a double pad (row + float) fails on /perp and /markets, at 0px inset", () 
   assert.equal(deadGapFor("/lab"), BAR.maxDeadGap);
   assert.equal(deadGapFor("/proof"), 96, "launcher clearance cap");
   assert.ok(BAR_EXTRA_ROUTES.includes("/portfolio/setting") && BAR_EXTRA_ROUTES.includes("/markets"));
+});
+
+test("shell gate: one header and one bar, switching together at 1024", () => {
+  const nav = { deskHeader: false, sdkBar: false, burger: false, orbOnDock: false };
+  assert.deepEqual(shellVerdict({ width: 1023, docked: true, nav }), []);
+  assert.deepEqual(shellVerdict({ width: 1024, docked: false, nav: { ...nav, deskHeader: true } }), []);
+  assert.match(shellVerdict({ width: 1023, docked: true, nav: { ...nav, deskHeader: true } })[0], /under the desktop header/);
+  assert.match(shellVerdict({ width: 1024, docked: false, nav }).join(), /its cut moved/);
+  assert.match(shellVerdict({ width: 820, docked: true, nav: { ...nav, sdkBar: true } }).join(), /own bottom bar/);
+  assert.match(shellVerdict({ width: 820, docked: true, nav: { ...nav, burger: true } }).join(), /second Menu button/);
+  assert.match(shellVerdict({ width: 768, docked: true, nav: { ...nav, orbOnDock: true } }).join(), /touches the dock/);
+});
+
+test("wide pages keep the launcher's room at their foot, but a doubled dock pad still fails", () => {
+  assert.equal(deadGapFor("/perp", 820), BAR.tightDeadGap);
+  assert.ok(deadGapFor("/proof", 820) >= 113 && deadGapFor("/proof", 820) < 113 + BAR.row + BAR.float);
 });

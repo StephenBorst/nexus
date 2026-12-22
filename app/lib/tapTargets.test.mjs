@@ -36,7 +36,7 @@ test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {
 
 test("the phone launcher is a draggable floating button, hidden on Trade and an open Spot token, with no scroll-hide (2026-12-07)", () => {
   const f = src("../components/NexusAssistant.tsx");
-  assert.match(f, /launcherPlacement\(\{ pathname: location\.pathname, isMobile \}\)/);
+  assert.match(f, /launcherPlacement\(\{ pathname: location\.pathname, isMobile, phonePage \}\)/);
   assert.match(f, /if \(placement === "hidden"\) return null;/);
   // A real button, not the old edge tab: the 12px tab read as a sliver on the Lab at 540px, mostly
   // off-screen and untappable. 44px round, inset 12px from the edge by default, draggable like the

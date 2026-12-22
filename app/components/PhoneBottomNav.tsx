@@ -1,10 +1,10 @@
-// The phone-only bottom dock (borst 2026-12-21, floating mercury glass since 2026-12-22): Markets · Proof · Trade · Lab · Menu.
-// Under 768px only; at 768+ nothing mounts. Five equal columns, every label always shown, the active one in a small frosted capsule.
+// The bottom dock on phones and tablets (borst 2026-12-21, floating mercury glass since 2026-12-22): Markets · Proof · Trade · Lab · Menu.
+// Drawn wherever Orderly draws its phone header (useScreen, up to 1023.98px); at 1024+ nothing mounts. Five equal columns, every label always shown, the active one in a small frosted capsule.
 // The look, the geometry and the shared bottom-offset contract live in index.css (--nx-glass*, --nx-nav-row / -float / -reserve /
 // -offset); the SDK's own phone bar is hidden there.
 import { useLocation, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
-import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { useScreen } from "@orderly.network/ui";
 import { useOrderlyConfig } from "@/utils/config";
 import { openNavDrawer } from "@/components/CustomLeftNav";
 import { getSymbol } from "@/utils/storage";
@@ -35,12 +35,12 @@ function Glyph({ id, active }: { id: string; active: boolean }): ReactNode {
 }
 
 export default function PhoneBottomNav() {
-  const phone = useIsMobile();
+  const { isMobile: docked } = useScreen(); // the header's own switch, so the two can't disagree
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const hidden = useBottomNavHidden(phone);
+  const hidden = useBottomNavHidden(docked);
   const { phoneDrawer } = useOrderlyConfig();
-  if (!phone || hidden) return null;
+  if (!docked || hidden) return null;
   const active = activeTabFor(pathname);
 
   const tap = (id: string, href: string | null) => {

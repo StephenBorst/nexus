@@ -1,8 +1,10 @@
 // Phone bottom nav rules (pure; tests: bottomNavRules.test.mjs, bottomNavContract.test.mjs).
-// Phone = under 768px, the same cut as useIsMobile() (app/pages/lab/useIsMobile.ts). The bar is not mounted at 768+.
+// Where it draws = wherever Orderly draws its phone header, up to 1023.98px (its useScreen(); not our 768 useIsMobile() cut). So
+// phones AND tablets get the dock, and it can never sit under the desktop header. 1024+ mounts nothing.
 // Order is fixed by the spec: Markets · Proof · Trade (centre) · Lab · Menu. Menu opens the existing left drawer.
 
-export const PHONE_MAX_WIDTH = 767;
+/** Orderly's own useScreen() query, word for word (pinned to the installed SDK by bottomNavContract.test.mjs). index.css repeats it. */
+export const NAV_DOCK_QUERY = "(max-width: 1023.98px)";
 export const DEFAULT_PERP_SYMBOL = "PERP_ETH_USDC"; // pinned to utils/storage.ts DEFAULT_SYMBOL by the contract test
 
 export const NAV_ITEMS = Object.freeze([

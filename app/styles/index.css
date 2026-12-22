@@ -149,21 +149,6 @@ html, body {
     height: auto !important;
     min-height: 100dvh !important;
   }
-  /* Orderly's announcements card is a fixed bottom popover on phones and covers
-     page content; the scroller gets matching bottom padding so the last card can
-     scroll up above it. Height comes from --nx-banner-height (BannerHeightProbe). */
-  .oui-scaffold-root {
-    padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px)) !important;
-  }
-  /* The portfolio layout has no .oui-scaffold-root, so nothing above reserves the bar there (/portfolio/setting's last row sat
-     under it). Same owner, its own scroller: the SDK container that sits beside the SDK footer, outside the scaffold root. */
-  :not(.oui-scaffold-root) > .oui-scaffold-container:has(+ .oui-scaffold-bottomNav) {
-    padding-bottom: calc(12px + var(--nx-nav-reserve, 0px)) !important;
-  }
-  /* The SDK's own phone bottom bar (64px footer) is replaced by .nx-bottom-nav below; this selector is the SDK footer only. */
-  .oui-scaffold-bottomNav {
-    display: none !important;
-  }
   .oui-scaffold-footer {
     display: none !important;
   }
@@ -595,17 +580,18 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-safe-bottom, 0px) + 24px);
 }
 
-/* ── Phone bottom nav + the shared bottom-offset contract (borst 2026-12-21) ──────────────────────────────────────────────
+/* ── Bottom nav (phones and tablets) + the shared bottom-offset contract (borst 2026-12-21) ──────────────────────────────────────────────
  * One block, everything reads it. --nx-safe-bottom (above) stays the only reader of the device bottom inset.
  *   --nx-nav-row      the dock's own height
  *   --nx-nav-float    the gap under the floating dock (the device inset is added under that)
- *   --nx-nav-reserve  STABLE: row + float + inset on phones, 0 at 768+. Scroll padding only (the scaffold root, .oui-scaffold-root above).
+ *   --nx-nav-reserve  STABLE: row + float + inset under 1024px, 0 above. Scroll padding only (the scaffold root, below).
  *                     It does not change when the bar hides, so nothing jumps when a keyboard or sheet opens.
  *   --nx-nav-offset   LIVE: what is occupied at the bottom edge right now. Anything position:fixed at the bottom (launcher, toasts,
  *                     sticky buy bar, announcements card) uses calc(<its gap> + var(--nx-nav-offset)). Bar showing = reserve;
  *                     bar hidden (html.nx-bottom-nav-hidden) or desktop = just the inset, the old position.
  *   --nx-page-bottom  drop-in for var(--nx-safe-bottom) in a bottom padding on a route NOT wrapped by the Scaffold root. Scaffold
  *                     routes never use it (the root already pads the reserve): that is the one-owner rule, no double padding.
+ * The cut is Orderly's own (useScreen, 1023.98px), where its phone header becomes the desktop one: NAV_DOCK_QUERY in bottomNavRules.mjs.
  */
 :root {
   --nx-nav-row: 56px;
@@ -614,23 +600,35 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   --nx-nav-offset: var(--nx-safe-bottom, 0px);
   --nx-page-bottom: var(--nx-safe-bottom, 0px);
 }
-@media (max-width: 767px) {
+@media (max-width: 1023.98px) {
   :root {
     --nx-nav-reserve: calc(var(--nx-nav-row) + var(--nx-nav-float) + var(--nx-safe-bottom, 0px));
     --nx-nav-offset: var(--nx-nav-reserve);
     --nx-page-bottom: var(--nx-nav-reserve);
   }
   html.nx-bottom-nav-hidden { --nx-nav-offset: var(--nx-safe-bottom, 0px); }
+  /* Orderly's announcements card is a fixed bottom popover on phones and covers
+     page content; the scroller gets matching bottom padding so the last card can
+     scroll up above it. Height comes from --nx-banner-height (BannerHeightProbe). */
+  .oui-scaffold-root {
+    padding-bottom: calc(var(--nx-banner-height, 0px) + var(--nx-nav-reserve, 0px)) !important;
+  }
+  /* The portfolio layout has no .oui-scaffold-root, so nothing above reserves the bar there (/portfolio/setting's last row sat
+     under it). Same owner, its own scroller: the SDK container that sits beside the SDK footer, outside the scaffold root. */
+  :not(.oui-scaffold-root) > .oui-scaffold-container:has(+ .oui-scaffold-bottomNav) {
+    padding-bottom: calc(12px + var(--nx-nav-reserve, 0px)) !important;
+  }
+  /* The SDK's own phone bottom bar (64px footer) is replaced by .nx-bottom-nav below; this selector is the SDK footer only. */
+  .oui-scaffold-bottomNav {
+    display: none !important;
+  }
 }
-/* The header hamburger is the Menu tab's job on a phone; tablets (768 to 1023) keep it. */
-@media (max-width: 767px) {
-  .nx-nav-tablet-only { display: none !important; }
-}
-/* The dock: a floating full-radius capsule of mercury glass. It is its own box, so the page stays tappable in the gutters beside it. */
+/* The dock: a floating full-radius capsule of mercury glass. It is its own box, so the page stays tappable in the gutters beside it.
+   12px in from the sides on a phone, 480px at most and centred on anything wider. */
 .nx-bottom-nav {
   position: fixed;
-  left: calc(12px + var(--nx-safe-left, 0px));
-  right: calc(12px + var(--nx-safe-right, 0px));
+  left: max(12px + var(--nx-safe-left, 0px), 50% - 240px);
+  right: max(12px + var(--nx-safe-right, 0px), 50% - 240px);
   bottom: calc(var(--nx-nav-float) + var(--nx-safe-bottom, 0px));
   z-index: 800;
   box-sizing: border-box;
