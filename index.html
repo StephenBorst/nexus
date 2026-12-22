@@ -22,6 +22,10 @@
     <link rel="preconnect" href="https://api-evm.orderly.org" crossorigin />
     <link rel="dns-prefetch" href="https://api-evm.orderly.org" />
         <!-- Editorial serif display font (Libre Baskerville) -->
+    <!-- The app's text font, fetched while the loading screen shows: it used to be asked for only once a page drew, so text
+         appeared in a stand-in font and rewrapped (2026-12-22, /lab layout shift). Low priority: never ahead of the app itself. -->
+    <link rel="preload" href="/fonts/Manrope/Manrope-Medium.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/fonts/Manrope/Manrope-SemiBold.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />

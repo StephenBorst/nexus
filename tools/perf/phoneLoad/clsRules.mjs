@@ -12,6 +12,9 @@ export const TARGETS = [
   { name: "/perp desktop", route: "/perp/PERP_ETH_USDC", size: "1440x900" },
   { name: "/proof phone", route: "/proof" },
   { name: "/proof desktop", route: "/proof", size: "1440x900" },
+  { name: "/lab phone", route: "/lab" },
+  { name: "/lab tablet", route: "/lab", size: "820x1180" },
+  { name: "/lab desktop", route: "/lab", size: "1440x900" },
 ];
 
 /** Orderly draws its desktop Trade page from 1024 px (useScreen); a tablet gets the phone one. No size = a Pixel 5. */
@@ -22,7 +25,7 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
 export const CONTENT = {
   "/perp": [".oui-orderEntry", ".oui-trading-topTab .oui-tab-trigger", ".oui-orderBook"],
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
-  "/lab": ["[role=tablist]"],
+  "/lab": ['[aria-label="Runs and markets"] [role=row][tabindex]', 'section[aria-label="What changed today"] article'],
 };
 const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
 export function contentFor(route, size) {

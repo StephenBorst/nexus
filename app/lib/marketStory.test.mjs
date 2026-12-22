@@ -7,6 +7,7 @@ import { FAMILIES, familyOf } from "./engineFamilies.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { judgeTrade } from "./paperJudge.mjs";
 import { RADAR_ROWS } from "./labReserve.mjs";
+import { STORY_TOTAL, STORY_NOTE, RADAR_NOTE } from "./storyWords.mjs";
 import { OVERLAP_PAIRS } from "../../workers/nexus-lab-api/axisbt.mjs";
 
 const H = 3_600_000, DAY = 24 * H, NOW = Date.UTC(2026, 11, 22, 12), SYM = "PERP_ETH_USDC";
@@ -108,4 +109,17 @@ test("fixed heights: the skeleton is as tall as what replaces it", () => {
   assert.match(radar, /height: h \* RADAR_ROWS/);
   assert.match(radar, /height: AGREE_H/);
   assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
+});
+
+test("the dollar figures are named as what they are: a total across all bots, $100 risked per trade", () => {
+  assert.equal(STORY_TOTAL, "Total across all bots, $100 risked per trade");
+  assert.ok(STORY_NOTE.startsWith(STORY_TOTAL));
+  assert.match(RADAR_NOTE, /^Each family’s total, \$100 risked per trade/);
+  // two trades add up; they are never averaged
+  const a = tally([{ usd: 150 }, { usd: -100 }]), b = tally([{ usd: 150 }, { usd: -100 }, { usd: 150 }, { usd: -100 }]);
+  assert.deepEqual([a.usd, b.usd], [50, 100]);
+  const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const screens = ["../components/MarketStory.tsx", "../pages/lab/LabStatusBar.tsx", "../pages/proof/FeaturedLead.tsx", "../pages/proof/FamilyRadar.tsx", "./labBootSnapshot.mjs"];
+  for (const p of screens) { assert.match(src(p), /\bSTORY_TOTAL\b|\bSTORY_NOTE\b|\bRADAR_NOTE\b/, p); assert.doesNotMatch(src(p), /[Pp]er \$100/, `${p}: "per $100" reads as an average`); }
+  assert.match(src("../pages/proof/FeaturedLead.tsx"), /minHeight: isMobile \? PROOF_HEAD_MIN_H_MOBILE : undefined/);
 });

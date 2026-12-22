@@ -8,14 +8,17 @@
 // probe in the PR); the boards look the same once loaded. Tested (labReserve.test.mjs).
 
 /** The status bar's inner strip (padding included, border-box), held in every state, lines centred:
- *  phone = the story's title (20), its numbers beside "Full record" (52), the regime's two lines + the agreement line
- *  (54), two 6 px gaps, 8 + 8; desktop = one row (the numbers' 52 + 8 + 8). */
-export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 154, desktop: 69 });
+ *  phone = the story's title (20) + what the totals are (16), its numbers beside "Full record" (52), the regime's two lines + the agreement line
+ *  (54), two 6 px gaps, 8 + 8; desktop = one row (title, second line, totals: 54 + 8 + 8). */
+export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 170, desktop: 71 });
 
+/** From this width the Lab puts the Wire beside the Hero Table; under it, below the table. */
+export const LAB_WIDE_PX = 1280;
 /** The Hero Table's reading placeholder on a phone: about the shortest table Active serves (pills + three coin groups +
- *  its note), so the Wire under it stays below the fold until the table lands. Desktop: none (the table sits beside the
- *  Wire, not above it). */
+ *  its note), so the Wire under it stays below the fold until the table lands. Tablets and small laptops stack the two as
+ *  well and hold one screen (measured 2026-12-22: 0.42 at 1024×768 with nothing held). Side by side: nothing to hold. */
 export const HERO_READING_MIN_H_MOBILE = 520;
+export const heroReadingMinHeight = (isMobile, stacked) => (isMobile ? HERO_READING_MIN_H_MOBILE : stacked ? "100vh" : undefined);
 
 // ── Trade and /proof hold their space the same way (2026-12-22, phone CLS 0.94 and 0.17 before) ─────────────────────
 /** Orderly's phone chart (@orderly.network/trading 3.5.0, tradingview.script): its height, the range its drag handle
@@ -29,6 +32,8 @@ export function phoneChartHeight(stored) {
   return typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(Math.round(v), PHONE_CHART.min), PHONE_CHART.max) : PHONE_CHART.max;
 }
 
+/** /proof on a phone: the headline (two lines) and the line under it. A one-line week keeps the room, so the numbers stay put. */
+export const PROOF_HEAD_MIN_H_MOBILE = 70;
 /** /proof's story block (headline, second line, numbers, regime, note), held in every state. */
 export const PROOF_STORY_MIN_H = Object.freeze({ mobile: 236, desktop: 196 });
 /** The family radar: exact row height (not a floor), the row count its skeleton draws, and the agreement strip. */

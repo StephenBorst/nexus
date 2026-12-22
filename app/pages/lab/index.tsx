@@ -8,6 +8,7 @@ import { NexusTicker } from "@/components/NexusTicker";
 import { NexusBuyBar } from "@/components/NexusBuyBar";
 import type { TabId, DayGroup, ProcessedTrade } from "./types";
 import { processTrades, dayGroupsOf } from "@/lib/pnlCalendar.mjs";
+import { LAB_WIDE_PX } from "@/lib/labReserve.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { deployToAgent, runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefill";
 import { parsePaperLink, parseBracketLink } from "@/lib/callLink.mjs";
@@ -205,7 +206,7 @@ export default function TheLabPage() {
 
 
   const isMobile = useIsMobile();
-  const wide = !useIsMobile(1280); // the side-by-side terminal (Wire · table · one coin)
+  const wide = !useIsMobile(LAB_WIDE_PX); // the side-by-side terminal (Wire · table · one coin)
 
   // ── Open positions (for briefing header) ─────────────────
   const { data: posData } = usePrivateQuery("/v1/positions", { revalidateOnFocus: false });

@@ -110,13 +110,12 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
     return nexusItem ? [nexusItem, ...market] : market;
   }, [picked, live, nexusItem]);
 
-  if (!items || !items.length) return null;
-
   // Doubled track → seamless -50% loop. Duration scales with item count so speed
   // stays constant regardless of how many markets are live. ~7s/item = a calm,
   // premium tape (matches the landing's cadence — see nexus-landing ticker 140s/20).
-  const durationSec = Math.max(75, items.length * 7);
-  const track = [...items, ...items];
+  const n = items?.length ?? 0;
+  const durationSec = Math.max(75, n * 7);
+  const track = items ? [...items, ...items] : [];
 
   // Click a market → its trading page; click $NEXUS → GeckoTerminal. Pause-on-hover
   // stops the scroll so the target sits still under the cursor.
@@ -140,11 +139,11 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
       }}
     >
       {/* Coin logo — Orderly's per-symbol set (same coins as our feed); $NEXUS = the house mark.
-          Broken/missing logos hide themselves so a row never shows a torn-image glyph. */}
+          A missing logo hides but keeps its slot: no torn glyph, no sideways jump. */}
       <img
         src={it.house ? "/logo-mark.png" : `https://oss.orderly.network/static/symbol_logo/${it.sym}.png`}
         alt="" aria-hidden="true" loading="lazy" width={18} height={18}
-        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+        onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = "hidden"; }}
         style={{ width: 18, height: 18, borderRadius: it.house ? 4 : "50%", flexShrink: 0, objectFit: "cover" }}
       />
       <span style={{ color: it.house ? C.accent : C.text.fog, fontWeight: it.house ? 700 : 600, letterSpacing: it.house ? "0.1em" : "0.02em" }}>{it.sym}</span>
@@ -155,6 +154,7 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
     </span>
   );
 
+  // The strip is there from first paint, prices or not: it used to appear once they landed and push the whole page down.
   return (
     <div
       className="nx-ticker"
@@ -180,6 +180,7 @@ export function NexusTicker({ onDismiss, thin = false }: { onDismiss?: () => voi
         maskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
         WebkitMaskImage: "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)",
       }}>
+        {!n && <span style={{ paddingLeft: 24, fontFamily: UI, fontSize: 11, color: C.text.muted }}>Reading live prices…</span>}
         <div className="nx-ticker-track">
           {track.map((it, i) => <Cell key={`${it.key}-${i}`} it={it} i={i} />)}
         </div>

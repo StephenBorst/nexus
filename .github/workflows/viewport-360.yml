@@ -66,7 +66,7 @@ jobs:
       # A connected wallet + a page chunk that arrives 2 s late must never lock the page (2026-12-22 freeze fix).
       - name: Late page chunk, connected wallet
         run: NODE_PATH=$(npm root -g) node tools/viewport/lateChunk.mjs
-      # /perp and /proof, phone and desktop, must not jump while they load (2026-12-22): median CLS < 0.05, recorded data, no network.
+      # /perp, /proof and /lab, phone to desktop, must not jump while they load (2026-12-22): median CLS < 0.05, recorded data, no network.
       # Refresh the recording after a deliberate change: tools/perf/phoneLoad/README.md.
       - name: Layout shift
         run: NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/clsGate.mjs --shots viewport-shots

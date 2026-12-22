@@ -7,6 +7,7 @@ import { C } from "@/config/theme";
 import { useStory, toneInk, type Cell, type Tone } from "@/components/MarketStory";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { STORY_EVERY_MS } from "@/lib/feedSources.mjs";
+import { RADAR_NOTE } from "@/lib/storyWords.mjs";
 import { RADAR_ROW_H, RADAR_ROWS, AGREE_H } from "@/lib/labReserve.mjs";
 
 const MONO = "var(--nx-font-mono)";
@@ -35,7 +36,7 @@ export default function FamilyRadar({ isMobile }: { isMobile: boolean }) {
   return (
     <section aria-labelledby="family-radar" style={{ marginTop: isMobile ? 20 : 14 }}>
       <h2 id="family-radar" style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 20 : 22, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>What the market is paying</h2>
-      <p style={{ margin: "4px 0 10px", fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: FOG }}>Dollars per $100 risked, after fees and funding. Under it: the win rate, and the break-even rate (BE) it had to beat.</p>
+      <p style={{ margin: "4px 0 10px", fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: FOG }}>{RADAR_NOTE}</p>
 
       <div role="table" aria-label="Paper bots by family" className="nx-obsidian" style={{ overflow: "hidden" }}>
         <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: isMobile ? 8 : 16, alignItems: "center", height: 32, padding: pad, borderBottom: `1px solid ${C.border}` }}>

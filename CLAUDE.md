@@ -625,7 +625,8 @@ product is what sits on top:
 - **Market story + engine families** (open observatory step 2, 2026-12-22; rules `app/lib/marketStory.mjs`, families
   `app/lib/engineFamilies.mjs`, tested `marketStory.test.mjs` + `routes-story.test.mjs`): `GET /signals/story`
   (`routes-story.mjs`, cache `signals:story:v1`, served stale-while-revalidate at 3 min) reads every bot's whole record
-  (`withFullRecord`) and serves finished strings: longs and shorts, 7d beside 30d, in **$ per $100 risked** = 100 × (move −
+  (`withFullRecord`) and serves finished strings: longs and shorts, 7d beside 30d, in dollars, **a TOTAL across all bots with $100 risked per trade** (words `app/lib/storyWords.mjs`; never
+  "per $100", which reads as an average) = 100 × (move −
   fees − recorded funding) ÷ the trade's own stop, summed over every bot's closed trades; BTC 4h from the stored regime.
   Break-even = average loss ÷ (average win + average loss) on the same trades, always beside the win rate. A trade whose
   stop or funding can't be read is left out and counted; an unread bot is named; > 2 unread = served, never stored.
@@ -2732,9 +2733,13 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.
   The status bar now renders while reading ("Regime · reading…" / "reading…") and holds its loaded height in EVERY
-  state, lines centred (`STATUS_BAR_MIN_H` 113 phone / 44 desktop; collapsing on unread jumped the page, CLS 0.73 with og
+  state, lines centred (`STATUS_BAR_MIN_H` 170 phone / 71 desktop; collapsing on unread jumped the page, CLS 0.73 with og
   down). The Hero Table's reading line holds `HERO_READING_MIN_H_MOBILE` 520 on a phone only while reading (its failure
   line stays compact). A board added above the Wire on a phone needs the same treatment.
+  **Second pass** (borst 2026-12-22, all pinned by `labReserve.test.mjs`): the tape strip draws before its prices (it pushed the
+  page down 24 px); the status bar's title column is a fixed 330 px (its numbers slid); under `LAB_WIDE_PX` 1280 the Hero Table
+  holds one screen while reading (0.42 at 1024 px); a missing coin logo keeps its slot; Manrope is preloaded in index.html (late,
+  it rewrapped text). Desktop 0.049 → 0.001, phone 0.036 → 0.001.
 - **/perp + /proof layout shift** (borst 2026-12-22, rules labReserve.mjs + the `.nx-trade-hold` block in index.css, tested): the
   chart, order book and tab row hold their loaded height ONLY while Orderly's widgets are empty, so a chart the trader collapsed or
   dragged never leaves a gap; the chart's hold reads the SDK's own saved height. /proof's paper-run card and table hold while
@@ -2742,7 +2747,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   (an invisible tap area, no layout change); Orderly's chart arrow gets 52×36 and Trade's
   checkboxes 24×30 the same way (the most that overlaps no neighbour); a sideways-scrolling strip gets `nx-fade-edge`.
   **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
-  phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
+  and /lab phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
   real jump = hold the space, never a higher budget.
   Orderly swaps its phone and desktop pages at 1024 px, not 768: a Trade hold for the phone page runs to 1023.98 px (tablets).
 

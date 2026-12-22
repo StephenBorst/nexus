@@ -4,6 +4,7 @@
 // a flip reads straight down. Green / red on the money only.
 import { C, MONO, UI } from "@/config/theme";
 import { useFeed } from "@/hooks/useLabFeed";
+import { STORY_TOTAL } from "@/lib/storyWords.mjs";
 import { STORY_URL, STORY_COPY, STORY_EVERY_MS, storyOk } from "@/lib/feedSources.mjs";
 
 export type Tone = "pos" | "neg" | "flat";
@@ -33,9 +34,9 @@ export function StoryNumbers({ story, big = false }: { story: Story | null | und
   const size = big ? 20 : 13, line = big ? "28px" : "18px";
   const head = { fontFamily: UI, fontSize: big ? 12 : 11, lineHeight: big ? "18px" : "16px", color: C.text.muted } as const;
   return (
-    <div role="table" aria-label="Dollars per $100 risked, after fees and funding" style={{ display: "grid", gridTemplateColumns: "max-content max-content max-content", columnGap: big ? 24 : 16, alignItems: "baseline" }}>
+    <div role="table" aria-label={`${STORY_TOTAL}, after fees and funding`} style={{ display: "grid", gridTemplateColumns: "max-content max-content max-content", columnGap: big ? 24 : 16, alignItems: "baseline" }}>
       <div role="row" style={{ display: "contents" }}>
-        <span role="columnheader" style={head}>{big ? "Per $100 risked" : "Per $100"}</span>
+        <span role="columnheader" style={head}>Total</span>
         <span role="columnheader" style={{ ...head, textAlign: "right" }}>Longs</span>
         <span role="columnheader" style={{ ...head, textAlign: "right" }}>Shorts</span>
       </div>

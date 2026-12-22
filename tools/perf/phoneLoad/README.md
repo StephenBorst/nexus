@@ -45,7 +45,7 @@ see the same bytes; a page whose content never drew is an error, never a 0. Targ
 
 ### The CI gate
 
-`clsGate.mjs` runs on every PR (workflow "Viewport 360", on the build that job already made; about a minute). `/perp`
+`clsGate.mjs` runs on every PR (workflow "Viewport 360", on the build that job already made; about two minutes). `/perp` and `/lab`
 (phone, 820×1180 tablet, 1440×900 desktop) and `/proof` (phone, desktop) must stay under **0.05** (`clsRules.mjs`). Two loads that agree decide it; a third runs
 only when they don't. A page that never drew, or a request that isn't in the recording, fails: neither is ever a 0.
 

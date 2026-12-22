@@ -6,18 +6,22 @@ import { CLS_BUDGET, RUNS, TARGETS, DATA_HOSTS, clsOf, contentFor, decided, keyO
 
 const here = (p) => new URL(p, import.meta.url);
 
-test("the gate holds /perp (phone, tablet, desktop) and /proof (phone, desktop) under 0.05, by a median of 3", () => {
+test("the gate holds /perp and /lab (phone, tablet, desktop) and /proof (phone, desktop) under 0.05, by a median of 3", () => {
   assert.equal(CLS_BUDGET, 0.05);
   assert.equal(RUNS, 3);
   assert.deepEqual(TARGETS.map((t) => [t.name, t.route, t.size]), [
     ["/perp phone", "/perp/PERP_ETH_USDC", undefined], ["/perp tablet", "/perp/PERP_ETH_USDC", "820x1180"], ["/perp desktop", "/perp/PERP_ETH_USDC", "1440x900"],
-    ["/proof phone", "/proof", undefined], ["/proof desktop", "/proof", "1440x900"]]);
+    ["/proof phone", "/proof", undefined], ["/proof desktop", "/proof", "1440x900"],
+    ["/lab phone", "/lab", undefined], ["/lab tablet", "/lab", "820x1180"], ["/lab desktop", "/lab", "1440x900"]]);
   for (const t of TARGETS) assert.ok(contentFor(t.route, t.size).length, `${t.name} must name what has to be drawn, or a blank page scores 0`);
   // The phone's tab row isn't on the desktop page, and the cards that used to push the order form down aren't on the phone.
   assert.ok(contentFor("/perp/X").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "360x800").includes(".oui-trading-topTab .oui-tab-trigger"));
   assert.ok(contentFor("/perp/X", "820x1180").includes(".oui-trading-topTab .oui-tab-trigger"), "a tablet draws the phone page");
   assert.ok(!contentFor("/perp/X", "1440x900").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "1440x900").includes(".oui-assetView"));
   assert.deepEqual(contentFor("/proof", "1440x900"), contentFor("/proof"));
+  // Drawn = a table row and a Wire row, not the tabs (they draw before any board does). Both names must still be on the page.
+  assert.equal(contentFor("/lab").length, 2);
+  for (const [p, name] of [["HeroTable", "Runs and markets"], ["TheWire", "What changed today"]]) assert.ok(fs.readFileSync(here(`../../../app/pages/lab/${p}.tsx`), "utf8").includes(`aria-label="${name}"`), name);
 });
 
 test("CLS is the worst session window, and a shift right after a tap doesn't count", () => {
