@@ -74,6 +74,7 @@ test("the scale: one outlier can't squash the rest, and it's drawn on the edge, 
 test("the funding ring: from the table's own column; amber only past the stated line; unread = no ring, listed", () => {
   assert.equal(fundingRing(row("A", { funding8hPct: null })), null);
   assert.deepEqual(fundingRing(row("A", { funding8hPct: 0.01 })), { state: "in", sign: 1, text: "Funding +0.0100% / 8h · longs pay" });
+  assert.equal(fundingRing(row("A", { funding8hPct: -0.0574, fundingPeriodH: 4 })).text, "Funding −0.0574% / 8h (charged every 4h) · shorts pay · past the stated line");
   assert.equal(fundingRing(row("A", { funding8hPct: 0.12 })).state, "past");
   const s = fundingRing(row("A", { funding8hPct: -0.05 }));
   assert.equal(s.state, "past");
@@ -107,7 +108,7 @@ test("the whole map: quadrant groups, the paper diamond, the regime backdrop, an
   assert.deepEqual(m.groups.map((g) => [g.label, g.coins]), [["New longs", ["BTC"]], ["Short covering", ["ETH"]], ["New shorts", ["SOL"]], ["Long liquidation", ["XRP"]]]);
   const btc = m.points.find((p) => p.coin === "BTC");
   assert.equal(btc.paper, 1);
-  assert.equal(btc.paperLine, "A read holds an open paper trade here");
+  assert.equal(btc.paperLine, "A strategy holds an open paper trade here");
   assert.equal(m.points.find((p) => p.coin === "ETH").paperLine, null);
   assert.deepEqual(m.unreadCoins, [{ coin: "ZEC", what: "Open interest", why: "OI history unread" }, { coin: "NEAR", what: "Open interest", why: "last OI row 6h old" }]);
   assert.deepEqual(m.notRecorded.coins, ["TAO"]);
@@ -229,7 +230,7 @@ test("paperReads: the open reads on the coin (axis + side), matching the paper c
   const eth = m.points.find((p) => p.coin === "ETH");
   assert.deepEqual(btc.paperReads, [{ axis: "btc_lead_lag", side: "LONG" }, { axis: "level_reclaim", side: "SHORT" }]);
   assert.equal(btc.paperReads.length, btc.paper);
-  assert.equal(btc.paperLine, "2 reads hold an open paper trade here", "paper and paperLine are untouched");
+  assert.equal(btc.paperLine, "2 strategies hold an open paper trade here", "paper and paperLine are untouched");
   assert.deepEqual(eth.paperReads, []);
   assert.equal(eth.paper, 0);
   const un = flowMap({ table: { rows: [row("BTC", { reads: null })], unread: ["reads"] }, regime: null, hists: { BTC: hists.BTC }, now: NOW });
@@ -239,7 +240,7 @@ test("paperReads: the open reads on the coin (axis + side), matching the paper c
 
 // ── 1h / 4h / 24h windows, per-window floors, the opt-in replay series (borst 2026-12-20) ────────────────────────────
 
-test("4h golden: the default payload is byte-for-byte the frozen 4h shape (copy updated 2026-12-23, brand pass)", () => {
+test("4h golden: the default payload is byte-for-byte the frozen 4h shape (copy updated 2026-12-23: brand pass, then 'strategies')", () => {
   const g = JSON.parse(readFileSync(new URL("./flowMapGolden4h.json", import.meta.url), "utf8"));
   assert.equal(JSON.stringify(flowMap(g.input)), g.output, "no params = the frozen 4h payload, every byte");
   assert.equal(JSON.stringify(flowMap({ ...g.input, window: "4h", replay: false })), g.output, "an explicit 4h is the same bytes");

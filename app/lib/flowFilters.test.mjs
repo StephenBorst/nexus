@@ -26,7 +26,7 @@ const sorted = (s) => [...s].sort();
 
 test("the chips: All, Watchlist, Paper reads, Stretched funding, in that order, frozen; Traps is not one of them", () => {
   assert.deepEqual(FLOW_FILTERS.map((f) => f.id), ["all", "watch", "paper", "stretched"]);
-  assert.deepEqual(FLOW_FILTERS.map((f) => f.label), ["All", "Watchlist", "Paper reads", "Stretched funding"]);
+  assert.deepEqual(FLOW_FILTERS.map((f) => f.label), ["All", "Watchlist", "Strategies", "Stretched funding"]);
   assert.ok(Object.isFrozen(FLOW_FILTERS) && FLOW_FILTERS.every(Object.isFrozen));
   assert.ok(!FLOW_FILTERS.some((f) => /traps/i.test(f.id + f.label)), "Traps keeps its own toggle");
 });

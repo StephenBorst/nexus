@@ -8,6 +8,7 @@
 // Labels are plain words (borst 2026-12-03, plain-language pass): the ids, the help lines and every number are unchanged.
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, MIN_SIGNAL_VOL } from "./intelTape.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
+import { eightHourRate } from "./funding.mjs";
 
 export const TABLE_MIN_OI_USD = 30_000;   // the recorded universe's Orderly OI floor: thinner books are left out, and counted
 export const TABLE_MAX = 40;
@@ -16,13 +17,13 @@ export const TABLE_NEWS_WINDOW_MS = 24 * 3600_000;
 /** The columns, in order. `sort` reads the value a column sorts by (null = unread or none, always last). */
 export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
-  { id: "funding", label: "Crowd fee (8h)", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%.` },
+  { id: "funding", label: "Crowd fee (8h)", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare.` },
   { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
   { id: "gap", label: "Exchange gap", help: "Orderly funding minus the average on Hyperliquid and OKX, annualized points." },
   { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
   { id: "forecast", label: "Prediction bets", help: "Price-target markets that lean against funding, of those listed." },
   { id: "news", label: "News, last day", help: "Headlines naming the coin in the last day." },
-  { id: "reads", label: "Paper trades", help: "Registered reads holding a paper trade on it now." },
+  { id: "reads", label: "Paper trades", help: "Strategies holding a paper trade on it now." },
   { id: "oi", label: "Open bets", help: "Open interest on Orderly, USD." },
 ]);
 // Engine-first (borst 2026-11-29): the default order puts the coins a registered read holds a paper trade on first (most
@@ -63,13 +64,15 @@ export function smartLean(c) {
 }
 
 /**
- * @param {{ futures: object[]|null, venues?: object|null, smart?: object|null, forecasts?: object|null,
+ * `periods` = symbol → funding period in hours (Orderly's own). A market whose period isn't known has no fee shown, never an assumed 8h.
+ * @param {{ futures: object[]|null, periods?: Record<string, number>|null, venues?: object|null, smart?: object|null, forecasts?: object|null,
  *   news?: object|null, paperRuns?: Record<string, object>|null, now?: number }} input  any source may be null (unread)
  * @returns {{ rows: object[], others: object[], leftOut: number, unread: string[] }}  others = the thin markets, kept for pins
  */
-export function marketTable({ futures, venues = null, smart = null, forecasts = null, news = null, paperRuns = null, now = Date.now() } = {}) {
+export function marketTable({ futures, periods = null, venues = null, smart = null, forecasts = null, news = null, paperRuns = null, now = Date.now() } = {}) {
   const unread = [];
   if (!Array.isArray(futures)) return { rows: [], others: [], leftOut: 0, unread: ["markets"] };
+  if (!periods) unread.push("funding");
   if (!venues) unread.push("venues");
   if (!smart) unread.push("smart");
   if (!forecasts) unread.push("forecasts");
@@ -106,14 +109,14 @@ export function marketTable({ futures, venues = null, smart = null, forecasts = 
     const oiUsd = (n(r.open_interest) ?? 0) * mark;
     const volUsd = n(r["24h_amount"]);
     const open24 = n(r["24h_open"]);
-    const f = n(r.last_funding_rate);
+    const f = eightHourRate(r.last_funding_rate, periods?.[sym]);
     const funding8hPct = f == null ? null : Math.round(f * 100 * 1e5) / 1e5;
     const oiVol = volUsd && volUsd > 0 ? Math.round((oiUsd / volUsd) * 100) / 100 : null;
     all.push({
       coin, price: mark,
       change24hPct: open24 && open24 > 0 ? Math.round(((mark - open24) / open24) * 1e4) / 100 : null,
       oiUsd: Math.round(oiUsd), volUsd: volUsd == null ? null : Math.round(volUsd),
-      funding8hPct,
+      funding8hPct, fundingPeriodH: n(periods?.[sym]) || null,
       fundingPast: funding8hPct == null ? null : funding8hPct > FUNDING_LONGS_PCT ? "LONGS" : funding8hPct < FUNDING_SHORTS_PCT ? "SHORTS" : null,
       oiVol, oiVolPast: oiVol != null && (volUsd ?? 0) > MIN_SIGNAL_VOL && oiVol > OI_CONC_X,
       gap: venues ? (gapBy.get(coin) ?? null) : null,
@@ -179,6 +182,8 @@ export function paperOpenRows(rows) {
 // ── Cell words ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export const usdShort = (v) => (v == null ? "—" : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v / 1e3)}k` : `$${Math.round(v)}`);
 export const fundingCell = (r) => (r.funding8hPct == null ? "—" : `${r.funding8hPct > 0 ? "+" : r.funding8hPct < 0 ? "−" : ""}${Math.abs(r.funding8hPct).toFixed(4)}%`);
+/** "4h" / "1h" on a market that doesn't charge every 8h; null on one that does, or with no fee to show. */
+export const fundingEvery = (r) => (r?.funding8hPct != null && r.fundingPeriodH > 0 && r.fundingPeriodH !== 8 ? `${r.fundingPeriodH}h` : null);
 export const oiVolCell = (r) => (r.oiVol == null ? "—" : `${r.oiVol.toFixed(1)}×`);
 export const gapCell = (r) => (r.gap == null ? "—" : `${r.gap > 0 ? "+" : r.gap < 0 ? "−" : ""}${Math.abs(r.gap).toFixed(0)} pts`);
 export const smartCell = (r) => (!r.smart || r.smart.long + r.smart.short === 0 ? "—" : `${r.smart.short}S · ${r.smart.long}L`);

@@ -17,6 +17,7 @@
 
 import { hourBucket } from "./basisStack.mjs";
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT } from "./intelTape.mjs";
+import { fundingEvery } from "./marketTable.mjs";
 import { regimeLine, REGIME_NOTE } from "./regimeLine.mjs";
 
 export const FLOW_NOTE = "A description of the move.";
@@ -197,8 +198,9 @@ export function fundingRing(row) {
   if (f == null) return null;
   const past = f > FUNDING_LONGS_PCT || f < FUNDING_SHORTS_PCT;
   const sign = f > 0 ? 1 : f < 0 ? -1 : 0;
+  const every = fundingEvery(row);
   const who = sign > 0 ? "longs pay" : sign < 0 ? "shorts pay" : "no one pays";
-  return { state: past ? "past" : "in", sign, text: `Funding ${signedPct(f, 4)} / 8h · ${who}${past ? " · past the stated line" : ""}` };
+  return { state: past ? "past" : "in", sign, text: `Funding ${signedPct(f, 4)} / 8h${every ? ` (charged every ${every})` : ""} · ${who}${past ? " · past the stated line" : ""}` };
 }
 
 /**
@@ -256,7 +258,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now(), window: w
       funding: ring,
       paper: paper == null ? null : paper,
       paperReads: paperReads == null ? null : paperReads,
-      paperLine: paper ? `${paper === 1 ? "A read holds" : `${paper} reads hold`} an open paper trade here` : null,
+      paperLine: paper ? `${paper === 1 ? "A strategy holds" : `${paper} strategies hold`} an open paper trade here` : null,
     };
   }).map((pt) => ({ ...pt, detail: [pt.line, pt.funding?.text, pt.paperLine].filter(Boolean).join(" · ") }));
 
@@ -299,7 +301,7 @@ export function flowMap({ table, regime, hists = {}, now = Date.now(), window: w
       copy.sub,
       copy.trail,
       `Ring = funding (dashed when shorts pay); amber past ${signedPct(FUNDING_LONGS_PCT)} / ${signedPct(FUNDING_SHORTS_PCT)} per 8h`,
-      "Diamond = a read holds an open paper trade on this coin",
+      "Diamond = a strategy holds an open paper trade on this coin",
     ],
     unread,
     plotted: points.length,

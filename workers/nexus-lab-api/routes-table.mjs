@@ -21,9 +21,9 @@ export const TABLE_CACHE_KEY = "intel:table:v2"; // v2 (2026-12-06): + hero + in
 export const TABLE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
 
-/** deps: futures() → Orderly rows (index.js fetchAllFutures), dispatch, news, now, timeoutMs. */
-export async function composeTable(env, { futures, dispatch, news = (e) => readNews(e), now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS } = {}) {
-  const [rows, venues, smart, forecasts, wire, paperRuns, sc, regime, volAt] = await Promise.all([
+/** deps: futures() → Orderly rows (index.js fetchAllFutures), periods() → symbol → funding period in hours (marketFunding.mjs), dispatch, news, now, timeoutMs. */
+export async function composeTable(env, { futures, periods = async () => null, dispatch, news = (e) => readNews(e), now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS } = {}) {
+  const [rows, venues, smart, forecasts, wire, paperRuns, sc, regime, volAt, hours] = await Promise.all([
     Promise.resolve().then(() => futures()).then((r) => (Array.isArray(r) && r.length ? r : null)).catch(() => null),
     readBoard(dispatch, "/intel/funding-venues", timeoutMs),
     readBoard(dispatch, "/smart/consensus", timeoutMs),
@@ -33,8 +33,9 @@ export async function composeTable(env, { futures, dispatch, news = (e) => readN
     readBoard(dispatch, "/intel/axis-backtest", timeoutMs),
     readBoard(dispatch, "/intel/regime", timeoutMs), // the 4h regime (regime.mjs): named on a confluence line, never counted as a read
     readVolAt(env), // BTC's vol word at a close's own time (closeWrapVol.mjs): the regime's own helper over the recorded tape
+    Promise.resolve().then(() => periods()).catch(() => null),
   ]);
-  const t = marketTable({ futures: rows, venues, smart, forecasts, news: wire, paperRuns, now });
+  const t = marketTable({ futures: rows, periods: hours, venues, smart, forecasts, news: wire, paperRuns, now });
   const built = heroTable({ table: t, sc, paperRuns, now });
   // Plain-fact confluence (borst 2026-12-07, synthesis pass step 3): one finished string on a coin's first row + its inspect
   // entry when 2+ independent reads hold the same side; no line = no key (app/lib/heroConfluence.mjs).

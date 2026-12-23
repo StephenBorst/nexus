@@ -28,7 +28,7 @@ const RUNS = {
   oi_coil_break: { ok: true, count: 4, target: 30, open: null, trades: [{ coin: "SOL", side: "LONG", reason: "SL", r: -1, openedAt: iso(10), closedAt: iso(2) }] },
 };
 const build = (o = {}) => {
-  const table = marketTable({ futures: FUT, venues: { rows: [] }, smart: { consensus: {} }, forecasts: { markets: [] }, news: { items: [] }, paperRuns: o.runs === undefined ? RUNS : o.runs, now: NOW });
+  const table = marketTable({ futures: FUT, periods: Object.fromEntries(FUT.map((f) => [f.symbol, 8])), venues: { rows: [] }, smart: { consensus: {} }, forecasts: { markets: [] }, news: { items: [] }, paperRuns: o.runs === undefined ? RUNS : o.runs, now: NOW });
   return heroTable({ table, sc: o.sc === undefined ? SC : o.sc, paperRuns: o.runs === undefined ? RUNS : o.runs, now: NOW });
 };
 
@@ -118,6 +118,8 @@ test("raw lines name an unread source", () => {
   const lines = rawLines(t.rows[0], t.unread);
   assert.equal(lines.find((x) => x.label === "Exchange gap").value, "unread");
   assert.equal(lines.find((x) => x.label === "Top wallets").value, "unread");
+  assert.equal(lines.find((x) => x.label === "Crowd fee (8h)").value, "unread", "no funding periods read");
+  assert.equal(rawLines({ ...t.rows[0], funding8hPct: -0.02, fundingPeriodH: 4 })[0].value, "−0.0200% · charged every 4h");
   assert.equal(rawLines(null)[0].label, "Market");
 });
 

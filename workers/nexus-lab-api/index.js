@@ -1617,6 +1617,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       // ── GET /intel/table — one row per coin, every input its own column (routes-table.mjs, app/lib/marketTable.mjs) ──
       const tableRes = await handleTable(parts, request, env, {
         futures: () => fetchAllFutures(),
+        periods: () => fundingPeriods(env.LAB_STORE),
         dispatch: (path) => worker.fetch(new Request(new URL(path, request.url), { headers: request.headers }), env, ctx),
         waitUntil: (p) => ctx.waitUntil(p),
       });

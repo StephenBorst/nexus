@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   yourCoinsFirst, marketTable, sortTable, sortValue, nextSort, smartLean, TABLE_COLUMNS, TABLE_MIN_OI_USD, TABLE_MAX, DEFAULT_SORT,
-  fundingCell, oiVolCell, gapCell, smartCell, forecastCell, newsCell, readsCell, usdShort,
+  fundingCell, fundingEvery, oiVolCell, gapCell, smartCell, forecastCell, newsCell, readsCell, usdShort,
 } from "./marketTable.mjs";
 
 const NOW = Date.parse("2026-11-20T18:00:00Z");
@@ -17,7 +17,9 @@ const FUT = [
   fut("DUST", { mark: 1, oi: 1000, vol: 500 }),                                       // OI $1k: left out
   { symbol: "SPOT_X_USDC", mark_price: 1 },
 ];
+const PERIODS = { PERP_BTC_USDC: 8, PERP_RAY_USDC: 8, PERP_XAU_USDC: 8, PERP_DUST_USDC: 8, PERP_A_USDC: 8, PERP_B_USDC: 8 };
 const SOURCES = {
+  periods: PERIODS,
   venues: { rows: [{ coin: "BTC", gap: 12.4 }, { coin: "RAY", gap: -40 }] },
   smart: { consensus: { BTC: { long: 1, short: 12 }, RAY: { long: 1, short: 1 } } },
   forecasts: { markets: [{ coin: "BTC", divergence: true }, { coin: "BTC", divergence: false }] },
@@ -62,7 +64,7 @@ test("OI vs volume is marked only on a market that trades", () => {
 
 test("a failed source = its column unread (null) and named, never 0", () => {
   const t = marketTable({ futures: FUT, now: NOW });
-  assert.deepEqual(t.unread, ["venues", "smart", "forecasts", "news", "reads"]);
+  assert.deepEqual(t.unread, ["funding", "venues", "smart", "forecasts", "news", "reads"]);
   const btc = t.rows[0];
   for (const k of ["gap", "smart", "forecast", "news", "reads"]) assert.equal(btc[k], null, k);
   assert.equal(newsCell(btc), "unread");
@@ -260,4 +262,18 @@ test("market table phone: columns snap clear of the sticky Coin column, headers 
   assert.match(src, /scrollSnapType: tight \? "x proximity" : undefined/);
   assert.match(src, /minWidth: tight && col !== "coin" \? 72 : undefined, scrollSnapAlign: tight && col !== "coin" \? "start" : undefined/);
   assert.match(src, /width: tight \? 76 : undefined, minWidth: tight \? 76 : undefined/, "the Coin column floor is untouched");
+});
+
+test("each market's fee is scaled by its own funding period; an unknown period is unread, never 8h", () => {
+  const futures = [fut("S", { f: -0.0002, oi: 9000 }), fut("ONEH", { f: 0.00002, oi: 8000 }), fut("TWOH", { f: 0.0001, oi: 7000 }), fut("BTC", { f: 0.0001, oi: 6000 }), fut("NEWCOIN", { f: 0.0001, oi: 5000 })];
+  const periods = { PERP_S_USDC: 4, PERP_ONEH_USDC: 1, PERP_TWOH_USDC: 2, PERP_BTC_USDC: 8 };
+  const t = marketTable({ futures, ...SOURCES, periods, now: NOW });
+  const by = Object.fromEntries(t.rows.map((r) => [r.coin, r]));
+  assert.deepEqual(["S", "ONEH", "TWOH", "BTC", "NEWCOIN"].map((c) => fundingCell(by[c])), ["−0.0400%", "+0.0160%", "+0.0400%", "+0.0100%", "—"]);
+  assert.deepEqual(["S", "ONEH", "TWOH", "BTC", "NEWCOIN"].map((c) => fundingEvery(by[c])), ["4h", "1h", "2h", null, null]);
+  assert.equal(by.S.fundingPast, "SHORTS", "−0.02% every 4h is −0.04% per 8h: past the −0.03% line it used to sit inside");
+  assert.deepEqual(t.unread, []);
+  const blind = marketTable({ futures, ...SOURCES, periods: null, now: NOW });
+  assert.deepEqual(blind.unread, ["funding"]);
+  assert.ok(blind.rows.every((r) => r.funding8hPct === null && r.fundingPast === null));
 });
