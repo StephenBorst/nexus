@@ -29,3 +29,8 @@ test("the Lab's welcome and llms.txt never say a published call is stamped on-ch
   for (const f of ["app/pages/lab/Onboarding.tsx", "public/llms.txt"]) assert.doesNotMatch(read(f), /time-?stamped on-?chain/i, f);
   assert.doesNotMatch(read("public/llms.txt"), /\bbots\b/i);
 });
+
+test("the marketing one-pager, explainer and distribution kit never say calls are stamped, graded or written on-chain", () => {
+  for (const f of ["marketing/assets/nexus-onepager.html", "marketing/assets/nexus-explainer.html", "marketing/distribution-kit.md"])
+    assert.doesNotMatch(read(f), /time-?stamped on-?chain|anchored on-?chain|graded on-?chain|on-?chain-graded|receipts? on-?chain|graded · anchored/i, f);
+});
