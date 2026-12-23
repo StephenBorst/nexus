@@ -25,7 +25,7 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
 export const CONTENT = {
   "/perp": [".oui-orderEntry", ".oui-trading-topTab .oui-tab-trigger", ".oui-orderBook"],
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
-  "/lab": ['section[aria-label="Every market"] tr[role=button]'],
+  "/lab": ['section[aria-label="Every market"] [role=button][aria-label^="Open "]'],
 };
 const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
 export function contentFor(route, size) {

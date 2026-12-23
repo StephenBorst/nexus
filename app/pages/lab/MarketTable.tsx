@@ -421,8 +421,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           column at once, sorted by its headers. The Hero Table on Runs is the read; the drawer carries each coin's raw numbers. */}
 
       {unread && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
-      {table && <div style={{ marginTop: 10 }}><FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" /></div>}
-      {feed.data === undefined && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
+      <div style={{ marginTop: 10, minHeight: 18 }}>{table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" />}</div>
+      {feed.data === undefined && <div style={{ marginTop: 12, minHeight: "100vh", fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
         isMobile ? (
