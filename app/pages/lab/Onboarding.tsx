@@ -22,10 +22,10 @@ export function LabWelcome() {
       <div style={{ textAlign: "center", marginBottom: 32 }}>
         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#ededf0", letterSpacing: "0.3em", marginBottom: 12, textShadow: "0 0 12px rgba(237,237,240,0.5)" }}>THE LAB</div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 34, color: C.text.bright, fontWeight: 600, marginBottom: 14, lineHeight: 1.2, letterSpacing: "-0.02em" }}>
-          Where the bots run
+          Where the strategies run
         </div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, color: "#a1a1aa", maxWidth: 580, margin: "0 auto", lineHeight: 1.6 }}>
-          30+ trading bots run here on paper, and the losers stay up. You can plan a trade of your own or give
+          30+ trading strategies run here on paper, and the losers stay up. You can plan a trade of your own or give
           an agent your rules. Connect a wallet to load your data.
         </div>
       </div>
