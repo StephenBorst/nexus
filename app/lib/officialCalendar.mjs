@@ -18,7 +18,7 @@
 // with no keyed twin stay (ISM, sentiment, the rest). Rows come out in the ForexFactory shape macroEvents reads.
 // Pure, tested; the worker reads the sources (routes-events.mjs). No key ever enters this module.
 
-import { seriesFor, previousPrint } from "./macroPrints.mjs";
+import { seriesFor, previousPrint, CORE_PCE_SPEC } from "./macroPrints.mjs";
 
 const HOUR = 3_600_000;
 export const MATCH_WINDOW_MS = 12 * HOUR;
@@ -108,6 +108,16 @@ export function fredObservations(reply) {
     .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && Number.isFinite(o.value) && String(o.value) !== "");
 }
 
+/** FRED series/observations over a real-time range → [{ date, value, from, to }]: one row per value a period has had,
+ *  `from` / `to` = the days it was the published one. Null when it isn't a FRED reply. */
+export function fredVintages(reply) {
+  if (!reply || !Array.isArray(reply.observations)) return null;
+  const day = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? ""));
+  return reply.observations
+    .map((o) => ({ date: o?.date, value: num(o?.value), from: o?.realtime_start, to: o?.realtime_end }))
+    .filter((o) => day(o.date) && day(o.from) && day(o.to) && o.value != null);
+}
+
 /** BEA GetData reply → { data } or { err } (BEA answers errors with HTTP 200 and an Error block). */
 export function beaData(reply) {
   const api = reply?.BEAAPI;
@@ -128,11 +138,13 @@ export function beaGdp(data) {
   }
   return out;
 }
-/** T20804 rows → { "2026-09": index } for "PCE excluding food and energy". */
+/** T20804 rows → { "2026-09": index } for "PCE excluding food and energy" (the table also carries a "Market-based PCE
+ *  excluding food and energy" line, a different index: never read). */
 export function beaCorePce(data) {
   const out = {};
   for (const r of data ?? []) {
-    if (!/excluding food and energy/i.test(String(r?.LineDescription ?? ""))) continue;
+    const line = String(r?.LineDescription ?? "");
+    if (!/excluding food and energy/i.test(line) || /market-based/i.test(line)) continue;
     const m = /^(\d{4})M(\d\d)$/.exec(String(r?.TimePeriod ?? "")), v = num(r?.DataValue);
     if (m && v != null) out[`${m[1]}-${m[2]}`] = v;
   }
@@ -140,7 +152,6 @@ export function beaCorePce(data) {
 }
 
 // ── Previous values ─────────────────────────────────────────────────────────────────────────────────────────────────
-const CORE_PCE_SPEC = Object.freeze({ how: "pct_mm", unit: "%", dp: 1 });
 const qKey = (y, q) => `${y}Q${q}`;
 const qShift = (y, q, by) => { const i = y * 4 + (q - 1) + by; return [Math.floor(i / 4), (i % 4) + 1]; };
 

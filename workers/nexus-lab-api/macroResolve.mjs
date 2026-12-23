@@ -1,14 +1,15 @@
 // Macro releases, recorded (borst 2026-12-04; rules app/lib/macroPrints.mjs). On the */5 cron: every US release the
 // calendar shows as out (GET /intel/calendar, in-process) is stored ONCE as `macro:release:{at}` (one record per minute:
 // CPI m/m, core and y/y are one record), then its blanks are filled as the facts land: the actual from the publisher
-// (BLS, one batched request a run, capped a day), and BTC's 15-minute move from Orderly's 1-minute bars. A filled field
+// (BLS, one batched request a run, capped a day; BEA for core PCE + advance GDP; FRED for the fed funds rate and, by
+// vintage, the later GDP estimates), and BTC's 15-minute move from Orderly's 1-minute bars. A filled field
 // is never rewritten. Then the brief (2–3 factual sentences, a template) is stored on the record for the Wire to serve. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
 
 import {
-  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, pendingFed, fillFedActual, blsReply, btcDue, btcMove, nextBrief,
+  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, pendingFed, fillFedActual, pendingBea, fillBeaActuals, gdpQuarters, blsReply, btcDue, btcMove, nextBrief,
   RELEASED_WINDOW_MS, RESOLVE_MAX_MS, RESOLVE_PICKUP_MS,
 } from "../../app/lib/macroPrints.mjs";
-import { fredObservations } from "../../app/lib/officialCalendar.mjs";
+import { fredObservations, fredVintages, beaData, beaGdp, beaCorePce, redact } from "../../app/lib/officialCalendar.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { readBars } from "./alertBars.mjs";
 
@@ -17,6 +18,11 @@ export const MACRO_INDEX_KEY = "macro:released:index";
 export const MACRO_BLS_DAY_KEY = (day) => `macro:bls:day:${day}`;
 export const MACRO_FED_KEY = "macro:fed:obs:v1"; // FRED DFEDTARU observations (cached an hour, see readFedFunds)
 export const FED_TTL_MS = 60 * 60_000;
+// The BEA-family prints have their OWN cache, never the calendar's hourly `intel:events:bea:v1`: that copy may have been
+// read minutes before the release and would serve the pre-print table for the rest of its hour.
+export const MACRO_BEA_KEY = "macro:bea:obs:v1";     // { at, want, data | err }: BEA's core PCE + GDP tables
+export const MACRO_GDP_KEY = "macro:gdp:vintage:v1"; // { at, want, data | err }: FRED's GDPC1 vintages
+export const PRINT_TTL_MS = 5 * 60_000 - 30_000;     // 5 min, less the cron's own jitter so each */5 run reads once
 export const RECORD_TTL_S = 30 * 86400;
 export const INDEX_KEEP_MS = 7 * 86400_000;
 export const WITHDRAWN_MARGIN_MS = 10 * 60_000; // never at the edge of the calendar's 6h window
@@ -80,6 +86,61 @@ async function readFedFunds(env, fetchImpl, key, now) {
   }
   try { await kv.put(MACRO_FED_KEY, JSON.stringify({ at: now, ...(res.obs ? { obs: res.obs } : { err: res.err }) }), { expirationTtl: 8 * 86400 }); } catch { /* best-effort */ }
   return res;
+}
+
+const BEA_DATA = "https://apps.bea.gov/api/data/";
+/** One NIPA table, this year and last. The URL carries the key: never log it. */
+export const beaUrl = (table, freq, key, now) => {
+  const y = new Date(now).getUTCFullYear();
+  return `${BEA_DATA}?${new URLSearchParams({ UserID: key, method: "GetData", DataSetName: "NIPA", TableName: table, Frequency: freq,
+    Year: `${y - 1},${y}`, ResultFormat: "JSON" })}`;
+};
+
+/** GET json; { reply } or { err }. The key is redacted before the error is cut. */
+async function getJson(fetchImpl, url, key) {
+  try {
+    const r = await fetchImpl(url, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; calendar-reader)" } });
+    return r.ok ? { reply: await r.json() } : { err: `http ${r.status}` };
+  } catch (e) { return { err: `fetch: ${redact(String(e?.message ?? e), [key]).slice(0, 80)}` }; }
+}
+
+/**
+ * A print source behind its own 5-minute KV copy. The copy serves only if it was read AT or AFTER `since` (the newest
+ * release waiting on it): a table read before the print can never answer for it. A refusal is kept the same 5 minutes.
+ * `want` names what was asked, so a copy holding less isn't used for more.
+ */
+async function printCache(kv, key, { want, since, now, read }) {
+  let c = null;
+  try { c = JSON.parse((await kv.get(key)) || "null"); } catch { c = null; }
+  if (c && c.at >= since && now - c.at < PRINT_TTL_MS && want.every((w) => (c.want || []).includes(w))) return { data: c.data ?? null, err: c.err ?? null };
+  const res = await read();
+  try { await kv.put(key, JSON.stringify({ at: now, want, ...(res.data ? { data: res.data } : {}), ...(res.err ? { err: res.err } : {}) }), { expirationTtl: 86400 }); } catch { /* best-effort */ }
+  return { data: res.data ?? null, err: res.err ?? null };
+}
+
+/** BEA, only the tables asked for: { data: { corePce, gdp }, err }. One table failing leaves the other readable. */
+async function readBeaPrints(fetchImpl, key, now, want) {
+  const one = async (kind, table, freq, parse) => {
+    if (!want.includes(kind)) return {};
+    const { reply, err } = await getJson(fetchImpl, beaUrl(table, freq, key, now), key);
+    const p = err ? { err } : beaData(reply);
+    return p.data ? { data: parse(p.data) } : { err: p.err };
+  };
+  const [pce, gdp] = await Promise.all([one("corePce", "T20804", "M", beaCorePce), one("gdpAdvance", "T10101", "Q", beaGdp)]);
+  const err = pce.err ?? gdp.err ?? null;
+  return { data: pce.data || gdp.data ? { corePce: pce.data ?? null, gdp: gdp.data ?? null } : null, err };
+}
+
+/** FRED's GDPC1 vintages for the release's quarter and the one before, from the day before the release on. FRED clips a
+ *  value's start to the range asked, so the prior estimate reads as "since yesterday" and only a value new on the release
+ *  day starts on it. */
+async function readGdpVintages(fetchImpl, key, at) {
+  const { quarter, before } = gdpQuarters(at);
+  const q = new URLSearchParams({ series_id: "GDPC1", api_key: key, file_type: "json", realtime_start: new Date(at - 86400_000).toISOString().slice(0, 10),
+    realtime_end: "9999-12-31", observation_start: before.start, observation_end: quarter.start });
+  const { reply, err } = await getJson(fetchImpl, `${FRED_OBS}?${q}`, key);
+  const data = err ? null : fredVintages(reply);
+  return data ? { data } : { err: err ?? "not a FRED reply" };
 }
 
 /**
@@ -172,6 +233,39 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
           }
         }
       }
+    }
+  }
+
+  // 2c. Core PCE + advance GDP from BEA, the later GDP estimates from FRED's vintages (rules: macroPrints.mjs). Retried
+  //     every run until they land or 48h pass; a table read before the release, or a prior estimate, never fills one.
+  const beaRecs = [...records.entries()].map(([at, r]) => [at, pendingBea(r, now)]).filter(([, k]) => k.length);
+  if (beaRecs.length) {
+    const secretOf = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    const beaKey = secretOf(env.BEA_API_KEY), fredKey = secretOf(env.FRED_API_KEY);
+    const fast = beaRecs.filter(([, k]) => k.some((x) => x !== "gdpVintage")), gated = beaRecs.filter(([, k]) => k.includes("gdpVintage"));
+    let bea = null;
+    if (fast.length) {
+      if (!beaKey) out.bea = "no key";
+      else {
+        const want = [...new Set(fast.flatMap(([, k]) => k).filter((x) => x !== "gdpVintage"))].sort();
+        const res = await printCache(kv, MACRO_BEA_KEY, { want, since: Math.max(...fast.map(([at]) => at)), now, read: () => readBeaPrints(fetchImpl, beaKey, now, want) });
+        bea = res.data; out.bea = res.err ?? "read";
+      }
+    }
+    let vintages = null;
+    if (gated.length) {
+      if (!fredKey) out.gdp = "no key";
+      else {
+        const at = Math.max(...gated.map(([t]) => t)); // one GDP release at a time (they are a month apart)
+        const res = await printCache(kv, MACRO_GDP_KEY, { want: [String(at)], since: at, now, read: () => readGdpVintages(fetchImpl, fredKey, at) });
+        vintages = res.data; out.gdp = res.err ?? "read";
+      }
+    }
+    for (const [at] of beaRecs) {
+      const rec = records.get(at), next = fillBeaActuals(rec, { ...(bea ?? {}), vintages }, now);
+      if (next === rec) continue;
+      out.actuals += next.items.filter((i, k) => i.actual != null && rec.items[k].actual == null).length;
+      records.set(at, next); dirty.add(at);
     }
   }
 

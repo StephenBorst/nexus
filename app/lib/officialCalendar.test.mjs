@@ -66,6 +66,7 @@ test("BEA: errors come back as errors (HTTP 200 + an Error block); GDP + core PC
     { LineDescription: "PCE excluding food and energy", TimePeriod: "2026M08", DataValue: "126.000" },
     { LineDescription: "PCE excluding food and energy", TimePeriod: "2026M09", DataValue: "126.252" },
     { LineDescription: "Food", TimePeriod: "2026M09", DataValue: "1,111" },
+    { LineDescription: "Market-based PCE excluding food and energy", TimePeriod: "2026M09", DataValue: "124.900" }, // another index, later in the table
   ]);
   assert.deepEqual(pce, { "2026-08": 126, "2026-09": 126.252 });
 });

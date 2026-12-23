@@ -1,7 +1,8 @@
 // app/lib/eventsCalendar.mjs. Run: node --test app/lib/eventsCalendar.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { macroEvents, marketEvents, calendar, untilWords, eventDetail, dayLabel, nextHighImpact, CALENDAR_NOTE } from "./eventsCalendar.mjs";
+import { readFileSync } from "node:fs";
+import { macroEvents, marketEvents, calendar, untilWords, eventDetail, dayLabel, nextHighImpact, actualSlot, anyPending, actualMinutes, joinActuals, eventParts, CALENDAR_NOTE } from "./eventsCalendar.mjs";
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
 const FF = [
@@ -103,4 +104,34 @@ test("released: calendar rows keep their shape (no brief, no source flags, no ke
   assert.ok(!JSON.stringify(rec).includes(KEY) && !text.includes(KEY));
   assert.equal(redact(`bad key ${KEY}`, [KEY]), "bad key [key]", "an error that did carry the key is cut before it is stored");
   assert.doesNotMatch(text, /\b(long|short|buy|sell|bullish|bearish|edge|graded|proven|caused|because)\b/i);
+});
+
+test("the actual slot: pending from the release's minute on the clock alone, then the figure; uncovered rows never pend", () => {
+  const at = Date.parse("2026-12-23T13:30:00Z");
+  const row = (title, more = {}) => ({ kind: "MACRO", at, title, impact: "High", forecast: "0.2%", previous: "0.3%", ...more });
+  const pce = row("Core PCE Price Index m/m"), ism = row("ISM Services PMI");
+  assert.equal(actualSlot(pce, at - 1), null, "still ahead");
+  assert.deepEqual(actualSlot(pce, at), { state: "pending", value: "pending" }, "no new read needed");
+  assert.equal(actualSlot(ism, at + 1), null);
+  assert.equal(actualSlot({ kind: "MARKET", at, title: "Core PCE Price Index m/m" }, at + 1), null);
+  assert.equal(anyPending([pce, ism], at - 1), false);
+  assert.equal(anyPending([pce, ism], at), true);
+
+  assert.deepEqual(actualMinutes([pce, ism, row("CPI m/m", { at: at + 9e6 })], at), [at], "only what is out and covered is looked up");
+  const rec = { at, items: [{ title: "Core PCE Price Index m/m", actual: "0.2%" }, { title: "ISM Services PMI", actual: "50" }] };
+  const [p, i] = joinActuals([pce, ism], new Map([[at, rec]]), at);
+  assert.deepEqual(actualSlot(p, at), { state: "read", value: "0.2%" });
+  assert.equal(i, ism, "an uncovered row is untouched");
+  assert.equal(anyPending([p, i], at), false, "resolved = the re-read stops");
+  assert.equal(joinActuals([pce], new Map([[at, null]]), at)[0], pce, "no record yet = pending");
+  assert.deepEqual(actualSlot(joinActuals([pce], new Map([[at, undefined]]), at)[0], at), { state: "unread", value: "unread" }, "a failed read is said, never pending");
+  assert.equal(anyPending(joinActuals([pce], new Map([[at, undefined]]), at), at), true, "and is read again");
+  assert.deepEqual(eventParts(pce), ["High impact", "forecast 0.2%", "previous 0.3%"]);
+});
+
+test("the calendar page: re-reads only while a row pends, mono ink for the figure, no money colour", () => {
+  const src = readFileSync(new URL("../pages/lab/EventsCalendar.tsx", import.meta.url), "utf8");
+  assert.match(src, /if \(!pending\) return;[\s\S]*?\}, 60_000\);[\s\S]*?\}, \[pending\]\);/);
+  assert.doesNotMatch(src, /SIGNAL\.(up|down|long|short)|C\.(green|red|up|down|bull|bear)/);
+  assert.match(src, /slot\?\.state !== "read" \? 0\.6 : 1/);
 });

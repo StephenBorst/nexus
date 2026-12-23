@@ -5,6 +5,8 @@
 // source is named, never shown as an empty week. No direction, no call, no grade. Pure, tested; the worker reads the
 // sources (lab-api routes-events.mjs, GET /intel/calendar).
 
+import { coveredTitle } from "./macroPrints.mjs";
+
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 export const MACRO_IMPACTS = Object.freeze(["High", "Medium"]);
 export const PAST_KEEP_MS = 6 * HOUR;      // a release in the last 6 hours stays, marked "out"
@@ -74,20 +76,56 @@ export function untilWords(at, now = Date.now()) {
   return d >= 0 ? `in ${span}` : `out ${span} ago`;
 }
 
+/** The minutes on the calendar whose recorded release (`macro:release:{at}`) may hold an actual: out, and covered. */
+export function actualMinutes(events, now = Date.now()) {
+  return [...new Set((events ?? []).filter((e) => e?.kind === "MACRO" && e.at <= now && coveredTitle(e.title)).map((e) => e.at))];
+}
+
+/**
+ * What printed, onto the calendar's own rows: `records` = Map(at → the stored release, null = none yet, undefined = the
+ * read failed). A row gains `actual` once its title has one, or `actualUnread: true` when the store didn't answer (a
+ * failure is never shown as "pending"). Every other row is returned as it was.
+ */
+export function joinActuals(events, records, now = Date.now()) {
+  return (events ?? []).map((e) => {
+    if (e?.kind !== "MACRO" || !(e.at <= now) || !coveredTitle(e.title)) return e;
+    const rec = records.get(e.at);
+    if (rec === undefined) return { ...e, actualUnread: true };
+    const actual = rec?.items?.find((i) => i?.title === e.title)?.actual;
+    return actual == null ? e : { ...e, actual: String(actual) };
+  });
+}
+
+/** The actual slot of a row: { state: "read" | "pending" | "unread", value }, or null (ahead, a market, or a title whose
+ *  actual we don't read, which never says pending). Flips to pending on the clock alone, with no new read. */
+export function actualSlot(e, now = Date.now()) {
+  if (e?.kind !== "MACRO" || e.at > now || !coveredTitle(e.title)) return null;
+  if (e.actual != null) return { state: "read", value: String(e.actual) };
+  return e.actualUnread ? { state: "unread", value: "unread" } : { state: "pending", value: "pending" };
+}
+
+/** Is any row waiting on its actual (pending, or its record unread)? The calendar re-reads itself only while this is true. */
+export const anyPending = (events, now = Date.now()) => (events ?? []).some((e) => { const s = actualSlot(e, now); return !!s && s.state !== "read"; });
+
 /** The detail line under a row's title. */
 export function eventDetail(e) {
-  if (!e) return "";
+  return eventParts(e).join(" · ");
+}
+
+/** The same line as its pieces, so a phone breaks it between facts and never inside one ("out 40m / ago"). */
+export function eventParts(e) {
+  if (!e) return [];
   if (e.kind === "MACRO") {
     const parts = [`${e.impact} impact`];
     if (e.forecast) parts.push(`forecast ${e.forecast}`);
     if (e.previous) parts.push(`previous ${e.previous}`);
-    return parts.join(" · ");
+    return parts;
   }
   const parts = [];
   if (e.yesPct != null) parts.push(`${e.yesPct}% yes on Polymarket`);
   parts.push("market closes then");
   if (e.coins?.length) parts.push(`touches ${e.coins.join(", ")}`);
-  return parts.join(" · ");
+  return parts;
 }
 
 /** Day label in the viewer's time zone: Today / Tomorrow / Mon 17 Nov. */
@@ -104,4 +142,4 @@ export function nextHighImpact(rows, now = Date.now()) {
   return (rows ?? []).find((e) => e.kind === "MACRO" && e.impact === "High" && e.at >= now) ?? null;
 }
 
-export const CALENDAR_NOTE = "Times in your time zone. Macro dates from the St. Louis Fed’s FRED release calendar, previous values from BLS, BEA and FRED, forecasts and the other releases from ForexFactory’s public calendar; world events are Polymarket markets, and the date is when the market closes. Scheduled, not predicted.";
+export const CALENDAR_NOTE = "Times in your time zone. Macro dates from the St. Louis Fed’s FRED release calendar, previous values from BLS, BEA and FRED, forecasts and the other releases from ForexFactory’s public calendar; actuals from BLS, BEA and FRED, pending until the publisher’s own figure is read; world events are Polymarket markets, and the date is when the market closes. Scheduled, not predicted.";

@@ -1,6 +1,6 @@
 // Macro prints, released (borst 2026-12-04, "events don't vanish the second their timestamp passes"). A US release
 // that has come out stays on the Wire and in the Lab for 18 hours with what actually printed, read first-hand from the
-// publisher (BLS here; BEA and the Fed follow), set against ForexFactory's forecast in neutral words ("above forecast",
+// publisher (BLS, BEA, the Fed's rate and GDP revisions via FRED), set against ForexFactory's forecast in neutral words ("above forecast",
 // "below forecast", "in line with forecast"), with BTC's own 15-minute move after it and the paper engine's activity
 // around it as counts. Facts only: no direction, no causation, no grade.
 //
@@ -54,7 +54,8 @@ const FF_SOURCE = Object.freeze({ name: "ForexFactory calendar", url: "https://w
 
 /** The mapping for a title, or null. */
 export function seriesFor(title) {
-  return MACRO_SERIES[String(title ?? "").trim()] ?? null;
+  const t = String(title ?? "").trim();
+  return Object.hasOwn(MACRO_SERIES, t) ? MACRO_SERIES[t] : null;
 }
 
 /** The first-hand source for a title (its series' publisher, else the publisher by name, else the calendar). */
@@ -272,6 +273,91 @@ export function fillFedActual(record, obs, now) {
   return { ...record, items: record.items.map((i) => (i.title === FOMC_ACTUAL_TITLE && i.actual == null ? { ...i, ...p, readAt: now } : i)) };
 }
 
+// ── The BEA actuals: core PCE and GDP (borst 2026-12-23) ───────────────────────────────────────────────────────────
+// Core PCE m/m and the ADVANCE GDP estimate are the first print of their period: the period being in BEA's table at all
+// proves the release landed, so BEA's own API is read (fast). The second and third GDP estimates ("Prelim", "Final") are
+// not: their quarter has been in BEA's table since the advance, so a read a second early would stamp the OLD estimate as
+// the new print. Those go through FRED's vintages of real GDP (GDPC1), which date every revision: only a value for the
+// quarter that FIRST appeared on the release day counts, and the growth rate is worked out from that vintage's own two
+// levels (one snapshot, never two reads mixed). No such vintage yet = "actual not read yet". Never the prior estimate.
+
+export const CORE_PCE_SPEC = Object.freeze({ how: "pct_mm", unit: "%", dp: 1 });
+const BEA_KINDS = Object.freeze({
+  "Core PCE Price Index m/m": "corePce",
+  "Advance GDP q/q": "gdpAdvance",
+  // "GDP q/q" is the calendar's name when ForexFactory hasn't said which estimate it is: the gate is right for all three.
+  "Prelim GDP q/q": "gdpVintage", "Final GDP q/q": "gdpVintage", "GDP q/q": "gdpVintage",
+});
+/** "corePce" | "gdpAdvance" (both read from BEA) | "gdpVintage" (FRED's vintages) | null. */
+export function beaKind(title) {
+  const t = String(title ?? "").trim();
+  return Object.hasOwn(BEA_KINDS, t) ? BEA_KINDS[t] : null;
+}
+
+/** Does the resolver read an actual for this title at all? Only these ever say "actual pending" on the calendar. */
+export function coveredTitle(title) {
+  return !!seriesFor(title) || String(title ?? "").trim() === FOMC_ACTUAL_TITLE || beaKind(title) != null;
+}
+
+/** The quarter a GDP release is about (the one before the release's own) and the quarter before that, "YYYYQn" + first day. */
+export function gdpQuarters(at) {
+  const d = new Date(at);
+  const q = (by) => {
+    const i = d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3) + by, y = Math.floor(i / 4), n = i % 4;
+    return { key: `${y}Q${n + 1}`, start: `${y}-${String(n * 3 + 1).padStart(2, "0")}-01` };
+  };
+  return { quarter: q(-1), before: q(-2) };
+}
+
+const gdpPrint = (v, period) => ({ actual: `${v.toFixed(1)}%`, value: round(v, 1), period, prior: null });
+
+/** The advance estimate from BEA's T10101 ({ "2026Q3": 4.3 }), or null while the quarter isn't there. */
+export function gdpAdvanceActual(gdp, at) {
+  const { quarter } = gdpQuarters(at);
+  const v = gdp?.[quarter.key];
+  return Number.isFinite(v) ? gdpPrint(v, quarter.key) : null;
+}
+
+/**
+ * A GDP revision from FRED's GDPC1 vintages [{ date, value, from, to }] (`from` / `to` = the days that value was the
+ * published one). The quarter's value must have FIRST appeared on the release day, or up to two days after (the 48h
+ * resolve window); the quarter before is read as it stood in that same vintage. Anything else = null (fail closed).
+ */
+export function gdpVintageActual(obs, at) {
+  if (!Array.isArray(obs) || !Number.isFinite(Number(at))) return null;
+  const day = new Date(at).toISOString().slice(0, 10), last = new Date(at + RESOLVE_MAX_MS).toISOString().slice(0, 10);
+  const { quarter, before } = gdpQuarters(at);
+  const now = obs.filter((o) => o?.date === quarter.start && o.from >= day && o.from <= last && o.value > 0)
+    .sort((a, b) => (a.from < b.from ? -1 : 1))[0];
+  if (!now) return null;
+  const base = obs.find((o) => o?.date === before.start && o.from <= now.from && now.from <= o.to && o.value > 0);
+  if (!base) return null;
+  return gdpPrint(((now.value / base.value) ** 4 - 1) * 100, quarter.key);
+}
+
+/** The BEA-family kinds a record still needs, after the release and inside 48h. */
+export function pendingBea(record, now) {
+  if (!record || !Number.isFinite(record.at) || now < record.at || now - record.at > RESOLVE_MAX_MS) return [];
+  return [...new Set((record.items || []).filter((i) => i && i.actual == null).map((i) => beaKind(i.title)).filter(Boolean))];
+}
+
+/** Fill a record's core PCE / GDP actuals from { corePce, gdp } (BEA) and `vintages` (FRED); any may be null. A filled
+ *  actual is never rewritten; nothing filled = the same record. */
+export function fillBeaActuals(record, { corePce = null, gdp = null, vintages = null } = {}, now) {
+  if (!pendingBea(record, now).length) return record;
+  let changed = false;
+  const items = record.items.map((i) => {
+    const kind = i.actual == null ? beaKind(i.title) : null;
+    const p = kind === "corePce" ? readPrint(CORE_PCE_SPEC, corePce, record.at)
+      : kind === "gdpAdvance" ? gdpAdvanceActual(gdp, record.at)
+      : kind === "gdpVintage" ? gdpVintageActual(vintages, record.at) : null;
+    if (!p) return i;
+    changed = true;
+    return { ...i, ...p, readAt: now };
+  });
+  return changed ? { ...record, items } : record;
+}
+
 /** BTC's move over the 15 minutes after the release, from 1-minute bars {t, o, c}: the last close before the release
  *  (else the release minute's open) → the close of the 15th minute. Null when either bar is missing. */
 export function btcMove(bars, at) {
@@ -401,7 +487,7 @@ export function briefReady(record, now) {
   if (!record || !Number.isFinite(record.at) || now < record.at) return false;
   const btcSettled = (record.btc && Number.isFinite(record.btc.pct)) || now - record.at > BTC_GIVEUP_MS;
   if (!btcSettled) return false;
-  const waiting = (record.items || []).some((i) => i.series && i.actual == null);
+  const waiting = (record.items || []).some((i) => i.actual == null && (i.series || beaKind(i.title)));
   return !waiting || now - record.at > BRIEF_ACTUAL_WAIT_MS;
 }
 
