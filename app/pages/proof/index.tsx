@@ -430,7 +430,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
       {/* 6 · HOW WE GRADE — the method, the tide and the Oct 15 receipts, one tap away. */}
       <div id="proof-how" ref={howRef} style={{ marginTop: 22, borderBottom: `1px solid ${BORDER}`, scrollMarginTop: 120 }}>
-        <Fold title="How we grade" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
+        <Fold title="How it's measured" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
           <HowWeGrade scorecard={scorecard} isMobile={isMobile} />
         </Fold>
       </div>
@@ -438,7 +438,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       {/* Archive (2026-12-06): the house carry sleeve is paper, ungraded and not actionable, so it sits at the very
           bottom as a quiet folded line. Its record and data are untouched. */}
       <div id="proof-archive" style={{ marginTop: 8, borderBottom: `1px solid ${BORDER}` }}>
-        <Fold title="Archive · house carry sleeve (paper, not graded)">
+        <Fold title="Archive · house carry sleeve (paper, not measured)">
           <CarrySleeve flush />
         </Fold>
       </div>

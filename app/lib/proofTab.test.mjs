@@ -22,11 +22,8 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
   assert.match(page, /return embedded \? page : <div className="nx-sheen">/);
 });
 
-test("the status bar: 'Full record' opens the Proof tab inside the Lab, and is gone while it is open", () => {
-  const bar = code("pages/lab/LabStatusBar.tsx");
-  assert.match(bar, /\{isMobile && !onProof && link\}[\s\S]*\{!isMobile && !onProof && link\}/, "on the Proof tab the story stays, the link has nothing left to open");
-  assert.match(bar, /onOpenProof\(\)/);
-  assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/, "a real link too: new tab / no script lands on the Proof tab (a phone has no Lab Proof tab: /proof)");
-  assert.doesNotMatch(bar, /to="\/proof"/);
-  assert.match(code("pages/lab/index.tsx"), /<LabStatusBar onProof=\{activeTab === "proof"\} onOpenProof=\{\(\) => setActiveTab\("proof"\)\} \/>/);
+test("no story bar over the Lab; definitions are a quiet link to /proof (2026-12-22)", () => {
+  const lab = code("pages/lab/index.tsx");
+  assert.doesNotMatch(lab, /LabStatusBar/);
+  assert.match(lab, /href="\/proof"[^>]*>Definitions<\/a>/);
 });

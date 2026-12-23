@@ -20,10 +20,8 @@ import { BTC_LEAD_LAG_DEPLOY, BTC_LEAD_LAG_PAPER_CONFIG } from "@/lib/btcLeadLag
 import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
 import { TheWire } from "./TheWire";
-import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { RunsBoard } from "./RunsBoard";
-import { FamilyStrip } from "./FamilyStrip";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
@@ -314,8 +312,7 @@ export default function TheLabPage() {
       {!isMobile && statsRow && (
         <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
       )}
-      {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
-      <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
+      {/* No story block on the Lab (borst 2026-12-22): Runs, Flow and Tools open it. The story lives on /proof. */}
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
@@ -418,8 +415,8 @@ export default function TheLabPage() {
           const showSplash = !connected && !guestPreview;
           // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
           // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
-          // The order (open observatory step 3, 2026-12-22): the story (status bar) → this week by style + where styles agree
-          // (FamilyStrip) → the open board, By engine first, By coin (the Hero Table) one tap away (RunsBoard).
+          // The order (borst 2026-12-22): the story is ONE line in the status bar above; Runs lead here. By style and
+          // where styles agree live on /proof, not stacked over the board.
           // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
           // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
@@ -432,7 +429,7 @@ export default function TheLabPage() {
           ) : <><RunsBoard isMobile={isMobile} /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
-          return <><FamilyStrip isMobile={isMobile} />{runs}{showSplash && <LabWelcome />}<RiskDeskPanel /><WatchlistPanel />
+          return <>{runs}{showSplash && <LabWelcome />}<RiskDeskPanel /><WatchlistPanel />
             <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open"><Suspense fallback={<TabLoading />}>{briefing}{board}</Suspense></Collapsible></>;
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}
@@ -496,6 +493,7 @@ export default function TheLabPage() {
             140px black lake. Desktop spacing is unchanged. */}
         <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 24 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
+          <a href="/proof" style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted, textDecoration: "none" }}>Definitions</a>
           {tapeHidden && (
             <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}
               style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>

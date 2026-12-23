@@ -152,8 +152,7 @@ test("the Lab: phone trims to Runs · Flow · Tools and sends the Proof tab to /
   assert.match(lab, /LAB_MODES\.filter\(\(m\) => !\(isMobile && m\.id === "proof"\)\)/);
   assert.match(lab, /isMobile && activeTab === "proof"\) return <Navigate to="\/proof" replace \/>/);
   assert.match(lab, /<ProofPage embedded \/>/, "desktop's embedded Proof tab stays");
-  const bar = src("pages/lab/LabStatusBar.tsx");
-  assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/);
+  assert.doesNotMatch(lab, /LabStatusBar/, "no story bar over the Lab (2026-12-22)");
 });
 
 test("the network badge: a circle without the SDK's corner triangle, 44px to tap; the triangle's markup is still the SDK's", () => {

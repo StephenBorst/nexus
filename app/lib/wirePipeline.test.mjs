@@ -55,12 +55,11 @@ test("the paper lines the coin card + the status bar still say", () => {
 test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
   // borst 2026-12-06: the strategies' line moved INTO the status bar (LabStatusBar), so Runs starts on the Wire + table.
-  assert.match(lab, /return <><FamilyStrip isMobile=\{isMobile\} \/>\{runs\}\{showSplash && <LabWelcome \/>\}/);
+  assert.match(lab, /return <>{runs}\{showSplash && <LabWelcome \/>\}/, "Runs lead; no story block (2026-12-22)");
+  assert.doesNotMatch(lab, /FamilyStrip/);
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
-  const bar = readFileSync(root("app/pages/lab/LabStatusBar.tsx"), "utf8");
-  assert.match(bar, /useStory\(\)/, "the market story, shared through the Lab feed (2026-12-22)");
-  assert.match(bar, /unread right now/);
+  assert.doesNotMatch(lab, /LabStatusBar/, "the story lives on /proof only");
   const wire = readFileSync(root("app/pages/lab/TheWire.tsx"), "utf8");
   assert.match(wire, /WIRE_DEFAULT_FILTER/);
   // borst 2026-12-10: the Hero Table is the ONE home for open paper runs. The Wire has no open-runs card, no prop to

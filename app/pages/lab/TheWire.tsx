@@ -206,7 +206,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
         {summary && !quietNow && <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.lead, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.4, color: C.text.bright, ...pretty }}><Fit text={summary} /></p>}
         {!wire && !failed && <div aria-hidden>{bar("92%", 17, 12)}{bar("70%", 17, 7)}</div>}
         <p style={{ margin: "8px 0 0", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.muted, lineHeight: 1.45 }}>
-          Newest first. Each row names its source and how it was graded.
+          Newest first. Each row names its source and how it was measured.
         </p>
       </div>
 
@@ -372,7 +372,7 @@ export function TheWire({ onOpenBoard }: { onOpenBoard?: (id: string) => void })
             <div style={rowFrame}>
               <span />
               <span style={{ fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
-                {filter === "mine" ? (mine !== null ? "None of your calls opened, hit their first target or were graded in the last day." : "Couldn’t load your calls right now.") : "Nothing here in the last day."}
+                {filter === "mine" ? (mine !== null ? "None of your calls opened, hit their first target or were measured in the last day." : "Couldn’t load your calls right now.") : "Nothing here in the last day."}
               </span>
             </div>
           )}

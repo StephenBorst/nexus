@@ -1,5 +1,5 @@
 // The market story line (open observatory step 2, 2026-12-22): what longs and shorts made this week and over 30 days, from
-// every paper bot's closed trades. Tops /proof (StoryNumbers under its headline) and the Lab (LabStatusBar). Every string is
+// every paper bot's closed trades. Tops /proof (StoryNumbers under its headline). The Lab carries no story block (2026-12-22). Every string is
 // finished by GET /signals/story (rules app/lib/marketStory.mjs); this only lays it out. Longs and shorts sit in columns, so
 // a flip reads straight down. Green / red on the money only.
 import { C, MONO, UI } from "@/config/theme";
