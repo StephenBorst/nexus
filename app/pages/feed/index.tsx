@@ -95,7 +95,7 @@ function FromXLink({ value, compact, verified }: { value?: string; compact?: boo
       <a href={record} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(record); }}
         title={verified
           ? `Posted by the wallet that verified @${link.handle}. Open @${link.handle}’s record on Nexus.`
-          : `Imported from @${link.handle}’s post on X by this wallet (community-imported, not verified). Graded from when it was posted on Nexus. Open @${link.handle}’s record.`}
+          : `Imported from @${link.handle}’s post on X by this wallet (community-imported, not verified). Settled from when it was posted on Nexus. Open @${link.handle}’s record.`}
         style={quiet}>
         · {compact ? `@${link.handle}` : link.label}
       </a>
@@ -683,7 +683,7 @@ function FeedCard({
             )}
           </div>
           {!thesis.agent && !repeat?.record && (
-            <div title="Every graded call of this caller in the feed, losses included. Graded from public price." style={{ marginTop: 3, fontFamily: UI, fontSize: 12, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <div title="Every closed call of this caller in the feed, losses included. Settled from public price." style={{ marginTop: 3, fontFamily: UI, fontSize: 12, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               Record here: {recordLine(record)}
             </div>
           )}
@@ -792,7 +792,7 @@ function FeedCard({
         );
       })()}
 
-      {/* Outcome is the TRUSTLESS grade only — no self-reported P&L. When the tape
+      {/* Outcome is the public-price result only — no self-reported P&L. When the tape
           has resolved the call, we say so; the dollar figure a trader could type is
           gone (the status badge above already reflects the objective grade). */}
 
@@ -862,9 +862,9 @@ function FeedCard({
         initialCommentCount={social?.c ?? 0}
         shareHref={xShareHref(
           (thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS")
-            // Resolved → lead with the TRUSTLESS RESULT, not the planned R:R.
-            ? `${ticker} ${thesis.direction}. Graded ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`
-            : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nGraded against public price on Nexus Trading Labs.`
+            // Resolved → lead with the RESULT, not the planned R:R.
+            ? `${ticker} ${thesis.direction}. Settled ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\nFirst touch vs public price. The tape marked it, not me.\n\nSettled on Nexus Trading Labs.`
+            : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\nEntry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\nSettled against public price on Nexus Trading Labs.`
         , `https://og.nexustradinglabs.com/share/thesis/${thesis.wallet.toLowerCase()}/${thesis.id}`)}
         onCopy={() => onCopy(thesis)}
         canCopy={!!walletAddress && !isOwnThesis}
@@ -1074,8 +1074,8 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
           <div style={{ width: 6, height: 6, borderRadius: "50%", background: graded.size > 0 ? C.text.bright : C.brand }} />
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog }}>
             {graded.size > 0
-              ? `${graded.size} verified caller${graded.size !== 1 ? "s" : ""} · graded from public price`
-              : `No verified callers yet · ${emergingRows.length} emerging caller${emergingRows.length !== 1 ? "s" : ""} · 5 graded calls to rank`}
+              ? `${graded.size} verified caller${graded.size !== 1 ? "s" : ""} · settled from public price`
+              : `No verified callers yet · ${emergingRows.length} emerging caller${emergingRows.length !== 1 ? "s" : ""} · 5 closed calls to rank`}
           </span>
         </div>
         {callLedger?.ledgerHash && (
@@ -1132,13 +1132,13 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   {isOwn && <span style={{ fontFamily: "var(--nx-font-mono)", color: C.text.muted, fontSize: 10, letterSpacing: "0.1em", flexShrink: 0 }}>YOU</span>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 5 }}>
-                  <span className="nx-proof-pill nx-proof-pill-live" title="Calls graded from public price.">✓ Verified</span>
-                  {g.meritRank && <span className="nx-proof-pill" title={`${g.meritRank.title}. Earned from graded calls. Not bought.`}>{g.meritRank.glyph} {g.meritRank.title}</span>}
-                  {g.calibration?.calibrated && <span className="nx-proof-pill" title="Their calls split at the median of their own stated size or R:R. A small sample, not a grade.">Bigger calls +{g.calibration.gap}R vs smaller</span>}
+                  <span className="nx-proof-pill nx-proof-pill-live" title="Closed calls, settled from public price.">✓ Verified</span>
+                  {g.meritRank && <span className="nx-proof-pill" title={`${g.meritRank.title}. Earned from closed calls. Not bought.`}>{g.meritRank.glyph} {g.meritRank.title}</span>}
+                  {g.calibration?.calibrated && <span className="nx-proof-pill" title="Their calls split at the median of their own stated size or R:R. A small sample, not a rating.">Bigger calls +{g.calibration.gap}R vs smaller</span>}
                   {g.contrarian && g.contrarian.avgR > 0 && (
                     <span
                       className="nx-proof-pill"
-                      title={`Calls made against the crowd's lean at post time: +${g.contrarian.avgR}R average over ${g.contrarian.calls}; ${g.contrarian.edge >= 0 ? "+" : ""}${g.contrarian.edge}R vs their calls with the crowd. A small sample, not a grade.`}
+                      title={`Calls made against the crowd's lean at post time: +${g.contrarian.avgR}R average over ${g.contrarian.calls}; ${g.contrarian.edge >= 0 ? "+" : ""}${g.contrarian.edge}R vs their calls with the crowd. A small sample, not a rating.`}
                     >
                       Against the crowd +{g.contrarian.avgR}R · {g.contrarian.calls}
                     </span>
@@ -1146,9 +1146,9 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   <NexusTierBadge address={trader.wallet} />
                 </div>
                 <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, marginTop: 5, lineHeight: 1.45 }}>
-                  {g.hitRate.toFixed(0)}% hit · <span title="R = profit per call in multiples of what was risked. +1R made the risk back. +2R made twice it. Averaged across every graded call.">{g.avgR > 0 ? "+" : ""}{g.avgR.toFixed(2)}R avg</span> · {g.calls} graded call{g.calls !== 1 ? "s" : ""}
+                  {g.hitRate.toFixed(0)}% hit · <span title="R = profit per call in multiples of what was risked. +1R made the risk back. +2R made twice it. Averaged across every closed call.">{g.avgR > 0 ? "+" : ""}{g.avgR.toFixed(2)}R avg</span> · {g.calls} closed call{g.calls !== 1 ? "s" : ""}
                   {g.regimeEdge && (
-                    <span title="Their highest average R among market states with 5+ graded calls, classified from the candles before each call. A slice of their own record, not a grade.">
+                    <span title="Their highest average R among market states with 5+ closed calls, classified from the candles before each call. A slice of their own record, not a rating.">
                       {" "}· {REGIME_LABEL[g.regimeEdge.best.bucket] ?? g.regimeEdge.best.bucket}: {g.regimeEdge.best.avgR > 0 ? "+" : ""}{Number(g.regimeEdge.best.avgR).toFixed(2)}R over {g.regimeEdge.best.calls}
                     </span>
                   )}
@@ -1158,7 +1158,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
               {/* Aligned stats + R-curve sparkline */}
               <div className="nx-ranks-stats">
                 <div className="nx-ranks-stat-curve">
-                  <div className="nx-ranks-stat-label" title="Running profit across graded calls, in R. Up and to the right = right, consistently.">R CURVE</div>
+                  <div className="nx-ranks-stat-label" title="Running profit across closed calls, in R. Up and to the right = right, consistently.">R CURVE</div>
                   {g.rSeries.length >= 2
                     ? <Sparkline points={g.rSeries} width={isMobile ? 64 : 76} height={22} />
                     : <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.faint }}>—</span>}
@@ -1306,7 +1306,7 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
               {emergingRows.length} emerging caller{emergingRows.length !== 1 ? "s" : ""}
             </span>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
-              5 graded calls to rank
+              5 closed calls to rank
             </span>
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
@@ -1341,14 +1341,14 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
                   {info && (
                     <span
                       className="nx-proof-pill"
-                      title="Resolved graded calls. 5 to become a Verified Caller."
+                      title="Closed calls. 5 to become a Verified Caller."
                       style={{ color: SIGNAL.watch, borderColor: LINE.watch, background: SIGNAL.watchBg }}
                     >
                       {info.toQualify} to verify
                     </span>
                   )}
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, flexShrink: 0, whiteSpace: "nowrap" }}>
-                    {info ? `${info.calls} graded` : shortAddr}
+                    {info ? `${info.calls} settled` : shortAddr}
                   </span>
                 </div>
               );
@@ -1369,7 +1369,7 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
   const steps = [
     { n: "01", title: "Plan a thesis", desc: "Size it in the Nexus Thesis Engine. Entry, stop, targets, R:R." },
     { n: "02", title: "Publish it", desc: "Publish it to the feed. The server stamps the time; a published call can't be edited or deleted." },
-    { n: "03", title: "Build your record", desc: "It gets graded from public price. The record is yours." },
+    { n: "03", title: "Build your record", desc: "It gets settled from public price. The record is yours." },
   ];
   return (
     <div style={{ textAlign: "center", padding: "48px 16px", maxWidth: 620, margin: "0 auto" }}>
@@ -1381,8 +1381,8 @@ function FeedEmptyState({ variant }: { variant: "feed" | "ranks" }) {
       </div>
       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 26 }}>
         {isRanks
-          ? "A caller is ranked after 5 calls graded from public price, with a positive average R. A call counts once price trades at its entry. Nothing here is self-reported."
-          : "Publish a thesis from the Lab. It lands here and gets graded from public price."}
+          ? "A caller is ranked after 5 calls settled from public price, with a positive average R. A call counts once price trades at its entry. Nothing here is self-reported."
+          : "Publish a thesis from the Lab. It lands here and gets settled from public price."}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 26, textAlign: "left" }}>
         {steps.map((s) => (
@@ -1421,12 +1421,12 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
     }}>
       <div style={{ flex: 1, minWidth: 200 }}>
         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: prominent ? 14 : 12, color: "#ededf0", fontWeight: "bold", marginBottom: 4 }}>
-          Post a call. Get graded.
+          Post a call. Build a record.
         </div>
         <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: prominent ? 11 : 10, color: "#a1a1aa", lineHeight: 1.6 }}>
           {prominent
-            ? "Symbol. Direction. Entry, stop, target. Graded against public price, not self-reported. 5 graded calls = Verified Caller."
-            : "Publish a thesis. It is graded against public price. 5 graded calls = Verified Caller."}
+            ? "Symbol. Direction. Entry, stop, target. Settled against public price, not self-reported. 5 closed calls = Verified Caller."
+            : "Publish a thesis. It is settled against public price. 5 closed calls = Verified Caller."}
         </div>
       </div>
       <button
@@ -1471,7 +1471,7 @@ function FeedPulse({ feed, isMobile = false }: { feed: FeedThesis[]; isMobile?: 
     { label: "CALLERS", val: String(callers) },
     { label: "PUBLIC CALLS", val: String(feed.length) },
     { label: "LIVE", val: String(live) },
-    { label: "GRADED", val: String(graded) },
+    { label: "SETTLED", val: String(graded) },
     ...(agents > 0 ? [{ label: "AGENT", val: String(agents) }] : []),
     { label: "LAST CALL", val: ageStr },
   ];
@@ -1773,7 +1773,7 @@ export default function FeedPage() {
         {view === "feed" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, rowGap: 8, flexWrap: "wrap", margin: "-8px 0 14px" }}>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.muted, lineHeight: 1.5, flex: "1 1 260px", minWidth: 0 }}>
-              Every call is graded from public price, first touch of target or stop. The tape marks it, not the trader.
+              Every call is settled from public price, first touch of target or stop. The tape marks it, not the trader.
             </div>
             <Button size="sm" onClick={() => setImportOpen(true)} style={{ flexShrink: 0, minHeight: 36 }}>Import from X</Button>
           </div>
@@ -1907,7 +1907,7 @@ export default function FeedPage() {
           <>
             {/* AgentTrackRecord hidden: paper-strat backtest shows the live agent's
                 edge is net-negative/breakeven — don't surface it as social proof
-                until a proven edge returns. Component kept for easy re-enable. */}
+                until its record is worth showing. Component kept for easy re-enable. */}
             {/* Filters — one-click disclosure. Search stays visible (it's the most-used
                 control); the chip rows hide until asked for. */}
             {(() => {

@@ -353,7 +353,7 @@ export function AnalyticsView({ orders: rawOrders, totalPnl, winRate, collateral
   return (
     <div className="nx-stagger" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
       <SectionHeader
-        eyebrow="Grade · Analytics"
+        eyebrow="Review · Analytics"
         title="Performance Analytics"
         note={<a href="/analyze" style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, textDecoration: "none", border: "1px solid #232327", borderRadius: 6, padding: "5px 10px" }}>▶ X-ray any wallet</a>}
       />

@@ -61,7 +61,7 @@ export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {})
   const { bone: BONE, bright: BRIGHT, fog: FOG, muted: MUTED, faint: FAINT, win: POS, loss: NEG, border: BORDER, panel: PANEL, canvas: CANVAS, brand: MARK } = BRAND;
   const light = heroLight();
   const toneColor = (t) => (t === "pos" ? POS : t === "neg" ? NEG : BRIGHT);
-  const badge = card.status === "GRADED" ? (card.kind === "WATCHED" ? "WATCHED RECORD" : "30D GRADE")
+  const badge = card.status === "GRADED" ? (card.kind === "WATCHED" ? "WATCHED RECORD" : "30D RECORD")
     : card.status === "ACCRUING" ? "ACCRUING" : "NO RECORD";
   const badgeW = badge.length * 13 + 40;
   const hSize = Math.min(60, Math.floor(1090 / (Math.max(card.headline.length, 1) * 0.6)));
@@ -99,7 +99,7 @@ export function buildXrayCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {})
   ${partial}
 
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
-  <text x="48" y="590" fill="${MUTED}" font-size="15">graded by Nexus X-Ray · ${esc(card.stamp)}</text>
+  <text x="48" y="590" fill="${MUTED}" font-size="15">read by Nexus X-Ray · ${esc(card.stamp)}</text>
   <text x="1152" y="590" fill="${FAINT}" font-size="14" text-anchor="end">verify → trade.nexustradinglabs.com/analyze</text>
 </svg>`;
 }

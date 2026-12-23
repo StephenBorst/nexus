@@ -288,7 +288,7 @@ export const ADVICE_FLAG_TEXT = {
   LATE_ENTRY: "Price is already more than half your risk past this entry, but close enough to count as filled now. That fill isn't on offer: enter at the market, or move the entry far enough to rest as an order.",
   STOP_IN_NOISE: "Your stop sits inside a single bar's normal range — this is a coin flip on noise, not on the idea.",
   STOP_TOO_WIDE: "That stop is too wide to be risk control. Cut the size instead.",
-  RR_MISMATCH: "Your stated R:R doesn't match these levels — the record will be graded on the levels.",
+  RR_MISMATCH: "Your stated R:R doesn't match these levels — the record will be settled on the levels.",
   BAD_LEVELS: "Your target or stop is on the wrong side of entry.",
 };
 

@@ -120,8 +120,8 @@ export function timeStopReminders({ status, positions, now, hidden = {} }) {
       lines: [
         `Opened ${elapsed} ago from the bracket ticket. ${pos.qty} ${coin} is still open on Orderly.`,
         due_
-          ? `${graded ? "Its call was graded at the time stop" : "Its call is graded at the time stop on the next hourly pass"} (${utcText(due)} UTC). Orderly has no time stop, so the position stays open until you close it.`
-          : `At ${utcText(due)} UTC the call is graded. Orderly has no time stop, so the position stays open until you close it.`,
+          ? `${graded ? "Its call was settled at the time stop" : "Its call is settled at the time stop on the next hourly pass"} (${utcText(due)} UTC). Orderly has no time stop, so the position stays open until you close it.`
+          : `At ${utcText(due)} UTC the call is settled. Orderly has no time stop, so the position stays open until you close it.`,
       ],
       qty: pos.qty,
       closeLabel: `Close ${pos.qty} ${coin} (market, reduce-only)`,

@@ -41,7 +41,7 @@ test("card image: PNG via the renderer, cached when versioned", async () => {
   const store = new Map();
   const cache = { async match(r) { return store.get(r.url)?.clone() ?? null; }, async put(r, res) { store.set(r.url, res); } };
   let renders = 0;
-  const renderPng = async (svg) => { renders++; assert.match(svg, /30D GRADE/); return new Uint8Array([137, 80, 78, 71]); };
+  const renderPng = async (svg) => { renders++; assert.match(svg, /30D RECORD/); return new Uint8Array([137, 80, 78, 71]); };
   const deps = { now: NOW, hlInfo: noHL, renderPng, cache };
   const a = await handleXrayShare(["og", "xray", `${W}.png`], req(`/og/xray/${W}.png?v=1`), env, deps);
   assert.equal(a.headers.get("Content-Type"), "image/png");
@@ -58,7 +58,7 @@ test("renderer failure falls back to SVG; no .png → SVG", async () => {
   assert.equal(bad.headers.get("Content-Type"), "image/svg+xml");
   const svg = await handleXrayShare(["og", "xray", W], req(`/og/xray/${W}`), env, { now: NOW, hlInfo: noHL });
   const body = await svg.text();
-  assert.match(body, /ACCRUING/, "1 trade in 30D → ACCRUING, not a grade");
+  assert.match(body, /ACCRUING/, "1 trade in 30D → ACCRUING, not a rating");
   assert.doesNotMatch(body, /PROFIT FACTOR/);
 });
 

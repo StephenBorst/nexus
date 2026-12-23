@@ -15,9 +15,9 @@ test("no merit rank → no rank chip (no placeholder)", () => {
 });
 
 test("hit rate never appears without the average R", () => {
-  assert.equal(recordLine({ calls: 28, hitRate: 35.7, avgR: 0.05 }), "28 graded calls · 36% hit · +0.05R avg");
-  assert.equal(recordLine({ calls: 1, hitRate: 0, avgR: -1 }), "1 graded call · 0% hit · −1.00R avg");
-  assert.equal(recordLine({ calls: 4, hitRate: 50 }), "4 graded calls");   // no R → no hit rate either
+  assert.equal(recordLine({ calls: 28, hitRate: 35.7, avgR: 0.05 }), "28 closed calls · 36% hit · +0.05R avg");
+  assert.equal(recordLine({ calls: 1, hitRate: 0, avgR: -1 }), "1 closed call · 0% hit · −1.00R avg");
+  assert.equal(recordLine({ calls: 4, hitRate: 50 }), "4 closed calls");   // no R → no hit rate either
   assert.equal(recordLine({ calls: 0 }), null);
   assert.equal(recordLine(null), null);
 });
@@ -28,18 +28,18 @@ test("cold start says how many calls the board needs, never promises a rank", ()
   assert.equal(q.value, String(BOARD_MIN_CALLS - 2));
   assert.match(q.sub, /caller board/);
   assert.ok(!JSON.stringify(m).match(/Signal tier|rank up/i));
-  assert.equal(m.headline, "BUILDING A GRADED RECORD");
+  assert.equal(m.headline, "BUILDING A PUBLIC RECORD");
   // R is money: toned; the count and the qualifier are not.
   assert.deepEqual(m.stats.map((s) => s.tone), [null, "pos", null]);
 });
 
 test("zero graded calls: plain empty state, no numbers invented", () => {
   const m = identityCardModel({ profile: buildOperatorProfile({}), record: { calls: 0 } });
-  assert.equal(m.headline, "NO GRADED CALLS YET");
+  assert.equal(m.headline, "NO CLOSED CALLS YET");
   assert.equal(m.rank, null);
   assert.equal(m.stats[1].value, "—");
   assert.equal(m.stats[1].tone, null);
-  assert.equal(identityShareText({ calls: 0 }, null), "No graded calls yet. Every public call is graded from public price.");
+  assert.equal(identityShareText({ calls: 0 }, null), "No closed calls yet. Every public call is settled from public price.");
 });
 
 test("five or more calls without a rank: no qualifier count, no chip", () => {
@@ -55,7 +55,7 @@ test("a sampled record without an archetype is not called 'building'", () => {
   const process = { calls: 28, hitRate: 35.7, avgR: 0.05, meritRank: { tier: "SIGNAL", title: "Signal", glyph: "▪" },
     expectancy: { expectancy: 0.053, profitFactor: 1.08, tailRatio: 0.25, avgWinR: 1.95, avgLossR: 1 } };
   const m = identityCardModel({ profile: buildOperatorProfile({ process }), record: process });
-  assert.equal(m.headline, "GRADED CALLER RECORD");
+  assert.equal(m.headline, "CALLER RECORD");
   assert.equal(m.rank, "▪ SIGNAL");
   assert.deepEqual(m.stats.map((s) => s.label), ["EXPECTANCY", "PROFIT FACTOR", "PLAN QUALITY"]);
   assert.equal(m.stats[0].value, "+0.053R");
@@ -70,8 +70,8 @@ test("the regime read is re-pointed to the third person", () => {
 });
 
 test("share text: rank name only when earned, record in parts", () => {
-  assert.equal(identityShareText({ calls: 28, hitRate: 35.7, avgR: 0.05 }, SIGNAL), "Signal. 28 graded calls · 36% hit · +0.05R avg. Graded from public price.");
-  assert.equal(identityShareText({ calls: 3, hitRate: 33.3, avgR: -0.2 }, null), "3 graded calls · 33% hit · −0.20R avg. Graded from public price.");
+  assert.equal(identityShareText({ calls: 28, hitRate: 35.7, avgR: 0.05 }, SIGNAL), "Signal. 28 closed calls · 36% hit · +0.05R avg. Settled from public price.");
+  assert.equal(identityShareText({ calls: 3, hitRate: 33.3, avgR: -0.2 }, null), "3 closed calls · 33% hit · −0.20R avg. Settled from public price.");
 });
 
 test("normRecord rejects junk", () => {

@@ -41,7 +41,7 @@ export function resolutionMessage(t, outcome, r) {
     message: `${sym} ${dir} ${verb} — ${rTxt}`,
     telegram: [
       `<b>${won ? "✅" : "✖"} ${sym} ${dir} ${verb}</b>`,
-      `${rTxt} · graded from public price`,
+      `${rTxt} · settled from public price`,
       t?.entryPrice ? `entry ${t.entryPrice} · ${won ? "target" : "stop"} ${won ? t.takeProfit1 : t.stopLoss}` : "",
     ].filter(Boolean).join("\n"),
   };

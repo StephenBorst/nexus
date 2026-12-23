@@ -27,7 +27,7 @@ import { listAllKeys } from "./kvList.mjs"; // every lab:* record, past KV's 100
 export async function handleTheses(parts, request, env) {
   if (parts[0] !== "theses") return null;
 
-  // ── /theses/leaderboard — TRUSTLESS human call ranking ──
+  // ── /theses/leaderboard — human call ranking ──
   // A thesis is a *call*. Whether it hit TP1 or SL first is a fact about PUBLIC
   // price (Orderly /tv/history), NOT the trader's self-report. We grade every
   // public call against that public data and rank traders on objective call
@@ -113,13 +113,13 @@ export async function handleTheses(parts, request, env) {
       criteria: {
         minCalls: MIN_CALLS,
         grading: "Objective first-touch vs public Orderly OHLC (/tv/history, 1h), from the hour the call was posted. The entry must trade: an entry within 0.3% of the market price the server read at publish fills at the post (calls published before 2026-10-11 carry no such price: there, an entry inside the posting hour's range fills at the post); any other entry fills in the first later hour that trades it (a stop touch in that hour counts, a target touch doesn't). TP1-first = WIN (+R from the posted levels), SL-first = LOSS (-1R), same-candle = LOSS (conservative). A call published with exitPlan SPLIT_50 closes half at TP1 and half at TP2, both on the original stop: 0.5·R1 + 0.5·R2, or 0.5·R1 − 0.5 if the runner is stopped (WIN when the total is above zero); it stays PENDING until the runner closes. A call published with timeStopH N (from 2026-11-06) that touches neither level by the close of the Nth hourly bar after entry settles at that close: R = the move from entry to the close ÷ the risk (WIN when above zero, else LOSS), exit reason TIME. From 2026-11-16 a call may declare exitPlan SPLIT_50_BE: half at TP1, then the runner's stop moves to the entry and trails 1R behind the best 1-minute close since TP1 (never loosening; checked before TP2, filled at the trail), closing at the trail or an optional TP2: 0.5·R1 + 0.5·(runner R ≥ 0), so it can't lose after TP1. It may also declare fillWithinH N: an entry not traded N hours after the post EXPIRES, and a breakout entry (the market at the post between the stop and the entry) whose stop trades first is VOID; expired calls are not wins or losses and count in no record. PENDING (incl. never filled) excluded. Anyone can recompute.",
-        discipline: "Plan quality at post time, from the same public candles: LATE_ENTRY (graded as filled at the post, but price had already run >0.5R past the entry, so that fill was never on offer; a resting order is graded from its fill and never flagged), STOP_IN_NOISE (<0.5 ATR), STOP_TOO_WIDE (>25 ATR), RR_MISMATCH (claimed R disagrees with the posted levels), BAD_LEVELS. Reported, not ranked on.",
-        regime: "Each graded call is attributed to the market it was posted INTO, classified from the 48 candles BEFORE it (efficiency ratio → TREND_UP/TREND_DOWN/CHOP; ATR vs the symbol's own baseline → CALM/NORMAL/VOLATILE). Never reads post-call bars, so no outcome leaks into the label.",
+        discipline: "Plan quality at post time, from the same public candles: LATE_ENTRY (settled as filled at the post, but price had already run >0.5R past the entry, so that fill was never on offer; a resting order is settled from its fill and never flagged), STOP_IN_NOISE (<0.5 ATR), STOP_TOO_WIDE (>25 ATR), RR_MISMATCH (claimed R disagrees with the posted levels), BAD_LEVELS. Reported, not ranked on.",
+        regime: "Each closed call is attributed to the market it was posted INTO, classified from the 48 candles BEFORE it (efficiency ratio → TREND_UP/TREND_DOWN/CHOP; ATR vs the symbol's own baseline → CALM/NORMAL/VOLATILE). Never reads post-call bars, so no outcome leaks into the label.",
       },
     }, request);
   }
 
-  // ── /theses/macro-leaderboard — TRUSTLESS MACRO-CALLER ranking ──
+  // ── /theses/macro-leaderboard — MACRO-CALLER ranking ──
   // The same objective first-touch grade, but ONLY over event-driven calls (a macro
   // catalyst — Fed, geopolitics, policy). This is the thing that doesn't exist anywhere:
   // a VERIFIABLE macro/event track record. Macro is a subset of a trader's calls, so the
@@ -208,7 +208,7 @@ export async function handleTheses(parts, request, env) {
       criteria: {
         lookbackCandles: REGIME.LOOKBACK,
         minBucketSample: 5,
-        note: "Regime is read from the candles BEFORE each call (no hindsight). A best/worst verdict is withheld until both regimes have 5+ calls and the avg-R gap is ≥0.4R — a confident insight drawn from 3 calls is worse than silence.",
+        note: "Regime is read from the candles BEFORE each call (no hindsight). A best/worst reading is withheld until both regimes have 5+ calls and the avg-R gap is ≥0.4R — a confident insight drawn from 3 calls is worse than silence.",
       },
     }, request);
   }
@@ -242,7 +242,7 @@ export async function handleTheses(parts, request, env) {
       count: enriched.length,
       contrarians: enriched,
       criteria: {
-        note: "Callers ranked by their record on CONTRARIAN calls — those made against the merit-weighted consensus lean that preceded them (from persisted stance snapshots). Score = contrarian avg-R shrunk by sample (≥3 contrarian calls, net-positive). `edge` = contrarian avg-R minus their with-crowd avg-R. gradeCall is untouched — this is attribution, not a re-grade. Sparse until stance history accrues.",
+        note: "Callers ranked by their record on CONTRARIAN calls — those made against the merit-weighted consensus lean that preceded them (from persisted stance snapshots). Score = contrarian avg-R shrunk by sample (≥3 contrarian calls, net-positive). `edge` = contrarian avg-R minus their with-crowd avg-R. gradeCall is untouched — this is attribution only. Sparse until stance history accrues.",
       },
     }, request);
   }
@@ -295,7 +295,7 @@ export async function handleTheses(parts, request, env) {
       count: enriched.length,
       contested: enriched,
       criteria: {
-        note: "Symbols where credible callers hold OPPOSING directions right now, from open positions + active (unresolved, <14d) public calls. Ranked by tension = weight balance × total weight; participants weighted by earned merit tier (Apex 3 / Sharp 2 / Signal 1). A wallet on both sides of a symbol is voided there. `edge` names the side with the better graded avg-R (withheld until BOTH sides have ≥3 graded calls and the gap ≥0.3R).",
+        note: "Symbols where credible callers hold OPPOSING directions right now, from open positions + active (unresolved, <14d) public calls. Ranked by tension = weight balance × total weight; participants weighted by earned merit tier (Apex 3 / Sharp 2 / Signal 1). A wallet on both sides of a symbol is voided there. `edge` names the side with the better avg-R (withheld until BOTH sides have ≥3 closed calls and the gap ≥0.3R).",
       },
     }, request);
   }
@@ -402,7 +402,7 @@ export async function handleTheses(parts, request, env) {
       callCount: live.filter((s) => s.sources.has("thesis")).length,
       callers: callers.slice(0, 12),
       criteria: {
-        note: "Credible callers positioned on this symbol RIGHT NOW — from currently-open positions (agents + opted-in humans) and active (unresolved, <14d) public calls. Direction + earned merit tier + graded record per caller; lean is merit-weighted (Apex 3 / Sharp 2 / Signal 1). A wallet on both sides of the symbol is voided. Recomputable from public price.",
+        note: "Credible callers positioned on this symbol RIGHT NOW — from currently-open positions (agents + opted-in humans) and active (unresolved, <14d) public calls. Direction + earned merit tier + public record per caller; lean is merit-weighted (Apex 3 / Sharp 2 / Signal 1). A wallet on both sides of the symbol is voided. Recomputable from public price.",
       },
     }, request);
   }
@@ -457,7 +457,7 @@ export async function handleTheses(parts, request, env) {
         avgR: total ? Math.round((rSum / total) * 100) / 100 : 0,
       },
       criteria: {
-        note: "Resolved PUBLIC calls, graded by first-touch of target vs. stop against public Orderly 1h price (same grade as the caller leaderboard). Ranked by graded R. The summary is the honest aggregate over every resolved public call, not just the cards shown.",
+        note: "Resolved PUBLIC calls, settled by first-touch of target vs. stop against public Orderly 1h price (same result as on the caller leaderboard). Ranked by settled R. The summary is the honest aggregate over every resolved public call, not just the cards shown.",
       },
     }, request);
   }
@@ -555,7 +555,7 @@ export async function handleTheses(parts, request, env) {
 
     return json({
       symbol: sym, regime, alignment, yourRecord, plan, warnings, eta,
-      note: "Scored by the same functions that will grade this call once posted.",
+      note: "Scored by the same functions that will settle this call once posted.",
     }, request);
   }
 
@@ -596,7 +596,7 @@ export async function handleTheses(parts, request, env) {
       taxonomy: LOSS_REASONS,
       summary, // { tagged, counts, top } or null until the habit exists
       criteria: {
-        note: "Self-reported reasons on losing calls, from a fixed taxonomy, tallied anonymously across all wallets over 30 days. Never attached to a wallet, never part of any ranking — grading stays objective and price-based.",
+        note: "Self-reported reasons on losing calls, from a fixed taxonomy, tallied anonymously across all wallets over 30 days. Never attached to a wallet, never part of any ranking — results stay price-based.",
       },
     }, request);
   }

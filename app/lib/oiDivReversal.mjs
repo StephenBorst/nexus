@@ -7,7 +7,7 @@
 // A changed rule = a new name and a new registration; these bodies are frozen. A faster body must fire
 // exactly the same events (oiDivReversal.test.mjs keeps the registered body as the reference).
 //
-// The agent side trades the 4h read only (served TRADEABLE 2026-11-13, pipeline-if-then.md, Tradeable:
+// The agent side trades the 4h read only (on paper since 2026-11-13, pipeline-if-then.md, Tradeable:
 // "borst sets up one paper wallet for it with the preset as registered, on the main coins only"). The
 // brain computes it only behind worker var OI_DIV_4H_LIVE and only for PAPER configs.
 //
@@ -107,7 +107,7 @@ export function oiDiv4hRefusal(config) {
 }
 
 // ── The paper wallet's config, as registered (2026-11-13) ────────────────────────────────────
-// oi_div_reversal_4h was served TRADEABLE on 2026-11-13 (#299). As for level_reclaim: a FRESH wallet (a
+// oi_div_reversal_4h was set up for paper on 2026-11-13 (#299). As for level_reclaim: a FRESH wallet (a
 // zero-start record), loaded through a hidden link (/lab?tab=agent&deploy=oi-div-4h-paper), not a public
 // preset. Exactly what was graded: the registered rule, the graded exit (R contract, 168h, no other exit
 // parts), the scoreboard's main-card coins (SUI is on the holdout line), no filters the grader doesn't

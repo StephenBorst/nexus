@@ -18,13 +18,13 @@ test("copies group by caller, with the caller's whole record and why they aren't
   assert.equal(out[0].why, null);
   assert.equal(mineLine(out[0].mine, out[0].copies.length), "Your copies: 3 · 1 open · 1 won · 1 stopped");
   assert.equal(out[1].why, "Not ranked: net R is not positive.");
-  assert.equal(out[2].why, "Not ranked: 3 of 5 graded calls so far.");
+  assert.equal(out[2].why, "Not ranked: 3 of 5 closed calls so far.");
 });
 
 test("a caller with nothing graded in the feed reads as zero, never invented", () => {
   const [l] = copyLeaders([copy("0xdd")], new Map(), new Set());
   assert.deepEqual(l.record, { graded: 0, wins: 0, netR: 0 });
-  assert.equal(l.why, "Not ranked: 0 of 5 graded calls so far.");
+  assert.equal(l.why, "Not ranked: 0 of 5 closed calls so far.");
 });
 
 test("the tab groups by leader and keeps green/red for money only", () => {

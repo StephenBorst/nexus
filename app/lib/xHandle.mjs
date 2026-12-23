@@ -24,7 +24,7 @@ export const UNVERIFIED_LABEL = "Community-imported · unverified";
 export const VERIFIED_LABEL = "Verified author";
 /** Shown once, right after a claim succeeds (XHandle.tsx ClaimBox, mine && justVerified). */
 export const BIO_CODE_REMINDER = "You can remove the verification code from your X bio now.";
-export const PICKED_LINE = "Anyone can import a post, and importers choose which posts to import. Each call is graded from the moment it was posted on Nexus, never from the post’s time.";
+export const PICKED_LINE = "Anyone can import a post, and importers choose which posts to import. Each call is settled from the moment it was posted on Nexus, never from the post’s time.";
 export const VERIFY_LINE = "Verified means this wallet showed it controls the X account at the time it checked. It doesn’t mean the calls are good.";
 export const XREAD_RETRY = "Couldn’t reach X right now. Nothing was changed. Try again in a minute.";
 
@@ -269,7 +269,7 @@ export async function signXClaim(handle, address, wallet, code, issuedAt) {
 export const claimStoreKey = (wallet, handle) => `nx_xclaim_v1:${String(wallet).toLowerCase()}:${String(handle).toLowerCase()}`;
 
 // ── Share card (borst 2026-12-18): a PNG drawn in the browser from the record this page already read ────────────────
-export const CARD_GRADED_LINE = "Graded from the moment each call was posted on Nexus, never from the X post’s time.";
+export const CARD_GRADED_LINE = "Settled from the moment each call was posted on Nexus, never from the X post’s time.";
 export const CARD_PICKED_LINE = "Importers choose which posts to import.";
 export const CARD_VERIFY_LINE = "Verified = the wallet showed it controls this X account. Not that the calls are good.";
 export const CARD_UNREAD_LABEL = "Verification unread · shown as unverified";
@@ -323,7 +323,7 @@ export function handleShareCard(rec, { now = Date.now() } = {}) {
 // graded); below it, it's listed unranked with what it still needs. Order: Net R, then more closed calls, then win
 // rate, then the handle (a stable tie-break). Losses included: no net-positive filter, it's a record, not a podium.
 export const X_RANK_MIN_CLOSED = 5;
-export const X_BOARD_LINE = "Verified authors only, ranked on the calls their own verified wallet posted. Each call is graded from the moment it was posted on Nexus, never from the X post’s time. Community-imported calls are never ranked.";
+export const X_BOARD_LINE = "Verified authors only, ranked on the calls their own verified wallet posted. Each call is settled from the moment it was posted on Nexus, never from the X post’s time. Community-imported calls are never ranked.";
 
 /** "Needs 3 more closed calls to rank." */
 export const needsLine = (closed, min = X_RANK_MIN_CLOSED) => {

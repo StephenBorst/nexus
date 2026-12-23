@@ -251,8 +251,8 @@ export function NexusBriefing({
   const askAi = () => window.dispatchEvent(new CustomEvent("nexus:assistant-ask", {
     detail: {
       prompt: personal.length
-        ? "Use get_my_edge and get_market_regime: lay out my own record and the market's inputs right now as facts, with each read's grade, and name the one pattern in my record that cost me the most."
-        : "Use get_market_regime and get_smart_money: lay out the market's inputs right now as facts, with each read's grade or \"not graded\".",
+        ? "Use get_my_edge and get_market_regime: lay out my own record and the market's inputs right now as facts, with what is measured behind each read, and name the one pattern in my record that cost me the most."
+        : "Use get_market_regime and get_smart_money: lay out the market's inputs right now as facts, with what is measured behind each read or \"not measured\".",
     },
   }));
 

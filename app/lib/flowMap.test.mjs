@@ -131,9 +131,9 @@ test("unread sources are named; paper unread = no diamond claim either way; no t
 
 test("words: a description, never a call, a grade or advice", () => {
   const m = flowMap({ table: { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - k) }, now: NOW });
-  const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not graded\./, "").replace(/Not graded\./g, "");
+  const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not measured\./, "").replace(/Not measured\./g, "");
   assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded)\b/i);
-  assert.match(m.sub, /Not graded\./);
+  assert.match(m.sub, /Not measured\./);
 });
 
 test("the page: a dumb renderer of /intel/flow, neutral marks, taps open the drawer, unread listed", () => {
@@ -312,9 +312,9 @@ test("1h and 24h words stay a description: no call, forecast or advice (copyClai
   const table = { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] };
   for (const window of ["1h", "24h"]) {
     const m = flowMap({ table, regime: null, hists: { BTC: long() }, now: NOW, window, replay: true });
-    const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not graded\./, "").replace(/Not graded\./g, "");
+    const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not measured\./, "").replace(/Not measured\./g, "");
     assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded|predict|forecast)\b/i, window);
-    assert.match(m.sub, /Not graded\./);
+    assert.match(m.sub, /Not measured\./);
   }
 });
 

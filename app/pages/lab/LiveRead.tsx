@@ -186,7 +186,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
   if (fused?.crowdFade) reads.push({ label: "funding fade", val: fused.fundingAnnualPct != null ? `${fused.fundingAnnualPct > 0 ? "+" : ""}${fused.fundingAnnualPct}%/yr` : "stretched", side: fused.crowdFade });
   if (fused?.smartSide) reads.push({ label: "smart money", val: `${fused.smartTraders} sharp`, side: fused.smartSide });
   if (fused && (fused.verdict === "CONFLUENCE" || fused.verdict === "SPLIT")) reads.push({ label: "positioning", val: fused.verdict === "CONFLUENCE" ? "fade + smart agree" : "fade vs smart", side: fused.verdict === "CONFLUENCE" ? boardLean : null });
-  if (callers) reads.push({ label: "graded callers", val: `${callers.participants} calling`, side: callers.side });
+  if (callers) reads.push({ label: "callers", val: `${callers.participants} calling`, side: callers.side });
   if (flush) reads.push({ label: "liq flush", val: `${flush.ratio}× ${flush.side === "DOWN" ? "longs out" : "shorts out"}`, side: flush.side === "DOWN" ? "SHORT" : "LONG" });
   if (basis) reads.push({ label: "spot-perp basis", val: `${basis.basisPct > 0 ? "+" : ""}${basis.basisPct}% ${basis.basisPct > 0 ? "premium" : "discount"}`, side: basis.side });
   // funding × basis divergence is derived from the two reads above, not a separate source.

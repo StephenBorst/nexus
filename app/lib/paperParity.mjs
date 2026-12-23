@@ -247,9 +247,9 @@ export function paperParity({ trades, events, config, since = 0, until = Date.no
       explainedTrades.push({ entry: x, code: "PRE_FIX_REENTRY", reason: "a second entry on a read already traded, before exec took each read once (#199, live 2026-10-30T17:14:41Z)" });
       continue;
     }
-    unmatchedTrades.push({ entry: x, reason: opposite ? `graded the OTHER side (${opposite.side}) that hour`
+    unmatchedTrades.push({ entry: x, reason: opposite ? `fired on the OTHER side (${opposite.side}) that hour`
       : reEntry ? "a second entry on a read already traded (one entry per read since 2026-10-30)"
-      : "no graded event in that market within 3h before entry" });
+      : "no recorded event in that market within 3h before entry" });
   }
 
   const explained = [], unexplained = [];

@@ -26,7 +26,7 @@ test("one request: every source read once in-process, paper runs only for reads 
   const body = await (await handleBell(["intel", "bell"], req("/intel/bell"), env, { dispatch, now: NOW })).json();
   assert.deepEqual(asked.sort(), Object.keys(BOARDS).sort());
   assert.equal(body.list[0].kind, "READ");
-  assert.match(body.list[1].graded, /funding fade grades NOISE/);
+  assert.match(body.list[1].graded, /funding fade measures NOISE/);
   assert.deepEqual(body.unread, []);
   assert.ok(env.LAB_STORE.m.has(BELL_CACHE_KEY));
   asked.length = 0;

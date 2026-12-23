@@ -77,6 +77,8 @@ jobs:
           done
           [ "$n" -lt 3 ] || { echo "::error::yarn install failed after 3 attempts"; exit 1; }
           for d in nexus-lab-api nexus-agent-exec nexus-carry-engine; do (cd "workers/$d" && npm ci); done
+      # Retired stage / verdict / grading words stay retired (tools/check-copy.mjs). Also run by the test suite, so the deploy is gated too.
+      - run: node tools/check-copy.mjs
       - run: node tools/run-tests.mjs
       - run: yarn tsc --noEmit
       # Lint ratchet: legacy style/a11y debt is baselined per rule (tools/lint-baseline.json);

@@ -161,6 +161,6 @@ test("the call: its levels, the contract's 168h time stop, where it started; a b
 test("the time-stop line: hour 168's close in UTC, and that Orderly won't close it", () => {
   const line = timeStopLine(Date.UTC(2026, 11, 11, 14, 20));
   assert.match(line, /^Orderly has no time stop\./);
-  assert.match(line, /graded at Dec 18, 15:00 UTC/, "posting hour 14:00 + 169h = Dec 18 15:00");
+  assert.match(line, /settled at Dec 18, 15:00 UTC/, "posting hour 14:00 + 169h = Dec 18 15:00");
   assert.match(line, /stays open until you close it/);
 });

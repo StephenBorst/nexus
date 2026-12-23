@@ -77,7 +77,7 @@ export function atrPct(candles, periods = 14) {
 // SMART / LIQ on the two-sided read have no scoreboard row, so they sit out.
 function twoSidedBasisView(raw, config) {
   if (config.basisConfirm === "SMART" || config.basisConfirm === "LIQ") {
-    return { basisReason: `two-sided basis × ${config.basisConfirm} is not graded — sat out` };
+    return { basisReason: `two-sided basis × ${config.basisConfirm} is not measured — sat out` };
   }
   if (raw.basisDevSide === undefined && raw.basisDevReason === undefined) {
     return { basisReason: "two-sided basis is staged (off) — sat out" };
@@ -198,7 +198,7 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
       break;
     }
     case "OI_DIV_4H": {
-      // The registered oi_div_reversal_4h read, traded on paper (served TRADEABLE 2026-11-13). The verdict
+      // The registered oi_div_reversal_4h read, traded on paper (on paper since 2026-11-13). The result
       // is the SHARED rule the scoreboard grades with (app/lib/oiDivReversal.mjs), computed by the brain only
       // behind OI_DIV_4H_LIVE; nothing is re-derived here. No raw.oiDiv4h* fields ⇒ it sits out and says so.
       const refused = oiDiv4hRefusal(config);
@@ -239,7 +239,7 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
     case "YARDSTICK":
       // The coin flip and the family-agreement bot (app/lib/yardstickBots.mjs): index.js gives them their signal and never
       // asks here. Explicit, so the mode on anyone else's agent can't fall through to the CONFLUENCE default.
-      why = "this mode belongs to the two yardstick bots — sat out";
+      why = "this mode belongs to the two yardstick strategies — sat out";
       break;
     case "CONFLUENCE":
     default:

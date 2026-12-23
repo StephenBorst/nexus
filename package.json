@@ -19,6 +19,7 @@
     "check:palette": "node tools/check-palette.mjs",
     "check:ui": "node tools/check-ui.mjs",
     "check:ink": "node tools/check-ink.mjs",
+    "check:copy": "node tools/check-copy.mjs",
     "check:unused": "eslint --no-eslintrc --parser-options ecmaVersion:latest --parser-options sourceType:module --env es2022 --rule '{\"no-unused-vars\":[\"error\",{\"argsIgnorePattern\":\"^_\",\"varsIgnorePattern\":\"^_\",\"caughtErrorsIgnorePattern\":\"^_\",\"ignoreRestSiblings\":true}]}' \"app/**/*.mjs\"",
     "check:workers": "eslint --no-eslintrc -c workers/.eslintrc.worker.json workers/*/index.js workers/*/*.mjs",
     "preview": "vite preview",

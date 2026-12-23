@@ -15,9 +15,9 @@ test("callsRecordLine: the full record first, 'most calls lose' only while true"
 });
 
 test("callersLine: the board's entry rule, and that callers aren't tested against chance", () => {
-  assert.equal(callersLine(1), "1 caller qualifies for the board: 5+ graded calls and a positive record. Not tested against chance.");
-  assert.equal(callersLine(3, 5), "3 callers qualify for the board: 5+ graded calls and a positive record. Not tested against chance.");
-  assert.equal(callersLine(0), "No caller qualifies for the board yet: 5+ graded calls and a positive record.");
+  assert.equal(callersLine(1), "1 caller qualifies for the board: 5+ closed calls and a positive record. Not tested against chance.");
+  assert.equal(callersLine(3, 5), "3 callers qualify for the board: 5+ closed calls and a positive record. Not tested against chance.");
+  assert.equal(callersLine(0), "No caller qualifies for the board yet: 5+ closed calls and a positive record.");
 });
 
 test("retired graded exits agree with the recorded snapshot, and read plainly", async () => {

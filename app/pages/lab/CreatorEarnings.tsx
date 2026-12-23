@@ -61,8 +61,8 @@ export function CreatorEarnings({ address }: { address?: string | null }) {
       )}
       <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.fog, marginTop: 8 }}>
         {earned > 0
-          ? <>You earn a share of the broker fee whenever a trader copies one of your graded calls — paid to your wallet in USDC once it clears {fmt(e.minPayoutUsd)}. A commission for being copied, not a P&amp;L share.</>
-          : <>Post graded calls people copy, and you earn a share of the fee their trades pay — a commission for being right and copied. Nothing yet.</>}
+          ? <>You earn a share of the broker fee whenever a trader copies one of your calls — paid to your wallet in USDC once it clears {fmt(e.minPayoutUsd)}. A commission for being copied, not a P&amp;L share.</>
+          : <>Post calls people copy, and you earn a share of the fee their trades pay — a commission for being right and copied. Nothing yet.</>}
       </div>
       {(e.claimable || claim === "done") && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>

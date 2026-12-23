@@ -533,7 +533,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
             <div style={{ color: DIM, fontSize: "12px", lineHeight: 1.5, fontFamily: "var(--nx-font-ui, sans-serif)" }}>
               <b style={{ color: BRIGHT }}>How to read this:</b> public numbers, each with its source. Up top, the whole
               market’s inputs side by side. Then markets past a stated line: funding stretched, or open interest high
-              against volume. None of it is graded here, and nothing adds them up into a call.
+              against volume. None of it is a strategy record, and nothing adds them up into a call.
             </div>
             {/* Market-wide inputs: three micro-cards side by side (stack on a phone). Only the 24h market cap change takes colour: it is a price move. */}
             <div>
@@ -597,7 +597,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
               {notes && (
                 <div style={{ color: DIM, fontSize: "11px", lineHeight: 1.6, fontFamily: "var(--nx-font-ui, sans-serif)" }}>
                   <div>Lines: funding above +{FUNDING_LONGS_PCT}% or below {FUNDING_SHORTS_PCT}% per 8h · OI above {OI_CONC_X}× ({OI_ELEV_X}×) 24h volume on markets trading over $100K · majors’ funding percentile ticks at {PCT_LOW}th / {PCT_HIGH}th.</div>
-                  <div>More accounts long = ratio above {LS_HEAVY_LONG}; more accounts short = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not graded.</div>
+                  <div>More accounts long = ratio above {LS_HEAVY_LONG}; more accounts short = below {LS_HEAVY_SHORT}. A count of accounts on OKX, not measured.</div>
                 </div>
               )}
             </div>

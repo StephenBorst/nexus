@@ -2,7 +2,7 @@
   "network": "base",
   "services": {
     "nexus-callers": {
-      "description": "Nexus verified-caller leaderboard — trustless trading calls graded from public price and anchored on-chain (unfakeable). Machine-readable JSON.",
+      "description": "Nexus verified-caller leaderboard — trading calls settled from public price, in a hash-chained ledger anyone can recompute. Machine-readable JSON.",
       "price": "10000",
       "currency": "NEXUS",
       "tokenAddress": "0x3D958634ab725B627919EF8F2Ed59227309fDba3"
@@ -14,7 +14,7 @@
       "tokenAddress": "0x3D958634ab725B627919EF8F2Ed59227309fDba3"
     },
     "nexus-signals": {
-      "description": "Nexus signals — per-market reads graded in public on /proof. Serves a registered read only while we have switched it live there (none is yet); until then the funding-extreme + OI-divergence read. Each response names its read and carries its live grade from the scoreboard. Not a proven edge.",
+      "description": "Nexus signals — per-market reads, recorded in public on /proof. Serves a registered read only while we have switched it live there (none is yet); until then the funding-extreme + OI-divergence read. Each response names its read and carries its live record from the scoreboard. A record, not a claimed edge.",
       "price": "50000",
       "currency": "NEXUS",
       "tokenAddress": "0x3D958634ab725B627919EF8F2Ed59227309fDba3"

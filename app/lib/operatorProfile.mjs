@@ -74,8 +74,8 @@ export function deriveArchetype({ regimeEdges, expectancy, holdHours, gradedCall
   // Market fit — from the alignment buckets (needs a real sample on both sides).
   const align = regimeEdges?.align;
   if (align?.best?.bucket && align.best.calls >= 5) {
-    if (align.best.bucket === "align:WITH_TREND") { parts.push("trend-follower"); why.push("your graded record is strongest trading with the trend"); }
-    else if (align.best.bucket === "align:AGAINST_TREND") { parts.push("counter-trend trader"); why.push("your graded record is strongest fading moves"); }
+    if (align.best.bucket === "align:WITH_TREND") { parts.push("trend-follower"); why.push("your public record is strongest trading with the trend"); }
+    else if (align.best.bucket === "align:AGAINST_TREND") { parts.push("counter-trend trader"); why.push("your public record is strongest fading moves"); }
   }
 
   // Horizon — from realized hold time.
@@ -306,8 +306,8 @@ export function buildHeadline({ process, expectancy, adherence, leaks, gradedCal
   const enough = gradedCalls >= ARCHETYPE_MIN_CALLS;
   const exp = enough ? expectancy : null;
   return [
-    { key: "expectancy", label: "Expectancy", value: exp ? `${exp.expectancy > 0 ? "+" : ""}${exp.expectancy}R` : null, tone: exp ? (exp.expectancy > 0 ? "pos" : "neg") : null, sub: enough ? "per graded call" : `needs ${ARCHETYPE_MIN_CALLS} graded calls` },
-    { key: "profitFactor", label: "Profit factor", value: exp ? (exp.profitFactor >= 99 ? "∞" : String(exp.profitFactor)) : null, tone: exp ? (exp.profitFactor >= 1 ? "pos" : "neg") : null, sub: enough ? "R won ÷ R lost" : `needs ${ARCHETYPE_MIN_CALLS} graded calls` },
+    { key: "expectancy", label: "Expectancy", value: exp ? `${exp.expectancy > 0 ? "+" : ""}${exp.expectancy}R` : null, tone: exp ? (exp.expectancy > 0 ? "pos" : "neg") : null, sub: enough ? "per closed call" : `needs ${ARCHETYPE_MIN_CALLS} closed calls` },
+    { key: "profitFactor", label: "Profit factor", value: exp ? (exp.profitFactor >= 99 ? "∞" : String(exp.profitFactor)) : null, tone: exp ? (exp.profitFactor >= 1 ? "pos" : "neg") : null, sub: enough ? "R won ÷ R lost" : `needs ${ARCHETYPE_MIN_CALLS} closed calls` },
     leakCost > 0
       ? { key: "leak", label: "Top leak", value: `−${money(leakCost)}`, tone: "neg", sub: "fixable, this ledger" }
       : { key: "plan", label: "Plan quality", value: process?.discipline ? `${process.discipline.score}` : null, tone: null, sub: "how well-formed your calls are" },
@@ -320,8 +320,8 @@ export function buildHeadline({ process, expectancy, adherence, leaks, gradedCal
  */
 export function buildUnlocks({ gradedCalls, closed, adherence, leaks, discipline, regimeEdges } = {}) {
   const out = [];
-  if (gradedCalls < 5) out.push({ need: 5 - gradedCalls, text: `Post ${5 - gradedCalls} more public call${5 - gradedCalls === 1 ? "" : "s"} to unlock your graded expectancy and merit rank` });
-  else if (!regimeEdges?.trend && !regimeEdges?.align) out.push({ need: null, text: "A few more graded calls across different markets will reveal which regime your edge lives in" });
+  if (gradedCalls < 5) out.push({ need: 5 - gradedCalls, text: `Post ${5 - gradedCalls} more public call${5 - gradedCalls === 1 ? "" : "s"} to unlock your expectancy and merit rank` });
+  else if (!regimeEdges?.trend && !regimeEdges?.align) out.push({ need: null, text: "A few more closed calls across different markets will reveal which regime your edge lives in" });
   // ⚠️ Reads correctly whether or not a wallet is attached. The first version said
   // "Connect your wallet…", which was shown to a user whose wallet WAS connected and
   // simply had no closed trades yet — the unlock told them to do something they had
@@ -349,7 +349,7 @@ export function profileNarrative(profile, { publicOnly = false, max = 4, voice =
   if (!reads.length) {
     if (profile.tier === "UNKNOWN") {
       return third
-        ? "Not enough of a graded record yet to say who this trader is."
+        ? "Not enough of a public record yet to say who this trader is."
         : "Not enough of a record yet to say who you are as a trader — that's what the unlocks below are for.";
     }
     return third

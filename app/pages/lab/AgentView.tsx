@@ -464,7 +464,7 @@ function AgentPanel() {
     // INVERT on it traded the mirror image (+$12 → −$21 in the first real run). So the row
     // replaces the whole filter set: what you apply is exactly what was graded.
     setConfig((prev) => ({ ...prev, ...EXPERIMENTAL_FILTERS_OFF, ...clean }));
-    setSuccess("Row applied as graded. Experimental filters reset to off. Review, then Save or Backtest."); setTimeout(() => setSuccess(null), 5000);
+    setSuccess("Row applied as tested. Experimental filters reset to off. Review, then Save or Backtest."); setTimeout(() => setSuccess(null), 5000);
   }
 
   // Strategy library — save the current composed config under a name, load one
@@ -805,7 +805,7 @@ function AgentPanel() {
           {feature("EXECUTION MODES", "PAPER: simulated fills, no key. ASSISTED: signals you place yourself. AUTONOMOUS: trades inside your limits.")}
           {feature("SIGNAL STRATEGIES", "Basis fade with a CVD, smart-money or liq-flush confirm. Funding, OI and confluence. Momentum and mean-reversion. Or your own signal by webhook.", "6 modes")}
           {feature("HARD GUARDRAILS", "Daily-loss cap. Max trades per day. Take-profit, stop-loss, max hold. One-tap KILL. Order-only keys can't withdraw.")}
-          {feature("ADVANCED EXITS", "Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice is graded.")}
+          {feature("ADVANCED EXITS", "Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice goes on the record.")}
           {feature("BACKTEST + VALIDATE", "Replay a config on recorded history. Walk-forward across markets. Tested against random entries.", "◆ PRO")}
           {feature("PUBLIC RECORD", "Every live trade settles on Orderly with an order ID and is booked at the exchange’s fill, in a hash-chained ledger anyone can recompute. Ranked on TOP AGENTS.")}
         </div>}
@@ -1007,7 +1007,7 @@ function AgentPanel() {
             <div style={agentLabelStyle}>▶ TRADE THIS THESIS <span style={{ color: C.text.fog }}>· one shot, managed by the agent</span></div>
             <div style={{ marginTop: 10 }}>
               <Coachmark storageKey="nexus_coach_arm_v1" badge="STEP 2 / 2" title="Arm in PAPER first">
-                The agent takes <strong style={{ color: "#d4d4d8" }}>this exact trade</strong>. Your direction, stops and targets. It manages the exit: scale-out, trailing, breakeven, timeout. Start in <strong style={{ color: "#d4d4d8" }}>PAPER</strong>. Go live when you trust it. Every close is graded.
+                The agent takes <strong style={{ color: "#d4d4d8" }}>this exact trade</strong>. Your direction, stops and targets. It manages the exit: scale-out, trailing, breakeven, timeout. Start in <strong style={{ color: "#d4d4d8" }}>PAPER</strong>. Go live when you trust it. Every close goes on the record.
               </Coachmark>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12, marginTop: 10, marginBottom: 10, fontFamily: "var(--nx-font-mono)" }}>
@@ -1018,7 +1018,7 @@ function AgentPanel() {
             </div>
             {/^0x[a-f0-9]{40}$/i.test(directiveDraft.source || "") && (
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", marginBottom: 10 }}>
-                ◆ copied from {directiveDraft.source!.slice(0, 6)}…{directiveDraft.source!.slice(-4)} — this close grades back to their public copy record.
+                ◆ copied from {directiveDraft.source!.slice(0, 6)}…{directiveDraft.source!.slice(-4)} — this close counts on their public copy record.
               </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(88px, 1fr))", gap: 8, marginBottom: 12 }}>
@@ -1304,11 +1304,11 @@ function AgentPanel() {
           <AgentTrackRecord title="LIVE TRACK RECORD" accent="#a1a1aa" trades={trades} summary={standing?.stats ?? null} />
 
           {/* Onboarding (the key-status box moved into Notifications & Wallet) */}
-          <AgentAccordion id="how" title="How the agent works" summary="order-only key · you set the limits · every call is graded">
+          <AgentAccordion id="how" title="How the agent works" summary="order-only key · you set the limits · every trade goes on the record">
           <div style={{ ...agentCardStyle, borderColor: "#232327" }}>
             <div style={agentLabelStyle}>HOW THE AGENT WORKS</div>
             <p style={{ margin: "8px 0 0", color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.6 }}>
-              The agent is a disciplined operator of <strong style={{ color: "#d4d4d8" }}>your</strong> strategy — you choose the strategy and risk limits, it runs them tirelessly and <strong style={{ color: "#d4d4d8" }}>every call is graded objectively on-chain</strong>. It doesn’t promise alpha; it proves what actually worked.
+              The agent is a disciplined operator of <strong style={{ color: "#d4d4d8" }}>your</strong> strategy — you choose the strategy and risk limits, it runs them tirelessly and <strong style={{ color: "#d4d4d8" }}>every trade goes on the public record</strong>. It doesn’t promise alpha; it proves what actually worked.
             </p>
             <ol style={{ margin: "8px 0 0", paddingLeft: 18, color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, lineHeight: 1.7 }}>
               <li>Live modes trade with your Nexus trading key: set it up in Settings, or when you go live. It places and closes orders only. It <strong style={{ color: "#d4d4d8" }}>cannot withdraw funds</strong>. Paper needs no key.</li>
@@ -1412,10 +1412,10 @@ function AgentPanel() {
                 OI_ONLY: "Acts on open interest alone. A fast pile-in of new positions. Funding ignored.",
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. PAPER it first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. PAPER it first.",
-                LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
-                OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are untested. EXPERIMENTAL. PAPER only.",
+                LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its house exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
+                OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the house exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
+                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard rates the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are untested. EXPERIMENTAL. PAPER only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
             </div>
           </div>
@@ -1429,9 +1429,9 @@ function AgentPanel() {
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
                 {([
                   { v: undefined, label: "Off", hint: "Plain basis fade. Trade every extreme." },
-                  { v: "CVD" as const, label: "CVD", hint: "Only when aggressor flow in the same hour diverges the same way (price up on net selling → short; down on net buying → long). Graded as Basis extreme × CVD divergence." },
-                  { v: "SMART" as const, label: "Smart money", hint: "Only when the tracked smart-money wallets lean the same side in the same hour. Graded as Basis extreme × smart money agrees. Pending the Oct-15 re-validation." },
-                  { v: "LIQ" as const, label: "Liq flush", hint: "Only when a same-hour liquidation cascade reverts to the same side (longs flushed → long, shorts squeezed → short). Graded as Basis extreme × liq-flush timing. Pending the Oct-15 re-validation." },
+                  { v: "CVD" as const, label: "CVD", hint: "Only when aggressor flow in the same hour diverges the same way (price up on net selling → short; down on net buying → long). Measured as Basis extreme × CVD divergence." },
+                  { v: "SMART" as const, label: "Smart money", hint: "Only when the tracked smart-money wallets lean the same side in the same hour. Measured as Basis extreme × smart money agrees. Pending the Oct-15 re-validation." },
+                  { v: "LIQ" as const, label: "Liq flush", hint: "Only when a same-hour liquidation cascade reverts to the same side (longs flushed → long, shorts squeezed → short). Measured as Basis extreme × liq-flush timing. Pending the Oct-15 re-validation." },
                 ]).map((o) => {
                   const on = (config.basisConfirm ?? undefined) === o.v;
                   return (
@@ -1450,7 +1450,7 @@ function AgentPanel() {
                     ? "Takes the basis fade only when the same-hour smart-money lean agrees. Rarer entries. When it sits out, the status says why. Pending the Oct-15 re-validation. PAPER it."
                     : config.basisConfirm === "LIQ"
                     ? "Takes the basis fade only when a same-hour liquidation cascade reverts the same way. Rarer entries. When it sits out, the status says why. Pending the Oct-15 re-validation. PAPER it."
-                    : "Off. The plain basis fade. Pick a confirm to trade only the stacked reads the scoreboard grades."}
+                    : "Off. The plain basis fade. Pick a confirm to trade only the stacked reads the scoreboard measures."}
               </div>
             </div>
           )}
@@ -1510,7 +1510,7 @@ function AgentPanel() {
               <div style={agentCardStyle}>
                 <div style={agentLabelStyle}>REGIME CONDITIONING <span style={{ color: "#71717a", fontSize: 8 }}>· experimental, opt-in</span></div>
                 <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 6, color: "#71717a", letterSpacing: 0 }}>
-                  Limit entries to certain sessions or volatility. These filters are not graded: <b style={{ color: "#ededf0" }}>test the exact setup on Test / Sweep first</b>, and read the replay as a backtest, not a grade.
+                  Limit entries to certain sessions or volatility. These filters are not measured: <b style={{ color: "#ededf0" }}>test the exact setup on Test / Sweep first</b>, and read the replay as a backtest, not a record.
                 </div>
 
                 <div style={{ marginTop: 12 }}>
@@ -1554,8 +1554,8 @@ function AgentPanel() {
               contract at once (168h hold, no ladder/trail/breakeven/DCA/vol-scaled) and forces PAPER:
               exec and lab-api refuse it on any other mode (app/lib/gradedExit.mjs). */}
           <AgentToggleCard
-            label="GRADED EXIT — PAPER ONLY"
-            description={<>The exit the scoreboard grades every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on switches the agent to PAPER and replaces your TP / SL / hold.</>}
+            label="HOUSE EXIT — PAPER ONLY"
+            description={<>The exit the scoreboard measures every read with. Stop = 1.2× the coin&apos;s 4-hour ATR, so it is wider on volatile coins. Target = 1.5× the stop. Holds up to 7 days. No 3% stop cap, which is why it never runs live. Turning it on switches the agent to PAPER and replaces your TP / SL / hold.</>}
             on={!!config.exitContract}
             onToggle={() => setConfig(config.exitContract
               ? { ...config, exitContract: undefined, riskPerTradeUsd: undefined, maxDailyLossR: undefined }
@@ -1569,7 +1569,7 @@ function AgentPanel() {
           ) : null}
           {(() => {
             const why = gradedExitRefusal(config, config.mode === "PAPER");
-            return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>Graded exit can&apos;t run: {why}.</div> : null;
+            return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>House exit can&apos;t run: {why}.</div> : null;
           })()}
           {/* Fixed-risk sizing (app/lib/riskSizing.mjs): PAPER + graded exit only. Notional = this many dollars ÷
               the trade's own graded stop, so a stop-out loses the same dollars on every coin. CAPITAL / TRADE stays
@@ -1586,7 +1586,7 @@ function AgentPanel() {
                 <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
-                Sizes each trade from its own graded stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. CAPITAL / TRADE caps the margin.
+                Sizes each trade from its own house stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. CAPITAL / TRADE caps the margin.
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, config.mode === "PAPER");
@@ -1745,7 +1745,7 @@ function AgentPanel() {
 
                 <div style={{ ...agentLabelStyle, fontSize: 9, marginTop: 10, color: "#71717a", lineHeight: 1.5 }}>
                   {scaleOut
-                    ? "Scale-out takes partial profit at TP1 and runs the rest to TP2. Each slice is graded on its own."
+                    ? "Scale-out takes partial profit at TP1 and runs the rest to TP2. Each slice is booked on its own."
                     : "Single take-profit at the TAKE PROFIT % above. SCALE-OUT banks partial profit early."}
                   {(config.trailingStopPct ?? 0) > 0 && " Trailing stop arms at TP1 and locks gains as price runs."}
                   {(config.breakevenTriggerPct ?? 0) > 0 && ` Breakeven stop arms at +${config.breakevenTriggerPct}% and moves the SL to +${config.breakevenBufferPct ?? 0}%. Once armed, the trade can't close at a real loss.`}
@@ -2192,7 +2192,7 @@ function AgentPanel() {
               </div>
               <div style={{ color: C.text.muted, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
                 {standing.eligible
-                  ? `Ranked — score ${standing.stats.score}/100 · ${standing.stats.winRate}% win · PF ${standing.stats.profitFactor} over ${standing.stats.trades} graded trades.`
+                  ? `Ranked — score ${standing.stats.score}/100 · ${standing.stats.winRate}% win · PF ${standing.stats.profitFactor} over ${standing.stats.trades} closed trades.`
                   : standing.criteria.find((c) => c.key === "profitable" && !c.met)
                     ? `Your agent is recording fine (${standing.stats.trades} trades, ${standing.stats.winRate}% win) — TOP AGENTS only ranks net-positive agents, so it appears automatically once P&L turns green. Not a bug.`
                     : `Recording fine — keep trading to meet the remaining criteria; ranking is automatic once all three are met.`}
@@ -2599,7 +2599,7 @@ function AgentPanel() {
             </div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
               Ranked by risk-adjusted score (win rate + profit factor, weighted by sample size) over <strong style={{ color: "#a1a1aa" }}>≥10 live trades spanning ≥3 days</strong>. Paper excluded.
-              {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Their record is graded from settled exchange trades, not self-reported.
+              {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Their record comes from settled exchange trades, not self-reported.
             </div>
             {(config.autocopy?.leaders?.length ?? 0) > 0 && (
               <div style={{ marginTop: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.02em" }}>

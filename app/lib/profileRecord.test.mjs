@@ -22,12 +22,12 @@ test("profileCalls: the wallet's own calls, never its agent trades or resolution
 test("recordTiles: the grader's record when it answered, else the calls shown, labelled", () => {
   const g = recordTiles({ calls: 28, hitRate: 36, avgR: 0.05 }, { wins: 3, losses: 1, avgR: 1.2 });
   assert.deepEqual([g.source, g.calls, g.winRate, g.avgR], ["grader", 28, 36, 0.05]);
-  assert.equal(g.sub, "28 graded calls");
+  assert.equal(g.sub, "28 closed calls");
   const local = recordTiles(null, { wins: 3, losses: 1, avgR: 0.4 });
   assert.deepEqual([local.source, local.calls, local.winRate, local.avgR], ["calls", 4, 75, 0.4]);
   assert.match(local.sub, /on the calls shown/);
   assert.equal(recordTiles({ calls: 0, hitRate: null, avgR: null }, { wins: 0, losses: 0 }).winRate, null);
-  assert.equal(recordTiles(null, { wins: 0, losses: 0 }).sub, "no graded calls yet");
+  assert.equal(recordTiles(null, { wins: 0, losses: 0 }).sub, "no closed calls yet");
   assert.equal(recordTiles(null, { wins: 1, losses: 0, avgR: NaN }).avgR, null, "no R, no number");
 });
 

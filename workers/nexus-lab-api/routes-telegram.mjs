@@ -165,7 +165,7 @@ export async function handleTelegram(parts, request, env, { now = Date.now, fetc
         await reply("🔕 Signals off. Send /signals on to get the top Nexus market signal again.");
       } else {
         await kv.put(`signals:sub:${chatId}`, "1");
-        await reply("◆ Signals on. You'll get the single highest-conviction Nexus signal when it fires — funding + the graded caller crowd aligned, or a sharp disagreement. At most once every few hours. Send /signals off to stop.");
+        await reply("◆ Signals on. You'll get the single highest-conviction Nexus signal when it fires — funding + the caller crowd aligned, or a sharp disagreement. At most once every few hours. Send /signals off to stop.");
       }
     } else if (chatId && text.startsWith("/start")) {
       const arg = text.split(/\s+/)[1] || "";

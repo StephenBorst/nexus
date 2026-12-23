@@ -166,19 +166,19 @@ test("logos: a re-view without a logo keeps the stored one; majors reuse it by a
 });
 
 test("read brief: who pays, the open call count, and the not-graded tag; no funding → no line", () => {
-  assert.equal(readBrief({ fundingAnnualPct: 12, callCount: 3 }), "Funding +12.0%/yr, longs pay · 3 public calls open · a mechanical rule, not graded.");
-  assert.equal(readBrief({ fundingAnnualPct: -8.04, callCount: 1 }), "Funding −8.0%/yr, shorts pay · 1 public call open · a mechanical rule, not graded.");
-  assert.equal(readBrief({ fundingAnnualPct: 0.01, callCount: 0 }), "Funding +0.0%/yr, flat · no public calls open · a mechanical rule, not graded.");
+  assert.equal(readBrief({ fundingAnnualPct: 12, callCount: 3 }), "Funding +12.0%/yr, longs pay · 3 public calls open · a mechanical rule, not measured.");
+  assert.equal(readBrief({ fundingAnnualPct: -8.04, callCount: 1 }), "Funding −8.0%/yr, shorts pay · 1 public call open · a mechanical rule, not measured.");
+  assert.equal(readBrief({ fundingAnnualPct: 0.01, callCount: 0 }), "Funding +0.0%/yr, flat · no public calls open · a mechanical rule, not measured.");
   assert.equal(readBrief({ fundingAnnualPct: null, callCount: 4 }), null);
-  assert.equal(readBrief({ fundingAnnualPct: 5, callCount: undefined }), "Funding +5.0%/yr, longs pay · a mechanical rule, not graded.");
+  assert.equal(readBrief({ fundingAnnualPct: 5, callCount: undefined }), "Funding +5.0%/yr, longs pay · a mechanical rule, not measured.");
   assert.equal(fundingPayLine(NaN), null);
 });
 
 test("caller record: win rate always beside R and sample; no record = ungraded", () => {
-  assert.equal(callerRecordLine({ calls: 12, winRate: 58.3, avgR: -0.3 }), "12 graded · 58% · −0.30R");
-  assert.equal(callerRecordLine({ calls: 5, winRate: 60, avgR: 0.25 }), "5 graded · 60% · +0.25R");
-  assert.equal(callerRecordLine(null), "ungraded");
-  assert.equal(callerRecordLine({ calls: 0, winRate: 0, avgR: 0 }), "ungraded");
+  assert.equal(callerRecordLine({ calls: 12, winRate: 58.3, avgR: -0.3 }), "12 settled · 58% · −0.30R");
+  assert.equal(callerRecordLine({ calls: 5, winRate: 60, avgR: 0.25 }), "5 settled · 60% · +0.25R");
+  assert.equal(callerRecordLine(null), "no record");
+  assert.equal(callerRecordLine({ calls: 0, winRate: 0, avgR: 0 }), "no record");
   assert.doesNotMatch(callerRecordLine({ calls: 9, winRate: 70, avgR: -0.1 }), /^\d+%$/);
 });
 
@@ -380,7 +380,7 @@ test("calls strip: empty only when the feed answered; a failed read is never sho
   assert.equal(callStrip(null, LISTED, { now: NOW }).mode, null);      // feed unreadable
   assert.equal(callStrip([], new Set(), { now: NOW }).mode, null);     // market list unreadable
   assert.equal(callStrip([], undefined, { now: NOW }).mode, null);
-  assert.match(EMPTY_STRIP_LINE, /^No public calls in flight or graded this week\.$/);
+  assert.match(EMPTY_STRIP_LINE, /^No public calls in flight or settled this week\.$/);
 });
 
 test("recently viewed follows other tabs: our key or a cleared storage re-reads, other keys don't; the Spot page listens", async () => {

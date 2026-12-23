@@ -27,16 +27,16 @@ Publish that thesis and it's **locked.** Time-stamped by our server. No backdati
 
 Or hand the trade to a machine that doesn't get scared or greedy.
 
-The Nexus Agent runs **your** strategy across 140+ markets, around the clock, inside limits you set. "Autonomous trading bot" usually means *give a stranger your keys and pray.* We built the inverse:
+The Nexus Agent runs **your** strategy across 140+ markets, around the clock, inside limits you set. "Autonomous trading" usually means *give a stranger your keys and pray.* We built the inverse:
 
 → **Order-only keys.** The agent can open and close. It physically **cannot withdraw or move your funds.** Enforced at the exchange, not promised in fine print.
 → **Keys encrypted at rest.** A leak of the database alone is worthless.
 → **Hard guardrails** — daily-loss cap, max trades/day, TP, SL, max hold, leverage ceiling. The agent stops *itself.*
 → **One-tap kill switch.** And **PAPER mode** to prove the strategy at zero risk before it ever touches capital.
 
-And here's the part most "trading bots" won't say out loud: **the agent is not the edge. You are.** You pick the strategy — a funding read, momentum, mean-reversion, a TradingView webhook, or your exact directional call — and the agent runs it with a discipline you won't have at 3am. Backtest it against real history first. It won't invent an edge you don't have; it removes the excuses from the one you do.
+And here's the part most automated trading products won't say out loud: **the agent is not the edge. You are.** You pick the strategy — a funding read, momentum, mean-reversion, a TradingView webhook, or your exact directional call — and the agent runs it with a discipline you won't have at 3am. Backtest it against real history first. It won't invent an edge you don't have; it removes the excuses from the one you do.
 
-And when it takes a live position, that call hits the public feed in real time — entry, stop, target — graded like everyone else's. The agent doesn't get to hide its losers either. Nothing here does.
+And when it takes a live position, that call hits the public feed in real time — entry, stop, target — settled like everyone else's. The agent doesn't get to hide its losers either. Nothing here does.
 
 #### Keeping the record
 
@@ -44,7 +44,7 @@ This is the part no one else will do, because it's the part that can embarrass y
 
 Every "track record" you've ever scrolled past is a number in someone's database. You can't check it. You're asked to trust it. Ours are built so you never have to:
 
-→ **Human calls graded from public price.** Did it hit take-profit or stop first? That's a *fact about the market,* not a self-report. No fake P&L. You rank on accuracy anyone can recompute.
+→ **Human calls settled from public price.** Did it hit take-profit or stop first? That's a *fact about the market,* not a self-report. No fake P&L. You rank on accuracy anyone can recompute.
 → **Agent trades grounded on the exchange.** Every close carries its Orderly order IDs — auditable against Orderly itself.
 → **The whole ledger is hash-chained.** It hashes to one SHA-256 root, and each entry builds on the one before. Recompute it from public data and check it against the one we publish.
 
@@ -52,7 +52,7 @@ Every "track record" you've ever scrolled past is a number in someone's database
 
 #### The loop.
 
-Plan → run → grade on a record nobody can forge → copy what's working (your own, a top caller's, or a winning agent's — one click, pre-filled with *your* risk) → and talk to the people behind the calls, wallet-to-wallet, encrypted over XMTP. No anonymous flexing.
+Plan → run → settle on a record nobody can forge → copy what's working (your own, a top caller's, or a winning agent's — one click, pre-filled with *your* risk) → and talk to the people behind the calls, wallet-to-wallet, encrypted over XMTP. No anonymous flexing.
 
 That's the loop a real trading desk runs. We put it in one non-custodial terminal on top of deep on-chain liquidity.
 
@@ -74,7 +74,7 @@ The DEX is a commodity. The Lab is the moat. The proof is public.
 Stop trusting screenshots. Start verifying.
 
 **Launch The Lab →** trade.nexustradinglabs.com
-Built on @OrderlyNetwork. Graded in public.
+Built on @OrderlyNetwork. Recorded in public.
 
 *— @nexustradinglab*
 
@@ -97,7 +97,7 @@ Why Nexus is different 👇
 ```
 Every "track record" in crypto is a number in someone's database. You're asked to trust it.
 
-Ours is graded from public price and kept in a hash-chained ledger.
+Ours is settled from public price and kept in a hash-chained ledger.
 
 We literally cannot fake a number.
 
@@ -112,7 +112,7 @@ Order-only keys — it can't touch your funds.
 Encrypted at rest. Hard risk caps. One-tap kill switch.
 Paper mode until you trust it.
 
-Every call it makes posts to the public feed and gets graded like everyone else's.
+Every call it makes posts to the public feed and gets settled like everyone else's.
 
 It doesn't promise you alpha. It proves what actually worked.
 

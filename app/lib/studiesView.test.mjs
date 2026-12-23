@@ -34,11 +34,11 @@ test("signed: header states the windows, the sample, the count dates and that no
   assert.equal(v.badge, "Pre-registered · signed");
   assert.match(v.rules[0], /from 15 min before to 30 min after a high-impact US release/);
   assert.match(v.rules[1], /Fri 21:00 UTC to Sun 21:00 UTC/);
-  assert.match(v.rules[2], /Judged at 30 trades in the window and 30 outside/);
+  assert.match(v.rules[2], /Worked out at 30 trades in the window and 30 outside/);
   assert.equal(v.rules[3], "Counting from Dec 14, 2026 to Jun 14, 2027.");
   const draft = calendarStudyView(served({ signature: "pending" }));
   assert.equal(draft.badge, "Pre-registered · draft, signature pending");
-  assert.match(draft.rules[3], /^Proposed count from Dec 14, 2026 to Jun 14, 2027\. Nothing is judged until the page is signed\.$/);
+  assert.match(draft.rules[3], /^Proposed count from Dec 14, 2026 to Jun 14, 2027\. Nothing is worked out until the page is signed\.$/);
   assert.equal(v.notActive, NOT_ACTIVE_LINE);
   assert.equal(v.macro.progress, "In the window 0 / 30 · outside 0 / 30");
   assert.equal(v.macro.stats, null);
@@ -56,14 +56,14 @@ test("means and p appear only once judged; the verdict is the judge's own word",
   assert.deepEqual(v.macro.stats, [
     { k: "Mean R in the window", v: "−0.40R" }, { k: "Mean R outside", v: "+0.31R" }, { k: "Random-timing test", v: "p < 0.001" },
   ]);
-  assert.equal(v.macro.verdict, "Verdict: worse in the window (judged Feb 1, 2027).");
+  assert.equal(v.macro.verdict, "Result: worse in the window (Feb 1, 2027).");
   assert.equal(v.macro.progress, "In the window 30 / 30 · outside 30 / 30");
   assert.equal(v.macro.counts, "31 in · 30 outside · 2 not labelled");
   const ripe = calendarStudyView(served({ macro: { ...served().macro, status: "RIPENING", counts: { IN: 30, OUT: 40 }, meanIn: -1, p: 0.01 } }));
   assert.equal(ripe.macro.stats, null);
   const unread = calendarStudyView(served({ macro: { ...served().macro, status: "UNREAD" } }));
   assert.equal(unread.macro.status, "Unread");
-  assert.equal(statusWord({ status: "JUDGED", pending: "PENDING_HOLM" }), "Judged · waiting on the other reads (Holm)");
+  assert.equal(statusWord({ status: "JUDGED", pending: "PENDING_HOLM" }), "Result in · waiting on the other reads (Holm)");
   assert.equal(statusWord({ status: "HELD_UNSIGNED" }), "Sample reached · held until the page is signed");
 });
 
@@ -71,10 +71,10 @@ test("verdict words match the judges' own labels", () => {
   const words = (fn, block, row) => fn({ ...block, reads: { x: row } }).reads[0].verdict;
   for (const [k, label] of Object.entries(CALENDAR_VERDICT_LABELS)) {
     const v = calendarStudyView(served({ macro: { ...served().macro, status: "JUDGED", verdict: k } }));
-    assert.equal(v.macro.verdict, `Verdict: ${label}.`);
+    assert.equal(v.macro.verdict, `Result: ${label}.`);
   }
-  for (const [k, label] of Object.entries(VERDICT_LABELS)) assert.equal(words(stressStudyView, { registeredAt: "2026-10-31T00:00:00Z" }, { status: "JUDGED", verdict: k }), `Verdict: ${curly(label)}.`);
-  for (const [k, label] of Object.entries(TREND_VERDICT_LABELS)) assert.equal(words(trendStudyView, { from: "2026-11-17T00:00:00Z" }, { status: "JUDGED", verdict: k }), `Verdict: ${curly(label).replace("BTC’s trend", "BTC’s 4h trend")}.`); // the /proof row's words (trendCheck.mjs)
+  for (const [k, label] of Object.entries(VERDICT_LABELS)) assert.equal(words(stressStudyView, { registeredAt: "2026-10-31T00:00:00Z" }, { status: "JUDGED", verdict: k }), `Result: ${curly(label)}.`);
+  for (const [k, label] of Object.entries(TREND_VERDICT_LABELS)) assert.equal(words(trendStudyView, { from: "2026-11-17T00:00:00Z" }, { status: "JUDGED", verdict: k }), `Result: ${curly(label).replace("BTC’s trend", "BTC’s 4h trend")}.`); // the /proof row's words (trendCheck.mjs)
 });
 
 test("stress + trend: counts by their own sides", () => {

@@ -27,7 +27,7 @@ export const AUTOPSY_SIGNATURE = "signed";
 export const AUTOPSY_RULES_SHA256 = "3b39c33260ed9ce1bfbb566c7fa6fa12960c7db79cba08648518a0df18a5a69e";
 
 export const AUTOPSY_NOTE = "A description of 30 trades, not a result. Patterns here are tested forward, in shadow.";
-export const SHADOW_LINE = "Counted forward only. Not live, not traded, not graded.";
+export const SHADOW_LINE = "Counted forward only. Not live, not traded.";
 
 const H = 3600000;
 const DAY = 86400000;

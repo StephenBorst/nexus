@@ -27,13 +27,13 @@ test("the header counts, in words; an unread source says so, never 0", () => {
 
 test("a caller row: name or short wallet, merit glyph, graded record or 'ungraded', side as a label", () => {
   const r = callerRow({ wallet: "0xD9F7b3273b504e1473c3faba6341299d0ec9b449", displayName: "Banksy", direction: "SHORT", meritRank: { glyph: "▪", title: "Signal" }, record: { calls: 54, winRate: 44.4, avgR: 0.28 } });
-  assert.deepEqual(r, { wallet: "0xd9f7b3273b504e1473c3faba6341299d0ec9b449", who: "Banksy", glyph: "▪", title: "Signal", record: "54 graded · 44% · +0.28R", side: "SHORT" });
-  assert.equal(callerRow({ wallet: "0x73967d1fb1d3ed728a667fbeded44717c92d9624", direction: "LONG", record: null }).record, "ungraded");
+  assert.deepEqual(r, { wallet: "0xd9f7b3273b504e1473c3faba6341299d0ec9b449", who: "Banksy", glyph: "▪", title: "Signal", record: "54 settled · 44% · +0.28R", side: "SHORT" });
+  assert.equal(callerRow({ wallet: "0x73967d1fb1d3ed728a667fbeded44717c92d9624", direction: "LONG", record: null }).record, "no record");
   assert.equal(callerRow({ wallet: "0x73967d1fb1d3ed728a667fbeded44717c92d9624" }).who, "0x7396…9624");
 });
 
 test("no crowd side: the panel never sums callers into a lean", () => {
   const src = readFileSync(new URL("./coinCrowd.mjs", import.meta.url), "utf8") + readFileSync(new URL("../components/CoinCrowd.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /\.lean\b|longCount|shortCount|% LONG|% SHORT/);
-  assert.match(readFileSync(new URL("../components/CoinCrowd.tsx", import.meta.url), "utf8"), /ungraded/i);
+  assert.match(readFileSync(new URL("../components/CoinCrowd.tsx", import.meta.url), "utf8"), /discussion only/i);
 });

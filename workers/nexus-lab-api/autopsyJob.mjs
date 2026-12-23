@@ -58,7 +58,7 @@ export async function handleAutopsy(parts, request, env) {
   try {
     if (isShadow) {
       const list = await readJsonStrict(env.LAB_STORE, CANDIDATES_KEY, { empty: [], isShape: isList });
-      return json({ ...status, line: "Counted forward only. Not live, not traded, not graded.", candidates: list });
+      return json({ ...status, line: "Counted forward only. Not live, not traded.", candidates: list });
     }
     const axis = String(parts[1] || "").toLowerCase();
     if (!/^[a-z0-9_]{1,64}$/.test(axis)) return json({ ...status, error: "bad_read" }, 400);

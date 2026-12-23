@@ -79,14 +79,14 @@ type VerifyResult = {
 };
 
 const VERDICT_LINE: Record<string, { label: string; color: string; note: string }> = {
-  MATCH:     { label: "✓ MATCHES THE GRADE", color: "#ededf0", note: "A fresh grade from the candles gives the same result as the stored one." },
-  MISMATCH:  { label: "✕ DOES NOT MATCH",    color: "#fbbf24", note: "A fresh grade disagrees with the stored one. The hourly pass re-grades it; check back after the hour." },
-  UNSTAMPED: { label: "GRADED NOW",          color: "#a1a1aa", note: "No stored grade yet. This is what the grader says right now." },
+  MATCH:     { label: "✓ MATCHES THE RESULT", color: "#ededf0", note: "A fresh check of the candles gives the same result as the stored one." },
+  MISMATCH:  { label: "✕ DOES NOT MATCH",    color: "#fbbf24", note: "A fresh check disagrees with the stored one. The hourly pass re-checks it; check back after the hour." },
+  UNSTAMPED: { label: "SETTLED NOW",          color: "#a1a1aa", note: "No stored result yet. This is what public price says right now." },
   NO_DATA:   { label: "CANDLES NOT LOADED",  color: "#a1a1aa", note: "The candles for this call’s window aren’t loaded yet. Try again in a few minutes." },
 };
 
 // A call graded on minutes (app/lib/minuteGrade.mjs) is re-checked every minute, not every hour.
-const MINUTE_MISMATCH_NOTE = "A fresh grade disagrees with the stored one. The minute grader re-checks it; check back in a couple of minutes.";
+const MINUTE_MISMATCH_NOTE = "A fresh check disagrees with the stored one. The minute price check re-checks it; check back in a couple of minutes.";
 
 function gradeText(g?: { outcome: string; r: number } | null): string {
   if (!g) return "—";
@@ -339,12 +339,12 @@ export default function ThesisPage() {
   const shareUrl = wallet && id ? `https://og.nexustradinglabs.com/share/thesis/${wallet.toLowerCase()}/${id}` : "";
   const shareText =
     (thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS")
-      // Resolved → lead with the TRUSTLESS RESULT, not the planned R:R.
-      ? `${ticker} ${thesis.direction}. Graded ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\n` +
-        `First touch vs public price. The tape marked it, not me.\n\nGraded on Nexus Trading Labs.`
+      // Resolved → lead with the RESULT, not the planned R:R.
+      ? `${ticker} ${thesis.direction}. Settled ${thesis.gradedOutcome}${typeof thesis.gradedR === "number" ? ` ${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : ""}.\n\n` +
+        `First touch vs public price. The tape marked it, not me.\n\nSettled on Nexus Trading Labs.`
       : `${ticker} ${thesis.direction}${leverageInline(thesis.leverage)}.\n\n` +
         `Entry $${thesis.entryPrice.toFixed(2)}. Stop $${thesis.stopLoss.toFixed(2)}. TP $${thesis.takeProfit1.toFixed(2)}. R:R ${fmtRR(callRR(thesis))}.\n\n` +
-        `Graded against public price on Nexus Trading Labs.`;
+        `Settled against public price on Nexus Trading Labs.`;
   const shareX = xShareHref(shareText, shareUrl);
 
   return (
@@ -379,7 +379,7 @@ export default function ThesisPage() {
           <div style={{ marginBottom: 12, border: "1px solid #232327", borderLeft: "2px solid #ededf0", borderRadius: 6, background: "#0f0f11", padding: "14px 16px" }}>
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: "#71717a", marginBottom: 6 }}>NEXUS TRADING LABS</div>
             <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 12 }}>
-              This call is graded <b style={{ color: "#f4f4f5" }}>from public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#71717a" }}>No login to look.</span>
+              This call is settled <b style={{ color: "#f4f4f5" }}>from public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#71717a" }}>No login to look.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="nx-pill-silver" onClick={() => navigate("/feed")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#f4f4f5", borderRadius: 9999, padding: "8px 16px", cursor: "pointer", fontWeight: 600 }}>Explore the live feed →</button>
@@ -438,7 +438,7 @@ export default function ThesisPage() {
             return (
               <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 6, padding: "12px 14px", marginBottom: 18 }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 18, fontWeight: 700, color }}>
-                  ✓ NEXUS GRADED · {win ? "WIN" : "LOSS"}{rTxt}
+                  ✓ NEXUS SETTLED · {win ? "WIN" : "LOSS"}{rTxt}
                 </span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>
                   first-touch {win ? "TP1" : "stop"} vs public price. The tape marked this, not the trader
@@ -538,16 +538,16 @@ export default function ThesisPage() {
         <div style={{ background: "#141416", border: "1px solid #232327", borderRadius: 4, padding: "16px 20px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 200 }}>
-              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.05em" }}>CHECK THE GRADE</div>
+              <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a", letterSpacing: "0.05em" }}>CHECK THE RESULT</div>
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", marginTop: 4, lineHeight: 1.5 }}>
                 {thesis && isMinuteGraded(thesis)
-                  ? "Re-runs the grader on Orderly’s 1-minute bars (the copy we archived) and ignores the stored result."
-                  : "Re-runs the grader on Orderly’s 1h candles and ignores the stored result."}
+                  ? "Re-runs the price check on Orderly’s 1-minute bars (the copy we archived) and ignores the stored result."
+                  : "Re-runs the price check on Orderly’s 1h candles and ignores the stored result."}
               </div>
             </div>
             {!verifyResult && (
               <Button size="sm" disabled={verifying} onClick={handleVerify}>
-                {verifying ? "Checking…" : "Re-grade from candles"}
+                {verifying ? "Checking…" : "Re-check from candles"}
               </Button>
             )}
           </div>
@@ -570,13 +570,13 @@ export default function ThesisPage() {
                     <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.5 }}>{v.note}</div>
                     <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
                       <div>
-                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>FRESH GRADE</div>
+                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>FRESH RESULT</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: money(fresh?.outcome) }}>
                           {fresh?.awaitingEntry ? "PENDING · entry not traded" : gradeText(fresh)}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>STORED GRADE</div>
+                        <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>STORED RESULT</div>
                         <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: money(verifyResult.stamped?.outcome) }}>
                           {gradeText(verifyResult.stamped)}
                         </div>
@@ -657,7 +657,7 @@ function XSourceLine({ url, handle, label, wallet }: { url: string; handle: stri
     <div style={{ margin: "-8px 0 16px", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", lineHeight: 1.5, overflowWrap: "anywhere" }}>
       <a href={url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: "#a1a1aa", textDecoration: "none" }}>{label} ↗</a>
       <span>{verified ? " · Verified author: posted by the wallet that verified this handle." : " · Community-imported. The link is the source, not proof of who wrote it."}</span>
-      <span> Graded from when it was posted here, not from the post’s time. </span>
+      <span> Settled from when it was posted here, not from the post’s time. </span>
       <a href={record} onClick={(e) => { e.preventDefault(); navigate(record); }} style={{ color: "#a1a1aa", textDecoration: "none" }}>@{handle}’s record →</a>
     </div>
   );

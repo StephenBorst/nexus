@@ -24,7 +24,7 @@ export const READ_SOURCES = (coin) => ({
 export const READ_SOURCE_WORDS = Object.freeze({
   mispriced: "funding board",
   smartBoard: "tracked wallets",
-  callers: "graded callers",
+  callers: "callers",
   beta: "BTC beta",
   liqmap: "liquidation map",
   flow: "spot and perp flow",

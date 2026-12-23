@@ -103,7 +103,7 @@ export default function CarrySleeve({ flush }: { flush?: boolean } = {}) {
       <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.6, maxWidth: 620, marginBottom: 14 }}>
         Long the cheapest-funding perp and short the richest <i>within each sector</i>, so most of the market move cancels
         and what is left is mostly funding. It runs on <b style={{ color: BRIGHT }}>paper</b> with maker fees counted, the
-        curve open, losers included. It is not graded by the scoreboard and claims nothing: no capital is on it.
+        curve open, losers included. It is not measured by the scoreboard and claims nothing: no capital is on it.
       </div>
 
       {curve.length >= 2 ? (

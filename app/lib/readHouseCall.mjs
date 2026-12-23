@@ -72,6 +72,6 @@ export function readHouseCall({ axis, coin, side, eventT, markPx, atrFrac, now }
     houseRead: axis,
     catalyst: `${label} (${axis})`,
     notes: `House call for the registered read ${axis}. Its whole record is on /proof. `
-      + "Entry at the mark, stop 1.2x H4 ATR, target 1.5R, 168h. Graded from public price. Not advice.",
+      + "Entry at the mark, stop 1.2x H4 ATR, target 1.5R, 168h. Settled from public price. Not advice.",
   };
 }

@@ -144,7 +144,7 @@ export default {
       const lifts = parseLiveLift(env[LIVE_LIFT_VAR]);
       const liftOf = (address, config) => liveLifted(config, address, lifts);
       const needLevel = levelLive && Object.entries(userConfigs).some(([address, { config }]) => config.signalMode === "LEVEL_RECLAIM" && !levelReclaimRefusal(config, { liveLift: liftOf(address, config) }));
-      // The oi_div_reversal_4h read (served TRADEABLE 2026-11-13): computed ONLY when worker var OI_DIV_4H_LIVE = "true"
+      // The oi_div_reversal_4h read (on paper since 2026-11-13): computed ONLY when worker var OI_DIV_4H_LIVE = "true"
       // AND a PAPER config trades it. Off ⇒ an OI_DIV_4H config gets no oiDiv4h* fields and sits out.
       const oiDivLive = env.OI_DIV_4H_LIVE === "true";
       const needOiDiv4h = oiDivLive && Object.values(userConfigs).some(({ config }) => config.signalMode === "OI_DIV_4H" && !oiDiv4hRefusal(config));

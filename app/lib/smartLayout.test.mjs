@@ -106,7 +106,7 @@ test("the page: copy through edgeGate, score never green or alone, stage sort, b
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "strip → wallets → shovel → agree → feed → More");
   for (const line of [SCORE_LINE, STRIP_LINE]) assert.doesNotMatch(line, /proven|guarantee/i);
   assert.doesNotMatch(STRIP_LINE, /edge/i);
-  assert.match(SCORE_LINE, /not a graded edge/);
+  assert.match(SCORE_LINE, /not a measured edge/);
 });
 
 test("walletLists: building folds only while some wallet is scored; with none scored the building list is the board", async () => {
@@ -148,10 +148,10 @@ test("a $0 record is Flat, not net negative, and the split moves no card", () =>
 
 test("flat days are named, and money booked between reads is said apart from the graded days", () => {
   const facts = recordFacts({ gradedWindows: 9, winWindows: 0, lossWindows: 0, netRealized: 469019, gapNet: 469019 }).map((f) => f.text);
-  assert.ok(facts.includes("9 graded days: 0 green · 0 red · 9 flat"), facts.join(" | "));
+  assert.ok(facts.includes("9 watched days: 0 green · 0 red · 9 flat"), facts.join(" | "));
   const money = moneyRows({ gradedWindows: 9, netRealized: 469019, netWatched: 0, gapNet: 469019 });
   assert.deepEqual(money.map((m) => [m.label, m.value, m.money, m.note]), [
-    ["Watched days", "$0", 0, "9 graded"],
+    ["Watched days", "$0", 0, "9 settled"],
     ["Between reads", "+$469K", null, "not counted toward a tier"],
     ["Since first read", "+$469K", 469019, null],
   ]);

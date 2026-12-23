@@ -7,7 +7,7 @@ const H = 3600e3;
 
 test("people and engines on their own lines; a quiet week shows the last grade's age", () => {
   const t = recordShareText({ ok: true, open: 0, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 2, gradedWeek: 10, last: null } }, NOW);
-  assert.equal(t, "The record · Nov 5.\n\nPeople: 0 open · last graded 63d ago.\nOur engines: 2 open · 10 graded this week.\n\nEvery call graded from public price. Losses stay up.");
+  assert.equal(t, "The record · Nov 5.\n\nPeople: 0 open · last settled 63d ago.\nOur engines: 2 open · 10 settled this week.\n\nEvery call settled from public price. Losses stay up.");
 });
 
 test("a live read prints its paper COUNT only; no money number leaves", () => {
@@ -44,8 +44,8 @@ test("record card: people and engines as columns, a live read's paper count; unr
   const c = recordCard(p, NOW);
   assert.equal(c.stamp, "Nov 5, 2026");
   assert.deepEqual(c.cols, [
-    { label: "PEOPLE", value: "0 open", sub: "last graded 63d ago" },
-    { label: "OUR ENGINES", value: "1 open", sub: "10 graded this week" },
+    { label: "PEOPLE", value: "0 open", sub: "last settled 63d ago" },
+    { label: "OUR ENGINES", value: "1 open", sub: "10 settled this week" },
   ]);
   assert.deepEqual(c.signal, { title: "Live now: Level Reclaim", sub: "On paper: 1 closed trade." });
   assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null });

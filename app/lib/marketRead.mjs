@@ -53,7 +53,7 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
   else {
     const side = fundAnnual > 0 ? "short" : "long";
     add("funding", "Funding", stretched
-      ? `${cap(fundingWords(fundAnnual))}, stretched past its own range. The fade (${side}) is a mechanical rule, not graded yet.`
+      ? `${cap(fundingWords(fundAnnual))}, stretched past its own range. The fade (${side}) is a mechanical rule, not measured yet.`
       : `${cap(fundingWords(fundAnnual))}${rangeWords(tested, outside)}`,
     { tone: stretched ? "watch" : "plain" });
   }
@@ -79,7 +79,7 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
     const lead = Math.max(L, S), other = Math.min(L, S);
     const clear = lead >= 2 && lead >= CONSENSUS_RATIO * other && lead > other;
     add("smart", "Smart money", clear
-      ? `${S} short · ${L} long among tracked traders: they agree, ${S > L ? "short" : "long"}. Context, not a graded read.`
+      ? `${S} short · ${L} long among tracked traders: they agree, ${S > L ? "short" : "long"}. Context, not a strategy.`
       : `${S} short · ${L} long among tracked traders: split, no clear agreement.`,
     { tone: clear ? "plain" : "faint" });
   } else add("smart", "Smart money", "No tracked trader holds it right now.", { tone: "faint" });
@@ -88,7 +88,7 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
   const cl = callers?.consensus?.[c] ?? null;
   if (cl && num(cl.participants) > 0) {
     const n = cl.participants;
-    add("callers", "Callers", `${n} graded ${n === 1 ? "caller leans" : "callers lean"} ${String(cl.side || "").toLowerCase() || "neither way"} (${cl.longCount ?? 0} long · ${cl.shortCount ?? 0} short).`);
+    add("callers", "Callers", `${n} ${n === 1 ? "caller leans" : "callers lean"} ${String(cl.side || "").toLowerCase() || "neither way"} (${cl.longCount ?? 0} long · ${cl.shortCount ?? 0} short).`);
   }
 
   // Forecasts: the most traded market on this coin, said plainly with its catch.
@@ -114,8 +114,8 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
     const ppl = (pulse.openCalls ?? []).filter((x) => marketCoin(x?.symbol) === c).length;
     const eng = (pulse.engines?.openCalls ?? []).filter((x) => marketCoin(x?.symbol) === c).length;
     add("calls", "Open calls", ppl || eng
-      ? `${ppl} by people · ${eng} by our engines, graded from public price.`
-      : "No open call on it. Post one and it grades itself from public price.", { tone: ppl || eng ? "plain" : "faint" });
+      ? `${ppl} by people · ${eng} by our engines, settled from public price.`
+      : "No open call on it. Post one and it settles itself from public price.", { tone: ppl || eng ? "plain" : "faint" });
   }
 
   // Each lens's nearest graded relative from the scoreboard as served (fadeGrade.mjs lensGradeLine), or "not graded".
@@ -145,4 +145,4 @@ function rangeWords(tested, outside) {
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
 /** The one line the drawer states once, under every lens. */
-export const MARKET_READ_FOOTER = "Inputs, not a verdict. None of these is a graded signal on this coin.";
+export const MARKET_READ_FOOTER = "Inputs, not a call. None of these is a measured strategy on this coin.";

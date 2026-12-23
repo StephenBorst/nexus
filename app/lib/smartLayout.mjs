@@ -10,8 +10,8 @@
 
 export const SCORE_MIN_WINDOWS = 4; // xrayTrack: `scored` from 4 graded daily windows
 export const TIER_BARS = Object.freeze({ POSITIVE: Object.freeze({ score: 40, windows: 7 }), CONSISTENT: Object.freeze({ score: 65, windows: 14 }) });
-export const SCORE_LINE = "A description of realized P&L days, not a graded edge.";
-export const STRIP_LINE = "Realized P&L on Orderly and Hyperliquid, watched daily. Not graded against copying.";
+export const SCORE_LINE = "A description of realized P&L days, not a measured edge.";
+export const STRIP_LINE = "Realized P&L on Orderly and Hyperliquid, watched daily. Copying them is not measured.";
 
 /** The stages a wallet can sit at, best first. Colour follows the stage only. */
 export const STAGES = Object.freeze(["CONSISTENT", "POSITIVE", "TRACKED", "GAPS", "UNTIERED", "FLAT", "BUILDING"]);
@@ -77,7 +77,7 @@ export function recordFacts(tk) {
   const g = num(tk.gradedWindows), w = num(tk.winWindows);
   const l = num(tk.lossWindows);
   // "0 of 9 days green" read as nine losing days when all nine were flat: name each kind when the record carries it.
-  if (g != null && w != null && g > 0) out.push({ key: "green", text: l != null ? `${g} graded days: ${w} green · ${l} red · ${Math.max(0, g - w - l)} flat` : `${w} of ${g} days green` });
+  if (g != null && w != null && g > 0) out.push({ key: "green", text: l != null ? `${g} watched days: ${w} green · ${l} red · ${Math.max(0, g - w - l)} flat` : `${w} of ${g} days green` });
   if (num(tk.maxDrawdown) != null && tk.maxDrawdown > 0) out.push({ key: "dd", text: `max drawdown $${Math.round(tk.maxDrawdown).toLocaleString("en-US")}` });
   if (num(tk.daysTracked) != null) out.push({ key: "days", text: `${tk.daysTracked}d watched` });
   return out;
@@ -95,7 +95,7 @@ export function moneyRows(tk) {
   const out = [];
   if (watched != null) {
     const g = num(tk.gradedWindows);
-    out.push({ key: "watched", label: "Watched days", value: usdShort(watched), money: Math.round(watched), note: g != null ? `${g} graded` : null });
+    out.push({ key: "watched", label: "Watched days", value: usdShort(watched), money: Math.round(watched), note: g != null ? `${g} settled` : null });
   }
   // Between reads is context, never money colour: no tier counts it.
   if (gap != null && Math.round(gap) !== 0) out.push({ key: "gap", label: "Between reads", value: usdShort(gap), money: null, note: "not counted toward a tier" });

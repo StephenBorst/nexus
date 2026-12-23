@@ -11,7 +11,7 @@ for the app, every share card and every link preview.
 3. **Bone is the accent mark: `#ededf0`, `C.brand` in the app and `--brand` on the landing** (the
    same value as `C.accent`). It marks things: the 3px rule across the top of every share card and
    link preview, the active tab (top nav and Lab tabs), a section marker, the hairline on the PnL
-   poster, a graded PREDICTIVE chip. Decided 2026-09-29 (borst), after amber (reads as caution) and
+   poster, a PREDICTIVE chip. Decided 2026-09-29 (borst), after amber (reads as caution) and
    blue (everyone's colour) were each tried for a day. Buttons are bone too; the mark is never body text.
 4. **Amber means caution, never the brand.** `#fbbf24` (`C.warn`) for warnings and real danger;
    soft amber `#e0a458` (`SIGNAL.watch`) for "watch this / experimental": a WATCH label, a weak

@@ -44,20 +44,20 @@ export function refusedNote(row) {
   const days = Number.isFinite(Number(row.spanH)) && Number(row.spanH) > 0 ? Math.round((Number(row.spanH) / 24) * 10) / 10 : null;
   switch (row.error) {
     case "span_too_short":
-      return `The sample was reached, but the judging window${days != null ? ` (${days} days from the study’s start)` : ""} is shorter than the ${MIN_SPAN_DAYS} days the random-timing test needs, so no verdict can be computed.`;
+      return `The sample was reached, but the study window${days != null ? ` (${days} days from the study’s start)` : ""} is shorter than the ${MIN_SPAN_DAYS} days the random-timing test needs, so no result can be computed.`;
     case "no_valid_shift":
       return "Every random shift left one side of the window empty, so the random-timing test had nothing to compare.";
     case "no_registration":
       return "This read has no registration time on record, so its events can’t be counted.";
     default:
-      return "The judge couldn’t compute it and gave no reason.";
+      return "It couldn’t be computed, and the study gave no reason.";
   }
 }
 
 /** The status word for a row (a judged row still waiting on its Holm family says so). */
 export function statusWord(row) {
   if (!row || typeof row !== "object") return "Unread";
-  if (row.status === "JUDGED" && row.pending === "PENDING_HOLM") return "Judged · waiting on the other reads (Holm)";
+  if (row.status === "JUDGED" && row.pending === "PENDING_HOLM") return "Result in · waiting on the other reads (Holm)";
   return STATUS_WORDS[row.status] || "Unread";
 }
 
@@ -65,7 +65,7 @@ export function statusWord(row) {
 function verdictLine(row, labels) {
   if (!row?.verdict || !labels[row.verdict]) return null;
   const when = day(row.judgedAt);
-  return `Verdict: ${labels[row.verdict]}${when ? ` (judged ${when})` : ""}.`;
+  return `Result: ${labels[row.verdict]}${when ? ` (${when})` : ""}.`;
 }
 
 // ── the calendar windows ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -118,8 +118,8 @@ export function calendarStudyView(cs, names = {}) {
     rules: [
       `Macro print window: from ${int(m.window?.beforeMin)} min before to ${int(m.window?.afterMin)} min after a high-impact US release on the Lab’s calendar (the regime line’s Macro rule).`,
       `Weekend hours: ${w.window?.from || "Fri 21:00 UTC"} to ${w.window?.to || "Sun 21:00 UTC"}.`,
-      `Judged at ${macroMin} trades in the window and ${macroMin} outside (macro: the 13 reads pooled; weekend: each read on its own), against the same window moved to random times.`,
-      `${signed ? "Counting" : "Proposed count"} from ${from || "unread"} to ${limit || "unread"}.${signed ? "" : " Nothing is judged until the page is signed."}`,
+      `Worked out at ${macroMin} trades in the window and ${macroMin} outside (macro: the 13 reads pooled; weekend: each read on its own), against the same window moved to random times.`,
+      `${signed ? "Counting" : "Proposed count"} from ${from || "unread"} to ${limit || "unread"}.${signed ? "" : " Nothing is worked out until the page is signed."}`,
     ],
     notActive: NOT_ACTIVE_LINE,
     macro: {

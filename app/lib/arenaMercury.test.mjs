@@ -44,7 +44,7 @@ test("colour still carries meaning: PnL and the registered marker stay on the sh
 });
 
 test("layout: Board before collapsed Deploy an Agent section, circular ProofAvatar PFPs, Bankr agent copy", () => {
-  assert.ok(src.indexOf("THE BOARD · RANKED BY GRADED RECORD") < src.indexOf("Deploy an Agent"), "The Board renders above Deploy an Agent");
+  assert.ok(src.indexOf("THE BOARD · RANKED BY PUBLIC RECORD") < src.indexOf("Deploy an Agent"), "The Board renders above Deploy an Agent");
   assert.match(src, /const \[deployOpen, setDeployOpen\] = useState\(false\);/, "collapsed by default");
   assert.match(src, /aria-expanded=\{deployOpen\}/);
   assert.match(src, /import ProofAvatar from "@\/pages\/proof\/ProofAvatar";/);
@@ -64,7 +64,7 @@ test("header labels read at the fog tone and numeric readouts stay tabular (6)",
 test("scope: fetching, rounding, and wallet hook pins remain intact", () => {
   assert.equal(count(src, /\.toFixed\(/g), 2, "usd() only");
   assert.equal(count(src, /fetch\(/g), 2, "the board read and the detail read");
-  assert.match(src, /The venue’s engine grades every close/);
-  assert.match(src, /THE BOARD · RANKED BY GRADED RECORD/);
+  assert.match(src, /The venue’s engine records every close/);
+  assert.match(src, /THE BOARD · RANKED BY PUBLIC RECORD/);
   assert.equal(count(src, /window\.ethereum|\.ethereum\b/g), 1);
 });

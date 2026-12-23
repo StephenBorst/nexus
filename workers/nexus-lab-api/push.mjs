@@ -76,7 +76,7 @@ export function topicForType(type) {
 }
 
 const TITLES = {
-  call_resolved: "Call graded",
+  call_resolved: "Call settled",
   thesis_closed: "Call closed",
   call_fill: "Call filled",
   call_tp1: "TP1 reached",

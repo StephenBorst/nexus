@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   tradesInWindow, windowComplete, gradeWindow, gradeAllWindows, defaultWindow, decayRow,
   edgeGate, watchedWindow, liqDistancePct, fmtPf, hlCoinToOrderly, xraySummary, fillsToClosedTrades,
@@ -100,7 +101,7 @@ test("gate: watched Orderly record can carry an Orderly-only wallet", () => {
   assert.equal(edgeGate({ watched: { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true);
   const short = edgeGate({ watched: { netRealized: 900, gradedWindows: 6, daysTracked: 6 } });
   assert.equal(short.pass, false);
-  assert.match(short.reasons[0], /6 graded days, needs 20/);
+  assert.match(short.reasons[0], /6 watched days, needs 20/);
   const under = edgeGate({ hl30: g30(14, 8), watched: { netRealized: -1, gradedWindows: 3, daysTracked: 3 } });
   assert.equal(under.pass, false, "watched record underwater is a veto even when HL passes");
 });
@@ -179,4 +180,12 @@ test("a partial 30D window is not a 30-day record: positive isn't evidence, nega
   assert.equal(edgeGate({ hl30: good, hl30CoveredDays: 5, watched: { netRealized: 900, netWatched: 900, gradedWindows: 25, daysTracked: 26 } }).pass, true, "a 20-day watched record can still clear it");
   const s = xraySummary({ fills: [], now: NOW });
   assert.equal(s.gate.pass, false);
+});
+
+test("the copy lock's progress bar reads its day count from the gate's own words", () => {
+  const src = readFileSync(new URL("../pages/analyze/XrayPanels.tsx", import.meta.url), "utf8");
+  const m = src.match(/reasonText\.match\(\/(.+?)\/\)/);
+  assert.ok(m, "XrayPanels still parses the reasons");
+  const gate = edgeGate({ watched: { building: false, netRealized: 50, netWatched: 50, gradedWindows: 13, daysTracked: 13 } });
+  assert.equal(gate.reasons.join(" ").match(new RegExp(m[1]))?.[1], "13");
 });

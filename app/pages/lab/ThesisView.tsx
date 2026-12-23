@@ -100,7 +100,7 @@ function calcThesis(form: {
 // Lab can't edit, hide or delete. The one action here that can't be undone, so it asks first.
 function confirmPublish(): boolean {
   try {
-    return window.confirm("Publish this call?\n\nThe post time and your levels lock. It stays public. It can't be edited, hidden or deleted.\nNexus grades it from public price.");
+    return window.confirm("Publish this call?\n\nThe post time and your levels lock. It stays public. It can't be edited, hidden or deleted.\nNexus settles it from public price.");
   } catch {
     return false;
   }
@@ -251,7 +251,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
                   </button>
                   <button
                     onClick={() => onUpdate(t.id, { isPublic: true, holdersOnly: false })}
-                    title="Publish to the feed. Permanent: the post time and levels lock, and it's graded from public price."
+                    title="Publish to the feed. Permanent: the post time and levels lock, and it's settled from public price."
                     style={{ ...navBtnStyle, fontSize: 10, minHeight: 36, padding: "6px 12px", color: "#ededf0", borderColor: "#33333a" }}
                   >
                     PUBLISH
@@ -320,7 +320,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           return (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 4, padding: "8px 10px", marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: 700, color }}>
-                ✓ NEXUS GRADED · {win ? "WIN" : "LOSS"}{t.gradedR != null ? ` ${t.gradedR >= 0 ? "+" : ""}${t.gradedR.toFixed(2)}R` : ""}
+                ✓ NEXUS SETTLED · {win ? "WIN" : "LOSS"}{t.gradedR != null ? ` ${t.gradedR >= 0 ? "+" : ""}${t.gradedR.toFixed(2)}R` : ""}
               </span>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>
                 first-touch {win ? "TP1" : "stop"} vs public price{t.gradedAt ? ` · ${new Date(t.gradedAt).toLocaleDateString()}` : ""} — the tape marked this, not you
@@ -331,9 +331,9 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         if (eff === "INVALIDATED") {
           return (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>◌ INVALIDATED · abandoned before it resolved. Excluded from your graded record.</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>◌ INVALIDATED · abandoned before it resolved. Excluded from your public record.</span>
               {!t.isPublic && (
-                <button onClick={() => handleStatusClick("INVALIDATED")} title="Reopen. Put it back live so Nexus grades it from public price."
+                <button onClick={() => handleStatusClick("INVALIDATED")} title="Reopen. Put it back live so Nexus settles it from public price."
                   style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 3, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>↺ Reopen</button>
               )}
             </div>
@@ -348,9 +348,9 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
           return (
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}33`, background: `${color}0c`, borderRadius: 4, padding: "8px 10px", marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, fontWeight: 700, color }}>● {win ? "WIN" : "LOSS"} <span style={{ color: "#71717a", fontWeight: 400 }}>· self-marked</span></span>
-              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>Every public call is graded from public price. The grade lands on its own.</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>Every public call is settled from public price. The result lands on its own.</span>
               {!t.isPublic && (
-                <button onClick={() => handleStatusClick(eff)} title="Reopen. Clear the self-mark and let Nexus grade it from public price."
+                <button onClick={() => handleStatusClick(eff)} title="Reopen. Clear the self-mark and let Nexus settle it from public price."
                   style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 3, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>↺ Reopen</button>
               )}
             </div>
@@ -358,10 +358,10 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         }
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>◷ LIVE · graded from public price the moment it resolves. Nothing to mark.</span>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#71717a" }}>◷ LIVE · settled from public price the moment it resolves. Nothing to mark.</span>
             {/* A published call can't be abandoned: walking away from a live call is how a loser gets hidden. */}
             {!t.isPublic && (
-              <button onClick={() => handleStatusClick("INVALIDATED")} title="Abandon this thesis. It's no longer valid. The grader can't infer that, so it's your call."
+              <button onClick={() => handleStatusClick("INVALIDATED")} title="Abandon this thesis. It's no longer valid. Price alone can't show that, so it's your call."
                 style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 10px", borderRadius: 3, border: "1px solid #232327", background: "transparent", color: "#71717a", cursor: "pointer" }}>◌ Invalidate</button>
             )}
           </div>
@@ -396,7 +396,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
             ) : (
               <>
                 <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)", letterSpacing: "0.1em", marginBottom: 6 }}>
-                  WHY DID IT LOSE? <span>· optional · private · never affects your graded record</span>
+                  WHY DID IT LOSE? <span>· optional · private · never affects your public record</span>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
                   {LOSS_REASONS.map((r) => (
@@ -430,7 +430,7 @@ function ThesisCard({ t, onUpdate, onRemove, walletAddress, isMobile, markPrice 
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: `1px solid ${color}55`, background: `${color}10`, borderRadius: 4, padding: "8px 10px", marginBottom: 10 }}>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color }}>
-              ◆ price {isTp ? "tagged your TP1" : "tagged your stop"}{markPrice != null ? ` at $${markPrice.toFixed(markPrice < 10 ? 4 : 2)}` : ""} — Nexus is grading this from public price…
+              ◆ price {isTp ? "tagged your TP1" : "tagged your stop"}{markPrice != null ? ` at $${markPrice.toFixed(markPrice < 10 ? 4 : 2)}` : ""} — Nexus is settling this from public price…
             </span>
           </div>
         );
@@ -1567,8 +1567,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div style={{ fontSize: 20, color: thesisAccuracy >= 50 ? "#3ecf8e" : "#f7525f", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{thesisAccuracy}%</div>
             </div>
             <div style={{ width: 1, background: "#232327" }} />
-            <div title="Calls graded from public price. First touch of TP vs stop. This record builds your caller rank.">
-              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>GRADED</div>
+            <div title="Calls settled from public price. First touch of TP vs stop. This record builds your caller rank.">
+              <div style={{ fontSize: 8, color: "#71717a", fontFamily: "var(--nx-font-mono)" }}>SETTLED</div>
               <div style={{ fontSize: 20, color: gradedCount > 0 ? "#3ecf8e" : "#52525b", fontFamily: "var(--nx-font-mono)", fontWeight: "bold" }}>{gradedCount}</div>
             </div>
             <div style={{ width: 1, background: "#232327" }} />
@@ -1609,11 +1609,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div style={{ ...cardStyle, borderColor: "#33333a", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)` }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}>⚡ QUICK CALL</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>graded from public price</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>settled from public price</span>
                 </div>
                 {published && (
                   <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 4, border: "1px solid #3ecf8e55", background: SIGNAL.posBg, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: "#3ecf8e", lineHeight: 1.5 }}>
-                    ◆ Call posted. It is being graded against public price.
+                    ◆ Call posted. It settles against public price.
                   </div>
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 210px", gap: 8 }}>
@@ -1643,10 +1643,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 </div>
                 {!symbolListed && form.symbol && (venueMarket ? (
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, marginTop: 6, lineHeight: 1.5 }}>
-                    {symbolUpper} trades only as a venue market ({venueMarket}). Calls are graded on plain PERP_{symbolUpper}_USDC markets, so this one can’t be posted yet. You can still trade it.
+                    {symbolUpper} trades only as a venue market ({venueMarket}). Calls are settled on plain PERP_{symbolUpper}_USDC markets, so this one can’t be posted yet. You can still trade it.
                   </div>
                 ) : (
-                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#fbbf24", marginTop: 6 }}>⚠ Not a listed market — pick from the list so Nexus can grade it.</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#fbbf24", marginTop: 6 }}>⚠ Not a listed market — pick from the list so Nexus can settle it.</div>
                 ))}
                 {/* Started from: the board the trader came from and its numbers, by a fixed template (callLink.mjs). Our
                     words reach the trader's permanent call only through their tap on "Add to note". */}
@@ -1776,10 +1776,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                           border: `1px solid ${formValid || published ? "#ededf0" : "#232327"}`,
                           background: published ? "#1a1a1e" : formValid ? "#ededf0" : C.canvas,
                           color: published ? "#ededf0" : formValid ? "#0a0a0b" : "#52525b" }}>
-                        {published ? "◆ Published · now graded" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
+                        {published ? "◆ Published · on the record" : publishing ? "Publishing…" : formValid ? `◆ ${postButtonLabel(entryN, postMark) ?? `Post ${form.symbol.toUpperCase()} ${long ? "long" : "short"}`}` : "◆ Post call"}
                       </button>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: formValid ? "#71717a" : SIGNAL.watch, textAlign: "center", marginTop: 6, lineHeight: 1.5 }}>
-                        {formValid || !ready.reason ? "One wallet signature, no funds moved. Graded from public price: first touch of target vs stop." : ready.reason}
+                        {formValid || !ready.reason ? "One wallet signature, no funds moved. Settled from public price: first touch of target vs stop." : ready.reason}
                         {formValid && postMark != null && <><br />{SERVER_MARK_LINE}</>}
                       </div>
                     </>
@@ -1862,7 +1862,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 {marketTickers && <datalist id="nexus-thesis-symbols">{marketTickers.map((s) => <option key={s} value={s} />)}</datalist>}
                 {!symbolListed && (
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#fbbf24", marginTop: 4, lineHeight: 1.45 }}>
-                    ⚠ Not a listed market — this call can&apos;t be graded. Pick from the list.
+                    ⚠ Not a listed market — this call can&apos;t be settled. Pick from the list.
                   </div>
                 )}
               </div>
@@ -2145,7 +2145,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                   padding: "8px 10px", background: "#0f0f11", border: "1px solid #232327", borderRadius: 3,
                 }}>
                   <strong style={{ color: "#ededf0" }}>You don&apos;t need capital to build a record here.</strong>{" "}
-                  A public thesis is graded from public price — first touch of your target vs your
+                  A public thesis is settled from public price — first touch of your target vs your
                   stop — whether or not you take the trade. It counts once price trades at your entry.
                 </div>
               </>
@@ -2204,10 +2204,10 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     lineHeight: 1.55, marginBottom: 8, padding: "8px 10px",
                     background: "#0f0f11", border: "1px solid #232327", borderRadius: 3,
                   }}>
-                    <strong style={{ color: "#ededf0" }}>Publishing makes this a graded call.</strong>{" "}
+                    <strong style={{ color: "#ededf0" }}>Publishing makes this a public call.</strong>{" "}
                     It&apos;s scored from public price: once price trades at your entry, the first touch
                     of your target vs your stop decides it. <strong style={{ color: "#ededf0" }}>You don&apos;t have to take
-                    the trade.</strong> Save private if you&apos;d rather not be graded, or Bracket it
+                    the trade.</strong> Save private if you&apos;d rather keep it off your record, or Bracket it
                     to also trade it with real funds on the house contract.
                   </div>
                 )}
@@ -2235,7 +2235,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     <div role="status" style={{ border: "1px solid #33333a", borderRadius: 6, padding: "12px 12px 10px", marginBottom: 10, background: "#0f0f11" }}>
                       <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 600, color: "#f4f4f5" }}>Your {tk} {justPublished.direction === "SHORT" ? "short" : "long"} is live.</div>
                       <div style={{ marginTop: 4, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.45 }}>
-                        It’s graded from public price from here, win or lose. Share it now: the grade lands on the same link.
+                        It’s settled from public price from here, win or lose. Share it now: the result lands on the same link.
                       </div>
                       <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
                         <a href={xUrl} target="_blank" rel="noopener noreferrer" className="nx-text-action"
@@ -2267,11 +2267,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                       color: published ? "#ededf0" : formValid ? "#0a0a0b" : "#33333a",
                       fontWeight: 600, marginBottom: 6,
                     }}>
-                      {published ? "◆ Published · now graded" : publishing ? "Publishing…" : "◆ Publish as call"}
+                      {published ? "◆ Published · on the record" : publishing ? "Publishing…" : "◆ Publish as call"}
                     </button>
                     <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 9.5, color: "#71717a", lineHeight: 1.45, marginBottom: 8 }}>
                       Publishing registers the call on-chain (one wallet signature, no funds moved) and
-                      starts grading it from public price. Reject the signature and it stays private.
+                      starts settling it from public price. Reject the signature and it stays private.
                     </div>
                     <button onClick={saveThesis} disabled={!formValid} style={{
                       width: "100%", padding: "9px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
@@ -2282,7 +2282,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                     }}>
                       {/* NB: "&#9632;" as a JS string is NOT decoded by JSX — it rendered
                           literally on the old DEPLOY (PAPER) button. Use the character. */}
-                      {deployed ? "■ Saved (private)" : "■ Save private · not graded"}
+                      {deployed ? "■ Saved (private)" : "■ Save private · not on your record"}
                     </button>
                     {/* ONE order path (borst 2026-12-11, PR C): a real trade opens the Bracket Ticket on this coin with the side
                         committed here (openBracket, marketDrawerEvent.mjs). Its own steps: the Lab signature, the market's
@@ -2339,13 +2339,13 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", border: "1px solid #33333a", background: C.surfaceAlt, borderRadius: 4, padding: "9px 12px", marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#d4d4d8" }}>
                 ◆ {resolveList.length} call{resolveList.length === 1 ? "" : "s"} ready to resolve
-                {gradedReady > 0 && <span style={{ color: "#71717a" }}> · {gradedReady} already graded by Nexus</span>}
+                {gradedReady > 0 && <span style={{ color: "#71717a" }}> · {gradedReady} already settled by Nexus</span>}
               </span>
               {gradedReady > 0 && (
                 <button onClick={syncGraded}
-                  title="Sync every graded call and fill in its P&L."
+                  title="Sync every closed call and fill in its P&L."
                   style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "5px 12px", borderRadius: 3, border: "1px solid #3ecf8e", background: "transparent", color: "#3ecf8e", cursor: "pointer", whiteSpace: "nowrap" }}>
-                  Sync {gradedReady} Graded <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
+                  Sync {gradedReady} Settled <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
                 </button>
               )}
             </div>
@@ -2365,7 +2365,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
 
       {trades.length === 0 && (
         <div style={{ marginTop: 24 }}>
-          <EmptyState message="no theses deployed yet" unlock="Write one above. Post it public and it is graded against public price. Only graded calls rank." />
+          <EmptyState message="no theses deployed yet" unlock="Write one above. Post it public and it is settled against public price. Only closed calls rank." />
         </div>
       )}
     </div>

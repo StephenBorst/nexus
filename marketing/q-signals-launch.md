@@ -12,7 +12,7 @@ Visual: the pre-load lens state (the `PRO · YOU PAY PER PULL` header + Load but
 
 New in The Lab: Q Signals.
 
-Quotient's model fair value vs the live prediction market — the gap is a prompt to stake a graded call.
+Quotient's model fair value vs the live prediction market — the gap is a prompt to post a public call.
 
 You pay per pull: your wallet signs a ~$0.01 USDC authorization to Quotient (x402). No markup, nothing stored.
 
@@ -23,7 +23,7 @@ PRO. Live → trade.nexustradinglabs.com/lab
 ## Alternate (3-tweet thread)
 
 **1/** New in The Lab: Q Signals.
-Quotient prices a model fair value for liquid prediction markets. We show it against the live venue — where they diverge is a prompt to stake a graded call.
+Quotient prices a model fair value for liquid prediction markets. We show it against the live venue — where they diverge is a prompt to post a public call.
 
 **2/** The part worth pausing on: you pay for exactly what you pull.
 Your wallet signs an off-chain ~$0.01 USDC authorization straight to Quotient (x402). Gasless. No data subscription, no Nexus markup, nothing stored — we never touch the payment.

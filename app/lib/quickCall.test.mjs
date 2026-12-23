@@ -15,11 +15,11 @@ test("a call posts on its levels alone: no account size needed", () => {
 
 test("each missing piece names itself, in order", () => {
   assert.equal(callReady({ ...form, symbol: " " }).reason, "Pick a coin.");
-  assert.equal(callReady(form, { listed: false }).reason, "Pick a listed market so it can be graded.");
+  assert.equal(callReady(form, { listed: false }).reason, "Pick a listed market so it can be settled.");
   assert.equal(callReady(form, { dirArmed: false }).reason, "Pick a side.");
-  assert.equal(callReady({ ...form, stopLoss: "" }).reason, "Can’t be graded: entry, stop or target missing.");
-  assert.equal(callReady({ ...form, stopLoss: "3200" }).reason, "Can’t be graded: stop or target on the wrong side of entry.");
-  assert.equal(callReady({ ...form, takeProfit2: "3100", splitExit: true }).reason, "Can’t be graded: split exit with TP2 not beyond TP1.");
+  assert.equal(callReady({ ...form, stopLoss: "" }).reason, "Can’t be settled: entry, stop or target missing.");
+  assert.equal(callReady({ ...form, stopLoss: "3200" }).reason, "Can’t be settled: stop or target on the wrong side of entry.");
+  assert.equal(callReady({ ...form, takeProfit2: "3100", splitExit: true }).reason, "Can’t be settled: split exit with TP2 not beyond TP1.");
 });
 
 test("the form reads as the grader reads it (split declared only with a TP2)", () => {

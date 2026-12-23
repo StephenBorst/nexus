@@ -17,8 +17,8 @@ export function openIdentityShare(wallet: string, opts?: { archetypeLabel?: stri
   const w = wallet.toLowerCase();
   const shareUrl = `${SHARE_BASE}/${w}`;
   const text = opts?.established
-    ? `my trading identity${opts.archetypeLabel ? ` — ${opts.archetypeLabel.toLowerCase()}` : ""}. every call graded from public price, not self-reported.`
-    : "building a provable trading record on Nexus — every call graded from public price, not self-reported.";
+    ? `my trading identity${opts.archetypeLabel ? ` — ${opts.archetypeLabel.toLowerCase()}` : ""}. every call settled from public price, not self-reported.`
+    : "building a public trading record on Nexus — every call settled from public price, not self-reported.";
   window.open(
     xShareHref(text, shareUrl),
     "_blank",

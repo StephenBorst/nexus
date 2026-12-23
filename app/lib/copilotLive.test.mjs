@@ -33,10 +33,10 @@ test("regime: the live line with its age and rules; zero tags said plainly; unre
   assert.deepEqual(r.next_high_impact_release, { title: "Federal Funds Rate", at: "2026-12-09T19:00:00.000Z" });
   assert.equal(r.tags.this_month, 0);
   assert.match(r.tags.say, /no tagged sample/);
-  assert.match(r.note, /Not graded/);
+  assert.match(r.note, /Not measured/);
   assert.equal(regimeForCopilot(null).unread, true);
   assert.equal(regimeForCopilot({ ok: false, error: "regime_unread" }).unread, true);
-  assert.equal(regimeContextLine(REGIME, NOW), "Regime · BTC 4h DOWN · Vol EXTREME · Macro CLEAR (read 3 min ago; a label, not graded)");
+  assert.equal(regimeContextLine(REGIME, NOW), "Regime · BTC 4h DOWN · Vol EXTREME · Macro CLEAR (read 3 min ago; a label, not measured)");
   assert.equal(regimeContextLine(null), "unread right now (say so if asked)");
   const tagged = regimeForCopilot({ ...REGIME, stamps: { ...REGIME.stamps, counts: { total: 4, signal: 1, paper: 3 } } }, NOW);
   assert.equal(tagged.tags.say, undefined);
@@ -146,7 +146,7 @@ test("starters fit the screen and the Lab tab, Mythos coins by label, questions 
   assert.deepEqual(startersFor("/lab", "?tab=intel"), startersFor("/lab", ""));
   assert.match(startersFor("/lab", "?tab=smart")[0], /sharp wallets disagree with funding/);
   assert.match(startersFor("/lab", "?tab=agent").join(" "), /daily caps/);
-  assert.match(startersFor("/lab", "?tab=thesis").join(" "), /graded calls/);
+  assert.match(startersFor("/lab", "?tab=thesis").join(" "), /closed calls/);
   assert.match(startersFor("/proof", "").join(" "), /paper run/);
   assert.deepEqual(startersFor("/proof/paper/btc_lead_lag", "").slice(0, 2), ["How is btc_lead_lag's paper run doing?", "Why did btc_lead_lag take its last trade?"]);
   assert.match(startersFor("/perp/PERP_NATGAS_USDC_mythos", "")[0], /^Why is NATGAS moving/);

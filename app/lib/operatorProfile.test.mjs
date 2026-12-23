@@ -260,7 +260,7 @@ test("REGRESSION: headline stats are sample-gated like the reads", () => {
   const h = buildOperatorProfile({ process: thin }).headline;
   assert.equal(h.find((x) => x.key === "expectancy").value, null);
   assert.equal(h.find((x) => x.key === "profitFactor").value, null);
-  assert.match(h.find((x) => x.key === "expectancy").sub, /needs 5 graded calls/);
+  assert.match(h.find((x) => x.key === "expectancy").sub, /needs 5 closed calls/);
   // Plan quality IS meaningful from one call — it scores how the call was FORMED.
   assert.equal(h.find((x) => x.key === "plan").value, "100");
   // ...and a real sample shows the numbers

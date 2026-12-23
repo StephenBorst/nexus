@@ -22,7 +22,7 @@ test("+0.5R: stamped once at the first bar that traded it; one alert; the grade 
   assert.equal(t.gradedOutcome, undefined, "still open");
   const cd2 = bars([[103, 99, 102], [106, 101, 104], [104, 100, 101]]);
   assert.deepEqual(applyGrade(t, gradeCall(t, cd2), cd2).fills, [], "announced once, even after price comes back");
-  assert.equal(fillEventMessage(t, "HALF_R").message, "ETH LONG is +0.5R (105) · still open: graded at TP1 120 or the stop 90");
+  assert.equal(fillEventMessage(t, "HALF_R").message, "ETH LONG is +0.5R (105) · still open: settled at TP1 120 or the stop 90");
 });
 
 test("+0.5R: none when TP1 is at or under it, none for calls from before it shipped; the minute grader wakes on it", () => {

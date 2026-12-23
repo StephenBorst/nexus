@@ -96,7 +96,7 @@ export default function XHandlePage() {
       <div style={shell}>
         <button type="button" onClick={() => navigate("/feed")} style={{ display: "inline-flex", background: "none", border: "none", padding: "6px 0", marginBottom: 10, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>← Feed</button>
           <div style={{ ...TYPE.micro, color: C.text.muted, marginBottom: 8 }}>X handle · imported calls</div>
-        <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>@{shown}’s calls, graded on Nexus.</h1>
+        <h1 style={{ ...TYPE.hero, color: C.text.bright, margin: 0 }}>@{shown}’s calls, settled on Nexus.</h1>
         <p style={{ ...TYPE.bodyLg, color: C.text.muted, margin: "10px 0 0", lineHeight: 1.5 }}>{PICKED_LINE}</p>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 16 }}>

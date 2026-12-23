@@ -274,7 +274,7 @@ export default function AnalyzePage() {
         // (vault/spot) — winners AND underwater vault records alike. Say so explicitly
         // instead of the misleading dead-end message.
         setError(
-          `No perp tape on this wallet. Hyperliquid shows ${usd(portfolio.allTime)} all-time PnL, all of it non-perp (vault or spot). Nothing to grade.`,
+          `No perp tape on this wallet. Hyperliquid shows ${usd(portfolio.allTime)} all-time PnL, all of it non-perp (vault or spot). Nothing to read.`,
         );
       } else if (portfolio && portfolio.perpAllTime !== 0) {
         // Realized perp PnL exists, so fills must exist too — the fills read failed.
@@ -512,7 +512,7 @@ export default function AnalyzePage() {
         <p style={{ fontFamily: UI, fontSize: 13.5, color: FOG, maxWidth: 760, lineHeight: 1.65, margin: "0 0 22px" }}>
           Paste any wallet. We read its perp record from <b style={{ color: BRIGHT }}>Hyperliquid</b> and
           from the <b style={{ color: BRIGHT }}>Orderly network</b> — including Nexus — straight off
-          public data. No login. Then bring your own edge here and grade it against the public tape.
+          public data. No login. Then put your own calls here, settled against the public tape.
         </p>
       )}
 
@@ -735,7 +735,7 @@ export default function AnalyzePage() {
           )}
           <div className="nx-obsidian" style={{ marginTop: 24, padding: "16px 18px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
-            <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>Build your own graded record.</div>
+            <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT }}>Build your own public record.</div>
             <a href="/lab" className="nx-btn nx-btn-primary" style={{ textDecoration: "none", display: "inline-block", padding: "10px 20px" }}>Open the Lab <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </div>
         </div>
@@ -822,10 +822,10 @@ export default function AnalyzePage() {
                             style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
                           {/* Gated: never one-tap copy a wallet whose grade hasn't cleared the bar. */}
                           {gate.pass ? (
-                            <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon nx-tap" title="Copy this position. The agent enters your direction, manages the exit and grades it."
+                            <button onClick={() => { if (gate.pass) copyPosition(s, orderly.address); }} className="nx-btn nx-btn-icon nx-tap" title="Copy this position. The agent enters your direction, manages the exit and the result goes on its record."
                               style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
                           ) : (
-                            <span title="Copy locked. This wallet's grade hasn't cleared the bar." style={{ color: MUTED, fontSize: 9, padding: "2px 4px" }}>🔒</span>
+                            <span title="Copy locked. This wallet's record doesn't meet the copy rule yet." style={{ color: MUTED, fontSize: 9, padding: "2px 4px" }}>🔒</span>
                           )}
                         </>
                       )}

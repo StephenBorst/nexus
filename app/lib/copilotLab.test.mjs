@@ -120,7 +120,7 @@ test("calls: the grader's state in words, live distance in R, never a grade from
   assert.equal(btc.stop_away_r, live.live.levels.stop.r);
   assert.equal(eth.coin, "ETH");
   assert.equal(eth.state, CALL_STATE_WORDS[waiting.state] || waiting.state);
-  assert.match(out.note, /not a grade/);
+  assert.match(out.note, /not a result/);
   assert.equal(callsForCopilot({ calls: [], marksAvailable: false }).marks, "unread right now: no live distances");
   assert.ok(callsForCopilot(null).error);
   const tools = readFileSync(new URL("../config/assistantTools.ts", import.meta.url), "utf8");
@@ -149,14 +149,14 @@ test("scoreboard: the tide, each registered read's sides against random on new d
   assert.deepEqual(r.short, { events: 42, read_mean_r: 0.52, random_entry_mean_r: 0.68, beat_pct_of_random: 23.7, verdict: "NOT_DISTINGUISHABLE" });
   assert.equal(r.long.random_entry_mean_r, -0.51);
   assert.equal(out.axes[0].vs_random.long.read_mean_r, 0.04, "old data stays in axes, labelled in the note");
-  assert.match(out.note, /never against zero/);
+  assert.match(out.note, /never with zero/);
   assert.ok(scoreboardForCopilot(null).error);
   assert.equal(scoreboardForCopilot({ ...sc, tide: { LONG: { meanR: null }, SHORT: { meanR: 0.2 } } }).tide, null, "an unread tide is null, never 0");
   const tools = readFileSync(new URL("../config/assistantTools.ts", import.meta.url), "utf8");
   const tool = tools.slice(tools.indexOf('name: "get_signal_scoreboard"'), tools.indexOf('name: "open_conviction"'));
   assert.match(tool, /scoreboardForCopilot\(sc\)/);
   const prompt = readFileSync(new URL("../config/assistant.ts", import.meta.url), "utf8");
-  assert.match(prompt, /THE TIDE: judge every side against a random entry on that side/);
+  assert.match(prompt, /THE TIDE: compare every side with a random entry on that side/);
 });
 
 test("get_wire: the Wire's own rows, your calls merged by its rules, sources and grade lines kept, baseline read only", async () => {
@@ -166,20 +166,20 @@ test("get_wire: the Wire's own rows, your calls merged by its rules, sources and
     builtAt: NOW - 20_000, unread: ["news: Fed"],
     rows: [
       { id: "n1", kind: "NEWS", t: NOW - 2 * M, coin: "BTC", title: "Bitcoin slips", source: "CoinDesk", graded: "A headline, not a read.", link: "https://x.test" },
-      { id: "call-a", kind: "CALL", t: NOW - 5 * M, coin: "ETH", title: "ETH short by you graded WIN", source: "Caller", graded: "Graded from public price, first touch.", path: "/feed/thesis/0xabc0000000000000000000000000000000000001/d" },
-      { id: "f1", kind: "FUNDING", t: NOW - 60 * M, coin: "ETH", title: "ETH funding stretched", source: "Nexus", graded: "Nearest graded relative: NOISE." },
+      { id: "call-a", kind: "CALL", t: NOW - 5 * M, coin: "ETH", title: "ETH short by you settled WIN", source: "Caller", graded: "Settled from public price, first touch.", path: "/feed/thesis/0xabc0000000000000000000000000000000000001/d" },
+      { id: "f1", kind: "FUNDING", t: NOW - 60 * M, coin: "ETH", title: "ETH funding stretched", source: "Nexus", graded: "Nearest settled relative: NOISE." },
     ],
     upcoming: [{ id: "s", kind: "MACRO", t: NOW + 60 * M, title: "CPI", impact: "High" }, { id: "p", kind: "MARKET", t: NOW + 90 * M, title: "SOL ETF?", coins: ["SOL"] }],
   };
-  const mine = [{ id: "mine-d-graded", kind: "MINE", t: NOW - 4 * M, coin: "ETH", title: "Your ETH short graded WIN +1.00R", source: "Your call", graded: "Graded from public price, first touch.", path: "/feed/thesis/0xabc0000000000000000000000000000000000001/d" }];
+  const mine = [{ id: "mine-d-graded", kind: "MINE", t: NOW - 4 * M, coin: "ETH", title: "Your ETH short settled WIN +1.00R", source: "Your call", graded: "Settled from public price, first touch.", path: "/feed/thesis/0xabc0000000000000000000000000000000000001/d" }];
   const out = wireForCopilot(wire, mine, { now: NOW, lastLook: NOW - 3 * M });
-  assert.deepEqual(out.rows.map((r) => r.what), ["Bitcoin slips", "Your ETH short graded WIN +1.00R", "ETH funding stretched"], "your own graded call replaces its public twin");
+  assert.deepEqual(out.rows.map((r) => r.what), ["Bitcoin slips", "Your ETH short settled WIN +1.00R", "ETH funding stretched"], "your own closed call replaces its public twin");
   assert.equal(out.rows[0].grade_line, "A headline, not a read.");
   assert.equal(out.rows[1].kind, "Your call");
   assert.equal(out.new_since_last_look, 1);
   assert.deepEqual(out.unread, ["news: Fed"]);
   const eth = wireForCopilot(wire, mine, { now: NOW, coin: "eth", filter: "mine" });
-  assert.deepEqual(eth.rows.map((r) => r.what), ["Your ETH short graded WIN +1.00R"]);
+  assert.deepEqual(eth.rows.map((r) => r.what), ["Your ETH short settled WIN +1.00R"]);
   assert.deepEqual(eth.coming_up_12h.map((e) => e.what), ["CPI"], "a coin keeps macro, drops other coins' markets");
   assert.equal(wireForCopilot(wire, null, { now: NOW }).new_since_last_look, undefined, "no baseline = no count");
   assert.deepEqual(wireForCopilot(wire, null, { now: NOW, walletUnread: true }).unread, ["news: Fed", "your calls"]);

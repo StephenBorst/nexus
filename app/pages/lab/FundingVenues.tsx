@@ -66,7 +66,7 @@ export function FundingVenues() {
           {all ? "Show fewer" : `Show all ${compared.length}`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}>{VENUE_NOTE} Not graded.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}>{VENUE_NOTE} Not measured.</div>
     </div>
   );
 }

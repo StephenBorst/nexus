@@ -37,7 +37,7 @@ test("composes every board in one response, reads each through dispatch, then se
   assert.deepEqual(asked.sort(), Object.values(MARKET_SOURCES("ETH")).sort());
   assert.equal(body.lenses.find((l) => l.id === "smart").line, "10 short · 7 long among tracked traders: split, no clear agreement.");
   assert.deepEqual(body.unread, []);
-  assert.match(body.lenses.find((l) => l.id === "smart").graded, /^Nearest graded rule: following the recorded smart-money lean \(any margin\) grades PROMISING/);
+  assert.match(body.lenses.find((l) => l.id === "smart").graded, /^Nearest measured rule: following the recorded smart-money lean \(any margin\) measures PROMISING/);
   assert.ok(env.LAB_STORE.m.has(MARKET_CACHE_PREFIX + "ETH"));
 
   asked.length = 0;

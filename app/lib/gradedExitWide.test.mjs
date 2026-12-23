@@ -80,7 +80,7 @@ test("the live plan never accepts the wide stop, even with every other number th
 
 test("labels say which contract a config trades", () => {
   assert.match(strategyLabel({ signalMode: "REGISTERED_READ", ...WIDE }), /wide stop \(paper test\)$/);
-  assert.match(strategyLabel({ signalMode: "REGISTERED_READ", ...HOUSE }), /graded exit$/);
+  assert.match(strategyLabel({ signalMode: "REGISTERED_READ", ...HOUSE }), /house exit$/);
   assert.ok(backtestGateSupport(WIDE).applied.includes("wide stop (2.0× H4 ATR stop, 168h)"));
 });
 

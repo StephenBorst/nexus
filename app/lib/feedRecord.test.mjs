@@ -14,9 +14,9 @@ test("a caller's whole graded record from the feed, losses included, copies and 
     c("0xBB", "WIN", 2),
   ]);
   assert.deepEqual(m.get("0xaa"), { graded: 3, wins: 1, netR: -0.5 });
-  assert.equal(recordLine(m.get("0xaa")), "3 graded · 1 won · −0.50R net");
-  assert.equal(recordLine(m.get("0xbb")), "1 graded · 1 won · +2.00R net");
-  assert.equal(recordLine(m.get("0xcc")), "no graded calls yet");
+  assert.equal(recordLine(m.get("0xaa")), "3 settled · 1 won · −0.50R net");
+  assert.equal(recordLine(m.get("0xbb")), "1 settled · 1 won · +2.00R net");
+  assert.equal(recordLine(m.get("0xcc")), "no closed calls yet");
 });
 
 test("Your coins: the feed narrowed to the watched coins, any symbol spelling", () => {

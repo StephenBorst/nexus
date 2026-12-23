@@ -163,12 +163,12 @@ export function LensRecordCard({ theses }: { theses: ThesisTrade[] }) {
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div style={labelStyle}>&#9632; YOUR CALLS VS THE LENSES</div>
-        <div style={{ ...hint, letterSpacing: "0.08em" }}>graded from public price</div>
+        <div style={{ ...hint, letterSpacing: "0.08em" }}>settled from public price</div>
       </div>
       {!rec ? (
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, lineHeight: 1.55, marginTop: 8 }}>
           From Nov 15, every call you publish records what the smart-money and funding lenses showed at that moment. Once
-          those calls are graded, this splits your record by them: did you do better with the tracked traders or against them?
+          those calls are settled, this splits your record by them: did you do better with the tracked traders or against them?
         </div>
       ) : (
         <>
@@ -188,7 +188,7 @@ export function LensRecordCard({ theses }: { theses: ThesisTrade[] }) {
           </div>
           {rec.lines.map((l) => <div key={l} style={{ fontFamily: UI, fontSize: 13, color: C.text.bright, marginTop: 8, lineHeight: 1.5 }}>{l}</div>)}
           <div style={{ ...hint, marginTop: 8 }}>
-            {rec.tracked} graded {rec.tracked === 1 ? "call carries" : "calls carry"} a snapshot. Averages show at {LENS_MIN} calls a side; under that one call swings them. Your record, not a grade of the lens.
+            {rec.tracked} settled {rec.tracked === 1 ? "call carries" : "calls carry"} a snapshot. Averages show at {LENS_MIN} calls a side; under that one call swings them. Your record, not a rating of the lens.
           </div>
         </>
       )}

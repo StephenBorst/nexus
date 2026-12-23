@@ -151,7 +151,7 @@ export async function runOkxOi(env, { now = Date.now(), lock, coins = OKX_OI_COI
   });
 }
 
-const NOTE = "OKX USDT perps, hourly. Read by one registered read, oi_coil_break_okx (paper only). t = the bar's open; its value is known at t + 1h. late = recorded more than 2h after its bar closed; judged for bars closing from lateSince on.";
+const NOTE = "OKX USDT perps, hourly. Read by one registered read, oi_coil_break_okx (paper only). t = the bar's open; its value is known at t + 1h. late = recorded more than 2h after its bar closed; marked for bars closing from lateSince on.";
 
 /** GET /intel/okx-oi (how complete each coin is) and /intel/okx-oi/:coin (the rows). Read-only, public market data. */
 export async function handleOkxOi(parts, request, env) {

@@ -71,7 +71,7 @@ test("/proof: plain, honest copy; today's record card; no stale 'retired' wordin
 test("a read's paper run link card carries today's record card too", () => {
   const meta = paperRunMeta("btc_lead_lag", { axis: "btc_lead_lag", count: 5, target: 30, tally: { win: 2, loss: 3 } }, NOW);
   assert.equal(meta.image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-11");
-  assert.match(meta.description, /graded on public price\. No dollar P&L until the sample is complete\./);
+  assert.match(meta.description, /settled on public price\. No dollar P&L until the sample is complete\./);
 });
 
 const ok = { status: 200, body: { autopsy: { name: "Level reclaim", verdict: "FAIL", trades: 30, recordedAt: Date.parse("2026-12-10T12:00:00Z"), splits: [], title: "Level reclaim: its autopsy" } } };

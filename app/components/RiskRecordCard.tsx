@@ -36,7 +36,7 @@ export function RiskRecordCard({ risk }: { risk: RecordRisk | null }) {
     <section aria-label="Risk in R" style={box}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <span style={label}>Risk in R</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{risk.calls} graded calls</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.muted }}>{risk.calls} closed calls</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginTop: 10 }}>
         {tiles.map((t) => (
@@ -49,7 +49,7 @@ export function RiskRecordCard({ risk }: { risk: RecordRisk | null }) {
       </div>
       <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 10, lineHeight: 1.5 }}>
         {straddles ? "The per-call range includes zero: not yet distinguishable from break-even. " : ""}
-        From the grader’s record, in the order calls closed; shown from {RISK_MIN_CALLS} graded calls. No Sharpe: calls aren’t evenly spaced returns.
+        From the settled record, in the order calls closed; shown from {RISK_MIN_CALLS} closed calls. No Sharpe: calls aren’t evenly spaced returns.
       </div>
     </section>
   );

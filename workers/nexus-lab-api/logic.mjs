@@ -1078,7 +1078,7 @@ export function edgeQuality(reversion, cfg = EDGE_QUALITY) {
   return { tier, revertedPct: r, samples: n, pValue: Math.round(pValue * 1000) / 1000 };
 }
 
-// Rank order for the board: proven edge first, traps last (avoid fading them).
+// Rank order for the board: reverted most often first, traps last (avoid fading them).
 export const EDGE_QUALITY_RANK = { PROVEN: 0, MIXED: 1, UNPROVEN: 2, TRAP: 3 };
 
 // ── HOUSE SIGNALS — the systematic track record that SEEDS the caller board ────
@@ -1118,7 +1118,7 @@ export function houseCallFromSignal(m, now = Date.now(), cfg = HOUSE_CALL) {
     isPublic: true,
     source: "nexus-signal", // marks the systematic house call (vs a human thesis)
     catalyst: `Funding fade - ${fundTxt}`,
-    notes: `Systematic Nexus signal - funding on ${m.coin} is stretched (${fundTxt}), fading the one-sided crowd for the mean-revert. Graded trustlessly from public price, first-touch TP vs SL. Not advice.`,
+    notes: `Systematic Nexus signal - funding on ${m.coin} is stretched (${fundTxt}), fading the one-sided crowd for the mean-revert. Settled from public price, first-touch TP vs SL. Not advice.`,
   };
 }
 
@@ -1480,7 +1480,7 @@ export function aggregateSideRecord(records) {
 // (withheld), never a coin-flip verdict.
 export function standoffVerdict(longAgg, shortAgg, { minCalls = 3, minGapR = 0.3 } = {}) {
   const lC = longAgg?.calls || 0, sC = shortAgg?.calls || 0;
-  if (lC < minCalls || sC < minCalls) return { side: null, gapR: 0, reason: "not enough graded calls on both sides yet" };
+  if (lC < minCalls || sC < minCalls) return { side: null, gapR: 0, reason: "not enough closed calls on both sides yet" };
   const lR = longAgg.avgR ?? 0, sR = shortAgg.avgR ?? 0;
   const gap = Math.round((lR - sR) * 100) / 100;
   if (Math.abs(gap) < minGapR) return { side: null, gapR: gap, reason: "the two sides' records are too close to call" };
@@ -2462,7 +2462,7 @@ export function quotientSignals(rawSignals, cfg = QUOTIENT) {
 export const MACRO = { minVolumeUsd: 25000, limit: 40 };
 // The macro categories that map to a CRYPTO trade you can take on Nexus (risk-on/off via
 // BTC/ETH). GEOPOLITICS + ELECTION are excluded — non-tradeable prediction markets.
-export const MACRO_TRADEABLE = new Set(["RATES", "ECONOMY", "CRYPTO_POLICY"]);
+export const MACRO_MARKET_CLASSES = new Set(["RATES", "ECONOMY", "CRYPTO_POLICY"]);
 
 // ⚠️ REGEX HARDENING: stems that take suffixes use `\w*` (or explicit suffix groups) INSIDE
 // the `\b…\b` wrapper — a bare `\b(cut)\b` fails to match "cuts"/"cutting" because the char
@@ -2504,7 +2504,7 @@ export function macroEvents(polyMarkets, cfg = MACRO) {
     // here (Fed/rates, macro economy, crypto policy → BTC/ETH risk-on/off). Purely
     // GEOPOLITICS + ELECTION prediction markets are pulled: we can't trade them, so they
     // don't belong on a DEX intelligence surface. (Everything in house.)
-    if (!MACRO_TRADEABLE.has(klass.category)) continue;
+    if (!MACRO_MARKET_CLASSES.has(klass.category)) continue;
     const volume = Number(pm.volumeNum ?? pm.volume ?? 0) || 0;
     if (volume < cfg.minVolumeUsd) continue;
     const outcomes = parseJsonArray(pm.outcomes).map((x) => String(x).toLowerCase());
@@ -2692,7 +2692,7 @@ export function catalystHouseCall(impact, opts = {}) {
     fundingCost8h: 0, fundingCost24h: 0, fundingCost72h: 0,
     status: "ACTIVE",
     actualPnl: null,
-    notes: `Catalyst Read - ${question || base.catalyst || "world event"} → ${impact.rationale || `${impact.direction} ${impact.coin}`}. Frozen contract (1.2× H4 ATR stop, ${base.riskReward}R, 7d), funding ${base.fundingVerdict || "—"}. Graded trustlessly from public price, first-touch TP vs SL. A setup, not advice, not a signal.`,
+    notes: `Catalyst Read - ${question || base.catalyst || "world event"} → ${impact.rationale || `${impact.direction} ${impact.coin}`}. Frozen contract (1.2× H4 ATR stop, ${base.riskReward}R, 7d), funding ${base.fundingVerdict || "—"}. Settled from public price, first-touch TP vs SL. A setup, not advice, not a signal.`,
   };
 }
 

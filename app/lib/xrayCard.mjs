@@ -70,7 +70,7 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         ],
         context: lifetime, partialNote,
         title: `${who} · 30D PF ${fmtPf(g.pf)} · ${g.winRate.toFixed(0)}% win · ${g.trades} trades — Wallet X-Ray`,
-        description: `${fmtUsdCompact(g.net)} net over 30 days · ${lifetime}. Graded from public Hyperliquid fills, ${stamp}.`,
+        description: `${fmtUsdCompact(g.net)} net over 30 days · ${lifetime}. Read from public Hyperliquid fills, ${stamp}.`,
       };
     }
     return {
@@ -83,10 +83,10 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         { label: "NET SO FAR", value: fmtUsdCompact(g.net), tone: tone(g.net) },
         { label: "LIFETIME", value: fmtUsdCompact(all.net), tone: tone(all.net) },
       ],
-      context: `${g.trades} of ${g.min} closed trades in 30 days — not enough to grade yet · ${lifetime}`,
+      context: `${g.trades} of ${g.min} closed trades in 30 days — not enough to read yet · ${lifetime}`,
       partialNote,
       title: `${who} · 30D accruing (${g.trades}/${g.min} trades) — Wallet X-Ray`,
-      description: `Not enough 30-day trades to grade yet (${g.trades} of ${g.min}) · ${lifetime}. Public Hyperliquid fills, ${stamp}.`,
+      description: `Not enough 30-day trades to read yet (${g.trades} of ${g.min}) · ${lifetime}. Public Hyperliquid fills, ${stamp}.`,
     };
   }
 
@@ -110,7 +110,7 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
         graded
           ? { label: "AVG PER DAY", value: flat ? "$0" : fmtUsdCompact(track.netRealized / (span || 1)), tone: netTone }
           : { label: "NET REALIZED", value: netText, tone: netTone },
-        { label: "GRADED DAYS", value: `${days}${graded ? "" : `/${WATCHED_MIN_DAYS}`}`, tone: "flat" },
+        { label: "WATCHED DAYS", value: `${days}${graded ? "" : `/${WATCHED_MIN_DAYS}`}`, tone: "flat" },
         { label: "GREEN DAYS", value: green, tone: "flat" },
         { label: "MAX DRAWDOWN", value: dd, tone: "flat" },
       ],
@@ -118,20 +118,20 @@ export function xrayCard({ address, trades = [], completeFrom = null, track = nu
       partialNote: null,
       title: graded
         ? `${who} · Orderly, ${flat ? `flat since first read (${span}d)` : `${span}d since first read · ${netText} net`} · ${green} green days — Wallet X-Ray`
-        : `${who} · Orderly, ${days}/${WATCHED_MIN_DAYS} graded days since first read — Wallet X-Ray`,
-      description: `${flat ? "Flat" : `${netText} realized`} since first read (${span}d) on the Orderly network. Graded from the public indexer, ${stamp}.`,
+        : `${who} · Orderly, ${days}/${WATCHED_MIN_DAYS} daily reads since first read — Wallet X-Ray`,
+      description: `${flat ? "Flat" : `${netText} realized`} since first read (${span}d) on the Orderly network. Read from the public indexer, ${stamp}.`,
     };
   }
 
   return {
     ...base, kind: "NONE", status: "NONE", window: "—",
-    headline: "NO GRADED RECORD YET",
+    headline: "NO PUBLIC RECORD YET",
     headlineTone: "flat",
     stats: [],
     context: "No perp fills on Hyperliquid and no watched Orderly record for this wallet yet",
     partialNote: null,
     title: `${who} — Wallet X-Ray`,
-    description: `Paste any wallet, get its perp record graded from public data. ${stamp}.`,
+    description: `Paste any wallet, get its perp record from public data. ${stamp}.`,
   };
 }
 

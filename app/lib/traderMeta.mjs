@@ -27,7 +27,7 @@ export function traderMeta(walletParam) {
   return {
     title: `${name} on Nexus | ${SITE_TITLE}`,
     headline: `${name} on Nexus`,
-    description: "Every public call graded from public price, wins and losses included.",
+    description: "Every public call settled from public price, wins and losses included.",
     url: `${SITE}/feed/trader/${w}`,
     image: evm ? `https://og.nexustradinglabs.com/og/identity/${w.toLowerCase()}.png` : DEFAULT_IMAGE,
     type: "website",
