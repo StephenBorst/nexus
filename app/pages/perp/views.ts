@@ -11,3 +11,4 @@ export const TRADE_VIEW_LOADERS = {
 export const ProView = lazy(TRADE_VIEW_LOADERS.perpPro);
 export const SimpleView = lazy(TRADE_VIEW_LOADERS.perpSimple);
 export const MarketPicker = lazy(() => import("./MarketPicker"));
+export const StopBox = lazy(() => import("./StopBox"));

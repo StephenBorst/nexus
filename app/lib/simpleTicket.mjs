@@ -73,7 +73,8 @@ export function leverageBox({ text, current, max, coin, read = false }) {
 }
 
 const steps = (v, step, round) => parseFloat((round(v / step + (round === Math.floor ? 1e-9 : round === Math.ceil ? -1e-9 : 0)) * step).toFixed(decimalsOf(step)));
-const snap = (v, step, round) => (num(v) > 0 && num(step) > 0 ? steps(num(v), num(step), round) : 0);
+/** A price or size at the market's own step; 0 = unusable. */
+export const snap = (v, step, round) => (num(v) > 0 && num(step) > 0 ? steps(num(v), num(step), round) : 0);
 
 /** Orderly's margin rate for a position this big: the leverage picked, the market's floor, or its size-based rate. */
 const marginRate = (notional, leverage, info, factor) => Math.max(1 / leverage, num(info?.base_imr) ?? 0, (factor ?? 0) * Math.abs(notional) ** 0.8);
