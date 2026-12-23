@@ -50,12 +50,14 @@ test("the config: paper only, the read by name, the same run as the hand-made pa
     assert.equal(registeredReadRefusal(c), null);
     assert.equal(gradedExitRefusal(c, true), null);
     assert.ok(gradedExitRefusal(c, false), "a live copy of it would be refused");
-    assert.deepEqual(c.symbols, [...LEVEL_RECLAIM_MAIN_SYMBOLS]);
+    // one strategy trades its own coins (readCoins.mjs), every other one the 11
+    const symbols = read === "quiet_reclaim" ? ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"] : [...LEVEL_RECLAIM_MAIN_SYMBOLS];
+    assert.deepEqual(c.symbols, symbols);
     const { signalMode: _a, read: _r, ...rest } = c;
     const { signalMode: _b, ...hand } = LEVEL_RECLAIM_PAPER_CONFIG;
     // one read trades an exit of its own (readExit.mjs, readExit.test.mjs); the rest of its config is the same too
     const own = read === "oi_flush_snap" ? { exitContract: "R_CONTRACT_SNAP", maxHoldHours: 24 } : {};
-    assert.deepEqual(rest, { ...hand, ...own, symbols: [...hand.symbols] }, "same exit, coins and caps as level_reclaim's paper wallet");
+    assert.deepEqual(rest, { ...hand, ...own, symbols }, "same exit, coins and caps as level_reclaim's paper wallet");
   }
   assert.throws(() => housePaperConfig("level_reclaim"), /no house paper run/);
 });

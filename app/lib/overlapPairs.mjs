@@ -87,4 +87,8 @@ export const OVERLAP_PAIRS = Object.freeze([
   ["oi_flush_snap", "session_momentum"],
   ["level_reclaim", "oi_flush_snap"],
   ["liquidation_flush_absorb", "oi_flush_snap"],
+  // quiet_reclaim (2026-12-23, quiet-reclaim.md) is level_reclaim_tight on three coins, itself level_reclaim filtered: every one
+  // of its events is both of theirs too, so the three are one bet.
+  ["level_reclaim", "quiet_reclaim"],
+  ["level_reclaim_tight", "quiet_reclaim"],
 ]);

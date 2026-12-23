@@ -437,6 +437,19 @@ const CODED_READS = Object.freeze([
     status: "running",
     live: false,
   }),
+  // borst 2026-12-23 (quiet-reclaim.md): level_reclaim_tight's rule and the house exit, both unchanged, on BTC, ETH and SOL
+  // only (readCoins.mjs). Paper only. No holdout line: none of its three coins is a holdout coin.
+  Object.freeze({
+    axis: "quiet_reclaim",
+    side: "BOTH",
+    registeredAt: "2026-12-25T00:00:00Z",
+    doc: "docs/research/quiet-reclaim.md",
+    holdout: false,
+    gradedExit: true,
+    paperWallet: null,
+    status: "running",
+    live: false,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

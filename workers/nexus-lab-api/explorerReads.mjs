@@ -9,6 +9,7 @@
 //   - candle reads stamp the event at the deciding bar's CLOSE (candle t = bar open, + 1h);
 //   - oi:hist reads stamp it at the row's own time.
 // Inputs: cs.oiHist [{t, price, oi, funding}] (hourly, brain) · cs.candleHist [{t,o,h,l,c,v}] (hourly).
+import { READ_COINS } from "../../app/lib/readCoins.mjs";
 import { hourBucket, liqFlushEventsFromHist } from "../../app/lib/basisStack.mjs";
 import { CONSENSUS_RATIO } from "../../app/lib/smartConsensus.mjs";
 import { levelReclaimEvents } from "../../app/lib/levelReclaim.mjs";
@@ -295,6 +296,12 @@ export function levelReclaimTightEvents(cs, pmap, ctx, p = LEVEL_TIGHT) {
     if (pctRank(prior, now) <= p.maxRank) out.push({ t: e.t, side: e.side });
   }
   return out;
+}
+
+// ── quiet_reclaim — 2026-12-23 (docs/research/quiet-reclaim.md): level_reclaim_tight's own events, unchanged, on BTC, ETH and
+// SOL only. The body calls the parent, so the rule can't drift from it; the coin list lives in app/lib/readCoins.mjs.
+export function quietReclaimEvents(cs, pmap, ctx) {
+  return READ_COINS.quiet_reclaim.includes(String(cs?.coin).toUpperCase()) ? levelReclaimTightEvents(cs, pmap, ctx) : [];
 }
 
 // ── 10 · spot_absorb — registered 2026-11-06, counts from 2026-11-20T00:00Z ─────────────────────────
@@ -1177,5 +1184,7 @@ export const EXPLORER_READS = Object.freeze([
   Object.freeze({ name: "xs_regime_momo", label: "Strongest coins on a dip, weakest on a bounce, with BTC’s 4h trend", gen: xsRegimeMomoEvents }),
   // batch 15 · docs/research/batch15-oi-flush-snap-prereg.md: rule body in oiFlushSnap.mjs, on its own exit (readExit.mjs)
   Object.freeze({ name: "oi_flush_snap", label: "Forced selling (or buying) is over and price turns back · quick exit", gen: oiFlushSnapEvents }),
+  // docs/research/quiet-reclaim.md: level_reclaim_tight on BTC, ETH and SOL only, paper only
+  Object.freeze({ name: "quiet_reclaim", label: "Quiet reclaim (BTC, ETH and SOL)", gen: quietReclaimEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));
