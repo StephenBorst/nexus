@@ -21,20 +21,11 @@ const TOPIC_ROWS: { key: keyof PushTopics; label: string }[] = [
   { key: "prices", label: "Price alerts you set (each alert has its own switch too)" },
 ];
 
-const label: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.12em", color: C.text.muted };
-const line: React.CSSProperties = { fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, lineHeight: 1.45 };
-const btn = (primary: boolean): React.CSSProperties => ({
-  background: primary ? C.accent : "none",
-  color: primary ? C.canvas : C.text.fog,
-  border: `1px solid ${primary ? C.accent : C.borderStrong}`,
-  borderRadius: 4,
-  fontFamily: "var(--nx-font-ui)",
-  fontSize: 12,
-  padding: primary ? "8px 14px" : "6px 12px",
-  minHeight: primary ? 44 : 32,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
+const label: React.CSSProperties = { fontFamily: "var(--nx-font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: C.text.muted };
+const line: React.CSSProperties = { fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, lineHeight: 1.48 };
+const btnStyle = (primary: boolean): React.CSSProperties => ({
+  color: primary ? C.text.bright : C.text.fog,
+  fontWeight: primary ? 600 : 500,
   cursor: "pointer",
 });
 
@@ -81,8 +72,8 @@ export default function PushAlertsPanel({ wallet }: { wallet: string | null }) {
   };
 
   return (
-    <div style={{ padding: "10px 14px 12px", borderTop: `1px solid ${C.border}`, display: "grid", gap: 8 }}>
-      <span style={label}>■ PHONE ALERTS</span>
+    <div style={{ padding: "12px 15px 14px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gap: 8 }}>
+      <span style={label}>Phone alerts</span>
 
       {status === "unsupported" && <div style={line}>This browser can’t show alerts. The Android app and Chrome can.</div>}
       {status === "blocked" && <div style={line}>Notifications are blocked for this site. Allow them in the browser’s site settings, then come back.</div>}
@@ -108,13 +99,13 @@ export default function PushAlertsPanel({ wallet }: { wallet: string | null }) {
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {status !== "on" ? (
-              <button type="button" disabled={busy} style={btn(true)} onClick={() => wallet && run(() => enablePush(wallet, labWallet, topics), "On. Send a test to check.")}>
+              <button type="button" className="nx-pill-silver nx-bell-action" disabled={busy} style={btnStyle(true)} onClick={() => wallet && run(() => enablePush(wallet, labWallet, topics), "On. Send a test to check.")}>
                 {busy ? "Turning on…" : "Turn on"}
               </button>
             ) : (
               <>
-                <button type="button" disabled={busy} style={btn(true)} onClick={() => run(sendTestPush, "Test sent.")}>Send test</button>
-                <button type="button" disabled={busy} style={btn(false)} onClick={() => run(async () => { await disablePush(); return { ok: true }; }, "Off.")}>Turn off</button>
+                <button type="button" className="nx-pill-silver nx-bell-action" disabled={busy} style={btnStyle(true)} onClick={() => run(sendTestPush, "Test sent.")}>Send test</button>
+                <button type="button" className="nx-pill-dark nx-bell-action" disabled={busy} style={btnStyle(false)} onClick={() => run(async () => { await disablePush(); return { ok: true }; }, "Off.")}>Turn off</button>
               </>
             )}
           </div>
