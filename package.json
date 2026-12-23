@@ -31,6 +31,7 @@
     "@orderly.network/affiliate": "^3.5.0",
     "@orderly.network/i18n": "^3.5.0",
     "@orderly.network/markets": "^3.5.0",
+    "@orderly.network/perp": "5.5.0",
     "@orderly.network/portfolio": "^3.5.0",
     "@orderly.network/react-app": "^3.5.0",
     "@orderly.network/trading": "^3.5.0",

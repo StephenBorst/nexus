@@ -85,7 +85,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
     coin, symbol, side, riskUsd: risk, leverage,
-    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps, estLiq: exec.estLiq,
+    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps, liqFor: r.liqFor,
     rows: r.rows, equity: r.equity, funding: r.funding, periods: r.periods, account: r.account, loading: r.loading,
     read: frameRead(read, block, readLabels(part("board"))),
     regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
@@ -94,12 +94,9 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   // Tier 2 of the risk warning: one extra tick before Confirm. It resets when the confirm step opens or closes and on any change to the typed risk, the leverage, the side or the market.
   const needAck = v.riskWarn.tier === 2 && !ack;
   useEffect(() => { setAck(false); }, [confirm, risk, levText, side, symbol]);
-  // Orderly’s own liquidation estimate for the order the ticket shows, asked as soon as the plan is ready (the confirm step asks again for
-  // its own). It only feeds the one liquidation line: the run places orders through its own calls and never reads this state.
-  const planSide = (v.plan as BracketPlan | null)?.side ?? null;
-  const planQty = (v.plan as BracketPlan | null)?.qty ?? null;
-  useEffect(() => { if (planSide && planQty && !inFlight) exec.previewLiq(planSide, planQty); }, [planSide, planQty, inFlight]);
-  const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: exec.estLiq ? fmt(exec.estLiq) : null }, exec.estLiq) : null;
+  // The liquidation estimate for the exact order the confirm step shows, on this ticket’s own market (bracketLiqEst.mjs).
+  const liq = confirm ? r.liqFor(confirm) : null;
+  const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: liq?.price ? fmt(liq.price) : null }, liq) : null;
 
   // The confirm step is for the price it showed: it lapses (the levels were for an older mark).
   useEffect(() => {
@@ -118,7 +115,6 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   function openConfirm() {
     const plan = v.plan as BracketPlan | null;
     if (!v.button.enabled || !plan || !plan.side) return;
-    exec.previewLiq(plan.side, plan.qty);
     setConfirm(plan);
   }
   async function place() {

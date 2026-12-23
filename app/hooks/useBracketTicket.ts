@@ -8,6 +8,7 @@ import { useAccount, useAccountInfo, useCollateral, useHoldingStream, usePositio
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { atrUrl, rulesUrl, hourlyFromTv, rulesFromInfo, markOf, accountReads, TICKET_REFRESH_MS, TRADING_ENABLED } from "@/lib/bracketView.mjs";
 import { accountTakerBps } from "@/lib/bracketNetRR.mjs";
+import { bracketLiqEst } from "@/lib/bracketLiqEst.mjs";
 import { staleSources } from "@/lib/bracketExec.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 
@@ -15,7 +16,8 @@ const RULES_REFRESH_MS = 60 * 60_000;
 const CLOCK_MS = 5_000; // re-check staleness even when nothing new arrives (a feed that stopped sends nothing)
 
 type Bar = { t: number; h: number; l: number; c: number };
-export type TicketRules = { base_tick: number; quote_tick: number; base_min: number; min_notional: number; maxLeverage: number | null };
+export type TicketRules = { base_tick: number; quote_tick: number; base_min: number; min_notional: number; maxLeverage: number | null; base_imr: number | null; base_mmr: number | null; imr_factor: number | null };
+export type LiqEst = { state: "price" | "none" | "unread"; price: number | null; missing: string[] };
 export type TicketReads = {
   hourly: Bar[] | null | undefined;
   rules: TicketRules | null | undefined;
@@ -30,6 +32,8 @@ export type TicketReads = {
   stale: string[];
   /** The account's futures taker rate in bps, null until it reads. Only the after-fees line uses it. */
   takerFeeBps: number | null;
+  /** The liquidation estimate for a plan on THIS market, from this hook's own reads (no order book, no page state). */
+  liqFor: (plan: { symbol: string; side: "LONG" | "SHORT" | null; qty: number }) => LiqEst;
 };
 
 async function getJson(url: string): Promise<unknown> {
@@ -121,11 +125,17 @@ export function useBracketTicket(symbol: string): TicketReads {
     if (Number.isFinite(p) && p > 0) periods[r.symbol] = p;
   }
 
+  const equity = account.balance ? Number(totalCollateral) || null : null;
+  const openRows = account.positions ? (rows as object[]) : null;
+  const liqFor: TicketReads["liqFor"] = (plan) => bracketLiqEst({
+    symbol, plan, mark, rules, accountInfo: accountInfo.data as object | undefined, totalCollateral: equity, rows: openRows, takerFeeBps,
+  }) as LiqEst;
+
   return {
-    hourly, rules, mark, takerFeeBps,
+    hourly, rules, mark, takerFeeBps, liqFor,
     freeCollateral: account.balance ? Number(freeCollateral) : null,
-    equity: account.balance ? Number(totalCollateral) || null : null,
-    rows: account.positions ? (rows as object[]) : null,
+    equity,
+    rows: openRows,
     funding, periods, account,
     // still being read (said "Reading …", not "couldn't read"): the first ATR / rules reply, the live feed's first rows
     loading: { atr: hourly === undefined, rules: rules === undefined, mark: Object.keys(live || {}).length === 0 },

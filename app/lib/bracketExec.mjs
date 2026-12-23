@@ -100,11 +100,12 @@ export function submitLock() {
 
 /**
  * The run as it will happen, for the confirm step. `plan` = { coin, symbol, side, qty, stop, target, leverage,
- * currentLeverage, entryText, stopText, targetText }; `estLiq` = Orderly's liquidation estimate for this exact order
- * (useOrderEntry), null when it gave none.
+ * currentLeverage, entryText, stopText, targetText, liqText }; `est` = the liquidation estimate for this exact order
+ * (bracketLiqEst.mjs): a price, "none" (nothing to be liquidated at) or "unread". Unread BLOCKS: a stop that can't be
+ * checked against liquidation is not placed (2026-12-23; it used to read "no estimate" and go through).
  * @returns {{ lines: string[], liq: string, blocked: string|null }}
  */
-export function confirmLines(plan, estLiq) {
+export function confirmLines(plan, est) {
   const coin = coinLabel(plan.coin || plan.symbol);
   const buy = plan.side === "LONG";
   const lines = [];
@@ -113,14 +114,17 @@ export function confirmLines(plan, estLiq) {
   lines.push(`Then one stop at ${plan.stopText} and one target at ${plan.targetText} on Orderly, each closing the whole position.`);
   lines.push(`Then a permanent public call: ${coin} ${plan.side}, entry = your fill, the same stop and target, ${TIME_STOP_H}h time stop. A posted call can’t be deleted.`);
   lines.push("Your wallet may ask for your Lab signature first (once a day) so the call can post. Nothing is placed until it’s signed.");
-  const liq = num(estLiq);
+  const liq = est?.state === "price" ? num(est.price) : null;
   const stop = num(plan.stop);
   let liqLine, blocked = null;
-  if (liq == null || !(liq > 0)) liqLine = "Orderly gave no liquidation estimate for this order.";
-  else {
+  if (est?.state === "none") liqLine = "No liquidation price on this order: your collateral covers it as your account stands now.";
+  else if (liq == null || !(liq > 0)) {
+    liqLine = `No liquidation estimate yet: couldn’t read ${est?.missing?.length ? est.missing.join(", ") : "what it needs"}.`;
+    blocked = "The stop can’t be checked against liquidation until that reads, so nothing can be placed yet.";
+  } else {
     liqLine = `Orderly’s liquidation estimate for this order: ${plan.liqText ?? liq}.`;
     if (stop != null && (buy ? stop <= liq : stop >= liq)) {
-      blocked = "Your stop is past Orderly’s liquidation estimate: liquidation would come first. Lower the leverage or the risk.";
+      blocked = "Your stop is past Orderly’s liquidation estimate: liquidation would come first. Lower the risk or add collateral.";
     }
   }
   return { lines, liq: liqLine, blocked };
