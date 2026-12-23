@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { pathOf, ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { pathOf, ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES, proDesktopVerdict, PRO_LAPTOPS } from "./viewportRules.mjs";
 
 test("the gate checks the 7 swept routes at 360×800, Trade in both views", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
@@ -136,4 +136,16 @@ test("shell gate: one header and one bar, switching together at 1024", () => {
 test("wide pages keep the launcher's room at their foot, but a doubled dock pad still fails", () => {
   assert.equal(deadGapFor("/perp", 820), BAR.tightDeadGap);
   assert.ok(deadGapFor("/proof", 820) >= 113 && deadGapFor("/proof", 820) < 113 + BAR.row + BAR.float);
+});
+
+test("Pro on a laptop: a cut column or control is named with its pixels, a missing one is never a pass", () => {
+  assert.deepEqual(PRO_LAPTOPS, [1280, 1440]);
+  const parts = [["markets list", 8, 78], ["chart", 86, 696], ["order book", 704, 984], ["order form", 1004, 1260], ["Buy", 1004, 1130], ["Sell", 1136, 1260]].map(([name, left, right]) => ({ name, left, right }));
+  assert.deepEqual(proDesktopVerdict({ right: 1265, parts }), []);
+  const moved = (name, by) => parts.map((p) => (p.name === name ? { ...p, left: p.left + by, right: p.right + by } : p));
+  assert.deepEqual(proDesktopVerdict({ right: 1265, parts: moved("Sell", 154) }), ["Sell: cut by 149px on the right"]);
+  assert.deepEqual(proDesktopVerdict({ right: 1265, parts: moved("markets list", -20) }), ["markets list: cut by 12px on the left"]);
+  assert.deepEqual(proDesktopVerdict({ right: 1265, parts: parts.filter((p) => p.name !== "Buy") }), ["Buy: not on the page"]);
+  assert.deepEqual(proDesktopVerdict({ right: 1265, parts: parts.map((p) => (p.name === "chart" ? { ...p, right: p.left } : p)) }), ["chart: has no width"]);
+  assert.equal(proDesktopVerdict({ right: 1265 }).length, 6, "nothing drawn = every part missing");
 });

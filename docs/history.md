@@ -2934,3 +2934,10 @@ pill staying local until an order, Close with no slippage cap, isolated coins go
   once at mount, so a hand-off or a link to another coin while Pro was open could keep the old one; Pro opened mid-page after a switch.
 - Seen, not changed (older than this redesign): Pro's columns don't fit under about 1,500px. With the market list open its order column is cut
   by 40px at 1440, 48px at 1366 and 134px at 1280.
+
+## 2026-12-23 · Pro's order column fits on a laptop
+Orderly's desktop page (SDK 3.5.0) demanded 1,434px whatever its columns needed, and 1,500px with the market list open (from 1,440px it opens).
+Our wrapper clips sideways, so the order form's right side was simply missing: 134px at 1280, 48 at 1366, 40 at 1440, 10 at 1470. With the form
+moved to the left, the market list was cut instead. No gate saw it, because the page itself never scrolled sideways.
+A yarn patch rather than CSS: the layout's own maths (saved column drags included) follows from the two numbers, where CSS would have had to
+override five inline widths. The chart gives up the room: 610px wide at 1280 (764 before, partly to push the form out), 480 at 1440 (540).

@@ -75,6 +75,22 @@ export function isLocal(url, origin) {
   } catch { return false; }
 }
 
+/** Pro at laptop widths: the order form was cut by 134px at 1280 and 40px at 1440 while the page itself never scrolled sideways,
+ *  so the routes' overflow check can't see it. A Windows scrollbar takes up to 15px of the window. */
+export const PRO_LAPTOPS = [1280, 1440];
+export const SCROLLBAR_PX = 15;
+/** `parts` = { name, left, right } for each panel and each control in the order form; `right` = where the page's own area ends. */
+export function proDesktopVerdict({ right, parts = [] }) {
+  const problems = [];
+  for (const name of ["markets list", "chart", "order book", "order form", "Buy", "Sell"]) if (!parts.some((p) => p.name === name)) problems.push(`${name}: not on the page`);
+  for (const p of parts) {
+    if (!(p.right > p.left)) problems.push(`${p.name}: has no width`);
+    else if (p.right > right + 0.5) problems.push(`${p.name}: cut by ${Math.round(p.right - right)}px on the right`);
+    else if (p.left < -0.5) problems.push(`${p.name}: cut by ${Math.round(-p.left)}px on the left`);
+  }
+  return problems;
+}
+
 function oneLine(s) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, 300); }
 function dedupe(a) { return [...new Set(a)]; }
 
