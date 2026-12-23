@@ -221,9 +221,9 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
         // Extract graded days or trades from reasons or evidence if present
         const reasonText = gate.reasons.join(" ");
         const daysMatch = reasonText.match(/(\d+)\s+watched day/);
-        const currentDays = daysMatch ? Math.min(20, parseInt(daysMatch[1], 10)) : 5;
+        const currentDays = daysMatch ? Math.min(20, parseInt(daysMatch[1], 10)) : null;
         const targetDays = 20;
-        const pct = Math.min(100, Math.round((currentDays / targetDays) * 100));
+        const pct = currentDays == null ? 0 : Math.min(100, Math.round((currentDays / targetDays) * 100));
 
         return (
           <>
@@ -233,7 +233,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
             <div style={{ margin: "8px 0 12px", maxWidth: 480 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 4 }}>
                 <span>PROGRESS TO COPY GATE</span>
-                <span>{currentDays} / {targetDays} WATCHED DAYS ({pct}%)</span>
+                <span>{currentDays == null ? "unread" : `${currentDays} / ${targetDays} WATCHED DAYS (${pct}%)`}</span>
               </div>
               <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
                 <div style={{ width: `${pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
