@@ -188,7 +188,7 @@ export default function SignalsNavButton() {
                 <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12.5, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 10 }}>
                   Your alerts are private. Sign once with this wallet (valid a day, moves nothing) to read them here.
                 </div>
-                <button type="button" onClick={() => readMine(true)} style={{ appearance: "none", background: C.accent, color: C.canvas, border: `1px solid ${C.accent}`, borderRadius: 6, padding: "7px 12px", cursor: "pointer", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12.5, fontWeight: 600 }}>Show my alerts</button>
+                <button type="button" className="nx-pill-silver" onClick={() => readMine(true)} style={{ appearance: "none", color: C.text.bright, borderRadius: 9999, padding: "8px 14px", cursor: "pointer", fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12.5, fontWeight: 600 }}>Show my alerts</button>
                 {mineNote && <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12, color: "#a1a1aa", marginTop: 8 }}>{mineNote}</div>}
               </div>
             ) : mine.length === 0 ? (

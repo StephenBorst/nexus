@@ -13,19 +13,21 @@ export default function MarketsIndex() {
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <MarketsHomePage
-        comparisonProps={{
-          exchangesIconSrc:
-            getRuntimeConfigBoolean("VITE_HAS_SECONDARY_LOGO")
-              ? "/logo-secondary.webp"
-              : undefined,
-          exchangesName:
-            getRuntimeConfig("VITE_ORDERLY_BROKER_NAME"),
-        }}
-        onSymbolChange={(symbol) => {
-          navigate(`/perp/${symbol.symbol}`);
-        }}
-      />
+      <div className="nx-markets-shell">
+        <MarketsHomePage
+          comparisonProps={{
+            exchangesIconSrc:
+              getRuntimeConfigBoolean("VITE_HAS_SECONDARY_LOGO")
+                ? "/logo-secondary.webp"
+                : undefined,
+            exchangesName:
+              getRuntimeConfig("VITE_ORDERLY_BROKER_NAME"),
+          }}
+          onSymbolChange={(symbol) => {
+            navigate(`/perp/${symbol.symbol}`);
+          }}
+        />
+      </div>
     </>
   );
 }

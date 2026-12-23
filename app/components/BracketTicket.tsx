@@ -290,12 +290,13 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           {conf.blocked && <div role="alert" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{conf.blocked}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready || needAck}
-              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
-                background: conf.blocked || !v.ready || needAck ? "transparent" : C.accent, color: conf.blocked || !v.ready || needAck ? C.text.muted : C.canvas, border: `1px solid ${C.accent}` }}>
+              className={conf.blocked || !v.ready || needAck ? undefined : "nx-pill-silver"}
+              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
+                ...(conf.blocked || !v.ready || needAck ? { background: "transparent", color: C.text.muted, border: `1px solid ${C.borderStrong}` } : { color: C.text.bright }) }}>
               Confirm · place it
             </button>
             <button type="button" onClick={() => setConfirm(null)}
-              style={{ flex: "1 1 100px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
+              style={{ flex: "1 1 100px", minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
               Back
             </button>
           </div>
@@ -315,8 +316,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <div style={{ fontFamily: UI, fontSize: done.view.tone === "alarm" ? 15 : 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}>{done.view.title}</div>
           {done.view.lines.map((l: string) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: done.view.tone === "alarm" ? C.text.bright : C.text.fog, marginTop: 6 }}>{l}</div>)}
           {done.view.close && !closeMsg && (
-            <button type="button" onClick={closeNow} disabled={closing}
-              style={{ width: "100%", marginTop: 10, minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: closing ? "not-allowed" : "pointer", background: C.accent, color: C.canvas, border: `1px solid ${C.accent}` }}>
+            <button type="button" className="nx-pill-silver" onClick={closeNow} disabled={closing}
+              style={{ width: "100%", marginTop: 10, minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: closing ? "not-allowed" : "pointer", color: C.text.bright }}>
               {closing ? "Closing…" : done.view.close.label}
             </button>
           )}

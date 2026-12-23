@@ -146,7 +146,7 @@ function CodeBlock({ text, padding = 12, marginTop = 0 }: { text: string; paddin
       }}>{text}</pre>
       <button type="button" onClick={copy} className="nx-press" style={{
         position: "absolute", top: 6, right: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
-        color: copied ? C.pos : C.text.muted, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 3, padding: "3px 8px", cursor: "pointer",
+        color: copied ? C.text.bright : C.text.fog, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 3, padding: "3px 8px", cursor: "pointer",
       }}>{copied ? "Copied" : "Copy"}</button>
     </div>
   );
@@ -160,9 +160,9 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
   };
   const curl = `curl -X POST ${reg.webhook.url} \\\n  -H "Content-Type: application/json" \\\n  -d '{"action":"BUY","symbol":"BTC","passphrase":"${reg.webhook.passphrase}"}'`;
   return (
-    <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${C.pos}`, padding: 16, marginTop: 14 }}>
+    <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${C.accent}`, padding: 16, marginTop: 14 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
-      <div style={{ fontFamily: MONO, fontSize: 11, color: C.pos, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 8 }}>
+      <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 8 }}>
         REGISTERED — SAVE THESE NOW (never shown again)
       </div>
       {[
@@ -173,7 +173,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
           <div style={label}>{k}</div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 3 }}>
             <code style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, background: C.inset, border: `1px solid ${C.border}`, borderRadius: 4, padding: "6px 9px", overflowX: "auto", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{v}</code>
-            <button onClick={() => copy(k as string, v as string)} style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? C.pos : C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: 3, padding: "5px 9px", cursor: "pointer" }}>
+            <button onClick={() => copy(k as string, v as string)} style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: copied === k ? C.text.bright : C.text.fog, background: "none", border: `1px solid ${C.border}`, borderRadius: 3, padding: "5px 9px", cursor: "pointer" }}>
               {copied === k ? "Copied" : "Copy"}
             </button>
           </div>

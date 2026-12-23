@@ -160,9 +160,9 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
   const sideBtn = (s: "LONG" | "SHORT") => {
     const on = fields.side === s;
     return (
-      <button type="button" aria-pressed={on} onClick={() => setFields((f) => ({ ...f, side: s }))} className="nx-press"
-        style={{ flex: 1, minHeight: 44, borderRadius: 4, cursor: "pointer", fontFamily: UI, fontSize: 14, fontWeight: 600,
-          background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.accent : C.borderStrong}` }}>
+      <button type="button" aria-pressed={on} onClick={() => setFields((f) => ({ ...f, side: s }))} className={on ? "nx-press nx-pill-silver" : "nx-press"}
+        style={{ flex: 1, minHeight: 44, borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: 14, fontWeight: 600,
+          ...(on ? { color: C.text.bright } : { background: "transparent", color: C.text.fog, border: `1px solid ${C.borderStrong}` }) }}>
         {s === "LONG" ? "↑ Long" : "↓ Short"}
       </button>
     );

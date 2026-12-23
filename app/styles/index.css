@@ -332,12 +332,12 @@ html, body {
 /* Breathing "live" — a real-time system signals its liveness. A pulsing dot for
    live-data indicators; .nx-pulse breathes any element (an active status badge). */
 .nx-live-dot {
-  display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3ecf8e;
-  box-shadow: 0 0 0 0 rgba(62,207,142,0.5); animation: nx-breathe 2.4s var(--nx-ease) infinite;
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--nx-accent);
+  box-shadow: 0 0 0 0 rgba(237,237,240,0.45); animation: nx-breathe 2.4s var(--nx-ease) infinite;
 }
 @keyframes nx-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(62,207,142,0.45); opacity: 1; }
-  50% { box-shadow: 0 0 0 5px rgba(62,207,142,0); opacity: 0.6; }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(237,237,240,0.40); opacity: 1; }
+  50% { box-shadow: 0 0 0 5px rgba(237,237,240,0); opacity: 0.6; }
 }
 .nx-pulse { animation: nx-pulse 2.6s var(--nx-ease) infinite; }
 @keyframes nx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
@@ -480,6 +480,80 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 }
 .nx-pill-silver:hover { border-color: rgba(255,255,255,0.42); }
 
+/* Reuse the .nx-pill-silver metallic rim + specular sheen on global primary buttons, header wallet pills (desktop + mobile),
+   Orderly modal primary buttons, and /markets active tab pills. Grayscale tokens only (above .nx-sheen). */
+.nx-btn-primary,
+.nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]),
+.oui-dialog-content button.oui-bg-primary-darken.oui-text-primary-contrast,
+.oui-dialog-content button.oui-button-primary,
+.oui-sheet-content button.oui-bg-primary-darken.oui-text-primary-contrast,
+.oui-wallet-connect-dialog-content button.oui-button-primary,
+.nx-markets-shell button.oui-tabs-trigger[data-state="active"] {
+  position: relative;
+  border-radius: 9999px !important;
+  color: var(--nx-bright) !important;
+  background:
+    radial-gradient(60% 42% at 50% 100%, rgba(255,255,255,0.22), rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01)),
+    rgba(10,10,11,0.72) !important;
+  border: 1px solid rgba(255,255,255,0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(255,255,255,0.26) !important;
+  transition: border-color var(--nx-dur) var(--nx-ease), box-shadow var(--nx-dur) var(--nx-ease);
+}
+.nx-btn-primary:hover,
+.nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]):hover,
+.oui-dialog-content button.oui-bg-primary-darken.oui-text-primary-contrast:hover,
+.oui-dialog-content button.oui-button-primary:hover,
+.oui-sheet-content button.oui-bg-primary-darken.oui-text-primary-contrast:hover,
+.oui-wallet-connect-dialog-content button.oui-button-primary:hover,
+.nx-markets-shell button.oui-tabs-trigger[data-state="active"]:hover {
+  color: var(--nx-bright) !important;
+  border-color: rgba(255,255,255,0.42) !important;
+}
+.nx-btn-primary:disabled,
+.nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]):disabled,
+.oui-dialog-content button.oui-bg-primary-darken.oui-text-primary-contrast:disabled,
+.oui-dialog-content button.oui-button-primary:disabled {
+  opacity: 0.5;
+}
+.nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]) * { color: var(--nx-bright) !important; }
+/* Connected wallet pill (desktop + mobile): understated smoked obsidian pill with a quiet silver rim. */
+.nx-nav-wallet button[data-testid$="address-btn"] {
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0)), rgba(10,10,11,0.72) !important;
+  border: 1px solid rgba(255,255,255,0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10) !important;
+  color: var(--nx-bright) !important;
+  transition: border-color var(--nx-dur) var(--nx-ease);
+}
+.nx-nav-wallet button[data-testid$="address-btn"]:hover { border-color: rgba(255,255,255,0.32) !important; }
+.nx-nav-wallet button[data-testid$="address-btn"] * { color: var(--nx-bright) !important; }
+/* /markets KPI cards (Orderly uses primary-darken as a solid block) and inactive tab pills. */
+.nx-markets-shell .oui-bg-primary-darken.oui-text-primary-contrast {
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0) 38%), linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.22)), var(--nx-surface-alt) !important;
+  border: 1px solid var(--nx-border) !important;
+  border-radius: var(--nx-r-lg) !important;
+  color: var(--nx-bright) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), 0 1px 0 rgba(0,0,0,0.4);
+}
+.nx-markets-shell .oui-bg-primary-darken.oui-text-primary-contrast * { color: inherit !important; }
+.nx-markets-shell button.oui-tabs-trigger[data-state="inactive"] {
+  border-radius: 9999px !important;
+  background: transparent !important;
+  border: 1px solid var(--nx-border) !important;
+  color: var(--nx-fog) !important;
+}
+.nx-markets-shell button.oui-tabs-trigger[data-state="inactive"]:hover {
+  border-color: var(--nx-border-strong) !important;
+  color: var(--nx-bright) !important;
+}
+/* Global footer "Operational" status indicator is not money/PnL — keep it monochrome per docs/brand.md. */
+.oui-scaffold-footer .oui-text-success-light,
+.oui-scaffold-footer .oui-fill-success-light {
+  color: var(--nx-fog) !important;
+  fill: var(--nx-fog) !important;
+}
+
 /* Diagonal silver light for a hero panel: 4 to 7% white, fades out before the content; the panel keeps its own background. */
 .nx-sheen-panel {
   position: relative;
@@ -501,7 +575,10 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 }
 .nx-labtab[aria-selected="true"]::before, .nx-labtab[aria-selected="true"]::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .nx-obsidian, .nx-pill-silver, .nx-labtab::before, .nx-labtab::after { transition: none; }
+  .nx-obsidian, .nx-pill-silver, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after { transition: none; }
+}
+@media (max-width: 767px) {
+  .nx-btn-primary, .nx-btn-primary.nx-tap { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
 
 /* Mercury glass for the phone's nav shell (borst 2026-12-22): the bottom dock (.nx-bottom-nav) and the layer behind the top header
@@ -788,16 +865,6 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   .nx-nav-chain button::after { content: ""; position: absolute; inset: -6px; }
   .nx-nav-wallet button { position: relative; border-radius: 9999px !important; padding-left: 14px !important; padding-right: 14px !important; }
   .nx-nav-wallet button::after { content: ""; position: absolute; inset: -6px 0; }
-  .nx-nav-wallet button:not([data-testid$="wrongNetwork-btn"]):not([data-testid$="address-btn"]) {
-    background: var(--nx-accent) !important;
-    color: var(--nx-canvas) !important;
-  }
-  .nx-nav-wallet button[data-testid$="address-btn"] {
-    background: transparent !important;
-    color: var(--nx-accent) !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.20) !important;
-  }
-  .nx-nav-wallet button[data-testid$="address-btn"] * { color: var(--nx-accent) !important; }
 }
 /* The SDK's phone-layout network badge (its own header, up to 1023px) is a circle beside the wallet capsule. Its corner triangle
    goes: a circle would slice through it. */

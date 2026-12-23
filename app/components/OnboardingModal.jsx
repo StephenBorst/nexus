@@ -119,14 +119,13 @@ export default function OnboardingModal({ onComplete, onSkip }) {
         .ntl-ch{font-size:9px;letter-spacing:.1em;padding:4px 8px;border-radius:5px;border:1px solid #2a2a2f;color:#8a8a92;background:#141416;transition:all .3s}
         .ntl-ch.ac{border-color:#ededf0;color:#ededf0;background:#1c1c20}
         .ntl-ac{display:flex;gap:8px}
-        .ntl-ct{flex:1;background:#ededf0;color:#0a0a0b;border:none;border-radius:8px;padding:12px 16px;font-family:'Manrope',system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:background .2s}
-        .ntl-ct:hover{background:#ffffff}
-        .ntl-sk{background:none;border:1px solid #232327;color:#71717a;padding:12px 14px;border-radius:8px;font-family:'Manrope',system-ui,sans-serif;font-size:11px;font-weight:500;letter-spacing:.02em;cursor:pointer;transition:all .2s;white-space:nowrap}
-        .ntl-sk:hover{border-color:#333;color:#555}
-        .ntl-ft{padding:10px 18px;border-top:1px solid #0d0d0d;display:flex;align-items:center;gap:6px}
-        .ntl-fx{font-size:9px;color:#222;letter-spacing:.07em}
-        .ntl-fl{font-size:9px;color:#2e2e2e;letter-spacing:.07em;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;padding:0}
-        .ntl-fl:hover{color:#555}
+        .ntl-ct{flex:1;min-height:44px;color:#f4f4f5;border-radius:9999px;padding:12px 18px;font-family:'Manrope',system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:.01em;cursor:pointer}
+        .ntl-sk{background:none;border:1px solid #232327;color:#a1a1aa;min-height:44px;padding:12px 16px;border-radius:9999px;font-family:'Manrope',system-ui,sans-serif;font-size:12px;font-weight:500;letter-spacing:.02em;cursor:pointer;transition:all .2s;white-space:nowrap}
+        .ntl-sk:hover{border-color:#33333a;color:#f4f4f5}
+        .ntl-ft{padding:10px 18px;border-top:1px solid #1a1a1e;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+        .ntl-fx{font-size:10px;color:#71717a;letter-spacing:.04em}
+        .ntl-fl{font-size:10px;color:#a1a1aa;letter-spacing:.04em;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;padding:0}
+        .ntl-fl:hover{color:#f4f4f5}
       `}</style>
       <div
         className={`ntl-ov ${visible ? "v" : ""} ${exiting ? "x" : ""}`}
@@ -157,7 +156,7 @@ export default function OnboardingModal({ onComplete, onSkip }) {
               </div>
             )}
             <div className="ntl-ac">
-              <button className="ntl-ct" onClick={handleNext}>
+              <button className="ntl-ct nx-pill-silver" onClick={handleNext}>
                 {step === 1 ? "Show Me Where →" : step === STEPS.length - 1 ? "Launch App →" : `${current.cta} →`}
               </button>
               {step < STEPS.length - 1 && (<button className="ntl-sk" onClick={handleClose}>Skip</button>)}
