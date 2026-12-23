@@ -8,6 +8,8 @@
 // (count, wins, net R, MAE/MFE medians in R from calls that carry them); no regime split until the trend-gate judge.
 
 import { parsePersonFrom } from "./callPulse.mjs";
+import { registrationFor } from "./readPipeline.mjs";
+import { countedPaperTrades } from "./paperRun.mjs";
 
 export const WEEKLY_V = 1;
 const DAY = 86_400_000;
@@ -83,11 +85,11 @@ export function weeklyPaper(paper, { from, to }) {
     const st = p?.state;
     if (!st) return { axis, wallet: p?.wallet ?? null, unread: true };
     const rows = Array.isArray(st.paper_trades) ? st.paper_trades : [];
-    const inWeek = rows.filter((t) => { const c = Date.parse(t?.closed_at ?? ""); return Number.isFinite(c) && c >= from && c < to; });
+    const regMs = Date.parse(registrationFor(axis)?.registeredAt || "");
+    const inWeek = rows.filter((t) => { const c = Date.parse(t?.closed_at ?? ""); return Number.isFinite(c) && c >= from && c < to && (!Number.isFinite(regMs) || (Date.parse(t?.opened_at ?? "") || 0) >= regMs); });
     const by = (reason) => inWeek.filter((t) => t.reason === reason).length;
-    const lifetime = Number(st?.paper_agg?.trades);
     return { axis, wallet: p.wallet, closedWeek: inWeek.length, targets: by("TP"), stops: by("SL"), timeStops: by("TIMEOUT"),
-      other: inWeek.length - by("TP") - by("SL") - by("TIMEOUT"), trades: Number.isFinite(lifetime) ? lifetime : null, of: 30,
+      other: inWeek.length - by("TP") - by("SL") - by("TIMEOUT"), trades: countedPaperTrades(st, registrationFor(axis)?.registeredAt), of: 30,
       verdict: p.verdict ?? null };
   });
 }

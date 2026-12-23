@@ -83,8 +83,8 @@ export default function OpenBoard({ isMobile, action }: { isMobile: boolean; act
         {action}
         <p style={{ margin: 0, flexBasis: "100%", fontFamily: UI, fontSize: 12.5, lineHeight: "18px", minHeight: isMobile ? 54 : 18, color: FOG }}>{BOARD_NOTE}</p>
       </div>
-      <div role="table" aria-label="Every paper bot" aria-busy={!board && story !== null} className="nx-obsidian" style={{ overflow: "hidden", minHeight: !board && story !== null ? openBoardMinHeight(isMobile, BOARD_FIRST) : undefined }}>
-        {!board && <div role="status" style={{ padding: 14, fontFamily: UI, fontSize: 13, color: MUTED }}>{story === null ? "Couldn’t read the paper bots right now. It retries on its own." : "Reading the paper bots…"}</div>}
+      <div role="table" aria-label="Every paper strategy" aria-busy={!board && story !== null} className="nx-obsidian" style={{ overflow: "hidden", minHeight: !board && story !== null ? openBoardMinHeight(isMobile, BOARD_FIRST) : undefined }}>
+        {!board && <div role="status" style={{ padding: 14, fontFamily: UI, fontSize: 13, color: MUTED }}>{story === null ? "Couldn’t read the paper strategies right now. It retries on its own." : "Reading the paper strategies…"}</div>}
         {board && (
           <>
             {isMobile ? (

@@ -41,7 +41,7 @@ export async function buildPaperCounts(env) {
     const run = paperRun(r.axis, state, null, { wallet: claims[r.axis]?.wallet || null });
     out[r.axis] = run.unread
       ? { wallet: run.wallet, house: run.house, unread: true }
-      : { wallet: run.wallet, house: run.house, count: run.count, wins: run.wins, exits: run.exits, target: run.target, open: !!state?.current_position,
+      : { wallet: run.wallet, house: run.house, count: run.count, wins: run.wins, exits: run.exits, target: run.target, open: !!run.open,
           openCoin: run.open?.coin ?? null, openSide: run.open?.side ?? null };
   }
   return out;

@@ -234,7 +234,7 @@ test("paper only, no inverted read, no unknown read", () => {
 
 test("the brain trades the verdict as given, takes each event once, and refuses anything but paper", () => {
   const cfg = { mode: "PAPER", signalMode: "REGISTERED_READ", read: "session_fade", symbols: ["PERP_ETH_USDC"] };
-  const t = T0 + 900 * H;
+  const t = Date.parse("2026-11-09T00:00:00Z"); // after session_fade's signed start: pre-start events sit out
   const raw = { symbol: "PERP_ETH_USDC", price: 100, registeredReads: { session_fade: { side: "SHORT", t, reason: "session_fade · NY open drive (13–15 UTC), faded" } } };
   const sig = deriveSignal(raw, cfg);
   assert.equal(sig.direction, "SHORT");

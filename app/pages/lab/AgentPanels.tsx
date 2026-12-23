@@ -311,7 +311,7 @@ export function PaperBlotter({ trades: tradesProp, currentNotional, maxHoldHours
 
       {b.staleWindow && b.sizeDrift && (
         <div style={{ marginTop: 8, padding: "6px 8px", border: "1px solid #fbbf2430", borderRadius: 3, color: "#fbbf24", fontFamily: "var(--nx-font-ui)", fontSize: 10, lineHeight: 1.5 }}>
-          ⚠ These rows are not this bot. Typical retained size is {fmtUsdCompactAbs(b.sizeDrift.medianNotional)} notional
+          ⚠ These rows are not this agent. Typical retained size is {fmtUsdCompactAbs(b.sizeDrift.medianNotional)} notional
           vs {fmtUsdCompactAbs(b.sizeDrift.currentNotional)} now — the window describes an older configuration, so every
           percentage below is about a setup you are no longer running.
         </div>

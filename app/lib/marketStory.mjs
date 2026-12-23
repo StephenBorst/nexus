@@ -185,7 +185,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     const nUnread = f.reads.filter((a) => !byAxis.get(a) || byAxis.get(a).unread).length;
     return {
       key: f.key, name: f.name, what: f.what, sort: d7.length ? tally(d7).usd : -Infinity,
-      bots: `${plural(f.reads.length, "bot")} · ${nOpen} open${nUnread ? ` · ${nUnread} unread` : ""}`,
+      bots: `${plural(f.reads.length, "strategy", "strategies")} · ${nOpen} open${nUnread ? ` · ${nUnread} unread` : ""}`,
       d7: cell(d7), d30: cell(mine(WINDOWS[1])),
     };
   }).sort((a, b) => b.sort - a.sort).map(({ sort: _sort, ...f }) => f);
@@ -194,7 +194,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   const unreadBots = FAMILIES.flatMap((f) => f.reads).filter((a) => !byAxis.get(a) || byAxis.get(a).unread);
   const head = headlineOf(week.raw, month.raw);
   const gaps = [
-    ...(unreadBots.length ? [`${unreadBots.length} of ${total} bots unread, not counted`] : []),
+    ...(unreadBots.length ? [`${unreadBots.length} of ${total} strategies unread, not counted`] : []),
     ...(leftOut ? [`${plural(leftOut, "trade")} left out: a cost couldn’t be read`] : []),
   ];
   const say = (w) => `${w.label}: ${w.sides.map((s) => `${s.name.toLowerCase()} ${s.usd}`).join(", ")}`;

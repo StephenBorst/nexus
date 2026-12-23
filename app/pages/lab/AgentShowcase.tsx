@@ -34,7 +34,7 @@ export function AgentShowcase() {
         <Link to="/proof" style={{ fontFamily: UI, fontSize: 12.5, color: FOG, textDecoration: "none" }}>What each one made <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>
       </div>
       <div style={{ fontFamily: UI, fontSize: 16, color: BRIGHT, fontWeight: 600, marginTop: 8, lineHeight: 1.35 }}>
-        The same agent you’d run, running every one of our engines on paper.
+        The same agent you’d run, running every one of our strategies on paper.
       </div>
       <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, marginTop: 4, lineHeight: 1.55 }}>
         {runs ? runsSummary(runs) : "Reading the paper runs…"}

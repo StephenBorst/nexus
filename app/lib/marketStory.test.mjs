@@ -84,15 +84,15 @@ test("agreement counts families, never siblings or recorded pairs", () => {
   assert.equal(independentFamilies([at("level_reclaim"), at("level_reclaim_tight"), at("sfp_oi_trap")], OVERLAP_PAIRS).length, 2, "a family is counted when any of its bots is unpaired with the rest");
   const s = build({ level_reclaim: { open: { coin: SYM, side: "SHORT" } }, bb_rsi_momentum: { open: { coin: SYM, side: "SHORT" } } });
   assert.deepEqual(s.consensus.items.map((c) => [c.head, c.count]), [["ETH short", "2 families"]]);
-  assert.equal(s.families.find((f) => f.key === "bounce").bots, "8 bots · 1 open");
+  assert.equal(s.families.find((f) => f.key === "bounce").bots, "8 strategies · 1 open");
   assert.match(build({}).consensus.none, /No two families/);
 });
 
 test("an unread bot is said, never read as no trades; BTC unread says so", () => {
   const s = build({ sfp_oi_trap: { unread: true, rows: undefined } }, { btc4h: null });
   assert.deepEqual(s.unread, ["sfp_oi_trap"]);
-  assert.match(s.gaps, /^1 of 32 bots unread, not counted\.$/);
-  assert.equal(s.families.find((f) => f.key === "washout").bots, "2 bots · 0 open · 1 unread");
+  assert.match(s.gaps, /^1 of 32 strategies unread, not counted\.$/);
+  assert.equal(s.families.find((f) => f.key === "washout").bots, "2 strategies · 0 open · 1 unread");
   assert.equal(s.regime, "BTC 4h unread");
 });
 
@@ -111,8 +111,8 @@ test("fixed heights: the skeleton is as tall as what replaces it", () => {
   assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
 });
 
-test("the dollar figures are named as what they are: a total across all bots, $100 risked per trade", () => {
-  assert.equal(STORY_TOTAL, "Total across all bots, $100 risked per trade");
+test("the dollar figures are named as what they are: a total across all strategies, $100 risked per trade", () => {
+  assert.equal(STORY_TOTAL, "Total across all strategies, $100 risked per trade");
   assert.ok(STORY_NOTE.startsWith(STORY_TOTAL));
   assert.match(RADAR_NOTE, /^Each family’s total, \$100 risked per trade/);
   // two trades add up; they are never averaged

@@ -25,14 +25,14 @@ export const dailyImage = (url, now = Date.now()) => `${url}${String(url).includ
 
 export const ROUTE_META = Object.freeze({
   "/proof": {
-    name: "Proof: every bot, on paper, in public",
-    description: "What each of our 30+ paper trading bots made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
+    name: "Proof: every strategy, on paper, in public",
+    description: "What each of our 30+ paper trading strategies made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
     image: RECORD_IMAGE,
     dailyImage: true,
   },
   "/lab": {
-    name: "The Lab: where the bots run",
-    description: "See what 30+ trading bots are holding on paper right now, run one yourself on paper, or write a call of your own with an entry, a stop and a target.",
+    name: "The Lab: where the strategies run",
+    description: "See what 30+ trading strategies are holding on paper right now, run one yourself on paper, or write a call of your own with an entry, a stop and a target.",
     image: BOARD_IMAGE,
   },
   "/feed": {

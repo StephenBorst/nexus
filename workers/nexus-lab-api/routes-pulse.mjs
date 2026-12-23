@@ -18,6 +18,8 @@ import { signalProgress, paperWalletsFor } from "../../app/lib/signalProgress.mj
 import { isCurrentStamp } from "./grading.mjs";
 import { PJUDGE_KEY } from "./paperJudge.mjs";
 import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
+import { countedPaperTrades } from "../../app/lib/paperRun.mjs";
+import { registrationFor } from "../../app/lib/readPipeline.mjs";
 
 /**
  * The recorded 30-trade paper verdicts the headline's CLEARED test needs (pipeline-if-then.md § "Board layout and the
@@ -37,26 +39,27 @@ const PULSE_TTL_S = 300;
 export const PULSE_BOARD_KEY = "calls:pulse:board:v1";
 
 /** Lifetime paper trades per wallet (lowercased), from exec's state record. Unreadable = null, never 0. */
-async function paperCounts(env, wallets) {
+async function paperCounts(env, wallets, axisByWallet = {}) {
   const kv = env.NEXUS_AGENT || env.LAB_STORE;
   const out = {};
   for (const w of wallets) {
     const k = w.toLowerCase();
     try {
       const raw = await kv.get(`agent:state:${k}`);
-      const n = raw ? Number(JSON.parse(raw)?.paper_agg?.trades) : NaN;
-      out[k] = raw ? (Number.isFinite(n) ? n : 0) : null; // a state with no closed trade yet = 0; no state = unread
+      // Counted from the signed start, never raw lifetime paper_agg (pre-start fills stay uncounted).
+      out[k] = raw ? countedPaperTrades(JSON.parse(raw), registrationFor(axisByWallet[k])?.registeredAt) : null;
     } catch { out[k] = null; }
   }
   return out;
 }
+const axisByWalletOf = (sc) => Object.fromEntries(signalProgress(sc).filter((x) => x.paper?.wallet).map((x) => [x.paper.wallet.toLowerCase(), x.axis]));
 
 /** {headline, signals} from the scoreboard cache, else the last good copy while it's fresh enough. */
 async function boardView(env, scorecardKey, now, locks = PROMOTION_LOCKS) {
   let sc = null;
   if (scorecardKey) { try { const raw = await env.LAB_STORE.get(scorecardKey); sc = raw ? JSON.parse(raw) : null; } catch { sc = null; } }
   if (sc) {
-    const signals = signalProgress(sc, await paperCounts(env, paperWalletsFor(sc)));
+    const signals = signalProgress(sc, await paperCounts(env, paperWalletsFor(sc), axisByWalletOf(sc)));
     const view = { headline: proofHeadline(sc, now, { judgments: await recordedJudgments(env, sc), locks }), signals, boardAsOf: sc.asOf || null };
     try { await env.LAB_STORE.put(PULSE_BOARD_KEY, JSON.stringify(view), { expirationTtl: Math.max(60, Math.ceil(HEADLINE_MAX_AGE_MS / 1000)) }); } catch { /* serve without saving */ }
     return view;
@@ -67,7 +70,7 @@ async function boardView(env, scorecardKey, now, locks = PROMOTION_LOCKS) {
     const age = now - Date.parse(v?.boardAsOf || "");
     if (v && Number.isFinite(age) && age >= 0 && age <= HEADLINE_MAX_AGE_MS) {
       // Re-read the paper counts: they move between scoreboard refreshes.
-      const counts = await paperCounts(env, (v.signals || []).map((x) => x.paper?.wallet).filter(Boolean));
+      const counts = await paperCounts(env, (v.signals || []).map((x) => x.paper?.wallet).filter(Boolean), Object.fromEntries((v.signals || []).filter((x) => x.paper?.wallet).map((x) => [x.paper.wallet.toLowerCase(), x.axis])));
       const signals = (v.signals || []).map((x) => (x.paper ? { ...x, paper: { ...x.paper, trades: counts[x.paper.wallet.toLowerCase()] ?? null } } : x));
       return { headline: v.headline || null, signals, boardAsOf: v.boardAsOf };
     }

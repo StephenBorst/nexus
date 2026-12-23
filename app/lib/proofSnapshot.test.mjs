@@ -60,7 +60,7 @@ test("the market story leads when it reads; the computed claim stays under it, a
   const s = proofSnapshotHtml({ ...PULSE, headline: null }, STORY);
   assert.match(s, /<h1[^>]*>This week longs made money, shorts lost\.<\/h1>/);
   assert.match(s, /This week: longs \+\$438, shorts −\$1,754/);
-  assert.ok(s.includes(`Paper only. ${HEADLINE_DEFAULT.title}`));
+  assert.ok(!s.includes("Paper only."), "no status line when nothing cleared");
   assert.match(proofSnapshotHtml(PULSE, STORY), /level_reclaim cleared the bar\./, "a cleared read is still named");
   assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss));
   assert.equal(proofSnapshotHtml(PULSE, null), proofSnapshotHtml(PULSE));
@@ -84,7 +84,7 @@ test("the Function: meta + snapshot over the real index.html's boot screen, puls
   assert.match(html, new RegExp(`id="${PROOF_BOOT_LAYER_ID}"[\\s\\S]*data-nx-boot-layer=""`), "the boot layer is written before #root");
   assert.match(html, /<div id="root">\s*<div class="nx-boot"/, "React's root is untouched");
   assert.match(html, /class="nx-boot-sub"/, "the boot screen stays under the layer");
-  assert.match(html, /<title>Proof: every bot, on paper, in public \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<title>Proof: every strategy, on paper, in public \| Nexus Trading Labs<\/title>/);
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
 });
 
@@ -99,7 +99,7 @@ test("fail open: a dead, slow or odd pulse serves the page with its meta and the
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.match(html, /class="nx-boot-sub"/);
-    assert.match(html, /<title>Proof: every bot, on paper, in public/);
+    assert.match(html, /<title>Proof: every strategy, on paper, in public/);
   }
   const notFound = await gateProofPage({ pathname: "/proof", loadApp: app("x", 404), fetchImpl: serving(PULSE).fetchImpl });
   assert.equal(notFound.status, 404, "the app shell missing is passed through untouched");

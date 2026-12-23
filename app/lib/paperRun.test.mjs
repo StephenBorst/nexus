@@ -240,3 +240,16 @@ test("a run's exits cover the whole record, or nothing (a windowed ledger would 
   const cut = paperRun("level_reclaim", { started_at: "2026-11-01T00:00:00Z", paper_trades: rows(9), paper_agg: { trades: 60, wins: 20 } });
   assert.equal(cut.exits, null);
 });
+
+test("a fill opened before the signed start stays in the ledger, uncounted (2026-12-22)", () => {
+  const pre = { symbol: "PERP_DOGE_USDC", direction: "LONG", entry_price: 0.05023, exit_price: 0.05232, pnl: 4.16, reason: "TP", sl_percent: 2.496, opened_at: "2026-12-22T21:01:47.089Z", closed_at: "2026-12-22T22:23:43.783Z" };
+  const run = paperRun("oi_coil_break_okx", { started_at: "2026-12-22T20:17:21.420Z", paper_trades: [pre], paper_agg: { trades: 1, wins: 1 } });
+  assert.deepEqual([run.count, run.wins, run.preStart, run.trades.length], [0, 0, 1, 0]);
+  assert.deepEqual(run.exits, { target: 0, stop: 0, time: 0, other: 0 });
+  const day1 = { ...pre, opened_at: "2026-12-23T01:00:00.000Z", closed_at: "2026-12-23T02:00:00.000Z" };
+  const run2 = paperRun("oi_coil_break_okx", { started_at: "2026-12-22T20:17:21.420Z", paper_trades: [pre, day1], paper_agg: { trades: 2, wins: 2 } });
+  assert.deepEqual([run2.count, run2.wins, run2.preStart, run2.trades[0].n], [1, 1, 1, 1]);
+  const openPre = paperRun("range_z_fade", { started_at: "2026-12-22T22:17:21Z", paper_trades: [], paper_agg: { trades: 0, wins: 0 },
+    current_position: { symbol: "PERP_BTC_USDC", direction: "SHORT", paper: true, opened_at: "2026-12-22T22:20:51Z", entry_price: 90000 } });
+  assert.equal(openPre.open, null, "a pre-start open position is not a counted trade");
+});

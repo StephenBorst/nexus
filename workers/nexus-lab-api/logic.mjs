@@ -2287,8 +2287,8 @@ export function forecastDivergence(polyMarkets, futuresRows, cfg = FORECAST, opt
 // oracle and never as advice. The record still grades the call, not Quotient.
 //
 // Pure + side-effect-free: takes the raw `signals` array from the Quotient gateway
-// and returns a minimal, UI-ready board. Credits are metered upstream, so the ROUTE
-// caches (shared KV) — this function just normalizes, filters, ranks. Unit-tested
+// and returns a minimal, UI-ready board. No worker route calls this now (removed
+// 2026-12-23): it is the tested reference for the browser copy in qshape.ts. Unit-tested
 // against the documented response shape.
 export const QUOTIENT = {
   maxSignals: 24,

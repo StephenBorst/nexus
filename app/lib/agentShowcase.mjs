@@ -67,8 +67,8 @@ export function runsSummary({ rows, trades, openNow, unread, missing = [] }) {
   if (unread) return "The paper runs are unread right now.";
   if (!rows.length) return "No paper runs yet.";
   const who = missing.length
-    ? `${rows.length} of ${rows.length + missing.length} engines run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
-    : `${rows.length} engines, each with its own paper agent`;
+    ? `${rows.length} of ${rows.length + missing.length} strategies run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
+    : `${rows.length} strategies, each with its own paper agent`;
   return `${who} · ${trades} trades so far · ${openNow} open now.`;
 }
 

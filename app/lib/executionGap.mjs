@@ -15,7 +15,8 @@
 // (that is the judgment's job). A user's run never moves a stage (NO_STAGE_LINE).
 
 import { readPaperConfig } from "./housePaper.mjs";
-import { tradeR } from "./paperRun.mjs";
+import { tradeR, countedPaperTrades } from "./paperRun.mjs";
+import { registrationFor } from "./readPipeline.mjs";
 
 export const PAIR_WINDOW_MIN = 10;
 export const GAP_MIN_MATCHED = 5;
@@ -52,11 +53,8 @@ export function configDiff(read, config) {
 }
 
 /** Closed paper trades since the record start (paper_agg is the lifetime count; the 50-row window can't be). */
-export function lifetimeCount(state) {
-  const n = Number(state?.paper_agg?.trades);
-  const since = recordStart(state);
-  const rows = (Array.isArray(state?.paper_trades) ? state.paper_trades : []).filter((t) => t && ms(t.closed_at) != null && (ms(t.opened_at) ?? 0) >= since && t.reason !== "TP_PARTIAL").length;
-  return Number.isFinite(n) && n >= rows ? n : rows;
+export function lifetimeCount(state, read = null) {
+  return countedPaperTrades(state, read ? registrationFor(read)?.registeredAt : null);
 }
 
 const rowsOf = (state, from) => (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
@@ -83,7 +81,7 @@ const gapBps = (mine, ref, side, leg) => {
 export function executionGap({ read, config, state, refWallet, refState, now = Date.now() }) {
   const base = { read, refWallet };
   if (!state || !refState) return { ...base, unread: true };
-  const from = Math.max(recordStart(state), recordStart(refState));
+  const from = Math.max(recordStart(state), recordStart(refState), ms(registrationFor(read)?.registeredAt) ?? 0);
   const diff = configDiff(read, config || {});
   const mine = rowsOf(state, from), ref = rowsOf(refState, from);
   const myOpen = openOf(state, from), refOpen = openOf(refState, from);
@@ -125,7 +123,7 @@ export function executionGap({ read, config, state, refWallet, refState, now = D
     medianEntryBps: enough && entryGaps.length ? r1(median(entryGaps)) : null,
     medianLagMin: enough ? r1(median(pairs.map((p) => p.lagMin))) : null,
     // Each run as n of 30 closed trades since its own record start (the 30-trade judgment's count).
-    runs: { mine: { count: lifetimeCount(state), target: GAP_TARGET }, ref: { count: lifetimeCount(refState), target: GAP_TARGET } },
+    runs: { mine: { count: lifetimeCount(state, read), target: GAP_TARGET }, ref: { count: lifetimeCount(refState, read), target: GAP_TARGET } },
     configDiff: diff,
   };
 }

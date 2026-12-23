@@ -13,7 +13,7 @@ import { fundingHistory } from "./paperCostsRead.mjs";
 import { AXES, OVERLAP_PAIRS } from "./axisbt.mjs";
 import { REGIME_KEY, REGIME_STALE_MS } from "./regime.mjs";
 import { json } from "./shared.mjs";
-import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { REGISTERED_READS, registrationFor } from "../../app/lib/readPipeline.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
 import { recordStart, rowsSinceStart } from "../../app/lib/runLedger.mjs";
 import { YARDSTICK_IDS } from "../../app/lib/housePaper.mjs";
@@ -41,7 +41,10 @@ async function readBot(env, axis, wallet, { absent = "unread" } = {}) {
     const state = await withFullRecord(env, wallet, stored);
     const p = state.current_position;
     const open = p?.paper && p.symbol && (p.direction === "LONG" || p.direction === "SHORT") ? { coin: p.symbol, side: p.direction } : null;
-    return { axis, rows: rowsSinceStart(state, state.paper_trades), open, since: recordStart(state) || null };
+    // Dollars count from the signed start too: a pre-start fill stays in the ledger, out of every total.
+    const regMs = Date.parse(registrationFor(axis)?.registeredAt || "");
+    const rows = rowsSinceStart(state, state.paper_trades).filter((t) => !Number.isFinite(regMs) || (Date.parse(t.opened_at) || 0) >= regMs);
+    return { axis, rows, open, since: recordStart(state) || null };
   } catch { return { axis, unread: true }; }
 }
 

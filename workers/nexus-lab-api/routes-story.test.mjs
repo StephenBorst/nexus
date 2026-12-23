@@ -32,7 +32,7 @@ test("past 50 trades the permanent ledger's rows count too", async () => {
   env.LAB_STORE.m.set(ledgerChunkKey(W, 0), JSON.stringify([...all].reverse()));
   const s = await composeStory(env, { now: NOW });
   assert.equal(s.windows[1].sides[0].closed, 80);
-  assert.equal(s.families.find((f) => f.key === "session").bots, "6 bots · 1 open");
+  assert.equal(s.families.find((f) => f.key === "session").bots, "6 strategies · 1 open");
   assert.equal(s.regime, "BTC 4h DOWN");
   assert.deepEqual(s.bots, { total: REGISTERED_READS.length, open: 1, unread: 0 }, "the landing's count, never hardcoded");
   assert.ok(storyOk(s), "the client accepts it");
