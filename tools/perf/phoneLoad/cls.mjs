@@ -7,7 +7,7 @@
 //     /perp/PERP_ETH_USDC,/proof --fixtures <dir> [--runs 3] [--jobs 2] [--viewport 360x800] [--fresh] [--down] [--shots <dir>]
 //
 // Public GETs are read once, kept in --fixtures, and replayed after that, so before and after see the same bytes at the
-// same time. --fresh = a first visit (onboarding + disclaimer up); --down = every board unread; --min-wait <ms> = slower boards.
+// same time. --fresh = a first visit (disclaimer up); --down = every board unread; --min-wait <ms> = slower boards.
 import fs from "node:fs";
 import path from "node:path";
 import { keyOf, median } from "./clsRules.mjs";
