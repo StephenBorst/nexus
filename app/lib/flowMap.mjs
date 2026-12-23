@@ -19,10 +19,10 @@ import { hourBucket } from "./basisStack.mjs";
 import { FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT } from "./intelTape.mjs";
 import { regimeLine, REGIME_NOTE } from "./regimeLine.mjs";
 
-export const FLOW_NOTE = "A description, not a signal.";
+export const FLOW_NOTE = "A description of the move.";
 export const FLOW_SUB = "Where each market moved over 4 hours: price across, open interest up. From our hourly recording. Not graded.";
 // The one line over the plot (borst 2026-12-11, "cut text clutter"); FLOW_SUB moves into the Legend.
-export const FLOW_HEAD = `4h price vs. OI · ${FLOW_NOTE}`;
+export const FLOW_HEAD = "4h price vs. OI";
 export const FLOW_WINDOW_H = 4;   // the window both axes are measured over
 export const FLOW_TRAIL_H = 3;    // trail points: the same 4h change, measured 1, 2 and 3 hours earlier
 export const FLOW_STALE_MS = 2 * 3_600_000; // the brain writes a row an hour; a newest row older than this = unread
@@ -91,7 +91,7 @@ export function flowCopy(windowId) {
   const W = FLOW_WINDOWS[flowWindow(windowId)];
   if (W.id === FLOW_DEFAULT_WINDOW) return { head: FLOW_HEAD, sub: FLOW_SUB, trail: "Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago", flat: ON_AXIS };
   return {
-    head: `${W.id} price vs. OI · ${FLOW_NOTE}`,
+    head: `${W.id} price vs. OI`,
     sub: `Where each market moved over ${W.words}: price across, open interest up. From our hourly recording. Not graded.`,
     trail: `Dot = now · tap a dot to see its trail: the rolling ${W.id} change as it read 1, 2 and 3 hours ago`,
     flat: `Flat (${W.id})`,

@@ -33,7 +33,7 @@ test("regime: the live line with its age and rules; zero tags said plainly; unre
   assert.deepEqual(r.next_high_impact_release, { title: "Federal Funds Rate", at: "2026-12-09T19:00:00.000Z" });
   assert.equal(r.tags.this_month, 0);
   assert.match(r.tags.say, /no tagged sample/);
-  assert.match(r.note, /not a signal/);
+  assert.match(r.note, /Not graded/);
   assert.equal(regimeForCopilot(null).unread, true);
   assert.equal(regimeForCopilot({ ok: false, error: "regime_unread" }).unread, true);
   assert.equal(regimeContextLine(REGIME, NOW), "Regime · BTC 4h DOWN · Vol EXTREME · Macro CLEAR (read 3 min ago; a label, not graded)");

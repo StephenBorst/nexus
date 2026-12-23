@@ -31,7 +31,7 @@ export const ROOT_META = Object.freeze({
   headline: "Nexus Trading Labs",
   description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price.",
   url: "https://trade.nexustradinglabs.com",
-  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-22",
+  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-23",
   type: "website",
   publishedAt: null,
 });
@@ -331,7 +331,7 @@ export async function gateAutopsyPage({ axis, loadApp, fetchImpl = fetch, timeou
 
 // The boot screen inside #root (index.html: `<div id="root"><div class="nx-boot" …>…</div></div>`) swapped for
 // a static snapshot of the page. No boot screen in the expected shape = the HTML unchanged.
-const BOOT = /<div id="root">\s*<div class="nx-boot"[\s\S]*?<div class="nx-boot-sub">[^<]*<\/div>\s*<\/div>\s*<\/div>/;
+const BOOT = /<div id="root">\s*<div class="nx-boot"[\s\S]*?<div class="nx-boot-line"><\/div>\s*<\/div>\s*<\/div>/;
 export function withSnapshot(html, snapshot) {
   if (!snapshot || !BOOT.test(html)) return html;
   return html.replace(BOOT, () => `<div id="root">${snapshot}</div>`);

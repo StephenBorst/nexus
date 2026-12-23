@@ -52,7 +52,7 @@ function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
   const to = canRunOnPaper(axis) ? paperHref(axis) : null;
   if (!to) return <span aria-hidden="true" />;
   return (
-    <Link to={to} title="Run this read on paper as your own run. Not judged, moves no stage." onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+    <Link to={to} title="Run this read on paper as your own run. It changes nothing on this board." onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
       className="nx-btn" style={{
         display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minHeight: 32, padding: "0 12px", whiteSpace: "nowrap",
         fontFamily: UI, fontSize: 12.5, color: BRIGHT, textDecoration: "none", border: `1px solid ${C.borderStrong}`, borderRadius: 6,
