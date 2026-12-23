@@ -43,8 +43,8 @@ import { lifecycleState, describeUpdate, updateKind } from "@/lib/lifecycle.mjs"
 import Desks from "./Desks";
 import XAuthorsBoard, { useXBoardRead } from "./XAuthorsBoard";
 import { showXBoardPill } from "@/lib/xBoardPromo.mjs";
-import ArenaStrip from "./ArenaStrip";
 import WatchOnlyBanner from "./WatchOnlyBanner";
+import ProofAvatar from "@/pages/proof/ProofAvatar";
 import { bareTicker } from "@/utils/utils";
 import { pressKey, useEscapeKey } from "@/utils/a11y";
 import { C, LINE, SIGNAL } from "@/config/theme";
@@ -989,8 +989,20 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
   }
 
   // Trustless call grades (public-price graded, on-chain anchored) keyed by wallet.
-  const [graded, setGraded] = useState<Map<string, { hitRate: number; avgR: number; calls: number; score: number; meritRank: { tier: string; title: string; glyph: string } | null; rSeries: number[]; discipline: { score: number; scored: number } | null; regimeEdge: { best: { bucket: string; avgR: number; calls: number } } | null; calibration: { calibrated: boolean; inverted: boolean; gap: number } | null; contrarian: { calls: number; avgR: number; edge: number; score: number } | null }>>(new Map());
-  const [emerging, setEmerging] = useState<Map<string, { calls: number; toQualify: number }>>(new Map());
+  type GradedEntry = {
+    displayName: string | null; pfp: string | null;
+    hitRate: number; avgR: number; calls: number; score: number;
+    meritRank: { tier: string; title: string; glyph: string } | null;
+    rSeries: number[];
+    discipline: { score: number; scored: number } | null;
+    regimeEdge: { best: { bucket: string; avgR: number; calls: number } } | null;
+    calibration: { calibrated: boolean; inverted: boolean; gap: number } | null;
+    contrarian: { calls: number; avgR: number; edge: number; score: number } | null;
+  };
+  type EmergingEntry = { displayName: string | null; pfp: string | null; calls: number; toQualify: number };
+  const [graded, setGraded] = useState<Map<string, GradedEntry>>(new Map());
+  const [emerging, setEmerging] = useState<Map<string, EmergingEntry>>(new Map());
+  const [showEmerging, setShowEmerging] = useState(false);
   const [callLedger, setCallLedger] = useState<{ ledgerHash?: string; onChain?: { verified?: boolean; explorer?: string } | null } | null>(null);
   const [gradedState, setGradedState] = useState<"loading" | "ok" | "error">("loading");
   useEffect(() => {
@@ -1001,14 +1013,20 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
     ]).then(([lb, led]) => {
       if (cancel) return;
       setGradedState(lb && Array.isArray(lb.leaderboard) ? "ok" : "error");
-      const m = new Map<string, { hitRate: number; avgR: number; calls: number; score: number; meritRank: { tier: string; title: string; glyph: string } | null; rSeries: number[]; discipline: { score: number; scored: number } | null; regimeEdge: { best: { bucket: string; avgR: number; calls: number } } | null; calibration: { calibrated: boolean; inverted: boolean; gap: number } | null; contrarian: { calls: number; avgR: number; edge: number; score: number } | null }>();
+      const m = new Map<string, GradedEntry>();
       for (const e of (lb?.leaderboard || [])) {
-        if (e.wallet) m.set(e.wallet.toLowerCase(), { hitRate: e.hitRate, avgR: e.avgR, calls: e.calls, score: e.score, meritRank: e.meritRank ?? null, rSeries: Array.isArray(e.rSeries) ? e.rSeries : [], discipline: e.discipline ?? null, regimeEdge: e.regimeEdge ?? null, calibration: e.calibration ?? null, contrarian: e.contrarian ?? null });
+        if (e.wallet) m.set(e.wallet.toLowerCase(), {
+          displayName: e.displayName ?? null, pfp: e.pfp ?? null,
+          hitRate: e.hitRate, avgR: e.avgR, calls: e.calls, score: e.score,
+          meritRank: e.meritRank ?? null, rSeries: Array.isArray(e.rSeries) ? e.rSeries : [],
+          discipline: e.discipline ?? null, regimeEdge: e.regimeEdge ?? null,
+          calibration: e.calibration ?? null, contrarian: e.contrarian ?? null,
+        });
       }
       setGraded(m);
-      const em = new Map<string, { calls: number; toQualify: number }>();
+      const em = new Map<string, EmergingEntry>();
       for (const e of (lb?.emerging || [])) {
-        if (e.wallet) em.set(e.wallet.toLowerCase(), { calls: e.calls, toQualify: e.callsToQualify });
+        if (e.wallet) em.set(e.wallet.toLowerCase(), { displayName: e.displayName ?? null, pfp: e.pfp ?? null, calls: e.calls, toQualify: e.callsToQualify });
       }
       setEmerging(em);
       setCallLedger(led || null);
@@ -1017,209 +1035,182 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
   }, []);
 
   // Only callers graded from public price are ranked, in the grader's own order
-  // (/theses/leaderboard). EMERGING callers (1–4 graded calls) follow, unranked. Nobody else
-  // is listed, and nothing here is ordered by self-reported Lab statuses or the on-chain
-  // Rep Score (which counts outcomes callers close themselves): until someone is graded, the
-  // board says so. Every number in a row comes from the grader too (no on-chain Rep read).
-  const rows = useMemo(() => {
+  // (/theses/leaderboard). EMERGING callers (1–4 graded calls) are tucked into a
+  // collapsed secondary row so dash-only placeholders don't dilute the ranked board.
+  const { verifiedRows, emergingRows } = useMemo(() => {
     const byWallet = new Map(board.map((t) => [t.wallet.toLowerCase(), t]));
-    const row = (w: string) => {
-      const trader: TraderStats = byWallet.get(w) ?? { wallet: w, displayName: null, pfp: null, total: 0, wins: 0, losses: 0, active: 0, invalidated: 0, winRate: 0, avgRR: 0, bestRR: 0, bestTicker: "" };
+    const build = (w: string) => {
       const g = graded.get(w) || null;
-      return { ...trader, graded: g };
+      const em = emerging.get(w) || null;
+      const base: TraderStats = byWallet.get(w) ?? { wallet: w, displayName: null, pfp: null, total: 0, wins: 0, losses: 0, active: 0, invalidated: 0, winRate: 0, avgRR: 0, bestRR: 0, bestTicker: "" };
+      return {
+        ...base,
+        displayName: base.displayName ?? g?.displayName ?? em?.displayName ?? null,
+        pfp: base.pfp ?? g?.pfp ?? em?.pfp ?? null,
+        graded: g,
+        emerging: em,
+      };
     };
-    const verified = [...graded.keys()].map(row);                      // Map order = the grader's rank
-    const building = [...emerging.keys()].filter((w) => !graded.has(w)).map(row);
-    return [...verified, ...building];
+    return {
+      verifiedRows: [...graded.keys()].map(build),                        // Map order = the grader's rank
+      emergingRows: [...emerging.keys()].filter((w) => !graded.has(w)).map(build),
+    };
   }, [board, graded, emerging]);
 
   if (gradedState === "loading") {
-    return <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", padding: "12px 2px" }}>LOADING VERIFIED CALLERS…</div>;
+    return <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: C.text.faint, padding: "12px 2px" }}>LOADING VERIFIED CALLERS…</div>;
   }
   if (gradedState === "error") {
-    return <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", padding: "12px 2px" }}>The verified callers board didn’t load. Nothing is ranked until it does.</div>;
+    return <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, padding: "12px 2px" }}>The verified callers board didn’t load. Nothing is ranked until it does.</div>;
   }
-  if (rows.length === 0) {
+  if (verifiedRows.length === 0 && emergingRows.length === 0) {
     return <FeedEmptyState variant="ranks" />;
   }
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, paddingLeft: 2 }}>
-        <div style={{ width: 6, height: 6, borderRadius: "50%", background: graded.size > 0 ? C.text.bright : C.brand }} />
-        <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.muted }}>
-          {graded.size > 0
-            ? `${graded.size} verified caller${graded.size !== 1 ? "s" : ""} · graded from public price`
-            : `No verified callers yet · ${rows.length} emerging · 5 graded calls to rank`}
-        </span>
-      </div>
-      {callLedger?.ledgerHash && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10, paddingLeft: 2 }}>
-          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.muted }}>CALL LEDGER</span>
-          <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, borderRadius: 4, padding: "2px 7px" }}>
-            {callLedger.ledgerHash.slice(0, 10)}…{callLedger.ledgerHash.slice(-8)}
-          </code>
-          <a href={`${API_BASE}/theses/ledger`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, textDecoration: "none" }}>verify ↗</a>
-          {callLedger.onChain?.verified && (
-            <a href={callLedger.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, textDecoration: "none" }}>· ⛓ on-chain record ↗</a>
-          )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "6px 14px", marginBottom: 10, paddingLeft: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: graded.size > 0 ? C.text.bright : C.brand }} />
+          <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog }}>
+            {graded.size > 0
+              ? `${graded.size} verified caller${graded.size !== 1 ? "s" : ""} · graded from public price`
+              : `No verified callers yet · ${emergingRows.length} emerging caller${emergingRows.length !== 1 ? "s" : ""} · 5 graded calls to rank`}
+          </span>
         </div>
-      )}
-    {copyMsg && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", marginBottom: 8, paddingLeft: 2 }}>⚡ {copyMsg}</div>}
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {rows.map((trader, i) => {
-        const rank = trader.graded ? i + 1 : null;   // verified rows come first; emerging rows are unranked
-        // Trustless columns: show the GRADED record so the stats match the verified /
-        // emerging tier. Self-reported / agent-exec statuses are a DIFFERENT metric —
-        // showing an "80% win rate · 8/2" next to an "emerging, 1 graded call" badge is
-        // contradictory. Ungraded callers (emerging / unranked) show "—" until verified.
-        const g = trader.graded;
-        const gWins = g ? Math.round((g.hitRate / 100) * g.calls) : 0;
-        const gLosses = g ? Math.max(0, g.calls - gWins) : 0;
+        {callLedger?.ledgerHash && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.14em", color: C.text.muted }}>CALL LEDGER</span>
+            <code style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, borderRadius: 4, padding: "2px 7px" }}>
+              {callLedger.ledgerHash.slice(0, 10)}…{callLedger.ledgerHash.slice(-8)}
+            </code>
+            <a href={`${API_BASE}/theses/ledger`} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, textDecoration: "none" }}>verify ↗</a>
+            {callLedger.onChain?.verified && (
+              <a href={callLedger.onChain.explorer || "#"} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.fog, textDecoration: "none" }}>· ⛓ on-chain record ↗</a>
+            )}
+          </div>
+        )}
+      </div>
+    {copyMsg && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: C.text.bright, marginBottom: 8, paddingLeft: 2 }}>⚡ {copyMsg}</div>}
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {verifiedRows.map((trader, i) => {
+        const rank = i + 1;
+        const g = trader.graded!;
+        const gWins = Math.round((g.hitRate / 100) * g.calls);
+        const gLosses = Math.max(0, g.calls - gWins);
         const shortAddr = `${trader.wallet.slice(0, 6)}…${trader.wallet.slice(-4)}`;
         const isExpanded = expandedWallet === trader.wallet.toLowerCase();
         const traderTheses = feed.filter(t => t.wallet.toLowerCase() === trader.wallet.toLowerCase());
         const isOwn = walletAddress?.toLowerCase() === trader.wallet.toLowerCase();
 
         return (
-          <div key={trader.wallet} style={{
-            background: C.surface,
-            border: `1px solid ${rank === 1 ? C.borderStrong : C.border}`,
-            borderRadius: 12,
+          <div key={trader.wallet} className="nx-obsidian-card nx-obsidian-interactive" style={{
+            borderColor: rank === 1 ? C.borderStrong : undefined,
             overflow: "hidden",
           }}>
-            {/* Trader row */}
+            {/* Verified caller row */}
             <div role="button" tabIndex={0}
+              className="nx-ranks-row"
               onClick={() => setExpandedWallet(isExpanded ? null : trader.wallet.toLowerCase())} onKeyDown={pressKey(() => setExpandedWallet(isExpanded ? null : trader.wallet.toLowerCase()))}
-              style={{ padding: "14px 16px", cursor: "pointer", display: "flex", alignItems: "center", gap: isMobile ? "12px 10px" : 14, flexWrap: isMobile ? "wrap" : "nowrap", overflowX: isMobile ? "visible" : "auto" }}
             >
               {/* Rank */}
-              <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, minWidth: 28, flexShrink: 0, textAlign: "center", color: rank != null ? C.text.bright : C.text.faint }}>
-                {rank != null ? `#${rank}` : "—"}
+              <div className="nx-ranks-rank" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, color: C.text.bright }}>
+                #{rank}
               </div>
 
-              {/* Avatar */}
-              <ProfileLink wallet={trader.wallet} label={trader.displayName ?? shortAddr} style={{ flexShrink: 0, borderRadius: "50%" }}><Avatar pfp={trader.pfp} displayName={trader.displayName} size={32} /></ProfileLink>
+              {/* Circular Obsidian Mercury Avatar (reuses #946 ProofAvatar) */}
+              <ProfileLink wallet={trader.wallet} label={trader.displayName ?? shortAddr} style={{ gridArea: "avatar", flexShrink: 0, borderRadius: "50%" }}>
+                <ProofAvatar src={trader.pfp} name={trader.displayName ?? shortAddr} seed={trader.wallet} size={isMobile ? 36 : 40} />
+              </ProfileLink>
 
               {/* Identity */}
-              <div style={{ flexGrow: 1, flexShrink: 0, flexBasis: isMobile ? "calc(100% - 96px)" : 150, minWidth: isMobile ? 0 : 150, maxWidth: isMobile ? "none" : 280 }}>
-                {/* Name line — name truncates with ellipsis, YOU stays put */}
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <ProfileLink wallet={trader.wallet} label={trader.displayName ?? shortAddr} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 14, fontWeight: 600, color: C.text.bright, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <div className="nx-ranks-identity">
+                <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                  <ProfileLink wallet={trader.wallet} label={trader.displayName ?? shortAddr} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {trader.displayName ?? shortAddr}
                   </ProfileLink>
                   {isOwn && <span style={{ fontFamily: "var(--nx-font-mono)", color: C.text.muted, fontSize: 10, letterSpacing: "0.1em", flexShrink: 0 }}>YOU</span>}
                 </div>
-                {/* Badge line — never clipped, wraps if needed */}
-                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4, fontFamily: "var(--nx-font-mono)" }}>
-                  {trader.graded && <span title="Calls graded from public price." style={{ fontSize: 10, color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}>✓ Verified</span>}
-                  {trader.graded?.meritRank && <span title={`${trader.graded.meritRank.title}. Earned from graded calls. Not bought.`} style={{ fontSize: 10, color: C.canvas, fontWeight: 700, border: `1px solid ${C.accent}`, borderRadius: 4, padding: "1px 6px", background: C.accent }}>{trader.graded.meritRank.glyph} {trader.graded.meritRank.title}</span>}
-                  {/* CALIBRATED — earned: their bigger-conviction calls genuinely
-                      did better. Sizing skill, invisible in hit rate or P&L. */}
-                  {trader.graded?.calibration?.calibrated && <span title="Their calls split at the median of their own stated size or R:R. A small sample, not a grade." style={{ fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}>Bigger calls +{trader.graded.calibration.gap}R vs smaller</span>}
-                  {!trader.graded && emerging.has(trader.wallet.toLowerCase()) && (
-                    <span title="Resolved graded calls. 5 to become a Verified Caller." style={{ fontSize: 10, color: SIGNAL.watch, border: `1px solid ${LINE.watch}`, borderRadius: 4, padding: "1px 6px", background: SIGNAL.watchBg }}>
-                      Emerging · {emerging.get(trader.wallet.toLowerCase())!.toQualify} to verify
-                    </span>
-                  )}
-                  {/* No "Plan N" badge (honesty pass 2026-11-28): a 0–100 plan-quality blend is a score, not a grade.
-                      The flags it is built from stay on each call's own card. */}
-                  {/* Against the crowd: the average R of calls made against the crowd's lean at post time, shown only
-                      when net-positive. A count and an average, in ink: a small sample, not a tested edge. */}
-                  {trader.graded?.contrarian && trader.graded.contrarian.avgR > 0 && (
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5, marginTop: 5 }}>
+                  <span className="nx-proof-pill nx-proof-pill-live" title="Calls graded from public price.">✓ Verified</span>
+                  {g.meritRank && <span className="nx-proof-pill" title={`${g.meritRank.title}. Earned from graded calls. Not bought.`}>{g.meritRank.glyph} {g.meritRank.title}</span>}
+                  {g.calibration?.calibrated && <span className="nx-proof-pill" title="Their calls split at the median of their own stated size or R:R. A small sample, not a grade.">Bigger calls +{g.calibration.gap}R vs smaller</span>}
+                  {g.contrarian && g.contrarian.avgR > 0 && (
                     <span
-                      title={`Calls made against the crowd's lean at post time: +${trader.graded.contrarian.avgR}R average over ${trader.graded.contrarian.calls}; ${trader.graded.contrarian.edge >= 0 ? "+" : ""}${trader.graded.contrarian.edge}R vs their calls with the crowd. A small sample, not a grade.`}
-                      style={{ fontSize: 10, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "1px 6px" }}
+                      className="nx-proof-pill"
+                      title={`Calls made against the crowd's lean at post time: +${g.contrarian.avgR}R average over ${g.contrarian.calls}; ${g.contrarian.edge >= 0 ? "+" : ""}${g.contrarian.edge}R vs their calls with the crowd. A small sample, not a grade.`}
                     >
-                      Against the crowd +{trader.graded.contrarian.avgR}R · {trader.graded.contrarian.calls}
+                      Against the crowd +{g.contrarian.avgR}R · {g.contrarian.calls}
                     </span>
                   )}
                   <NexusTierBadge address={trader.wallet} />
                 </div>
-                {trader.graded ? (
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.muted, marginTop: 4 }}>
-                    {trader.graded.hitRate.toFixed(0)}% hit · <span title="R = profit per call in multiples of what was risked. +1R made the risk back. +2R made twice it. Averaged across every graded call.">{trader.graded.avgR > 0 ? "+" : ""}{trader.graded.avgR.toFixed(2)}R avg</span> · {trader.graded.calls} graded calls
-                    {trader.graded.regimeEdge && (
-                      <span title="Their highest average R among market states with 5+ graded calls, classified from the candles before each call. A slice of their own record, not a grade.">
-                        {" "}· {REGIME_LABEL[trader.graded.regimeEdge.best.bucket] ?? trader.graded.regimeEdge.best.bucket}: {trader.graded.regimeEdge.best.avgR > 0 ? "+" : ""}{Number(trader.graded.regimeEdge.best.avgR).toFixed(2)}R over {trader.graded.regimeEdge.best.calls}
-                      </span>
-                    )}
+                <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, marginTop: 5, lineHeight: 1.45 }}>
+                  {g.hitRate.toFixed(0)}% hit · <span title="R = profit per call in multiples of what was risked. +1R made the risk back. +2R made twice it. Averaged across every graded call.">{g.avgR > 0 ? "+" : ""}{g.avgR.toFixed(2)}R avg</span> · {g.calls} graded call{g.calls !== 1 ? "s" : ""}
+                  {g.regimeEdge && (
+                    <span title="Their highest average R among market states with 5+ graded calls, classified from the candles before each call. A slice of their own record, not a grade.">
+                      {" "}· {REGIME_LABEL[g.regimeEdge.best.bucket] ?? g.regimeEdge.best.bucket}: {g.regimeEdge.best.avgR > 0 ? "+" : ""}{Number(g.regimeEdge.best.avgR).toFixed(2)}R over {g.regimeEdge.best.calls}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Aligned stats + R-curve sparkline */}
+              <div className="nx-ranks-stats">
+                <div className="nx-ranks-stat-curve">
+                  <div className="nx-ranks-stat-label" title="Running profit across graded calls, in R. Up and to the right = right, consistently.">R CURVE</div>
+                  {g.rSeries.length >= 2
+                    ? <Sparkline points={g.rSeries} width={isMobile ? 64 : 76} height={22} />
+                    : <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.faint }}>—</span>}
+                </div>
+                <div className="nx-ranks-stat nx-ranks-stat-win">
+                  <div className="nx-ranks-stat-label">WIN RATE</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 15 : 16, fontWeight: 600, color: C.text.bright }}>
+                    {g.hitRate.toFixed(0)}%
                   </div>
-                ) : (
-                  <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.faint, marginTop: 4 }}>{shortAddr}</div>
+                </div>
+                <div className="nx-ranks-stat nx-ranks-stat-wl">
+                  <div className="nx-ranks-stat-label">W / L</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, whiteSpace: "nowrap" }}>
+                    <span style={{ color: C.pos }}>{gWins}</span>
+                    <span style={{ color: C.text.faint }}>/</span>
+                    <span style={{ color: C.neg }}>{gLosses}</span>
+                  </div>
+                </div>
+                <div className="nx-ranks-stat nx-ranks-stat-rr" title="Average planned reward-to-risk across this caller's public calls, read from their entry, stop and first target.">
+                  <div className="nx-ranks-stat-label">R:R</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, color: C.text.bright, whiteSpace: "nowrap" }}>
+                    1:{trader.avgRR.toFixed(1)}
+                  </div>
+                </div>
+                <div className="nx-ranks-stat nx-ranks-stat-act">
+                  <div className="nx-ranks-stat-label">ACTIVE</div>
+                  <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: isMobile ? 13 : 14, fontWeight: 600, color: trader.active > 0 ? C.text.bright : C.text.faint }}>
+                    {trader.active}
+                  </div>
+                </div>
+              </div>
+
+              {/* Trailing Autocopy + expand chevron */}
+              <div className="nx-ranks-trail">
+                {walletAddress && !isOwn && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); toggleCopyCaller(trader.wallet); }}
+                    disabled={copyBusy === trader.wallet.toLowerCase()}
+                    title="Your agent mirrors this caller's next public call. Your size, mode and guardrails."
+                    style={{
+                      flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
+                      background: copyLeaders.has(trader.wallet.toLowerCase()) ? C.accent : "none",
+                      color: copyLeaders.has(trader.wallet.toLowerCase()) ? C.canvas : C.text.bright,
+                      border: `1px solid ${C.accent}`, borderRadius: 15, height: 28, padding: "0 11px", cursor: "pointer", whiteSpace: "nowrap",
+                    }}
+                  >
+                    {copyLeaders.has(trader.wallet.toLowerCase()) ? "Copying" : "Autocopy"}
+                  </button>
                 )}
-              </div>
-
-              {/* Cumulative-R equity curve — the trustless track record as a shape,
-                  not just a number. Only for graded callers with ≥2 resolved calls. */}
-              {trader.graded && trader.graded.rSeries.length >= 2 && (
-                <div style={{ flex: "1 1 72px", minWidth: 72, textAlign: "center" }}>
-                  <div title="Running profit across graded calls, in R. Up and to the right = right, consistently." style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginBottom: 3 }}>R CURVE</div>
-                  <Sparkline points={trader.graded.rSeries} width={72} height={22} />
+                <div aria-hidden style={{ color: C.text.muted, fontSize: 14, width: 12, textAlign: "center", flexShrink: 0, transform: isExpanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
+                  ›
                 </div>
-              )}
-
-              {/* Win rate — hero stat */}
-              <div style={{ textAlign: "center", flex: "1 1 60px", minWidth: 60 }}>
-                <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginBottom: 3 }}>WIN RATE</div>
-                <div style={{
-                  fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 600,
-                  color: !g ? C.text.faint : C.text.bright,
-                }}>
-                  {g ? `${g.hitRate.toFixed(0)}%` : "—"}
-                </div>
-              </div>
-
-              {/* W / L */}
-              <div style={{ textAlign: "center", flex: "1 1 44px", minWidth: 44 }}>
-                <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginBottom: 3 }}>W / L</div>
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600 }}>
-                  {g ? (
-                    <>
-                      <span style={{ color: C.pos }}>{gWins}</span>
-                      <span style={{ color: C.text.faint }}> / </span>
-                      <span style={{ color: C.neg }}>{gLosses}</span>
-                    </>
-                  ) : <span style={{ color: "#52525b" }}>—</span>}
-                </div>
-              </div>
-
-              {/* Planned R:R, read from each public call's levels (what the grader pays on a win) */}
-              <div title="Average planned reward-to-risk across this caller's public calls, read from their entry, stop and first target." style={{ textAlign: "center", flex: "1 1 50px", minWidth: 50 }}>
-                <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginBottom: 3 }}>PLANNED R:R</div>
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, color: C.text.bright }}>
-                  1:{trader.avgRR.toFixed(1)}
-                </div>
-              </div>
-
-              {/* Active */}
-              <div style={{ textAlign: "center", flex: "1 1 40px", minWidth: 40 }}>
-                <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.muted, fontFamily: "var(--nx-font-mono)", marginBottom: 3 }}>ACTIVE</div>
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 15, fontWeight: 600, color: trader.active > 0 ? C.text.bright : C.text.faint }}>
-                  {trader.active}
-                </div>
-              </div>
-
-              {/* ⚡ Autocopy this caller — your agent mirrors their next public call */}
-              {walletAddress && !isOwn && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); toggleCopyCaller(trader.wallet); }}
-                  disabled={copyBusy === trader.wallet.toLowerCase()}
-                  title="Your agent mirrors this caller's next public call. Your size, mode and guardrails."
-                  style={{
-                    flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                    background: copyLeaders.has(trader.wallet.toLowerCase()) ? C.accent : "none",
-                    color: copyLeaders.has(trader.wallet.toLowerCase()) ? C.canvas : C.text.bright,
-                    border: `1px solid ${C.accent}`, borderRadius: 15, height: 30, padding: "0 12px", cursor: "pointer", whiteSpace: "nowrap",
-                  }}
-                >
-                  {copyLeaders.has(trader.wallet.toLowerCase()) ? "Copying" : "Autocopy"}
-                </button>
-              )}
-
-              {/* Expand chevron */}
-              <div aria-hidden style={{ color: C.text.muted, fontSize: 12, flexShrink: 0, paddingLeft: 4, transform: isExpanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
-                ›
               </div>
             </div>
 
@@ -1302,6 +1293,70 @@ function LeaderboardView({ feed, walletAddress, onCopy }: {
         );
       })}
     </div>
+    {emergingRows.length > 0 && (
+      <div style={{ marginTop: 10, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+        <button
+          type="button"
+          className="nx-ranks-emerging-btn"
+          aria-expanded={showEmerging}
+          onClick={() => setShowEmerging((v) => !v)}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap" }}>
+            <span style={{ color: C.text.bright, fontWeight: 500 }}>
+              {emergingRows.length} emerging caller{emergingRows.length !== 1 ? "s" : ""}
+            </span>
+            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
+              5 graded calls to rank
+            </span>
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted }}>
+            {showEmerging ? "Hide" : "Show"}
+            <span aria-hidden style={{ display: "inline-block", fontSize: 13, transform: showEmerging ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>›</span>
+          </span>
+        </button>
+        {showEmerging && (
+          <div style={{ borderTop: `1px solid ${C.border}` }}>
+            {emergingRows.map((row, idx) => {
+              const shortAddr = `${row.wallet.slice(0, 6)}…${row.wallet.slice(-4)}`;
+              const label = row.displayName ?? shortAddr;
+              const info = row.emerging;
+              return (
+                <div
+                  key={row.wallet}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "9px 14px",
+                    borderTop: idx === 0 ? "none" : `1px solid ${C.border}`,
+                    minWidth: 0,
+                  }}
+                >
+                  <ProfileLink wallet={row.wallet} label={label} style={{ flexShrink: 0, borderRadius: "50%" }}>
+                    <ProofAvatar src={row.pfp} name={label} seed={row.wallet} size={28} />
+                  </ProfileLink>
+                  <ProfileLink wallet={row.wallet} label={label} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13.5, fontWeight: 500, color: C.text.bright, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: "1 1 0" }}>
+                    {label}
+                  </ProfileLink>
+                  {info && (
+                    <span
+                      className="nx-proof-pill"
+                      title="Resolved graded calls. 5 to become a Verified Caller."
+                      style={{ color: SIGNAL.watch, borderColor: LINE.watch, background: SIGNAL.watchBg }}
+                    >
+                      {info.toQualify} to verify
+                    </span>
+                  )}
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: C.text.muted, flexShrink: 0, whiteSpace: "nowrap" }}>
+                    {info ? `${info.calls} graded` : shortAddr}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    )}
     </>
   );
 }
@@ -1391,7 +1446,7 @@ function ContributePrompt({ prominent = false }: { prominent?: boolean }) {
 // ─── Live pulse strip ────────────────────────────────────────────────────────
 // At-a-glance activity so even a thin feed reads as a living system, not a ghost
 // town. Derived entirely from the already-loaded feed — no extra fetch.
-function FeedPulse({ feed }: { feed: FeedThesis[] }) {
+function FeedPulse({ feed, isMobile = false }: { feed: FeedThesis[]; isMobile?: boolean }) {
   if (feed.length === 0) return null;
   const callers = new Set(feed.filter((t) => !t.agent).map((t) => t.wallet.toLowerCase())).size;
   // "Live" = open AND not yet price-graded. A call whose price already touched TP/SL is
@@ -1421,7 +1476,7 @@ function FeedPulse({ feed }: { feed: FeedThesis[] }) {
     { label: "LAST CALL", val: ageStr },
   ];
   return (
-    <div className="nx-obsidian" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: "14px 20px", padding: "14px 16px", marginBottom: 20 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+    <div className="nx-obsidian" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(auto-fit, minmax(92px, 1fr))", gap: isMobile ? "12px 10px" : "14px 20px", padding: isMobile ? "12px 14px" : "14px 16px", marginBottom: 14 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
       {stats.map((s) => (
         <div key={s.label} style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 17, fontWeight: 600, color: C.text.bright, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{s.val}</div>
@@ -1441,7 +1496,6 @@ const FEED_PAGE = 20;
 
 export default function FeedPage() {
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
   const [feed, setFeed] = useState<FeedThesis[]>([]);
   // Real social summary per thesis id (batched, off the hot /feed path) → the SocialBar
   // shows true 🔥-like + comment counts (and whether YOU liked) upfront. Refetched when
@@ -1669,9 +1723,9 @@ export default function FeedPage() {
   const flywheel = (
     <div style={{ ...readingShell(isMobile, { top: 10, bottom: 10 }), display: "flex", flexDirection: "column", gap: 8 }}>
       {/* The bulky $NEXUS stat card was redundant with the top ticker — keep the slim
-          BUY $NEXUS row and the treasury flywheel. */}
+          BUY $NEXUS row; TreasuryInventory stays on Following (and HoldersRoom) only. */}
       <NexusBuyBar />
-      <TreasuryInventory />
+      {view === "following" && <TreasuryInventory />}
     </div>
   );
 
@@ -1765,8 +1819,8 @@ export default function FeedPage() {
 
       <div className="nx-stagger" style={view === "ranks" && ranksBoard === "x" ? readingShellClearLauncher(isMobile, { top: 16 }) : readingShell(isMobile, { top: 16, bottom: 16 })}>
 
-        {/* 👁 Watch-only framing for disconnected visitors (cold-start friction) */}
-        {!walletAddress && <WatchOnlyBanner />}
+        {/* 👁 Watch-only framing for disconnected visitors (non-Ranks tabs) */}
+        {view !== "ranks" && !walletAddress && <WatchOnlyBanner />}
 
         {/* Cold-start: when the feed is sparse, put the "post the first call" CTA up top
             so every visitor sees it immediately (not buried at the bottom). */}
@@ -1823,9 +1877,10 @@ export default function FeedPage() {
                 Feed didn’t load. Check your connection.
               </div>
             )}
+            {/* Live scoreboard leads the Ranks view right under the header/tab bar. */}
+            {!loading && !error && <FeedPulse feed={feed} isMobile={isMobile} />}
             {/* VERIFIED CALLERS is the headline of this tab — the ranked, publicly-graded
-                callers. It leads so the eye flows straight from a Feed call to WHO ranks.
-                Everything below is supporting ecosystem context. */}
+                callers. Everything below is tight supporting context. */}
             {!loading && !error && showXBoardPill(xRead, openedOnXBoard) && (
               <div role="group" aria-label="Which board" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "2px 0 12px" }}>
                 <Pill active={ranksBoard === "callers"} onClick={() => setRanksBoard("callers")}>Callers</Pill>
@@ -1836,36 +1891,13 @@ export default function FeedPage() {
               <LeaderboardView feed={feed} walletAddress={walletAddress} onCopy={setCopyTarget} />
             )}
             {!loading && !error && ranksBoard === "x" && <XAuthorsBoard read={xRead} />}
-            {/* Bridge to the unified Proof hub — /proof is every trustless record (callers,
-                agents, arena, desks) under the on-chain ledger, in one place. */}
-            {!loading && !error && (
-              <div role="link" tabIndex={0} onClick={() => navigate("/proof")} onKeyDown={pressKey(() => navigate("/proof"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", margin: "12px 0", cursor: "pointer" }}>
-                <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, lineHeight: 1.55 }}>
-                  <b style={{ color: C.text.bright, fontWeight: 600 }}>The Proof</b> — every track record on Nexus (callers, agents, Arena, desks) in one place, with a ledger anyone can recompute.
-                </span>
-                <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500, color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 15, height: 28, display: "inline-flex", alignItems: "center", padding: "0 12px", whiteSpace: "nowrap" }}>Open Proof →</span>
-              </div>
-            )}
-            {/* Q Signals discovery — Quotient fair value vs the market, mapped to perp reads.
-                PRO + pay-per-pull, so we LINK to the lens (never show paid data on a public surface). */}
-            {!loading && !error && (
-              <div role="link" tabIndex={0} onClick={() => navigate("/lab?lens=qsignals")} onKeyDown={pressKey(() => navigate("/lab?lens=qsignals"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", margin: "12px 0", cursor: "pointer" }}>
-                <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, lineHeight: 1.55 }}>
-                  <b style={{ color: C.text.bright, fontWeight: 600 }}>Q Signals</b> — Quotient&rsquo;s model fair value vs the live market, mapped to perp reads. PRO &middot; your wallet pays per pull.
-                </span>
-                <span style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500, color: C.text.bright, border: `1px solid ${C.borderStrong}`, borderRadius: 15, height: 28, display: "inline-flex", alignItems: "center", padding: "0 12px", whiteSpace: "nowrap" }}>Open Lab →</span>
-              </div>
-            )}
-            {/* Ecosystem context below the ranking — the just-resolved grade tape (proof of
-                the ranking), live positions, the pulse stats, and the secondary boards. */}
-            {!loading && !error && <FeedPulse feed={feed} />}
+            {/* Tight supporting proof strips right below the ranking. */}
             {!loading && !error && <Resolved events={resolutions} />}
+            {!loading && !error && <Contrarians />}
             {!loading && !error && <LiveNow />}
             {!loading && !error && <TakesStrip />}
             {!loading && !error && <Contested />}
-            {!loading && !error && <Contrarians />}
             {!loading && !error && <Desks walletAddress={walletAddress} />}
-            {!loading && !error && <ArenaStrip />}
             {!loading && !error && <LeakReport />}
           </>
         )}
