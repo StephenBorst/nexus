@@ -18,7 +18,8 @@ import { callLifecycle } from "./callLifecycle.mjs";
 
 export const SITE = "https://trade.nexustradinglabs.com";
 export const OG_HOST = "https://og.nexustradinglabs.com";
-const SUFFIX = " | Nexus Trading Labs";
+const SUFFIX = " — Nexus Trading Labs";
+const TWITTER_SITE = "@nexustradinglab";
 
 const tickerOf = (symbol) => String(symbol || "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const shortWallet = (w) => (w && w.length > 12 ? `${w.slice(0, 6)}…${w.slice(-4)}` : String(w || ""));
@@ -109,8 +110,8 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Tags the app's index.html carries for the whole site; a call page replaces every one of them.
-const SITE_TAG = /\s*<meta\s+(?:property|name)="(?:og:(?:title|description|image|url|type)|twitter:(?:title|description|image|card)|description)"[^>]*>/gi;
+// Tags the app's index.html carries for the whole site; a call/route page replaces every one of them.
+const SITE_TAG = /\s*(?:<meta\s+(?:property|name)="(?:og:(?:site_name|title|description|image|image:alt|url|type)|twitter:(?:site|title|description|image|card)|description)"[^>]*>|<link\s+rel="canonical"[^>]*>)/gi;
 
 /**
  * The app's HTML with the call's head tags and a <noscript> summary. Pure string work, so the Pages
@@ -119,16 +120,20 @@ const SITE_TAG = /\s*<meta\s+(?:property|name)="(?:og:(?:title|description|image
 export function injectCallMeta(html, meta) {
   const src = String(html || "");
   if (!/<\/head>/i.test(src) || !meta) return src;
+  const alt = meta.imageAlt || meta.headline || meta.title || "Nexus Trading Labs";
   const head = [
     `<meta name="description" content="${esc(meta.description)}" />`,
     `<link rel="canonical" href="${esc(meta.url)}" />`,
+    `<meta property="og:site_name" content="Nexus Trading Labs" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:image" content="${esc(meta.image)}" />`,
+    `<meta property="og:image:alt" content="${esc(alt)}" />`,
     `<meta property="og:url" content="${esc(meta.url)}" />`,
     `<meta property="og:type" content="${esc(meta.type || "article")}" />`,
     meta.publishedAt && (meta.type || "article") === "article" ? `<meta property="article:published_time" content="${new Date(meta.publishedAt).toISOString()}" />` : null,
     `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:site" content="${TWITTER_SITE}" />`,
     `<meta name="twitter:title" content="${esc(meta.title)}" />`,
     `<meta name="twitter:description" content="${esc(meta.description)}" />`,
     `<meta name="twitter:image" content="${esc(meta.image)}" />`,

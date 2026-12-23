@@ -1,0 +1,91 @@
+// Unified SEO, link-preview, icon, manifest, and JSON-LD contract for nexus (trade.nexustradinglabs.com).
+// Run: node --test app/lib/seoContract.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { routeMetaFor } from "./routeMeta.mjs";
+import { ROOT_META, gateRoutePage } from "./seoGate.mjs";
+
+const ROOT = new URL("../../", import.meta.url).pathname;
+const read = (f) => readFileSync(`${ROOT}${f}`, "utf8");
+const readBin = (f) => readFileSync(`${ROOT}${f}`);
+
+const EXPECTED_DESC = "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.";
+const EXPECTED_OG = "https://trade.nexustradinglabs.com/og-v2.png";
+const EXPECTED_X = "https://x.com/nexustradinglab";
+
+function pngSize(buf) {
+  assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "valid PNG");
+  return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+}
+
+test("index.html matches the unified brand SEO contract", () => {
+  const html = read("index.html");
+  assert.match(html, /<title>Nexus Trading Labs<\/title>/);
+  assert.ok(html.includes(`<meta name="description" content="${EXPECTED_DESC}" />`));
+  assert.ok(html.includes(`<meta property="og:description" content="${EXPECTED_DESC}" />`));
+  assert.ok(html.includes(`<meta name="twitter:description" content="${EXPECTED_DESC}" />`));
+  assert.ok(html.includes(`<meta property="og:site_name" content="Nexus Trading Labs" />`));
+  assert.ok(html.includes(`<meta property="og:url" content="https://trade.nexustradinglabs.com/" />`));
+  assert.ok(html.includes(`<link rel="canonical" href="https://trade.nexustradinglabs.com/" />`));
+  assert.ok(html.includes(`<meta property="og:image" content="${EXPECTED_OG}" />`));
+  assert.ok(html.includes(`<meta name="twitter:image" content="${EXPECTED_OG}" />`));
+  assert.ok(html.includes(`<meta property="og:image:width" content="1200" />`));
+  assert.ok(html.includes(`<meta property="og:image:height" content="630" />`));
+  assert.ok(html.includes(`<meta property="og:image:alt" content="Nexus Trading Labs" />`));
+  assert.ok(html.includes(`<meta name="twitter:card" content="summary_large_image" />`));
+  assert.ok(html.includes(`<meta name="twitter:site" content="@nexustradinglab" />`));
+  assert.ok(html.includes(`<meta name="theme-color" content="#0a0a0b" />`));
+  assert.ok(html.includes(`<link rel="manifest" href="/manifest.webmanifest" />`));
+  assert.doesNotMatch(html, /embed-mini\.png/i);
+  assert.doesNotMatch(html, /discord\.gg|discord\.com|t\.me\//i);
+});
+
+test("JSON-LD in index.html includes Organization and WebApplication with sameAs linking X only", () => {
+  const html = read("index.html");
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const org = blocks.find((b) => b["@type"] === "Organization");
+  const app = blocks.find((b) => b["@type"] === "WebApplication");
+  assert.ok(org, "Organization JSON-LD present");
+  assert.ok(app, "WebApplication JSON-LD present");
+  assert.equal(org.description, EXPECTED_DESC);
+  assert.deepEqual(org.sameAs, [EXPECTED_X]);
+  assert.equal(app.description, EXPECTED_DESC);
+  assert.deepEqual(app.publisher.sameAs, [EXPECTED_X]);
+});
+
+test("edge route titles, root meta, og-v2.png, and dual manifests are consistent", async () => {
+  assert.equal(ROOT_META.description, EXPECTED_DESC);
+  assert.equal(ROOT_META.image, EXPECTED_OG);
+  assert.equal(routeMetaFor("/perp/PERP_BTC_USDC").title, "Trade — Nexus Trading Labs");
+  assert.equal(routeMetaFor("/proof").title, "Proof — Nexus Trading Labs");
+  assert.equal(routeMetaFor("/lab").title, "Lab — Nexus Trading Labs");
+  assert.equal(routeMetaFor("/token").title, "Spot — Nexus Trading Labs");
+
+  const html = read("index.html");
+  const res = await gateRoutePage({ pathname: "/token", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
+  const out = await res.text();
+  assert.match(out, /<title>Spot — Nexus Trading Labs<\/title>/);
+  assert.ok(out.includes(`<meta property="og:site_name" content="Nexus Trading Labs" />`));
+  assert.ok(out.includes(`<meta name="twitter:site" content="@nexustradinglab" />`));
+  assert.ok(out.includes(`<meta property="og:image" content="${EXPECTED_OG}" />`));
+  assert.ok(out.includes(`<meta property="og:image:width" content="1200" />`));
+  assert.ok(out.includes(`<meta property="og:image:height" content="630" />`));
+  assert.ok(out.includes(`<meta property="og:image:alt" content="Spot" />`));
+
+  assert.deepEqual(pngSize(readBin("public/og-v2.png")), [1200, 630]);
+  assert.ok(existsSync(`${ROOT}public/manifest.webmanifest`));
+  assert.equal(read("public/manifest.json"), read("public/manifest.webmanifest"));
+  const manifest = JSON.parse(read("public/manifest.webmanifest"));
+  assert.equal(manifest.description, EXPECTED_DESC);
+  assert.equal(manifest.theme_color, "#0a0a0b");
+  assert.equal(manifest.background_color, "#0a0a0b");
+});
+
+test("runtime config points at trade.nexustradinglabs.com with Obsidian theme-color", () => {
+  const cfg = read("public/config.js");
+  assert.ok(cfg.includes(`"VITE_SEO_SITE_URL": "https://trade.nexustradinglabs.com"`));
+  assert.ok(cfg.includes(`"VITE_SEO_THEME_COLOR": "#0a0a0b"`));
+  assert.ok(cfg.includes(`"VITE_SEO_SITE_DESCRIPTION": "${EXPECTED_DESC}"`));
+  assert.ok(cfg.includes(`"VITE_APP_DESCRIPTION": "${EXPECTED_DESC}"`));
+});

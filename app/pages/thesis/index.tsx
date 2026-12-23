@@ -250,14 +250,14 @@ export default function ThesisPage() {
     return () => {
       document.title = "Nexus Trading Labs";
       setMeta("og:title", "Nexus Trading Labs");
-      setMeta("og:description", "Non-custodial Perpetual DEX on Arbitrum");
-      setMeta("og:image", "https://trade.nexustradinglabs.com/embed-mini.png");
-      setMeta("og:url", "https://trade.nexustradinglabs.com");
+      setMeta("og:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
+      setMeta("og:image", "https://trade.nexustradinglabs.com/og-v2.png");
+      setMeta("og:url", "https://trade.nexustradinglabs.com/");
       setMeta("og:type", "website");
       setMeta("twitter:card", "summary_large_image");
       setMeta("twitter:title", "Nexus Trading Labs");
-      setMeta("twitter:description", "Non-custodial Perpetual DEX on Arbitrum");
-      setMeta("twitter:image", "https://trade.nexustradinglabs.com/embed-mini.png");
+      setMeta("twitter:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
+      setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-v2.png");
     };
   }, [thesis, wallet, id]);
 

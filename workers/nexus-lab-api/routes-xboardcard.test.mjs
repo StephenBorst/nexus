@@ -145,7 +145,7 @@ test("route: a throwing read = the unread card, 200, short cache; PNG failure = 
 });
 
 // ── /feed?board=x's head ──────────────────────────────────────────────────────────────────────────────────────────
-const APP = `<!doctype html><html><head><title>Nexus Trading Labs</title><meta property="og:image" content="https://trade.nexustradinglabs.com/embed-mini.png" /><meta name="twitter:card" content="summary_large_image" /></head><body><div id="root"></div></body></html>`;
+const APP = `<!doctype html><html><head><title>Nexus Trading Labs</title><meta property="og:image" content="https://trade.nexustradinglabs.com/og-v2.png" /><meta name="twitter:card" content="summary_large_image" /></head><body><div id="root"></div></body></html>`;
 const appRes = () => async () => new Response(APP, { status: 200, headers: { "Content-Type": "text/html" } });
 const jsonRes = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const tag = (html, attr, name) => {

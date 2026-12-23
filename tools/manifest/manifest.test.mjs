@@ -18,9 +18,11 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-test("public/manifest.json is exactly what the generator writes", () => {
-  assert.equal(read("public/manifest.json").toString("utf8"), manifestJson(),
-    "public/manifest.json was edited by hand: change tools/manifest/manifest.mjs, then run `yarn tsx scripts/generate-manifest.ts`");
+test("public/manifest.json and manifest.webmanifest are exactly what the generator writes", () => {
+  for (const name of ["public/manifest.json", "public/manifest.webmanifest"]) {
+    assert.equal(read(name).toString("utf8"), manifestJson(),
+      `${name} was edited by hand: change tools/manifest/manifest.mjs, then run \`yarn tsx scripts/generate-manifest.ts\``);
+  }
 });
 
 test("the generator reads this module and holds no manifest of its own", () => {

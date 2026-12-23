@@ -440,7 +440,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
         const url = `https://og.nexustradinglabs.com/share/read/${encodeURIComponent(shareRow.sym)}`;
         window.open(xShareHref(text, url), "_blank", "noopener");
       }}
-      title={shareRow ? `Share the ${shareRow.sym} verdict as a card on X` : "Share the live read on X"}
+      title={shareRow ? `Share the ${shareRow.sym} read as a card on X` : "Share the live read on X"}
       className="nx-press"
       disabled={!shareRow}
       style={{

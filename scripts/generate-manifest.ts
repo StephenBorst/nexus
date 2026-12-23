@@ -1,4 +1,4 @@
-﻿import { writeFileSync, existsSync } from "fs";
+import { writeFileSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 // The manifest itself lives in tools/manifest/manifest.mjs (one source, pinned by its test).
@@ -7,14 +7,16 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 function writeManifestFiles(json: string) {
-  const publicPath = join(__dirname, "../public/manifest.json");
-  writeFileSync(publicPath, json);
-  console.log("✓ Generated: public/manifest.json");
+  for (const name of ["manifest.json", "manifest.webmanifest"]) {
+    const publicPath = join(__dirname, `../public/${name}`);
+    writeFileSync(publicPath, json);
+    console.log(`✓ Generated: public/${name}`);
 
-  const buildPath = join(__dirname, "../build/client/manifest.json");
-  if (existsSync(join(__dirname, "../build/client"))) {
-    writeFileSync(buildPath, json);
-    console.log("✓ Generated: build/client/manifest.json");
+    const buildPath = join(__dirname, `../build/client/${name}`);
+    if (existsSync(join(__dirname, "../build/client"))) {
+      writeFileSync(buildPath, json);
+      console.log(`✓ Generated: build/client/${name}`);
+    }
   }
 }
 

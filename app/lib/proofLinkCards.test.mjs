@@ -27,7 +27,7 @@ test("the page has its own meta: a title with the site suffix, a canonical url, 
   for (const p of PATHS) {
     const m = routeMetaFor(p, NOW);
     assert.equal(m.url, `https://trade.nexustradinglabs.com${p}`);
-    assert.ok(m.title.endsWith(` | ${SITE_TITLE}`) && m.title.length <= 75, m.title);
+    assert.ok(m.title.endsWith(` — ${SITE_TITLE}`) && m.title.length <= 75, m.title);
     assert.match(m.image, /og\/record\.png\?v=2026-12-12$/, "X keeps a card by its URL: the link says which day it is");
     assert.equal(m.type, "website");
     assert.equal(routeMetaFor(`${p}/`, NOW).url, m.url, "a trailing slash is the same page");
@@ -52,7 +52,7 @@ test("the shared gate writes ONE set of tags into the head and keeps the app bod
     assert.equal(res.status, 200);
     const html = await res.text();
     const m = routeMetaFor(p);
-    assert.match(html, new RegExp(`<title>${m.headline.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\| Nexus Trading Labs</title>`));
+    assert.match(html, new RegExp(`<title>${m.headline.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} — Nexus Trading Labs</title>`));
     assert.equal((html.match(/property="og:title"/g) || []).length, 1, "the site tag is replaced, not doubled");
     assert.equal((html.match(/property="og:description"/g) || []).length, 1);
     assert.equal((html.match(/name="twitter:title"/g) || []).length, 1);
