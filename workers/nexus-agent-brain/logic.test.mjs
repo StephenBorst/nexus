@@ -443,3 +443,12 @@ test("brain: the summary replaces the bare default only when no market fired", (
   assert.match(src, /if \(!best\.symbol\) best\.reason = quietReason\(quiet, unread\);/);
   assert.match(src, /if \(!raw\) \{ unread\+\+; continue; \}/);
 });
+
+test("REGISTERED_READ: no paper entry on an event before the signed start (2026-12-22)", () => {
+  const cfg = { signalMode: "REGISTERED_READ", read: "range_z_fade", mode: "PAPER" };
+  const mk = (t) => ({ ...raw({}), registeredReads: { range_z_fade: { side: "SHORT", t, reason: "range fade" } } });
+  const pre = deriveSignal(mk(Date.parse("2026-12-22T23:00:00Z")), cfg);
+  assert.equal(pre.direction, "NONE");
+  assert.match(pre.reason, /counts from 2026-12-23T00:00:00Z/);
+  assert.equal(deriveSignal(mk(Date.parse("2026-12-23T00:00:00Z")), cfg).direction, "SHORT");
+});

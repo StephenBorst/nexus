@@ -211,8 +211,8 @@ export function runStart(state) {
 }
 
 /** The run's closed rows from its start, oldest close first (paperRun's numbering). */
-export function runRows(state) {
-  const since = runStart(state);
+export function runRows(state, axis = null) {
+  const since = Math.max(runStart(state), axis ? (ms(registrationFor(axis)?.registeredAt) ?? 0) : 0);
   return (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
     .filter((t) => t && ms(t.closed_at) != null && (ms(t.opened_at) ?? 0) >= since)
     .sort((a, b) => ms(a.closed_at) - ms(b.closed_at));
@@ -226,7 +226,7 @@ export function runRows(state) {
 export function judgeWindow(axis, state, { judgments = PAPER_JUDGMENTS } = {}) {
   const rule = judgments[axis];
   if (!rule || !state) return null;
-  const rows = runRows(state);
+  const rows = runRows(state, axis);
   if (rows.length < rule.trades) return null;
   const last = rows[rule.trades - 1];
   const judgedTo = ms(last.opened_at) + rule.parityEarlyMs;
@@ -310,9 +310,11 @@ export function judgePaperRun(axis, { state, tape = null, oiHistBySymbol = {}, p
       reason: "The paper record was reset after its rules were signed: that run is not judged. A new run needs a new dated page." };
   }
 
-  const rows = runRows(state);
+  const rows = runRows(state, axis);
   const lifetime = Number(state.paper_agg?.trades);
-  const count = Number.isFinite(lifetime) && lifetime >= rows.length ? lifetime : rows.length;
+  const preStart = runRows(state).length - rows.length;
+  const counted = Number.isFinite(lifetime) ? lifetime - preStart : NaN;
+  const count = Number.isFinite(counted) && counted >= rows.length ? counted : rows.length;
   if (count < rule.trades) return { ...base, verdict: "ACCRUING", count, remaining: rule.trades - count };
   // The 30 must still be in the retained window (exec keeps 50 rows). The hourly job records a verdict long before.
   if (count > rows.length) {

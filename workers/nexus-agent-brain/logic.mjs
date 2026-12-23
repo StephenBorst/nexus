@@ -25,6 +25,7 @@ import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
 import { registeredReadRefusal } from "../nexus-lab-api/registeredReadLive.mjs";
+import { registrationFor, registeredMs } from "../../app/lib/readPipeline.mjs";
 
 // Market-wide regime from a full futures snapshot (all symbols). Pure + testable.
 // Mirrors the frontend MarketRegime: breadth (50%) + BTC trend (40%) + funding
@@ -218,7 +219,12 @@ export function deriveSignal(raw, config = {}, regime = null, smartConsensus = n
       const refused = registeredReadRefusal(config);
       if (refused) { why = `${refused} — sat out`; break; }
       const r = raw.registeredReads?.[config.read];
-      if (r && (r.side === "LONG" || r.side === "SHORT")) {
+      // Signed start (borst 2026-12-22): no paper entry on an event stamped before the read's
+      // registeredAt, even if the hour is still live when the start passes.
+      const reg = registrationFor(config.read);
+      if (r && (r.side === "LONG" || r.side === "SHORT") && (!reg || !(Number(r.t) >= registeredMs(reg)))) {
+        why = `${config.read} counts from ${reg?.registeredAt || "its signed start"} — sat out`;
+      } else if (r && (r.side === "LONG" || r.side === "SHORT")) {
         direction = r.side; confidence = 70; why = r.reason;
       } else {
         why = r && typeof r.reason === "string" && r.reason ? `${r.reason} — sat out` : `${config.read} is not computed — sat out`;

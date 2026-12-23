@@ -62,19 +62,27 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const house = String(wallet).toLowerCase() === HOUSE_PAPER_IDS[axis];
   const base = { axis, wallet, house, target: PAPER_MIN_TRADES, registeredAt: reg.registeredAt || null, doc: reg.doc || null };
   if (!state || typeof state !== "object") return { ...base, unread: true };
-  // The record starts where exec's state does (a paper reset restarts it).
-  const since = Math.max(ms(state.started_at) ?? 0, ms(state.paper_reset_at) ?? 0);
-  const rows = (Array.isArray(state.paper_trades) ? state.paper_trades : [])
-    .filter((t) => t && ms(t.closed_at) != null && (ms(t.opened_at) ?? 0) >= since)
+  // The record starts where exec's state does (a paper reset restarts it), and counting starts at the
+  // signed start (`registeredAt`): a fill opened before it stays in the permanent ledger, uncounted
+  // (borst 2026-12-22: oi_coil_break_okx + range_z_fade both filled hours before their Dec 23 start).
+  const recordSince = Math.max(ms(state.started_at) ?? 0, ms(state.paper_reset_at) ?? 0);
+  const since = Math.max(recordSince, ms(reg.registeredAt) ?? 0);
+  const allRows = (Array.isArray(state.paper_trades) ? state.paper_trades : [])
+    .filter((t) => t && ms(t.closed_at) != null && (ms(t.opened_at) ?? 0) >= recordSince)
     .sort((a, b) => ms(a.closed_at) - ms(b.closed_at));
+  const rows = allRows.filter((t) => (ms(t.opened_at) ?? 0) >= since);
+  const preStart = allRows.length - rows.length;
   const lifetime = Number(state.paper_agg?.trades);
-  const count = Number.isFinite(lifetime) && lifetime >= rows.length ? lifetime : rows.length;
+  // paper_agg counts every close, pre-start included: subtract the pre-start rows the record still shows.
+  const countedLifetime = Number.isFinite(lifetime) ? lifetime - preStart : NaN;
+  const count = Number.isFinite(countedLifetime) && countedLifetime >= rows.length ? countedLifetime : rows.length;
   const offset = count - rows.length; // rows older than the 50-row window (numbered from where it starts)
   // Closed in profit, over the SAME closed trades `count` counts (borst 2026-12-04, the shelf card's win rate): the
   // lifetime tally exec accrues at close (paperStats.mjs, win = paper P&L > 0) when it is the count, else the rows.
   const aggWins = Number(state.paper_agg?.wins);
-  const wins = count === lifetime && Number.isFinite(aggWins) && aggWins >= 0 && aggWins <= count
-    ? aggWins
+  const preStartWins = allRows.filter((t) => (ms(t.opened_at) ?? 0) < since && Number(t.pnl) > 0).length;
+  const wins = count === countedLifetime && Number.isFinite(aggWins) && aggWins - preStartWins >= 0 && aggWins - preStartWins <= count
+    ? aggWins - preStartWins
     : count === rows.length ? rows.filter((t) => Number(t.pnl) > 0).length : null;
   const tally = { win: 0, loss: 0, time: 0, other: 0 };
   const trades = rows.map((t, i) => {
@@ -116,7 +124,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
     : null;
   return {
     ...base,
-    startedAt: since > 0 ? new Date(since).toISOString() : null,
+    startedAt: recordSince > 0 ? new Date(recordSince).toISOString() : null, preStart,
     count, wins, remaining: Math.max(0, PAPER_MIN_TRADES - count), complete: count >= PAPER_MIN_TRADES,
     // How each closed trade ended, over the whole record (counts only; borst 2026-12-04, "4 target · 7 stop"). null when
     // the 50-row window has dropped older rows: a partial breakdown would read as the whole run.
