@@ -168,7 +168,7 @@ test("the route: completeness per coin, one coin's rows, 404 on an unknown coin,
   assert.equal((await handleOkxOi(["intel", "okx-oi"], req, env)).status, 503);
 });
 
-test("one registered read reads it, on paper: every reader is named here; wired once, away from the :17 OKX burst", () => {
+test("two registered reads read it, on paper: every reader is named here; wired once, away from the :17 OKX burst", () => {
   const root = new URL("../../", import.meta.url);
   const users = ["workers/nexus-agent-brain", "workers/nexus-agent-exec", "workers/nexus-lab-api", "app"].flatMap((d) =>
     readdirSync(new URL(d, root), { recursive: true }).map(String).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !f.includes("node_modules") && !/\.test\.mjs$/.test(f))
@@ -179,8 +179,8 @@ test("one registered read reads it, on paper: every reader is named here; wired 
     "workers/nexus-lab-api/readFingerprint.mjs",    // a comment: tape set 4
     "workers/nexus-lab-api/registeredReadLive.mjs", // READ_SERIES: brain, parity, archive
   ]);
-  // the rule itself: one generator names the series, and every other read is loaded without it
-  assert.deepEqual(BRAIN_READS.filter((r) => seriesFor(r).includes("okxOiHist")), ["oi_coil_break_okx"]);
+  // the rule itself: two generators name the series, and every other read is loaded without it
+  assert.deepEqual(BRAIN_READS.filter((r) => seriesFor(r).includes("okxOiHist")), ["oi_coil_break_okx", "oi_flush_snap"]);
   assert.deepEqual(OKX_OI_COINS, ARCHIVE_COINS);
   assert.equal(OKX_OI_COINS.length, 19);
   assert.ok(Math.abs(OKX_OI_RUN_MINUTE - 17) >= 5 && OKX_OI_RUN_MINUTE % 5 !== 0);

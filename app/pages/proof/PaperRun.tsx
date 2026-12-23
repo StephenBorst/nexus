@@ -6,6 +6,7 @@
 // paper has no fees and no funding, so a total would overstate. The 30-trade judgment is made after fees,
 // under the live plan, in its own PR. The link card comes from functions/proof/paper/[axis].js.
 
+import { R_CONTRACT } from "@/lib/rContract.mjs";
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -44,6 +45,7 @@ type Run = {
   tally: { win: number; loss: number; time: number; other: number };
   open: { n?: number; coin: string; side: string; openedAt: string | null; entry?: number | null; tape?: { entry: string; entrySource?: string } } | null; trades: Trade[];
   tape?: TapeSummary;
+  contract?: { atrMult: number; rMultiple: number; maxHoldH: number }; // only on a read with an exit of its own
   quiet?: { text: string; ageMin: number; stale: boolean; checkedAt: number } | null;
 };
 type Judgment = { ok?: boolean; verdict: string; target: number; signedAt: string; feeBps: number; line: string | null; recorded?: boolean; badgeLine?: string | null };
@@ -70,7 +72,8 @@ function TapeCell({ v, source, label }: { v: string; source?: string; label: str
 const fmtR = (r: number | null) => (r == null ? "unread" : `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`);
 const fmtDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 const fmtHold = (h: number | null) => (h == null ? "—" : h < 48 ? `${Math.round(h)}h` : `${(h / 24).toFixed(1)}d`);
-const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop (168h)" };
+const EXIT_WORD: Record<string, string> = { TP: "Target", SL: "Stop", TIMEOUT: "Time stop" };
+const HOUSE_EXIT = { atrMult: R_CONTRACT.atrMult, rMultiple: R_CONTRACT.rMultiple, maxHoldH: R_CONTRACT.maxHoldH };
 
 export default function PaperRunPage() {
   const { axis = "" } = useParams();
@@ -121,6 +124,7 @@ export default function PaperRunPage() {
 
 
   const line = run ? paperRunLine(run) : null;
+  const exit = run?.contract ?? HOUSE_EXIT;
   const pageUrl = `https://trade.nexustradinglabs.com/proof/paper/${encodeURIComponent(axis)}`;
   const shareText = line ? `${line} Every trade in R. No dollar P&L until the sample is complete.` : "";
   const pad = isMobile ? 16 : 32;
@@ -198,8 +202,8 @@ export default function PaperRunPage() {
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
               <li>Every entry comes from the registered read, as graded, on the 11 main-card coins. Paper only. Nothing is armed.</li>
-              <li>Stop = 1.2× the coin’s 4-hour ATR at entry. Target = 1.5× the stop. A trade that hits neither closes at 168 hours. No breakeven stop.</li>
-              <li>R = the price move in the trade’s direction ÷ its stop. +1.50R is a full target. −1.00R is a full stop.</li>
+              <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>
+              <li>R = the price move in the trade’s direction ÷ its stop. +{exit.rMultiple.toFixed(2)}R is a full target. −1.00R is a full stop.</li>
               <li>No dollar P&amp;L and no running total here. Paper has no fees and no funding, so a total would overstate. After {run.target} trades the run is judged after fees.</li>
             </ul>
           </details>
@@ -292,7 +296,7 @@ export default function PaperRunPage() {
                             </>
                           ) : <span style={{ color: FOG }}>—</span>}
                         </td>
-                        <td style={{ padding: "9px 10px 9px 0" }}>{EXIT_WORD[t.reason || ""] || t.reason || "—"}</td>
+                        <td style={{ padding: "9px 10px 9px 0" }}>{t.reason === "TIMEOUT" ? `Time stop (${exit.maxHoldH}h)` : EXIT_WORD[t.reason || ""] || t.reason || "—"}</td>
                         {/* MAE / MFE in R while open, from the hourly tape (app/lib/excursion.mjs). Per trade, never summed. */}
                         <td style={{ padding: "9px 10px 9px 0", color: FOG, whiteSpace: "nowrap" }}
                             title={t.maeR != null ? `Went ${t.maeR.toFixed(2)}R against it and ${(t.mfeR ?? 0).toFixed(2)}R for it while open (hourly bars).` : "No hourly bars to read for this trade."}>

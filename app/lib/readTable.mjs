@@ -24,6 +24,7 @@ import { trendCheckLine, trendVerdictOf } from "./trendCheck.mjs";
 import { boardReadOrder, boardGroupOf, splitLabel } from "./signalCard.mjs";
 import { stageWordOf, hasFailingLabel, STAGE_NAME, REGISTERED_READS } from "./readPipeline.mjs";
 import { RANDOM_CUTOFFS } from "./proofLayout.mjs";
+import { ownExitLine } from "./readExit.mjs";
 
 /** Below this many trades a win rate or an average is noise: the cell shows "—" (the vs-random ladder's own floor). */
 export const TABLE_MIN_TRADES = RANDOM_CUTOFFS.minTrades;
@@ -33,7 +34,7 @@ export const BREAK_EVEN_PCT = 40;
 export const TABLE_TITLE = "Every read, one row";
 /** Said once, above the table: which data, and how to read a win rate on this contract. */
 export const TABLE_NOTE =
-  "Every trade since each read was registered, graded on one fixed contract: a win pays 1.5R, a loss costs 1R, so about 40% wins is break-even. Losses and reads still testing stay on the table.";
+  "Every trade since each read was registered, graded on one fixed contract: a win pays 1.5R, a loss costs 1R, so about 40% wins is break-even (a strategy with its own exit says so in its row). Losses and reads still testing stay on the table.";
 /** Shown under the table: the table makes no claim beyond its rows. */
 export const TABLE_CLAIM_LINE = "A stage is a step, not a result. Only CLEARED is a claim.";
 
@@ -53,7 +54,7 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
  * @returns {null | Array<{ axis: string, name: string, aside: string|null, stage: string, statusWord: string, group: string,
  *   cleared: boolean, failing: boolean, locked: boolean, trades: number, winRate: number|null, avgR: number|null,
  *   randomR: number|null, beatPct: number|null, enough: boolean, paperWallet: string|null, registeredAt: string|null,
- *   verdict: string|null, trendLine: string|null, trendVerdict: string|null }>}  null = the board is unread
+ *   verdict: string|null, trendLine: string|null, trendVerdict: string|null, exitLine: string|null }>}  null = the board is unread
  */
 export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
   const reads = sc?.pipeline?.reads;
@@ -81,6 +82,8 @@ export function readTableRows(sc, { judgments = {}, locks = {} } = {}) {
       // The signed trend study's answer for this read (trendCheck.mjs): a line in the row's detail, never a sort or a
       // column. `trendVerdict` alone can arm the row's dimming (regimeFit); it doesn't today unless AGAINST_WORSE.
       trendLine: trendCheckLine(sc.trendGate, reg.axis), trendVerdict: trendVerdictOf(sc.trendGate, reg.axis),
+      // Its own exit, when it isn't the house contract (readExit.mjs): the payoff its win rate has to be read against.
+      exitLine: ownExitLine(reg.axis),
     };
   });
 }

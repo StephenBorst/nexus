@@ -21,6 +21,7 @@ import { FAMILIES } from "./engineFamilies.mjs";
 import { independentFamilies } from "./familyCount.mjs";
 import { heldFundingBps } from "./funding.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
+import { contractOfRead } from "./readExit.mjs";
 import { boardRow, YARDSTICK_ROWS } from "./openBoard.mjs";
 
 const DAY = 86_400_000;
@@ -61,13 +62,14 @@ export function tradeUsd(row, { feeBps, fmap }) {
 }
 
 /** Trades (each {usd}) → total, count, win rate and the win rate they needed. */
-export function tally(trades) {
+export function tally(trades, contract = R_CONTRACT) {
   const n = trades.length;
   const wins = trades.filter((t) => t.usd > 0), losses = trades.filter((t) => !(t.usd > 0));
   const mean = (xs) => (xs.length ? xs.reduce((s, t) => s + t.usd, 0) / xs.length : null);
   const w = mean(wins), l = losses.length ? -mean(losses) : null;
-  // With no win or no loss there is no average to use: the contract's own payoff before costs (1 ÷ (1 + 1.5) = 40%).
-  const need = w != null && l != null && w + l > 0 ? l / (w + l) : 1 / (1 + R_CONTRACT.rMultiple);
+  // With no win or no loss there is no average to use: the contract's own payoff before costs (1 ÷ (1 + 1.5) = 40% on the
+  // house contract; a bot's own row passes its own, readExit.mjs).
+  const need = w != null && l != null && w + l > 0 ? l / (w + l) : 1 / (1 + contract.rMultiple);
   return { n, usd: trades.reduce((s, t) => s + t.usd, 0), winPct: n ? 100 * wins.length / n : null, needPct: 100 * need };
 }
 
@@ -157,7 +159,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   for (const f of FAMILIES) for (const axis of f.reads) {
     const b = byAxis.get(axis);
     const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
-    board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, arith));
+    board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
     if (!b || b.unread) continue;
     leftOut += p.leftOut.filter((t) => t > since).length;
     trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));

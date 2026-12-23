@@ -167,7 +167,7 @@ test("the brain: registeredReadLive fires the graded events through an OKX outag
   assert.ok(graded.length >= 5);
   assert.deepEqual(live, graded);
   assert.ok(said.size >= 3 && [...said].every((h) => h > 700 && h < 740), [...said].join());
-  assert.deepEqual([...OKX_OI_READS], [AXIS]);
+  assert.deepEqual([...OKX_OI_READS], [AXIS, "oi_flush_snap"]);
   assert.equal(OKX_OI_QUIET_MS, (OI_COIL_OKX.breakWithinH + 2) * H, "the longest an event can outlive its last OKX value");
   const none = registeredReadLive(AXIS, [{ ...cs, okxOiHist: [] }], T0 + 1399 * H).ETH;
   assert.deepEqual([none.side, none.reason], [null, "no OKX open interest recorded"]);

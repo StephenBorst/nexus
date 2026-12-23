@@ -81,4 +81,10 @@ export const OVERLAP_PAIRS = Object.freeze([
   // batch 14 (2026-12-23, batch14-xs-regime-momo-prereg.md "Overlap"): both go with the trend on the same coin. 73% of
   // xs_regime_momo's main-card events are within 24h of a bb_rsi_momentum one (49.5% at chance), so never two bets.
   ["bb_rsi_momentum", "xs_regime_momo"],
+  // batch 15 (2026-12-23, batch15-oi-flush-snap-prereg.md "Overlap"): oi_flush_snap buys the turn after forced selling (or
+  // sells it after forced buying). session_momentum: 51.3% of its main-card events (36.5% at chance). level_reclaim buys the
+  // same sweep back (38.5% vs 25.0%). liquidation_flush_absorb is the same idea on another feed (33.3% vs 27.6%). Never two bets.
+  ["oi_flush_snap", "session_momentum"],
+  ["level_reclaim", "oi_flush_snap"],
+  ["liquidation_flush_absorb", "oi_flush_snap"],
 ]);

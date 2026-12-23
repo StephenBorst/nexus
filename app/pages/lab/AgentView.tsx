@@ -838,7 +838,7 @@ function AgentPanel() {
   };
   const nSymbols = (config.symbols || []).length;
   const universeSummary = `${config.mode ?? "PAPER"} · ${config.signalMode === "REGISTERED_READ" && config.read ? config.read : (config.signalMode ?? "—")} · ${nSymbols} market${nSymbols === 1 ? "" : "s"}`;
-  const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
+  const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
   const notifySummary = `trading key in Settings · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
@@ -1416,7 +1416,7 @@ function AgentPanel() {
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. PAPER it first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. PAPER it first.",
                 LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only: it never trades live. Its stage and grade are on the shelf. Pick another mode above to leave it.",
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its stage and grade are on the shelf. Pick another mode above to leave it.",
                 OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
                 BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are unproven. EXPERIMENTAL. PAPER only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
@@ -1567,6 +1567,9 @@ function AgentPanel() {
           {config.exitContract === "R_CONTRACT_WIDE" ? (
             <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the wide stop: 2.0× the 4-hour ATR, same 1.5R target and 7-day hold. A paper test, never live.</div>
           ) : null}
+          {config.exitContract === "R_CONTRACT_SNAP" ? (
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", margin: "-4px 0 10px" }}>This config trades the snap exit: the same stop, a 0.75R target and a 24-hour hold. It needs about 57% wins to break even. Paper only, never live.</div>
+          ) : null}
           {(() => {
             const why = gradedExitRefusal(config, config.mode === "PAPER");
             return why ? <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#fbbf24", margin: "-4px 0 10px" }}>Graded exit can&apos;t run: {why}.</div> : null;
@@ -1586,7 +1589,7 @@ function AgentPanel() {
                 <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 10 }}>USDC lost at the stop (0 = off)</span>
               </div>
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 10.5, lineHeight: 1.5, marginTop: 6 }}>
-                Sizes each trade from its own graded stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays 1.5× that. CAPITAL / TRADE caps the margin.
+                Sizes each trade from its own graded stop, so a stop-out costs the same dollars on BTC as on WLD. A win at the target pays {config.exitContract === "R_CONTRACT_SNAP" ? "0.75" : "1.5"}× that. CAPITAL / TRADE caps the margin.
               </div>
               {(() => {
                 const why = riskSizingRefusal(config, config.mode === "PAPER");

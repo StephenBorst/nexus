@@ -22,6 +22,7 @@
 import { registrationFor, PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
+import { contractOfRead, hasOwnExit } from "./readExit.mjs";
 import { entryKey, exitKeyOf, walletLegs, tapeSummary, tapeLine } from "./paperTape.mjs";
 import { BRAND } from "./brand.mjs";
 import { paperExcursion } from "./excursion.mjs";
@@ -60,7 +61,9 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const wallet = reg?.paperWallet || (reg ? claimed : null) || (reg ? HOUSE_PAPER_IDS[axis] : null) || null;
   if (!wallet) return null;
   const house = String(wallet).toLowerCase() === HOUSE_PAPER_IDS[axis];
-  const base = { axis, wallet, house, target: PAPER_MIN_TRADES, registeredAt: reg.registeredAt || null, doc: reg.doc || null };
+  const base = { axis, wallet, house, target: PAPER_MIN_TRADES, registeredAt: reg.registeredAt || null, doc: reg.doc || null,
+    // only on a read with an exit of its own (readExit.mjs): the page states the house contract otherwise
+    ...(hasOwnExit(axis) ? { contract: contractOfRead(axis) } : {}) };
   if (!state || typeof state !== "object") return { ...base, unread: true };
   // The record starts where exec's state does (a paper reset restarts it), and counting starts at the
   // signed start (`registeredAt`): a fill opened before it stays in the permanent ledger, uncounted

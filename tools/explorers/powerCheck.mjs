@@ -22,6 +22,7 @@
 //             also carries ctx.basisGroup (basisRelativeFade.mjs, the nine basis coins' median basis) for the registered read.
 //   --batch=12 counts range_z_fade alone (registered 2026-12-22, rangeZFade.mjs) and prints its time per pass. With
 //             --overlap it prints the page's kill rule, due once more at its first 50 main-card events since 2026-12-23.
+//   --batch=15 counts oi_flush_snap alone (2026-12-23, oiFlushSnap.mjs); its cost hurdle is on its own 0.75R exit.
 //   --batch=14 counts xs_regime_momo alone (2026-12-23, xsRegimeMomo.mjs). Every ctx but batch 6's carries ctx.xs, the main
 //             card's strength ranking, for it. With --overlap: every registered read, not only the closest eight.
 //             (spot_absorb and liquidation_flush_absorb also need cvd_ / liq_<COIN>.json from /agent/flow-history/cvd|liq/<COIN>,
@@ -58,6 +59,7 @@ import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
+import { contractOfRead } from "../../app/lib/readExit.mjs";
 import { BADGE_BAR } from "../../app/lib/badgeBar.mjs";
 
 // Round-trip taker fees in bps: the judged trades' own 2.5 bps on entry + 2.5 bps on exit.
@@ -86,6 +88,7 @@ const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", 
 const READS = { ...EXPLORER_GENS };
 // Batch 12 is registered but still counted alone: its page checks the overlap once more at its first 50 new events.
 const BATCH_12 = { range_z_fade: EXPLORER_GENS.range_z_fade };
+const BATCH_15 = { oi_flush_snap: EXPLORER_GENS.oi_flush_snap }; // on its own exit: the hurdle reads contractOfRead
 const BATCH_14 = { xs_regime_momo: EXPLORER_GENS.xs_regime_momo };
 
 // BTC's hour → candle map, keyed like axisbt's candlesByHour (the ctx every generator gets there).
@@ -142,10 +145,10 @@ export function overlapShare(A, B) {
 export const killed = (share, rule = KILL_OVERLAP) => share > rule.over;
 
 // One printed line per side: the numbers the template's "Cost hurdle (count-only)" line asks for.
-export function hurdleLine(side, stops) {
-  const h = costHurdle(stops);
+export function hurdleLine(side, stops, contract = R_CONTRACT) {
+  const h = costHurdle(stops, { contract });
   if (!h) return `${side.toLowerCase()}: no event with a readable stop (cost hurdle unread)`;
-  return `${side.toLowerCase()}: cost hurdle · median stop ${Math.round(h.medianStopBps)} bps over ${h.n} event${h.n === 1 ? "" : "s"} · fees ${h.feesR.toFixed(3)} R · break-even win rate ${(h.breakEvenWin * 100).toFixed(1)}% on the ${R_CONTRACT.rMultiple}R contract (time exits ignored)`;
+  return `${side.toLowerCase()}: cost hurdle · median stop ${Math.round(h.medianStopBps)} bps over ${h.n} event${h.n === 1 ? "" : "s"} · fees ${h.feesR.toFixed(3)} R · break-even win rate ${(h.breakEvenWin * 100).toFixed(1)}% on the ${contract.rMultiple}R contract (time exits ignored)`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -158,7 +161,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch10 = process.argv.includes("--batch=10");
   const batch11 = process.argv.includes("--batch=11");
   const batch12 = process.argv.includes("--batch=12");
-  const batch14 = process.argv.includes("--batch=14");
+  const batch14 = process.argv.includes("--batch=14"), batch15 = process.argv.includes("--batch=15");
   const hurdle = process.argv.includes("--hurdle");
   const dir = args[0];
   const days = Number(args[1] || 60);
@@ -168,13 +171,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points"), okxOiHist: load(`okxoi_${coin}.json`, "rows"),
     cvdHist: load(`cvd_${coin}.json`, "points"), liqHist: load(`liq_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const reads = batch14 ? BATCH_14 : batch12 ? BATCH_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const reads = batch15 ? BATCH_15 : batch14 ? BATCH_14 : batch12 ? BATCH_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
   const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...basisGroupContext(sets), ...xsContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
   const res = powerCheck(sets, { days, now, reads, ctx, hurdle });
   const ms = {};
-  if (batch7 || batch10 || batch11 || batch12 || batch14) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
+  if (batch7 || batch10 || batch11 || batch12 || batch14 || batch15) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);
@@ -184,7 +187,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`  main ${main.length} · fired ${sum(main, "events")} (longs ${sum(main, "longs")}) · gradeable today ${sum(main, "gradeable")} · avg ${rateMain.toFixed(1)}/coin/${days}d`);
     console.log(`  holdout ${hold.length} · fired ${sum(hold, "events")} over recorded history (holdout counts only from registration)`);
     console.log(`  per coin: ${main.map((c) => `${c} ${per[c].events}/${per[c].gradeable}`).join(" · ")}`);
-    if (hurdle) for (const side of ["LONG", "SHORT"]) console.log(`  ${hurdleLine(side, main.flatMap((c) => per[c]?.stopBps?.[side] || []))}`);
+    if (hurdle) for (const side of ["LONG", "SHORT"]) console.log(`  ${hurdleLine(side, main.flatMap((c) => per[c]?.stopBps?.[side] || []), contractOfRead(name))}`);
   }
   if (process.argv.includes("--overlap") && reads !== READS) {
     const from = now - days * DAY, mid = now - (days * DAY) / 2;
@@ -197,7 +200,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (!E.length) continue;
       const rows = registered.map(([read, B]) => ({ read, ...overlapShare(E, B) })).sort((a, b) => (b.share - b.chance) - (a.share - a.chance));
       console.log(`\n${name} · overlap with registered reads, same coin + side within 24h (chance)`);
-      console.log(`  ${rows.slice(0, batch14 ? rows.length : 8).map((r) => `${r.read} ${pct(r.share)} (${pct(r.chance)})`).join(" · ")}`);
+      console.log(`  ${rows.slice(0, batch14 || batch15 ? rows.length : 8).map((r) => `${r.read} ${pct(r.share)} (${pct(r.chance)})`).join(" · ")}`);
       const halves = [E.filter((e) => e.t < mid), E.filter((e) => e.t >= mid)];
       console.log(`  halves: ${halves.map((h) => `${h.length}, longs ${h.filter((e) => e.side === "LONG").length}`).join(" / ")} · distinct hours ${new Set(E.map((e) => hourBucket(e.t))).size}`);
       if (batch12) {
