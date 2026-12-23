@@ -1822,6 +1822,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   links are served. `NewsWire.tsx` = the "All headlines" board (opened from the Wire)
   and Market Intel's NEWS tab; a coin tag opens the drawer. Headlines, never a direction or a tally. Cloud sessions
   can't reach the feeds: check `unread` on the live route after a change.
+  A feed that refuses us (429 / 403) is asked again after 1h, 2h, then every 6h (`NEWS_REFUSED_WAIT_MS`), never every 5 min.
 - **The Wire (borst 2026-11-20, terminal step 2; rules `app/lib/wire.mjs`, route `GET /intel/wire` `routes-wire.mjs`, 60 s
   cache `intel:wire:v1`):** FIRST on Lab home (`TheWire.tsx`): what changed in the last day, from every board, on one
   clock. In-process reads: the news wire, the bell (`/intel/bell`), EVERY registered read's paper run (house runs
@@ -2171,12 +2172,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   source unused): never logged, every stored / served error `redact`ed BEFORE it is cut (a cut key slips past). `sources`
   adds fred / bls / bea when in use; row + top-level shape unchanged (test-pinned).
 - **Actuals on the Lab Calendar** (borst 2026-12-23, rules macroPrints.mjs + eventsCalendar.mjs, tested): a covered release
-  (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q) says "actual pending" from its minute, then
+  (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q, GDP Price Index q/q, Unemployment Claims) says "actual pending" from its minute, then
   the figure (ink, never green / red); any other title never pends. The Fed rate never pends or polls either
   (FRED posts it the next morning, after the row's 6h): its slot shows only a recorded figure; the Wire resolves it as before. `/intel/calendar` joins `macro:release:{at}` per request,
   outside its 5-min board cache; an unreadable record = "actual unread". The page re-reads every 60 s only while a row waits.
   Core PCE + ADVANCE GDP come from BEA (`macro:bea:obs:v1`, 5 min, never a copy read before the release; never the calendar's
-  `intel:events:bea:v1`). **Prelim / Final GDP come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
+  `intel:events:bea:v1`). **Claims = FRED ICSA**, the last Saturday before the release. **Prelim / Final GDP (and the GDP Price Index, GDPCTPI) come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
   must first appear on the release day or within 2 days): their quarter is already in BEA's table, so presence proves nothing.
 - **Macro prints, released (borst 2026-12-04, PR 1 of 2; rules `app/lib/macroPrints.mjs`, resolver
   `workers/nexus-lab-api/macroResolve.mjs`, tested):** a US release stays 18h after its time (`RELEASED_WINDOW_MS`) as

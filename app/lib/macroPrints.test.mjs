@@ -40,7 +40,7 @@ test("every mapped series names its publisher and an exact BLS id; titles are Fo
 test("unmapped titles still link their publisher first-hand", () => {
   assert.equal(sourceFor("Core PCE Price Index m/m").name, "BEA");
   assert.equal(sourceFor("Federal Funds Rate").name, "Federal Reserve");
-  assert.equal(sourceFor("Unemployment Claims").name, "BLS");
+  assert.equal(sourceFor("Unemployment Claims").name, "US Department of Labor");
   assert.equal(sourceFor("Initial Jobless Claims").name, "US Department of Labor");
   assert.equal(sourceFor("ISM Manufacturing PMI").name, "ForexFactory calendar");
 });
@@ -144,7 +144,8 @@ test("the paper engine around a release, counts only", () => {
 
 test("item lines: the actual and its neutral word, else 'actual not read yet'", () => {
   assert.equal(itemLine({ actual: "0.3%", forecast: "0.2%", previous: "0.4%" }), "0.3% · above forecast 0.2% · previous 0.4%");
-  assert.equal(itemLine({ actual: null, forecast: "0.2%", previous: null }), `${NOT_READ} · forecast 0.2%`);
+  assert.equal(itemLine({ title: "CPI m/m", actual: null, forecast: "0.2%", previous: null }), `${NOT_READ} · forecast 0.2%`);
+  assert.equal(itemLine({ title: "ISM Services PMI", actual: null, forecast: "52" }), "actual not read here · forecast 52", "a title we never read doesn’t say yet");
   assert.equal(itemLine({ actual: "4.4%", forecast: null, previous: "4.3%" }), "4.4% · previous 4.3%");
 });
 
@@ -212,7 +213,7 @@ test("brief: a prior month the publisher now shows differently is named; the sam
 
 test("brief: the template fallback when nothing is read; no forecast = no comparison word; a long cluster says 'and N more'", () => {
   const unread = { at: NFP_AT, btc: null, items: [{ title: "Initial Jobless Claims", actual: null, forecast: "220K", previous: "218K" }] };
-  assert.equal(briefText(unread), "Actual not read yet from the publisher: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
+  assert.equal(briefText(unread), "Actual not read here: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
   assert.equal(briefText({ at: 1, btc: { from: 100, to: 99.5, pct: -0.5 }, items: [{ title: "X", actual: "1.2%", forecast: null, previous: null }] }),
     "X printed 1.2%. BTC -0.50% in the 15 min after (100 → 99.5).");
   assert.equal(briefText({ at: 1, btc: null, items: [{ title: "X", actual: "1.2%", forecast: "1.2K", previous: null }] }).startsWith("X printed 1.2% (forecast 1.2K)."), true, "units differ: no above/below");
@@ -356,9 +357,9 @@ test("the Lab card: a name + tone header, one table of prints, one BTC line, one
   assert.equal(tone([["0.1%", "0.2%"]]), "Below forecast");
   assert.equal(tone([["0.4%", "0.2%"], ["0.2%", "0.2%"]]), "Mixed vs forecast");
   assert.equal(tone([["0.4%", null]]), "No forecast");
-  assert.equal(tone([[null, "0.2%"]]), "Not read yet");
+  assert.equal(tone([[null, "0.2%"]]), "Not read here");
   assert.equal(tone([["0.2%", "0.2%"], [null, "0.3%"]]), "In line · 1 not read");
-  for (const t of ["Above forecast", "Below forecast", "Mixed vs forecast", "In line", "No forecast", "Not read yet"]) {
+  for (const t of ["Above forecast", "Below forecast", "Mixed vs forecast", "In line", "No forecast", "Not read here"]) {
     assert.doesNotMatch(t, /hot|cool|strong|weak|bull|bear|good|bad/i, t);
   }
 
@@ -389,7 +390,7 @@ const LANDED = [["2026-04-01", "24000.000", "2026-12-22"], ["2026-07-01", "24241
 
 test("covered titles: the seven BLS prints, the fed rate, core PCE and every GDP estimate; nothing else ever pends", () => {
   for (const t of [...Object.keys(MACRO_SERIES), "Federal Funds Rate", "Core PCE Price Index m/m", "Advance GDP q/q", "Prelim GDP q/q", "Final GDP q/q", "GDP q/q"]) assert.ok(coveredTitle(t), t);
-  for (const t of ["ISM Services PMI", "Personal Income m/m", "Final GDP Price Index q/q", "PCE Price Index y/y", "constructor", "", null]) assert.equal(coveredTitle(t), false, String(t));
+  for (const t of ["ISM Services PMI", "Personal Income m/m", "PCE Price Index y/y", "constructor", "", null]) assert.equal(coveredTitle(t), false, String(t));
   assert.equal(beaKind("Advance GDP q/q"), "gdpAdvance");
   assert.equal(beaKind("GDP q/q"), "gdpVintage", "an unnamed estimate takes the gate");
 });
@@ -423,12 +424,37 @@ test("BEA fills: write-once, each title from its own source only; the brief wait
   assert.deepEqual(pendingBea(rec, FINAL_AT - 1), []);
   assert.deepEqual(pendingBea(rec, FINAL_AT + 49 * 3_600_000), []);
   // BEA's table already shows Q3: that alone never fills the final estimate.
-  assert.equal(fillBeaActuals(rec, { gdp: { "2026Q3": 4.1 }, corePce: { "2026-10": 126 }, vintages: vint(STALE) }, now), rec, "nothing landed = the same record");
+  assert.equal(fillBeaActuals(rec, { gdp: { "2026Q3": 4.1 }, corePce: { "2026-10": 126 }, vintages: { gdpVintage: vint(STALE) } }, now), rec, "nothing landed = the same record");
   assert.equal(briefReady(rec, now), false);
   assert.equal(briefReady(rec, FINAL_AT + 3 * 3_600_000), true);
-  const full = fillBeaActuals(rec, { corePce: { "2026-09": 125.6, "2026-10": 126, "2026-11": 126.25 }, vintages: vint(LANDED) }, now);
+  const full = fillBeaActuals(rec, { corePce: { "2026-09": 125.6, "2026-10": 126, "2026-11": 126.25 }, vintages: { gdpVintage: vint(LANDED) } }, now);
   assert.deepEqual(full.items.map((i) => i.actual), ["4.3%", "0.2%"]);
   assert.equal(full.items[1].prior, "0.3%");
   assert.equal(briefReady(full, now), true);
   assert.equal(fillBeaActuals(full, { corePce: { "2026-10": 1, "2026-11": 9 } }, now), full, "filled = never rewritten");
+});
+
+const { claimsActual, releaseName: nameOf, releaseTone: toneOf } = await import("./macroPrints.mjs");
+
+test("jobless claims: the week ending the Saturday before the release, or nothing; never last week's figure", () => {
+  const thu = Date.parse("2026-12-31T13:30:00Z"), wed = Date.parse("2026-12-23T13:30:00Z");
+  const old = { date: "2026-12-19", value: 224000 };
+  assert.equal(claimsActual([old], thu), null, "the week isn't posted yet");
+  assert.deepEqual(claimsActual([{ date: "2026-12-26", value: 219400 }, old], thu), { actual: "219K", value: 219, period: "2026-12-26", prior: null });
+  assert.equal(claimsActual([old], wed).actual, "224K", "a holiday week's Wednesday release");
+  assert.equal(claimsActual([{ date: "2026-12-26", value: null }], thu), null);
+  assert.equal(claimsActual(null, thu), null);
+  assert.equal(nameOf([{ title: "Unemployment Claims" }]), "US jobless claims");
+  assert.equal(toneOf([{ title: "Unemployment Claims", actual: null }]), "Not read yet");
+  assert.equal(toneOf([{ title: "ISM Services PMI", actual: null }]), "Not read here");
+});
+
+test("GDP and its price index fill from their own vintages, never each other's; the brief keeps 'yet' for what we read", () => {
+  const item = (title) => ({ title, impact: "Medium", forecast: null, previous: null, series: null, actual: null });
+  const rec = { at: FINAL_AT, btc: null, items: [item("Final GDP q/q"), item("Final GDP Price Index q/q"), item("ISM Services PMI")] };
+  const now = FINAL_AT + 60_000;
+  assert.deepEqual(pendingBea(rec, now), ["gdpVintage", "gdpPrice"]);
+  assert.deepEqual(fillBeaActuals(rec, { vintages: { gdpVintage: vint(LANDED) } }, now).items.map((i) => i.actual), ["4.3%", null, null]);
+  assert.deepEqual(fillBeaActuals(rec, { vintages: { gdpPrice: vint(LANDED) } }, now).items.map((i) => i.actual), [null, "4.3%", null]);
+  assert.match(briefText(rec), /^Actual not read yet from the publisher: Final GDP q\/q; Final GDP Price Index q\/q\. Actual not read here: ISM Services PMI\./);
 });
