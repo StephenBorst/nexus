@@ -282,3 +282,31 @@ test("board, operator list and card: unreadable groups never show an operator's 
   assert.equal(stale.stale, true);
   assert.equal(stale.count, 1, "still one operator slot");
 });
+
+import { compareArenaAgents } from "../../app/lib/arenaEligibility.mjs";
+
+test("board ranking: live > board-eligible > higher graded PnL > ungraded (fixes negative-PnL #1 bug)", () => {
+  const borst = { wallet: "0x1", name: "borstxbt-agent", createdAt: 100, live: null, paper: { trades: 40, netPnl: -24.56, score: 62, qualify: { eligible: false } } };
+  const ember = { wallet: "0x2", name: "Ember", createdAt: 90, live: null, paper: { trades: 14, netPnl: 24.86, score: 41, qualify: { eligible: true } } };
+  const posNotElig = { wallet: "0x3", name: "PositiveWip", createdAt: 80, live: null, paper: { trades: 5, netPnl: 8.5, score: 18, qualify: { eligible: false } } };
+  const ungraded = { wallet: "0x4", name: "Fresh", createdAt: 200, live: null, paper: null };
+  const liveAgent = { wallet: "0x5", name: "LiveBot", createdAt: 50, live: { trades: 2, netPnl: -1.5, score: 10 }, paper: null };
+  const ranked = [ungraded, borst, posNotElig, ember, liveAgent].sort(compareArenaAgents);
+  assert.deepEqual(ranked.map((a) => a.name), ["LiveBot", "Ember", "PositiveWip", "borstxbt-agent", "Fresh"]);
+});
+
+test("GET /arena/agents sorts board-eligible + positive PnL ahead of negative-PnL high-score agents", async () => {
+  const aNeg = privateKeyToAccount("0x" + "55".repeat(32));
+  const aPos = privateKeyToAccount("0x" + "66".repeat(32));
+  const kv = memKV({
+    [`arena:profile:${lc(aNeg)}`]: JSON.stringify({ name: "borstxbt-agent", createdAt: 100 }),
+    [`arena:profile:${lc(aPos)}`]: JSON.stringify({ name: "Ember", createdAt: 90 }),
+    "arena:roster": JSON.stringify([lc(aNeg), lc(aPos)]),
+    [`agent:state:${lc(aNeg)}`]: JSON.stringify(lifetime(40, 28, -24.56, 8)),
+    [`agent:state:${lc(aPos)}`]: JSON.stringify(lifetime(12, 8, 24.86, 5)),
+  });
+  const res = await _handleArena(["arena", "agents"], new Request("https://x.test/arena/agents"), { NEXUS_AGENT: kv });
+  const body = await res.json();
+  assert.deepEqual(body.agents.map((a) => a.name), ["Ember", "borstxbt-agent"]);
+});
+

@@ -27,22 +27,24 @@ const pills = read("pages/lab/BoardPills.tsx");
 const lab = read("pages/lab/index.tsx");
 const smart = read("pages/lab/SmartMoneyView.tsx");
 
-test("arena: the phone drops the 760px floor and the column header; desktop keeps both byte-for-byte", () => {
+test("arena: the phone drops the 760px floor and the column header; desktop keeps the streamlined 4-column grid", () => {
   assert.match(arena, /<div style=\{\{ minWidth: isMobile \? 0 : 760 \}\}>/);
-  assert.match(arena, /\{!isMobile && <div style=\{\{ display: "grid", gridTemplateColumns: "34px 1\.6fr 1fr 90px 1\.1fr 1\.1fr", gap: 10, padding: "10px 4px 6px"/);
-  assert.match(arena, /gridTemplateColumns: isMobile \? "26px minmax\(0, 1fr\)" : "34px 1\.6fr 1fr 90px 1\.1fr 1\.1fr", gap: isMobile \? "6px 10px" : 10, alignItems: isMobile \? "start" : "center"/);
+  assert.match(arena, /const DESKTOP_GRID = "34px minmax\(0, 1\.6fr\) 92px minmax\(0, 1\.25fr\)";/);
+  assert.match(arena, /\{!isMobile && <div style=\{\{ display: "grid", gridTemplateColumns: DESKTOP_GRID,/);
+  assert.match(arena, /\["#", "AGENT", "TIER", "RECORD"\]/);
+  assert.match(arena, /gridTemplateColumns: isMobile \? "22px minmax\(0, 1fr\)" : DESKTOP_GRID/);
 });
 
-test("arena: two lines on a phone; the wrappers are display: contents on desktop so the six cells stay direct grid children", () => {
+test("arena: two lines on a phone; the wrappers are display: contents on desktop so the four cells stay direct grid children", () => {
   assert.match(arena, /const cellsWrap: React\.CSSProperties = isMobile \? \{ gridColumn: 2, display: "flex", flexWrap: "wrap"[^}]*\} : \{ display: "contents" \};/);
   assert.match(arena, /const cellBox: React\.CSSProperties = isMobile \? \{ display: "flex", flexDirection: "column"[^}]*\} : \{ display: "contents" \};/);
-  assert.equal(count(arena, /<div style=\{cellsWrap\}>/g), 1, "one wrapper around position / tier / paper / live");
-  assert.equal(count(arena, /<div style=\{cellBox\}>/g), 2, "paper and live");
-  assert.match(arena, /\{isMobile && <span style=\{label\}>PAPER RECORD<\/span>\}<PaperCell /);
-  assert.match(arena, /\{isMobile && <span style=\{label\}>LIVE RECORD<\/span>\}<StatCell s=\{a\.live\} \/>/);
+  assert.equal(count(arena, /<div style=\{cellsWrap\}>/g), 1);
+  assert.equal(count(arena, /<div style=\{cellBox\}>/g), 1);
+  assert.doesNotMatch(arena, /: "flat"/, "empty flat column removed");
+  assert.match(arena, /\{a\.currentPosition && \(/);
 });
 
-test("arena: the cells are the same expressions, so scoring, fetching and the Mercury counts do not move", () => {
+test("arena: scoring, fetching, tabular-nums, and palette counts stay disciplined", () => {
   assert.equal(count(arena, /<PaperCell /g), 1);
   assert.equal(count(arena, /<StatCell s=\{a\.live\} \/>/g), 1);
   assert.equal(count(arena, /\.toFixed\(/g), 2);
@@ -51,8 +53,7 @@ test("arena: the cells are the same expressions, so scoring, fetching and the Me
   assert.equal(count(arena, /fontVariantNumeric: "tabular-nums"/g), 6);
   assert.equal(count(arena, HEX), 0);
   assert.equal(count(arena, /rgba?\(/g), 0);
-  assert.match(arena, /\{a\.live \? "⛓ LIVE" : a\.mode === "PAPER" \? "PAPER" : a\.mode\}/, "tier copy unchanged");
-  assert.match(arena, /: "flat"\}/, "the flat state is the same string");
+  assert.match(arena, /const tierLabel = isLive \? "⛓ LIVE" : a\.mode === "PAPER" \? "PAPER" : a\.mode;/);
 });
 
 test("flow map: an empty quadrant is one short line on a phone, and the 2x2 no longer stretches rows to match", () => {
