@@ -160,7 +160,7 @@ test("meta: og:image = the versioned board card when someone ranks; the site car
   assert.equal(xBoardMeta("?board=x", BOARD).image, xBoardImageUrl(BOARD));
   for (const r of [EMPTY, null, { error: "x" }, "<html>", { ranked: [{ handle: "a" }] }]) {
     assert.equal(xBoardImageUrl(r), null);
-    assert.match(xBoardMeta("?board=x", r).image, /embed-mini\.png/);
+    assert.match(xBoardMeta("?board=x", r).image, /og-v2\.png/);
   }
   assert.equal(xBoardMeta("?board=x", BOARD).description, xBoardMeta("?board=x", null).description, "the words never change");
 });
@@ -191,7 +191,7 @@ test("gate: empty, 503, thrown, bad JSON or slow (timeout) = the site card, 200,
     assert.equal(res.status, 200);
     assert.ok(Date.now() - t0 < 1000);
     const html = await res.text();
-    assert.match(tag(html, "property", "og:image"), /embed-mini\.png/);
+    assert.match(tag(html, "property", "og:image"), /og-v2\.png/);
     assert.doesNotMatch(html, /og\/xboard/);
     assert.match(html, /Verified X Leaderboard · Nexus/);
   }
