@@ -24,7 +24,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   these, or a file of theirs (`pipelineWatch`, `promotionLock(s)`, `badgeBar`, `paperVerdicts`, `pipelineHistory`, worker `paperJudge` /
   `badgeReplays`, Graveyard, Timeline, LeadCards, HowWeGrade, VerdictShare, SignalBoard), it is history: the code is gone.
 - **Instead:** every strategy runs on paper in public and shows its whole record (trades, win rate beside the rate it needed, net,
-  drawdown, days, % of random entries beaten). /proof = story → Runs → families → `ReadTable` (rows from `/signals/story`'s `board`,
+  drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
   `readTable.mjs`; the page works nothing out).
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 34, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan

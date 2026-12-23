@@ -28,7 +28,7 @@ test("#6 Arena: the badge reads Board-eligible, links to Proof, and the word QUA
   const src = read("pages/arena/index.tsx");
   assert.equal(BOARD_ELIGIBLE_LABEL, "Board-eligible");
   assert.equal(BOARD_ELIGIBLE_HREF, "/proof");
-  assert.match(BOARD_ELIGIBLE_NOTE, /judged separately, at 30 trades/);
+  assert.match(BOARD_ELIGIBLE_NOTE, /a separate record/);
   assert.match(src, /qLine = BOARD_ELIGIBLE_LABEL;/);
   assert.match(src, /<a href=\{BOARD_ELIGIBLE_HREF\} title=\{BOARD_ELIGIBLE_NOTE\}/);
   assert.equal(count(src, /QUALIFIED/g), 0);

@@ -175,22 +175,8 @@ export function paperRunSnapshotHtml(run) {
 /** Every read with a paper wallet (for the sitemap). */
 export { REGISTERED_READS } from "./readPipeline.mjs";
 
-// ── One line per board row (/proof): the run's trade COUNT, never an R, a sum or a dollar figure ─────────────────────
-// The paper line names itself, so it never reads as the record of every signal since registration beside it.
-export const PAPER_RUN_LABEL = "Paper run";
 /** "17 trades" / "1 trade". */
 export const tradesText = (n) => `${n} ${Number(n) === 1 ? "trade" : "trades"}`;
-/** How a run's closed trades ended, in counts: "4 target · 7 stop · 1 time stop". "" when unread or none closed. */
-export function paperExitsText(exits) {
-  if (!exits || typeof exits !== "object") return "";
-  const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  const parts = [];
-  if (n(exits.target)) parts.push(`${n(exits.target)} target`);
-  if (n(exits.stop)) parts.push(`${n(exits.stop)} stop`);
-  if (n(exits.time)) parts.push(`${n(exits.time)} time stop`);
-  if (n(exits.other)) parts.push(`${n(exits.other)} other`);
-  return parts.join(" · ");
-}
 /** Counted closed trades for a state: lifetime paper_agg minus pre-start rows still shown. */
 export function countedPaperTrades(state, registeredAt) {
   const recordSince = Math.max(ms(state?.started_at) ?? 0, ms(state?.paper_reset_at) ?? 0);
