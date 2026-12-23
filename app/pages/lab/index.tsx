@@ -32,7 +32,7 @@ import {
 } from "./labTabs.lazy";
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
-import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
+import { normTab as normLabTab, tabFromParams, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { MarketTape } from "./MarketTape";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
@@ -224,14 +224,9 @@ export default function TheLabPage() {
   // THREE MODES (borst 2026-12-06, the Lab synthesis pass): Runs (the Hero Table + the live Wire) · Shelf (every
   // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader (Quick Trade retired 2026-12-11), the rest
   // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
-  const mode = modeOfTab(activeTab);
-  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
-  useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
-  const modeTabs: LabTab[] = LAB_MODES.filter((m) => !(isMobile && m.id === "proof")).map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "boards";
-  const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
+  // One row (borst 2026-12-22): Boards · Flow · Smart · Call · Auto, More for the rest. Runs folded into Proof.
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
-  const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
+  const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab);
 
 
   const connected = !!rootWalletAddress;
@@ -284,8 +279,8 @@ export default function TheLabPage() {
     ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
   ) : null;
   const modeRow = (
-    <LabTabs isMobile={isMobile} tabs={modeTabs} activeTab={modeActive} onSelect={selectMode} inline={!isMobile}
-      canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
+    <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} inline={!isMobile}
+      canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab" />
   );
 
   // Phone: the Lab has no Proof tab; any link that lands on it (?tab=proof, ?tab=shelf, ?mode=proof, ?mode=shelf, a rotate from desktop) goes to /proof.
@@ -303,16 +298,12 @@ export default function TheLabPage() {
           tabs={isMobile ? undefined : modeRow} />
         {isMobile && statsRow}
         {isMobile && modeRow}
-        {mode === "tools" && (
-          <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} secondary
-            canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab tools" />
-        )}
         </div>
       </header>
       {!isMobile && statsRow && (
         <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
       )}
-      {/* No story block on the Lab (borst 2026-12-22): Runs, Flow and Tools open it. The story lives on /proof. */}
+      {/* No story block on the Lab (borst 2026-12-22). One row: Boards · Flow · Smart · Call · Auto. Runs folded into Proof. */}
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
@@ -373,7 +364,7 @@ export default function TheLabPage() {
           </>
         )}
         {activeTab === "copies" && <CopiesView />}
-        {activeTab === "intel" && (() => {
+        {activeTab === "proof" && (() => {
           // The Briefing reads the MARKET for everyone (wallet-free) and adds a personal
           // lens when connected — so the Lab feels intelligent on the first visit.
           // flat: the one "Briefing & all coins" toggle below owns the fold, so the Briefing renders its body with NO
@@ -439,7 +430,7 @@ export default function TheLabPage() {
             stage counts, so the embedded page leaves its headline + summary line out. */}
         {activeTab === "proof" && (
           <Suspense fallback={<div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: "#71717a", padding: "14px 0" }}>Reading the scoreboard…</div>}>
-            <ProofPage embedded />
+            <div style={{ marginTop: 28 }}><ProofPage embedded /></div>
           </Suspense>
         )}
         {activeTab === "boards" && (() => {

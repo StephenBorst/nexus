@@ -1008,7 +1008,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
   const [published, setPublished] = useState(false);
   // The call just published: the moment to share it (the post-publish prompt below the form). Cleared on dismiss.
   const [justPublished, setJustPublished] = useState<ThesisTrade | null>(null);
-  const [filter, setFilter] = useState<ThesisStatus | "ALL">("ALL");
+  const [filter, setFilter] = useState<ThesisStatus | "ALL">("ACTIVE"); // active chips first (borst 2026-12-22)
   const [markBusy, setMarkBusy] = useState(false);
   const [fundingBusy, setFundingBusy] = useState(false);
   const [chartBusy, setChartBusy] = useState<number | null>(null); // index being uploaded
@@ -1614,7 +1614,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             Plan
           </div>
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 24, fontWeight: 600, color: C.text.bright, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-            Nexus Thesis Engine
+            Call
           </div>
         </div>
         {thesisAccuracy !== null && (
@@ -2405,7 +2405,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               &#9632; THESIS_LOG ({filteredTrades.length}/{trades.length})
             </div>
             <div style={{ display: "flex", gap: 4 }}>
-              {(["ALL", ...Object.keys(STATUS_CONFIG)] as (ThesisStatus | "ALL")[]).map((f) => {
+              {(["ACTIVE", "ALL", ...Object.keys(STATUS_CONFIG).filter((k) => k !== "ACTIVE")] as (ThesisStatus | "ALL")[]).map((f) => {
                 const active = filter === f;
                 const c = f !== "ALL" ? STATUS_CONFIG[f as ThesisStatus] : null;
                 return (

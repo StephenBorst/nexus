@@ -10,7 +10,7 @@
 // Every board is fail-soft: sparse at cold-start by design, never broken.
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
 import { useNavigate } from "react-router-dom";
 import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
@@ -36,6 +36,10 @@ import { pressKey } from "@/utils/a11y";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
+
+// Runs folded into Proof (borst 2026-12-22): the runs board and the Wire, one tap away, lazily loaded.
+const RunsBoard = lazy(() => import("@/pages/lab/RunsBoard").then((m) => ({ default: m.RunsBoard })));
+const TheWire = lazy(() => import("@/pages/lab/TheWire").then((m) => ({ default: m.TheWire })));
 
 const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 
@@ -224,6 +228,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const [wordsOpen, setWordsOpen] = useState(false);
   // "Behind the table" (borst 2026-11-29): the leads, sides vs random, paper wallets and the full board, one tap away.
   const [behindOpen, setBehindOpen] = useState(false);
+  const [runsOpen, setRunsOpen] = useState(false);
   const wordsRef = useRef<HTMLDivElement>(null);
   const [jumpToWords, setJumpToWords] = useState(0);
   useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
@@ -244,6 +249,13 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       {/* 1 · THE STORY — what longs and shorts made this week and over 30 days, from every paper bot (marketStory.mjs), with
           the one computed claim under it (proofHeadline: a cleared read, or none). */}
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
+      {!embedded && (
+        <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
+          <Fold title="Runs" note="Every open paper run, and what changed today." open={runsOpen} onToggle={() => setRunsOpen((v) => !v)}>
+            {runsOpen && <Suspense fallback={null}><RunsBoard isMobile={isMobile} /><div style={{ marginTop: 14 }}><TheWire /></div></Suspense>}
+          </Fold>
+        </section>
+      )}
       {/* 1b · THE FAMILY RADAR — which style of bot the market is paying, and where different styles agree. */}
       <FamilyRadar isMobile={isMobile} />
       {/* Holds the age line's height while it reads (nothing is drawn then), so the table below doesn't drop. */}

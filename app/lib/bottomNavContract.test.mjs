@@ -147,9 +147,10 @@ test("the shell: mounted once beside the Outlet; no second Menu button in the he
   assert.match(src("components/PhoneBottomNav.tsx"), /if \(!docked \|\| hidden\) return null;/, "no DOM at 1024+");
 });
 
-test("the Lab: phone trims to Runs · Flow · Tools and sends the Proof tab to /proof; desktop keeps it", () => {
+test("the Lab: one row Boards · Flow · Smart · Call · Auto; Proof links go to /proof on phone", () => {
   const lab = src("pages/lab/index.tsx");
-  assert.match(lab, /LAB_MODES\.filter\(\(m\) => !\(isMobile && m\.id === "proof"\)\)/);
+  assert.match(lab, /tabs=\{toolsShown\} activeTab=\{activeTab\} onSelect=\{setActiveTab\}/, "one row, no mode row over a tools row");
+  assert.doesNotMatch(lab, /secondary/, "no second tab row");
   assert.match(lab, /isMobile && activeTab === "proof"\) return <Navigate to="\/proof" replace \/>/);
   assert.match(lab, /<ProofPage embedded \/>/, "desktop's embedded Proof tab stays");
   assert.doesNotMatch(lab, /LabStatusBar/, "no story bar over the Lab (2026-12-22)");
