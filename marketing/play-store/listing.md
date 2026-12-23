@@ -6,14 +6,16 @@ Assets in this folder (all checked against Play's specs):
 |---|---|---|
 | `icon-512.png` | App icon | 512×512, 32-bit PNG. Play rounds the corners itself. |
 | `feature-graphic-1024x500.png` | Feature graphic | 1024×500, 24-bit PNG (no alpha). Source: `feature-graphic.html`. |
-| `phone-1-feed.png` | Phone screenshot 1 | 1080×1920 (9:16). The Feed, real calls. |
-| `phone-2-proof.png` | Phone screenshot 2 | 1080×1920. The Proof page: the headline the scoreboard computes. |
-| `phone-3-scoreboard.png` | Phone screenshot 3 | 1080×1920. The signal board on /proof: every read being tested and where it stands. |
+| `phone-1-trade.png` | Phone screenshot 1 | 1080×1920. Trade, Simple view, live ETH price. |
+| `phone-2-calls.png` | Phone screenshot 2 | 1080×1920. One of our own caller's graded losses. |
+| `phone-3-proof.png` | Phone screenshot 3 | 1080×1920. The strategy table on /proof, sorted by trades (never by profit). |
+| `phone-4-agent.png` | Phone screenshot 4 | 1080×1920. The Lab's Auto tab, before a wallet connects. |
+| `phone-5-spot.png` | Phone screenshot 5 | 1080×1920. Spot. |
 
-Screenshots: the live Play set was replaced 2026-12-19 with real phone captures (proof, trade, Bracket
-Ticket) and submitted for Google review that day. The PNGs in this folder are the older rendered set;
-refresh them from the submitted captures before reusing. A screenshot is a dated snapshot of a computed
-claim: re-render when the /proof headline changes.
+The five are one set, 2026-12-23. Every screen inside a frame is a live capture of the real app; nothing on it is drawn.
+Re-render: `phone-set.cjs` in this folder (its header has the command). They replace the set live on Play until then, which carried
+the retired slogan, a "judges reads" headline, and a mockup showing CLEARED / PROVED labels no strategy ever had: never
+reuse those images. No image may show a result the app doesn't.
 
 ## Short description (55 / 80)
 
