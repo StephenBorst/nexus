@@ -35,13 +35,13 @@ export default function FeaturedLead({
     <header style={{ marginBottom: isMobile ? 16 : 10, width: "100%", overflowX: "clip" }}>
       <div style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 6 }}>
         <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>
-          The proof · Paper bots, live
+          The proof · Paper strategies, live
         </div>
         {/* One height while reading, read or unread: nothing under the story moves when it lands. */}
         <div style={{ minHeight: isMobile ? PROOF_STORY_MIN_H.mobile : PROOF_STORY_MIN_H.desktop }}>
           <div style={{ minHeight: isMobile ? PROOF_HEAD_MIN_H_MOBILE : undefined, marginBottom: 12 }}>
           <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(20px, 2.6vw, 26px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-            {story ? story.title : story === null ? "The paper bots couldn’t be read right now." : "Reading the paper bots…"}
+            {story ? story.title : story === null ? "The paper strategies couldn’t be read right now." : "Reading the paper strategies…"}
           </h1>
           <div style={{ fontFamily: UI, fontSize: 14, color: FOG, marginTop: 4, lineHeight: "20px" }}>{story ? story.sub : "\u00a0"}</div>
           </div>

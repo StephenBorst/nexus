@@ -38,19 +38,19 @@ export default function FamilyRadar({ isMobile }: { isMobile: boolean }) {
       <h2 id="family-radar" style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 20 : 22, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>What the market is paying</h2>
       <p style={{ margin: "4px 0 10px", fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: FOG }}>{RADAR_NOTE}</p>
 
-      <div role="table" aria-label="Paper bots by family" className="nx-obsidian" style={{ overflow: "hidden" }}>
+      <div role="table" aria-label="Paper strategies by family" className="nx-obsidian" style={{ overflow: "hidden" }}>
         <div role="row" style={{ display: "grid", gridTemplateColumns: grid, columnGap: isMobile ? 8 : 16, alignItems: "center", height: 32, padding: pad, borderBottom: `1px solid ${C.border}` }}>
           <span role="columnheader" style={{ ...headCell, textAlign: "left" }}>Family</span>
           <span role="columnheader" style={headCell}>This week</span>
           <span role="columnheader" style={headCell}>30 days</span>
         </div>
         {story === null ? (
-          <div role="status" style={{ height: h * RADAR_ROWS, padding: isMobile ? 12 : 16, boxSizing: "border-box", fontFamily: UI, fontSize: 13, color: MUTED }}>Couldn’t read the paper bots right now. It retries on its own.</div>
+          <div role="status" style={{ height: h * RADAR_ROWS, padding: isMobile ? 12 : 16, boxSizing: "border-box", fontFamily: UI, fontSize: 13, color: MUTED }}>Couldn’t read the paper strategies right now. It retries on its own.</div>
         ) : rows.map((f, i) => (
           <div role="row" key={f ? f.key : i} style={{ display: "grid", gridTemplateColumns: grid, columnGap: isMobile ? 8 : 16, alignItems: "center", height: h, boxSizing: "border-box", padding: pad, borderTop: i ? `1px solid ${C.border}` : undefined, background: f ? wash(f.d7.tone) : undefined }}>
             <div role="rowheader" style={{ minWidth: 0 }}>
               <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: f ? BRIGHT : MUTED, whiteSpace: "nowrap" }}>{f ? f.name : i ? "" : "Reading…"}</div>
-              {f && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}>{f.bots}</div>}
+              {f && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}>{f.bots.replace(/\bbots\b/g, "strategies").replace(/\bbot\b/g, "strategy")}</div>}
             </div>
             <WindowCell c={f ? f.d7 : null} isMobile={isMobile} />
             <WindowCell c={f ? f.d30 : null} isMobile={isMobile} />
@@ -83,7 +83,7 @@ export default function FamilyRadar({ isMobile }: { isMobile: boolean }) {
         </dl>
       </details>
       <div style={{ minHeight: 18 }}>
-        <FeedAgeLine entry={entry} everyMs={STORY_EVERY_MS} label="Paper bots" />
+        <FeedAgeLine entry={entry} everyMs={STORY_EVERY_MS} label="Paper strategies" />
         {story?.gaps && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: FOG }}>{story.gaps}</div>}
       </div>
     </section>

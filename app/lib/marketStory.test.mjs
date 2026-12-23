@@ -111,8 +111,8 @@ test("fixed heights: the skeleton is as tall as what replaces it", () => {
   assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
 });
 
-test("the dollar figures are named as what they are: a total across all bots, $100 risked per trade", () => {
-  assert.equal(STORY_TOTAL, "Total across all bots, $100 risked per trade");
+test("the dollar figures are named as what they are: a total across all strategies, $100 risked per trade", () => {
+  assert.equal(STORY_TOTAL, "Total across all strategies, $100 risked per trade");
   assert.ok(STORY_NOTE.startsWith(STORY_TOTAL));
   assert.match(RADAR_NOTE, /^Each family’s total, \$100 risked per trade/);
   // two trades add up; they are never averaged
