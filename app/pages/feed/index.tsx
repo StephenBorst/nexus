@@ -7,7 +7,7 @@
  */
 
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
-import { feedRecords, recordLine, watchedFeed } from "@/lib/feedRecord.mjs";
+import { feedRecords, recordLine, repeatedOnFeed, watchedFeed } from "@/lib/feedRecord.mjs";
 import { leverageInline } from "@/lib/leverageText.mjs";
 import { readWatch } from "@/lib/watchStore";
 import { readingShell, readingShellClearLauncher } from "@/lib/pageShell.mjs";
@@ -562,8 +562,10 @@ function FeedCard({
   onFollowToggle,
   social,
   record,
+  repeat,
 }: {
   record?: { graded: number; wins: number; netR: number };
+  repeat?: { record: boolean; note: boolean };
   thesis: FeedThesis;
   markPrice?: number | null;
   walletAddress: string | null;
@@ -680,7 +682,7 @@ function FeedCard({
               )
             )}
           </div>
-          {!thesis.agent && (
+          {!thesis.agent && !repeat?.record && (
             <div title="Every graded call of this caller in the feed, losses included. Graded from public price." style={{ marginTop: 3, fontFamily: UI, fontSize: 12, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               Record here: {recordLine(record)}
             </div>
@@ -814,7 +816,7 @@ function FeedCard({
       })()}
 
       {/* Notes */}
-      {thesis.notes && (
+      {thesis.notes && !repeat?.note && (
         <div style={{
           fontFamily: UI, fontSize: 13.5, color: C.text.fog,
           borderTop: `1px solid ${C.border}`, paddingTop: 12, marginTop: 4, marginBottom: 4,
@@ -1636,6 +1638,7 @@ export default function FeedPage() {
       })
     : [...filtered].sort((a, b) => b.createdAt - a.createdAt);
   const visibleCalls = sortedFiltered.slice(0, shown);
+  const repeats = repeatedOnFeed(visibleCalls);
   const hiddenCalls = sortedFiltered.length - visibleCalls.length;
   useEffect(() => { setShown(FEED_PAGE); }, [view, filter, dirFilter, search, sortMode]);
   const showMore = hiddenCalls > 0 && (
@@ -1676,7 +1679,7 @@ export default function FeedPage() {
   // eyebrow → sans headline → fading bone rule). The eyebrow is stable brand;
   // the headline tracks the active view so the page reads as one place.
   const feedHead = {
-    feed:      { eyebrow: "THE FEED", title: "Every call. Graded by the tape." },
+    feed:      { eyebrow: "THE FEED", title: "Every call." },
     ranks:     { eyebrow: "THE FEED", title: "Verified callers, ranked" },
     following: { eyebrow: "THE FEED", title: "Traders you follow" },
     coins:     { eyebrow: "THE FEED", title: `Calls on your coins: ${watchCoins.join(", ")}` },
@@ -1787,8 +1790,9 @@ export default function FeedPage() {
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {visibleCalls.map((t) => (
+                {visibleCalls.map((t, i) => (
                   <FeedCard
+                    repeat={repeats[i]}
                     key={`${t.wallet}-${t.id}`}
                     thesis={t}
                     markPrice={livePrices[t.symbol] ?? null}
@@ -1982,8 +1986,9 @@ export default function FeedPage() {
                 now follows below so a visitor sees calls first, not chrome. */}
             {!loading && !error && filtered.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {visibleCalls.map((t) => (
+                {visibleCalls.map((t, i) => (
                   <FeedCard
+                    repeat={repeats[i]}
                     key={`${t.wallet}-${t.id}`}
                     thesis={t}
                     markPrice={livePrices[t.symbol] ?? null}
