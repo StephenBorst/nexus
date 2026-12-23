@@ -135,9 +135,9 @@ test("meta wiring: og:image = this route (versioned) for a record with calls; th
   assert.equal(xHandleMeta("kai", VERIFIED).image, `https://og.nexustradinglabs.com/og/xhandle/kai.png?v=${v}`);
   assert.match(xHandleMeta("kai", UNVERIFIED).image, /\/og\/xhandle\/kai\.png\?v=unverified-20-15-5--2\.25-3$/);
   assert.match(xHandleMeta("kai", UNREAD).image, /\/og\/xhandle\/kai\.png\?v=unread-/);
-  for (const r of [EMPTY, null, { error: "x" }]) assert.match(xHandleMeta("kai", r).image, /embed-mini\.png/);
+  for (const r of [EMPTY, null, { error: "x" }]) assert.match(xHandleMeta("kai", r).image, /og-v2\.png/);
   // verified, but its own wallet imported nothing: no picture of an empty verified slice
-  assert.match(xHandleMeta("kai", { ...VERIFIED, author: { total: 0, closed: 0 } }).image, /embed-mini\.png/);
+  assert.match(xHandleMeta("kai", { ...VERIFIED, author: { total: 0, closed: 0 } }).image, /og-v2\.png/);
   assert.equal(xHandleImageUrl(null), null);
   // the version moves with what the picture shows
   assert.notEqual(v, xHandleCardVersion(xHandleView("kai", { ...VERIFIED, author: { ...VERIFIED.author, netR: 2.4 } })));

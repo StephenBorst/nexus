@@ -24,7 +24,7 @@ test("index.html: ONE set of OG + Twitter tags, plain words, and no claim the ap
   assert.equal(tags.find(([n]) => n === "twitter:card")[1], "summary_large_image");
   // On-chain anchoring is OFF (CLAUDE.md, borst 2026-11-26): no share preview may say the ledger is anchored.
   for (const [n, v] of tags) assert.doesNotMatch(v, /anchor/i, `${n}: "${v}"`);
-  assert.match(tags.find(([n]) => n === "og:description")[1], /settled from public price/i);
+  assert.match(tags.find(([n]) => n === "og:description")[1], /Raw trade records, no hype\./);
   assert.equal(tags.find(([n]) => n === "og:description")[1], tags.find(([n]) => n === "twitter:description")[1], "og and twitter say the same thing");
 });
 

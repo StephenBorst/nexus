@@ -14,7 +14,7 @@ export const MANIFEST = Object.freeze({
   id: "/",
   name: "Nexus Trading Labs",
   short_name: "Nexus",
-  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public.",
+  description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
   start_url: "/",
   scope: "/",
   display: "standalone",
