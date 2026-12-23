@@ -27,7 +27,7 @@ test("four quadrants, plain words, and a zero sits on an axis", () => {
   assert.equal(quadrantOf(-1, -1), "LONG_LIQUIDATION");
   assert.equal(quadrantOf(0, 1), null);
   assert.equal(quadrantOf(1, 0), null);
-  assert.equal(FLOW_NOTE, "A description, not a signal.");
+  assert.equal(FLOW_NOTE, "A description of the move.");
 });
 
 test("the 4h change reads both ends; the FIRST row in an hour wins; OI ≤ 0 is unread, never flat", () => {
@@ -130,7 +130,7 @@ test("unread sources are named; paper unread = no diamond claim either way; no t
 
 test("words: a description, never a call, a grade or advice", () => {
   const m = flowMap({ table: { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] }, regime: null, hists: { BTC: series((k) => 100 - k, (k) => 1000 - k) }, now: NOW });
-  const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
+  const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not graded\./, "").replace(/Not graded\./g, "");
   assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded)\b/i);
   assert.match(m.sub, /Not graded\./);
 });
@@ -183,7 +183,7 @@ test("a coin whose price or OI didn't move sits in Flat (4h), with its plain sub
 
 test("the one line, the 2×2 in the plot's own corners, and one count for everything not drawn or partly read", async () => {
   const { FLOW_HEAD } = await import("./flowMap.mjs");
-  assert.equal(FLOW_HEAD, "4h price vs. OI · A description, not a signal.");
+  assert.equal(FLOW_HEAD, "4h price vs. OI");
   const rows = [row("BTC"), row("ETH", { funding8hPct: null }), row("ZEC"), row("TAO")];
   const hists = { BTC: series((k) => 100 - k, (k) => 1000 - 10 * k), ETH: series((k) => 100 + k, (k) => 1000 - 10 * k), ZEC: null, TAO: [] };
   const m = flowMap({ table: { rows, unread: [] }, regime: null, hists, now: NOW });
@@ -239,7 +239,7 @@ test("paperReads: the open reads on the coin (axis + side), matching the paper c
 
 // ── 1h / 4h / 24h windows, per-window floors, the opt-in replay series (borst 2026-12-20) ────────────────────────────
 
-test("4h golden: the default payload is byte-for-byte what main served before 1h / 24h / replay existed", () => {
+test("4h golden: the default payload is byte-for-byte the frozen 4h shape (copy updated 2026-12-23, brand pass)", () => {
   const g = JSON.parse(readFileSync(new URL("./flowMapGolden4h.json", import.meta.url), "utf8"));
   assert.equal(JSON.stringify(flowMap(g.input)), g.output, "no params = the frozen 4h payload, every byte");
   assert.equal(JSON.stringify(flowMap({ ...g.input, window: "4h", replay: false })), g.output, "an explicit 4h is the same bytes");
@@ -282,7 +282,7 @@ test("1h and 24h: their own floor, scale words and copy; the 4h wording is untou
   const table = { rows: [row("BTC"), row("WLD")], unread: [] };
   const h1 = flowMap({ table, regime: null, hists, now: NOW, window: "1h" });
   assert.equal(h1.window, "1h");
-  assert.equal(h1.head, "1h price vs. OI · A description, not a signal.");
+  assert.equal(h1.head, "1h price vs. OI");
   assert.match(h1.sub, /^Where each market moved over 1 hour: price across, open interest up\./);
   assert.deepEqual([h1.axes.x, h1.axes.y, h1.axes.xCap, h1.axes.yCap], ["Price, 1h", "Open interest, 1h", "0.2%", "0.3%"], "the 1h floor, 0.2%, is not stuck at 0.5%");
   assert.match(h1.points.find((p) => p.coin === "BTC").line, /· 1h to 14:00 UTC$/);
@@ -292,7 +292,7 @@ test("1h and 24h: their own floor, scale words and copy; the 4h wording is untou
 
   const d24 = flowMap({ table, regime: null, hists, now: NOW, window: "24h" });
   assert.equal(d24.window, "24h");
-  assert.equal(d24.head, "24h price vs. OI · A description, not a signal.");
+  assert.equal(d24.head, "24h price vs. OI");
   assert.match(d24.sub, /over 24 hours:/);
   assert.deepEqual([d24.axes.x, d24.axes.xCap, d24.axes.yCap], ["Price, 24h", "1.5%", "10%"], "the 24h floor is 1.5%");
   assert.equal(d24.points[0].trail.length, 3, "the trail stays the change as it read 1, 2 and 3 hours ago");
@@ -311,7 +311,7 @@ test("1h and 24h words stay a description: no call, forecast or advice (copyClai
   const table = { rows: [row("BTC", { funding8hPct: 0.2, reads: [{ axis: "x" }] })], unread: [] };
   for (const window of ["1h", "24h"]) {
     const m = flowMap({ table, regime: null, hists: { BTC: long() }, now: NOW, window, replay: true });
-    const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market, not a signal\. Not graded\./, "").replace(/Not graded\./g, "");
+    const text = JSON.stringify(m).split(FLOW_NOTE).join("").replace(/A label on the market\. Not graded\./, "").replace(/Not graded\./g, "");
     assert.doesNotMatch(text, /\b(signal|bullish|bearish|buy|sell|edge|crowded|should|proven|squeeze|trap|graded|predict|forecast)\b/i, window);
     assert.match(m.sub, /Not graded\./);
   }

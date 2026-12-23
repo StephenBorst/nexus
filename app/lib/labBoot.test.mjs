@@ -14,7 +14,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const INDEX = read("../../index.html");
 
 // Shapes the live routes served on 2026-12-17, trimmed.
-const REGIME = { v: 2, line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market, not a signal. Not graded.", stale: false, builtAt: 1 };
+const REGIME = { v: 2, line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market. Not graded.", stale: false, builtAt: 1 };
 const sides = (l, s) => [{ name: "Longs", usd: l, tone: "pos" }, { name: "Shorts", usd: s, tone: "neg" }];
 const STYLES = [["Session", "+$580"], ["Bounce", "+$125"], ["Washout", "−$260"], ["Breakout", "−$476"], ["Momentum", "−$618"], ["Funding", "−$626"]];
 const STORY = { v: 1, title: "This week longs made money, shorts lost.", windows: [{ label: "This week", sides: sides("+$438", "−$1,754") }, { label: "30 days", sides: sides("−$4,352", "+$4,400") }], families: STYLES.map(([name, usd]) => ({ key: name, name, d7: { usd, tone: "pos" } })) };
@@ -101,7 +101,7 @@ test("gateLabPage: meta + the layer from GET /lab/boot, cached at the edge, 2.5 
   assert.deepEqual(f.calls[0].init.cf, { cacheTtl: 60, cacheEverything: true });
   assert.ok(f.calls[0].init.signal, "bounded by a timeout");
   assert.match(html, new RegExp(`<div id="${LAB_BOOT_LAYER_ID}"`));
-  assert.match(html, /class="nx-boot-sub"/, "the boot screen stays under the layer");
+  assert.match(html, /class="nx-boot-mark"/, "the boot screen stays under the layer");
   assert.match(html, /<title>[^<]*Lab[^<]*<\/title>/);
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
 });
@@ -122,7 +122,7 @@ test("gateLabPage fails open: dead, slow, odd or empty = the page as gateRoutePa
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.doesNotMatch(html, new RegExp(LAB_BOOT_LAYER_ID));
-    assert.match(html, /class="nx-boot-sub"/);
+    assert.match(html, /class="nx-boot-mark"/);
     assert.match(html, /<title>[^<]*Lab/);
   }
   const notFound = await gateLabPage({ pathname: "/lab", loadApp: app(INDEX, 404), fetchImpl: serving(BOOT).fetchImpl });

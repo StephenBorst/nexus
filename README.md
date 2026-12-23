@@ -1,6 +1,6 @@
 # Nexus Trading Labs
 
-A non-custodial perpetuals trading terminal built on [Orderly Network](https://orderly.network), customized far beyond a stock DEX with 30+ trading bots that run on paper, in public, and a lab for planning trades and running an agent of your own.
+A non-custodial perpetuals trading terminal built on [Orderly Network](https://orderly.network), customized far beyond a stock DEX with 30+ trading strategies that run on paper, in public, and a lab for planning trades and running an agent of your own.
 
 🔗 **Live:** [trade.nexustradinglabs.com](https://trade.nexustradinglabs.com) · [landing](https://nexustradinglabs.com) · [𝕏 @nexustradinglab](https://x.com/nexustradinglab)
 

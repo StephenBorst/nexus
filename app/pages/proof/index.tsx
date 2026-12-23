@@ -330,7 +330,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
           {engineRecs === undefined ? empty("loading…") : engineRecs === null ? empty(UNREAD_LINE) : engineRecs.length === 0 ? empty("No engine call posted yet.") : (
             <>
               <div style={{ marginTop: -2, marginBottom: 10, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>
-                Our own strategies post calls from their own wallets. Same grader, same public price, counted apart from people. An experiment in the open, losses included. Not a signal service.
+                Our own strategies post calls from their own wallets. Same grader, same public price, counted apart from people. An experiment in the open, losses included.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {engineRecs.map((e) => {

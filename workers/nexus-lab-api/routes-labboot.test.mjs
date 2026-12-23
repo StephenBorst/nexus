@@ -9,7 +9,7 @@ const ORIGIN = "https://trade.nexustradinglabs.com";
 const req = (method = "GET") => new Request("https://og.nexustradinglabs.com/lab/boot", { method, headers: { origin: ORIGIN } });
 const reply = (status, body) => new Response(body == null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const SOURCES = () => ({
-  "/intel/regime": () => reply(200, { line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market, not a signal. Not graded.", stale: false }),
+  "/intel/regime": () => reply(200, { line: "Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR", note: "A label on the market. Not graded.", stale: false }),
   "/signals/story": () => reply(200, { v: 1, title: "This week both sides lost money.", families: [{ name: "Session", d7: { usd: "+$1" } }], windows: ["This week", "30 days"].map((label) => ({ label, sides: [{ usd: "−$1" }, { usd: "−$2" }] })) }),
 });
 function setup(over = {}) {
