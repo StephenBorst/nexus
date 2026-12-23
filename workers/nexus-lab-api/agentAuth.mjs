@@ -21,19 +21,21 @@ export const KEY_POINTER_REF = "v2key";
 const refuse = (status, body) => ({ status, body });
 
 /**
- * KILL (POST /agent/:a/kill) and DEACTIVATE (DELETE /agent/:a): the two requests that only ever stop an agent.
+ * KILL (POST /agent/:a/kill), DEACTIVATE (DELETE /agent/:a) and TWAP cancel (POST /twap/:a/cancel): the requests
+ * that only ever stop something.
  * @param {string} method
  * @param {string[]} parts  the URL path split on "/"
  * @returns {boolean}
  */
 export const isStopRequest = (method, parts) =>
-  parts[0] === "agent" && ((method === "POST" && parts[2] === "kill" && parts.length === 3) || (method === "DELETE" && parts.length === 2));
+  (parts[0] === "agent" && ((method === "POST" && parts[2] === "kill" && parts.length === 3) || (method === "DELETE" && parts.length === 2)))
+  || (parts[0] === "twap" && method === "POST" && parts[2] === "cancel" && parts.length === 3);
 
 /**
  * @param {object} env
  * @param {string} address
  * @param {any} body
- * @param {{ recover?: any, now?: number, stop?: boolean }} [opts]  stop = KILL / DEACTIVATE: a valid session is
+ * @param {{ recover?: any, now?: number, stop?: boolean }} [opts]  stop = KILL / DEACTIVATE / TWAP cancel: a valid session is
  *   taken even with AUTH_V2_KEYS off (4c). The Lab no longer has the old signature to fall back on, so a
  *   rollback must never leave a live agent that can't be stopped. The session itself is checked the same way.
  * @returns {Promise<null | { status: number, body: object }>} null = the caller owns `address`

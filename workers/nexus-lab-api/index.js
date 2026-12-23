@@ -5176,8 +5176,9 @@ document.getElementById("btn").addEventListener("click",go);
       const TWAP_KV = env.NEXUS_AGENT || env.LAB_STORE;
       const TWAP_ORDERLY = "https://api-evm.orderly.org";
       // walletSig (v1) or a trading session (v2, AUTH_V2_KEYS): agentAuth.mjs. null = the owner.
+      // Cancel takes a valid session even while sessions are switched off (isStopRequest).
       const twapRefusal = async (body) => {
-        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress });
+        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress, stop: isStopRequest(request.method, parts) });
         return r ? json(r.body, request, r.status) : null;
       };
 

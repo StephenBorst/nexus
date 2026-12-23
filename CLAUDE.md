@@ -424,7 +424,7 @@ product is what sits on top:
   trading key), confirmed, then flagged; the old message is never signed again. Registering a trading key does it by itself
   ONLY when no `user:` record exists (one with a record may trade through Bankr chat, which stops working once off). The
   server still takes walletSig from every other wallet (the Bankr skill). KILL + DEACTIVATE (`isStopRequest`) take a valid
-  session even with `AUTH_V2_KEYS` off; TWAP cancel does not.
+  session even with `AUTH_V2_KEYS` off, and so does TWAP cancel (borst 2026-12-23); starting a TWAP does not.
 - **Trading key in Settings** (borst 2026-12-20, auth v2 PR 4b-2; rules `app/lib/tradingKey.mjs`, wrapper
   `app/pages/lab/tradingKeyClient.ts`, row `app/components/TradingKeyRow.tsx` loaded LAZILY by `TradingSessionsCard`,
   tested `tradingKey.test.mjs`): the card's "Trading key" row reads `GET /v2/key/:wallet` + the agent's `maxHoldHours`
