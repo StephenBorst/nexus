@@ -2963,7 +2963,16 @@ borst: funding as "one quiet line on the ticket and position card, like 'Funding
 type in whatever leverage I want, and show what leverage is available on that asset … If I type over max, clamp it with a plain note."
 - Read live that day: 80 markets pay funding every 8h, 55 every 4h, 3 hourly. Max leverage: 10× on 103 markets, 20× on 26, 50× on 3, 100× on 4, 5× on 2.
 - The rate comes from the 5 s public read. Orderly's SDK reads its own once a page load and blanks it after a payout; the card used to turn that
-  blank into 0. The Lab's risk panel and Pro's risk line still use the SDK's (seen, not changed).
 - The dot stays in the leverage box: stripping it as typed would turn 7.5 into 75.
 - Caught by running the order: with the box clamped while typing, 250 → 100, then 25 read as 10025 and 100× was sent. It clamps on leaving the box.
 - The box needed a row, which put the main button under a phone's bottom bar, so Market / Limit moved up beside Long / Short.
+
+## 2026-12-23 · Trade polish, round 3
+
+Looked at: a fill, a refusal, four positions at once, a tiny-priced coin, the market list, tablet, landscape, 1024 to 1920px. Changed:
+- A coin Orderly returned no leverage for showed "—" and held the button at "Enter your leverage". It starts at 1×, Pro's own fallback, and the
+  order sends that 1×. A leverage list that couldn't be read still asks.
+- A position card broke a long price in two ("$0.003974" / "4"). Numbers never wrap now.
+- "The loss is open until liquidation" was printed beside a liquidation of "—". With no liquidation price it reads "so nothing limits the loss".
+- The main button jumped when the result replaced the estimate: that place is always two lines tall.
+- The Lab's risk panel and Pro's risk line now use the 5 s funding rate Simple uses. They read Orderly's once-a-page-load rate, and a blanked one as 0.

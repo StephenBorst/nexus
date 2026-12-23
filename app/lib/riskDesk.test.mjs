@@ -87,7 +87,7 @@ test("wired: the Lab panel and the Trade line read the SDK in the browser only",
   for (const src of [hook, panel, line]) {
     assert.doesNotMatch(src, /fetch\(|sharedJson|og\.nexustradinglabs/, "nothing about the book leaves the device");
   }
-  for (const src of [panel, line]) assert.match(src, /useRiskDesk\(\)/);
+  for (const src of [panel, line]) assert.match(src, /useRiskDesk\(useLiveRows\(\)\)/, "every market's public row, so the request says nothing about the book");
   assert.match(readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8"), /<RiskDeskPanel \/>/);
   assert.match(readFileSync(new URL("../pages/perp/ProView.tsx", import.meta.url), "utf8"), /<PositionRiskLine \/>/);
 });

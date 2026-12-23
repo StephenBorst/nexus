@@ -132,6 +132,14 @@ test("typed leverage: any whole number the market takes, its range beside the bo
   assert.deepEqual([T.leverageBox({ text: "50", current: 5, max: null, coin: "ETH" }).range, at("50", { infos: {} }).t.plan], [null, null], "the market's rules unread: no range, and no order");
 });
 
+test("a coin Orderly has no leverage for starts at 1×, as in Pro, and the order sets it", () => {
+  const none = tk({ currentLeverage: null, leveragesRead: true });
+  assert.deepEqual([none.leverageBox.shown, none.leverage, none.plan.leverage, none.plan.setLeverage], ["1", 1, 1, true]);
+  assert.equal(none.leverageNote, null);
+  assert.deepEqual([tk({ currentLeverage: null, leveragesRead: false }).label, tk({ currentLeverage: 5, leveragesRead: true }).leverage], ["Enter your leverage", 5], "an unread list is never 1×");
+  assert.equal(tk({ currentLeverage: null, leveragesRead: true, leverageText: "" }).plan, null);
+});
+
 test("the leverage box is never rewritten while it is being typed in: 25 after a clamped 100 must not read 10025", () => {
   const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
   assert.match(ui, /value=\{levOpen \? levText \?\? t\.leverageBox\.shown : t\.leverageBox\.shown\}/);
