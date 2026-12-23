@@ -16,6 +16,7 @@
 // workers/nexus-lab-api/registeredReadLive.mjs).
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
 import { exitKeyOfRead, contractOfRead } from "./readExit.mjs";
+import { coinsOfRead } from "./readCoins.mjs";
 
 export const HOUSE_PAPER_TAG = "nexus/house-paper/v1/";
 
@@ -53,6 +54,7 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   range_z_fade: "0x78d6b6fae635ce270d9443219b421a8e92117a9e",
   xs_regime_momo: "0x07eac316776a99978a82b83fbbcb7a29557ce9e8",
   oi_flush_snap: "0x84a9e2d2c40d746128b5de5959e010a197519795",
+  quiet_reclaim: "0x3c38abe9cc80fd85da0a62e291139e442ec57bb2",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({
@@ -132,14 +134,14 @@ export function housePaperConfig(read) {
  */
 export function readPaperConfig(read) {
   // level_reclaim's paper wallet config, field for field, with this mode and read (housePaper.test.mjs pins it), on the
-  // read's own exit: the house contract unless readExit.mjs names another
+  // read's own exit (the house contract unless readExit.mjs names another) and its own coins (the 11 unless readCoins.mjs does)
   return {
     ...LEVEL_RECLAIM_PAPER_CONFIG,
     signalMode: "REGISTERED_READ",
     read,
     exitContract: exitKeyOfRead(read),
     maxHoldHours: contractOfRead(read).maxHoldH,
-    symbols: [...LEVEL_RECLAIM_PAPER_CONFIG.symbols],
+    symbols: coinsOfRead(read)?.map((c) => `PERP_${c}_USDC`) ?? [...LEVEL_RECLAIM_PAPER_CONFIG.symbols],
     takeProfits: [],
   };
 }

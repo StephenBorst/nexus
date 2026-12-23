@@ -77,4 +77,6 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 15, registered 2026-12-23 (paper only): the turn after OKX's open interest and price both dropped hard. Tape set 4.
   oi_flush_snap: Object.freeze({ at: "2026-12-23", events: 31, sha256: "0902eefb660c1661ea1adb199191f2350c3e4f7862e29c84ad270e0693f50350" }),
   xs_regime_momo: Object.freeze({ at: "2026-12-23", events: 70, sha256: "c5c27a9c33ecbdd1b42b1b11393d5ff3b052c301c0da47aabdebe288af6d3be6" }),
+  // 2026-12-23 (borst, paper only): level_reclaim_tight on BTC, ETH and SOL only. Tape set 1; its ARB tape fires nothing, by design.
+  quiet_reclaim: Object.freeze({ at: "2026-12-23", events: 25, sha256: "29fdc802c9496a27b8c3f912a5bcdad538f295e7ff8f1c81103a4525867dcb00" }),
 });

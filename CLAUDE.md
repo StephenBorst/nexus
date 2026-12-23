@@ -27,7 +27,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
   `readTable.mjs`; the page works nothing out).
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
-  (false for all 34, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
+  (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
   empty). `status` is display + gate only: a PR that stops a read must also take its bot off the run list.
 - The wire field `cleared: true` stays on the paid feed + the pulse headline: deployed readers check that name. It means live.
@@ -1028,6 +1028,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   even with a lift. **Which exit a read trades lives in ONE place, `app/lib/readExit.mjs`** (`READ_EXITS`; everything else = the house
   contract): its R, its random pools (`poolsOf`, one more per exit in use), as-traded line, paper config, history ledger, shadow count
   and random check all read it. Never compare its R or win rate with a house-contract read's. Its scoreboard row carries `contract`.
+- **quiet_reclaim** (borst 2026-12-23, paper only, the house flagship; rules `docs/research/quiet-reclaim.md`, pinned above Results by
+  `workers/nexus-lab-api/quietReclaim.test.mjs`; counts from 2026-12-25T00:00Z): `level_reclaim_tight`'s own events and the house exit,
+  both unchanged, on BTC, ETH and SOL only. **A strategy's own coin list lives in ONE place, `app/lib/readCoins.mjs`**: its generator
+  fires on nothing else and its paper config watches only those. One bet with both parents (`OVERLAP_PAIRS`, bounce family). House run
+  `0x3c38…7bb2`. Its checks (100 trades, −25R) are in that page for borst by hand: never a badge, a line on a screen or a job.
+  On screens it is a strategy, Running or Stopped, with its raw record. The paper agent holds ONE position across the three coins.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
