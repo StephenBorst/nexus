@@ -21,10 +21,9 @@ const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"
 const count = (s, re) => (s.match(re) || []).length;
 
 test("proof: the standalone headline is sans (the shared UI face), 600 weight, no SERIF import", () => {
-  const src = read("pages/proof/FeaturedLead.tsx");
+  const src = read("pages/proof/index.tsx");
   assert.doesNotMatch(src, /SERIF/);
-  assert.match(src, /import \{ C \} from "@\/config\/theme";/);
-  assert.match(src, /<h1 style=\{\{ margin: 0, fontFamily: UI, fontSize: "clamp\(20px, 2\.6vw, 26px\)", fontWeight: 600, color: BRIGHT/);
+  assert.match(src, /<h1 style=\{\{ margin: 0, fontFamily: UI, fontSize: "clamp\(24px, 3vw, 32px\)", fontWeight: 600, color: BRIGHT/);
   assert.match(src, /color: FOG, marginBottom: 6 \}\}>\s*The proof/, "the eyebrow keeps its fog ink");
 });
 

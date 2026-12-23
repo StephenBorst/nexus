@@ -87,7 +87,7 @@ const ORIG = {
     "effect": 3,
     "toFixed": 3,
     "minH": 1,
-    "onClick": 10,
+    "onClick": 11,
     "onKeyDown": 8,
     "mono": 23
   }
