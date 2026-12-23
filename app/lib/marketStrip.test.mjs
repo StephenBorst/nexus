@@ -29,7 +29,7 @@ test("a split, an unread board, a quiet market", () => {
 });
 
 test("the trade page mounts it under the LAB strip and opens the drawer from it", () => {
-  const layout = readFileSync(new URL("../pages/perp/Layout.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../pages/perp/ProView.tsx", import.meta.url), "utf8");
   assert.match(layout, /<MarketStripBar \/>/);
   const bar = readFileSync(new URL("../components/MarketStripBar.tsx", import.meta.url), "utf8");
   assert.match(bar, /\/intel\/market\//);

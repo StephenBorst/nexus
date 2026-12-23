@@ -6,9 +6,12 @@ import { routeChunksFor, shareLoad, PRELOAD_KEYS } from "./routePreload.mjs";
 const main = readFileSync(new URL("../main.tsx", import.meta.url), "utf8");
 
 test("cold landings preload the route's own chunks", () => {
-  assert.deepEqual(routeChunksFor("/"), ["index", "perpLayout", "perpSymbol"]);
+  assert.deepEqual(routeChunksFor("/"), ["index", "perpLayout", "perpSymbol", "perpPro"]);
   assert.deepEqual(routeChunksFor("/perp"), ["perpLayout", "perpIndex"]);
-  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC"), ["perpLayout", "perpSymbol"]);
+  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC"), ["perpLayout", "perpSymbol", "perpPro"]);
+  // a device that picked Simple never downloads Orderly's trading page, and the other way round
+  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC", "/", "simple"), ["perpLayout", "perpSymbol", "perpSimple"]);
+  assert.deepEqual(routeChunksFor("/", "/", "simple"), ["index", "perpLayout", "perpSymbol", "perpSimple"]);
   assert.deepEqual(routeChunksFor("/lab"), ["labLayout", "lab"]);
   assert.deepEqual(routeChunksFor("/lab/"), ["labLayout", "lab"]);
   assert.deepEqual(routeChunksFor("/proof"), ["proofLayout", "proof"]);
@@ -29,15 +32,18 @@ test("paths the router doesn't render from these routes preload nothing", () => 
 
 test("the base path is stripped", () => {
   assert.deepEqual(routeChunksFor("/app/lab", "/app/"), ["labLayout", "lab"]);
-  assert.deepEqual(routeChunksFor("/app", "/app/"), ["index", "perpLayout", "perpSymbol"]);
+  assert.deepEqual(routeChunksFor("/app", "/app/"), ["index", "perpLayout", "perpSymbol", "perpPro"]);
   assert.deepEqual(routeChunksFor("/application/lab", "/app/"), []);
 });
 
 test("every key the mapping can return is a loader in main.tsx, used by lazy() AND the boot preload", () => {
-  const keys = [...main.matchAll(/^\s{2}(\w+): shareLoad\(\(\) => import\(/gm)].map((m) => m[1]);
+  // the Trade page's two views keep their loaders beside them (pages/perp/views.ts); main.tsx spreads them into its own
+  const views = readFileSync(new URL("../pages/perp/views.ts", import.meta.url), "utf8"), keysIn = (s) => [...s.matchAll(/^\s{2}(\w+): shareLoad\(\(\) => import\(/gm)].map((m) => m[1]);
+  assert.match(main, /^\s{2}\.\.\.TRADE_VIEW_LOADERS,/m);
+  const keys = [...keysIn(main), ...keysIn(views)];
   assert.deepEqual([...keys].sort(), [...PRELOAD_KEYS].sort());
-  for (const k of PRELOAD_KEYS) assert.match(main, new RegExp(`lazy\\(ROUTE_LOADERS\\.${k}\\)`), k);
-  assert.match(main, /for \(const key of routeChunksFor\(window\.location\.pathname, basePath\)\)/);
+  for (const k of PRELOAD_KEYS) assert.match(main + views, new RegExp(`lazy\\((ROUTE|TRADE_VIEW)_LOADERS\\.${k}\\)`), k);
+  assert.match(main, /for \(const key of routeChunksFor\(window\.location\.pathname, basePath, readTradeMode\(\)\)\)/);
   // The preload starts after config.js is in, so no page module evaluates without the runtime config.
   assert.ok(main.indexOf("routeChunksFor(window.location") > main.indexOf("loadRuntimeConfig().then("));
 });

@@ -130,5 +130,5 @@ test("wiring: one component, on the Lab and the Trade page; it formats nothing, 
   assert.match(ui, /armed === r\.id/, "the first tap only arms the close");
   assert.match(ui, /useWsStatus\(\)/, "no live connection = positions unread");
   assert.match(src("pages/lab/index.tsx"), /<TimeStopReminder \/>/);
-  assert.match(src("pages/perp/Layout.tsx"), /<TimeStopReminder \/>/);
+  for (const view of ["ProView", "SimpleView"]) assert.match(src(`pages/perp/${view}.tsx`), /<TimeStopReminder \/>/, `both Trade views carry it: ${view}`);
 });

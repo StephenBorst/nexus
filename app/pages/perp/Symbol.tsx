@@ -1,76 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { API } from "@orderly.network/types";
-import { TradingPage } from "@orderly.network/trading";
-import { updateSymbol } from "@/utils/storage";
+// The Trade page. Simple or Pro (app/lib/tradeMode.mjs), each its own chunk; Pro is what a new visitor opens on.
+import { Suspense } from "react";
+import { useParams } from "react-router-dom";
 import { formatSymbol, generatePageTitle } from "@/utils/utils";
-import { useOrderlyConfig } from "@/utils/config";
 import { getPageMeta } from "@/utils/seo";
 import { renderSEOTags } from "@/utils/seo-tags";
-import { phoneChartHeight, PHONE_CHART } from "@/lib/labReserve.mjs";
-import { TwapPanel } from "./TwapPanel";
-
-// The chart height this device will draw, read once: the CSS holds it until the chart is in (.nx-trade-hold, index.css).
-function storedChartHeight() {
-  try { return phoneChartHeight(localStorage.getItem(PHONE_CHART.key)); } catch { return PHONE_CHART.max; }
-}
+import { useTradeMode } from "@/hooks/useTradeMode";
+import { ProView, SimpleView } from "./views";
 
 export default function PerpSymbol() {
-  const params = useParams();
-  const [symbol, setSymbol] = useState(params.symbol!);
-  const config = useOrderlyConfig();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [chartHeight] = useState(storedChartHeight);
-
-  useEffect(() => {
-    updateSymbol(symbol);
-  }, [symbol]);
-
-  const onSymbolChange = useCallback(
-    (data: API.Symbol) => {
-      const symbol = data.symbol;
-      setSymbol(symbol);
-
-      const searchParamsString = searchParams.toString();
-      const queryString = searchParamsString ? `?${searchParamsString}` : "";
-
-      navigate(`/perp/${symbol}${queryString}`);
-    },
-    [navigate, searchParams]
-  );
-
-  const pageMeta = getPageMeta();
-  const pageTitle = generatePageTitle(formatSymbol(params.symbol!));
-
+  const symbol = useParams().symbol!;
+  const mode = useTradeMode();
   return (
-    <div className="h-full" style={{ overflowX: "clip" }}>
-      {renderSEOTags(pageMeta, pageTitle)}
-      <div className="nx-perp-back" style={{ padding: "10px 16px 0" }}>
-        <a href="/markets" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "var(--nx-fog, #a1a1aa)", textDecoration: "none" }}>← Markets</a>
-      </div>
-      <div className="nx-trade-hold" style={{ "--nx-chart-h": `${chartHeight}px` } as React.CSSProperties}>
-        <TradingPage
-          symbol={symbol}
-          onSymbolChange={onSymbolChange}
-          tradingViewConfig={config.tradingPage.tradingViewConfig}
-          sharePnLConfig={config.tradingPage.sharePnLConfig}
-        />
-      </div>
-      {/* Native TWAP execution — work a large order over time (our own, on-infra) */}
-      <TwapPanel symbol={symbol} />
-      <div className="md:hidden pb-2 pt-8 text-center">
-        <span className="oui-text-2xs oui-text-base-contrast-54">
-          Charts powered by{" "}
-          <a
-            href="https://tradingview.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            TradingView
-          </a>
-        </span>
-      </div>
-    </div>
+    <>
+      {renderSEOTags(getPageMeta(), generatePageTitle(formatSymbol(symbol)))}
+      {/* its own boundary, a screen tall: a late view never blanks the header or lets the footer jump */}
+      <Suspense fallback={<div role="status" aria-label="Loading the trade page" style={{ minHeight: "100vh" }} />}>
+        {mode === "simple" ? <SimpleView symbol={symbol} /> : <ProView />}
+      </Suspense>
+    </>
   );
 }

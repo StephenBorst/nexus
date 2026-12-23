@@ -8,7 +8,7 @@
 
 /** The loader keys main.tsx defines (each one = one lazy() route component). */
 export const PRELOAD_KEYS = Object.freeze([
-  "index", "perpLayout", "perpIndex", "perpSymbol",
+  "index", "perpLayout", "perpIndex", "perpSymbol", "perpPro", "perpSimple",
   "labLayout", "lab",
   "proofLayout", "proof", "paperRun", "autopsy", "graveyard", "timeline", "studies",
   "tokenLayout", "token",
@@ -30,14 +30,16 @@ function segmentsOf(pathname, base = "/") {
  * The route chunks a cold load of `pathname` needs before it can paint, in the order the router renders them.
  * @param {string} pathname window.location.pathname
  * @param {string} [base] the router's basename (import.meta.env.BASE_URL)
+ * @param {"simple" | "pro"} [tradeMode] the Trade view this device opens on (tradeMode.mjs): only that one is preloaded
  * @returns {string[]} keys from PRELOAD_KEYS
  */
-export function routeChunksFor(pathname, base = "/") {
+export function routeChunksFor(pathname, base = "/", tradeMode = "pro") {
   const s = segmentsOf(pathname, base);
   const [top, a, b, c] = s;
+  const view = tradeMode === "simple" ? "perpSimple" : "perpPro";
   // "/" redirects to /perp/<default symbol> (pages/Index.tsx), so Trade's chunks are what it paints.
-  if (!top) return ["index", "perpLayout", "perpSymbol"];
-  if (top === "perp") return ["perpLayout", a ? "perpSymbol" : "perpIndex"];
+  if (!top) return ["index", "perpLayout", "perpSymbol", view];
+  if (top === "perp") return a ? ["perpLayout", "perpSymbol", view] : ["perpLayout", "perpIndex"];
   if (top === "lab") return s.length === 1 ? ["labLayout", "lab"] : [];
   if (top === "token") return s.length <= 2 ? ["tokenLayout", "token"] : [];
   if (top === "proof") {

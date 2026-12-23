@@ -169,5 +169,5 @@ test("the network badge: a circle without the SDK's corner triangle, 44px to tap
 
 test("Trade on phones: the Markets row is off in CSS only (never drawn, then removed); 768+ keeps it", () => {
   assert.match(css, /@media \(max-width: 767px\) \{ \.nx-perp-back \{ display: none; \} \}/);
-  assert.match(src("pages/perp/Symbol.tsx"), /<div className="nx-perp-back"[^>]*>\s*<a href="\/markets"/);
+  assert.match(src("pages/perp/ProView.tsx"), /<div className="nx-perp-back"[^>]*>\s*<a href="\/markets"/);
 });

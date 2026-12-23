@@ -1863,7 +1863,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Trade · Post a call · ☆ Watch (`postCallLabel`, coinCrowd.mjs: "Post the first call" only when `/theses/symbol/:coin`
   READ 0 open calls) → the side picker (ink) → the paper card (`hideQuiet`, own id) → the lenses → callers → news →
   alerts → "Ask Nexus about X →". Strip + actions sit outside the scroll; no bottom bar. **Trade page + paper history** (borst 2026-11-30, one display PR): `TradePaperStrip` (CoinPaperRuns.tsx; **2026-12-06 `TradePaperSegment`, folded INTO the LAB bar as its last segment via `LabPulseChip paper=`, one bar on Trade, test-pinned**; on a phone that bar is ONE fixed 26 px line since 2026-12-22, never wrapping: the record scrolls sideways, PAPER is its count, `coinStripShort`) = the strip's
-  line on the Trade page right under the market read line (`MarketStripBar`, pages/perp/Layout.tsx), only when a read
+  line on the Trade page right under the market read line (`MarketStripBar`, pages/perp/ProView.tsx), only when a read
   holds or just closed a paper trade on the coin; a tap opens the coin panel. In the panel, under the card,
   `CoinPaperHistory` = "Paper history on SOL · 20 closed trades across 9 reads", folded: every read's closed paper trades
   on the coin, newest `COIN_HISTORY_MAX` 12, each with its own R, never summed (`coinHistory` / `coinHistoryTitle` /
@@ -2250,7 +2250,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   wallet is connected and until then keeps the param + a note ("Connect a wallet to run … on paper"). Every registered
   read can run on paper as the visitor's own run (the Shelf's rule); the run PAGE link needs the read's own run
   (`paper || paperRun(axis, null)`), so NY open drive (session_momentum) shows no dead link.
-- **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
+- **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/ProView.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
   "Read ETH →" opens the drawer where the grades are. Inputs only, never a side or a grade on the strip.
@@ -2613,6 +2613,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
+- **Simple | Pro** (borst 2026-12-23, PR 1 of 3 of the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`): the
+  device's pick is `nx_trade_mode_v1`, **Pro is the default until borst says otherwise**. `Symbol.tsx` picks `ProView` (Orderly's page
+  + the LAB / read / risk strips, which left Layout.tsx) or `SimpleView`; each is its own chunk (`pages/perp/views.ts`, one loader for
+  lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
+  `@orderly.network/trading`, `ui-*` or `markets` (test-pinned). Budgeted apart (`/perp`, `/perp simple`), measured apart (three
+  `/perp simple` CLS targets), thumb-dragged apart (viewport360 `checkSimplePhone`).
+  Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · positions · `Read ETH →`. Nothing is stacked
+  above the chart. **Read only** until PR 2's ticket (test-pinned: no order call in its files).
+  **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
+  with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
+  daily = UTC days. The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
+  moves and P&L. Unread, reading, no wallet, not enabled and flat are five different lines, never "no positions".
 - `TradingPage`/`MarketsHomePage` are black boxes: only their props. `disableFeatures={["orderBook"]}` (string literal;
   `key` the page on toggle). Restyle scaffold regions via `classNames={{…}}` + CSS with `!important`.
 - **New-wallet setup, cold-phone audit fixes (2026-12-19):** (1) Orderly's connect dialog turns EVERY failed Create

@@ -19,6 +19,7 @@ import { R_CONTRACT } from "./rContract.mjs";
 import { gradedExitLevelsFromHourly } from "./gradedExit.mjs";
 import { riskDesk, usd } from "./riskDesk.mjs";
 import { callInvalidReason } from "./callMath.mjs";
+import { decimalsOf } from "./tickPrice.mjs";
 
 /** Margin the ticket may use: 95% of free collateral (fees and the move while it fills). Moved here from the retired Quick
  *  Trade's rules (borst 2026-12-11, PR C: the Bracket Ticket is the Lab's one order path). */
@@ -39,12 +40,6 @@ export const TICKET_SOURCES = Object.freeze({
 });
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const decimalsOf = (step) => {
-  const s = String(step);
-  if (/e-/i.test(s)) return Number(s.split(/e-/i)[1]) || 0;
-  const i = s.indexOf(".");
-  return i < 0 ? 0 : s.length - i - 1;
-};
 /** A price snapped to the step, `away` from the entry (up for a level above it, down for one below). */
 export function snapAway(price, step, above) {
   const p = num(price), st = num(step);
