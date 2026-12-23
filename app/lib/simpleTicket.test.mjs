@@ -187,7 +187,7 @@ test("limit: snapped never worse than typed, held to Orderly's band, and it says
 
 test("TP / SL: the right side of the entry, the money each would make or lose, and a stop past liquidation is refused", () => {
   const t = tk({ tpText: "3300", slText: "2900" });
-  assert.deepEqual([t.tp, t.sl], [{ text: "+$24.99", tone: "up" }, { text: "−$8.33", tone: "down" }]);
+  assert.deepEqual([t.tp, t.sl], [{ text: "+$24.73", tone: "up" }, { text: "−$8.58", tone: "down" }], "after the fee in and the fee out");
   assert.deepEqual([t.plan.tp, t.plan.sl], [3300, 2900]);
   const s = tk({ side: "SHORT", tpText: "2900", slText: "3100" });
   assert.deepEqual([s.tp.tone, s.sl.tone, s.ready], ["up", "down", true]);
@@ -201,6 +201,85 @@ test("TP / SL: the right side of the entry, the money each would make or lose, a
   assert.equal(tk({ ...big, slText: String(liq + 5) }).ready, true);
   const bigS = { ...big, side: "SHORT" }, liqS = Number(tk(bigS).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.match(tk({ ...bigS, slText: String(liqS + 5) }).label, /past liquidation/);
+});
+
+test("the % exits: right side for long and short, at the market's own step, and the box shows exactly what will be sent", () => {
+  for (const [side, dir] of [["LONG", 1], ["SHORT", -1]]) for (const [symbol, mark] of [[ETH, 3013.37], [SOL, 101.237]]) {
+    const at = (o) => tk({ symbol, mark, side, sizeText: "250", ...o }), tick = infos[symbol].quote_tick;
+    for (const p of T.TP_PCTS) for (const q of T.SL_PCTS) {
+      const t = at({ tpPct: p, slPct: q });
+      assert.equal(t.ready, true, `${side} ${symbol} +${p} −${q}: ${t.label}`);
+      assert.ok(Math.abs(t.plan.tp - mark * (1 + (dir * p) / 100)) <= tick / 2 + 1e-9 && Math.abs(t.plan.sl - mark * (1 - (dir * q) / 100)) <= tick / 2 + 1e-9);
+      for (const [px, shown] of [[t.plan.tp, t.tpShown], [t.plan.sl, t.slShown]]) { assert.equal(Number(shown), px); assert.equal(shown, inputPrice(px, tick)); assert.ok(Math.abs(px / tick - Math.round(px / tick)) < 1e-6); }
+      assert.deepEqual([t.tp.tone, t.sl.tone], ["up", "down"]);
+    }
+  }
+  assert.deepEqual([T.TP_PCTS, T.SL_PCTS], [[2, 5, 10], [1, 2, 5]]);
+  const lim = tk({ type: "LIMIT", priceText: "2900", tpPct: 5, slPct: 2, mark: 3000 });
+  assert.deepEqual([lim.plan.tp, lim.plan.sl], [3045, 2842], "from the limit price, not today's");
+  assert.match(tk({ pct: 100, sizeText: "", leverageText: "50", slPct: 5 }).label, /past liquidation/, "a chip gets the same checks as a typed stop");
+  assert.deepEqual([tk().tpShown, tk({ tpText: "3300" }).tpShown, tk({ mark: null, tpPct: 2 }).tpShown, tk({ type: "LIMIT", slPct: 2 }).slShown], [null, null, "", ""], "a typed price is never rewritten, and no price means no level");
+});
+
+test("a tapped exit follows the price, and stays where it was once the order is armed", () => {
+  const a = tk({ slPct: 2, tpPct: 5 }), later = tk({ slPct: 2, tpPct: 5, mark: 3003 });
+  assert.deepEqual([a.plan.sl, later.plan.sl], [2940, 2942.94]);
+  const armed = tk({ slPct: 2, tpPct: 5, mark: 3003, armed: a.plan });
+  assert.deepEqual([armed.plan.sl, armed.plan.tp, armed.slShown], [2940, 3150, "2940.00"]);
+  assert.equal(T.sameOrder(a.plan, armed.plan), true, "the price ticking doesn't cancel the confirm step");
+  assert.equal(T.sameOrder(a.plan, tk({ slPct: 5, tpPct: 5 }).plan), false);
+  assert.equal(tk({ slText: "2900", armed: a.plan }).plan.sl, 2900, "a typed one is its own");
+});
+
+test("a resting order's fee in is the maker rate; with no rate read there is no dollar figure", () => {
+  assert.equal(tk({ type: "LIMIT", priceText: "2900", tpText: "2900.01" }).tp.text, "−$0.17"); // 0.0862 × (0.01 − 2900 × 0.0007)
+  assert.equal(tk({ accountInfo: null, tpText: "3300" }).tp, null);
+});
+
+test("Mid: halfway between the live bid and ask, never rounded across the spread; without a fresh pair it is the mark and says so", () => {
+  const at = (best, o = {}) => T.midPrice({ best: best && { at: 1000, ...best }, side: "LONG", mark: 3000.5, tick: 0.01, now: 2000, ...o });
+  assert.deepEqual(at({ bid: 3000, ask: 3000.4 }), { label: "Mid", text: "3000.20" });
+  assert.equal(at({ bid: 3000, ask: 3000.01 }).text, "3000.00", "a buy stays at the bid");
+  assert.equal(at({ bid: 3000, ask: 3000.01 }, { side: "SHORT" }).text, "3000.01", "a sell stays at the ask");
+  for (const bad of [null, { bid: NaN, ask: 3000 }, { bid: 0, ask: 3000 }, { bid: 3001, ask: 3000 }]) assert.deepEqual(at(bad), { label: "Mark", text: "3000.50" });
+  assert.equal(at({ bid: 3000, ask: 3000.4 }, { now: 1001 + T.BEST_STALE_MS }).label, "Mark");
+  assert.equal(at(null, { mark: null }).text, "");
+  const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8"), hook = readFileSync(new URL("../hooks/useBestPrices.ts", import.meta.url), "utf8");
+  assert.match(ui, /if \(next === "LIMIT" && type !== next\) setPrice\(inputPrice\(mark, t\.tick\)\)/, "Limit opens on today's price, not one from earlier");
+  assert.match(ui, /useBestPrices\(symbol, type === "LIMIT"\)/);
+  assert.doesNotMatch(hook, /useOrderbookStream|useOrderEntry/, "either would write into the page's own order form");
+});
+
+test("Free: what the account has open, only once it is read", () => {
+  assert.equal(tk({ free: 1234.56 }).freeText, "Free $1,235");
+  assert.equal(tk({ free: 42.5 }).freeText, "Free $42.50");
+  assert.equal(tk({ free: 0 }).freeText, "Free $0.00");
+  assert.equal(tk({ free: null }).freeText, null);
+  assert.equal(tk({ free: 500, preview: true }).freeText, null);
+});
+
+test("before a wallet connects: 2× and a typed size give real numbers, and there is never an order behind them", () => {
+  const none = { preview: true, currentLeverage: null, collateral: null, positions: null, accountInfo: null, funding: { rate: 0.0001, periodH: 8 } };
+  const pv = (o = {}) => tk({ ...none, ...o });
+  const t = pv({ sizeText: "1000" });
+  assert.deepEqual([t.leverage, t.leverageBox.shown, t.marginText], [2, "2", "uses $499.95 margin at 2×"]);
+  const liq = (x) => Number(x.est.match(/liquidation \$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  assert.ok(liq(t) > 1500 && liq(t) < 1520, "a 2× long goes about halfway down");
+  assert.ok(liq(pv({ sizeText: "1000", side: "SHORT" })) > 4460);
+  assert.ok(liq(pv({ sizeText: "1000", leverageText: "10" })) > 2700, "more leverage, closer");
+  assert.match(t.est, /Fee about \$0\.30$/);
+  assert.equal(t.funding, "Funding: you pay about $0.30 a day (0.03%/d)");
+  assert.equal(t.how, "Preview: 0.03% fee, only this margin in the account.");
+  const blank = pv({ sizeText: "" });
+  assert.deepEqual([blank.est, blank.funding], ["Type a size to see margin, liquidation and fee.", "Funding: you pay 0.03%/d right now"]);
+  assert.equal(pv({ sizeText: "", side: "SHORT" }).funding, "Funding: you earn 0.03%/d right now");
+  assert.equal(pv({ sizeText: "5" }).how, "Minimum is $10.00");
+  const ex = pv({ sizeText: "1000", tpPct: 5, slPct: 2 });
+  assert.deepEqual([ex.tp.tone, ex.sl.tone, ex.slShown], ["up", "down", "2940.00"]);
+  for (const x of [t, blank, ex, pv({ type: "LIMIT", priceText: "2900" }), pv({ pct: 50 })]) assert.deepEqual([x.plan, x.ready, x.deposit, x.pro, x.maxText], [null, false, false, false, null]);
+  assert.match(pv({ infos: {}, sizeText: "1000" }).est, /liquidation — · Fee —/, "unread is still a dash");
+  assert.equal(pv({ funding: null }).funding, "Funding —");
+  assert.equal(tk({ sizeText: "", funding: none.funding }).funding, "Funding —", "a connected ticket is unchanged");
 });
 
 test("an isolated market is sent to Pro and never gets a cross order", () => {

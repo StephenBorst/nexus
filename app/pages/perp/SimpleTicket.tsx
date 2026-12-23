@@ -10,6 +10,7 @@ import { AuthGuard } from "@orderly.network/ui-connector";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { Button, Chevron } from "@/components/ui";
 import { useReportLines, type OnLines } from "@/hooks/useChartLines";
+import { useBestPrices } from "@/hooks/useBestPrices";
 import { setTradeMode } from "@/hooks/useTradeMode";
 import type { Plan, SimpleOrders } from "@/hooks/useSimpleOrders";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
@@ -18,7 +19,7 @@ import { draftLines } from "@/lib/chartLines.mjs";
 import { LINKED_DEVICE } from "@/lib/simpleTrade.mjs";
 import { accountFresh, feedTicks } from "@/lib/priceFeedWatch.mjs";
 import {
-  cleanNumber, collateralRead, confirmLabel, CONFIRM_KEY, CONFIRM_TTL_MS, DEFAULT_SLIPPAGE_PCT, needsConfirm, sameOrder, simpleTicket, SIZE_PCTS, SLIPPAGE_KEY, slippagePct, tapResult, waitingFor,
+  cleanNumber, collateralRead, confirmLabel, CONFIRM_KEY, CONFIRM_TTL_MS, DEFAULT_SLIPPAGE_PCT, midPrice, needsConfirm, sameOrder, simpleTicket, SIZE_PCTS, SL_PCTS, SLIPPAGE_KEY, slippagePct, tapResult, TP_PCTS, waitingFor,
 } from "@/lib/simpleTicket.mjs";
 import { decimalsOf, inputPrice } from "@/lib/tickPrice.mjs";
 import { TONE } from "./tone";
@@ -56,15 +57,18 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const [exits, setExits] = useState(false);
   const [tpText, setTp] = useState("");
   const [slText, setSl] = useState("");
+  const [tpPct, setTpPct] = useState<number | null>(null); // a tapped exit follows the price; typing in the box takes over from it
+  const [slPct, setSlPct] = useState<number | null>(null);
   const [armed, setArmed] = useState<{ plan: Plan; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 2_000); return () => window.clearInterval(id); }, []);
 
   const canTrade = useCanTrade();
   const isMobile = useIsMobile();
-  const linkedPhone = useAccount().state.status === LINKED_DEVICE; // its key trades, but there is no wallet here to deposit from
+  const account = useAccount().state;
+  const linkedPhone = account.status === LINKED_DEVICE; // its key trades, but there is no wallet here to deposit from
   const ws = String(useWsStatus());
-  const { totalCollateral } = useCollateral();
+  const { totalCollateral, freeCollateral } = useCollateral();
   const holdings = useHoldingStream();
   const positions = usePositions();
   const accountInfo = useAccountInfo().data;
@@ -74,11 +78,14 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const [confirmRaw] = useLocalStorage<string>(CONFIRM_KEY, "true", asStored);
   const [slipRaw] = useLocalStorage<string>(SLIPPAGE_KEY, String(DEFAULT_SLIPPAGE_PCT), asStored);
 
+  const balanceRead = canTrade && !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding);
+
   const t = simpleTicket({
+    preview: !canTrade && !account.validating, tpPct: exits ? tpPct : null, slPct: exits ? slPct : null, armed: armed?.plan ?? null, free: balanceRead ? freeCollateral : null,
     symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
     accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding,
     waiting: canTrade ? waitingFor({
-      priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding), positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
+      priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: balanceRead, positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
     }) : null,
   });
   const plan = t.plan as Plan | null;
@@ -98,7 +105,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const priceDp = t.tick ? decimalsOf(t.tick) : 8;
   const { clearLine } = orders;
   const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
-  const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && !priceText) setPrice(inputPrice(mark, t.tick)); });
+  const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && type !== next) setPrice(inputPrice(mark, t.tick)); });
+  const mid = midPrice({ best: useBestPrices(symbol, type === "LIMIT")(), side, mark, tick: t.tick, now });
   const go = async (button: HTMLElement) => {
     if (t.pro) { setTradeMode("pro", false); return; }
     if (t.deposit) { openDeposit(isMobile); return; }
@@ -108,11 +116,20 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
     if (tap === "arm") { clearLine(); setArmed({ plan, at: Date.now() }); button.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     const send = asking?.plan ?? plan;
     setArmed(null);
-    if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setLev(null); }
+    if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setTpPct(null); setSlPct(null); setLev(null); }
   };
 
   const quiet = { margin: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog } as const;
-  const legLine = (v: { text: string; tone: string } | null) => v && <span aria-label="Profit or loss there, before fees" style={{ fontFamily: MONO, fontSize: 12.5, whiteSpace: "nowrap", color: TONE[v.tone] }}>{v.text}</span>;
+  const legLine = (v: { text: string; tone: string } | null) => v && <span aria-label="Profit or loss there, after fees" style={{ fontFamily: MONO, fontSize: 12.5, whiteSpace: "nowrap", color: TONE[v.tone] }}>{v.text}</span>;
+  const chips = (name: string, sign: string, list: readonly number[], on: number | null, set: (p: number) => void, above: boolean, priced: boolean) => (
+    <div role="group" aria-label={`${name} shortcuts`} className="nx-ticket-chips">
+      {list.map((p) => (
+        <button key={p} type="button" className="nx-hit" aria-pressed={p === on} aria-label={`${name} ${p}% ${above ? "above" : "below"} your entry price`} onClick={() => edit(() => set(p))}
+          style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: p === on ? C.text.bright : C.text.fog }}>{sign}{p}%</button>
+      ))}
+      {priced && <span style={{ ...quiet, marginLeft: "auto" }}>after fees</span>}
+    </div>
+  );
   return (
     <section aria-label={`Trade ${t.coin}`} className="nx-ticket">
       <div className="nx-ticket-row nx-ticket-top">
@@ -150,10 +167,10 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
 
       {type === "LIMIT" && (
         <Field label="Price" value={priceText} onChange={(v) => edit(() => setPrice(cleanNumber(v, priceDp)))}
-          right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(inputPrice(mark, t.tick)))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>Mark</button>} />
+          right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(mid.text))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>{mid.label}</button>} />
       )}
       <Field label="Size" value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
-        right={t.maxText && <span style={{ fontFamily: UI, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.maxText}</span>} />
+        right={(t.freeText || t.maxText) && <span className="nx-ticket-free" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}><span>{t.freeText}</span><span>{t.maxText}</span></span>} />
       <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
         {SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
@@ -167,8 +184,10 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       </button>
       {exits && (
         <div className="nx-ticket-exits">
-          <Field label="Take profit" value={tpText} onChange={(v) => edit(() => setTp(cleanNumber(v, priceDp)))} right={legLine(t.tp)} />
-          <Field label="Stop loss" value={slText} onChange={(v) => edit(() => setSl(cleanNumber(v, priceDp)))} right={legLine(t.sl)} />
+          <Field label="Take profit" value={t.tpShown ?? tpText} onChange={(v) => edit(() => { setTpPct(null); setTp(cleanNumber(v, priceDp)); })} right={legLine(t.tp)} />
+          {chips("Take profit", "+", TP_PCTS, tpPct, setTpPct, side === "LONG", !!t.tp)}
+          <Field label="Stop loss" value={t.slShown ?? slText} onChange={(v) => edit(() => { setSlPct(null); setSl(cleanNumber(v, priceDp)); })} right={legLine(t.sl)} />
+          {chips("Stop loss", "−", SL_PCTS, slPct, setSlPct, side === "SHORT", !!t.sl)}
         </div>
       )}
 
@@ -182,7 +201,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
           {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}
         </Button>
       </AuthGuard>
-      <p className="nx-ticket-how" style={{ ...quiet, textAlign: "center" }}>{canTrade ? t.how : null}</p>
+      <p className="nx-ticket-how" style={{ ...quiet, textAlign: "center" }}>{t.how}</p>
     </section>
   );
 }

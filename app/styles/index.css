@@ -1515,11 +1515,14 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket-lev .nx-ticket-pills { margin-left: auto; }
 .nx-ticket-lev .nx-ticket-pills button { padding: 0 7px; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
-.nx-ticket-pills button, .nx-ticket-pcts button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
+.nx-ticket-pills button, .nx-ticket-pcts button, .nx-ticket-chips button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
 .nx-ticket-pcts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.nx-ticket-pcts button { border-color: var(--nx-border); }
+.nx-ticket-pcts button, .nx-ticket-chips button { border-color: var(--nx-border); }
+.nx-ticket-chips { display: flex; align-items: center; gap: 6px; }
+.nx-ticket-chips button { min-width: 56px; }
+.nx-ticket-free { display: grid; justify-items: end; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nx-ticket-pcts button:disabled { opacity: 0.5; cursor: default; }
-.nx-ticket-sides button[aria-pressed="true"], .nx-ticket-pills button[aria-pressed="true"], .nx-ticket-pcts button[aria-pressed="true"] { background: var(--nx-glass-active); border-color: var(--nx-border-strong); box-shadow: var(--nx-glass-active-rim); }
+.nx-ticket-sides button[aria-pressed="true"], .nx-ticket-pills button[aria-pressed="true"], .nx-ticket-pcts button[aria-pressed="true"], .nx-ticket-chips button[aria-pressed="true"] { background: var(--nx-glass-active); border-color: var(--nx-border-strong); box-shadow: var(--nx-glass-active-rim); }
 .nx-ticket-field { display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 12px; border: 1px solid var(--nx-border); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
 .nx-ticket-field:focus-within { border-color: var(--nx-border-strong); }
 .nx-ticket-field label { flex-shrink: 0; min-width: 34px; }
@@ -1571,7 +1574,7 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 /* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */
 @media (min-width: 1024px) and (min-height: 800px) { .nx-ticket { position: sticky; top: 16px; } }
 @media (hover: hover) {
-  .nx-mode-switch button:hover, .nx-simple-tfs button:hover, .nx-ticket-sides button:hover, .nx-ticket-pills button:hover, .nx-ticket-pcts button:not(:disabled):hover { background-color: rgba(255, 255, 255, 0.05); }
+  .nx-mode-switch button:hover, .nx-simple-tfs button:hover, .nx-ticket-sides button:hover, .nx-ticket-pills button:hover, .nx-ticket-pcts button:not(:disabled):hover, .nx-ticket-chips button:hover { background-color: rgba(255, 255, 255, 0.05); }
   .nx-candles { cursor: crosshair; }
 }
 /* Simple draws its own candles: TradingView's credit belongs to the pages that show its chart. */

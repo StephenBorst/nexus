@@ -2681,6 +2681,11 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
   A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
+  **Quick trade** (borst 2026-12-23): TP +2 / 5 / 10% and SL −1 / 2 / 5% chips = a move of the PRICE from the entry, never of the margin. A tapped one
+  follows the price until the order is armed, then stays (`armed`); typing takes over. The $ beside each = after the fee in and the taker fee out.
+  Limit opens on today's mark every time; its button is **Mid** only while a live `<symbol>@bbo` pair is in (`useBestPrices`, `midPrice`: never
+  rounded across the spread), else it says **Mark**. Free = the SDK's free collateral, only once the balance is read. **No wallet = a preview**
+  (`preview`): 2×, `ASSUMED_TAKER_BPS`, an account holding only this trade's margin, said under the button; it never has a plan, so nothing can be sent.
   **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
   the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
   The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
