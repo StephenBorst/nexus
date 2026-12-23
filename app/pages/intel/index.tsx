@@ -322,8 +322,8 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
   // The 24h market cap change is a price move: green / crimson on the number, ink when flat or unread (BTC dominance and funding stay ink).
   const mcapTone = globalData ? (globalData.mcapChange24h > 0 ? C.pos : globalData.mcapChange24h < 0 ? C.neg : BRIGHT) : DIM;
   const tradeBtn = (asset: HLAsset) => (
-    <button type="button" aria-label={`Trade ${asset.name}`} onClick={(e) => { e.stopPropagation(); navigate(`/perp/${asset.symbol}`); }} onKeyDown={(e) => e.stopPropagation()}
-      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, background: "none", border: `1px solid ${C.borderStrong}`, color: C.accent, minHeight: 28, padding: "4px 10px", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap" }}>Trade →</button>
+    <button type="button" className="nx-pill-dark" aria-label={`Trade ${asset.name}`} onClick={(e) => { e.stopPropagation(); navigate(`/perp/${asset.symbol}`); }} onKeyDown={(e) => e.stopPropagation()}
+      style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: C.accent, minHeight: isMobile ? 36 : 30, padding: "0 12px" }}>Trade →</button>
   );
   const moverRow = (m: Mover, up: boolean) => (
     <a key={m.symbol} href={`https://www.tradingview.com/chart/?symbol=${m.symbol}USDT`} target="_blank" rel="noopener noreferrer"

@@ -81,23 +81,23 @@ export function HeroTable() {
       {!hero && !failed && <div style={{ padding: "8px 12px 14px", minHeight: heroReadingMinHeight(isMobile, stacked), boxSizing: "border-box", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
       {!hero && failed && <div style={{ padding: "8px 12px 14px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog }}>Couldn’t read the table right now. Try again in a moment.</div>}
       {hero && views && (
-        <div role="group" aria-label="Which markets to show" style={{ display: "flex", gap: 8, padding: "0 12px 10px", flexWrap: "wrap", alignItems: "center" }}>
-          {views.map((v) => {
-            const on = v.id === view?.id;
-            return (
-              <button key={v.id} type="button" aria-pressed={on} onClick={() => { setPicked(v.id); setAll(false); }}
-                style={{ minHeight: 36, padding: "6px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                  background: on ? C.text.bright : "transparent", color: on ? C.canvas : C.text.fog, border: `1px solid ${on ? C.text.bright : C.borderStrong}` }}>
-                {v.id === "all" ? (grouped ? `All ${v.groupCount}` : v.label) : `${v.label} ${grouped ? v.groupCount : v.count}`}
-              </button>
-            );
-          })}
+        <div style={{ display: "flex", gap: 8, padding: "0 12px 10px", alignItems: "center", flexWrap: "nowrap" }}>
+          <div role="group" aria-label="Which markets to show" className="nx-chip-rail" style={{ flex: "1 1 auto", minWidth: 0, paddingRight: isMobile ? 18 : 0 }}>
+            {views.map((v) => {
+              const on = v.id === view?.id;
+              return (
+                <button key={v.id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => { setPicked(v.id); setAll(false); }}
+                  style={{ flexShrink: 0, minHeight: 32, padding: "0 12px", borderRadius: 9999, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: on ? 600 : 500, color: on ? C.text.bright : C.text.fog }}>
+                  {v.id === "all" ? (grouped ? `All ${v.groupCount}` : v.label) : `${v.label} ${grouped ? v.groupCount : v.count}`}
+                </button>
+              );
+            })}
+          </div>
           {canGroup && (
-            <span role="group" aria-label="Group the rows" style={{ marginLeft: "auto", display: "inline-flex", gap: 0, border: `1px solid ${C.borderStrong}`, borderRadius: 999, overflow: "hidden" }}>
+            <span role="group" aria-label="Group the rows" className="nx-seg">
               {([["coin", "By coin"], ["read", "By read"]] as const).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setAll(false); }}
-                  style={{ minHeight: 34, padding: "4px 12px", cursor: "pointer", border: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                    background: mode === id ? C.text.bright : "transparent", color: mode === id ? C.canvas : C.text.fog }}>
+                <button key={id} type="button" aria-pressed={mode === id} className="nx-seg-item" onClick={() => { setMode(id); setAll(false); }}
+                  style={{ padding: "0 10px", fontSize: WIRE_TYPE.small }}>
                   {label}
                 </button>
               ))}

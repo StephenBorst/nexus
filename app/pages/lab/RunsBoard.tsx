@@ -10,10 +10,10 @@ const HeroTable = lazy(shareLoad(() => import("./HeroTable")));
 export function RunsBoard({ isMobile }: { isMobile: boolean }) {
   const [by, setBy] = useState<"engine" | "coin">("engine");
   const toggle = (
-    <div role="group" aria-label="Show" style={{ display: "inline-flex", border: `1px solid ${C.borderStrong}`, borderRadius: 999, overflow: "hidden" }}>
+    <div role="group" aria-label="Show" className="nx-seg">
       {([["engine", "By engine"], ["coin", "By coin"]] as const).map(([id, label]) => (
-        <button key={id} type="button" aria-pressed={by === id} onClick={() => setBy(id)}
-          style={{ minHeight: 36, padding: "0 14px", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 12.5, fontWeight: 600, background: by === id ? C.text.bright : "transparent", color: by === id ? C.canvas : C.text.fog }}>{label}</button>
+        <button key={id} type="button" aria-pressed={by === id} className="nx-seg-item" onClick={() => setBy(id)}
+          style={{ minHeight: 32, padding: "0 13px", fontSize: 12.5 }}>{label}</button>
       ))}
     </div>
   );

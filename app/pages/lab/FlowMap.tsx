@@ -57,9 +57,9 @@ type Flow = {
 const REFRESH_MS = 60_000;
 const NO_POINTS: Point[] = [];
 const NO_FRAMES: number[] = [];
-// Replay controls (Part B): outlined like the filter chips (silver stays on the four it already wears), 36px targets, theme tokens only.
-const replayBtn: React.CSSProperties = { minHeight: 36, minWidth: 56, padding: "4px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
-const replayBar: React.CSSProperties = { marginTop: 8, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minHeight: 40 };
+// Replay controls (Part B): dark obsidian glass pills (.nx-pill-dark), compact height, theme tokens only.
+const replayBtn: React.CSSProperties = { minHeight: 32, minWidth: 52, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, flexShrink: 0 };
+const replayBar: React.CSSProperties = { marginTop: 8, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, minHeight: 36 };
 const replayRange: React.CSSProperties = { flex: "1 1 120px", minWidth: 0, height: 32, margin: 0, cursor: "pointer", accentColor: C.text.bright };
 const replayText: React.CSSProperties = { fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.5 };
 // True neutral: white at an opacity, never a tinted grey.
@@ -67,12 +67,12 @@ const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 // The regime backdrop: BTC's vol state shades the plot (darker = quieter). Unread = no shade.
 const VOL_SHADE: Record<string, number> = { LOW: 0.012, NORMAL: 0.028, EXTREME: 0.06 };
 const foldBtn: React.CSSProperties = { display: "flex", alignItems: "center", gap: 6, minHeight: 40, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog };
-const handoffBtn: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+const handoffBtn: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 // The primary handoff wears .nx-pill-silver, which owns the fill and rim, so none is set here.
-const handoffSilver: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
-const pill: React.CSSProperties = { minHeight: 32, padding: "4px 10px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` };
-// A paper-read link in the pinned readout: a plain outlined chip beside the two handoffs (never silver).
-const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright, border: `1px solid ${C.borderStrong}` };
+const handoffSilver: React.CSSProperties = { minHeight: 40, padding: "6px 14px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
+const pill: React.CSSProperties = { minHeight: 30, padding: "3px 10px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
+// A paper-read link in the pinned readout: a secondary obsidian glass pill beside the two handoffs (never silver).
+const paperLink: React.CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 36, padding: "4px 12px", borderRadius: 9999, textDecoration: "none", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, color: C.text.bright };
 
 // Distinct quadrant tokens from theme.ts + APPROVED_EXTRAS (#818cf8 for Long Liquidation)
 const SLATE_VIOLET = "#818cf8";
@@ -190,7 +190,7 @@ export function FlowMap() {
   const story = replayActive ? flowStorySummary(framePoints, shownWin) : liveStory;
 
   return (
-    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88 }}>
+    <section aria-label="Flow map" className="nx-obsidian" style={{ padding: wireCard.padding, paddingBottom: 88, borderRadius: 16 }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={wireLabel}>Flow map{flow ? ` · ${flow.plotted} of ${flow.total} markets` : ""}</span>
@@ -200,34 +200,32 @@ export function FlowMap() {
         <div style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{story.text}</div>
       )}
       {flow && (
-        <div role="group" aria-label="How to show the markets" style={{ marginTop: 10, display: "flex", gap: 8 }}>
-          {([["chart", "Chart"], ["buckets", "Buckets"]] as const).map(([id, label]) => {
-            const on = view === id;
-            return (
-              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setView(id); setHov(null); if (id !== "chart") exitReplay(); }}
-                style={{ minHeight: 36, padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {flow && (
-        <div role="group" aria-label="Time window" style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
-          {FLOW_WINDOW_IDS.map((id) => {
-            const on = shownWin === id;
-            const loading = want === id && win.state === "loading";
-            const off = want === id && win.state === "unavailable";
-            return (
-              <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className={on ? "nx-pill-silver" : undefined} onClick={() => { setWant(id); setHov(null); exitReplay(); }}
-                style={{ minHeight: 32, minWidth: 44, padding: "4px 12px", borderRadius: 999, cursor: loading ? "progress" : "pointer", opacity: loading || off ? 0.6 : 1, fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
-                {loading ? `${id}…` : id}
-              </button>
-            );
-          })}
-          {view === "chart" && <button type="button" aria-pressed={replayOn} aria-busy={replayOn && rep.state === "loading" ? true : undefined} onClick={() => { if (replayOn) exitReplay(); else setReplayOn(true); }} style={{ ...replayBtn, marginLeft: "auto" }}>Replay</button>}
+        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap", overflowX: "auto", scrollbarWidth: "none" }}>
+          <div role="group" aria-label="How to show the markets" className="nx-seg">
+            {([["chart", "Chart"], ["buckets", "Buckets"]] as const).map(([id, label]) => {
+              const on = view === id;
+              return (
+                <button key={id} type="button" aria-pressed={on} className="nx-seg-item" onClick={() => { setView(id); setHov(null); if (id !== "chart") exitReplay(); }}
+                  style={{ padding: isMobile ? "0 8px" : "0 11px", fontSize: isMobile ? 11.5 : WIRE_TYPE.small }}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div role="group" aria-label="Time window" className="nx-seg">
+            {FLOW_WINDOW_IDS.map((id) => {
+              const on = shownWin === id;
+              const loading = want === id && win.state === "loading";
+              const off = want === id && win.state === "unavailable";
+              return (
+                <button key={id} type="button" aria-pressed={on} aria-busy={loading || undefined} title={off ? `${id} isn’t available yet` : undefined} className="nx-seg-item" onClick={() => { setWant(id); setHov(null); exitReplay(); }}
+                  style={{ padding: isMobile ? "0 7px" : "0 10px", minWidth: isMobile ? 30 : 36, fontSize: isMobile ? 11.5 : WIRE_TYPE.small, cursor: loading ? "progress" : "pointer", opacity: loading || off ? 0.6 : 1 }}>
+                  {loading ? `${id}…` : id}
+                </button>
+              );
+            })}
+          </div>
+          {view === "chart" && <button type="button" aria-pressed={replayOn} aria-busy={replayOn && rep.state === "loading" ? true : undefined} className="nx-pill-dark" onClick={() => { if (replayOn) exitReplay(); else setReplayOn(true); }} style={{ ...replayBtn, marginLeft: "auto", fontSize: isMobile ? 11.5 : WIRE_TYPE.small, ...(replayOn ? { borderColor: W(0.34) } : {}) }}>Replay</button>}
         </div>
       )}
       {flow && win.state === "unavailable" && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>{flowWindowNote(want)}</div>}
@@ -236,34 +234,34 @@ export function FlowMap() {
           {rep.state !== "ready" ? (
             <>
               <span role="status" style={{ ...replayText, flex: "1 1 200px" }}>{rep.note ?? REPLAY_NOTES.loading}</span>
-              <button type="button" aria-label="Back to the live map" onClick={exitReplay} style={replayBtn}>Live</button>
+              <button type="button" aria-label="Back to the live map" className="nx-pill-dark" onClick={exitReplay} style={replayBtn}>Live</button>
             </>
           ) : (
             <>
-              <button type="button" aria-label={playing ? "Pause replay" : "Play replay"} aria-pressed={playing} disabled={reduced} title={reduced ? REPLAY_REDUCED_NOTE : undefined} onClick={togglePlay} style={{ ...replayBtn, opacity: reduced ? 0.45 : 1, cursor: reduced ? "not-allowed" : "pointer" }}>{playing ? "Pause" : "Play"}</button>
+              <button type="button" aria-label={playing ? "Pause replay" : "Play replay"} aria-pressed={playing} disabled={reduced} title={reduced ? REPLAY_REDUCED_NOTE : undefined} className="nx-pill-dark" onClick={togglePlay} style={{ ...replayBtn, opacity: reduced ? 0.45 : 1, cursor: reduced ? "not-allowed" : "pointer" }}>{playing ? "Pause" : "Play"}</button>
               <input type="range" aria-label="Replay hour" min={0} max={frames.length - 1} step={1} value={replayIndex(frames, curAt)} aria-valuetext={frameLabel ? frameLabel.text : undefined}
                 onChange={(e) => { setPlaying(false); setFrameAt(frames[Number(e.target.value)]); }} style={replayRange} />
               <span style={{ ...replayText, minWidth: 108, textAlign: "right" }}>{frameLabel ? frameLabel.text : ""}</span>
-              <button type="button" aria-label="Back to the live map" onClick={exitReplay} style={replayBtn}>Live</button>
+              <button type="button" aria-label="Back to the live map" className="nx-pill-dark" onClick={exitReplay} style={replayBtn}>Live</button>
             </>
           )}
         </div>
       )}
       {replayActive && <div role="status" style={{ marginTop: 6, fontFamily: UI, fontSize: WIRE_TYPE.small, color: C.text.fog, lineHeight: 1.45 }}>{replayMissingNote(sel, framePoints) ?? (reduced ? REPLAY_REDUCED_NOTE : REPLAY_HINT)}</div>}
       {flow && view === "chart" && (
-        <div role="group" aria-label="Filter the markets" style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <div role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 6, paddingRight: isMobile ? 20 : 0 }}>
           {FLOW_FILTERS.map(({ id, label }) => {
             const on = filter === id;
             return (
-              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : undefined} onClick={() => { setFilter(id); setHov(null); }}
-                style={{ minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
-                  background: on ? undefined : "transparent", color: on ? C.text.bright : C.text.fog, border: on ? undefined : `1px solid ${C.borderStrong}` }}>
+              <button key={id} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => { setFilter(id); setHov(null); }}
+                style={{ flexShrink: 0, minHeight: 30, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: on ? 600 : 500,
+                  color: on ? C.text.bright : C.text.fog }}>
                 {label}
               </button>
             );
           })}
           <button type="button" aria-pressed={traps} onClick={() => { const t = toggleTraps(traps, sel, flow.points); setTraps(t.on); setSel(t.sel); setHov(null); }}
-            style={{ marginLeft: isMobile ? 0 : "auto", minHeight: 32, padding: "4px 12px", borderRadius: 999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600,
+            style={{ flexShrink: 0, marginLeft: isMobile ? 0 : "auto", minHeight: 30, padding: "0 11px", borderRadius: 9999, cursor: "pointer", fontFamily: UI, fontSize: WIRE_TYPE.small, fontWeight: 600, whiteSpace: "nowrap",
               background: traps ? SIGNAL.watch : "transparent", color: traps ? C.canvas : C.text.fog, border: `1px solid ${traps ? SIGNAL.watch : C.borderStrong}` }}>
             {TRAPS_LABEL}
           </button>
@@ -272,7 +270,7 @@ export function FlowMap() {
       {filterNote && (
         <div role="status" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", fontFamily: UI, fontSize: WIRE_TYPE.body, color: C.text.fog, lineHeight: 1.45 }}>
           <span>{filterNote}</span>
-          <button type="button" onClick={() => setFilter("all")} style={pill}>Show all markets</button>
+          <button type="button" className="nx-pill-dark" onClick={() => setFilter("all")} style={pill}>Show all markets</button>
         </div>
       )}
       {!flow && !failed && <div style={{ padding: "10px 0 4px", fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.muted }}>Reading every market…</div>}
@@ -318,13 +316,13 @@ export function FlowMap() {
               <>
                 <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: hp ? C.text.bright : C.text.fog, lineHeight: 1.5, minWidth: 0, flex: "1 1 200px" }}>{shown.detail ?? shown.line}</span>
                 {p && (!hp || hp.coin === p.coin) && <span style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
-                  <button type="button" aria-label={`Unpin ${p.coin}`} onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
-                  <button type="button" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
+                  <button type="button" aria-label={`Unpin ${p.coin}`} className="nx-pill-dark" onClick={() => { setSel(null); setHov(null); }} style={handoffBtn}>✕ Unpin</button>
+                  <button type="button" className="nx-pill-dark" onClick={() => openMarket(p.coin)} style={handoffBtn}>Open {p.coin} →</button>
                   {(() => {
                     const b = flowBracketOffer(p);
                     return b ? <button type="button" aria-label={b.aria} className="nx-pill-silver" onClick={() => openBracket(b.coin, b.read)} style={handoffSilver}>{b.label}</button> : null;
                   })()}
-                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} style={paperLink}>{l.label}</Link>)}
+                  {flowPaperLinks(p).map((l) => <Link key={l.key} to={l.href} aria-label={l.aria} className="nx-pill-dark" style={paperLink}>{l.label}</Link>)}
                 </span>}
               </>
             ) : null}
@@ -379,12 +377,12 @@ function QuadCell({ g }: { g: Group }) {
   // An empty quadrant on a phone is one short line (the label and its empty note), not a full-height card.
   const compact = useIsMobile() && g.coins.length === 0;
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: compact ? "6px 10px" : "8px 10px", minWidth: 0, ...(compact ? { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" } : {}) }}>
+    <div className="nx-obsidian-card" style={{ padding: compact ? "8px 12px" : "10px 12px", minWidth: 0, ...(compact ? { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" } : {}) }}>
       <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: compact ? 0 : 6 }}>
         {g.coins.length === 0
           ? <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>
-          : g.coins.map((c) => <button key={c} type="button" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
+          : g.coins.map((c) => <button key={c} type="button" className="nx-pill-dark" onClick={() => openMarket(c)} aria-label={`Open ${c}`} style={pill}>{c}</button>)}
       </div>
     </div>
   );
@@ -395,7 +393,7 @@ function Buckets({ groups, win }: { groups: Group[]; win: string }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : `repeat(${groups.length > 4 ? 5 : 4}, minmax(0, 1fr))`, gap: 8 }}>
       {groups.map((g) => (
-        <div key={g.id} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", minWidth: 0 }}>
+        <div key={g.id} className="nx-obsidian-card" style={{ padding: "10px 12px", minWidth: 0 }}>
           <div style={{ ...wireLabel, whiteSpace: "normal" }}>{g.label}</div>
           <div style={{ marginTop: 6, display: "grid", gap: 2 }}>
             {(g.members ?? []).length === 0 && <span style={{ fontFamily: MONO, fontSize: WIRE_TYPE.small, color: C.text.faint }}>No markets here right now. Coins appear here as price and open interest move.</span>}

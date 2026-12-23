@@ -71,12 +71,12 @@ test("ambient trails: every coin at rest wears a faint, static, CLIPPED vector (
   assert.doesNotMatch(tsx, /requestAnimationFrame|setInterval/, "the Flow Map still has no frame loop");
 });
 
-test("Mercury HUD: obsidian card with a sheen, silver active Chart / Buckets, white-alpha ticks and reticle; Traps stays amber", () => {
+test("Mercury HUD: obsidian card with a sheen, silver active filter + Bracket, segmented Chart/Buckets, white-alpha ticks and reticle; Traps stays amber", () => {
   assert.match(tsx, /<section aria-label="Flow map" className="nx-obsidian"/);
   assert.match(tsx, /className="nx-sheen-panel" style=\{\{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \}\}/, "the sheen never catches a click");
-  assert.match(tsx, /className=\{on \? "nx-pill-silver" : undefined\}/, "the active Chart / Buckets control wears the silver pill");
+  assert.match(tsx, /className="nx-seg"/, "Chart / Buckets and Time window use compact segmented controls");
   assert.match(tsx, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
-  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 4, "silver on exactly four controls: the active view pill, the active window chip, the active filter chip and the Bracket handoff (Traps stays amber)");
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 2, "silver on the active filter chip and the Bracket handoff (view + window use .nx-seg; Traps stays amber)");
   const hud = tsx.slice(tsx.indexOf("Mercury HUD: tick marks"), tsx.indexOf("{flow.quadrants.map"));
   assert.ok(hud.length > 100, "found the HUD block");
   assert.match(hud, /pointerEvents="none" aria-hidden/);
@@ -99,24 +99,23 @@ test("labels: diamonds tell the label pass their size", () => {
   assert.match(tsx, /r: pt\.paper \? 8 : undefined/);
 });
 
-test("Part A: the window chips add one silver control (the drawn window); the paper-read links and the unavailable chip do not", () => {
+test("Part A: the window chips use the compact segmented control; the paper-read links wear .nx-pill-dark (not silver)", () => {
   const chips = tsx.slice(tsx.indexOf('aria-label="Time window"'), tsx.indexOf('aria-label="Filter the markets"'));
   assert.ok(chips.length > 200, "found the window chips");
-  assert.equal((chips.match(/nx-pill-silver/g) || []).length, 1, "one silver site: the chip of the window that is drawn");
-  assert.match(chips, /className=\{on \? "nx-pill-silver" : undefined\}/);
-  assert.match(chips, /background: on \? undefined : "transparent"/, "a chip that is not drawn wears no fill of its own");
+  assert.match(chips, /className="nx-seg"/);
+  assert.match(chips, /className="nx-seg-item"/);
   const paper = tsx.slice(tsx.indexOf("const paperLink"), tsx.indexOf("// Distinct quadrant tokens"));
   assert.ok(paper.length > 60, "found the paper link style");
-  assert.doesNotMatch(paper, /nx-pill-silver|SIGNAL|#[0-9a-fA-F]{3,8}\b/, "an outlined chip in theme tokens");
+  assert.doesNotMatch(paper, /nx-pill-silver|SIGNAL|#[0-9a-fA-F]{3,8}\b/, "a secondary obsidian pill, never silver");
   assert.match(paper, /minHeight: 36/);
-  assert.match(paper, /border: `1px solid \$\{C\.borderStrong\}`/);
+  assert.match(tsx, /className="nx-pill-dark" style=\{paperLink\}/);
   const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
   assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles above the chips");
   assert.doesNotMatch(chips, /requestAnimationFrame|setInterval|animation|transition/, "no motion on the chips");
 });
 
-test("Part B: Replay adds no silver control and no 40px style: its toggle, Play / Pause and Live are outlined, so the exact counts stay 4 and 2", () => {
-  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 4, "still four silver controls: the view pill, the window chip, the filter chip and the Bracket handoff");
+test("Part B: Replay adds no silver control and no 40px style: its toggle, Play / Pause and Live wear .nx-pill-dark", () => {
+  assert.equal((tsx.match(/className=\{[^}]*nx-pill-silver|className="nx-pill-silver"/g) || []).length, 2, "still two silver controls: the filter chip and the Bracket handoff");
   const styles = tsx.slice(tsx.indexOf("const handoffBtn"), tsx.indexOf("const pill"));
   assert.equal((styles.match(/minHeight: 40/g) || []).length, 2, "the two handoff buttons stay the only 40px styles");
   const bar = tsx.slice(tsx.indexOf('aria-label="Replay"'), tsx.indexOf('aria-label="Filter the markets"'));
