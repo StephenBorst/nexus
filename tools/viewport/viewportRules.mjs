@@ -13,7 +13,10 @@
 export const VIEWPORT = { width: 360, height: 800 };
 
 // The 7 routes the sweep touched. Spot lives at /token (the nav's "Spot" links there; /spot is not a route).
-export const ROUTES = ["/lab", "/proof", "/intel", "/perp", "/token", "/portfolio", "/feed"];
+export const ROUTES = ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed"];
+/** "/perp pro" = /perp on a device that picked Pro; /perp itself opens on Simple. */
+export const isPro = (route) => route.endsWith(" pro");
+export const pathOf = (route) => route.replace(/ pro$/, "");
 
 // Console errors that are the offline harness talking, not the app. Each one names its cause; keep this list short.
 // Matched against the console message text. A new entry needs a reason a reviewer can check.
@@ -84,7 +87,7 @@ function dedupe(a) { return [...new Set(a)]; }
 // (cap 40), the other pages end under 64px above it and over 8px (cap 64; /markets' empty list sits at 52). A page that clears
 // the launcher on purpose (72px, LAUNCHER_CLEAR_PHONE: /arena) is not in the gate; adding it needs its own cap.
 export const BAR = Object.freeze({ row: 56, float: 10, side: 12, minTab: 48, bg: "rgba(12, 13, 16, 0.9)", blur: "blur(12px)", maxDeadGap: 64, tightDeadGap: 40, maxWidth: 480, dockMax: 1023 });
-export const TIGHT_GAP_ROUTES = Object.freeze(["/perp"]);
+export const TIGHT_GAP_ROUTES = Object.freeze(["/perp", "/perp pro"]);
 /** Bar-only routes beyond ROUTES: /markets (its own list layout), /portfolio/setting because that layout reserves the bar by itself. */
 export const BAR_EXTRA_ROUTES = Object.freeze(["/markets", "/portfolio/setting"]);
 export const LAUNCHER_GAP_ROUTES = Object.freeze(["/proof"]);

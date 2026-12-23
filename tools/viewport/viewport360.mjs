@@ -3,7 +3,7 @@
 // fails if the page scrolls sideways or the app throws / logs an error. Rules + the allowed noise: viewportRules.mjs.
 //
 //   yarn build                                         # or: yarn vite build
-//   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs            # all 7 routes
+//   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs            # all 8 routes
 //   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs /lab /feed # some
 //   … --dir build/client --shots <dir>                 # also save a screenshot per route
 //
@@ -14,7 +14,9 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, isPro, pathOf, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+
+import { TRADE_MODE_KEY } from "../../app/lib/tradeMode.mjs";
 
 const require = createRequire(import.meta.url);
 const argv = process.argv.slice(2);
@@ -61,9 +63,10 @@ try {
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));
   barResults.push(await checkMenuDrawer("/lab"));
-  barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC"));
+  barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
-  for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/proof"].map((route) => checkSwitch(w, route))));
+  barResults.push(...await Promise.all([[1024, 768], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
+  for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/perp pro", "/proof"].map((route) => checkSwitch(w, route))));
 } finally {
   await browser.close();
   server.close();
@@ -90,6 +93,7 @@ process.exit(failed || barFailed ? 1 : 0);
 async function checkRoute(route) {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
     serviceWorkers: "block" });
+  if (isPro(route)) await ctx.addInitScript(pickPro, TRADE_MODE_KEY);
   const page = await ctx.newPage();
   const pageErrors = [], consoleErrors = [];
   page.on("pageerror", (e) => pageErrors.push(e && (e.stack || e.message) || String(e)));
@@ -100,7 +104,7 @@ async function checkRoute(route) {
   const samples = [], widths = [];
   let loadError = null, offenders = [];
   try {
-    await page.goto(origin + route, { waitUntil: "load", timeout: READY_MAX_MS });
+    await page.goto(origin + pathOf(route), { waitUntil: "load", timeout: READY_MAX_MS });
     // Drawn = React replaced the boot screen and no full-page spinner is up (the wallet-connector Suspense).
     await page.waitForFunction(() => {
       const root = document.getElementById("root");
@@ -164,8 +168,12 @@ async function barContext(width, height, { accepted = true } = {}) {
   return ctx;
 }
 
+// Runs in the page, before the app: this device picked Pro on Trade.
+function pickPro(key) { try { localStorage.setItem(key, "pro"); } catch { /* storage blocked */ } }
+
 async function openDrawn(page, route) {
-  await page.goto(origin + route, { waitUntil: "load", timeout: READY_MAX_MS });
+  if (isPro(route)) await page.context().addInitScript(pickPro, TRADE_MODE_KEY);
+  await page.goto(origin + pathOf(route), { waitUntil: "load", timeout: READY_MAX_MS });
   await page.waitForFunction(() => {
     const root = document.getElementById("root");
     return root && root.children.length > 0 && !document.querySelector("#root .nx-loading");
@@ -313,9 +321,7 @@ async function checkSimplePhone(route) {
       headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
     await openDrawn(page, route);
     const tap = (name) => page.getByRole("group", { name: "Trade view" }).getByRole("button", { name }).tap();
-    await page.waitForSelector(".nx-trade-hold", { timeout: 20000 }); // Pro is what a new device opens on
-    await tap("Simple");
-    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 }); // Simple is what a new device opens on
     for (const [q, what] of [["iframe", "TradingView"], [".oui-orderBook", "the order book"], [".nx-trade-hold", "Pro's page"], [".nx-pro-top", "Pro's top row"]]) {
       if (await page.locator(`#root ${q}`).count()) problems.push(`${what} is still on the page in Simple`);
     }
@@ -357,16 +363,50 @@ async function checkSimplePhone(route) {
     await page.waitForTimeout(600);
     if ((await page.evaluate(() => window.__tapHit)) !== true) problems.push("the bottom bar came back under the finger and took the tap meant for the ticket's button");
     if (await page.evaluate(() => document.documentElement.classList.contains("nx-bottom-nav-hidden"))) problems.push("the bottom bar never came back after typing");
-    await page.reload({ waitUntil: "load" });
-    await page.waitForSelector(".nx-simple", { timeout: 20000 }); // remembered on this device
     await tap("Pro");
     await page.waitForSelector(".nx-trade-hold", { timeout: 20000 });
     if (await page.locator(".nx-simple").count()) problems.push("Simple is still on the page in Pro");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector(".nx-trade-hold", { timeout: 20000 }); // remembered on this device
+    await tap("Simple");
+    await page.waitForSelector(".nx-simple", { timeout: 20000 });
   } catch (e) {
     problems.push(`${(e && e.message) || e}`);
   }
   await ctx.close();
   return { route: `Simple Trade on a phone ${route}`, ok: problems.length === 0, problems };
+}
+
+// Simple on a desktop: the ticket beside the chart, its button on the first screen, positions under the chart, and a ticket at its
+// tallest (a limit with TP / SL) that doesn't move or stretch the chart.
+async function checkSimpleDesktop(route, width, height) {
+  const ctx = await barContext(width, height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await ctx.route(/\/tv\/history\b/, (r) => r.fulfill({ status: 200, body: JSON.stringify(chartReply(new URL(r.request().url()))),
+      headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
+    await openDrawn(page, route);
+    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    const box = (q) => page.locator(q).first().boundingBox();
+    const chart = await box(".nx-simple-chart"), ticket = await box(".nx-ticket"), book = await box(".nx-simple-book"), cta = await box(".nx-ticket button.nx-ticket-auth, .nx-ticket button.nx-pill-silver");
+    if (ticket.x < chart.x + chart.width) problems.push("the ticket is not beside the chart");
+    if (Math.abs(ticket.y - chart.y) > 1) problems.push(`the ticket starts ${ticket.y - chart.y}px off the chart's top`);
+    if (ticket.x + ticket.width > width) problems.push("the ticket runs off the right edge");
+    if (chart.width < width * 0.55) problems.push(`the chart is only ${chart.width}px wide`);
+    if (book.y < chart.y + chart.height || book.x + book.width > ticket.x) problems.push("positions are not under the chart");
+    if (cta.y + cta.height > height) problems.push("the ticket's button is below the first screen");
+    await page.locator(".nx-ticket").getByRole("button", { name: "Limit" }).click();
+    await page.locator(".nx-ticket").getByRole("button", { name: "Add TP / SL" }).click();
+    await page.waitForTimeout(300);
+    const after = await box(".nx-simple-chart");
+    if (after.height !== chart.height || after.y !== chart.y) problems.push(`opening the ticket moved the chart (${chart.y}, ${chart.height}px → ${after.y}, ${after.height}px)`);
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `simple_desktop_${width}.png`) }); }
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `Simple Trade on a desktop ${width}×${height}`, ok: problems.length === 0, problems };
 }
 
 // Orderly's TradingView feed, in its own reply shapes: one market, a candle every step up to now.

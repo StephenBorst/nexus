@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import zlib from "node:zlib";
-import { SIMPLE_CONTENT, CLS_BUDGET, RUNS, TARGETS, DATA_HOSTS, clsOf, contentFor, decided, keyOf, median, verdict } from "./clsRules.mjs";
+import { PRO_CONTENT, PRO_DESKTOP_CONTENT, CLS_BUDGET, RUNS, TARGETS, DATA_HOSTS, clsOf, contentFor, decided, keyOf, median, verdict } from "./clsRules.mjs";
 
 const here = (p) => new URL(p, import.meta.url);
 
@@ -11,18 +11,17 @@ test("the gate holds /perp and /lab (phone, tablet, desktop) and /proof (phone, 
   assert.equal(RUNS, 3);
   assert.deepEqual(TARGETS.map((t) => [t.name, t.route, t.size]), [
     ["/perp phone", "/perp/PERP_ETH_USDC", undefined], ["/perp tablet", "/perp/PERP_ETH_USDC", "820x1180"], ["/perp desktop", "/perp/PERP_ETH_USDC", "1440x900"],
-    ["/perp simple phone", "/perp/PERP_ETH_USDC", undefined], ["/perp simple tablet", "/perp/PERP_ETH_USDC", "820x1180"], ["/perp simple desktop", "/perp/PERP_ETH_USDC", "1440x900"],
+    ["/perp pro phone", "/perp/PERP_ETH_USDC", undefined], ["/perp pro tablet", "/perp/PERP_ETH_USDC", "820x1180"], ["/perp pro desktop", "/perp/PERP_ETH_USDC", "1440x900"],
     ["/proof phone", "/proof", undefined], ["/proof desktop", "/proof", "1440x900"],
     ["/lab phone", "/lab", undefined], ["/lab tablet", "/lab", "820x1180"], ["/lab desktop", "/lab", "1440x900"]]);
-  for (const t of TARGETS) assert.ok(contentFor(t.route, t.size, t.simple).length, `${t.name} must name what has to be drawn, or a blank page scores 0`);
-  // The phone's tab row isn't on the desktop page, and the cards that used to push the order form down aren't on the phone.
-  assert.ok(contentFor("/perp/X").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "360x800").includes(".oui-trading-topTab .oui-tab-trigger"));
-  assert.ok(contentFor("/perp/X", "820x1180").includes(".oui-trading-topTab .oui-tab-trigger"), "a tablet draws the phone page");
-  assert.ok(!contentFor("/perp/X", "1440x900").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "1440x900").includes(".oui-assetView"));
-  // Simple is only measured where the device picked it, and drawn = its candles, its price and its positions line.
-  assert.deepEqual(TARGETS.filter((t) => t.simple).map((t) => t.name), ["/perp simple phone", "/perp simple tablet", "/perp simple desktop"]);
-  assert.deepEqual(contentFor("/perp/X", undefined, true), SIMPLE_CONTENT);
-  assert.ok(!contentFor("/perp/X").some((q) => SIMPLE_CONTENT.includes(q)));
+  for (const t of TARGETS) assert.ok(contentFor(t.route, t.size, t.pro).length, `${t.name} must name what has to be drawn, or a blank page scores 0`);
+  // Pro's phone tab row isn't on its desktop page, and the cards that used to push its order form down aren't on the phone.
+  for (const size of [undefined, "360x800", "820x1180"]) assert.deepEqual(contentFor("/perp/X", size, true), PRO_CONTENT, "a tablet draws the phone page");
+  assert.deepEqual(contentFor("/perp/X", "1440x900", true), PRO_DESKTOP_CONTENT);
+  // Pro is only measured where the device picked it; /perp itself = Simple at every size, and neither passes for the other.
+  assert.deepEqual(TARGETS.filter((t) => t.pro).map((t) => t.name), ["/perp pro phone", "/perp pro tablet", "/perp pro desktop"]);
+  for (const size of [undefined, "820x1180", "1440x900"]) assert.ok(contentFor("/perp/X", size).includes(".nx-ticket input"), String(size));
+  assert.ok(!contentFor("/perp/X").some((q) => [...PRO_CONTENT, ...PRO_DESKTOP_CONTENT].includes(q)));
   assert.deepEqual(contentFor("/proof", "1440x900"), contentFor("/proof"));
   // Drawn = a market row on Boards (the Lab home), a read row on Proof. Both names must still be on the page.
   assert.equal(contentFor("/lab").length, 1);

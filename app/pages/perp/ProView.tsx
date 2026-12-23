@@ -1,5 +1,5 @@
 // Pro: Orderly's whole trading page with our strips above it, as /perp has always been (moved out of Symbol.tsx + Layout.tsx,
-// borst 2026-12-23, so Simple never downloads it). The only new thing here is the Simple | Pro switch on the first row.
+// borst 2026-12-23, so Simple never downloads it). The Simple | Pro switch sits on the first row.
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { API } from "@orderly.network/types";
@@ -22,8 +22,7 @@ function storedChartHeight() {
 }
 
 export default function ProView() {
-  const params = useParams();
-  const [symbol, setSymbol] = useState(params.symbol!);
+  const symbol = useParams().symbol!; // the address is the one place the market lives: a link or Simple's hand-off moves Pro too
   const config = useOrderlyConfig();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -35,13 +34,10 @@ export default function ProView() {
 
   const onSymbolChange = useCallback(
     (data: API.Symbol) => {
-      const symbol = data.symbol;
-      setSymbol(symbol);
-
       const searchParamsString = searchParams.toString();
       const queryString = searchParamsString ? `?${searchParamsString}` : "";
 
-      navigate(`/perp/${symbol}${queryString}`);
+      navigate(`/perp/${data.symbol}${queryString}`);
     },
     [navigate, searchParams]
   );

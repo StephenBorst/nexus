@@ -58,6 +58,8 @@ test("a position card: P&L at the mark, signed both ways, and a side is a word",
 test("close to liquidation is said on the card, the most serious line only", () => {
   assert.equal(positionCard(pos({ est_liq_price: 1450 })).flag.level, "warn");
   assert.equal(positionCard(pos({ est_liq_price: 1380 })).flag.level, "watch");
+  assert.equal(positionCard(pos({ est_liq_price: 1450 })).noStop, true, "the button to set one shows whatever the line says");
+  assert.equal(positionCard(pos({ full_tp_sl: { sl_trigger_price: 1300 } })).noStop, false);
 });
 
 test("the market on screen comes first, then the biggest; closed rows drop out", () => {

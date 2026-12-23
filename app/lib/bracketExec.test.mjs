@@ -125,7 +125,7 @@ test("PARTIAL FAILURE: the entry filled, the stop/target was refused → an unmi
   const text = v.lines.join(" ");
   assert.match(text, /Your long 0\.5 ETH \(filled at \$100\.05\) is OPEN on Orderly with NO stop and NO target\./, "the exact position");
   assert.match(text, /stop \$96\.40, target \$105\.40\) was not placed: Trigger price is invalid/, "what failed, in Orderly's words");
-  assert.match(text, /close it below, or set a stop on the Trade page/);
+  assert.match(text, /close it below, or set a stop on the Trade page \(in Pro\)/);
   assert.deepEqual(v.close, { qty: 0.5, label: "Close 0.5 ETH now (market, reduce-only)" }, "a one-tap close of exactly the fill");
   assert.match(text, /graded call is posted/, "a confirmed entry is still logged as its call");
   assert.deepEqual(closeOrder({ symbol: "PERP_ETH_USDC", side: "LONG", qty: 0.5 }), { symbol: "PERP_ETH_USDC", order_type: "MARKET", side: "SELL", order_quantity: 0.5, reduce_only: true, order_tag: TICKET_TAG });

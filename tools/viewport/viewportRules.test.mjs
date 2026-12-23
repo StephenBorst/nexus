@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { pathOf, ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
 
-test("the gate checks the 7 swept routes at 360×800", () => {
+test("the gate checks the 7 swept routes at 360×800, Trade in both views", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
-  assert.deepEqual(ROUTES, ["/lab", "/proof", "/intel", "/perp", "/token", "/portfolio", "/feed"]);
+  assert.deepEqual(ROUTES, ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed"]);
 });
 
 test("every gated route is a real app route", () => {
   const redirects = fs.readFileSync(new URL("../../public/_redirects", import.meta.url), "utf8");
-  for (const r of ROUTES) assert.match(redirects, new RegExp(`^${r}\\s`, "m"), `${r} missing from public/_redirects`);
+  for (const r of ROUTES) assert.match(redirects, new RegExp(`^${pathOf(r)}\\s`, "m"), `${r} missing from public/_redirects`);
 });
 
 test("any sideways pixel fails; equal widths pass", () => {
@@ -111,8 +111,8 @@ test("bottom nav gate: content under the bar and double padding both fail; a sho
 });
 
 test("a double pad (row + float) fails on /perp and /markets, at 0px inset", () => {
-  assert.deepEqual([...TIGHT_GAP_ROUTES], ["/perp"]);
-  for (const [route, natural] of [["/perp", 10], ["/markets", 52]]) { // the gaps the offline gate measures
+  assert.deepEqual([...TIGHT_GAP_ROUTES], ["/perp", "/perp pro"]);
+  for (const [route, natural] of [["/perp", 10], ["/perp pro", 10], ["/markets", 52]]) { // the gaps the offline gate measures
     const at = (gap) => barVerdict({ width: 360, bar: { ...ok, lastBottom: ok.top - gap }, maxGap: deadGapFor(route) });
     assert.deepEqual(at(natural), [], `${route} as it is passes`);
     assert.match(at(natural + BAR.row + BAR.float)[0], /dead space/, `${route} doubled fails`);

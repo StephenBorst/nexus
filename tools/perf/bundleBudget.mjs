@@ -25,14 +25,14 @@ export const ROUTES = {
   "/lab": ["app/pages/lab/Layout.tsx", "app/pages/lab/index.tsx"],
   "/proof": ["app/pages/proof/Layout.tsx", "app/pages/proof/index.tsx"],
   "/intel": ["app/pages/intel/Layout.tsx", "app/pages/intel/index.tsx"],
-  // Trade opens on one of two views (app/pages/perp/views.ts): Pro is the default, Simple never downloads it.
-  "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/ProView.tsx"],
-  "/perp simple": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/SimpleView.tsx"],
+  // Trade opens on one of two views (app/pages/perp/views.ts): Simple is the default and never downloads Pro.
+  "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/SimpleView.tsx"],
+  "/perp pro": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/ProView.tsx"],
 };
 
 /**
  * Growth allowed before a route fails: the larger of `pct` % of the baseline and the byte floor. 0.6 % = 6 to 8 KB gzip a
- * route (borst 2026-12-22; 1.5 % let 16 to 20 KB through). The same source builds two ways, ~2 KB gzip apart on /perp
+ * route (borst 2026-12-22; 1.5 % let 16 to 20 KB through). The same source builds two ways, ~2 KB gzip apart on /perp pro
  * (a shared chunk lands on one side or the other), so a baseline is the LARGER of its builds: --write takes only the one
  * on disk, compare it with the PR check's numbers before committing it.
  */
