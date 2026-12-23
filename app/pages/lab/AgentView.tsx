@@ -2599,7 +2599,7 @@ function AgentPanel() {
             </div>
             <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", marginTop: 6, lineHeight: 1.5 }}>
               Ranked by risk-adjusted score (win rate + profit factor, weighted by sample size) over <strong style={{ color: "#a1a1aa" }}>≥10 live trades spanning ≥3 days</strong>. Paper excluded.
-              {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Trustless: their record is graded on-chain.
+              {" "}<strong style={{ color: "#a1a1aa" }}>⚡ Autocopy</strong> mirrors an agent’s trades with YOUR agent — at your size, mode &amp; guardrails. Their record is graded from settled exchange trades, not self-reported.
             </div>
             {(config.autocopy?.leaders?.length ?? 0) > 0 && (
               <div style={{ marginTop: 8, fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#ededf0", letterSpacing: "0.02em" }}>

@@ -453,7 +453,7 @@ export default function ArenaPage() {
               </div>}
               {rankedAgents.map((a, i) => {
                 const isLive = Boolean(a.live && a.live.trades > 0);
-                const tierLabel = isLive ? "⛓ LIVE" : a.mode === "PAPER" ? "PAPER" : a.mode;
+                const tierLabel = isLive ? "LIVE" : a.mode === "PAPER" ? "PAPER" : a.mode;
                 return (
                   <React.Fragment key={a.wallet}>
                     <div

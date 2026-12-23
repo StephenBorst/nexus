@@ -53,7 +53,7 @@ test("arena: scoring, fetching, tabular-nums, and palette counts stay discipline
   assert.equal(count(arena, /fontVariantNumeric: "tabular-nums"/g), 6);
   assert.equal(count(arena, HEX), 0);
   assert.equal(count(arena, /rgba?\(/g), 0);
-  assert.match(arena, /const tierLabel = isLive \? "⛓ LIVE" : a\.mode === "PAPER" \? "PAPER" : a\.mode;/);
+  assert.match(arena, /const tierLabel = isLive \? "LIVE" : a\.mode === "PAPER" \? "PAPER" : a\.mode;/);
 });
 
 test("flow map: an empty quadrant is one short line on a phone, and the 2x2 no longer stretches rows to match", () => {

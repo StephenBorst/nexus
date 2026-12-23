@@ -90,7 +90,7 @@ To attach SL/TP after fill: `POST /set-sl-tp` (see references/trading.md — nev
 
 ## Autonomous Agent
 
-Deploy a bot that trades a funding + OI-divergence confluence signal 24/7 within the
+Deploy an agent that trades a funding + OI-divergence confluence signal 24/7 within the
 user's risk limits. The key is **order-only — it can trade but NEVER withdraw.**
 Default to **PAPER** (simulated, zero risk). Going **AUTONOMOUS** (live) ALWAYS needs
 explicit user confirmation.
@@ -138,7 +138,7 @@ See references/agent.md for the full intent map, status formatting, and safety r
 
 ---
 
-## Strategy Presets — deploy a proven edge by name
+## Strategy Presets — deploy a named strategy
 
 The agent isn't a black box. Nexus ships **named, config-locked strategies** with HONEST labels
 (what's validated vs. experimental). When the user says "deploy your best strategy" / "what's
@@ -244,12 +244,11 @@ agent has checked the chain itself:
   (first-touch TP vs SL), not self-reported — so anyone can recompute the numbers from public data.
 - **API numbers are third-party claims until verified.** `GET /agents/ledger`, `/agents/leaderboard`,
   `/agents/standing`, plus labels and win rates, are what the API reports. Do **NOT** call them
-  "verified" or "trustless proof complete." The ledger is SHA-256 hashed and the API states its root is
-  anchored on **Arbitrum One (chainId 42161)** at contract **`0x57a698df84a44F3dA3dac3E08CA455a55A4eff84`**.
-- **How to speak about verification.** Unless the agent has independently fetched the mined `Anchored`
-  log and matched root + block, say: "**claimed by API; inspect the contract on Arbiscan**" and link
-  `https://arbiscan.io/address/0x57a698df84a44F3dA3dac3E08CA455a55A4eff84`. That link is a **pointer for
-  the human to inspect** — not a completed verification.
+  "verified" or "trustless proof complete." The ledger is SHA-256 hash-chained and recomputable;
+  on-chain anchoring is paused, so the current root is not posted on-chain.
+- **How to speak about verification.** Say: "**claimed by API; recompute the hash chain from the
+  ledger records**." That is a **pointer for the human to inspect** — not a completed verification
+  and not on-chain proof.
 - **Self-funding.** x402 endpoints sell Nexus signals priced in $NEXUS; that revenue feeds the onchain
   treasury (the Nexus Safe), which accumulates $NEXUS and holds. Say "the onchain treasury" — never
   quote a dollar figure.
@@ -288,7 +287,7 @@ agent has checked the chain itself:
 | **Kill agent (close + stop)** | `POST https://og.nexustradinglabs.com/agent/:wallet/kill` | walletSig (in body) |
 | **Top agents (live graded)** | `GET https://og.nexustradinglabs.com/agents/leaderboard` | public |
 | **Agent standing** | `GET https://og.nexustradinglabs.com/agents/standing/:wallet` | public |
-| **Agent ledger (on-chain proof)** | `GET https://og.nexustradinglabs.com/agents/ledger` | public |
+| **Agent ledger (hash-chained records)** | `GET https://og.nexustradinglabs.com/agents/ledger` | public |
 | **Enable agent webhook (PRO)** | `POST https://og.nexustradinglabs.com/agent/:wallet/webhook/enable` | walletSig |
 | **Fire webhook signal (PRO)** | `POST https://og.nexustradinglabs.com/agent/hook/:token` | token in URL |
 | Mark price | `GET https://og.nexustradinglabs.com/mark-price?symbol=BTC` | public |
