@@ -3013,3 +3013,16 @@ wallet, the side's colour on the confirm button.
   Ticket for every visitor. It now loads once an account is connected. The baseline was lowered to match.
 - Found by running it on a phone linked by QR (account status −1): the reminder said "Your Orderly positions couldn’t be read" and offered no close, and
   /portfolio's calendar asked such a phone to connect. Both tested `status >= 5`; both now use `tradingOn`.
+
+## 2026-12-23 · Simple: a take profit on an open position
+
+borst: "Set / Move Take Profit", mirroring the stop box, with one question first: what does Orderly do when a stop is already resting?
+- Read from Orderly's SDK 3.5.0 (its docs site is blocked from cloud sessions; a search quoted "Maximum 1 untriggered POSITIONAL_TP_SL order per user per
+  symbol per side"): an edit can't add a missing leg ("Cannot add a missing TP/SL child while editing"), and sized TP_SL orders rest beside the position
+  one: Pro lists both, each with its own Add button. So the second exit goes in beside the first and nothing resting is touched.
+- That also ended the bounce to Pro for a stop on a position that only had a take profit.
+- Why a take profit is sized when nothing rests: the position slot closes whatever is left, however the position grew, and a stop needs that more.
+- Why it takes the slot when the stop is sized (what the ticket's own SL becomes): the SDK gives a position row only its newest sized order, so a second
+  sized one would have made the card say "no stop" over a stop that was there.
+- Run against a fake Orderly account only (one position order a position, no leg added by an edit): add, move and remove with no stop, a position stop,
+  a sized stop, both in one order; a stop on a take profit; short; refused; lost reply; unread.

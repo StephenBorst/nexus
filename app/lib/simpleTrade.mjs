@@ -5,7 +5,7 @@
 import { coinLabel } from "./ticker.mjs";
 import { fundingLine } from "./fundingLine.mjs";
 import { tickPrice } from "./tickPrice.mjs";
-import { stopCard } from "./simpleStop.mjs";
+import { profitCard, stopCard } from "./simpleStop.mjs";
 import { positionRisk, positionFlags, usd } from "./riskDesk.mjs";
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -73,7 +73,7 @@ export function positionCard(row, { tick = null, funding = null, takerBps = null
     funding: fundingLine({ side: p.side, notional: p.notional, funding }),
     // the most serious one only; the drawer and the Lab's risk panel carry the rest
     flag: positionFlags(p)[0] ?? null,
-    stop: stopCard(row, { tick, takerBps }),
+    stop: stopCard(row, { tick, takerBps }), profit: profitCard(row, { tick, takerBps }),
   };
 }
 

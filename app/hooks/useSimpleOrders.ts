@@ -13,7 +13,7 @@ type Reply = { success?: boolean; message?: string; data?: unknown };
 type Call = (data?: unknown, params?: Record<string, string>) => Promise<Reply>;
 export type Plan = Parameters<typeof runOrder>[0];
 export type Line = { tone: string; text: string };
-type StopIo = { read(): Promise<Reply>; place(b: object): Promise<Reply>; edit(b: object): Promise<Reply>; wait(ms: number): Promise<void> };
+type StopIo = { read(): Promise<Reply>; place(b: object): Promise<Reply>; edit(b: object): Promise<Reply>; cancel(id: number, symbol: string): Promise<Reply>; wait(ms: number): Promise<void> };
 type Position = { symbol: string; position_qty: number; margin_mode?: string };
 type Cancel = { algo: boolean; id: number | string; symbol: string };
 
@@ -37,7 +37,7 @@ export function useSimpleOrders(symbol: string) {
   const [line, setLine] = useState<Line | null>(null);
   const [acting, setActing] = useState<Record<string, true>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notes, setNotes] = useState<Record<string, Line>>({}); // what became of a position's stop
+  const [notes, setNotes] = useState<Record<string, Line>>({}); // what became of a position's stop or take profit
   const busy = useRef(false);                     // refs, not state: two taps in one frame both see the old state
   const inFlight = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -94,8 +94,8 @@ export function useSimpleOrders(symbol: string) {
     act(key, "cancel", coinLabel(c.symbol), () => ((c.algo ? cancelAlgo : cancelOrder) as Call)(undefined, { order_id: String(c.id), symbol: c.symbol })), [act, cancelAlgo, cancelOrder]);
 
   const clearNote = useCallback((key: string) => setNotes((n) => { if (!n[key]) return n; const next = { ...n }; delete next[key]; return next; }), []);
-  /** Sets or moves the stop on an open position. `run` = the steps (simpleStopRun.mjs, loaded with the box). @returns true = it is where you asked */
-  const stop = useCallback(async (key: string, symbol: string, run: (io: StopIo) => Promise<Line>): Promise<boolean> => {
+  /** Sets, moves or takes off the stop or take profit on an open position, one at a time a position. `run` = the steps (simpleStopRun.mjs, loaded with the box). @returns true = it is where you asked */
+  const stop = useCallback(async (key: string, symbol: string, run: (io: StopIo) => Promise<Line>, name = "stop"): Promise<boolean> => {
     const id = `${key}:stop`;
     if (inFlight.current.has(id)) return false;
     inFlight.current.add(id);
@@ -107,10 +107,11 @@ export function useSimpleOrders(symbol: string) {
         read: () => (readAlgo as Call)(undefined, { symbol, status: "INCOMPLETE", size: "100" }),
         place: (b) => (placeAlgo as Call)(b),
         edit: (b) => (editAlgo as Call)(b),
+        cancel: (order_id, s) => (cancelAlgo as Call)(undefined, { order_id: String(order_id), symbol: s }),
         wait: sleep,
       });
     } catch {
-      out = { tone: "alarm", text: `Something broke while the ${coinLabel(symbol)} stop was being sent. Check Open orders before you try again.` };
+      out = { tone: "alarm", text: `Something broke while the ${coinLabel(symbol)} ${name} was being sent. Check Open orders before you try again.` };
     }
     void refreshOrders().catch(() => {}); // the card and Open orders re-read now, instead of whenever the stream says so
     inFlight.current.delete(id);
@@ -120,7 +121,7 @@ export function useSimpleOrders(symbol: string) {
       if (out.tone === "ok") setTimeout(() => setNotes((n) => { if (n[key] !== out) return n; const next = { ...n }; delete next[key]; return next; }), SENT_HOLD_MS);
     } else if (out.tone !== "ok") toast.error(out.text, { duration: 12_000 });
     return out.tone === "ok";
-  }, [readAlgo, placeAlgo, editAlgo, clearNote, refreshOrders]);
+  }, [readAlgo, placeAlgo, editAlgo, cancelAlgo, clearNote, refreshOrders]);
 
   return { stop, notes, clearNote, place, placing, line, clearLine: useCallback(() => setLine(null), []), close, cancel, acting, errors };
 }

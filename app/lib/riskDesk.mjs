@@ -17,6 +17,21 @@ const coinOf = (s) => String(s ?? "").toUpperCase().replace(/^PERP_/, "").replac
 export const fundingADay = (side, notional, rate, periodH) => -(side === "LONG" ? 1 : -1) * rate * (24 / periodH) * notional;
 
 /**
+ * The stop ("sl") or take profit ("tp") resting on a position: `price` when it covers the whole of it, else null.
+ * @param {any} row @param {number} size @param {"sl"|"tp"} leg @returns {{ price: number|null, kind: "full"|"partial"|"several"|"none", part: number|null }}
+ */
+export function restingExit(row, size, leg) {
+  const type = leg === "tp" ? "TAKE_PROFIT" : "STOP_LOSS";
+  // Orderly keeps the price on a leg that was switched off: a price alone is not an exit
+  const at = (x) => { const p = x?.algo_order?.child_orders?.some((c) => c?.algo_type === type && c.is_activated === false) ? null : num(x?.[`${leg}_trigger_price`]); return p != null && p > 0 ? p : null; };
+  // An exit with a size of its own (what an order's own TP / SL becomes) covers the position when that size does. The SDK hands
+  // over the newest of these orders only, so with more than one resting nobody here can say how much they cover.
+  const newest = row?.partial_tp_sl, part = at(newest), covers = part != null && Math.abs(num(newest?.algo_order?.quantity) ?? 0) >= size * 0.999;
+  const price = at(row?.full_tp_sl) ?? (covers ? part : null);
+  return { price, kind: price != null ? "full" : num(newest?.order_num) > 1 ? "several" : part != null ? "partial" : "none", part };
+}
+
+/**
  * One position's risk.
  * @param {object} row  SDK position row (position_qty, mark_price, est_liq_price, full_tp_sl, partial_tp_sl, symbol)
  * @param {{ fundingRate?: number|null, fundingPeriodH?: number|null, equity?: number|null }} ctx
@@ -30,16 +45,9 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
   const liqDistPct = liq == null ? null : r2(((long ? mark - liq : liq - mark) / mark) * 100);
   const lossToLiq = liq == null ? null : r2(size * Math.abs(mark - liq));
 
-  // Orderly keeps the price on a stop leg that was switched off: a price alone is not a stop
-  const slOf = (x) => (x?.algo_order?.child_orders?.some((c) => c?.algo_type === "STOP_LOSS" && c.is_activated === false) ? null : num(x?.sl_trigger_price));
-  const fullSl = slOf(row?.full_tp_sl);
-  // A stop with a size of its own (what an order's own TP / SL becomes) covers the position when that size does. The SDK hands
-  // over the newest of these orders only, so with more than one resting nobody here can say how much they cover.
-  const part = row?.partial_tp_sl, partSl = slOf(part), partQty = Math.abs(num(part?.algo_order?.quantity) ?? 0);
-  const covers = partSl != null && partSl > 0 && partQty >= size * 0.999;
-  const sl = fullSl != null && fullSl > 0 ? fullSl : covers ? partSl : null;
+  const { price: sl, kind } = restingExit(row, size, "sl");
   const stop = sl == null
-    ? { kind: num(part?.order_num) > 1 ? "several" : partSl != null && partSl > 0 ? "partial" : "none" }
+    ? { kind }
     : (() => {
         const onLossSide = long ? sl < mark : sl > mark;
         const pastLiq = liq != null && (long ? sl <= liq : sl >= liq);

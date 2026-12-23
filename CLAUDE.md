@@ -2664,7 +2664,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   Simple = one header row (coin, mark, 24h, switch) · 5m / 15m / 1h / 4h / 1D (opens on 15m) · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
   is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,
   the ticket stays in view while they scroll; the window alone sets the chart's height, so nothing the ticket does moves it. Below 1024px, one column.
-  TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:** a take profit on a position already open,
+  TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:**
   opening isolated margin, TWAP, share cards. Copy that sends people to one of those says "in Pro".
   **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
   position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
@@ -2679,8 +2679,15 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   tap, tested `simpleStop.test.mjs`): each position card has Set a stop / Move stop and, when it can rest right now and beats the stop there, Breakeven.
   **Breakeven = the price that pays back BOTH taker fees, never the entry** (slippage and funding aren't in it). Right before sending, what rests at Orderly is
   read again: a stop that covers the position is EDITED in place (`PUT /v1/algo/order`, its take profit untouched), else ONE position stop is placed; unread =
-  nothing sent. "Set" is said only once Orderly's list shows it there. A stop with a limit price, one that fired, or a position TP / SL with no stop leg = Pro.
-  A stop leg that was switched off keeps its price at Orderly and is NOT a stop (`slOf`, riskDesk.mjs). No automatic breakeven: Orderly has none, and a tab can't promise one.
+  nothing sent. "Set" is said only once Orderly's list shows it there. A stop with a limit price, or one that fired = Pro.
+  A leg that was switched off keeps its price at Orderly and is NOT an exit (`restingExit`, riskDesk.mjs). No automatic breakeven: Orderly has none, and a tab can't promise one.
+  **A take profit on an open position** (borst 2026-12-23; same files, same box: `StopBox exit="tp"`, `profitCard`, `profitBox`, `runRemove`, tested
+  `simpleProfit.test.mjs`): Take profit / Move TP, chips +2 / 5 / 10% of the PRICE from your ENTRY (one already passed is off), Remove = 1 tap. **Orderly keeps
+  ONE position TP / SL a position, and an edit can't add a leg that isn't there.** So an exit with no leg to move goes in as an order of its own BESIDE what
+  rests: a take profit sized (`TP_SL`, the position slot stays free for a stop; but the position slot when the stop is itself sized, since the SDK hands the card
+  only the newest sized order), a stop sized when a take profit holds the slot. No take profit action cancels, edits or replaces a stop (1,500 seeded boards).
+  Remove cancels the order only when nothing else is armed in it, else switches that one leg off. A sized exit doesn't grow with the position: said when set.
+  Not known from here: whether Orderly drops a sized exit by itself once the position is closed.
   **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
