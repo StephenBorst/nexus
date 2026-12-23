@@ -112,7 +112,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const p = state.current_position;
   // The open trade: its number, market, side, entry and tape check. No P&L and no R until it closes.
   const pOpened = p ? ms(p.opened_at) : null;
-  const open = p && p.paper && p.symbol && (pOpened ?? 0) >= since
+  const open = p && p.paper && p.symbol && (pOpened == null || pOpened >= since)
     ? {
       n: count + 1, coin: coinOf(p.symbol), side: p.direction === "SHORT" ? "SHORT" : "LONG",
       openedAt: pOpened != null ? new Date(pOpened).toISOString() : null, entry: Number(p.entry_price) || null,
