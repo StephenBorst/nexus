@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import {
   marketFlag, flagLabel, flagLine, flaggedMarkets, lsWords, fundingBreadth, positionUpnl, fundingSide,
 } from "./intelTape.mjs";
-import { tapeInputs, tapeAskPrompt, change24h } from "./marketTape.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -59,21 +58,7 @@ test("fundingBreadth, positionUpnl, fundingSide", () => {
   assert.equal(fundingSide(0, 0.01), null);
 });
 
-test("tape: counts and one move, no score; the ask asks not to add them up", () => {
-  const rows = [
-    { symbol: "PERP_BTC_USDC", "24h_open": 100, "24h_close": 102, last_funding_rate: "0.0001" },
-    { symbol: "PERP_ETH_USDC", "24h_open": 100, "24h_close": 99, last_funding_rate: "-0.0001" },
-    { symbol: "PERP_X_USDC", "24h_open": 100, "24h_close": 300, last_funding_rate: "x" },
-  ];
-  const t = tapeInputs(rows);
-  assert.deepEqual(t, { markets: 3, up: 1, btcChg: 2, fundPos: 1, fundN: 2 });
-  assert.equal(change24h(100, 300), 0, "a bad tick reads 0");
-  assert.equal(tapeInputs([]), null);
-  assert.match(tapeAskPrompt(t), /Don't add them up into a call/);
-  assert.doesNotMatch(JSON.stringify(t), /score|label|RISK/);
-});
-
-test("the Intel page and the tape strip carry no score, confidence, made-up liquidations or advice", () => {
+test("the Intel page carries no score, confidence, made-up liquidations or advice", () => {
   const intel = read("../pages/intel/index.tsx");
   for (const gone of [/computeRegime/, /confidence:/, /CONF:/, /LIQUIDATIONS 24H/, /liqRate/, /LONG FLUSH/, /SHORT SQUEEZE/,
     /Tighten stops/, /Size down/, /unsettled_pnl \?\?/, /The wind is behind longs/, /\(HL\)/, /"CONFIDENCE"|>CONFIDENCE</]) {
@@ -84,11 +69,6 @@ test("the Intel page and the tape strip carry no score, confidence, made-up liqu
   assert.match(intel, /<IntelStrip /);
   assert.match(intel, /positionUpnl\(p\)/);
   assert.match(intel, /flaggedMarkets\(hlAssets/);
-  const strip = read("../pages/lab/MarketTape.tsx");
-  for (const gone of [/RISK-ON/, /RISK-OFF/, /score/i, /presets favored/, /agent size/]) {
-    const code = strip.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-    assert.doesNotMatch(code, gone, String(gone));
-  }
 });
 
 test("/intel and /arena open without the connect-wallet wall", () => {

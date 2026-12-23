@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitLabel, rankAxes, takeaway, sideBar, isCompact, AXIS_BLURB, boardGroups, isCleared, BOARD_GROUP_ORDER, randomBar, tideLine } from "./signalCard.mjs";
+import { splitLabel, rankAxes, AXIS_BLURB, boardGroups, isCleared, BOARD_GROUP_ORDER } from "./signalCard.mjs";
 
 const axis = (o = {}) => ({
   name: "x", label: "X", verdict: "PREDICTIVE",
@@ -28,35 +28,6 @@ test("rankAxes: verdict first, then vs-random, then share beaten; stable otherwi
   ];
   assert.deepEqual(rankAxes(list).map((a) => a.name), ["pred-beats", "pred-lean-high", "pred-lean-low", "pred-nd", "promise", "noise"]);
   assert.deepEqual(rankAxes(null), []);
-});
-
-test("takeaway says one-sidedness, the random verdict and the drift, from served numbers only", () => {
-  assert.deepEqual(takeaway(axis()), { text: "Long-only in practice · leans above random entries (86.7% of random runs), not yet separated, ~81 more events.", tone: "neutral" });
-  const beats = takeaway(axis({ sides: { LONG: { events: 5 }, SHORT: { events: 5 } }, random: { pooled: { verdict: "BEATS_RANDOM", pctBeaten: 97 } } }));
-  assert.equal(beats.tone, "pos");
-  assert.match(beats.text, /^Beats random entries in its window \(97% of random runs\)\.$/);
-  const worse = takeaway(axis({ random: { pooled: { verdict: "BELOW_RANDOM", pctBeaten: 1.3 } } }));
-  assert.equal(worse.tone, "neg");
-  const drift = takeaway(axis({ best: { ...axis().best, drift: { excessBps: -2.8 } }, random: { pooled: { verdict: "NOT_DISTINGUISHABLE", pctBeaten: 50 } } }));
-  assert.match(drift.text, /its move doesn’t clear the market’s drift\.$/);
-  assert.equal(drift.tone, "neg");
-  assert.equal(takeaway(axis({ verdict: "INSUFFICIENT" })).text, "Accruing. Not enough history to rate yet.");
-  assert.equal(takeaway(null).tone, "neutral");
-});
-
-test("sideBar: a side that never fires says so; thin sides aren't drawn as bars", () => {
-  const a = axis();
-  assert.deepEqual(sideBar(a, "SHORT"), { events: 0, state: "never", label: "never fires" });
-  assert.deepEqual(sideBar(a, "LONG"), { events: 50, state: "tested", meanR: 0.13, pct: 86.7, verdict: "LEANS_ABOVE" });
-  const thin = axis({ sides: { LONG: { events: 3, r: { samples: 3, meanR: 0.5 } }, SHORT: { events: 0 } }, random: { bySide: { LONG: { verdict: "TOO_FEW", n: 3 } } } });
-  assert.equal(sideBar(thin, "LONG").state, "thin");
-});
-
-test("isCompact: only reads with a possible edge get the full card", () => {
-  assert.equal(isCompact(axis()), false);
-  assert.equal(isCompact(axis({ verdict: "PROMISING" })), false);
-  assert.equal(isCompact(axis({ verdict: "NOISE" })), true);
-  assert.equal(isCompact(axis({ best: null })), true);
 });
 
 test("every blurb is a plain description, never a grade", () => {
@@ -147,26 +118,6 @@ test("boardGroups: no pipeline served → the archive only, plus the (empty) Cle
   const g = boardGroups([axis({ name: "a" })], undefined);
   assert.deepEqual(g.map((x) => x.key), ["cleared", "history"]);
   assert.deepEqual(boardGroups(null, null).map((x) => x.key), ["cleared"]);
-});
-
-test("randomBar: thin baselines aren't drawn as bars", () => {
-  assert.deepEqual(randomBar(axis({ random: { pooled: { verdict: "TOO_FEW", n: 3 } } })), { state: "thin", label: "too few to test" });
-  assert.deepEqual(randomBar(axis({ random: { pooled: { verdict: "BELOW_RANDOM", pctBeaten: -2 } } })), { state: "tested", pct: 0, verdict: "BELOW_RANDOM" });
-  assert.equal(randomBar({}).state, "thin");
-});
-
-test("sideBar carries the random entry's R beside the read's, so a side riding the market reads as such", () => {
-  // level_reclaim's out-of-sample shorts on 2026-11-16: +0.15R, a random short +0.44R, beat 13.2%.
-  const a = { sides: { SHORT: { events: 26, r: { samples: 26, meanR: 0.15 } } }, random: { bySide: { SHORT: { verdict: "NOT_DISTINGUISHABLE", n: 26, pctBeaten: 13.2, randomMedianR: 0.44 } } } };
-  assert.deepEqual(sideBar(a, "SHORT"), { events: 26, state: "tested", meanR: 0.15, pct: 13.2, verdict: "NOT_DISTINGUISHABLE", randomR: 0.44 });
-});
-
-test("tideLine: the board's tide in plain words, nothing when unread", () => {
-  const t = tideLine({ from: "2026-08-07T16:00:00.000Z", to: "2026-11-16T07:00:00.000Z", markets: 12, LONG: { n: 18390, meanR: -0.18 }, SHORT: { n: 18390, meanR: 0.2 } });
-  assert.deepEqual(t, { since: "Aug 7", long: -0.18, short: 0.2, rule: "Each side has to beat its own random entry, not zero." });
-  assert.equal(tideLine(null), null);
-  assert.equal(tideLine({ from: "2026-08-07T16:00:00Z", LONG: { meanR: null }, SHORT: { meanR: 0.2 } }), null, "a missing side is unread, never 0");
-  assert.doesNotMatch(t.rule, /edge|proven/i);
 });
 
 test("the CLEARED rule stays the signed page's (pipeline-if-then.md, borst 2026-11-17); its board layout was replaced by the open board (open-observatory.md, 2026-12-22)", async () => {

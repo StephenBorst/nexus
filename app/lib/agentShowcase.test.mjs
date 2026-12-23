@@ -25,7 +25,7 @@ test("paper rows: furthest first, unread last and never counted", () => {
   assert.equal(r.trades, 31);
   assert.equal(r.openNow, 1);
   assert.equal(r.rows[4].count, null);
-  assert.match(runsSummary(r), /^4 reads|^5 reads/);
+  assert.match(runsSummary(r), /^5 strategies, each with its own paper agent · 31 trades so far · 1 open now\.$/);
   assert.equal(paperRows(null).unread, true);
   assert.equal(runsSummary(paperRows(null)), "The paper runs are unread right now.");
 });
@@ -47,7 +47,7 @@ test("no P&L words or money in the showcase", () => {
 test("18 of 19: a registered read with no paper agent is named, never a silent count (borst 2026-12-05)", () => {
   const r = paperRows({ runs: { a_read: { count: 3, target: 30 }, b_read: { count: 1, target: 30, open: true } } }, ["a_read", "b_read", "session_momentum"]);
   assert.deepEqual(r.missing, ["Session Momentum"]);
-  assert.equal(runsSummary(r), "2 of 3 registered reads run their own paper agent (Session Momentum has none) · 4 trades so far · 1 open now. Each is judged at 30 trades, after fees.");
+  assert.equal(runsSummary(r), "2 of 3 strategies run their own paper agent (Session Momentum has none) · 4 trades so far · 1 open now.");
   const all = paperRows({ runs: { a_read: { count: 3 } } }, ["a_read"]);
-  assert.match(runsSummary(all), /^1 reads, each with its own paper agent/);
+  assert.match(runsSummary(all), /^1 strategies, each with its own paper agent/);
 });

@@ -3,16 +3,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, LAB_WIDE_PX, heroReadingMinHeight, PHONE_CHART, phoneChartHeight, statusBarMinHeight, openBoardMinHeight } from "./labReserve.mjs";
+import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, LAB_WIDE_PX, heroReadingMinHeight, PHONE_CHART, phoneChartHeight, statusBarMinHeight, slimBarMinHeight, openBoardMinHeight } from "./labReserve.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 test("the status bar holds its loaded height in every state (collapsing on unread jumped the page: CLS 0.73)", () => {
-  assert.equal(statusBarMinHeight(true), 170);
+  assert.equal(statusBarMinHeight(true), 152);
   assert.equal(statusBarMinHeight(false), 71);
-  assert.deepEqual(STATUS_BAR_MIN_H, { mobile: 170, desktop: 71 });
+  assert.deepEqual(STATUS_BAR_MIN_H, { mobile: 152, desktop: 71 });
   assert.equal(HERO_READING_MIN_H_MOBILE, 520);
   assert.deepEqual([heroReadingMinHeight(true, true), heroReadingMinHeight(false, true), heroReadingMinHeight(false, false)], [520, "100vh", undefined], "stacked on a tablet or small laptop holds a screen (0.42 before)");
+});
+
+test("Flow and every tool carry the slim bar: the regime alone, its height held too (2026-12-23)", () => {
+  assert.deepEqual([slimBarMinHeight(true), slimBarMinHeight(false)], [46, 30]);
+  const src = read("../pages/lab/LabStatusBar.tsx");
+  assert.match(src, /if \(slim\) return \([^]*?minHeight: slimBarMinHeight\(isMobile\)[^]*?\{regimeRead\}/);
+  assert.doesNotMatch(src, /consensus/, "agreement has one home: its card");
 });
 
 test("the status bar renders while reading (it used to return null, then pop in 114 px tall)", () => {

@@ -44,7 +44,7 @@ function Row({ r, isMobile, open, onToggle }: { r: BoardRow; isMobile: boolean; 
               <span>30 days <Usd m={r.d30} size={12} /></span><span>all time <Usd m={r.all} size={12} /></span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, ...num, fontSize: 11, lineHeight: "18px", color: FOG, overflow: "hidden" }}>
-              <span>{rate}{r.closed ? ` · ${r.closed} trades` : ""}</span><span style={{ color: MUTED }}>{r.open}</span>
+              <span>{rate}{r.closed ? ` · ${r.closed} trade${r.closed === 1 ? "" : "s"}` : ""}</span><span style={{ color: MUTED }}>{r.open}</span>
             </div>
           </>
         ) : (

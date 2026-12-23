@@ -1,5 +1,5 @@
 import { isCleared, splitLabel } from "./signalCard.mjs";
-import { ARCHIVED_READS, PIPELINE_RULES, PAPER_MIN_TRADES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
+import { PIPELINE_RULES, PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
 // ── /proof copy: the plain lines the page prints about the record ────────────────────────────
 // Display only. Every number comes from an endpoint as served (/intel/axis-backtest,
@@ -7,63 +7,6 @@ import { BADGE_BAR } from "./badgeBar.mjs";
 // (proofCopy.test.mjs), so a line can't claim more than the numbers under it.
 
 const signR = (r) => `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R`;
-
-// One registered read's line on the board. The stage word is the ONE word every surface prints (readPipeline.mjs
-// stageWordOf: the shared stage names, " · failing" only on the served 100-event label; borst 2026-11-29):
-//   under the bar   → "9 events · needs 30"
-//   at/over the bar but still REGISTERED → "31 events · Still testing", sub "Hasn't passed its first bar. Needs <next>."
-//                     (it is NOT called failing: only the served label is, pipeline-if-then.md "Reads no longer retire")
-//   advanced        → "34 events · Lead", with `next` as what it needs after that
-//   labelled        → "118 events · Still testing · failing" + the label's own line
-/** @param {any} reg @param {number} [minEvents] */
-export function pipelineLine(reg, minEvents = PIPELINE_RULES.minEvents) {
-  const base = ladderLine(reg, minEvents);
-  const extra = [failingLine(reg), oldRetirementLine(reg?.axis)].filter(Boolean);
-  const out = !extra.length ? base : { ...base, sub: [base.sub, ...extra].filter(Boolean).join(" ") };
-  return hasFailingLabel(reg) ? { ...out, state: "failing" } : out;
-}
-
-// Is a holdout bar still in the way? Read from the SERVED gates (readPipeline.mjs pipelineStage), the same bars the
-// stage and the watcher use: never re-derived here from numbers and a second copy of the thresholds.
-const holdoutPending = (reg) => (Array.isArray(reg?.gates) ? reg.gates : []).some((g) => /^holdout_/.test(String(g?.key || "")) && !g.met);
-
-function ladderLine(reg, minEvents) {
-  const events = Math.max(0, Number(reg?.numbers?.events) || 0);
-  const ev = `${events} ${events === 1 ? "event" : "events"}`;
-  const next = typeof reg?.next === "string" && reg.next.trim() ? reg.next.trim() : "";
-  const stage = reg?.stage;
-  if (stage && stage !== "REGISTERED" && stageWordOf(reg)) {
-    const text = `${ev} · ${stageWordOf(reg)}`;
-    if (stage === "LEAD") {
-      // pipeline-if-then.md, Lead: "A lead. Not an edge yet." with events and mean R; the holdout caveat
-      // stays while a holdout bar is among the served gates.
-      const n = reg?.numbers || {};
-      const parts = ["A lead. Not an edge yet."];
-      if (Number.isFinite(n.meanR)) parts.push(`Mean ${signR(n.meanR)}.`);
-      if (holdoutPending(reg)) parts.push("Hasn't repeated on coins it was never picked on.");
-      if (next) parts.push(`Next: ${next}.`);
-      return { text, sub: parts.join(" "), state: "advanced" };
-    }
-    if (stage === "EDGE") {
-      // pipeline-if-then.md, Edge: the line is fixed; the headline does not change.
-      const parts = ["Beats random on new data and on coins it was never picked on. Not tested as a trade yet."];
-      if (next) parts.push(`Next: ${next}.`);
-      return { text, sub: parts.join(" "), state: "advanced" };
-    }
-    return { text, sub: next ? `Next: ${next}.` : "", state: "advanced" };
-  }
-  if (events < minEvents && !hasFailingLabel(reg)) return { text: `${ev} · needs ${minEvents}`, sub: "", state: "counting" };
-  // Past the count, not through its first bar: say what it still needs, never "failing" (that word is the label's).
-  return { text: `${ev} · ${stageWordOf({ ...reg, stage: "REGISTERED" })}`, sub: `Hasn't passed its first bar.${next ? ` Needs ${next}.` : ""}`, state: "counting" };
-}
-
-// The earliest registration date across the registered reads ("Oct 17"), or "" when none.
-export function countingSince(reads) {
-  const ms = (Array.isArray(reads) ? reads : []).map((r) => Date.parse(r?.registeredAt)).filter(Number.isFinite);
-  if (!ms.length) return "";
-  return new Date(Math.min(...ms)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
 
 // The full record that leads the graded-call cards (the cards are the BEST calls by R, so the
 // typical call has to be stated first). "Most calls lose" only while it's true.
@@ -105,45 +48,6 @@ export const ORDER_LINES = Object.freeze({
 export const RETIRED_GRADED_EXITS = Object.freeze({
   basis_x_cvd: Object.freeze({ on: "2026-10-26", why: "the read fell to PROMISING, below PREDICTIVE" }),
 });
-export const retiredGradedExit = (axis) => RETIRED_GRADED_EXITS[axis] || null;
-export const retiredLine = (r) =>
-  r ? `Retired ${new Date(`${r.on}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}: ${r.why}. The paper wallet stays as a record.` : "";
-
-// Reads no longer retire (borst 2026-11-20, pipeline-if-then.md "Reads no longer retire"). The one line /proof prints,
-// and the one that says a badge is re-checked. Display only.
-export const NO_RETIRE_LINE = "Nov 20: reads no longer retire. Every read keeps running; only CLEARED is a claim.";
-export const BADGE_RECHECK_LINE = "Cleared reads are re-checked daily; a read that falls back loses the badge.";
-
-// The three reads the old rule (pipeline-if-then.md "Retired": 100+ new events with mean R ≤ 0 or worse than random,
-// final) retired before it ended, with the day and the numbers that day, as recorded in pipeline-stages.json at the
-// time. Kept so the record says it once on each row: they were retired, then the rule ended. They run like any read now.
-export const RETIRED_UNDER_OLD_RULE = Object.freeze({
-  session_momentum: Object.freeze({ on: "2026-11-13", events: 112, meanR: -0.33 }),
-  level_reclaim: Object.freeze({ on: "2026-11-20", events: 118, meanR: 0 }),
-  confluence_follow: Object.freeze({ on: "2026-11-20", events: 109, meanR: -0.11 }),
-});
-export const oldRetirementLine = (axis) => {
-  const r = RETIRED_UNDER_OLD_RULE[axis];
-  if (!r) return "";
-  const d = new Date(`${r.on}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return `Retired ${d} under the old rule (${r.events} new events, mean ${signR(Number(r.meanR)).replace("+0.00", "0.00")}); that rule ended Nov 20.`;
-};
-
-// A read borst archived by hand (readPipeline ARCHIVED_READS): the day, the reason and its numbers that day.
-export const archivedLine = (axis) => {
-  const r = ARCHIVED_READS[axis];
-  if (!r) return "";
-  const d = new Date(`${r.on}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  const n = r.numbers || {};
-  const nums = Number.isFinite(n.events) ? ` (${n.events} new events${Number.isFinite(n.meanR) ? `, mean ${signR(n.meanR)}` : ""})` : "";
-  return `Archived by hand ${d}${nums}: ${r.why}. No longer computed; the record stays.`;
-};
-
-// The 100-event check as a row's label: what it found today, and that the read keeps running.
-export const failingLine = (reg) => {
-  const f = Array.isArray(reg?.failing) ? reg.failing.filter((x) => typeof x === "string" && x) : [];
-  return f.length ? `Failing the 100-event check (${f.join("; ")}). Keeps running; re-checked daily.` : "";
-};
 
 // ── The /proof headline: a claim, computed from the grade (borst, 2026-11-05; CLEARED only since 2026-11-17) ──────
 // Until a read clears, the headline makes no claim (pipeline-if-then.md; plainer words since 2026-12-22, same rule); a cleared read is named with its trades and the date. Since 2026-11-17 (§ "Board layout and the CLEARED
@@ -158,8 +62,6 @@ export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "", sub: 
 // one source, so the page can't state a bar the watcher and the judge don't use.
 export const PROOF_BAR_LINE = `To pass, a signal has to beat random entries, make money after fees, and keep doing it on new data, over ${PIPELINE_RULES.minEvents}+ trades.`;
 export const paperGateLine = (/** @type {number} */ target = PAPER_MIN_TRADES) => `A live plan is written only after ${target} paper trades, net positive after fees, that also beat ${BADGE_BAR.beatPct}% of random entries. Nothing is armed.`;
-/** What CLEARED takes, in one line (signalCard.mjs isCleared + badgeBar.mjs beatsRandom). */
-export const CLEARED_LINE = `Passed every stage on new data, then ${PAPER_MIN_TRADES} paper trades net positive after fees with parity clean, and those trades beat ${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs} random entries on the same coins and side.`;
 export const HEADLINE_MAX_AGE_MS = 6 * 3600000; // the scoreboard is cached 1h; older than this = no claim
 const CLEARED_STAGES = new Set(["TRADEABLE", "PAPER"]);
 const asOfDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });

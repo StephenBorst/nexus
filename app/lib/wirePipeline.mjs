@@ -36,8 +36,6 @@ const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ?
 
 /** Said once under a coin's paper card: what a paper run is, and that it isn't a grade yet. */
 export const PEEKS_LINE = "Each read trades its own paper wallet. Judged once, at 30 closed trades; until then a count, not a grade.";
-/** Said once on the Lab bar. */
-export const BAR_LINE = "Where the registered reads stand. Only CLEARED is a claim.";
 
 // ── Paper on one coin (borst 2026-11-29, "move it up"): the token page's strip + card, and the drawer. ─────────────────
 // Served as `coins` on the Wire (built from every registered read's paper run): per coin, every read that holds a paper
@@ -182,20 +180,6 @@ export function historyRowLine(t) {
   const r = signedR(t.r);
   const day = new Date(t.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   return [sideWord(t.side), `${t.exit}${r ? ` ${r}` : ""}`, day].filter(Boolean).join(" · ");
-}
-
-/** The Lab's "Paper open:" chips: coins with an open paper trade, most reads first. Counts only. */
-export function openCoinChips(runs) {
-  const m = new Map();
-  for (const p of Array.isArray(runs) ? runs : []) {
-    if (!p?.open?.coin) continue;
-    const c = bareCoin(p.open.coin);
-    const t = Date.parse(p.open.openedAt) || 0;
-    const cur = m.get(c) || { coin: c, n: 0, newest: 0 };
-    cur.n += 1; cur.newest = Math.max(cur.newest, t);
-    m.set(c, cur);
-  }
-  return [...m.values()].sort((a, b) => b.n - a.n || b.newest - a.newest).map(({ coin, n }) => ({ coin, n }));
 }
 
 // ── The Wire's quiet state (borst 2026-11-29: "always show the last 3 paper events under 'Nothing new since your last

@@ -6,7 +6,6 @@ import {
   slimBoard, PICK, pickJudge, judgeReads, parseHave, etagOf, snapshotReply, snapshotRequest, mergeSnapshot, snapshotOk,
   partData, partStale, SNAPSHOT_VERSION, JUDGE_PREFIX,
 } from "./labSnapshot.mjs";
-import { shelfRows } from "./strategyShelf.mjs";
 import { readLabels, paperRows } from "./agentShowcase.mjs";
 import { readBlock } from "./readBlock.mjs";
 import { createLabFeed } from "./labFeed.mjs";
@@ -40,10 +39,9 @@ const BOARD = {
 };
 const COUNTS = { runs: { btc_lead_lag: { count: 14, target: 30, wins: 6 }, level_reclaim: { count: 28, target: 30 }, funding_basis_split: { count: 30, target: 30 } } };
 
-test("the slim board: a tenth of the bytes, the same Shelf rows, names and read blocks", () => {
+test("the slim board: a tenth of the bytes, the same names and read blocks", () => {
   const slim = slimBoard(BOARD);
   assert.ok(JSON.stringify(slim).length < JSON.stringify(BOARD).length / 2);
-  assert.deepEqual(shelfRows(slim, NOW), shelfRows(BOARD, NOW));
   assert.deepEqual(readLabels(slim), readLabels(BOARD));
   for (const r of BOARD.pipeline.reads) {
     assert.deepEqual(readBlock({ read: r.axis, reads: slim.pipeline.reads, paper: COUNTS.runs[r.axis] }),

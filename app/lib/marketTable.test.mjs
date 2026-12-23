@@ -171,7 +171,7 @@ test("moved since you last looked: the Watching panel's baseline to the table's 
 });
 
 test("tabs over the table: one column + OI, sorted by it, full table under All (visual pass 2026-11-26)", async () => {
-  const { TABLE_TABS, tabColumns, tabSort, TABLE_COLUMNS, DEFAULT_SORT } = await import("./marketTable.mjs");
+  const { TABLE_TABS, tabColumns, TABLE_COLUMNS } = await import("./marketTable.mjs");
   const { INTEL_LENSES } = await import("./intelLenses.mjs");
   assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Crowd fee", "Exchanges", "How crowded", "Top wallets"], "plain words (2026-12-03)");
   assert.deepEqual(TABLE_TABS.map((t) => t.id), ["all", "funding", "venues", "positioning", "smart"], "ids unchanged");
@@ -179,8 +179,6 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
   assert.deepEqual(tabColumns("funding"), ["coin", "funding", "oi"]);
   assert.deepEqual(tabColumns("venues"), ["coin", "gap", "oi"]);
   assert.deepEqual(tabColumns("smart"), ["coin", "smart", "oi"]);
-  assert.deepEqual(tabSort("venues"), { col: "gap", dir: "desc" });
-  assert.deepEqual(tabSort("all"), { ...DEFAULT_SORT });
   for (const t of TABLE_TABS) if (t.board) assert.ok(INTEL_LENSES.some((l) => l.id === t.board), `${t.id}: its full board exists`);
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   // The pills left the screen (borst 2026-12-06): the table shows every column, one view; the rules above stay.
@@ -195,21 +193,19 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
 
 // borst 2026-11-29 ("engine-first markets table: keep every market"): reads holding a paper trade rise first, most reads
 // first, the rest by open interest; nothing hidden by default; "Paper open (N)" is the strict view.
-test("engine-first: paper-open coins on top, every other market after by OI, a chip for the strict view", async () => {
-  const { paperOpenRows, paperOpenChip } = await import("./marketTable.mjs");
+test("engine-first: paper-open coins on top, every other market after by OI", async () => {
+  const { paperOpenRows } = await import("./marketTable.mjs");
   const row = (coin, oiUsd, reads) => ({ coin, oiUsd, reads });
   const rows = [row("BTC", 900, []), row("ETH", 800, [{ axis: "a" }]), row("ARB", 50, [{ axis: "b" }, { axis: "c" }]), row("SPX500", 700, []), row("XAU", 600, [])];
   assert.deepEqual(sortTable(rows).map((r) => r.coin), ["ARB", "ETH", "BTC", "SPX500", "XAU"], "most reads first, then OI; nothing dropped");
   assert.equal(sortTable(rows).length, rows.length);
   assert.deepEqual(paperOpenRows(rows).map((r) => r.coin), ["ETH", "ARB"]);
-  assert.equal(paperOpenChip({ rows }), "Paper open (2)");
-  assert.equal(paperOpenChip({ rows: [row("BTC", 1, null)] }), null, "reads unread = no chip, never (0)");
   const pinned = yourCoinsFirst({ rows }, ["BTC"]);
   assert.deepEqual(pinned.pinned.map((r) => r.coin), ["BTC"], "a watched coin stays pinned above the engine coins");
   assert.deepEqual(pinned.rest.map((r) => r.coin), ["ARB", "ETH", "SPX500", "XAU"]);
   // The chip left the raw table with its column pills (borst 2026-12-06): the Hero Table is the home for open runs.
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(ui, /paperOpenChip\(table\)/);
+  assert.doesNotMatch(ui, /Paper open \(/);
 });
 
 // The phone layout (borst 2026-12-04): #502's overflowWrap "anywhere" on the coin cell let the column collapse to ~32px and

@@ -3,6 +3,8 @@
 // 4 leads · …") 2026-12-22, open observatory step 2. Open paper runs have ONE home, the Hero Table. Both reads come from the
 // Lab feed (useFeed): one request per URL. The bar holds its loaded height in every state, its lines centred
 // (labReserve.mjs), so a read landing or failing moves nothing under it (the /lab CLS pass).
+// `slim` (Flow and every tool, 2026-12-23): the regime alone, one line. The story is Runs' and Proof's headline; repeating
+// it over every tool cost a phone 170 px before the tool began.
 import { ArrowRight as LxArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
@@ -11,16 +13,24 @@ import { useStory, StoryNumbers } from "@/components/MarketStory";
 import { STORY_NOTE, STORY_TOTAL } from "@/lib/storyWords.mjs";
 import { useIsMobile } from "./useIsMobile";
 import { useRegime, RegimeText } from "./RegimeLine";
-import { statusBarMinHeight } from "@/lib/labReserve.mjs";
+import { slimBarMinHeight, statusBarMinHeight } from "@/lib/labReserve.mjs";
 
 /**
  * `onOpenProof` = switch the Lab to its Proof tab (borst 2026-12-11: "Full record" used to leave the Lab for /proof; the
  * same page now lives in the tab). `onProof` = the Proof tab is open: the story stays, the link has nothing left to open.
  */
-export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boolean; onOpenProof?: () => void } = {}) {
+export function LabStatusBar({ onProof = false, onOpenProof, slim = false }: { onProof?: boolean; onOpenProof?: () => void; slim?: boolean } = {}) {
   const isMobile = useIsMobile();
   const regime = useRegime();
   const { story } = useStory();
+  const regimeRead = regime === undefined
+    ? <span role="status" style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Regime · reading…</span>
+    : <RegimeText r={regime} />;
+  if (slim) return (
+    <div style={{ borderBottom: `1px solid ${C.border}` }}>
+      <div style={{ ...terminalStrip(isMobile, { top: 6, bottom: 6 }), minHeight: slimBarMinHeight(isMobile), display: "flex", alignItems: "center" }}>{regimeRead}</div>
+    </div>
+  );
   const link = (
     <Link to={isMobile ? "/proof" : "/lab?tab=proof"} title="Every paper strategy, by family and one by one."
       onClick={(e) => { if (onOpenProof && !isMobile) { e.preventDefault(); onOpenProof(); } }}
@@ -40,12 +50,7 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
         </div>
         <StoryNumbers story={story} />
         {isMobile && !onProof && link}
-        <div style={{ display: "grid", justifyItems: "start", flex: isMobile ? "1 1 100%" : "1 1 300px", minHeight: isMobile ? 51 : undefined }}>
-          {regime === undefined
-            ? <span role="status" style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Regime · reading…</span>
-            : <RegimeText r={regime} />}
-          <span style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: C.text.fog }}>{story ? story.consensus.short : "\u00a0"}</span>
-        </div>
+        <div style={{ display: "grid", justifyItems: "start", flex: isMobile ? "1 1 100%" : "1 1 300px", minHeight: isMobile ? 33 : undefined }}>{regimeRead}</div>
         {!isMobile && !onProof && link}
       </div>
     </div>
