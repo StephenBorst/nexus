@@ -118,3 +118,16 @@ test("push: only a READ row goes out, with its stage line; ungraded funding / mo
   assert.match(t, /Not advice\./);
   assert.doesNotMatch(t, /edge|proven|high-conviction/i);
 });
+
+test("/signals: funding by each market's own period, the board's number; an unread period = no figure, WATCH", async () => {
+  const futures = futuresAt(100, 1000);
+  for (const r of futures.data.rows) r.last_funding_rate = 0.00006;
+  const periods = JSON.stringify({ at: Date.now(), p: { PERP_BTC_USDC: 8, PERP_HYPE_USDC: 4 } });
+  const hist = JSON.stringify([...Array(20).fill({ funding: 0 }), { funding: 0.00006 }]);
+  const KV = fakeKV({ "oi:hist:PERP_BTC_USDC": hist, "oi:hist:PERP_HYPE_USDC": hist, "oi:hist:PERP_SOL_USDC": hist });
+  const rows = await withFetch(() => futures, () => computeSignalRows({ NEXUS_AGENT: KV, LAB_STORE: fakeKV({ "fund:periods:v1": periods }) }));
+  const of = (c) => { const r = rows.find((x) => x.symbol === c); return [r.funding_rate_8h, r.funding_annual_pct, r.verdict]; };
+  assert.deepEqual(of("BTC"), [0.00006, 6.57, "WATCH"]);
+  assert.deepEqual(of("HYPE"), [0.00012, 13.14, "FADE"]);
+  assert.deepEqual(of("SOL"), [null, null, "WATCH"]);
+});

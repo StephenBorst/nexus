@@ -6,7 +6,8 @@
 import { confluenceSignal, consensusBySymbol, classifyRegime, fundingStretched, readVerdict } from "./logic.mjs";
 import { gatherStanceEntries } from "./grading.mjs";
 import { buildSignals } from "../../app/lib/signals.mjs";
-import { annualFundingPct } from "../../app/lib/funding.mjs";
+import { annualFundingPct, eightHourRate } from "../../app/lib/funding.mjs";
+import { fundingPeriods } from "./marketFunding.mjs";
 import { orderlyGet, mapLimit, ORDERLY_CONCURRENCY, ORDERLY_GAP_MS } from "./orderlyGet.mjs";
 import { fetchFourHourBars } from "../../app/lib/fourHourBars.mjs";
 import { prevSnapshotUsable } from "../../app/lib/marketSnapshot.mjs";
@@ -95,6 +96,7 @@ export async function computeSignalRows(env) {
   // The per-symbol fallback is paced: it only runs when the proxy failed — i.e. exactly when we may
   // already be rate-limited, so a 7-wide burst would make it worse. No gap when the proxy covered
   // every symbol (no Orderly call is made, so pacing would only add latency to /signals).
+  const periods = await fundingPeriods(env.LAB_STORE); // each market's own funding period: the board's rule
   const needFetch = SIGNAL_SYMS.some((sym) => !bySym[sym]?.mark_price);
   const rows = await mapLimit(SIGNAL_SYMS, needFetch ? ORDERLY_CONCURRENCY : SIGNAL_SYMS.length, async (sym) => {
     try {
@@ -119,11 +121,12 @@ export async function computeSignalRows(env) {
       const fs = histRaw ? (JSON.parse(histRaw) || []).map((h) => Number(h.funding)).filter(Number.isFinite) : [];
       const stretched = fundingStretched(fs);
       const fadeDir = funding > 0 ? "SHORT" : funding < 0 ? "LONG" : "NONE";
-      const fundingAnnualPct = Number((annualFundingPct(funding) ?? 0).toFixed(2));
+      const rate8h = eightHourRate(funding, periods?.[sym]);
+      const fundingAnnualPct = rate8h == null ? null : Number(annualFundingPct(rate8h).toFixed(2)); // null = period unread: WATCH, never a guess
       const verdict = readVerdict(fadeDir, stretched, fundingAnnualPct); // FADE only if pierce AND |annual| ≥ floor
       return {
         symbol: bare,
-        mark_price: mark, funding_rate_8h: funding, open_interest: oi,
+        mark_price: mark, funding_rate_8h: rate8h, open_interest: oi,
         funding_annual_pct: fundingAnnualPct,
         fade_dir: fadeDir, verdict, stretched,
         price_change_pct: Number((priceChange * 100).toFixed(3)),

@@ -1330,11 +1330,13 @@ test("diffCopyLeaders: unfollow-all → all removed", () => {
 const futuresRow = (symbol, mark, funding8h, oiBase, open24) =>
   ({ symbol, mark_price: mark, last_funding_rate: funding8h, open_interest: oiBase, "24h_open": open24 });
 
+const H8 = Object.fromEntries(["BTC", "ETH", "SOL", "DUST", "A", "B", "C", "X"].map((c) => [`PERP_${c}_USDC`, 8]));
+
 test("mispricedBoard: positive funding → fade SHORT, annualized edge, flagged", () => {
   // +0.02%/8h → *1095 = +21.9%/yr, well past minEdgePct(8).
   const { markets, scanned, mispricedCount } = mispricedBoard([
     futuresRow("PERP_BTC_USDC", 60000, 0.0002, 100, 59000),
-  ]);
+  ], H8);
   assert.equal(scanned, 1);
   assert.equal(markets.length, 1);
   const m = markets[0];
@@ -1348,21 +1350,21 @@ test("mispricedBoard: positive funding → fade SHORT, annualized edge, flagged"
 });
 
 test("mispricedBoard: negative funding → fade LONG", () => {
-  const { markets } = mispricedBoard([futuresRow("PERP_ETH_USDC", 3000, -0.0003, 5000, 3000)]);
+  const { markets } = mispricedBoard([futuresRow("PERP_ETH_USDC", 3000, -0.0003, 5000, 3000)], H8);
   assert.equal(markets[0].direction, "LONG");
   assert.ok(markets[0].fundingAnnualPct < 0);
 });
 
 test("mispricedBoard: small funding stays PRICED_FAIR", () => {
   // +0.001%/8h → ~3.3%/yr, below minEdgePct.
-  const { markets, mispricedCount } = mispricedBoard([futuresRow("PERP_SOL_USDC", 150, 0.00001, 100000, 150)]);
+  const { markets, mispricedCount } = mispricedBoard([futuresRow("PERP_SOL_USDC", 150, 0.00001, 100000, 150)], H8);
   assert.equal(markets[0].status, "PRICED_FAIR");
   assert.equal(mispricedCount, 0);
 });
 
 test("mispricedBoard: illiquid market below OI floor is skipped", () => {
   // 0.1 base * $100 = $10 OI, well under minOiUsd(50k).
-  const { markets, scanned } = mispricedBoard([futuresRow("PERP_DUST_USDC", 100, 0.01, 0.1, 100)]);
+  const { markets, scanned } = mispricedBoard([futuresRow("PERP_DUST_USDC", 100, 0.01, 0.1, 100)], H8);
   assert.equal(scanned, 0);
   assert.equal(markets.length, 0);
 });
@@ -1372,13 +1374,22 @@ test("mispricedBoard: ranks by |edge| descending", () => {
     futuresRow("PERP_A_USDC", 100, 0.0001, 100000, 100),  // ~11%/yr
     futuresRow("PERP_B_USDC", 100, -0.0005, 100000, 100), // ~-55%/yr → biggest |edge|
     futuresRow("PERP_C_USDC", 100, 0.00002, 100000, 100), // ~2%/yr
-  ]);
+  ], H8);
   assert.deepEqual(markets.map((m) => m.coin), ["B", "A", "C"]);
 });
 
 test("mispricedBoard: junk rows ignored (no symbol / bad price)", () => {
-  const { scanned } = mispricedBoard([{}, { symbol: "PERP_X_USDC", mark_price: 0, last_funding_rate: 0.01, open_interest: 1e6 }, null]);
+  const { scanned } = mispricedBoard([{}, { symbol: "PERP_X_USDC", mark_price: 0, last_funding_rate: 0.01, open_interest: 1e6 }, null], H8);
   assert.equal(scanned, 0);
+});
+
+test("mispricedBoard: each market by its own funding period; an unknown period is left out, never read as 8h", () => {
+  const row = (c) => futuresRow(`PERP_${c}_USDC`, 100, 0.00006, 100000, 100);
+  const { markets } = mispricedBoard([row("BTC"), row("HYPE"), row("CL"), row("NEW")], { PERP_BTC_USDC: 8, PERP_HYPE_USDC: 4, PERP_CL_USDC: 1 });
+  assert.deepEqual(markets.map((m) => [m.coin, m.funding8hPct, m.fundingAnnualPct, m.status]), [
+    ["CL", 0.048, 52.56, "MISPRICED"], ["HYPE", 0.012, 13.14, "MISPRICED"], ["BTC", 0.006, 6.57, "PRICED_FAIR"],
+  ]);
+  assert.deepEqual(mispricedBoard([row("BTC")], null).markets, []);
 });
 
 // ── Consensus by symbol (merit-weighted caller lean) ─────────────────────────

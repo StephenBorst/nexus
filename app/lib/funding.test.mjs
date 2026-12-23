@@ -135,3 +135,11 @@ test("unreadable funding rows are skipped, never read as 0", () => {
   const f = fundingByHour([{ t: 1 * H, funding: null }, { t: 2 * H, funding: "" }, { t: 3 * H, funding: 0.0003 }]);
   assert.deepEqual([...f.entries()], [[3, 0.0003]]);
 });
+
+import { eightHourRate } from "./funding.mjs";
+test("eightHourRate: a 4h market pays twice per 8h, a 1h market eight times; no period or no rate = null", () => {
+  assert.equal(eightHourRate(0.0001, 8), 0.0001);
+  assert.equal(eightHourRate("-0.0001", 4), -0.0002);
+  assert.equal(eightHourRate(0.0001, 1), 0.0008);
+  for (const [r, h] of [[0.0001, null], [0.0001, undefined], [0.0001, 0], [null, 8], ["", 8]]) assert.equal(eightHourRate(r, h), null);
+});
