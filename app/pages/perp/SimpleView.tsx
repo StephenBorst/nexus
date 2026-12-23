@@ -16,6 +16,7 @@ import { useSimpleOrders } from "@/hooks/useSimpleOrders";
 import { updateSymbol } from "@/utils/storage";
 import { coinLabel, resolvePerpSymbol } from "@/lib/ticker.mjs";
 import { tickPrice } from "@/lib/tickPrice.mjs";
+import { liveFunding } from "@/lib/fundingLine.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { change24h, headerMark, marketName, markReadAt } from "@/lib/simpleTrade.mjs";
@@ -91,11 +92,11 @@ export default function SimpleView({ symbol }: { symbol: string }) {
           instead={unlisted && <span style={{ display: "grid", justifyItems: "center", gap: 12 }}>{coin} isn’t listed here.<Button size="sm" className="nx-hit" onClick={() => setPicking(true)}>Pick a market</Button></span>} />
       </div>
 
-      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} onLines={onDraft} />
+      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} onLines={onDraft} />
 
       <div className="nx-simple-book">
         <TimeStopReminder />
-        <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} onLines={onPosition} />
+        <SimplePositions symbol={symbol} ticks={ticks} live={live} onPick={pick} orders={orders} onLines={onPosition} />
         <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} onLines={onOrders} />
         <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
           <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
