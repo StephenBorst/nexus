@@ -30,10 +30,12 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
   const liqDistPct = liq == null ? null : r2(((long ? mark - liq : liq - mark) / mark) * 100);
   const lossToLiq = liq == null ? null : r2(size * Math.abs(mark - liq));
 
-  const fullSl = num(row?.full_tp_sl?.sl_trigger_price);
+  // Orderly keeps the price on a stop leg that was switched off: a price alone is not a stop
+  const slOf = (x) => (x?.algo_order?.child_orders?.some((c) => c?.algo_type === "STOP_LOSS" && c.is_activated === false) ? null : num(x?.sl_trigger_price));
+  const fullSl = slOf(row?.full_tp_sl);
   // A stop with a size of its own (what an order's own TP / SL becomes) covers the position when that size does. The SDK hands
   // over the newest of these orders only, so with more than one resting nobody here can say how much they cover.
-  const part = row?.partial_tp_sl, partSl = num(part?.sl_trigger_price), partQty = Math.abs(num(part?.algo_order?.quantity) ?? 0);
+  const part = row?.partial_tp_sl, partSl = slOf(part), partQty = Math.abs(num(part?.algo_order?.quantity) ?? 0);
   const covers = partSl != null && partSl > 0 && partQty >= size * 0.999;
   const sl = fullSl != null && fullSl > 0 ? fullSl : covers ? partSl : null;
   const stop = sl == null

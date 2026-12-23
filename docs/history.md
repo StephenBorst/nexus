@@ -2976,3 +2976,13 @@ Looked at: a fill, a refusal, four positions at once, a tiny-priced coin, the ma
 - "The loss is open until liquidation" was printed beside a liquidation of "—". With no liquidation price it reads "so nothing limits the loss".
 - The main button jumped when the result replaced the estimate: that place is always two lines tall.
 - The Lab's risk panel and Pro's risk line now use the 5 s funding rate Simple uses. They read Orderly's once-a-page-load rate, and a blanked one as 0.
+
+## 2026-12-23 · Simple: a stop on an open position, and breakeven
+
+borst: "build the stop box next … we should add breakeven". Before, every unprotected card warned and sent you to Pro.
+- Read from Orderly's SDK 3.5.0: one POSITIONAL_TP_SL rests per position; an edit is `PUT /v1/algo/order {order_id, child_orders: [{order_id, trigger_price}]}`;
+  a leg that isn't there can't be added by an edit, so a position take profit made alone in Pro sends you back to Pro for its stop.
+- Edited in place, never cancel + place: that would leave the position with no stop between the two calls.
+- Breakeven counts the taker fee in and out. At the entry price a stop still loses both (about 0.1% of size at 5 bps).
+- Found on the way: a stop leg switched off keeps its trigger price, and the risk desk read that price as a resting stop. Fixed for the Lab too.
+- Run against a fake Orderly account only: set, breakeven over an existing stop with a TP, wrong side, refused, lost reply, TP only, isolated short.

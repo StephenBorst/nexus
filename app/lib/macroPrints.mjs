@@ -20,6 +20,7 @@ export const BTC_GIVEUP_MS = 6 * HOUR;          // 1-minute bars not read by the
 export const PAPER_AROUND_MS = 15 * MIN;        // paper entries counted 15 min either side (a 30-min window)
 export const MACRO_LINE = "A scheduled release, not a read.";
 export const NOT_READ = "actual not read yet";
+export const NOT_TRACKED = "actual not read here"; // a title we have no reader for: never "yet", it would never come
 
 const BLS_EMPSIT = Object.freeze({ name: "BLS Employment Situation", url: "https://www.bls.gov/news.release/empsit.toc.htm" });
 const BLS_CPI = Object.freeze({ name: "BLS Consumer Price Index", url: "https://www.bls.gov/news.release/cpi.toc.htm" });
@@ -46,7 +47,7 @@ export const MACRO_SERIES = Object.freeze({
 const PUBLISHERS = Object.freeze([
   [/\b(PCE|GDP|Personal (Income|Spending))\b/i, { name: "BEA", url: "https://www.bea.gov/news/schedule" }],
   [/\b(Federal Funds|FOMC)\b/i, { name: "Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" }],
-  [/\bJobless Claims\b/i, { name: "US Department of Labor", url: "https://www.dol.gov/ui/data.pdf" }],
+  [/\b(Jobless|Unemployment) Claims\b/i, { name: "US Department of Labor", url: "https://www.dol.gov/ui/data.pdf" }],
   [/\b(CPI)\b/i, BLS_CPI],
   [/\b(PPI|JOLTS|Employment|Earnings|Unemployment|Payroll)\b/i, { name: "BLS", url: "https://www.bls.gov/schedule/news_release/" }],
 ]);
@@ -279,7 +280,7 @@ export function fillFedActual(record, obs, now) {
 // not: their quarter has been in BEA's table since the advance, so a read a second early would stamp the OLD estimate as
 // the new print. Those go through FRED's vintages of real GDP (GDPC1), which date every revision: only a value for the
 // quarter that FIRST appeared on the release day counts, and the growth rate is worked out from that vintage's own two
-// levels (one snapshot, never two reads mixed). No such vintage yet = "actual not read yet". Never the prior estimate.
+// levels (one snapshot, never two reads mixed). The GDP price index goes the same way at every estimate (GDPCTPI). No such vintage yet = "actual not read yet". Never the prior estimate.
 
 export const CORE_PCE_SPEC = Object.freeze({ how: "pct_mm", unit: "%", dp: 1 });
 const BEA_KINDS = Object.freeze({
@@ -287,8 +288,12 @@ const BEA_KINDS = Object.freeze({
   "Advance GDP q/q": "gdpAdvance",
   // "GDP q/q" is the calendar's name when ForexFactory hasn't said which estimate it is: the gate is right for all three.
   "Prelim GDP q/q": "gdpVintage", "Final GDP q/q": "gdpVintage", "GDP q/q": "gdpVintage",
+  "Advance GDP Price Index q/q": "gdpPrice", "Prelim GDP Price Index q/q": "gdpPrice", "Final GDP Price Index q/q": "gdpPrice", "GDP Price Index q/q": "gdpPrice",
+  "Unemployment Claims": "claims",
 });
-/** "corePce" | "gdpAdvance" (both read from BEA) | "gdpVintage" (FRED's vintages) | null. */
+/** The FRED series behind each kind that needs vintages. */
+export const VINTAGE_SERIES = Object.freeze({ gdpVintage: "GDPC1", gdpPrice: "GDPCTPI" });
+/** "corePce" | "gdpAdvance" (both read from BEA) | "gdpVintage" | "gdpPrice" (FRED's vintages) | "claims" (FRED ICSA) | null. */
 export function beaKind(title) {
   const t = String(title ?? "").trim();
   return Object.hasOwn(BEA_KINDS, t) ? BEA_KINDS[t] : null;
@@ -335,22 +340,36 @@ export function gdpVintageActual(obs, at) {
   return gdpPrint(((now.value / base.value) ** 4 - 1) * 100, quarter.key);
 }
 
+/**
+ * Weekly jobless claims from FRED's ICSA ([{ date, value }], dated by the Saturday each week ends). A release is about the
+ * last Saturday before it, and that week isn't in the series until this release puts it there, so its presence is the
+ * proof. The week not there yet = null, never the week before.
+ */
+export function claimsActual(obs, at) {
+  if (!Array.isArray(obs) || !Number.isFinite(Number(at))) return null;
+  const d = new Date(at), back = d.getUTCDay() + 1; // Sunday 0 → 1 day back … Saturday 6 → 7
+  const week = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10);
+  const v = Number(obs.find((o) => o?.date === week)?.value);
+  return v > 0 ? { actual: `${Math.round(v / 1000)}K`, value: Math.round(v / 1000), period: week, prior: null } : null;
+}
+
 /** The BEA-family kinds a record still needs, after the release and inside 48h. */
 export function pendingBea(record, now) {
   if (!record || !Number.isFinite(record.at) || now < record.at || now - record.at > RESOLVE_MAX_MS) return [];
   return [...new Set((record.items || []).filter((i) => i && i.actual == null).map((i) => beaKind(i.title)).filter(Boolean))];
 }
 
-/** Fill a record's core PCE / GDP actuals from { corePce, gdp } (BEA) and `vintages` (FRED); any may be null. A filled
+/** Fill a record's actuals from { corePce, gdp } (BEA), `vintages` ({ gdpVintage, gdpPrice }) and `claims` (FRED); any may be null. A filled
  *  actual is never rewritten; nothing filled = the same record. */
-export function fillBeaActuals(record, { corePce = null, gdp = null, vintages = null } = {}, now) {
+export function fillBeaActuals(record, { corePce = null, gdp = null, vintages = null, claims = null } = {}, now) {
   if (!pendingBea(record, now).length) return record;
   let changed = false;
   const items = record.items.map((i) => {
     const kind = i.actual == null ? beaKind(i.title) : null;
     const p = kind === "corePce" ? readPrint(CORE_PCE_SPEC, corePce, record.at)
       : kind === "gdpAdvance" ? gdpAdvanceActual(gdp, record.at)
-      : kind === "gdpVintage" ? gdpVintageActual(vintages, record.at) : null;
+      : kind === "claims" ? claimsActual(claims, record.at)
+      : kind ? gdpVintageActual(vintages?.[kind], record.at) : null;
     if (!p) return i;
     changed = true;
     return { ...i, ...p, readAt: now };
@@ -462,7 +481,9 @@ export function briefText(record) {
   const read = items.filter((i) => i.actual != null), unread = items.filter((i) => i.actual == null);
   const out = [];
   if (read.length) out.push(`${listOf(read.map(printClause))}.`);
-  if (unread.length) out.push(`${read.length ? "Not read yet from the publisher" : "Actual not read yet from the publisher"}: ${listOf(unread.map(unreadClause))}.`);
+  const due = unread.filter((i) => coveredTitle(i.title)), other = unread.filter((i) => !coveredTitle(i.title));
+  if (due.length) out.push(`${read.length ? "Not read yet from the publisher" : "Actual not read yet from the publisher"}: ${listOf(due.map(unreadClause))}.`);
+  if (other.length) out.push(`Actual not read here: ${listOf(other.map(unreadClause))}.`);
   const revs = read.map((i) => [i, revisionOf(i)]).filter(([, r]) => r);
   if (revs.length) out.push(`Prior month revised: ${listOf(revs.map(([i, r]) => `${i.title} now ${r.now} (was ${r.was})`))}.`);
   const b = record.btc;
@@ -503,10 +524,13 @@ export function nextBrief(record, now) {
   return text ? { text, v: BRIEF_V, by: "template", key, at: now } : null;
 }
 
+/** The words for a blank actual: "yet" only for a title we do read. */
+export const blankWords = (title) => (coveredTitle(title) ? NOT_READ : NOT_TRACKED);
+
 /** One item's line: "0.3% · above forecast 0.2% · previous 0.4%" or "actual not read yet · forecast 0.2% · …". */
 export function itemLine(i) {
   const vs = i.actual != null ? versusForecast(i.actual, i.forecast) : null;
-  const parts = [i.actual != null ? i.actual : NOT_READ];
+  const parts = [i.actual != null ? i.actual : blankWords(i.title)];
   if (i.forecast) parts.push(vs ? `${VS_WORDS[vs]} ${i.forecast}` : `forecast ${i.forecast}`);
   if (i.previous) parts.push(`previous ${i.previous}`);
   return parts.join(" · ");
@@ -553,7 +577,7 @@ export function releasedRows(view) {
       title: titles.length > 3 ? `${titles.slice(0, 3).join(" · ")} +${titles.length - 3}` : titles.join(" · "),
       // Released → the actuals as they land → the stored brief once it exists (same id: the row updates in place).
       detail: c.summary ?? [
-        read.length ? read.map((i) => `${i.title} ${i.actual}${i.vs ? ` (${VS_WORDS[i.vs]} ${i.forecast})` : ""}`).join(" · ") : NOT_READ,
+        read.length ? read.map((i) => `${i.title} ${i.actual}${i.vs ? ` (${VS_WORDS[i.vs]} ${i.forecast})` : ""}`).join(" · ") : titles.some(coveredTitle) ? NOT_READ : NOT_TRACKED,
         c.btcLine,
       ].join(" · "),
       source: c.sources.map((s) => s.name).join(", "), graded: MACRO_LINE, link: c.sources[0]?.url ?? null,
@@ -570,7 +594,7 @@ export function releasedRows(view) {
 const RELEASE_NAMES = Object.freeze([
   [/\bCPI\b/i, "US CPI"], [/\bPPI\b/i, "US PPI"], [/\bPCE\b/i, "US PCE"], [/\bGDP\b/i, "US GDP"],
   [/Non-Farm|Unemployment Rate|Average Hourly Earnings|Payroll/i, "US jobs report"],
-  [/Federal Funds|FOMC/i, "FOMC"], [/Jobless Claims/i, "US jobless claims"], [/Retail Sales/i, "US retail sales"],
+  [/Federal Funds|FOMC/i, "FOMC"], [/(Jobless|Unemployment) Claims/i, "US jobless claims"], [/Retail Sales/i, "US retail sales"],
   [/JOLTS/i, "US JOLTS"], [/ISM/i, "US ISM"],
 ]);
 const SHORT_METRIC = Object.freeze({
@@ -598,7 +622,7 @@ export function releaseTone(items) {
   const list = (items || []).filter(Boolean);
   const read = list.filter((i) => i.actual != null);
   const unread = list.length - read.length;
-  if (read.length === 0) return "Not read yet";
+  if (read.length === 0) return list.some((i) => coveredTitle(i.title)) ? "Not read yet" : "Not read here";
   const vs = [...new Set(read.map((i) => i.vs ?? versusForecast(i.actual, i.forecast)).filter(Boolean))];
   const word = vs.length === 0 ? "No forecast"
     : vs.length > 1 ? "Mixed vs forecast"

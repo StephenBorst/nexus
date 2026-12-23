@@ -1822,6 +1822,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   links are served. `NewsWire.tsx` = the "All headlines" board (opened from the Wire)
   and Market Intel's NEWS tab; a coin tag opens the drawer. Headlines, never a direction or a tally. Cloud sessions
   can't reach the feeds: check `unread` on the live route after a change.
+  A feed that refuses us (429 / 403) is asked again after 1h, 2h, then every 6h (`NEWS_REFUSED_WAIT_MS`), never every 5 min.
 - **The Wire (borst 2026-11-20, terminal step 2; rules `app/lib/wire.mjs`, route `GET /intel/wire` `routes-wire.mjs`, 60 s
   cache `intel:wire:v1`):** FIRST on Lab home (`TheWire.tsx`): what changed in the last day, from every board, on one
   clock. In-process reads: the news wire, the bell (`/intel/bell`), EVERY registered read's paper run (house runs
@@ -2171,12 +2172,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   source unused): never logged, every stored / served error `redact`ed BEFORE it is cut (a cut key slips past). `sources`
   adds fred / bls / bea when in use; row + top-level shape unchanged (test-pinned).
 - **Actuals on the Lab Calendar** (borst 2026-12-23, rules macroPrints.mjs + eventsCalendar.mjs, tested): a covered release
-  (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q) says "actual pending" from its minute, then
+  (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q, GDP Price Index q/q, Unemployment Claims) says "actual pending" from its minute, then
   the figure (ink, never green / red); any other title never pends. The Fed rate never pends or polls either
   (FRED posts it the next morning, after the row's 6h): its slot shows only a recorded figure; the Wire resolves it as before. `/intel/calendar` joins `macro:release:{at}` per request,
   outside its 5-min board cache; an unreadable record = "actual unread". The page re-reads every 60 s only while a row waits.
   Core PCE + ADVANCE GDP come from BEA (`macro:bea:obs:v1`, 5 min, never a copy read before the release; never the calendar's
-  `intel:events:bea:v1`). **Prelim / Final GDP come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
+  `intel:events:bea:v1`). **Claims = FRED ICSA**, the last Saturday before the release. **Prelim / Final GDP (and the GDP Price Index, GDPCTPI) come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
   must first appear on the release day or within 2 days): their quarter is already in BEA's table, so presence proves nothing.
 - **Macro prints, released (borst 2026-12-04, PR 1 of 2; rules `app/lib/macroPrints.mjs`, resolver
   `workers/nexus-lab-api/macroResolve.mjs`, tested):** a US release stays 18h after its time (`RELEASED_WINDOW_MS`) as
@@ -2553,6 +2554,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   are taken under the lock before paying. Don't delete the pin to "fix" a run.
 
 ## Orderly data limits
+- **One coin's price + funding = `quotes` on `/intel/mispriced`** (borst 2026-12-23, rules `app/lib/marketQuotes.mjs`, reads
+  `workers/nexus-lab-api/marketFunding.mjs`, tested): every listed market, never the board's `markets` (a ranked list with a $50k OI floor: 47 of 61
+  coins read "Unread" through it). Annualized from the market's OWN funding period (8 / 4 / 1 h), null when the period is unread. The coin panel, strip,
+  Watching list, market alerts, Ask Nexus and the Read use it. A stretch = outside its own p25–p75 AND ≥ 12%/yr; an unread range is said, never
+  "within" and never "not stretched". The board itself (Crowd fee) still annualizes every market at 8 h.
 - **10 req/s per IP** on public endpoints (shared Cloudflare egress). Fan-outs use `mapLimit` (≤3 in flight, ≥250 ms
   apart); reads use `orderlyGet` (retries 429 + HTML challenge with backoff, logs, throws `OrderlyError`). Brain and exec
   use the same helper. Never a bare `Promise.all` over markets.
@@ -2651,8 +2657,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
   is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,
   the ticket stays in view while they scroll; the window alone sets the chart's height, so nothing the ticket does moves it. Below 1024px, one column.
-  TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:** a stop on a position already open
-  (the card says "Set a stop in Pro →" and opens Pro on that coin), isolated margin, TWAP, share cards. Copy that sends people to one of those says "in Pro".
+  TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:** a take profit on a position already open,
+  opening isolated margin, TWAP, share cards. Copy that sends people to one of those says "in Pro".
   **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
   position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
   Two taps place (one if Pro's "Order confirmation" is off; the slippage cap is Pro's setting too, 1% default). The second tap sends
@@ -2662,6 +2668,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   placed"**; a 5xx is a lost reply (`orderReply.mjs`, shared with the Bracket Ticket). The result prints ABOVE the button (under it, the
   phone's bottom bar covers it). Close = 1 tap, whole position, market, reduce only, no slippage cap, as Pro. Cancel = 1 tap; an exit is
   named "TP / SL", never as an entry. Account status −1 (a phone linked by QR) can trade (`tradingOn`).
+  **A stop on an open position** (borst 2026-12-23; card rules `app/lib/simpleStop.mjs`, box + run `simpleStopRun.mjs`, `StopBox.tsx` loaded on the first
+  tap, tested `simpleStop.test.mjs`): each position card has Set a stop / Move stop and, when it can rest right now and beats the stop there, Breakeven.
+  **Breakeven = the price that pays back BOTH taker fees, never the entry** (slippage and funding aren't in it). Right before sending, what rests at Orderly is
+  read again: a stop that covers the position is EDITED in place (`PUT /v1/algo/order`, its take profit untouched), else ONE position stop is placed; unread =
+  nothing sent. "Set" is said only once Orderly's list shows it there. A stop with a limit price, one that fired, or a position TP / SL with no stop leg = Pro.
+  A stop leg that was switched off keeps its price at Orderly and is NOT a stop (`slOf`, riskDesk.mjs). No automatic breakeven: Orderly has none, and a tab can't promise one.
   **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.

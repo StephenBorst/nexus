@@ -41,7 +41,7 @@ import { ensureChain, explorerTx, type Eip1193 } from "./swapExec";
 import { useEscapeKey } from "@/utils/a11y";
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", CARD = "#0f0f11", BG = "#08080a", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", NEG = "#f7525f";
 const MAX_SLIPPAGE_BPS = 100;
 
 type AssetKey = keyof typeof XC_ASSETS;
@@ -150,9 +150,9 @@ async function originBalance(provider: Eip1193, token: string | null, owner: str
 // recipient is shape-checked like a typed one and is part of the signed quote checkQuote verifies.
 // fund: open in "Fund my trading account" mode. connected = the trading (Orderly) account's address.
 // solProvider / solAddress: a connected Solana wallet (the Spot page's solSigner), which can SEND.
-export function CrossChainCard({ walletAddress: connected, provider, initialTo, initialRecipient, solProvider, solAddress, fund }: {
+export function CrossChainCard({ walletAddress: connected, provider, initialTo, initialRecipient, solProvider, solAddress, fund, embedded = false }: {
   walletAddress: string | null; provider: Eip1193 | undefined; initialTo?: string; initialRecipient?: string;
-  solProvider?: SolProvider; solAddress?: string | null; fund?: boolean;
+  solProvider?: SolProvider; solAddress?: string | null; fund?: boolean; embedded?: boolean;
 }) {
   // EVM sends need the EVM wallet; Solana sends need a Solana signer. Either can receive.
   const walletAddress = connected && /^0x[0-9a-fA-F]{40}$/.test(connected) ? connected : null;
@@ -393,28 +393,36 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
     }
   }
 
-  const sel = { background: BG, border: `1px solid ${BORD}`, borderRadius: 10, color: BRIGHT, fontFamily: UI, fontSize: 13.5, padding: "9px 10px", width: "100%" } as const;
-  const field = { display: "flex", flexDirection: "column" as const, gap: 6, flex: 1, minWidth: 0 };
+  const sel = { background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 13.5, padding: "0 12px", minHeight: 44, width: "100%", boxSizing: "border-box" as const, outline: "none", fontVariantNumeric: "tabular-nums" as const } as const;
+  const field = { display: "flex", flexDirection: "column" as const, gap: 6, width: "100%", minWidth: 0 };
+  const rowField = { display: "flex", flexDirection: "column" as const, gap: 6, flex: "1 1 180px", minWidth: 0 };
   const lab = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: MUT };
   const fromName = CHAIN_NAME[XC_ASSETS[from].chain as keyof typeof CHAIN_NAME];
   const toName = CHAIN_NAME[dest.chain as keyof typeof CHAIN_NAME];
 
+  const shellStyle: React.CSSProperties = embedded
+    ? { display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }
+    : { marginTop: 8, maxWidth: 640, padding: 18, display: "flex", flexDirection: "column", gap: 14 };
+
   return (
-    <section aria-labelledby="xc-title" style={{ marginTop: 8, maxWidth: 640, background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <h2 id="xc-title" style={{ margin: 0, fontFamily: UI, fontSize: 16, color: BRIGHT, fontWeight: 600 }}>Cross-chain</h2>
-        <span style={{ fontFamily: UI, fontSize: 13, color: MUT }}>via NEAR Intents · one transfer · no approval</span>
+    <section aria-labelledby="xc-title" className={embedded ? undefined : "nx-obsidian"} style={shellStyle}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px", flexWrap: "wrap" }}>
+        <h2 id="xc-title" style={{ margin: 0, fontFamily: UI, fontSize: embedded ? 13 : 16, color: embedded ? FOG : BRIGHT, fontWeight: 600 }}>
+          {embedded ? "Move funds between chains" : "Cross-chain"}
+        </h2>
+        <span style={{ fontFamily: UI, fontSize: 12, color: MUT }}>via NEAR Intents · one transfer · no approval</span>
       </div>
 
       {tradingAccount && (walletAddress || solWallet) && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button type="button" aria-pressed={fundMode}
+            className={fundMode ? "nx-pill-silver" : "nx-pill-dark"}
             onClick={() => {
               if (fundMode) { setFundMode(false); return; }
               setFundMode(true); setTo(fundTo); setReview(null);
               if (from === fundTo || (fundTo === "USDC.sol" && XC_ASSETS[from].chain === "sol")) setFrom(fundFrom);
             }}
-            style={{ background: fundMode ? BRIGHT : "transparent", color: fundMode ? "#0a0a0b" : FOG, border: `1px solid ${fundMode ? BRIGHT : BORD}`, borderRadius: 15, fontFamily: UI, fontSize: 12, fontWeight: 600, padding: "5px 12px", cursor: "pointer" }}>
+            style={{ color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600, minHeight: 44, padding: "0 16px", cursor: "pointer" }}>
             Fund my trading account
           </button>
           {fundMode && <span style={{ fontFamily: UI, fontSize: 12, color: MUT }}>Lands as USDC on {CHAIN_NAME[XC_ASSETS[fundTo].chain as keyof typeof CHAIN_NAME]} in your trading wallet. Then one click deposits it.</span>}
@@ -422,12 +430,12 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
       )}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <label style={field}><span style={lab}>FROM</span>
+        <label style={rowField}><span style={lab}>FROM</span>
           <select value={from} onChange={(e) => { setFrom(e.target.value as AssetKey); setReview(null); }} style={sel}>
             {origins.map((k) => <option key={k} value={k}>{label(k)}</option>)}
           </select>
         </label>
-        <label style={field}><span style={lab}>TO</span>
+        <label style={rowField}><span style={lab}>TO</span>
           <select value={to} onChange={(e) => { setTo(e.target.value as AssetKey); setFundMode(false); setReview(null); }} style={sel}>
             {KEYS.filter((k) => k !== from).map((k) => <option key={k} value={k}>{label(k)}</option>)}
           </select>
@@ -435,10 +443,10 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
       </div>
 
       <label style={field}>
-        <span style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span style={lab}>AMOUNT ({XC_ASSETS[from].sym})</span>
           {balance != null && (
-            <span style={{ fontFamily: MONO, fontSize: 10.5, color: MUT }}>
+            <span style={{ fontFamily: MONO, fontSize: 10.5, color: MUT, fontVariantNumeric: "tabular-nums" }}>
               Balance {fromUnits(balance.toString(), XC_ASSETS[from].decimals)}{" · "}
               <button type="button"
                 onClick={(e) => {
@@ -447,14 +455,14 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
                   const max = maxSendable({ balance, native: fromIsSol ? from === "SOL.sol" : !a.token, chain: a.chain });
                   setAmount(max > 0n ? fromUnits(max.toString(), a.decimals, a.decimals) : "0"); setReview(null);
                 }}
-                style={{ background: "transparent", border: "none", padding: 0, color: FOG, fontFamily: UI, fontSize: 11, fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>Max</button>
+                style={{ background: "transparent", border: "none", padding: "0 4px", minHeight: 28, color: FOG, fontFamily: UI, fontSize: 11.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>Max</button>
             </span>
           )}
         </span>
-        <input inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setReview(null); }} placeholder="0.00" style={sel} />
+        <input inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setReview(null); }} placeholder="0.00" style={{ ...sel, fontSize: 16, fontWeight: 600 }} />
         {overBalance && <span style={{ fontFamily: MONO, fontSize: 10.5, color: NEG }}>More than your balance.</span>}
         {!overBalance && preview && (
-          <span aria-live="polite" style={{ fontFamily: MONO, fontSize: 10.5, color: preview.error ? FOG : MUT }}>
+          <span aria-live="polite" style={{ fontFamily: MONO, fontSize: 10.5, color: preview.error ? FOG : MUT, fontVariantNumeric: "tabular-nums" }}>
             {preview.error ? preview.error
               : preview.amountOut ? <>You’ll receive ≈ <span style={{ color: BRIGHT }}>{fromUnits(preview.amountOut, dest.decimals)} {dest.sym}</span> · at least {fromUnits(preview.minAmountOut as string, dest.decimals)}{preview.time ? ` · ~${preview.time}s` : ""}</>
               : "Estimating…"}
@@ -481,11 +489,12 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
 
       {solToSol && <div style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>Both sides are on Solana. Swap it with the Solana ticket above instead.</div>}
       {!sender ? (
-        <div style={{ fontFamily: UI, fontSize: 13, color: MUT }}>{fromIsSol ? "Connect a Solana wallet to send from Solana." : connected || solWallet ? "Connect an EVM wallet to send from Arbitrum, Base or Ethereum." : "Connect a wallet to move funds across chains."}</div>
+        <div style={{ fontFamily: UI, fontSize: 13, color: MUT, padding: "10px 12px", borderRadius: 12, background: "rgba(8,8,10,0.52)", border: "1px solid rgba(255,255,255,0.08)", lineHeight: 1.5 }}>
+          {fromIsSol ? "Connect a Solana wallet to send from Solana." : connected || solWallet ? "Connect an EVM wallet to send from Arbitrum, Base or Ethereum." : "Connect a wallet to move funds across chains."}
+        </div>
       ) : (
-        <button type="button" onClick={getQuote} disabled={!canQuote}
-          style={{ background: canQuote ? BRIGHT : "transparent", color: canQuote ? "#0a0a0b" : FAINT, border: `1px solid ${canQuote ? BRIGHT : BORD}`, borderRadius: 10, fontFamily: UI, fontSize: 14, fontWeight: 600, padding: "12px 0", cursor: canQuote ? "pointer" : "not-allowed" }}>
-          {busy && !review ? busy : inFlight ? "Transfer in progress" : "Review"}
+        <button type="button" onClick={getQuote} disabled={!canQuote} className="nx-pill-silver nx-spot-cta">
+          {busy && !review ? busy : inFlight ? "Transfer in progress" : "Review transfer"}
         </button>
       )}
       {err && !review && <div role="alert" style={{ fontFamily: MONO, fontSize: 11, color: NEG }}>{err}</div>}
@@ -522,13 +531,13 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
           <div style={{ color: FAINT, fontSize: 10.5, wordBreak: "break-all" }}>Deposit address · {track.depositAddress}</div>
           {track.timedOut && <div style={{ color: FOG, fontSize: 10.5 }}>Still in progress. Search the deposit address on the explorer to follow it.</div>}
           {depositHandoff(track.check ?? null, tradingAccount) && (
-            <button type="button"
+            <button type="button" className="nx-pill-silver"
               onClick={() => {
                 // Orderly's own deposit dialog (registered by the SDK under this id); the portfolio page if it isn't.
                 try { void Promise.resolve(modal.show("DepositAndWithdrawWithDialogId", { activeTab: "deposit" })).catch(() => window.location.assign("/portfolio")); }
                 catch { window.location.assign("/portfolio"); }
               }}
-              style={{ alignSelf: "flex-start", background: BRIGHT, color: "#0a0a0b", border: `1px solid ${BRIGHT}`, borderRadius: 15, fontFamily: UI, fontSize: 12, fontWeight: 600, padding: "6px 14px", cursor: "pointer" }}>
+              style={{ alignSelf: "flex-start", color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600, minHeight: 44, padding: "0 16px", cursor: "pointer" }}>
               Deposit to your trading account
             </button>
           )}
@@ -537,11 +546,11 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
             return (
               <>
                 <div style={{ color: FOG, fontSize: 10.5 }}>Something needs a look. The receipt has every number 1Click support will ask for.</div>
-                <button type="button"
+                <button type="button" className="nx-pill-dark"
                   onClick={async () => {
                     try { await navigator.clipboard.writeText(text); setReceipt("copied"); } catch { setReceipt("shown"); }
                   }}
-                  style={{ alignSelf: "flex-start", background: "transparent", color: FOG, border: `1px solid ${BORD}`, borderRadius: 15, fontFamily: UI, fontSize: 12, fontWeight: 600, padding: "5px 12px", cursor: "pointer" }}>
+                  style={{ alignSelf: "flex-start", color: FOG, fontFamily: UI, fontSize: 12, fontWeight: 600, minHeight: 44, padding: "0 14px", cursor: "pointer" }}>
                   {receipt === "copied" ? "Receipt copied" : "Copy receipt"}
                 </button>
                 {receipt === "shown" && <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-all", color: FOG, fontSize: 10.5, userSelect: "all" }}>{text}</pre>}
@@ -549,15 +558,15 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
             );
           })()}
           {TERMINAL.has(track.status) && (
-            <button type="button" onClick={() => { setTrack(null); saveTrack(null); setReceipt(null); }}
-              style={{ alignSelf: "flex-start", background: "transparent", color: MUT, border: `1px solid ${BORD}`, borderRadius: 15, fontFamily: UI, fontSize: 12, fontWeight: 600, padding: "5px 12px", cursor: "pointer" }}>Clear</button>
+            <button type="button" onClick={() => { setTrack(null); saveTrack(null); setReceipt(null); }} className="nx-pill-dark"
+              style={{ alignSelf: "flex-start", color: MUT, fontFamily: UI, fontSize: 12, fontWeight: 600, minHeight: 44, padding: "0 14px", cursor: "pointer" }}>Clear</button>
           )}
         </div>
       )}
 
       {history.filter((h) => h.depositAddress !== track?.depositAddress).length > 0 && (
         <details style={{ borderTop: `1px solid ${BORD}`, paddingTop: 10 }}>
-          <summary style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: "0.08em", color: MUT, cursor: "pointer" }}>RECENT TRANSFERS · THIS DEVICE</summary>
+          <summary style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: "0.08em", color: MUT, cursor: "pointer", minHeight: 32 }}>RECENT TRANSFERS · THIS DEVICE</summary>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
             {history.filter((h) => h.depositAddress !== track?.depositAddress).map((h) => {
               const line = settlementLine(h.status, h.check ?? null, { recipient: h.recipient, refundTo: h.refundTo });
@@ -569,12 +578,12 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
                     <span style={{ color: tone, overflowWrap: "anywhere" }}>{text}</span>
                     <span style={{ color: FAINT, fontSize: 10 }}>{new Date(h.startedAt).toLocaleString()} · {short(h.depositAddress)}</span>
                   </span>
-                  <button type="button"
+                  <button type="button" className="nx-pill-dark"
                     onClick={async () => {
                       const r = settlementReceipt({ ...h, chainName: h.fromChain ? CHAIN_NAME[h.fromChain as keyof typeof CHAIN_NAME] : undefined }, h.check ?? null);
                       try { await navigator.clipboard.writeText(r); } catch { window.prompt("Copy the receipt", r); }
                     }}
-                    style={{ background: "transparent", color: FOG, border: `1px solid ${BORD}`, borderRadius: 15, fontFamily: UI, fontSize: 11.5, fontWeight: 600, padding: "4px 10px", cursor: "pointer", flexShrink: 0 }}>Copy receipt</button>
+                    style={{ color: FOG, fontFamily: UI, fontSize: 11.5, fontWeight: 600, minHeight: 40, padding: "0 12px", cursor: "pointer", flexShrink: 0 }}>Copy receipt</button>
                 </div>
               );
             })}
@@ -588,7 +597,7 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
 
       {review && (
         <div role="dialog" aria-modal="true" aria-labelledby="xc-review-title" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.72)", display: "flex", padding: 16, overflowY: "auto" }}>
-          <div style={{ margin: "auto", width: "100%", maxWidth: 420, background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="nx-obsidian" style={{ margin: "auto", width: "100%", maxWidth: 420, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <h3 id="xc-review-title" style={{ margin: 0, fontFamily: UI, fontSize: 16, fontWeight: 600, color: BRIGHT }}>Review transfer</h3>
             {[
               ["You send", `${fromUnits(review.amount.toString(), XC_ASSETS[from].decimals)} ${XC_ASSETS[from].sym} on ${fromName}`],
@@ -599,7 +608,7 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
               ["Deposit address", review.depositAddress],
               ["Time", review.quote.quote.timeEstimate ? `~${review.quote.quote.timeEstimate}s after your transfer confirms` : "—"],
             ].map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: MONO, fontSize: 11.5 }}>
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: MONO, fontSize: 11.5, fontVariantNumeric: "tabular-nums" }}>
                 <span style={{ color: MUT, flexShrink: 0 }}>{k}</span>
                 <span style={{ color: BRIGHT, textAlign: "right", wordBreak: "break-all" }}>{v}</span>
               </div>
@@ -608,10 +617,10 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
             <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: FAINT }}>Fees are inside the quote. Send exactly this amount, once.</div>
             {err && <div role="alert" style={{ fontFamily: MONO, fontSize: 11, color: NEG }}>{err}</div>}
             <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" onClick={() => setReview(null)} disabled={!!busy}
-                style={{ flex: 1, background: "transparent", color: FOG, border: `1px solid ${BORD}`, borderRadius: 10, fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "11px 0", cursor: busy ? "not-allowed" : "pointer" }}>Cancel</button>
-              <button type="button" onClick={send} disabled={!!busy}
-                style={{ flex: 2, background: BRIGHT, color: "#0a0a0b", border: "none", borderRadius: 10, fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "11px 0", cursor: busy ? "wait" : "pointer" }}>{busy || "Send transfer"}</button>
+              <button type="button" onClick={() => setReview(null)} disabled={!!busy} className="nx-pill-dark"
+                style={{ flex: 1, color: FOG, fontFamily: UI, fontSize: 13, fontWeight: 600, minHeight: 44, padding: "0 12px", cursor: busy ? "not-allowed" : "pointer" }}>Cancel</button>
+              <button type="button" onClick={send} disabled={!!busy} className="nx-pill-silver"
+                style={{ flex: 2, color: BRIGHT, fontFamily: UI, fontSize: 13, fontWeight: 600, minHeight: 44, padding: "0 12px", cursor: busy ? "wait" : "pointer" }}>{busy || "Send transfer"}</button>
             </div>
           </div>
         </div>

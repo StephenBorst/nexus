@@ -11,9 +11,11 @@ import { composeMarket, marketCoin } from "../../app/lib/marketRead.mjs";
 import { json } from "./shared.mjs";
 import { fadeFamilyGrade } from "../../app/lib/fadeGrade.mjs";
 import { marketSnapshot, normCoins } from "../../app/lib/marketAlerts.mjs";
+import { quoteOf } from "../../app/lib/marketQuotes.mjs";
+import { outsideRange, outsideRanges } from "./marketFunding.mjs";
 import { composeThesisRead, READ_SOURCES } from "../../app/lib/thesisRead.mjs";
 
-export const MARKET_CACHE_PREFIX = "intel:market:v2:"; // v2 = + facts
+export const MARKET_CACHE_PREFIX = "intel:market:v3:"; // v3 (2026-12-23) = every listed market priced (marketQuotes.mjs)
 export const MARKET_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
 
@@ -53,7 +55,7 @@ async function readBoard(dispatch, path, timeoutMs) {
  * @param {{ dispatch: (path: string) => Promise<Response>, now?: number, timeoutMs?: number }} deps
  * @returns {Promise<Response|null>} null when the route isn't ours
  */
-export async function handleMarket(parts, request, env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS }) {
+export async function handleMarket(parts, request, env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS, get }) {
   if (!(parts[0] === "intel" && parts[1] === "market" && request.method === "GET")) return null;
   const coin = marketCoin(parts[2]);
   if (!coin) return json({ error: "coin required — GET /intel/market/BTC" }, request, 400);
@@ -72,8 +74,9 @@ export async function handleMarket(parts, request, env, { dispatch, now = Date.n
   const names = Object.keys(sources);
   const boards = await Promise.all(names.map((n) => readBoard(dispatch, sources[n], timeoutMs)));
   const input = Object.fromEntries(names.map((n, i) => [n, boards[i]]));
+  const outside = await outsideRange(env.LAB_STORE, quoteOf(input.mispriced, coin), { get, now });
   const drawerNames = Object.keys(MARKET_SOURCES(coin));
-  const out = { ...composeMarket({ coin, ...input }), builtAt: now, unread: drawerNames.filter((n) => !input[n]) };
+  const out = { ...composeMarket({ coin, ...input, outside }), builtAt: now, unread: drawerNames.filter((n) => !input[n]) };
   if (withRead) out.read = composeThesisRead({ coin, ...input });
   try { await env.LAB_STORE.put(key, JSON.stringify(out), { expirationTtl: 120 }); } catch { /* best-effort */ }
   return json(out, request);
@@ -98,11 +101,11 @@ export async function handleFadeGrade(parts, request, { dispatch }) {
 // price, 24h move and the alert snapshot (marketAlerts.mjs marketSnapshot), from three boards read once through
 // the worker's own handler. ≤ 10 coins, 60 s cache per coin set. A failing board leaves its fields null (unread).
 export const MARKETS_SOURCES = Object.freeze({ mispriced: "/intel/mispriced", smart: "/smart/consensus", forecasts: "/intel/forecasts" });
-export async function handleMarkets(parts, request, env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS }) {
+export async function handleMarkets(parts, request, env, { dispatch, now = Date.now(), timeoutMs = SOURCE_TIMEOUT_MS, get }) {
   if (!(parts[0] === "intel" && parts[1] === "markets" && !parts[2] && request.method === "GET")) return null;
   const coins = normCoins(String(new URL(request.url).searchParams.get("coins") || "").split(","));
   if (!coins.length) return json({ error: "coins required — GET /intel/markets?coins=BTC,ETH" }, request, 400);
-  const key = `intel:markets:v1:${[...coins].sort().join(",")}`;
+  const key = `intel:markets:v2:${[...coins].sort().join(",")}`;
   try {
     const hit = await env.LAB_STORE.get(key);
     if (hit) { const c = JSON.parse(hit); if (c && now - c.builtAt < MARKET_TTL_MS) return json(c, request); }
@@ -110,10 +113,12 @@ export async function handleMarkets(parts, request, env, { dispatch, now = Date.
   const names = Object.keys(MARKETS_SOURCES);
   const boards = await Promise.all(names.map((n) => readBoard(dispatch, MARKETS_SOURCES[n], timeoutMs)));
   const b = Object.fromEntries(names.map((n, i) => [n, boards[i]]));
+  b.outside = await outsideRanges(env.LAB_STORE, b.mispriced, coins, { get, now });
   const rows = coins.map((coin) => {
+    const q = quoteOf(b.mispriced, coin);
     const mp = (b.mispriced?.markets ?? []).find((m) => marketCoin(m?.coin ?? m?.symbol) === coin) ?? null;
     const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-    return { coin, price: num(mp?.markPrice), change24hPct: num(mp?.change24hPct), snap: marketSnapshot(coin, b) };
+    return { coin, price: num(q?.price) ?? num(mp?.markPrice), change24hPct: num(q?.change24hPct) ?? num(mp?.change24hPct), snap: marketSnapshot(coin, b) };
   });
   const out = { coins: rows, builtAt: now, unread: names.filter((n, i) => !boards[i]) };
   try { await env.LAB_STORE.put(key, JSON.stringify(out), { expirationTtl: 120 }); } catch { /* best-effort */ }

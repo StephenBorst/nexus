@@ -1028,6 +1028,142 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 @media (prefers-reduced-motion: reduce) {
   .nx-obsidian, .nx-obsidian-card, .nx-pill-silver, .nx-pill-dark, .nx-seg-item, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after, .nx-bell-backdrop, .nx-bell-close, .nx-bell-row { transition: none; }
 }
+/* Spot (/token) Obsidian Mercury deck: ticket-first layout, integrated search, tabbed discovery, 44px tap targets. */
+.nx-spot-deck {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.nx-spot-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px 0 12px;
+  border-radius: 12px;
+  background: rgba(8,8,10,0.78);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  transition: border-color var(--nx-dur) var(--nx-ease);
+}
+.nx-spot-search:focus-within {
+  border-color: rgba(255,255,255,0.34);
+}
+.nx-spot-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--nx-bright);
+  font-family: var(--nx-font-ui);
+  font-size: 13.5px;
+  padding: 0;
+}
+.nx-spot-search-input::placeholder {
+  color: var(--nx-muted);
+}
+.nx-spot-cta {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  font-family: var(--nx-font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nx-bright);
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nx-spot-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: rgba(255,255,255,0.16);
+  box-shadow: none;
+}
+.nx-spot-cta:disabled::after {
+  opacity: 0;
+}
+.nx-spot-tablist {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  padding: 0 8px;
+}
+.nx-spot-tablist::-webkit-scrollbar { display: none; }
+.nx-spot-tab {
+  position: relative;
+  appearance: none;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 11px;
+  background: transparent;
+  border: none;
+  color: var(--nx-muted);
+  font-family: var(--nx-font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--nx-dur) var(--nx-ease);
+}
+.nx-spot-tab:hover { color: var(--nx-bright); }
+.nx-spot-tab[aria-selected="true"] {
+  color: var(--nx-bright);
+  font-weight: 600;
+}
+.nx-spot-tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(237,237,240,0.45);
+  border-radius: 6px;
+}
+.nx-spot-row {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  color: var(--nx-bright);
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+  transition: background-color var(--nx-dur) var(--nx-ease);
+}
+.nx-spot-row:first-child { border-top: none; }
+.nx-spot-row:hover { background: rgba(255,255,255,0.035); }
+.nx-spot-row:active { background: rgba(255,255,255,0.06); }
+.nx-spot-row[data-active="true"] {
+  background: rgba(255,255,255,0.045);
+  box-shadow: inset 2px 0 0 rgba(255,255,255,0.45);
+}
+.nx-spot-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(237,237,240,0.45);
+}
+.nx-spot-skel {
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.06);
+}
+@media (min-width: 768px) {
+  .nx-spot-row { padding: 9px 18px; }
+  .nx-spot-tablist { padding: 0 12px; gap: 4px; }
+  .nx-spot-tab { padding: 0 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-obsidian, .nx-obsidian-card, .nx-pill-silver, .nx-pill-dark, .nx-seg-item, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after, .nx-spot-search, .nx-spot-tab, .nx-spot-row, .nx-bell-backdrop, .nx-bell-close, .nx-bell-row { transition: none; }
+}
 @media (max-width: 767px) {
   .nx-btn-primary, .nx-btn-primary.nx-tap { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
@@ -1403,6 +1539,9 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket .nx-ticket-auth { height: 48px; font-size: 14px; }
 .nx-order-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--nx-border); }
 .nx-position-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 10px; margin-top: 10px; }
+.nx-stop-row { display: flex; gap: 8px; margin-top: 10px; }
+.nx-stop-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.nx-stop-cta { scroll-margin-bottom: calc(var(--nx-nav-reserve, 0px) + 40px); }
 .nx-order-row:last-child { border-bottom: none; }
 .nx-simple-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; min-height: 44px; margin-top: 14px; padding: 12px 0 0; background: none; border: none; border-top: 1px solid var(--nx-border); text-align: left; cursor: pointer; }
 .nx-market-sheet { position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; height: min(78dvh, 640px); padding-bottom: var(--nx-safe-bottom, 0px); border-radius: 14px 14px 0 0; box-sizing: border-box; }

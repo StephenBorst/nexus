@@ -31,9 +31,9 @@ import { SwapNotice } from "./SwapNotice";
 import { tickerLabel } from "@/lib/tickerLabel.mjs";
 import { FlashOrders } from "./FlashOrders";
 import { CrossChainCard, hasTransferInFlight } from "./CrossChainCard";
-import { Collapsible } from "@/pages/lab/Collapsible";
-import { readSolBuys, recordSolBuy, addViewed, readViewed, writeViewed, viewedChanged, viewedHref, didYouMean, SPOT_MAJORS, majorHref, needsSolanaFunds, openCallCount, callCountLine, poolCaution,
-  readBrief, fundingPayLine, callerRecordLine, callDraft, chipMarks, chipKey, majorLogo, chipIdLine, safeLogoUrl,
+import { Search, ArrowRight } from "lucide-react";
+import { readSolBuys, recordSolBuy, addViewed, readViewed, writeViewed, viewedChanged, didYouMean, SPOT_MAJORS, needsSolanaFunds, openCallCount, callCountLine, poolCaution,
+  readBrief, fundingPayLine, callerRecordLine, callDraft, chipMarks, chipKey, safeLogoUrl,
   callStrip, openChipLine, labRowLine, readLabOpen, writeLabOpen, EMPTY_STRIP_LINE } from "@/lib/spotDiscovery.mjs";
 import { swapOutcome } from "@/lib/solSwapGuards.mjs";
 import { reportSpotFill } from "@/lib/spotReport";
@@ -122,11 +122,15 @@ function TokenLogo({ src, sym, size = 36 }: { src?: string | null; sym: string; 
   );
 }
 
-// chain · short address, muted, beside a chip's logo (a copycat can carry the same logo; spotDiscovery.mjs chipIdLine).
-function ChipId({ row }: { row: unknown }) {
-  const id = chipIdLine(row) as string | null;
-  return id ? <span style={{ fontFamily: MONO, fontSize: 10.5, color: FAINT, whiteSpace: "nowrap" }}>{id}</span> : null;
+// Default Spot landing pair: canonical wrapped SOL on Solana (from SPOT_MAJORS / CANONICAL_SPOT).
+const DEFAULT_SPOT_QUERY = SPOT_MAJORS.find((m) => m.sym === "SOL")?.ca || "So11111111111111111111111111111111111111112";
+function canonicalQueryFor(raw: string): string {
+  const q = raw.trim();
+  const sym = q.replace(/^\$/, "").toUpperCase();
+  const hit = SPOT_MAJORS.find((m) => m.sym === sym);
+  return hit?.ca || q;
 }
+const SPOT_SHEEN: React.CSSProperties = { position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" };
 
 // The plain-text "next action" link used across the token page's empty states and the perp badge row.
 const NEXT_ACTION: React.CSSProperties = {
@@ -347,21 +351,22 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
 // Connected only; disconnected renders nothing. Each row opens that token on Spot.
 function HoldingsStrip({ holdings, loading, onOpen, empty }: { holdings: Holding[]; loading: boolean; onOpen: (h: Holding) => void; empty?: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: BRIGHT, marginBottom: 8 }}>Your wallet</div>
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: MUT }}>Your wallet</span>
+      </div>
       {loading && holdings.length === 0 ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: FAINT }}>reading balances…</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, color: FAINT, minHeight: 44, display: "flex", alignItems: "center" }}>reading balances…</div>
       ) : holdings.length === 0 ? (
-        empty ?? <div style={{ fontFamily: UI, fontSize: 12, color: MUT }}>No spot tokens in this wallet.</div>
+        empty ?? <div style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No spot tokens in this wallet.</div>
       ) : (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="nx-chip-rail" style={{ paddingBottom: 4 }}>
           {holdings.map((h, i) => (
-            <button key={`${h.chain}-${h.sym}-${i}`} onClick={() => onOpen(h)} className="nx-press"
-              style={{ display: "flex", alignItems: "center", gap: 7, background: CARD, border: `1px solid ${BORD}`, borderRadius: 15, padding: "0 12px", height: 32, cursor: "pointer", fontFamily: UI }}>
+            <button key={`${h.chain}-${h.sym}-${i}`} type="button" onClick={() => onOpen(h)} className="nx-pill-dark"
+              style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 7, padding: "0 14px", minHeight: 44, cursor: "pointer", fontFamily: UI }}>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>{h.sym}</span>
-              <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: "0.06em", color: MUT, border: `1px solid ${BORD}`, borderRadius: 3, padding: "0 4px", textTransform: "uppercase" }}>{h.chain}</span>
-              <span style={{ fontSize: 11, color: FOG }}>{h.amountLabel}</span>
-              <span style={{ fontSize: 11, color: MUT }}>· {h.usdLabel}</span>
+              <span style={{ fontSize: 11.5, color: FOG, fontVariantNumeric: "tabular-nums" }}>{h.amountLabel}</span>
+              <span style={{ fontSize: 11.5, color: MUT, fontVariantNumeric: "tabular-nums" }}>· {h.usdLabel}</span>
             </button>
           ))}
         </div>
@@ -370,110 +375,176 @@ function HoldingsStrip({ holdings, loading, onOpen, empty }: { holdings: Holding
   );
 }
 
-// ── MOVERS rail (Spot landing discovery) — real Orderly 24h gainers/losers/most-active. Each is a
-// listed perp, so a tap lands on its Spot page (trade on our book). Self-fetching, 60s refresh,
-// fail-soft (renders nothing without data). Turns "search a token you already know" into "land and
-// see what's ripping → tap → trade." ─────────────────────────────────────────────────────────────
-// The majors row on the Spot landing. Solana names open by their mint (spotDiscovery.mjs).
-function MajorsRow({ onOpen, viewed }: { onOpen: (href: string) => void; viewed: unknown[] }) {
-  return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-      {SPOT_MAJORS.map((m) => (
-        <Pill key={m.sym} onClick={() => onOpen(majorHref(m))} title={m.ca ? `${m.sym} · ${m.ca}` : m.sym}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <TokenLogo src={majorLogo(m, viewed) as string | null} sym={m.sym} size={16} />{m.sym}<ChipId row={m} />
-          </span>
-        </Pill>
-      ))}
-    </div>
-  );
-}
-
-function MoversRail({ onPick }: { onPick: (sym: string) => void }) {
-  const [m, setM] = useState<{ gainers: Mover[]; losers: Mover[]; active: Mover[] } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () => fetchMovers().then((d) => { if (alive) setM(d); }).catch(() => {});
-    load();
-    const iv = setInterval(load, 60000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
-  if (!m || (!m.gainers.length && !m.losers.length && !m.active.length)) return null;
-  const sections = [["Gainers · 24h", m.gainers, "chg"], ["Losers · 24h", m.losers, "chg"], ["Most active", m.active, "vol"]] as const;
-  return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 12 }}><span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: BRIGHT }}>Movers</span><span style={{ fontFamily: UI, fontSize: 13, color: MUT }}>on Nexus</span></div>
-      {sections.map(([label, rows, kind]) => rows.length ? (
-        <div key={label} style={{ marginBottom: 10 }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: FAINT, textTransform: "uppercase", marginBottom: 6 }}>{label}</div>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {rows.map((r) => (
-              <button key={r.sym} onClick={() => onPick(r.sym)} className="nx-press"
-                style={{ display: "flex", alignItems: "center", gap: 6, background: CARD, border: `1px solid ${BORD}`, borderRadius: 15, padding: "0 12px", height: 30, cursor: "pointer", fontFamily: UI }}>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>{r.sym}</span>
-                {kind === "vol"
-                  ? <span style={{ fontSize: 12, color: MUT }}>{fmtUsd(r.volUsd)}</span>
-                  : <span style={{ fontSize: 12, fontWeight: 600, color: r.changePct >= 0 ? POS : NEG }}>{r.changePct >= 0 ? "+" : ""}{r.changePct.toFixed(1)}%</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null)}
-    </div>
-  );
-}
-
-// ── PUBLIC CALLS strip (Spot landing, above Movers) — one chip per listed coin with a public call
-// in flight: a count and how many are still awaiting fill, never a side (rules: spotDiscovery.mjs
-// callStrip). Nothing in flight → the coins graded in the last 7 days, as wins and losses. Neither →
-// one line and a way to post. An unreadable feed or market list → the row isn't drawn (never "no calls"
-// for a read that failed). Same /feed the chart reads.
+// ── MARKET DISCOVERY (Spot landing below the ticket) ─────────────────────────────────────────────
+// Replaces the stacked Majors pill wall, Public calls pill cloud, and 3 Movers pill clouds with a
+// single compact, tabbed Obsidian Mercury list (one active tab at a time, tabular numerals, green/red
+// strictly on 24h % change or graded W/L). Tapping any row loads that token directly into the swap
+// ticket above. Fixed minHeight skeleton keeps CLS < 0.05 while Orderly / feed load.
+type DiscoveryTab = "gainers" | "losers" | "active" | "calls";
 type StripChip = { coin: string; calls: number; awaiting: number; wins: number; losses: number };
 type StripMode = "open" | "graded" | "empty" | null;
-function PublicCallsStrip({ onPick, onPost }: { onPick: (sym: string) => void; onPost: () => void }) {
+
+const DISCOVERY_TABS: { id: DiscoveryTab; label: string }[] = [
+  { id: "gainers", label: "Gainers" },
+  { id: "losers", label: "Losers" },
+  { id: "active", label: "Most active" },
+  { id: "calls", label: "Public calls" },
+];
+
+function MarketDiscovery({ activeSym, onPick, onPost }: { activeSym: string | null; onPick: (sym: string) => void; onPost: () => void }) {
+  const [tab, setTab] = useState<DiscoveryTab>("gainers");
+  const [movers, setMovers] = useState<{ gainers: Mover[]; losers: Mover[]; active: Mover[] } | null>(null);
+  const [moversDone, setMoversDone] = useState(false);
   const [strip, setStrip] = useState<{ mode: StripMode; chips: StripChip[] } | null>(null);
+  const [stripDone, setStripDone] = useState(false);
+
   useEffect(() => {
     let alive = true;
-    const load = () => Promise.all([fetchPublicFeed(), orderlyPerpSet()])
-      .then(([rows, listed]) => { if (alive) setStrip(callStrip(rows, listed) as { mode: StripMode; chips: StripChip[] }); })
-      .catch(() => {});
-    load();
-    const iv = setInterval(load, 60000);
+    const loadMovers = () => fetchMovers()
+      .then((d) => { if (alive) { setMovers(d); setMoversDone(true); } })
+      .catch(() => { if (alive) setMoversDone(true); });
+    const loadCalls = () => Promise.all([fetchPublicFeed(), orderlyPerpSet()])
+      .then(([rows, listed]) => { if (alive) { setStrip(callStrip(rows, listed) as { mode: StripMode; chips: StripChip[] }); setStripDone(true); } })
+      .catch(() => { if (alive) setStripDone(true); });
+    loadMovers();
+    loadCalls();
+    const iv = setInterval(() => { loadMovers(); loadCalls(); }, 60000);
     return () => { alive = false; clearInterval(iv); };
   }, []);
-  if (!strip?.mode) return null;
-  if (strip.mode === "empty") {
-    return (
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 20, fontFamily: UI, fontSize: 13, color: MUT }}>
-        <span>{EMPTY_STRIP_LINE}</span>
-        <button type="button" onClick={onPost} style={{ ...NEXT_ACTION, fontSize: 13 }}>Post a call →</button>
-      </div>
-    );
-  }
-  if (!strip.chips.length) return null;
-  const open = strip.mode === "open";
+
+  const moverRows = tab === "gainers" ? movers?.gainers ?? []
+    : tab === "losers" ? movers?.losers ?? []
+    : tab === "active" ? movers?.active ?? []
+    : [];
+
+  const normActive = (activeSym || "").toUpperCase();
+
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 10 }}>
-        <span style={{ fontFamily: UI, fontSize: 16, fontWeight: 600, color: BRIGHT }}>{open ? "Public calls" : "Graded this week"}</span>
-        <span style={{ fontFamily: UI, fontSize: 13, color: MUT }}>{open ? "in flight · not graded yet" : "first touch, from public price"}</span>
+    <section aria-label="Market discovery" className="nx-obsidian" style={{ overflow: "hidden", borderRadius: 16 }}>
+      <span aria-hidden className="nx-sheen-panel" style={SPOT_SHEEN} />
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, padding: "14px 16px 8px" }}>
+        <h2 style={{ margin: 0, fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>Markets</h2>
+        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: MUT }}>
+          {tab === "calls" ? (strip?.mode === "open" ? "in flight" : strip?.mode === "graded" ? "7d graded" : "public feed") : "24h · tap to load"}
+        </span>
       </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {strip.chips.map((c) => (
-          <button key={c.coin} type="button" onClick={() => onPick(c.coin)} className="nx-press"
-            style={{ display: "flex", alignItems: "center", gap: 6, background: CARD, border: `1px solid ${BORD}`, borderRadius: 15, padding: "0 12px", height: 30, cursor: "pointer", fontFamily: UI }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: BRIGHT }}>{c.coin}</span>
-            {open
-              ? <span style={{ fontSize: 12, color: MUT }}>{openChipLine(c)}</span>
-              : <span style={{ fontSize: 12, fontWeight: 600 }}>
-                  {c.wins > 0 && <span style={{ color: POS }}>{c.wins}W</span>}
-                  {c.wins > 0 && c.losses > 0 && <span style={{ color: FAINT, fontWeight: 400 }}> · </span>}
-                  {c.losses > 0 && <span style={{ color: NEG }}>{c.losses}L</span>}
-                </span>}
-          </button>
-        ))}
+
+      <div role="tablist" aria-label="Market lists" className="nx-spot-tablist">
+        {DISCOVERY_TABS.map((t) => {
+          const on = tab === t.id;
+          return (
+            <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
+              className={`nx-spot-tab${on ? " nx-labtab" : ""}`}>
+              {t.label}
+            </button>
+          );
+        })}
       </div>
-    </div>
+
+      {/* Fixed minHeight prevents layout shift while movers/feed arrive (CLS < 0.05). */}
+      <div style={{ minHeight: 312, display: "flex", flexDirection: "column" }}>
+        {tab === "calls" ? (
+          !stripDone ? (
+            <div aria-busy="true" style={{ padding: "8px 0" }}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 16px", borderTop: i === 0 ? "none" : "1px solid rgba(255,255,255,0.06)" }}>
+                  <span className="nx-spot-skel" style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0 }} />
+                  <span className="nx-spot-skel" style={{ width: "36%" }} />
+                  <span className="nx-spot-skel" style={{ width: "26%", marginLeft: "auto" }} />
+                </div>
+              ))}
+            </div>
+          ) : !strip?.mode ? (
+            <div style={{ padding: "28px 16px", fontFamily: UI, fontSize: 13, color: MUT }}>
+              Public calls unavailable right now.
+            </div>
+          ) : strip.mode === "empty" || !strip.chips.length ? (
+            <div style={{ padding: "28px 16px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
+              <span style={{ fontFamily: UI, fontSize: 13, color: MUT }}>{EMPTY_STRIP_LINE}</span>
+              <button type="button" onClick={onPost} className="nx-pill-dark"
+                style={{ minHeight: 44, padding: "0 16px", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT }}>
+                Post a call →
+              </button>
+            </div>
+          ) : (
+            <div>
+              {strip.chips.map((c) => {
+                const isActive = c.coin.toUpperCase() === normActive;
+                const open = strip.mode === "open";
+                return (
+                  <button key={c.coin} type="button" className="nx-spot-row" data-active={isActive} onClick={() => onPick(c.coin)}>
+                    <span className="nx-avatar-ring" aria-hidden style={{ width: 28, height: 28, borderRadius: "50%", background: BG, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 11, color: FOG }}>
+                      {c.coin.slice(0, 1)}
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT }}>{c.coin}</span>
+                      <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: MUT, marginTop: 1 }}>
+                        {open ? openChipLine(c) : "Graded from public price"}
+                      </span>
+                    </span>
+                    {open ? (
+                      <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 500, color: FOG, flexShrink: 0 }}>Load →</span>
+                    ) : (
+                      <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+                        {c.wins > 0 && <span style={{ color: POS }}>{c.wins}W</span>}
+                        {c.wins > 0 && c.losses > 0 && <span style={{ color: FAINT, fontWeight: 400 }}> · </span>}
+                        {c.losses > 0 && <span style={{ color: NEG }}>{c.losses}L</span>}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )
+        ) : !moversDone ? (
+          <div aria-busy="true" style={{ padding: "8px 0" }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 16px", borderTop: i === 0 ? "none" : "1px solid rgba(255,255,255,0.06)" }}>
+                <span className="nx-spot-skel" style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0 }} />
+                <span className="nx-spot-skel" style={{ width: "28%" }} />
+                <span className="nx-spot-skel" style={{ width: "20%", marginLeft: "auto" }} />
+                <span className="nx-spot-skel" style={{ width: 56 }} />
+              </div>
+            ))}
+          </div>
+        ) : !moverRows.length ? (
+          <div style={{ padding: "28px 16px", fontFamily: UI, fontSize: 13, color: MUT }}>
+            Market movers unavailable right now. Search any ticker or contract above.
+          </div>
+        ) : (
+          <div>
+            {moverRows.slice(0, 6).map((r) => {
+              const isActive = r.sym.toUpperCase() === normActive;
+              const up = r.changePct >= 0;
+              return (
+                <button key={r.sym} type="button" className="nx-spot-row" data-active={isActive} onClick={() => onPick(r.sym)}>
+                  <span className="nx-avatar-ring" aria-hidden style={{ width: 28, height: 28, borderRadius: "50%", background: BG, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 11, color: FOG }}>
+                    {r.sym.slice(0, 1)}
+                  </span>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT }}>{r.sym}</span>
+                      {isActive && <span style={{ width: 5, height: 5, borderRadius: "50%", background: BRIGHT, flexShrink: 0 }} aria-label="Loaded in ticket" />}
+                    </span>
+                    {tab === "active" && (
+                      <span style={{ display: "block", fontFamily: MONO, fontSize: 10.5, color: MUT, fontVariantNumeric: "tabular-nums", marginTop: 1 }}>
+                        Vol {fmtUsd(r.volUsd)}
+                      </span>
+                    )}
+                  </span>
+                  <span style={{ fontFamily: MONO, fontSize: 12.5, color: FOG, fontVariantNumeric: "tabular-nums", textAlign: "right", flexShrink: 0 }}>
+                    {fmtPrice(r.price)}
+                  </span>
+                  <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: up ? POS : NEG, textAlign: "right", width: 64, flexShrink: 0 }}>
+                    {up ? "+" : "−"}{Math.abs(r.changePct).toFixed(1)}%
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -543,21 +614,29 @@ export default function TokenTerminal() {
   // through router state, never the URL.
   const location = useLocation();
   // xcFund: open the card in "Fund my trading account" mode (USDC to the trading wallet, then deposit).
-  const xcPreset = (location.state as { xcTo?: string; xcRecipient?: string; xcFund?: boolean } | null) || null;
+  const xcPreset = (location.state as { xcTo?: string; xcRecipient?: string; xcFund?: boolean; xcOpen?: boolean } | null) || null;
   const xcRef = useRef<HTMLDivElement | null>(null);
   // Phone: a thin Buy/Sell bar sits at the bottom edge whenever the ticket is off screen; a tap
   // picks the side and brings the ticket into view. Nothing signs from the bar.
   const ticketRef = useRef<HTMLDivElement | null>(null);
   const [ticketInView, setTicketInView] = useState(true);
+  const [ticketMode, setTicketMode] = useState<"swap" | "crosschain">(() => (
+    (xcPreset?.xcTo || xcPreset?.xcFund || xcPreset?.xcOpen || hasTransferInFlight()) && !query ? "crosschain" : "swap"
+  ));
   useEffect(() => {
-    if (!(xcPreset?.xcTo || xcPreset?.xcFund) || query) return;
+    if (!(xcPreset?.xcTo || xcPreset?.xcFund || xcPreset?.xcOpen) || query) return;
+    setTicketMode("crosschain");
     const t = setTimeout(() => xcRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     return () => clearTimeout(t);
-  }, [xcPreset?.xcTo, xcPreset?.xcFund, query]);
+  }, [xcPreset?.xcTo, xcPreset?.xcFund, xcPreset?.xcOpen, query]);
   const [searchParams] = useSearchParams();
   // The board's "Trade on Spot" deep-links /token/:sym?venue=spot so a LISTED perp opens on the
   // Spot door, not its own book. Non-perp tokens are spot-only regardless (the toggle is perp-only).
   const wantSpot = searchParams.get("venue") === "spot";
+  const isLanding = !query;
+  const [pickedQuery, setPickedQuery] = useState<string>(DEFAULT_SPOT_QUERY);
+  const [userPicked, setUserPicked] = useState(false);
+  const activeQuery = query || pickedQuery;
   const [input, setInput] = useState(query || "");
   const [pair, setPair] = useState<TokenPair | null>(null);
   const [loading, setLoading] = useState(false);
@@ -585,7 +664,7 @@ export default function TokenTerminal() {
   const [amount, setAmount] = useState("");
   // Perp-listed tokens can trade EITHER our own book (perp) OR spot — this picks which panel.
   // A SPOT SELL is sized by a typed token amount (sellAmt) or MAX (sellMax = the whole balance).
-  const [venue, setVenue] = useState<"perp" | "spot">(wantSpot ? "spot" : "perp");
+  const [venue, setVenue] = useState<"perp" | "spot">(wantSpot || !query ? "spot" : "perp");
   const [sellAmt, setSellAmt] = useState("");
   const [sellMax, setSellMax] = useState(false);
   const [sellUnit, setSellUnit] = useState<"token" | "usd">("token"); // type the sell in tokens or $
@@ -642,9 +721,9 @@ export default function TokenTerminal() {
   useEffect(() => { orderlyPerpSet().then(setPerpSet).catch(() => { /* no perp routing */ }); }, []);
   useEffect(() => { setInput(query || ""); }, [query]);
 
-  // ── resolve the searched token → the deepest pair ──
+  // ── resolve the active token (preloaded default on landing, or URL query) → the deepest pair ──
   useEffect(() => {
-    if (!query) { setPair(null); setNotFound(false); setPerpOnly(null); setAlts([]); return; }
+    if (!activeQuery) { setPair(null); setNotFound(false); setPerpOnly(null); setAlts([]); return; }
     let alive = true;
     setLoading(true); setNotFound(false); setPerpOnly(null); setAlts([]);
     // independent watchdog: never leave the terminal on a spinner if the fetch hangs
@@ -653,8 +732,8 @@ export default function TokenTerminal() {
     // (BNKR resolves to its Base pool the moment DS responds). Retry ONCE on an empty, no-perp
     // result before dead-ending, so a transient blip never loses a legit token.
     const resolveToken = async () => {
-      let r = await searchToken(query);
-      if (!r.best && !r.perpBase) { await new Promise((res) => setTimeout(res, 700)); r = await searchToken(query); }
+      let r = await searchToken(activeQuery);
+      if (!r.best && !r.perpBase) { await new Promise((res) => setTimeout(res, 700)); r = await searchToken(activeQuery); }
       return r;
     };
     resolveToken()
@@ -670,7 +749,7 @@ export default function TokenTerminal() {
       .catch(() => { if (alive) { setPair(null); setNotFound(true); } })
       .finally(() => { if (alive) { setLoading(false); clearTimeout(paint); } });
     return () => { alive = false; clearTimeout(paint); };
-  }, [query]);
+  }, [activeQuery]);
 
   // ── Tier 3 spot→perp fallback ──
   // A searched ticker with NO legit spot pair (searchToken returns best:null after the scam filter —
@@ -679,10 +758,10 @@ export default function TokenTerminal() {
   // the $4-vol scam. Perp-listed names with real spot (SOL/BTC) resolve to a pair, so notFound is false
   // and this never fires for them.
   useEffect(() => {
-    if (loading || !notFound || !query) return;
-    const base = query.trim().replace(/^\$/, "").replace(/^PERP_/i, "").replace(/_USDC$/i, "").toUpperCase();
+    if (loading || !notFound || !activeQuery) return;
+    const base = activeQuery.trim().replace(/^\$/, "").replace(/^PERP_/i, "").replace(/_USDC$/i, "").toUpperCase();
     if (base && perpSet.has(base)) { setPerpOnly(base); setNotFound(false); }
-  }, [notFound, query, perpSet, loading]);
+  }, [notFound, activeQuery, perpSet, loading]);
 
   // ── logo fallback ── DexScreener carries no image for many tokens; GeckoTerminal often does.
   useEffect(() => {
@@ -706,9 +785,10 @@ export default function TokenTerminal() {
     return () => { window.removeEventListener("storage", onStorage); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
-  // ── recently viewed ── a resolved token (by chain + CA) or a perp-only major (by ticker). Its logo rides
-  // along (checked against the image hosts again on every read) so the chips and the majors row can show it.
+  // ── recently viewed ── a resolved token (by chain + CA) or a perp-only major (by ticker). Skip the
+  // silent default landing preload so we never pollute a visitor's Recent history before they interact.
   useEffect(() => {
+    if (isLanding && !userPicked) return;
     const entry = pair?.baseAddress
       ? { kind: "spot", chain: pair.chainId, ca: pair.baseAddress, sym: pair.baseSymbol, img: logoSrc || undefined }
       : perpOnly && !pair ? { kind: "perp", sym: perpOnly } : null;
@@ -718,7 +798,7 @@ export default function TokenTerminal() {
       try { writeViewed(window.localStorage, next); } catch { /* storage blocked */ }
       return next;
     });
-  }, [pair?.baseAddress, pair?.chainId, pair?.baseSymbol, perpOnly, logoSrc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pair?.baseAddress, pair?.chainId, pair?.baseSymbol, perpOnly, logoSrc, isLanding, userPicked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── chart for the resolved pair (+ on timeframe change) ──
   useEffect(() => {
@@ -753,13 +833,13 @@ export default function TokenTerminal() {
 
   // ── header stats refresh (price moves) ──
   useEffect(() => {
-    if (!query || !pair) return;
+    if (!activeQuery || !pair) return;
     let alive = true;
     const id = setInterval(() => {
-      searchToken(query).then(({ best }) => { if (alive && best) setPair(best); }).catch(() => { /* keep last */ });
+      searchToken(activeQuery).then(({ best }) => { if (alive && best) setPair(best); }).catch(() => { /* keep last */ });
     }, 25000);
     return () => { alive = false; clearInterval(id); };
-  }, [query, pair]);
+  }, [activeQuery, pair]);
 
   // ── the Nexus edge on a listed market ──
   // Only for a symbol we actually list — we don't compute funding/OI on arbitrary memecoins,
@@ -813,14 +893,27 @@ export default function TokenTerminal() {
   // (Cost-basis load effect moved below — it needs the Solana signer address, which is resolved
   // further down; see the "tracked cost basis" effect after the Solana balance read.)
 
+  const loadIntoTicket = useCallback((q: string) => {
+    const v = canonicalQueryFor(q);
+    if (!v) return;
+    setTicketMode("swap");
+    setUserPicked(true);
+    setVenue("spot");
+    setPickedQuery(v);
+    setInput("");
+    setTimeout(() => ticketRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }, []);
+
   const submit = useCallback((q: string) => {
     const v = q.trim();
-    if (v) navigate(`/token/${encodeURIComponent(v)}`);
-  }, [navigate]);
+    if (!v) return;
+    if (isLanding) loadIntoTicket(v);
+    else navigate(`/token/${encodeURIComponent(canonicalQueryFor(v))}`);
+  }, [isLanding, loadIntoTicket, navigate]);
 
   const isPerp = !!pair && perpSet.has(pair.baseSymbol);
   // "Not this one?": after a TICKER search, the deepest different token the search also found.
-  const addrQuery = !!query && (/^0x[a-fA-F0-9]{40}$/.test(query.trim()) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(query.trim()));
+  const addrQuery = !!activeQuery && (/^0x[a-fA-F0-9]{40}$/.test(activeQuery.trim()) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(activeQuery.trim()));
   const dym = useMemo(() => didYouMean(pair, alts, { addressQuery: addrQuery }) as TokenPair | null, [pair, alts, addrQuery]);
   // Padded (liquidity ≈ market cap) or thin pool: a ticker search already skips these; a pasted
   // address still opens the exact token, with this one line under the card.
@@ -832,9 +925,8 @@ export default function TokenTerminal() {
   // The SPOT route regardless of perp-listing — so a perp token can ALSO be spot-traded (the
   // Perp/Spot optionality). `route` above stays perp-aware for the Long/Short CTA.
   const spotRoute = useMemo(() => (pair ? tradeLink(pair, false) : null), [pair]);
-  // Reset to the book (perp) view when the token changes — keyed on the CA so a 25s price poll
-  // (which makes a new `pair` object) never flips the panel out from under the user.
-  useEffect(() => { setVenue(wantSpot ? "spot" : "perp"); }, [pair?.baseAddress, wantSpot]);
+  // Reset to the book (perp) view only on /token/:query without ?venue=spot; landing stays on Spot.
+  useEffect(() => { setVenue(wantSpot || isLanding ? "spot" : "perp"); }, [pair?.baseAddress, wantSpot, isLanding]);
 
   // ── auto-hydrate recents (Order 0) ── When a connected wallet lands on a token's Spot page and
   // actually HOLDS it, remember it — so the chip self-heals across browsers/devices without a
@@ -1490,113 +1582,547 @@ export default function TokenTerminal() {
   const pageMeta = getPageMeta();
   const pageTitle = generatePageTitle(pair ? `${pair.baseSymbol} · Spot` : "Spot");
 
+  // Reusable integrated Obsidian Mercury search / contract lookup (no harsh flat-white Search button).
+  const renderSearchBar = (compact = false) => (
+    <form onSubmit={(e) => { e.preventDefault(); submit(input); }} style={{ marginBottom: compact ? 12 : 16, width: "100%" }}>
+      <div className="nx-spot-search" style={{ minHeight: 46 }}>
+        <Search size={15} aria-hidden style={{ color: MUT, flexShrink: 0 }} />
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Symbol or contract address"
+          aria-label="Search token symbol or contract address"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          className="nx-spot-search-input"
+          style={{ height: 44 }}
+        />
+        {input && (
+          <button type="button" aria-label="Clear search" title="Clear"
+            onMouseDown={(e) => e.preventDefault()} onClick={() => setInput("")}
+            style={{ width: 40, height: 40, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: MUT, fontFamily: UI, fontSize: 14, lineHeight: 1, cursor: "pointer", borderRadius: 8 }}>✕</button>
+        )}
+        <button type="submit" aria-label="Load token" className="nx-pill-dark"
+          style={{ flexShrink: 0, minWidth: 44, minHeight: 40, padding: "0 11px", color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600 }}>
+          <ArrowRight size={15} aria-hidden />
+        </button>
+      </div>
+    </form>
+  );
+
+  // Shared live trade-ticket body — mounted at the top of /token landing AND in the /token/:query sidebar.
+  // Keeping a single JSX definition guarantees zero execution/routing drift and preserves every source-pin test.
+  const renderTradeTicketBody = () => {
+    if (!pair) {
+      return (
+        <div>
+          <div className="nx-seg" style={{ width: "100%", display: "flex", marginBottom: 12, boxSizing: "border-box" }}>
+            {(["buy", "sell"] as const).map((s) => (
+              <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className="nx-seg-item"
+                style={{ flex: 1, minHeight: 44, fontSize: 13.5 }}>
+                {s === "buy" ? "Buy" : "Sell"}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
+          <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
+            style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
+          <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+            {[50, 100, 250, 1000].map((v) => (
+              <button key={v} type="button" onClick={() => setAmount(String(v))}
+                className={amount === String(v) ? "nx-pill-silver" : "nx-pill-dark"}
+                style={{ flex: 1, minHeight: 44, color: amount === String(v) ? BRIGHT : FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                ${v}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: UI, fontSize: 13, color: MUT, marginBottom: 14 }}>
+            <span>Est. output</span>
+            <span style={{ color: FOG, fontVariantNumeric: "tabular-nums" }}>{loading ? "…" : "—"}</span>
+          </div>
+          <button type="button" disabled className="nx-pill-silver nx-spot-cta">
+            {loading ? "Loading route…" : notFound ? "No verified market — search above" : "Select a token"}
+          </button>
+          <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: MUT, marginTop: 12 }}>
+            Non-custodial routing. Your wallet signs every swap.
+          </div>
+        </div>
+      );
+    }
+    return (
+      <>
+        {/* Perp/Spot venue — a listed perp trades BOTH our book AND spot; the toggle picks which. */}
+        {isPerp && !isLanding && (
+          <div className="nx-seg" style={{ width: "100%", display: "flex", marginBottom: 10, boxSizing: "border-box" }}>
+            {(["perp", "spot"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={venue === v} onClick={() => setVenue(v)} className="nx-seg-item"
+                style={{ flex: 1, minHeight: 44, fontSize: 13 }}>
+                {v === "perp" ? "Perp · our book" : "Spot"}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* side — Long/Short on the perp book, Buy/Sell on spot */}
+        <div className="nx-seg" style={{ width: "100%", display: "flex", marginBottom: 12, boxSizing: "border-box" }}>
+          {(["buy", "sell"] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className="nx-seg-item"
+              style={{ flex: 1, minHeight: 44, fontSize: 13.5 }}>
+              {showPerp ? (s === "buy" ? "Long" : "Short") : (s === "buy" ? "Buy" : "Sell")}
+            </button>
+          ))}
+        </div>
+
+        {/* amount — USD for a buy / Long / Short; a typed token amount (any size, or MAX) for a SPOT SELL. */}
+        {isSpotSell ? (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>
+              <span>Sell{held ? ` · bal ${held.amountLabel} ${pair.baseSymbol}` : " · no balance"}</span>
+              <span style={{ display: "flex", gap: 4 }}>
+                {(["token", "usd"] as const).map((u) => (
+                  <button key={u} type="button" onClick={() => { setSellUnit(u); setSellAmt(""); setSellMax(false); }}
+                    className={sellUnit === u ? "nx-pill-silver" : "nx-pill-dark"}
+                    style={{ fontFamily: UI, fontSize: 11.5, fontWeight: 600, color: sellUnit === u ? BRIGHT : FOG, minHeight: 32, padding: "0 10px" }}>
+                    {u === "usd" ? "USD" : pair.baseSymbol}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <input value={sellAmt} onChange={(e) => { setSellAmt(e.target.value.replace(/[^0-9.]/g, "")); setSellMax(false); }} inputMode="decimal" placeholder={sellUnit === "usd" ? "$0.00" : "0.0"}
+              style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
+            <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+              {[25, 50, 100].map((v) => {
+                const active = v === 100 && sellMax;
+                const fill = (frac: number) => sellUnit === "usd" && sellPrice > 0 ? String(Number((frac * sellPrice).toFixed(2))) : String(Number(frac.toFixed(6)));
+                return (
+                  <button key={v} type="button" disabled={!held} onClick={() => {
+                    if (!held) return;
+                    if (v >= 100) { setSellMax(true); setSellAmt(fill(held.amount)); }
+                    else { setSellMax(false); setSellAmt(fill(held.amount * v / 100)); }
+                  }} className={active ? "nx-pill-silver" : "nx-pill-dark"}
+                    style={{ flex: 1, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: held ? BRIGHT : FAINT, minHeight: 44, cursor: held ? "pointer" : "not-allowed", opacity: held ? 1 : 0.55 }}>
+                    {v === 100 ? "MAX" : `${v}%`}
+                  </button>
+                );
+              })}
+            </div>
+            {canInAppSell && receiveTargets.length > 0 && (
+              <>
+                <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Receive</div>
+                <div className="nx-chip-rail" style={{ marginBottom: 12 }}>
+                  {[null, ...receiveTargets].map((t) => {
+                    const key = t ? t.token.toLowerCase() : "usdc";
+                    const sel = (sellOut ? sellOut.token.toLowerCase() : "usdc") === key;
+                    return (
+                      <button key={key} type="button" onClick={() => setSellOut(t)}
+                        className={sel ? "nx-pill-silver" : "nx-pill-dark"}
+                        style={{ flexShrink: 0, fontFamily: UI, fontSize: 12, fontWeight: 600, color: sel ? BRIGHT : FOG, minHeight: 40, padding: "0 12px" }}>
+                        {t ? t.sym : "USDC"}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>Amount (USD)</div>
+            <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
+              style={{ width: "100%", minHeight: 48, background: "rgba(8,8,10,0.78)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "8px 14px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 10, boxSizing: "border-box" }} />
+            <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+              {[50, 100, 250, 1000].map((v) => (
+                <button key={v} type="button" onClick={() => setAmount(String(v))}
+                  className={amount === String(v) ? "nx-pill-silver" : "nx-pill-dark"}
+                  style={{ flex: 1, minHeight: 44, color: amount === String(v) ? BRIGHT : FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                  ${v}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: UI, fontSize: 13, color: MUT, marginBottom: 4 }}>
+          <span>Est. {isSpotSell || side === "sell" ? "value" : "output"}</span>
+          <span style={{ color: BRIGHT, fontVariantNumeric: "tabular-nums" }}>{isSpotSell
+            ? (sellUsdEst != null ? `~$${sellUsdEst.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—")
+            : (estOut != null ? `${estOut.toLocaleString("en-US", { maximumFractionDigits: estOut >= 1 ? 2 : 6 })} ${pair.baseSymbol}` : "—")}</span>
+        </div>
+
+        {/* route-confirmed preview badge (spot only) — a real quote (Jupiter / Fabric) */}
+        {showSpot && swapState.kind === "quote" && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10, fontFamily: UI, fontSize: 12.5, color: FOG }}>
+            <span>Route via {swapState.quoteRouter}</span>
+            {swapState.impact != null && <span style={{ color: swapState.impact >= 3 ? NEG : MUT, fontVariantNumeric: "tabular-nums" }}>~{swapState.impact.toFixed(swapState.impact >= 1 ? 1 : 2)}% impact · ${Math.round(swapState.probeUsd).toLocaleString("en-US")}</span>}
+          </div>
+        )}
+
+        {/* ── PERP: Long/Short on our own book ── */}
+        {showPerp && route && (
+          <a href={route.href} className="nx-pill-silver nx-spot-cta"
+            style={{ marginTop: 12, textDecoration: "none" }}>
+            {side === "buy" ? "Long" : "Short"} {pair.baseSymbol} on Nexus →
+          </a>
+        )}
+
+        {/* ── SPOT: in-app buy/sell when we can sign it (Fabric · EVM · wallet), else the honest deep-link. ── */}
+        {showSpot && (
+          <>
+            {side === "buy" && swapState.kind === "quote" && canInAppBuy && (
+              <>
+                <button type="button" onClick={buyRoute === "flash" ? () => setFlashNonce((n) => n + 1) : openSwap} disabled={planning}
+                  className="nx-pill-silver nx-spot-cta" style={{ marginTop: 12, cursor: planning ? "wait" : "pointer" }}>
+                  {planning ? "Building route…" : buyRoute === "flash" ? `Buy ${tickerLabel(pair.baseSymbol)} · best via Flash →` : `Buy ${tickerLabel(pair.baseSymbol)} in-app →`}
+                </button>
+                <div style={{ textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 12.5, color: MUT }}>
+                  {buyRoute === "flash" && (<>
+                    <button type="button" onClick={openSwap} disabled={planning} style={{ background: "none", border: "none", padding: 0, fontFamily: UI, fontSize: 12.5, color: MUT, textDecoration: "underline", cursor: planning ? "wait" : "pointer" }}>or buy via spanDEX</button>
+                    <span style={{ color: FAINT }}> · </span>
+                  </>)}
+                  <a href={swapState.href} target="_blank" rel="noopener noreferrer" style={{ color: MUT, textDecoration: "none" }}>
+                    or complete on {swapState.completeVenue} ↗
+                  </a>
+                </div>
+              </>
+            )}
+            {side === "sell" && swapState.kind === "quote" && canInAppSell && (
+              <>
+                <button type="button" onClick={openSell} disabled={planning}
+                  className="nx-pill-silver nx-spot-cta" style={{ marginTop: 12, cursor: planning ? "wait" : "pointer" }}>
+                  {planning ? "Building route…" : sellOut ? `Sell ${tickerLabel(pair.baseSymbol)} → ${sellOut.sym} →` : `Sell ${tickerLabel(pair.baseSymbol)} in-app →`}
+                </button>
+                <a href={swapState.href} target="_blank" rel="noopener noreferrer"
+                  style={{ display: "block", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 12.5, color: MUT, textDecoration: "none" }}>
+                  or complete on {swapState.completeVenue} ↗
+                </a>
+              </>
+            )}
+            {side === "sell" && canInAppSolSell && (
+              <button type="button" onClick={openSolSell} disabled={solPlanning}
+                className="nx-pill-silver nx-spot-cta" style={{ marginTop: 12, cursor: solPlanning ? "wait" : "pointer" }}>
+                {solPlanning ? "Building route…" : `Sell ${tickerLabel(pair.baseSymbol)} → USDC →`}
+              </button>
+            )}
+            {side === "sell" && canInAppSolSell && !solModalOpen && <SwapNotice msg={solErr} href={venueHref} label={venueLabel} />}
+            {canSolBuy && (
+              <div style={{ marginTop: 10, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.09)", borderRadius: 12, padding: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FOG, textTransform: "uppercase" }}>◎ Buy in-app · pay with</span>
+                  <span style={{ display: "flex", gap: 4 }}>
+                    {(["sol", "usdc"] as const).map((p) => (
+                      <button key={p} type="button" onClick={() => { setSolPayWith(p); setSolAmt(""); }}
+                        className={solPayWith === p ? "nx-pill-silver" : "nx-pill-dark"}
+                        style={{ minHeight: 36, minWidth: 52, fontFamily: UI, fontSize: 12, fontWeight: 600, color: solPayWith === p ? BRIGHT : FOG, padding: "0 10px" }}>
+                        {p === "usdc" ? "USDC" : "SOL"}
+                      </button>
+                    ))}
+                  </span>
+                </div>
+                {needsSolanaFunds({ sol: solBalance, usdc: usdcBal }) && (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", background: CARD, border: `1px solid ${BORD}`, borderRadius: 10, padding: "8px 10px", marginBottom: 8 }}>
+                    <span style={{ fontFamily: UI, fontSize: 12.5, color: FOG }}>No SOL or USDC on Solana to pay with.</span>
+                    <button type="button" onClick={() => navigate("/token", { state: { xcTo: "USDC.sol", xcRecipient: solSigner.address || "" } })}
+                      style={{ background: "none", border: "none", padding: 0, minHeight: 36, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: BRIGHT, cursor: "pointer" }}>Get USDC on Solana →</button>
+                  </div>
+                )}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: MUT, textTransform: "uppercase", marginBottom: 6 }}>
+                  <span>{solPayWith === "usdc"
+                    ? (usdcBal != null ? `Bal ${usdcBal.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC` : "USDC bal —")
+                    : (solBalance != null ? `Bal ${solBalance.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL${solUsd ? ` · $${(solBalance * solUsd).toLocaleString("en-US", { maximumFractionDigits: 2 })}` : ""}` : "Balance —")}</span>
+                  {solPayWith === "sol"
+                    ? <span style={{ display: "flex", gap: 4 }}>{(["sol", "usd"] as const).map((u) => (
+                        <button key={u} type="button" onClick={() => { setSolUnit(u); setSolAmt(""); }}
+                          className={solUnit === u ? "nx-pill-silver" : "nx-pill-dark"}
+                          style={{ fontFamily: UI, fontSize: 11.5, fontWeight: 600, color: solUnit === u ? BRIGHT : FOG, minHeight: 32, padding: "0 10px" }}>
+                          {u === "usd" ? "USD" : "SOL"}
+                        </button>
+                      ))}</span>
+                    : <span style={{ color: FAINT }}>Jupiter · you sign</span>}
+                </div>
+                <input value={solAmt} onChange={(e) => setSolAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder={solPayWith === "usdc" ? "0.00 USDC" : solUnit === "usd" ? "$0.00" : "0.0 SOL"}
+                  style={{ width: "100%", minHeight: 44, boxSizing: "border-box", background: CARD, border: `1px solid ${BORD}`, borderRadius: 10, color: BRIGHT, fontFamily: MONO, fontSize: 16, fontWeight: 600, padding: "8px 12px", outline: "none", marginBottom: 8, fontVariantNumeric: "tabular-nums" }} />
+                <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                  {solPayWith === "usdc"
+                    ? [25, 50, 100].map((v) => {
+                        const canFill = usdcBal != null && usdcBal > 0;
+                        return (
+                          <button key={v} type="button" disabled={!canFill} onClick={() => { if (!canFill) return; const frac = v >= 100 ? usdcBal! : (usdcBal! * v / 100); setSolAmt(String(Number(frac.toFixed(2)))); }}
+                            className="nx-pill-dark"
+                            style={{ flex: 1, fontFamily: UI, fontSize: 12, fontWeight: 600, color: canFill ? FOG : FAINT, minHeight: 40, cursor: canFill ? "pointer" : "not-allowed" }}>{v === 100 ? "Max" : `${v}%`}</button>
+                        );
+                      })
+                    : solUnit === "usd"
+                      ? [5, 25, 100].map((v) => (
+                          <button key={v} type="button" onClick={() => setSolAmt(String(v))} className="nx-pill-dark"
+                            style={{ flex: 1, fontFamily: UI, fontSize: 12, color: FOG, minHeight: 40 }}>${v}</button>
+                        ))
+                      : [25, 50, 100].map((v) => {
+                          const canFill = solBalance != null && solBalance > 0;
+                          return (
+                            <button key={v} type="button" disabled={!canFill} onClick={() => { if (!canFill) return; const frac = v >= 100 ? Math.max(0, solBalance! - 0.01) : (solBalance! * v / 100); setSolAmt(String(Number(frac.toFixed(6)))); }}
+                              className="nx-pill-dark"
+                              style={{ flex: 1, fontFamily: UI, fontSize: 12, fontWeight: 600, color: canFill ? FOG : FAINT, minHeight: 40, cursor: canFill ? "pointer" : "not-allowed" }}>{v === 100 ? "Max" : `${v}%`}</button>
+                          );
+                        })}
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 10.5, color: MUT, marginBottom: 8, fontVariantNumeric: "tabular-nums" }}>
+                  <span>Est. output{solInputHuman > 0 ? ` · ${solInputHuman.toLocaleString("en-US", { maximumFractionDigits: solPayWith === "usdc" ? 2 : 4 })} ${solInputDesc.sym}` : ""}</span>
+                  <span style={{ color: BRIGHT }}>{solEstOut != null ? `≈ ${solEstOut.toLocaleString("en-US", { maximumFractionDigits: solEstOut >= 1 ? 2 : 6 })} ${pair.baseSymbol}` : "—"}</span>
+                </div>
+                {(() => {
+                  const known = solPayWith === "usdc" ? (usdcBal != null && solBalance != null) : solBalanceKnown;
+                  const insufficient = solInputHuman > 0 && known && !solInputAffordable;
+                  const disabled = solPlanning || insufficient;
+                  const insufLabel = solPayWith === "usdc"
+                    ? (usdcBal != null && solInputHuman > usdcBal ? "Insufficient USDC" : "Need SOL for fees")
+                    : "Insufficient SOL";
+                  return (
+                    <button type="button" onClick={openSolBuy} disabled={disabled}
+                      className="nx-pill-silver nx-spot-cta" style={{ cursor: disabled ? (solPlanning ? "wait" : "not-allowed") : "pointer" }}>
+                      {solPlanning ? "Building route…" : insufficient ? insufLabel : `Buy ${tickerLabel(pair.baseSymbol)} with ${solInputDesc.sym} →`}
+                    </button>
+                  );
+                })()}
+                {solInputHuman > 0 && (solPayWith === "usdc" ? (usdcBal == null && !solUsdcErr) || solBalance == null : !solBalanceKnown) && <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT, marginTop: 6, textAlign: "center" }}>reading balance…</div>}
+                {solPayWith === "usdc" && usdcBal == null && solUsdcErr && <div style={{ fontFamily: MONO, fontSize: 9.5, color: NEG, marginTop: 6, textAlign: "center", wordBreak: "break-word" }}>USDC read failed: {solUsdcErr}</div>}
+                {!solModalOpen && <SwapNotice msg={solErr} href={venueHref} label={venueLabel} />}
+              </div>
+            )}
+            {/* quote route but no in-app fill → honest deep-link */}
+            {swapState.kind === "quote" && !(side === "buy" ? canInAppBuy : canInAppSell) && (
+              <a href={swapState.href} target="_blank" rel="noopener noreferrer"
+                className="nx-pill-silver nx-spot-cta" style={{ marginTop: 12, textDecoration: "none" }}>
+                {side === "sell" ? "Sell" : "Buy"} {tickerLabel(pair.baseSymbol)} on {swapState.completeVenue} →
+              </a>
+            )}
+            {swapState.kind === "deeplink" && (
+              <a href={swapState.href} target="_blank" rel="noopener noreferrer"
+                className="nx-pill-silver nx-spot-cta" style={{ marginTop: 12, textDecoration: "none" }}>
+                {side === "sell" ? "Sell" : "Swap"} {tickerLabel(pair.baseSymbol)} on {swapState.venue} →
+              </a>
+            )}
+            {swapState.kind === "noroute" && (
+              <div style={{ textAlign: "center", marginTop: 12, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: UI, fontSize: 13, fontWeight: 600, color: FAINT, background: "none", border: `1px solid ${BORD}`, borderRadius: 9999, cursor: "not-allowed" }}>
+                No route
+              </div>
+            )}
+            {!modalOpen && <SwapNotice msg={swapErr} href={venueHref} label={venueLabel} />}
+            {side === "buy" && bestLine(bestNow, pair.baseSymbol) && (
+              <div title={bestNow?.gasIncluded
+                ? "Each router’s own estimate after its fees, both after network gas: Flash prices its gas in; for spanDEX an estimate from the live gas price is taken off. The approval isn’t counted (both need one)."
+                : "Each router’s own estimate after its fees. Flash’s includes network gas; with spanDEX your wallet pays gas separately."}
+                style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 10, textAlign: "center" }}>
+                {bestLine(bestNow, pair.baseSymbol)}
+                <span style={{ color: FAINT }}> · {bestGasNote(bestNow)}</span>
+              </div>
+            )}
+            <FlashSpotButton openNonce={flashNonce} chainId={pair.chainId} tokenAddress={pair.baseAddress} symbol={pair.baseSymbol} side={side} defaultAmount={side === "buy" ? amount : (sellTokens > 0 ? sellTokens.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 18 }) : "")} defaultSl={spotSl} defaultTp={spotTp} priceUsd={pair.priceUsd ?? null} walletAddress={wallet} provider={provider} />
+            <FlashOrders chainId={pair.chainId} tokenAddress={pair.baseAddress} symbol={pair.baseSymbol} walletAddress={wallet} provider={provider} />
+          </>
+        )}
+
+        {/* honesty: where the order actually fills */}
+        <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.55, color: MUT, marginTop: 12 }}>
+          {showPerp
+            ? <>Nexus lists {pair.baseSymbol} as a perp. Trade it here on our book{isPerp ? <>, or switch to <b style={{ color: FOG }}>Spot</b> to buy/sell the token itself</> : null}.</>
+            : swapState.kind === "quote"
+            ? ((side === "buy" ? canInAppBuy : canInAppSell)
+              ? <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>. Your wallet signs. Exact-amount approval. Minimum received enforced on-chain.</>
+              : <>Route + price from <b style={{ color: FOG }}>{swapState.quoteRouter}</b>{side === "sell" && !holdsToken ? <> — connect the wallet holding {pair.baseSymbol} to sell in-app; meanwhile you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></> : swapState.completeVenue !== swapState.quoteRouter ? <>; you complete on <b style={{ color: FOG }}>{swapState.completeVenue}</b></> : <> — preview only</>}.</>)
+            : swapState.kind === "deeplink"
+            ? <>Nexus doesn’t run a spot book for {pair.baseSymbol}, so we route you to <b style={{ color: FOG }}>{swapState.venue}</b> where it can fill.</>
+            : <>No router quotes {pair.baseSymbol} right now — no honest fill to offer, so we don’t fake it.</>}
+        </div>
+
+        <button type="button" onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-pill-dark"
+          style={{ width: "100%", minHeight: 44, marginTop: 10, gap: 6, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG, padding: "0 14px", boxSizing: "border-box" }}>
+          ⇄ Swap majors in-app <span style={{ color: FAINT, fontWeight: 400 }}>· WooFi</span>
+        </button>
+      </>
+    );
+  };
+
   return (
     <>
       {renderSEOTags(pageMeta, pageTitle)}
-      <div className="nx-sheen" style={{ background: BG, minHeight: isMobile ? undefined : "100dvh", overflowX: "clip" }}>
-        {/* Capped + centered container with the shared SectionHeader, so Spot reads as one of the
-            Nexus custom surfaces (X-Ray / Feed / Proof), not a bespoke page. */}
-        <div style={{ ...readingShell(isMobile, isMobile ? { top: 12, bottom: 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
+      <div id="spot-root" className="nx-sheen" style={{ background: BG, minHeight: isMobile ? undefined : "100dvh", overflowX: "clip" }}>
+        {/* Phone foot clearance is for the sticky Buy/Sell bar, which only mounts once a pair
+            resolves; without one it is 96px of dead space above the dock (360px gate). */}
+        <div style={{ ...readingShell(isMobile, isMobile ? { top: 14, bottom: pair ? 96 : 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>
+        <div className={isLanding ? "nx-spot-deck" : undefined}>
         <SectionHeader title="Trade any token." />
-        {/* Back to the Spot landing (movers + majors + search) — a token detail otherwise had no
-            way home except leaving Spot and returning. Shows on any resolved/searching state. */}
-        {(query || perpOnly) && (
-          <button onClick={() => { setInput(""); navigate("/token"); }} className="nx-press"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: `1px solid ${BORD}`, borderRadius: 15, color: FOG, fontFamily: UI, fontSize: 12.5, padding: "6px 13px", cursor: "pointer", marginBottom: 14 }}>
-            ‹ Spot home
-          </button>
+
+        {/* Back to Spot home + quick Cross-chain switch on detail pages. */}
+        {(query || (!isLanding && perpOnly)) && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+            <button type="button" onClick={() => { setInput(""); navigate("/token"); }} className="nx-pill-dark"
+              style={{ minHeight: 40, gap: 6, color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 14px" }}>
+              ‹ Spot home
+            </button>
+            <button type="button" onClick={() => navigate("/token", { state: { xcOpen: true } })} className="nx-pill-dark"
+              style={{ minHeight: 40, gap: 6, color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 600, padding: "0 14px" }}>
+              Cross-chain
+            </button>
+          </div>
         )}
-        {(wallet || solSigner.address) && <HoldingsStrip holdings={holdings.length ? holdings : solHoldings} loading={holdingsLoading || (!!solSigner.address && solHoldings.length === 0 && solBalance == null && solBalanceErr == null)} onOpen={(h) => navigate(`/token/${encodeURIComponent(h.address || h.sym)}`)}
+
+        {(wallet || solSigner.address) && <HoldingsStrip holdings={holdings.length ? holdings : solHoldings} loading={holdingsLoading || (!!solSigner.address && solHoldings.length === 0 && solBalance == null && solBalanceErr == null)} onOpen={(h) => (isLanding ? loadIntoTicket(h.address || h.sym) : navigate(`/token/${encodeURIComponent(h.address || h.sym)}`))}
           empty={
-            // Empty wallet → the next real action, never a dead end. A Solana wallet with nothing to pay
-            // with gets USDC on Solana (the cross-chain card, preset); anyone else can run the agent on
-            // paper, which needs no funds.
             <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
               {solSigner.address && !wallet && needsSolanaFunds({ sol: solBalance, usdc: usdcBal })
                 ? <>
                     <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No SOL or USDC on Solana yet.</span>
-                    <button type="button" onClick={getUsdcOnSolana} style={NEXT_ACTION}>Get USDC on Solana →</button>
+                    <button type="button" onClick={getUsdcOnSolana} style={{ ...NEXT_ACTION, minHeight: 40 }}>Get USDC on Solana →</button>
                   </>
                 : <>
                     <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>No spot tokens in this wallet.</span>
-                    <button type="button" onClick={() => navigate("/lab?tab=agent")} style={NEXT_ACTION}>Run the agent on paper meanwhile. No funds needed →</button>
+                    <button type="button" onClick={() => navigate("/lab?tab=agent")} style={{ ...NEXT_ACTION, minHeight: 40 }}>Run the agent on paper meanwhile. No funds needed →</button>
                   </>}
             </div>
           } />}
-        {/* ── SEARCH ── Definitive's "Search CA or Token" */}
-        <form onSubmit={(e) => { e.preventDefault(); submit(input); }} style={{ display: "flex", gap: 8, marginBottom: 16, maxWidth: 640 }}>
-          {/* Relative wrapper so the one-tap clear (✕) sits inside the field — wiping a long
-              pasted CA in a single tap instead of holding backspace. mouseDown-preventDefault
-              keeps focus so the caret stays for a fresh type. */}
-          <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-            <input
-              value={input} onChange={(e) => setInput(e.target.value)}
-              placeholder="Search any token · symbol, name or contract"
-              spellCheck={false} autoCapitalize="off" autoCorrect="off"
-              style={{ width: "100%", background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, color: BRIGHT, fontFamily: UI, fontSize: 14, padding: "12px 40px 12px 14px", outline: "none", boxSizing: "border-box" }}
-            />
-            {input && (
-              <button type="button" aria-label="Clear search" title="Clear"
-                onMouseDown={(e) => e.preventDefault()} onClick={() => setInput("")}
-                style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", color: MUT, fontFamily: "var(--nx-font-ui)", fontSize: 15, lineHeight: 1, cursor: "pointer", borderRadius: 6 }}>✕</button>
-            )}
-          </div>
-          <button type="submit" style={{ flexShrink: 0, minHeight: 38, background: BRIGHT, color: "#0a0a0b", border: "none", borderRadius: 10, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "0 20px", cursor: "pointer" }}>Search</button>
-        </form>
-        {/* ── RECENTLY VIEWED ── the last tokens opened in this browser, reopened by contract address. */}
-        {viewedChips.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", margin: "-6px 0 16px", maxWidth: 640 }}>
-            <span style={{ fontFamily: UI, fontSize: 12, color: FAINT, marginRight: 2 }}>Recent</span>
-            {viewedChips.map((v) => {
-              const dot = chipDots[chipKey(v) as string];
-              const dotTitle = dot ? [dot.call ? `you have an open public call on ${v.sym}` : "", dot.buy ? "you bought this token here" : ""].filter(Boolean).join(" · ") : "";
-              return (
-                <Pill key={v.kind === "perp" ? `perp:${v.sym}` : `${v.chain}:${v.ca}`} size="sm" onClick={() => navigate(viewedHref(v))}
-                  title={`${v.kind === "perp" ? `${v.sym} · Nexus perp` : `${v.sym} · ${v.chain} · ${v.ca}`}${dotTitle ? ` · ${dotTitle}` : ""}`}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: isMobile ? 24 : undefined }}>
-                    <TokenLogo src={v.kind === "spot" ? (v as { img?: string }).img : null} sym={v.sym} size={14} />
-                    <span style={{ flexShrink: 0 }}>{v.sym}</span>
-                    <ChipId row={v} />
-                    {/* A dot = your open call or your buy (white, not green: it's a marker, not money). */}
-                    {dot && <span aria-label={dotTitle} style={{ width: 5, height: 5, borderRadius: "50%", background: C.brand, flexShrink: 0 }} />}
-                  </span>
-                </Pill>
-              );
-            })}
-            <button type="button" onClick={clearViewed} style={{ background: "none", border: "none", color: FAINT, fontFamily: UI, fontSize: 12, cursor: "pointer", padding: isMobile ? "0 8px" : "4px 6px", minHeight: isMobile ? 32 : undefined, display: "inline-flex", alignItems: "center" }}>Clear</button>
-          </div>
-        )}
 
-        {/* ── LANDING (no query) — live MOVERS discovery first, then the blurb + majors ── */}
-        {!query && (
-          <div>
-            <div style={{ maxWidth: 640, margin: "-8px 0 10px" }}>
-              <button type="button" className="nx-press" onClick={() => askNexus("What can you read for me on Spot: a token, a contract address, or a market?")}
-                style={{ ...NEXT_ACTION, fontWeight: 500, color: FOG, minHeight: 44, padding: "0 2px" }}>Ask ◆</button>
-            </div>
-            {/* Majors: Solana names open by their mint, so a guest can't land on a same-ticker copy.
-                No wallet → above Movers (nothing else to start from); a wallet → below, its own chips lead. */}
-            {!(wallet || solSigner.address) && <MajorsRow onOpen={(href) => navigate(href)} viewed={viewed} />}
-            <PublicCallsStrip onPick={(s) => submit(s)} onPost={() => navigate("/lab?tab=thesis")} />
-            <MoversRail onPick={(s) => submit(s)} />
-            <div style={{ maxWidth: 640 }}>
-              <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.6, color: MUT, marginBottom: 12 }}>
-                If Nexus lists it, you trade it here. If not, you’re routed to its pool.
+        {/* Detail-view search bar (landing puts search cleanly inside the top ticket card). */}
+        {query && renderSearchBar(false)}
+
+        {/* ── LANDING (no query) — Obsidian Mercury ticket first (Swap | Cross-chain), tabbed Markets below ── */}
+        {isLanding && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <section id="trade-ticket" ref={ticketRef} className="nx-obsidian" style={{ padding: isMobile ? 14 : 18, borderRadius: 16, scrollMarginTop: 72 }}>
+              <span aria-hidden className="nx-sheen-panel" style={SPOT_SHEEN} />
+              {/* Mode toggle: Swap | Cross-chain (replaces buried collapsible at bottom of page). */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 14 }}>
+                <div className="nx-seg" role="group" aria-label="Trade mode">
+                  <button type="button" aria-pressed={ticketMode === "swap"} onClick={() => setTicketMode("swap")} className="nx-seg-item"
+                    style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }}>
+                    Swap
+                  </button>
+                  <button type="button" aria-pressed={ticketMode === "crosschain"} onClick={() => setTicketMode("crosschain")} className="nx-seg-item"
+                    style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }}>
+                    Cross-chain
+                  </button>
+                </div>
+                {ticketMode === "swap" && pair && (
+                  <button type="button" onClick={() => navigate(`/token/${encodeURIComponent(pair.baseAddress || pair.baseSymbol)}?venue=spot`)}
+                    style={{ background: "none", border: "none", padding: "0 4px", minHeight: 44, fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: FOG, cursor: "pointer", whiteSpace: "nowrap" }}>
+                    Chart &amp; tape ↗
+                  </button>
+                )}
               </div>
-              {(wallet || solSigner.address) && <MajorsRow onOpen={(href) => navigate(href)} viewed={viewed} />}
-            </div>
-            <div id="cross-chain" ref={xcRef} style={{ maxWidth: 640, marginTop: 14, marginBottom: isMobile ? 0 : 88 }}>
-              {/* Folded by default (borst, 2026-11-05): Spot leads with tokens. It opens on its own when it is
-                  the reason you're here: a bridge prompt sent you (xcPreset) or a transfer is still moving
-                  (tracking resumes only while the card is mounted). The key re-mounts the fold with the preset. */}
-              <Collapsible key={`xcfold:${xcPreset?.xcTo || ""}:${xcPreset?.xcFund ? "fund" : ""}`} title="Cross-chain · move funds between chains" subtitle="via NEAR Intents · one transfer, no approval"
-                shortTitle="Cross-chain" shortSub="move funds between chains"
-                {...(xcPreset?.xcTo || xcPreset?.xcFund || hasTransferInFlight() ? { defaultOpen: true } : { storageKey: "nx_xc_open" })}>
-                {/* keyed on the preset so "Get USDC on Solana" from this page re-opens the card preset (its in-flight transfers persist + resume) */}
-                <CrossChainCard key={`xc:${xcPreset?.xcTo || ""}:${xcPreset?.xcRecipient || ""}:${xcPreset?.xcFund ? "fund" : ""}`} walletAddress={wallet} provider={provider}
-                  initialTo={xcPreset?.xcTo} initialRecipient={xcPreset?.xcRecipient} fund={!!xcPreset?.xcFund}
-                  solProvider={solProvider} solAddress={solSigner.address} />
-              </Collapsible>
+
+              {ticketMode === "crosschain" ? (
+                <div id="cross-chain" ref={xcRef}>
+                  <CrossChainCard
+                    key={`xc:${xcPreset?.xcTo || ""}:${xcPreset?.xcRecipient || ""}:${xcPreset?.xcFund ? "fund" : ""}`}
+                    walletAddress={wallet}
+                    provider={provider}
+                    initialTo={xcPreset?.xcTo}
+                    initialRecipient={xcPreset?.xcRecipient}
+                    fund={!!xcPreset?.xcFund}
+                    solProvider={solProvider}
+                    solAddress={solSigner.address}
+                    embedded
+                  />
+                </div>
+              ) : (
+                <>
+                  {/* Integrated token search / contract lookup (no flat-white button, no pill wall). */}
+                  {renderSearchBar(true)}
+
+                  {/* Compact recently viewed rail (only after user views tokens; single horizontal line). */}
+                  {viewedChips.length > 0 && (
+                    <div className="nx-chip-rail" style={{ marginBottom: 12 }}>
+                      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: FAINT, flexShrink: 0, marginRight: 2 }}>Recent</span>
+                      {viewedChips.map((v) => {
+                        const dot = chipDots[chipKey(v) as string];
+                        const dotTitle = dot ? [dot.call ? `you have an open public call on ${v.sym}` : "", dot.buy ? "you bought this token here" : ""].filter(Boolean).join(" · ") : "";
+                        return (
+                          <button key={v.kind === "perp" ? `perp:${v.sym}` : `${v.chain}:${v.ca}`} type="button" onClick={() => loadIntoTicket(v.kind === "perp" ? v.sym : v.ca)}
+                            title={`${v.kind === "perp" ? `${v.sym} · Nexus perp` : `${v.sym} · ${v.chain} · ${v.ca}`}${dotTitle ? ` · ${dotTitle}` : ""}`}
+                            className="nx-pill-dark"
+                            style={{ flexShrink: 0, gap: 5, minHeight: 36, padding: "0 11px", fontFamily: UI, fontSize: 12, fontWeight: 600, color: FOG }}>
+                            <TokenLogo src={v.kind === "spot" ? (v as { img?: string }).img : null} sym={v.sym} size={14} />
+                            <span>{v.sym}</span>
+                            {dot && <span aria-label={dotTitle} style={{ width: 5, height: 5, borderRadius: "50%", background: C.brand, flexShrink: 0 }} />}
+                          </button>
+                        );
+                      })}
+                      <button type="button" onClick={clearViewed} style={{ flexShrink: 0, background: "none", border: "none", color: FAINT, fontFamily: UI, fontSize: 12, cursor: "pointer", padding: "0 8px", minHeight: 36 }}>Clear</button>
+                    </div>
+                  )}
+
+                  {/* Active pair header strip — fixed minHeight avoids CLS while resolving. */}
+                  {perpOnly && !pair ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 12, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.08)", minHeight: 56, boxSizing: "border-box" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <span className="nx-avatar-ring" aria-hidden style={{ width: 32, height: 32, borderRadius: "50%", background: BG, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 13, color: FOG }}>{perpOnly.slice(0, 1)}</span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>{perpOnly}</div>
+                            <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: MUT, textTransform: "uppercase" }}>Nexus perp · WooFi majors</div>
+                          </div>
+                        </div>
+                        <button type="button" onClick={() => navigate(`/perp/PERP_${perpOnly}_USDC`)} className="nx-pill-dark"
+                          style={{ minHeight: 36, padding: "0 12px", fontFamily: UI, fontSize: 12, fontWeight: 600, color: FOG }}>
+                          Perp →
+                        </button>
+                      </div>
+                      <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: MUT }}>
+                        No single canonical DEX spot pool for <b style={{ color: BRIGHT }}>{perpOnly}</b>. Swap majors in-app via WooFi, or trade the perp book directly.
+                      </div>
+                      <button type="button" onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-pill-silver nx-spot-cta">
+                        ⇄ Swap majors in-app · WooFi
+                      </button>
+                      <button type="button" onClick={() => navigate(`/perp/PERP_${perpOnly}_USDC`)} className="nx-pill-dark"
+                        style={{ width: "100%", minHeight: 44, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG }}>
+                        Trade {perpOnly} on the Nexus perp book →
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", marginBottom: 14, borderRadius: 12, background: "rgba(8,8,10,0.68)", border: "1px solid rgba(255,255,255,0.08)", minHeight: 58, boxSizing: "border-box" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <TokenLogo src={pair ? logoSrc : null} sym={pair?.baseSymbol || "SOL"} size={32} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "baseline", gap: 5, flexWrap: "wrap" }}>
+                              <span style={{ fontFamily: UI, fontSize: 15.5, fontWeight: 600, color: BRIGHT }}>{pair?.baseSymbol || (loading ? "SOL" : "—")}</span>
+                              <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT }}>/ {pair?.quoteSymbol || "USDC"}</span>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
+                              <span style={{ fontFamily: MONO, fontSize: 10, color: MUT, textTransform: "capitalize" }}>{pair?.chainId || "solana"}</span>
+                              {pair?.baseAddress && (
+                                <button type="button" onClick={copyCa} title="Copy contract address"
+                                  style={{ background: "none", border: "none", padding: 0, fontFamily: UI, fontSize: 11, color: copied ? BRIGHT : FAINT, cursor: "pointer" }}>
+                                  {copied ? "copied ✓" : shortAddr(pair.baseAddress)}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right", flexShrink: 0 }}>
+                          <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, color: BRIGHT, fontVariantNumeric: "tabular-nums", lineHeight: 1.2 }}>
+                            {pair ? fmtPrice(pair.priceUsd) : "—"}
+                          </div>
+                          <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 2, color: pair?.priceChange24h != null ? (pair.priceChange24h > 0 ? POS : pair.priceChange24h < 0 ? NEG : MUT) : MUT }}>
+                            {pair?.priceChange24h != null ? `${pair.priceChange24h > 0 ? "+" : "−"}${Math.abs(pair.priceChange24h).toFixed(2)}%` : loading ? "loading" : "24h —"}
+                          </div>
+                        </div>
+                      </div>
+                      {caution && (
+                        <div style={{ fontFamily: UI, fontSize: 12, color: SIGNAL.watch, lineHeight: 1.45, marginBottom: 12 }}>{caution}</div>
+                      )}
+                      {renderTradeTicketBody()}
+                    </>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* Compact tabbed Obsidian Mercury discovery below the ticket (zero pill clouds). */}
+            <MarketDiscovery activeSym={pair?.baseSymbol || perpOnly || (loading ? "SOL" : null)} onPick={loadIntoTicket} onPost={() => navigate("/lab?tab=thesis")} />
+
+            <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: FAINT, textAlign: "center" }}>
+              If Nexus lists it, you trade it here. If not, you’re routed to its pool.
             </div>
           </div>
         )}
@@ -1610,7 +2136,8 @@ export default function TokenTerminal() {
               Paste the exact <b style={{ color: FOG }}>contract address</b> (0x… on EVM, or the mint on Solana) in the search above to trade it directly — or look it up on DexScreener and copy the address.
             </div>
             <a href={`https://dexscreener.com/search?q=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer"
-              style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: BRIGHT, textDecoration: "none", border: `1px solid ${BORD}`, borderRadius: 7, padding: "8px 12px", alignSelf: "flex-start" }}>
+              className="nx-pill-dark"
+              style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: BRIGHT, textDecoration: "none", minHeight: 44, padding: "0 16px", alignSelf: "flex-start" }}>
               Open “{query}” on DexScreener ↗
             </a>
           </div>
@@ -1623,28 +2150,28 @@ export default function TokenTerminal() {
 
         {/* ── PERP-PREFERRED MAJOR (no trusted spot pair) ── Kept in Spot instead of bouncing to the
             /perp book: WooFi fills the big majors in-app, and the perp book stays one tap away. ── */}
-        {perpOnly && !pair && !loading && (
-          <div style={{ background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: isMobile ? 18 : 24, maxWidth: 560, marginTop: 4 }}>
+        {query && perpOnly && !pair && !loading && (
+          <div className="nx-obsidian" style={{ padding: isMobile ? 18 : 24, maxWidth: 560, marginTop: 4, borderRadius: 16 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <div style={{ width: 36, height: 36, borderRadius: "50%", background: BG, border: `1px solid ${BORD}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 15, color: MUT }}>{perpOnly.slice(0, 1)}</div>
+              <div className="nx-avatar-ring" style={{ width: 36, height: 36, borderRadius: "50%", background: BG, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 15, color: FOG }}>{perpOnly.slice(0, 1)}</div>
               <div>
                 <div style={{ fontFamily: MONO, fontSize: 18, fontWeight: 700, color: BRIGHT }}>{perpOnly}</div>
-                <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: FAINT, textTransform: "uppercase" }}>Nexus perp market</div>
+                <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: MUT, textTransform: "uppercase" }}>Nexus perp market</div>
               </div>
             </div>
             <CoinPaperStrip coin={perpOnly} style={{ marginBottom: 12 }} />
             <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.6, color: MUT, marginBottom: 16 }}>
               There’s no trusted spot pool to price <b style={{ color: BRIGHT }}>{perpOnly}</b> here, so we don’t fake one. Swap the majors in-app via <b style={{ color: BRIGHT }}>WooFi</b>, or trade <b style={{ color: BRIGHT }}>{perpOnly}</b> on the Nexus perp book. A public call on it is graded from public price.
             </div>
-            <button onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-press"
-              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, border: "none", borderRadius: 9, padding: "13px 0", cursor: "pointer", marginBottom: 10 }}>
+            <button type="button" onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-pill-silver nx-spot-cta"
+              style={{ marginBottom: 10 }}>
               ⇄ Swap majors in-app · WooFi
             </button>
-            <button onClick={() => navigate(`/perp/PERP_${perpOnly}_USDC`)} className="nx-press"
-              style={{ width: "100%", textAlign: "center", fontFamily: UI, fontSize: 13, fontWeight: 600, color: MUT, background: "none", border: `1px solid ${BORD}`, borderRadius: 9, padding: "12px 0", cursor: "pointer" }}>
+            <button type="button" onClick={() => navigate(`/perp/PERP_${perpOnly}_USDC`)} className="nx-pill-dark"
+              style={{ width: "100%", minHeight: 44, textAlign: "center", fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG }}>
               Trade {perpOnly} on the Nexus perp book →
             </button>
-            <button type="button" onClick={() => postCall(perpOnly)} disabled={postingCall} style={{ ...NEXT_ACTION, marginTop: 12 }}>
+            <button type="button" onClick={() => postCall(perpOnly)} disabled={postingCall} style={{ ...NEXT_ACTION, marginTop: 12, minHeight: 40 }}>
               {postingCall ? "Reading the mark…" : `Post a call on ${perpOnly} →`}
             </button>
             <CoinPaperRuns coin={perpOnly} style={{ marginTop: 14, marginBottom: 0 }} />
@@ -1652,10 +2179,10 @@ export default function TokenTerminal() {
         )}
 
         {/* ── THE TERMINAL ── */}
-        {pair && (
+        {query && pair && (
           <>
             {/* header: identity + stats */}
-            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: isMobile ? "14px" : "16px 18px", background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, marginBottom: 12, rowGap: 12 }}>
+            <div className="nx-obsidian" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", padding: isMobile ? "14px" : "16px 18px", borderRadius: 16, marginBottom: 12, rowGap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 <TokenLogo src={logoSrc} sym={pair.baseSymbol} size={36} />
                 <div style={{ minWidth: 0 }}>
@@ -1911,15 +2438,12 @@ export default function TokenTerminal() {
               </>)}
 
               {/* trade panel — honest routing, no fake fills */}
-              <div id="trade-ticket" ref={ticketRef} style={{ background: CARD, border: `1px solid ${BORD}`, borderRadius: 12, padding: 14, scrollMarginTop: 72, order: 3, marginBottom: isMobile ? 12 : 0 }}>
+              <div id="trade-ticket" ref={ticketRef} className="nx-obsidian" style={{ borderRadius: 16, padding: 14, scrollMarginTop: 72, order: 3, marginBottom: isMobile ? 12 : 0 }}>
                 {/* collapse toggle — fold the buy/sell panel to give the chart + tape the room */}
-                <button onClick={() => setTradeOpen((o) => !o)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", background: "none", border: "none", padding: 0, marginBottom: tradeOpen ? 12 : 0, cursor: "pointer" }}>
+                <button type="button" onClick={() => setTradeOpen((o) => !o)} style={{ width: "100%", minHeight: 40, display: "flex", alignItems: "center", justifyContent: "space-between", background: "none", border: "none", padding: 0, marginBottom: tradeOpen ? 12 : 0, cursor: "pointer" }}>
                   <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, minWidth: 0 }}>
                     <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, color: BRIGHT }}>{showPerp ? "Trade perp" : "Trade spot"}</span>
-                    {/* On our book, funding is part of the cost of holding: show it where the size is chosen. */}
                     {(() => {
-                      // On our book, funding is part of the cost of holding: show it where the size is chosen. The plain
-                      // open-call count rides beside it (no side split), so it sits by the ticket on desktop too.
                       const fund = showPerp && sig ? (fundingPayLine(sig.fundingAnnualPct) as string | null) : null;
                       const n = callers ? openCallCount(callers) : 0;
                       const parts = [fund, n > 0 ? `${n} public call${n === 1 ? "" : "s"} open` : null].filter(Boolean);
@@ -1928,298 +2452,7 @@ export default function TokenTerminal() {
                   </span>
                   <Chevron open={tradeOpen} />
                 </button>
-                {tradeOpen && (<>
-                {/* Perp/Spot venue — a listed perp trades BOTH our book AND spot; the toggle picks
-                    which. Non-perp tokens are spot only (no toggle). */}
-                {isPerp && (
-                  <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-                    {(["perp", "spot"] as const).map((v) => (
-                      <Pill key={v} grow active={venue === v} onClick={() => setVenue(v)}>{v === "perp" ? "Perp · our book" : "Spot"}</Pill>
-                    ))}
-                  </div>
-                )}
-
-                {/* side — Long/Short on the perp book, Buy/Sell on spot */}
-                <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-                  {(["buy", "sell"] as const).map((s) => (
-                    <button key={s} onClick={() => setSide(s)} style={{ flex: 1, fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: side === s ? "#0a0a0b" : s === "buy" ? POS : NEG, background: side === s ? (s === "buy" ? POS : NEG) : "none", border: `1px solid ${s === "buy" ? POS : NEG}55`, borderRadius: 10, padding: "9px 0", cursor: "pointer" }}>{showPerp ? (s === "buy" ? "Long" : "Short") : (s === "buy" ? "Buy" : "Sell")}</button>
-                  ))}
-                </div>
-
-                {/* amount — USD for a buy / Long / Short; a typed token amount (any size, or MAX) for
-                    a SPOT SELL, with 25/50/MAX quick-fills that populate the field. */}
-                {isSpotSell ? (
-                  <>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FAINT, textTransform: "uppercase", marginBottom: 5 }}>
-                      <span>Sell{held ? ` · bal ${held.amountLabel} ${pair.baseSymbol}` : " · no balance"}</span>
-                      {/* unit toggle — type the amount in tokens or in $ */}
-                      <span style={{ display: "flex", gap: 4 }}>
-                        {(["token", "usd"] as const).map((u) => (
-                          <button key={u} onClick={() => { setSellUnit(u); setSellAmt(""); setSellMax(false); }} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: sellUnit === u ? BRIGHT : FAINT, background: sellUnit === u ? "#ededf012" : "none", border: `1px solid ${sellUnit === u ? "#ededf033" : BORD}`, borderRadius: 5, padding: "3px 7px", cursor: "pointer" }}>{u === "usd" ? "USD" : pair.baseSymbol}</button>
-                        ))}
-                      </span>
-                    </div>
-                    <input value={sellAmt} onChange={(e) => { setSellAmt(e.target.value.replace(/[^0-9.]/g, "")); setSellMax(false); }} inputMode="decimal" placeholder={sellUnit === "usd" ? "$0.00" : "0.0"}
-                      style={{ width: "100%", background: BG, border: `1px solid ${BORD}`, borderRadius: 10, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "10px 12px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 8, boxSizing: "border-box" }} />
-                    <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-                      {[25, 50, 100].map((v) => {
-                        const active = v === 100 && sellMax;
-                        const fill = (frac: number) => sellUnit === "usd" && sellPrice > 0 ? String(Number((frac * sellPrice).toFixed(2))) : String(Number(frac.toFixed(6)));
-                        return (
-                          <button key={v} disabled={!held} onClick={() => {
-                            if (!held) return;
-                            if (v >= 100) { setSellMax(true); setSellAmt(fill(held.amount)); }
-                            else { setSellMax(false); setSellAmt(fill(held.amount * v / 100)); }
-                          }} style={{ flex: 1, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: active ? "#0a0a0b" : held ? FOG : FAINT, background: active ? BRIGHT : BG, border: `1px solid ${active ? BRIGHT : BORD}`, borderRadius: 15, height: 30, cursor: held ? "pointer" : "not-allowed" }}>{v === 100 ? "MAX" : `${v}%`}</button>
-                        );
-                      })}
-                    </div>
-                    {/* Receive — token→token: rotate the sold token straight into another (WETH / a recent),
-                        or keep the default USDC. Only when we can actually sign it in-app (Fabric · EVM ·
-                        wallet · balance). The sold token stays the only approve; this just picks the output. */}
-                    {canInAppSell && receiveTargets.length > 0 && (
-                      <>
-                        <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FAINT, textTransform: "uppercase", marginBottom: 5 }}>Receive</div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-                          {[null, ...receiveTargets].map((t) => {
-                            const key = t ? t.token.toLowerCase() : "usdc";
-                            const sel = (sellOut ? sellOut.token.toLowerCase() : "usdc") === key;
-                            return (
-                              <button key={key} onClick={() => setSellOut(t)}
-                                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: sel ? BRIGHT : MUT, background: sel ? "#ededf012" : BG, border: `1px solid ${sel ? "#ededf044" : BORD}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer" }}>
-                                {t ? t.sym : "USDC"}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FAINT, textTransform: "uppercase", marginBottom: 5 }}>Amount (USD)</div>
-                    <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00"
-                      style={{ width: "100%", background: BG, border: `1px solid ${BORD}`, borderRadius: 10, color: BRIGHT, fontFamily: UI, fontSize: 20, fontWeight: 600, padding: "10px 12px", fontVariantNumeric: "tabular-nums", outline: "none", marginBottom: 8, boxSizing: "border-box" }} />
-                    <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-                      {[50, 100, 250, 1000].map((v) => (
-                        <Pill key={v} grow active={amount === String(v)} onClick={() => setAmount(String(v))}>${v}</Pill>
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: UI, fontSize: 13, color: MUT, marginBottom: 4 }}>
-                  <span>Est. {isSpotSell || side === "sell" ? "value" : "output"}</span>
-                  <span style={{ color: BRIGHT }}>{isSpotSell
-                    ? (sellUsdEst != null ? `~$${sellUsdEst.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—")
-                    : (estOut != null ? `${estOut.toLocaleString("en-US", { maximumFractionDigits: estOut >= 1 ? 2 : 6 })} ${pair.baseSymbol}` : "—")}</span>
-                </div>
-
-                {/* route-confirmed preview badge (spot only) — a real quote (Jupiter / Fabric) */}
-                {showSpot && swapState.kind === "quote" && (
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10, fontFamily: UI, fontSize: 12.5, color: FOG }}>
-                    <span>✓ Route via {swapState.quoteRouter}</span>
-                    {swapState.impact != null && <span style={{ color: swapState.impact >= 3 ? NEG : MUT }}>~{swapState.impact.toFixed(swapState.impact >= 1 ? 1 : 2)}% impact · ${Math.round(swapState.probeUsd).toLocaleString("en-US")}</span>}
-                  </div>
-                )}
-
-                {/* ── PERP: Long/Short on our own book ── */}
-                {showPerp && route && (
-                  <a href={route.href}
-                    style={{ display: "block", textAlign: "center", marginTop: 12, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: side === "buy" ? POS : NEG, borderRadius: 9, padding: "13px 0", textDecoration: "none" }}>
-                    {side === "buy" ? "Long" : "Short"} {pair.baseSymbol} on Nexus →
-                  </a>
-                )}
-
-                {/* ── SPOT: in-app buy/sell when we can sign it (Fabric · EVM · wallet), else the
-                       honest deep-link. A SELL also needs a detected on-chain balance to size it. ── */}
-                {showSpot && (
-                  <>
-                    {side === "buy" && swapState.kind === "quote" && canInAppBuy && (
-                      <>
-                        {/* Best price routes the main BUY: spanDEX by default, Flash when it nets clearly more
-                            after gas on this exact ticket (routeFor). Either way a confirm screen quotes again. */}
-                        <button onClick={buyRoute === "flash" ? () => setFlashNonce((n) => n + 1) : openSwap} disabled={planning}
-                          style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: POS, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
-                          {planning ? "Building route…" : buyRoute === "flash" ? `Buy ${pair.baseSymbol} · best price via Flash →` : `Buy ${pair.baseSymbol} in-app →`}
-                        </button>
-                        <div style={{ textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 12.5, color: MUT }}>
-                          {buyRoute === "flash" && (<>
-                            <button onClick={openSwap} disabled={planning} style={{ background: "none", border: "none", padding: 0, fontFamily: UI, fontSize: 12.5, color: MUT, textDecoration: "underline", cursor: planning ? "wait" : "pointer" }}>or buy via spanDEX</button>
-                            <span style={{ color: FAINT }}> · </span>
-                          </>)}
-                          <a href={swapState.href} target="_blank" rel="noopener noreferrer" style={{ color: MUT, textDecoration: "none" }}>
-                            or complete on {swapState.completeVenue} ↗
-                          </a>
-                        </div>
-                      </>
-                    )}
-                    {side === "sell" && swapState.kind === "quote" && canInAppSell && (
-                      <>
-                        <button onClick={openSell} disabled={planning}
-                          style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: planning ? "wait" : "pointer", opacity: planning ? 0.7 : 1 }}>
-                          {planning ? "Building route…" : sellOut ? `Sell ${pair.baseSymbol} → ${sellOut.sym} in-app →` : `Sell ${pair.baseSymbol} in-app →`}
-                        </button>
-                        <a href={swapState.href} target="_blank" rel="noopener noreferrer"
-                          style={{ display: "block", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 12.5, color: MUT, textDecoration: "none" }}>
-                          or complete on {swapState.completeVenue} ↗
-                        </a>
-                      </>
-                    )}
-                    {/* ◎ Solana in-app SELL (Jupiter, token → USDC) — mirrors the EVM sell button. The
-                        sell ticket above (amount/chips) is shared; this just signs it. The bright Jupiter
-                        deep-link below stays as the fallback (same pattern as the Solana buy). */}
-                    {side === "sell" && canInAppSolSell && (
-                      <button onClick={openSolSell} disabled={solPlanning}
-                        style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#fff", background: NEG, border: "none", borderRadius: 9, padding: "13px 0", cursor: solPlanning ? "wait" : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
-                        {solPlanning ? "Building route…" : `Sell ${pair.baseSymbol} → USDC in-app →`}
-                      </button>
-                    )}
-                    {side === "sell" && canInAppSolSell && !solModalOpen && <SwapNotice msg={solErr} href={venueHref} label={venueLabel} />}
-                    {/* ◎ Solana in-app BUY (Jupiter) — additive; the deep-link below stays. Mounts on
-                        signer + Jupiter quote (NOT on amount). Pay with native SOL OR USDC (same pubkey).
-                        SOL ticket keeps the SOL/USD unit toggle; USDC ticket types USDC directly. */}
-                    {canSolBuy && (
-                      <div style={{ marginTop: 10, background: BG, border: `1px solid ${BORD}`, borderRadius: 9, padding: 11 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7 }}>
-                          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FOG, textTransform: "uppercase" }}>◎ Buy in-app · pay with</span>
-                          {/* input-token toggle — spend native SOL or USDC */}
-                          <span style={{ display: "flex", gap: 4 }}>
-                            {(["sol", "usdc"] as const).map((p) => (
-                              <button key={p} onClick={() => { setSolPayWith(p); setSolAmt(""); }} style={{ minHeight: 32, minWidth: 44, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: solPayWith === p ? BRIGHT : FAINT, background: solPayWith === p ? "#ededf012" : "none", border: `1px solid ${solPayWith === p ? "#ededf033" : BORD}`, borderRadius: 5, padding: "3px 7px", cursor: "pointer" }}>{p === "usdc" ? "USDC" : "SOL"}</button>
-                            ))}
-                          </span>
-                        </div>
-                        {needsSolanaFunds({ sol: solBalance, usdc: usdcBal }) && (
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", background: CARD, border: `1px solid ${BORD}`, borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
-                            <span style={{ fontFamily: UI, fontSize: 12.5, color: FOG }}>No SOL or USDC on Solana to pay with.</span>
-                            <button type="button" onClick={() => navigate("/token", { state: { xcTo: "USDC.sol", xcRecipient: solSigner.address || "" } })}
-                              style={{ background: "none", border: "none", padding: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: BRIGHT, cursor: "pointer" }}>Get USDC on Solana →</button>
-                          </div>
-                        )}
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: FAINT, textTransform: "uppercase", marginBottom: 5 }}>
-                          <span>{solPayWith === "usdc"
-                            ? (usdcBal != null ? `Bal ${usdcBal.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC` : "USDC bal —")
-                            : (solBalance != null ? `Bal ${solBalance.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL${solUsd ? ` · $${(solBalance * solUsd).toLocaleString("en-US", { maximumFractionDigits: 2 })}` : ""}` : "Balance —")}</span>
-                          {/* SOL ticket keeps its SOL/USD unit toggle; USDC ticket just shows the signer note */}
-                          {solPayWith === "sol"
-                            ? <span style={{ display: "flex", gap: 4 }}>{(["sol", "usd"] as const).map((u) => (
-                                <button key={u} onClick={() => { setSolUnit(u); setSolAmt(""); }} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: solUnit === u ? BRIGHT : FAINT, background: solUnit === u ? "#ededf012" : "none", border: `1px solid ${solUnit === u ? "#ededf033" : BORD}`, borderRadius: 5, padding: "3px 7px", cursor: "pointer" }}>{u === "usd" ? "USD" : "SOL"}</button>
-                              ))}</span>
-                            : <span style={{ color: FAINT }}>Jupiter · you sign</span>}
-                        </div>
-                        <input value={solAmt} onChange={(e) => setSolAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder={solPayWith === "usdc" ? "0.00 USDC" : solUnit === "usd" ? "$0.00" : "0.0 SOL"}
-                          style={{ width: "100%", boxSizing: "border-box", background: CARD, border: `1px solid ${BORD}`, borderRadius: 8, color: BRIGHT, fontFamily: MONO, fontSize: 16, fontWeight: 600, padding: "9px 11px", outline: "none", marginBottom: 7 }} />
-                        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-                          {solPayWith === "usdc"
-                            ? [25, 50, 100].map((v) => {
-                                const canFill = usdcBal != null && usdcBal > 0;
-                                return (
-                                  <button key={v} disabled={!canFill} onClick={() => { if (!canFill) return; const frac = v >= 100 ? usdcBal! : (usdcBal! * v / 100); setSolAmt(String(Number(frac.toFixed(2)))); }}
-                                    style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: canFill ? MUT : FAINT, background: CARD, border: `1px solid ${BORD}`, borderRadius: 6, padding: "6px 0", cursor: canFill ? "pointer" : "not-allowed" }}>{v === 100 ? "Max" : `${v}%`}</button>
-                                );
-                              })
-                            : solUnit === "usd"
-                              ? [5, 25, 100].map((v) => (
-                                  <button key={v} onClick={() => setSolAmt(String(v))} style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: MUT, background: CARD, border: `1px solid ${BORD}`, borderRadius: 6, padding: "6px 0", cursor: "pointer" }}>${v}</button>
-                                ))
-                              : [25, 50, 100].map((v) => {
-                                  const canFill = solBalance != null && solBalance > 0;
-                                  // MAX reserves a small SOL buffer for fees + wSOL rent so it doesn't guarantee-fail.
-                                  return (
-                                    <button key={v} disabled={!canFill} onClick={() => { if (!canFill) return; const frac = v >= 100 ? Math.max(0, solBalance! - 0.01) : (solBalance! * v / 100); setSolAmt(String(Number(frac.toFixed(6)))); }}
-                                      style={{ flex: 1, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: canFill ? MUT : FAINT, background: CARD, border: `1px solid ${BORD}`, borderRadius: 6, padding: "6px 0", cursor: canFill ? "pointer" : "not-allowed" }}>{v === 100 ? "Max" : `${v}%`}</button>
-                                  );
-                                })}
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 10.5, color: MUT, marginBottom: 8 }}>
-                          <span>Est. output{solInputHuman > 0 ? ` · ${solInputHuman.toLocaleString("en-US", { maximumFractionDigits: solPayWith === "usdc" ? 2 : 4 })} ${solInputDesc.sym}` : ""}</span>
-                          <span style={{ color: BRIGHT }}>{solEstOut != null ? `≈ ${solEstOut.toLocaleString("en-US", { maximumFractionDigits: solEstOut >= 1 ? 2 : 6 })} ${pair.baseSymbol}` : "—"}</span>
-                        </div>
-                        {(() => {
-                          const known = solPayWith === "usdc" ? (usdcBal != null && solBalance != null) : solBalanceKnown;
-                          const insufficient = solInputHuman > 0 && known && !solInputAffordable;
-                          const disabled = solPlanning || insufficient;
-                          const insufLabel = solPayWith === "usdc"
-                            ? (usdcBal != null && solInputHuman > usdcBal ? "Insufficient USDC" : "Need SOL for fees")
-                            : "Insufficient SOL";
-                          return (
-                            <button onClick={openSolBuy} disabled={disabled}
-                              style={{ display: "block", width: "100%", minHeight: 44, textAlign: "center", fontFamily: UI, fontSize: 14, fontWeight: 600, color: insufficient ? FAINT : "#0a0a0b", background: insufficient ? "none" : POS, border: insufficient ? `1px solid ${BORD}` : "none", borderRadius: 9, padding: "12px 0", cursor: disabled ? (solPlanning ? "wait" : "not-allowed") : "pointer", opacity: solPlanning ? 0.7 : 1 }}>
-                              {solPlanning ? "Building route…" : insufficient ? insufLabel : `Buy ${pair.baseSymbol} with ${solInputDesc.sym} →`}
-                            </button>
-                          );
-                        })()}
-                        {solInputHuman > 0 && (solPayWith === "usdc" ? (usdcBal == null && !solUsdcErr) || solBalance == null : !solBalanceKnown) && <div style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT, marginTop: 6, textAlign: "center" }}>reading balance…</div>}
-                        {solPayWith === "usdc" && usdcBal == null && solUsdcErr && <div style={{ fontFamily: MONO, fontSize: 9.5, color: NEG, marginTop: 6, textAlign: "center", wordBreak: "break-word" }}>USDC read failed: {solUsdcErr}</div>}
-                        {!solModalOpen && <SwapNotice msg={solErr} href={venueHref} label={venueLabel} />}
-                      </div>
-                    )}
-                    {/* quote route but no in-app fill (no wallet, non-Fabric, or — for a sell — no
-                        detected balance) → the honest deep-link, which fills either direction. */}
-                    {swapState.kind === "quote" && !(side === "buy" ? canInAppBuy : canInAppSell) && (
-                      <a href={swapState.href} target="_blank" rel="noopener noreferrer"
-                        style={{ display: "block", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, borderRadius: 9, padding: "13px 0", textDecoration: "none" }}>
-                        {side === "sell" ? "Sell" : "Buy"} {tickerLabel(pair.baseSymbol)} on {swapState.completeVenue} →
-                      </a>
-                    )}
-                    {swapState.kind === "deeplink" && (
-                      <a href={swapState.href} target="_blank" rel="noopener noreferrer"
-                        style={{ display: "block", textAlign: "center", marginTop: 12, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, borderRadius: 9, padding: "13px 0", textDecoration: "none" }}>
-                        {side === "sell" ? "Sell" : "Swap"} {tickerLabel(pair.baseSymbol)} on {swapState.venue} →
-                      </a>
-                    )}
-                    {swapState.kind === "noroute" && (
-                      <div style={{ textAlign: "center", marginTop: 12, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FAINT, background: "none", border: `1px solid ${BORD}`, borderRadius: 9, padding: "12px 0", cursor: "not-allowed" }}>
-                        No route
-                      </div>
-                    )}
-                    {!modalOpen && <SwapNotice msg={swapErr} href={venueHref} label={venueLabel} />}
-                    {/* Flash — a third EVM router next to Fabric (self-hides off-EVM). Market, limit, TWAP
-                        and stop orders, confirm-modal, non-custodial. Fabric stays first, Uniswap stays
-                        the no-route link. */}
-                    {/* Prefill in the FLASH unit, not the ticket's label: BUY size = the ticket USDC
-                        amount; SELL size = the ticket TOKEN quantity (reuse sellTokens, which already
-                        resolves MAX→balance and the USD toggle via $/mark) — never the USD label, and
-                        empty ticket → empty (no invented default). */}
-                    {side === "buy" && bestLine(bestNow, pair.baseSymbol) && (
-                      <div title={bestNow?.gasIncluded
-                        ? "Each router’s own estimate after its fees, both after network gas: Flash prices its gas in; for spanDEX an estimate from the live gas price is taken off. The approval isn’t counted (both need one)."
-                        : "Each router’s own estimate after its fees. Flash’s includes network gas; with spanDEX your wallet pays gas separately."}
-                        style={{ fontFamily: MONO, fontSize: 10.5, color: FOG, marginTop: 10, textAlign: "center" }}>
-                        {bestLine(bestNow, pair.baseSymbol)}
-                        <span style={{ color: FAINT }}> · {bestGasNote(bestNow)}</span>
-                      </div>
-                    )}
-                    <FlashSpotButton openNonce={flashNonce} chainId={pair.chainId} tokenAddress={pair.baseAddress} symbol={pair.baseSymbol} side={side} defaultAmount={side === "buy" ? amount : (sellTokens > 0 ? sellTokens.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 18 }) : "")} defaultSl={spotSl} defaultTp={spotTp} priceUsd={pair.priceUsd ?? null} walletAddress={wallet} provider={provider} />
-                    {/* The wallet's Flash orders: open first, cancel (gasless signature), and the
-                        standing approvals to Flash with a one-tap revoke. Hidden when there's nothing. */}
-                    <FlashOrders chainId={pair.chainId} tokenAddress={pair.baseAddress} symbol={pair.baseSymbol} walletAddress={wallet} provider={provider} />
-                  </>
-                )}
-
-                {/* honesty: where the order actually fills */}
-                <div style={{ fontFamily: UI, fontSize: 12, lineHeight: 1.55, color: MUT, marginTop: 12 }}>
-                  {showPerp
-                    ? <>Nexus lists {pair.baseSymbol} as a perp. Trade it here on our book{isPerp ? <>, or switch to <b style={{ color: MUT }}>Spot</b> to buy/sell the token itself</> : null}.</>
-                    : swapState.kind === "quote"
-                    ? ((side === "buy" ? canInAppBuy : canInAppSell)
-                      ? <>Route + price from <b style={{ color: MUT }}>{swapState.quoteRouter}</b>. Your wallet signs. Exact-amount approval. Minimum received enforced on-chain.</>
-                      : <>Route + price from <b style={{ color: MUT }}>{swapState.quoteRouter}</b>{side === "sell" && !holdsToken ? <> — connect the wallet holding {pair.baseSymbol} to sell in-app; meanwhile you complete on <b style={{ color: MUT }}>{swapState.completeVenue}</b></> : swapState.completeVenue !== swapState.quoteRouter ? <>; you complete on <b style={{ color: MUT }}>{swapState.completeVenue}</b></> : <> — preview only</>}.</>)
-                    : swapState.kind === "deeplink"
-                    ? <>Nexus doesn’t run a spot book for {pair.baseSymbol}, so we route you to <b style={{ color: MUT }}>{swapState.venue}</b> where it can fill.</>
-                    : <>No router quotes {pair.baseSymbol} right now — no honest fill to offer, so we don’t fake it. The read above still stands.</>}
-                </div>
-
-                {/* ── WooFi majors panel (additive) — an in-app fill for the majors WooFi routes,
-                    separate from the per-token routing above. Opens the self-custodial widget in a
-                    modal so it gets its own room. Useful when the token here doesn't route but you
-                    want to swap a major (get USDC to buy with, rotate BTC/ETH/SOL) without leaving. */}
-                <button onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-press"
-                  style={{ width: "100%", marginTop: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG, background: "none", border: `1px solid ${BORD}`, borderRadius: 10, padding: "10px 0", cursor: "pointer" }}>
-                  ⇄ Swap majors in-app <span style={{ color: FAINT, fontWeight: 400 }}>· WooFi</span>
-                </button>
-                </>)}
+                {tradeOpen && renderTradeTicketBody()}
               </div>
               </div>
             </div>
@@ -2353,6 +2586,7 @@ export default function TokenTerminal() {
           </>
         )}
         </div>
+        </div>
       </div>
 
       {/* ── STICKY BUY/SELL (phone) — at the bottom edge, below the ◆ orb, only while the ticket is
@@ -2430,8 +2664,8 @@ export default function TokenTerminal() {
                 <SwapNotice compact msg={swapErr} href={venueHref} label={venueLabel} />
 
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={closeSwap} disabled={swapBusy} style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: MUT, background: "none", border: `1px solid ${BORD}`, borderRadius: 8, padding: "11px 0", cursor: swapBusy ? "default" : "pointer" }}>Cancel</button>
-                  <button onClick={confirmSwap} disabled={swapBusy} style={{ flex: 2, fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#0a0a0b", background: isSell ? NEG : POS, border: "none", borderRadius: 8, padding: "11px 0", cursor: swapBusy ? "wait" : "pointer", opacity: swapBusy ? 0.7 : 1 }}>{swapBusy ? "Confirming…" : "Confirm swap"}</button>
+                  <button type="button" onClick={closeSwap} disabled={swapBusy} className="nx-pill-dark" style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG, minHeight: 44, padding: "0 12px", cursor: swapBusy ? "default" : "pointer" }}>Cancel</button>
+                  <button type="button" onClick={confirmSwap} disabled={swapBusy} className="nx-pill-silver" style={{ flex: 2, fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, minHeight: 44, padding: "0 12px", cursor: swapBusy ? "wait" : "pointer", opacity: swapBusy ? 0.7 : 1 }}>{swapBusy ? "Confirming…" : "Confirm swap"}</button>
                 </div>
               </>
               ) : (
@@ -2444,7 +2678,7 @@ export default function TokenTerminal() {
                 <div style={{ background: BG, border: `1px solid ${BORD}`, borderRadius: 8, padding: "10px 12px", marginBottom: 14, textAlign: "left" }}>
                   <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: FAINT, marginBottom: 3 }}>{pair.baseSymbol} · {isSell ? "SOLD" : "BOUGHT"} ON NEXUS</div>
                   <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, marginBottom: 9 }}>{isSell ? `${payAmt} ${plan.inSym} → ${recvVal}` : `${recvFmt ?? "—"} ${pair.baseSymbol}`}</div>
-                  <button onClick={copyShare} style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, background: "none", border: `1px solid ${shareCopied ? "#ededf066" : BORD}`, borderRadius: 7, padding: "9px 0", cursor: "pointer" }}>
+                  <button type="button" onClick={copyShare} className="nx-pill-dark" style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, minHeight: 44, borderColor: shareCopied ? "rgba(255,255,255,0.4)" : undefined }}>
                     {shareCopied ? "✓ Link copied" : `Copy ${pair.baseSymbol} link ↗`}
                   </button>
                 </div>
@@ -2452,7 +2686,7 @@ export default function TokenTerminal() {
                 {explorerTx(plan.chainId, swapDone.hash) && (
                   <a href={explorerTx(plan.chainId, swapDone.hash)!} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: BRIGHT, textDecoration: "none", display: "inline-block", marginBottom: 14 }}>view transaction ↗</a>
                 )}
-                <button onClick={closeSwap} style={{ display: "block", width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, border: "none", borderRadius: 8, padding: "11px 0", cursor: "pointer" }}>Done</button>
+                <button type="button" onClick={closeSwap} className="nx-pill-silver nx-spot-cta">Done</button>
               </div>
               );
             })()}
@@ -2493,8 +2727,8 @@ export default function TokenTerminal() {
                   {solBusy && <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 10, textAlign: "center" }}>{solStep || "working…"}</div>}
                   <SwapNotice compact msg={solErr} href={venueHref} label={venueLabel} />
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={closeSolModal} disabled={solBusy} style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: MUT, background: "none", border: `1px solid ${BORD}`, borderRadius: 8, padding: "11px 0", cursor: solBusy ? "default" : "pointer" }}>Cancel</button>
-                    <button onClick={isSolSell ? confirmSolSell : confirmSolBuy} disabled={solBusy || !solModalAffordable} style={{ flex: 2, fontFamily: UI, fontSize: 13, fontWeight: 600, color: solBusy || solModalAffordable ? "#0a0a0b" : FAINT, background: solBusy || solModalAffordable ? (isSolSell ? NEG : POS) : BORD, border: "none", borderRadius: 8, padding: "11px 0", cursor: solBusy ? "wait" : solModalAffordable ? "pointer" : "not-allowed", opacity: solBusy ? 0.7 : 1 }}>{solBusy ? "Confirming…" : !solBalanceKnown ? "SOL balance unavailable" : !solModalAffordable ? "Need SOL for fees" : isSolSell ? "Confirm sell" : "Confirm swap"}</button>
+                    <button type="button" onClick={closeSolModal} disabled={solBusy} className="nx-pill-dark" style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: FOG, minHeight: 44, padding: "0 12px", cursor: solBusy ? "default" : "pointer" }}>Cancel</button>
+                    <button type="button" onClick={isSolSell ? confirmSolSell : confirmSolBuy} disabled={solBusy || !solModalAffordable} className="nx-pill-silver nx-spot-cta" style={{ flex: 2, width: "auto", cursor: solBusy ? "wait" : solModalAffordable ? "pointer" : "not-allowed" }}>{solBusy ? "Confirming…" : !solBalanceKnown ? "SOL balance unavailable" : !solModalAffordable ? "Need SOL for fees" : isSolSell ? "Confirm sell" : "Confirm swap"}</button>
                   </div>
                 </>
               ) : (
@@ -2511,7 +2745,7 @@ export default function TokenTerminal() {
                     );
                   })()}
                   <a href={solscanTx(solDone.sig)} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: BRIGHT, textDecoration: "none", display: "inline-block", marginBottom: 14, wordBreak: "break-all" }}>view on Solscan ↗</a>
-                  <button onClick={closeSolModal} style={{ display: "block", width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, border: "none", borderRadius: 8, padding: "11px 0", cursor: "pointer" }}>Done</button>
+                  <button type="button" onClick={closeSolModal} className="nx-pill-silver nx-spot-cta">Done</button>
                 </div>
               );
             })()}

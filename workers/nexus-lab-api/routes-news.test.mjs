@@ -90,3 +90,24 @@ test("wired into the worker", () => {
   assert.match(src, /import \{ handleNews \} from "\.\/routes-news\.mjs"/);
   assert.match(src, /await handleNews\(parts, request, env\)/);
 });
+
+test("a site that refuses us is asked again after 1h, 2h, then 6h; the others keep their pace; an answer clears it", async () => {
+  const env = { LAB_STORE: kv() }, H = 3600_000;
+  let status = 429; const asked = [];
+  const story = rss([{ title: "Back", link: "https://cd.test/b", t: NOW + 3 * H }]);
+  const fetchImpl = async (url) => {
+    if (!url.includes("coindesk")) return new Response("x", { status: 500 });
+    asked.push(url); return status === 200 ? new Response(story) : new Response("no", { status });
+  };
+  const at = async (ms) => (await readNews(env, { fetchImpl, now: NOW + ms })).sources;
+  const cd = (s) => s.find((x) => x.id === "coindesk");
+  await at(0);
+  const waiting = cd(await at(NEWS_TTL_MS));
+  assert.equal(asked.length, 1, "not asked again 5 minutes later");
+  assert.deepEqual([waiting.ok, waiting.err], [false, "http 429"], "still named, with its reason");
+  await at(H + 1); assert.equal(asked.length, 2);
+  await at(2 * H); assert.equal(asked.length, 2, "2h after the second refusal");
+  status = 200;
+  const back = cd(await at(3 * H + 2));
+  assert.deepEqual([asked.length, back.ok, back.retryAt, back.refusals], [3, true, undefined, undefined]);
+});

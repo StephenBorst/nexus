@@ -8,6 +8,7 @@ import { marketSnapshot, marketTransitions, marketAlertMessage, marketAlertUrl, 
 import { normTopics, pushEnabled, MARKET_WATCH_WALLETS_MAX } from "./push.mjs";
 import { moveLines, currentMove, unusualMove, moveDue, MOVE_LOOKBACK_DAYS } from "../../app/lib/unusualMove.mjs";
 import { mapLimit, ORDERLY_CONCURRENCY } from "./orderlyGet.mjs";
+import { outsideRanges } from "./marketFunding.mjs";
 import { readBars } from "./alertBars.mjs";
 
 // Unusual moves (2026-11-23, app/lib/unusualMove.mjs): each watched coin's own 10/90 lines of its 4-hour moves over
@@ -61,7 +62,7 @@ export async function watchersByCoin(kv) {
  * @param {(wallet: string, notif: object) => Promise<unknown>} notify  appendNotification
  * @param {(path: string) => Promise<Response>} dispatch  the worker's own handler, in-process
  */
-export async function runMarketWatch(env, notify, dispatch, { now = Date.now(), getBars = readBars, mapOpts } = {}) {
+export async function runMarketWatch(env, notify, dispatch, { now = Date.now(), getBars = readBars, mapOpts, get } = {}) {
   if (!pushEnabled(env)) return { coins: 0, events: 0, skipped: "off" };
   const kv = env.LAB_STORE;
   const byCoin = await watchersByCoin(kv);
@@ -72,6 +73,8 @@ export async function runMarketWatch(env, notify, dispatch, { now = Date.now(), 
     readBoard(dispatch, "/smart/consensus"),
     readBoard(dispatch, "/intel/forecasts"),
   ]);
+  // Is each coin's funding outside its own range? Asked only past the floor on a coin the board didn't test, kept 6h.
+  const outside = await outsideRanges(kv, mispriced, [...byCoin.keys()], { now, mapOpts, get });
   const seenAll = await readJson(kv, MARKET_SEEN_KEY, {});
   // Unusual moves: the coin's own lines + the move now, read once per coin per run (paced). Unread = no move alert.
   const moves = new Map();
@@ -86,7 +89,7 @@ export async function runMarketWatch(env, notify, dispatch, { now = Date.now(), 
   const events = [];
   for (const coin of byCoin.keys()) {
     const prev = seenAll[coin] ?? null;
-    const { seen, events: evs } = marketTransitions(coin, prev, marketSnapshot(coin, { mispriced, smart, forecasts }));
+    const { seen, events: evs } = marketTransitions(coin, prev, marketSnapshot(coin, { mispriced, smart, forecasts, outside }));
     // The move's last alert per coin ({side, at}); the first look only records it (never replays an old move).
     const u = moves.get(coin);
     seen.um = prev?.um ?? null;

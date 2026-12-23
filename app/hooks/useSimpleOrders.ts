@@ -2,7 +2,7 @@
 // in this browser by the account's own Orderly key through the SDK's useMutation, as Pro does. What is sent, the order of
 // the steps and every word live in app/lib/simpleTicket.mjs, tested; this file only connects them.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useMutation, useSymbolLeverage } from "@orderly.network/hooks";
+import { useMutation, useRefreshOrderCaches, useSymbolLeverage } from "@orderly.network/hooks";
 import { MarginMode } from "@orderly.network/types";
 import { toast } from "@orderly.network/ui";
 import { actionError, closeRequest, outcomeLine, runOrder } from "@/lib/simpleTicket.mjs";
@@ -13,6 +13,7 @@ type Reply = { success?: boolean; message?: string; data?: unknown };
 type Call = (data?: unknown, params?: Record<string, string>) => Promise<Reply>;
 export type Plan = Parameters<typeof runOrder>[0];
 export type Line = { tone: string; text: string };
+type StopIo = { read(): Promise<Reply>; place(b: object): Promise<Reply>; edit(b: object): Promise<Reply>; wait(ms: number): Promise<void> };
 type Position = { symbol: string; position_qty: number; margin_mode?: string };
 type Cancel = { algo: boolean; id: number | string; symbol: string };
 
@@ -27,6 +28,8 @@ export function useSimpleOrders(symbol: string) {
   const [placeAlgo] = useMutation("/v1/algo/order", "POST");
   const [readOrders] = useMutation("/v1/orders", "GET");
   const [readAlgo] = useMutation("/v1/algo/orders", "GET");
+  const [editAlgo] = useMutation("/v1/algo/order", "PUT");
+  const refreshOrders = useRefreshOrderCaches();
   const [cancelOrder] = useMutation("/v1/order", "DELETE");
   const [cancelAlgo] = useMutation("/v1/algo/order", "DELETE");
 
@@ -34,6 +37,7 @@ export function useSimpleOrders(symbol: string) {
   const [line, setLine] = useState<Line | null>(null);
   const [acting, setActing] = useState<Record<string, true>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, Line>>({}); // what became of a position's stop
   const busy = useRef(false);                     // refs, not state: two taps in one frame both see the old state
   const inFlight = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -89,6 +93,35 @@ export function useSimpleOrders(symbol: string) {
   const cancel = useCallback((key: string, c: Cancel) =>
     act(key, "cancel", coinLabel(c.symbol), () => ((c.algo ? cancelAlgo : cancelOrder) as Call)(undefined, { order_id: String(c.id), symbol: c.symbol })), [act, cancelAlgo, cancelOrder]);
 
-  return { place, placing, line, clearLine: useCallback(() => setLine(null), []), close, cancel, acting, errors };
+  const clearNote = useCallback((key: string) => setNotes((n) => { if (!n[key]) return n; const next = { ...n }; delete next[key]; return next; }), []);
+  /** Sets or moves the stop on an open position. `run` = the steps (simpleStopRun.mjs, loaded with the box). @returns true = it is where you asked */
+  const stop = useCallback(async (key: string, symbol: string, run: (io: StopIo) => Promise<Line>): Promise<boolean> => {
+    const id = `${key}:stop`;
+    if (inFlight.current.has(id)) return false;
+    inFlight.current.add(id);
+    setActing((a) => ({ ...a, [id]: true }));
+    clearNote(key);
+    let out: Line;
+    try {
+      out = await run({
+        read: () => (readAlgo as Call)(undefined, { symbol, status: "INCOMPLETE", size: "100" }),
+        place: (b) => (placeAlgo as Call)(b),
+        edit: (b) => (editAlgo as Call)(b),
+        wait: sleep,
+      });
+    } catch {
+      out = { tone: "alarm", text: `Something broke while the ${coinLabel(symbol)} stop was being sent. Check Open orders before you try again.` };
+    }
+    void refreshOrders().catch(() => {}); // the card and Open orders re-read now, instead of whenever the stream says so
+    inFlight.current.delete(id);
+    if (mounted.current) {
+      setActing((a) => { const next = { ...a }; delete next[id]; return next; });
+      setNotes((n) => ({ ...n, [key]: out }));
+      if (out.tone === "ok") setTimeout(() => setNotes((n) => { if (n[key] !== out) return n; const next = { ...n }; delete next[key]; return next; }), SENT_HOLD_MS);
+    } else if (out.tone !== "ok") toast.error(out.text, { duration: 12_000 });
+    return out.tone === "ok";
+  }, [readAlgo, placeAlgo, editAlgo, clearNote, refreshOrders]);
+
+  return { stop, notes, clearNote, place, placing, line, clearLine: useCallback(() => setLine(null), []), close, cancel, acting, errors };
 }
 export type SimpleOrders = ReturnType<typeof useSimpleOrders>;
