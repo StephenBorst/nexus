@@ -285,7 +285,7 @@ test("all 11 or none: a basket coin missing sits the read out on every coin, sai
   const brain = readFileSync(new URL("../nexus-agent-brain/index.js", import.meta.url), "utf8");
   assert.match(brain, /const coins = coinsFor\(readsInUse, \[\.\.\.symbolSet\]\.map\(bareOf\)\);/);
   assert.match(brain, /const basketUnread = BASKET_COINS\.filter\(\(c\) => unreadCoins\.has\(c\)\);/);
-  assert.match(brain, /BASKET_READS\.includes\(read\) && basketUnread\.length\s+\? \{ side: null, t: null, reason: `11-coin basket history read failed/);
+  assert.match(brain, /GROUP_READS\.includes\(read\) && basketUnread\.length\s+\? \{ side: null, t: null, reason: `11-coin basket history read failed/);
 });
 
 // ── Parity events (GET /agent/:a/parity and the 30-trade judge) ──────────────────────────────────────────────────────

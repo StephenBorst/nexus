@@ -19,6 +19,7 @@ import { AXES } from "./axisbt.mjs";
 import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
 import { basketContext } from "./relativeReversal.mjs";
 import { basisGroupContext } from "./basisRelativeFade.mjs";
+import { xsContext } from "./xsRegimeMomo.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 6, 1, 0, 0, 0);
@@ -135,11 +136,12 @@ export function fingerprintTapes3() {
   // + the basis group (basis_relative_fade, 2026-12-19): basisRelativeFade.mjs basisGroupContext from the same 11 tapes,
   // which takes only the nine basis coins (WLD's seeded basis here is ignored, ARB's tape B has none). The tapes and
   // TAPES3_SHA256 are unchanged; relative_reversal reads only basket24, so its fingerprint can't move.
-  const ctx = { ...set1[0].ctx, basket24: basketContext(basketSets).basket24, basisGroup: basisGroupContext(basketSets).basisGroup };
+  // + the strength ranking (xs_regime_momo, 2026-12-23), from the same 11 tapes. Nobody else reads ctx.xs.
+  const ctx = { ...set1[0].ctx, basket24: basketContext(basketSets).basket24, basisGroup: basisGroupContext(basketSets).basisGroup, xs: xsContext(basketSets).xs };
   cached3 = { tapes: set1.map((t) => ({ ...t, ctx })), basketSets };
   return cached3;
 }
-const TAPE_SET_3 = new Set(["relative_reversal", "basis_relative_fade"]);
+const TAPE_SET_3 = new Set(["relative_reversal", "basis_relative_fade", "xs_regime_momo"]);
 
 // Tape set 4 (2026-12-22, oi_coil_break_okx): set 1's tapes, plus a seeded okxoi:hist series in the recorder's row shape
 // (t = the bar's open, so the row for hour i has t = i − 1h). One row in 23 is stamped `late`, which the read must skip.

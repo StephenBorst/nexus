@@ -51,6 +51,7 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   basis_relative_fade: "0xfddc126afde18775b9899e8a391e3d24addb56ac",  // borst 2026-12-22, open observatory
   oi_coil_break_okx: "0xea8d1106e8409081a5484bfb093f017dfbcd92d4",
   range_z_fade: "0x78d6b6fae635ce270d9443219b421a8e92117a9e",
+  xs_regime_momo: "0x07eac316776a99978a82b83fbbcb7a29557ce9e8",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({

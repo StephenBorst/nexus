@@ -72,4 +72,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   // batch 12, registered 2026-12-22 (signed by borst in session): flat for three days, then stretched from its own average,
   // faded. Fingerprinted on tape set 1 (it reads candles only).
   range_z_fade: Object.freeze({ at: "2026-12-22", events: 77, sha256: "0bec03f800da8cd91d62c7bf3df2cb78558e3f0400330fc3e142b86bd71ceaec" }),
+  // batch 14, registered 2026-12-23 (borst's go, paper only): the strongest coins vs BTC on a dip, the weakest on a bounce,
+  // with BTC's 4h trend. Fingerprinted on tape set 3 (it ranks the whole main card).
+  xs_regime_momo: Object.freeze({ at: "2026-12-23", events: 70, sha256: "c5c27a9c33ecbdd1b42b1b11393d5ff3b052c301c0da47aabdebe288af6d3be6" }),
 });

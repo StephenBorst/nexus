@@ -2,10 +2,11 @@
 // One copy for GET /agent/:a/parity and the 30-trade judge (paperJudge.mjs): the same KV series the scoreboard
 // reads, the same axis generator (axisbt AXES), per coin in the config. Read-only.
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
-import { READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "./registeredReadLive.mjs";
+import { READ_SERIES, seriesFor, REGISTERED_READ_MODE, GROUP_READS } from "./registeredReadLive.mjs";
 import { historyReader } from "./histArchive.mjs";
-import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
+import { BASKET_COINS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
+import { XS_READS, xsContext } from "./xsRegimeMomo.mjs";
 
 const coinOf = (s) => String(s).toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
@@ -37,8 +38,8 @@ export async function parityEvents(kv, config, axis) {
 // A REGISTERED_READ config (house paper runs, registeredReadLive.mjs) trades any registered read, so its parity events
 // come from every series the scoreboard loads (READ_SERIES, the same KV keys), called as axisbt buildEvents calls the
 // generator: a coin needs an OI price spine, and BTC's set is the context (btc_lead_lag reads it). Only the config's
-// coins are returned; BTC is read for context whether or not it is traded. A basket read (relative_reversal) also reads
-// the 11 main-card coins for its median, as the scoreboard builds it (every hour, no `asOf`: the graded view).
+// coins are returned; BTC is read for context whether or not it is traded. A group read (relative_reversal, xs_regime_momo)
+// also reads the 11 main-card coins for its median or ranking, as the scoreboard builds it (every hour, no `asOf`: the graded view).
 async function registeredReadEvents(readJson, config, gen) {
   const coins = [...new Set((config?.symbols || []).map(coinOf))];
   const load = async (coin) => {
@@ -51,10 +52,11 @@ async function registeredReadEvents(readJson, config, gen) {
   const btcCs = sets.find((c) => c.coin === "BTC") || (await load("BTC"));
   const btcSeries = priceSeries(btcCs);
   const ctx = { btcMap: btcRegimeByHour(btcSeries), btcPrice: priceByHour(btcSeries), btcCandles: candlesByHour(btcCs.candleHist) };
-  if (BASKET_READS.includes(config?.read)) {
+  if (GROUP_READS.includes(config?.read)) {
     const basket = [];
     for (const c of BASKET_COINS) basket.push(sets.find((s) => s.coin === c) || (c === "BTC" ? btcCs : await load(c)));
-    ctx.basket24 = basketContext(basket).basket24;
+    if (XS_READS.includes(config.read)) ctx.xs = xsContext(basket).xs;
+    else ctx.basket24 = basketContext(basket).basket24;
   }
   if (BASIS_GROUP_READS.includes(config?.read)) {
     // the nine basis coins, read as the scoreboard reads them (basisRelativeFade.mjs; ARB / WLD carry no basis)
