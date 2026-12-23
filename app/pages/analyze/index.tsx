@@ -610,7 +610,7 @@ export default function AnalyzePage() {
           <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${(hasWatched ? wFlat : flat) ? MUTED : hasWatched ? wColor : good ? POS : NEG}`, padding: "18px 20px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-              <div style={label}>◆ X-RAY VERDICT · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
+              <div style={label}>◆ X-RAY READ · {ensName ? `${ensName} · ` : ""}{short(address)}</div>
               <ShareXrayButton address={address} isMobile={isMobile} />
             </div>
             {hasWatched ? (

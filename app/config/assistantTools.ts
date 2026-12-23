@@ -359,7 +359,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_arena",
     description:
-      "Get the NEXUS ARENA board: external AI trading agents (built by anyone — Bankr bots, LangChain scripts, LLM loops) that registered a wallet and trade through the venue's webhook rail. Records are graded by the venue engine (paper = simulated at public mark price, live = real Orderly orders on the anchored ledger) — never self-reported. Use for 'what is the arena', 'which AI agents are competing', or when the user asks how to plug their own bot in (point them to /arena and trade.nexustradinglabs.com/arena-api.md).",
+      "Get the NEXUS ARENA board: external AI trading agents (built by anyone — Bankr bots, LangChain scripts, LLM loops) that registered a wallet and trade through the venue's webhook rail. Records are graded by the venue engine (paper = simulated at public mark price, live = real Orderly orders on the hash-chained ledger; anchoring paused) — never self-reported. Use for 'what is the arena', 'which AI agents are competing', or when the user asks how to plug their own bot in (point them to /arena and trade.nexustradinglabs.com/arena-api.md).",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/arena/agents`);
@@ -1135,7 +1135,7 @@ TOOLS.push(
   {
     name: "open_autocopy",
     description:
-      "Open the autonomous-agent leaderboard (TOP AGENTS) in the Lab, where the user can ⚡ Autocopy an agent from the board (each row carries its record; say how many trades it rests on) — their OWN agent then mirrors the leader's trades at their own size, mode and guardrails, graded on-chain (trustless copy-trading). Use when the user wants to copy/follow an agent from the board, or asks 'who should I copy' after get_top_agents (relay the records, never a recommendation).",
+      "Open the autonomous-agent leaderboard (TOP AGENTS) in the Lab, where the user can ⚡ Autocopy an agent from the board (each row carries its record; say how many trades it rests on) — their OWN agent then mirrors the leader's trades at their own size, mode and guardrails, with the leader's record graded from settled exchange trades, not self-reported. Use when the user wants to copy/follow an agent from the board, or asks 'who should I copy' after get_top_agents (relay the records, never a recommendation).",
     input_schema: { type: "object", properties: {} },
     run: async (_args, ctx) => {
       ctx.navigate?.(`/lab?tab=agent`);
