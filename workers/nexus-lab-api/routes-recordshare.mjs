@@ -34,7 +34,7 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   const signal = card.signal ? `
   <text x="48" y="420" fill="${BRIGHT}" font-size="24" font-weight="bold">${esc(card.signal.title.slice(0, 72))}</text>
   <text x="48" y="458" fill="${FOG}" font-size="19">${esc(card.signal.sub)}</text>` : card.noneCleared ? `
-  <text x="48" y="420" fill="${FOG}" font-size="21">No bot has cleared for real money yet. The misses stay up.</text>` : "";
+  <text x="48" y="420" fill="${FOG}" font-size="21">The misses stay up.</text>` : "";
   // The cleared read's paper run, as a status pill at the bottom — only when the count reads.
   const paperPill = card.signal?.paper
     ? statusPill(48, 496, `RUNNING ON PAPER · ${card.signal.paper.trades}/${card.signal.paper.target}`, BONE) : "";
