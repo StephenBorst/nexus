@@ -29,9 +29,9 @@ export const LOOKUP_TIMEOUT_MS = 2500;
 export const ROOT_META = Object.freeze({
   title: "Nexus Trading Labs",
   headline: "Nexus Trading Labs",
-  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price.",
-  url: "https://trade.nexustradinglabs.com",
-  image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-23",
+  description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
+  url: "https://trade.nexustradinglabs.com/",
+  image: "https://trade.nexustradinglabs.com/og-v2.png",
   type: "website",
   publishedAt: null,
 });
@@ -44,6 +44,7 @@ export function is1200x630Png(imageUrl) {
     return false;
   }
   return (
+    clean.includes("og-v2.png") ||
     clean.includes("embed-mini.png") ||
     clean.includes("/og/") ||
     imageUrl.includes("og.nexustradinglabs.com")

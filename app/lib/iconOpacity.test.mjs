@@ -16,8 +16,8 @@ const TRANSPARENT_OK = new Set([
   "push-badge.png", // Android notification badge: the OS tints the alpha mask
   "logo-mark.png", // the bare mark the app UI, share cards and marketing pages composite themselves
 ]);
-// Not an icon: the 1200x630 share card, pinned dark and 1200x630 by shareMeta.test.mjs.
-const NOT_AN_ICON = new Set(["embed-mini.png"]);
+// Not an icon: the 1200x630 share cards, pinned dark and 1200x630 by shareMeta.test.mjs / seoContract.test.mjs.
+const NOT_AN_ICON = new Set(["embed-mini.png", "og-v2.png"]);
 
 const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 

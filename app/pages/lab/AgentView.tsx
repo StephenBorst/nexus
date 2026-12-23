@@ -807,7 +807,7 @@ function AgentPanel() {
           {feature("HARD GUARDRAILS", "Daily-loss cap. Max trades per day. Take-profit, stop-loss, max hold. One-tap KILL. Order-only keys can't withdraw.")}
           {feature("ADVANCED EXITS", "Scale-out, trailing stop, breakeven. The agent manages the exit. Each slice is graded.")}
           {feature("BACKTEST + VALIDATE", "Replay a config on recorded history. Walk-forward across markets. Tested against random entries.", "◆ PRO")}
-          {feature("TRUSTLESS RECORD", "Every live trade settles on Orderly with an order ID and is booked at the exchange’s fill, in a hash-chained ledger anyone can recompute. Ranked on TOP AGENTS.")}
+          {feature("PUBLIC RECORD", "Every live trade settles on Orderly with an order ID and is booked at the exchange’s fill, in a hash-chained ledger anyone can recompute. Ranked on TOP AGENTS.")}
         </div>}
       </div>
     );
@@ -1415,7 +1415,7 @@ function AgentPanel() {
                 LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
                 REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
                 OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are unproven. EXPERIMENTAL. PAPER only.",
+                BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are untested. EXPERIMENTAL. PAPER only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}
             </div>
           </div>
@@ -1862,7 +1862,7 @@ function AgentPanel() {
             </div>
             {!isPro ? (
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
-                Route TradingView (or any external) alerts straight to your agent — it executes them through the same guardrails + trustless grading. A Nexus PRO feature: hold ARCHITECT-tier $NEXUS or subscribe.
+                Route TradingView (or any external) alerts straight to your agent — it executes them through the same guardrails and public-price tracking. A Nexus PRO feature: hold ARCHITECT-tier $NEXUS or subscribe.
               </div>
             ) : !webhookEnabled ? (
               <div style={{ marginTop: 10 }}>

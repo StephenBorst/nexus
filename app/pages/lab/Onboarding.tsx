@@ -11,7 +11,7 @@ export function LabWelcome() {
   // automate → validate → grade → record.
   const features = [
     { icon: "◆", title: "The Briefing · Live Signals", desc: "The market, the graded caller crowd and your own record, read together. It names the setups that fit you. Alerts in-app and on Telegram." },
-    { icon: "◎", title: "Smart Money", desc: "What graded on-chain traders hold right now on Orderly and Hyperliquid. A Consistency Score on any wallet. Copy a move into a sized trade." },
+    { icon: "◎", title: "Smart Money", desc: "What tracked on-chain traders hold right now on Orderly and Hyperliquid. A Consistency Score on any wallet. Copy a move into a sized trade." },
     { icon: "◈", title: "Nexus Thesis Engine", desc: "Size. R:R. Funding cost. Live P&L. Publish it and the call is time-stamped, locked, and graded from public price." },
     { icon: "⬢", title: "Autonomous Trading Agent", desc: "Runs your strategy. Grades every close. Scale-outs, trailing exits, DCA, TradingView signals. Hard caps. Kill switch. Order-only keys." },
     { icon: "◇", title: "Strategy Workbench", desc: "Build by trading style. Backtest on recorded history. Publish it. Every result graded." },

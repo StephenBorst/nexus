@@ -145,7 +145,7 @@ test("route: a throwing read = the unread card, 200, short cache; PNG failure = 
 });
 
 // ── /feed?board=x's head ──────────────────────────────────────────────────────────────────────────────────────────
-const APP = `<!doctype html><html><head><title>Nexus Trading Labs</title><meta property="og:image" content="https://trade.nexustradinglabs.com/embed-mini.png" /><meta name="twitter:card" content="summary_large_image" /></head><body><div id="root"></div></body></html>`;
+const APP = `<!doctype html><html><head><title>Nexus Trading Labs</title><meta property="og:image" content="https://trade.nexustradinglabs.com/og-v2.png" /><meta name="twitter:card" content="summary_large_image" /></head><body><div id="root"></div></body></html>`;
 const appRes = () => async () => new Response(APP, { status: 200, headers: { "Content-Type": "text/html" } });
 const jsonRes = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const tag = (html, attr, name) => {
@@ -160,7 +160,7 @@ test("meta: og:image = the versioned board card when someone ranks; the site car
   assert.equal(xBoardMeta("?board=x", BOARD).image, xBoardImageUrl(BOARD));
   for (const r of [EMPTY, null, { error: "x" }, "<html>", { ranked: [{ handle: "a" }] }]) {
     assert.equal(xBoardImageUrl(r), null);
-    assert.match(xBoardMeta("?board=x", r).image, /embed-mini\.png/);
+    assert.match(xBoardMeta("?board=x", r).image, /og-v2\.png/);
   }
   assert.equal(xBoardMeta("?board=x", BOARD).description, xBoardMeta("?board=x", null).description, "the words never change");
 });
@@ -191,7 +191,7 @@ test("gate: empty, 503, thrown, bad JSON or slow (timeout) = the site card, 200,
     assert.equal(res.status, 200);
     assert.ok(Date.now() - t0 < 1000);
     const html = await res.text();
-    assert.match(tag(html, "property", "og:image"), /embed-mini\.png/);
+    assert.match(tag(html, "property", "og:image"), /og-v2\.png/);
     assert.doesNotMatch(html, /og\/xboard/);
     assert.match(html, /Verified X Leaderboard · Nexus/);
   }

@@ -11,8 +11,8 @@ import { SITE } from "./callPageMeta.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 
 export const SITE_TITLE = "Nexus Trading Labs";
-const SUFFIX = ` | ${SITE_TITLE}`;
-export const DEFAULT_IMAGE = `${SITE}/embed-mini.png?v=2026-12-23`;
+const SUFFIX = ` — ${SITE_TITLE}`;
+export const DEFAULT_IMAGE = `${SITE}/og-v2.png`;
 // /proof's card: the record's counts (routes-recordshare.mjs), the same card its share link unfurls into.
 const RECORD_IMAGE = "https://og.nexustradinglabs.com/og/record.png";
 const BOARD_IMAGE = "https://og.nexustradinglabs.com/og/board.png";
@@ -25,34 +25,34 @@ export const dailyImage = (url, now = Date.now()) => `${url}${String(url).includ
 
 export const ROUTE_META = Object.freeze({
   "/proof": {
-    name: "Proof: every strategy, on paper, in public",
-    description: "What each of our 30+ paper trading strategies made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
+    name: "Proof",
+    description: "What each paper trading strategy made and lost after fees and funding, trade by trade. The losing ones stay up. Every published call is here too.",
     image: RECORD_IMAGE,
     dailyImage: true,
   },
   "/lab": {
-    name: "The Lab: where the strategies run",
-    description: "See what 30+ trading strategies are holding on paper right now, run one yourself on paper, or write a call of your own with an entry, a stop and a target.",
+    name: "Lab",
+    description: "See what the open paper trading strategies are holding right now, run one yourself on paper, or publish a call with an entry, stop and target.",
     image: BOARD_IMAGE,
   },
   "/feed": {
-    name: "Feed: traders’ calls, on the record",
-    description: "Calls posted by traders on Nexus. Each one is graded first-touch against public Orderly candles. No self-reported results.",
+    name: "Feed",
+    description: "Calls posted by traders on Nexus. Each one is tracked first-touch against public Orderly candles. No self-reported results.",
   },
   "/arena": {
-    name: "Arena: AI trading agents, ranked by graded record",
-    description: "Any agent with a wallet can register and trade through the webhook rail, paper first. The board ranks by graded record, never by backtest.",
+    name: "Arena",
+    description: "Any agent with a wallet can register and trade through the webhook rail, paper first. The board ranks by raw closed records, never by backtest.",
   },
   "/analyze": {
-    name: "Wallet X-Ray: any trader’s record, graded",
+    name: "Wallet X-Ray",
     description: "Paste a wallet. See its perp record on Orderly and Hyperliquid over 24H, 7D, 30D and all time. No login, no wallet connect.",
   },
   "/token": {
-    name: "Spot: swap on Solana and EVM chains",
+    name: "Spot",
     description: "Buy and sell spot tokens from your own wallet, on Solana and EVM chains. Non-custodial: you sign every trade.",
   },
   "/intel": {
-    name: "Market terminal: read the tape",
+    name: "Market Terminal",
     description: "Funding, open interest and regime for each market, each read against its own history.",
   },
 });
@@ -67,7 +67,7 @@ export const ROUTE_META = Object.freeze({
 export const PROOF_SUBPAGES = Object.freeze({
   // borst 2026-12-13: the conditioner studies page (stress hours, BTC's 4h trend, macro print window + weekend hours).
   "/proof/studies": {
-    name: "Studies: market conditions, graded before any filter",
+    name: "Studies",
     description: "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent.",
     image: RECORD_IMAGE,
     dailyImage: true,
@@ -82,24 +82,24 @@ export const PROOF_SUBPAGES = Object.freeze({
  */
 export const SHARE_META = Object.freeze({
   "/markets": {
-    name: "Markets: every perp, live",
+    name: "Markets",
     description: "Live marks, 24h change, funding and open interest across every Orderly market on Nexus. Read the tape before you connect.",
   },
   "/leaderboard": {
-    name: "Leaderboard: traders ranked by record",
-    description: "Traders ranked by their graded record on Nexus. Wins and losses both count, and the record is public.",
+    name: "Leaderboard",
+    description: "Traders ranked by their public record on Nexus. Wins and losses both count, and the raw record stays public.",
   },
   "/vaults": {
-    name: "Vaults: strategies you can deposit into",
+    name: "Vaults",
     description: "Vault strategies on Nexus, with their record shown before you deposit. Non-custodial: your keys stay in your wallet.",
   },
   "/points": {
-    name: "Points: what your trading earns",
+    name: "Points",
     description: "Points earned by trading on Nexus, and what they count toward. The rules are stated on the page, not promised.",
   },
   "/rewards": {
-    name: "Rewards: referrals and creator share",
-    description: "Refer traders to Nexus and earn from their fees. Copied graded calls pay their creator a share of the broker fee.",
+    name: "Rewards",
+    description: "Refer traders to Nexus and earn from their fees. Copied calls pay their creator a share of the broker fee.",
   },
 });
 
@@ -114,8 +114,8 @@ export function routeMetaFor(pathname, now = Date.now()) {
   const perp = path.match(/^\/perp\/(?:PERP_)?([A-Z0-9]+)(?:_USDC)?$/i);
   if (perp) {
     const sym = perp[1].toUpperCase();
-    const name = `${sym} perpetual: trade it on Nexus`;
-    return { title: `${name}${SUFFIX}`, headline: name, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, and let the record grade it.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
+    const name = "Trade";
+    return { title: `${name}${SUFFIX}`, headline: `${sym} perpetual`, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, raw records kept.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
   }
   const m = ROUTE_META[path] || PROOF_SUBPAGES[path] || SHARE_META[path];
   if (!m) return null;

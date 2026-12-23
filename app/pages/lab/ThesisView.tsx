@@ -2351,8 +2351,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             </div>
           )}
           {filteredTrades.length > 0 && (
-            <Coachmark storageKey="nexus_coach_directional_v1" badge="STEP 1 / 2" title="Turn a thesis into a graded trade">
-              See <strong style={{ color: "#d4d4d8" }}>▶ TRADE</strong> on a thesis? That hands your exact call to the agent — it executes <strong style={{ color: "#d4d4d8" }}>your</strong> direction with full exit management, then grades the result on-chain. Your read, our rigor, trustless proof. (<strong style={{ color: "#d4d4d8" }}>⚡ AUTOMATE</strong> is different — it lets the agent pick entries from funding/OI signals.)
+            <Coachmark storageKey="nexus_coach_directional_v1" badge="STEP 1 / 2" title="Turn a thesis into a tracked trade">
+              See <strong style={{ color: "#d4d4d8" }}>▶ TRADE</strong> on a thesis? That hands your exact call to the agent — it executes <strong style={{ color: "#d4d4d8" }}>your</strong> direction with full exit management, then records the result from public price. Your read, raw record. (<strong style={{ color: "#d4d4d8" }}>⚡ AUTOMATE</strong> is different — it lets the agent pick entries from funding/OI signals.)
             </Coachmark>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

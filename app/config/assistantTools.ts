@@ -325,7 +325,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_top_agents",
     description:
-      "Get the public TRUSTLESS autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real hash-chained trade ledger (not anchored on-chain). Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
+      "Get the public autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real hash-chained trade ledger (not anchored on-chain). Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/agents/leaderboard`);
@@ -811,7 +811,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_verified_callers",
     description:
-      "Get the TRUSTLESS human-caller leaderboard: traders ranked by objectively-graded public thesis calls (first-touch TP-vs-SL vs public price), needing >=5 resolved calls. Each entry also carries a `contrarian` record ({calls, avgR, edge, score} or null) — how they do on calls made AGAINST the crowd's consensus lean, so you can name who's right when they fade the crowd. Use for 'best callers', 'who's a good contrarian', or social-proof questions.",
+      "Get the public human-caller leaderboard: traders ranked by objectively-resolved public thesis calls (first-touch TP-vs-SL vs public price), needing >=5 resolved calls. Each entry also carries a `contrarian` record ({calls, avgR, edge, score} or null) — how they do on calls made AGAINST the crowd's consensus lean, so you can name who's right when they fade the crowd. Use for 'best callers', 'who's a good contrarian', or social-proof questions.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/theses/leaderboard`);

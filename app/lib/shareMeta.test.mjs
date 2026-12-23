@@ -24,7 +24,7 @@ test("index.html: ONE set of OG + Twitter tags, plain words, and no claim the ap
   assert.equal(tags.find(([n]) => n === "twitter:card")[1], "summary_large_image");
   // On-chain anchoring is OFF (CLAUDE.md, borst 2026-11-26): no share preview may say the ledger is anchored.
   for (const [n, v] of tags) assert.doesNotMatch(v, /anchor/i, `${n}: "${v}"`);
-  assert.match(tags.find(([n]) => n === "og:description")[1], /graded from public price/i);
+  assert.equal(tags.find(([n]) => n === "og:description")[1], "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
   assert.equal(tags.find(([n]) => n === "og:description")[1], tags.find(([n]) => n === "twitter:description")[1], "og and twitter say the same thing");
 });
 
@@ -54,7 +54,7 @@ test("app/App.tsx's Helmet emits no OG / Twitter tags; the route's PageMeta adds
 
 test("/proof: plain, honest copy; today's record card; no stale 'retired' wording (nothing retires)", () => {
   const m = routeMetaFor("/proof", NOW);
-  assert.equal(m.title, "Proof: every strategy, on paper, in public | Nexus Trading Labs");
+  assert.equal(m.title, "Proof — Nexus Trading Labs");
   assert.doesNotMatch(m.description, /retired|proven|edge|guarantee|anchor/i);
   assert.match(m.description, /The losing ones stay up\./);
   assert.equal(m.image, "https://og.nexustradinglabs.com/og/record.png?v=2026-12-11");

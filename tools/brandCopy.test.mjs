@@ -11,7 +11,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 test("runtime config: strategies, no Discord/Telegram URL", () => {
   const config = read("public/config.js");
   assert.doesNotMatch(config, /trading bots/);
-  assert.match(config, /30\+ trading strategies run here on paper, in public\./);
+  assert.match(config, /Perp and spot trading terminal with an open public paper Lab\. Raw trade records, no hype\./);
   assert.match(config, /"VITE_DISCORD_URL": ""/);
   assert.match(config, /"VITE_TELEGRAM_URL": ""/);
 });

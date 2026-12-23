@@ -14,7 +14,7 @@ export const MANIFEST = Object.freeze({
   id: "/",
   name: "Nexus Trading Labs",
   short_name: "Nexus",
-  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public.",
+  description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
   start_url: "/",
   scope: "/",
   display: "standalone",
@@ -33,7 +33,7 @@ export const MANIFEST = Object.freeze({
   shortcuts: [
     shortcut("The Lab", "Lab", "Paper strategies, theses and your agent", "/lab"),
     shortcut("Trade", "Trade", "Perps on Orderly", "/perp"),
-    shortcut("Feed", "Feed", "Graded calls, live", "/feed"),
+    shortcut("Feed", "Feed", "Published calls, live", "/feed"),
     shortcut("Portfolio", "Portfolio", "Positions and balances", "/portfolio"),
   ],
   // Android share sheet → Import from X (app/lib/shareImport.mjs reads these params on /feed). GET, so no

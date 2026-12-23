@@ -90,7 +90,7 @@ test("board: ?board=x only; the same words with or without a leaderboard reply",
   assert.match(m.description, /posted on Nexus/);
   assert.equal(m.url, "https://trade.nexustradinglabs.com/feed?board=x");
   for (const s of ["", "?board=callers", "?board=X", "?x=@kai"]) assert.equal(xBoardMeta(s), null, s);
-  assert.match(m.image, /embed-mini\.png/, "no reply = the site card");
+  assert.match(m.image, /og-v2\.png/, "no reply = the site card");
 });
 
 test("copy: no claims, no emoji, ’ not '", () => {
@@ -158,7 +158,7 @@ test("feed gate: ?board=x gets the board card; plain /feed keeps the route's own
   let asked = false;
   html = await (await gateFeedPage({ pathname: "/feed", search: "", loadApp: appRes(), fetchImpl: async () => { asked = true; } })).text();
   assert.equal(asked, false, "plain /feed asks nothing");
-  assert.match(unesc(tag(html, "property", "og:title")), /^Feed: traders’ calls, on the record/);
+  assert.match(unesc(tag(html, "property", "og:title")), /^Feed — Nexus Trading Labs$/);
 });
 
 test("the Functions are wired: /feed passes its search, /feed/x/[handle] calls the handle gate", () => {
@@ -184,7 +184,7 @@ test("gate: no calls, an error or a timeout = the site card", async () => {
     (_u, { signal }) => new Promise((_, rej) => { const keep = setTimeout(() => {}, 5000); signal.addEventListener("abort", () => { clearTimeout(keep); rej(signal.reason); }); })];
   for (const fetchImpl of fails) {
     const html = await (await gateXHandlePage({ handle: "kai", loadApp: appRes(), fetchImpl, timeoutMs: 20 })).text();
-    assert.match(unesc(tag(html, "property", "og:image")), /^https:\/\/trade\.nexustradinglabs\.com\/embed-mini\.png/);
+    assert.match(unesc(tag(html, "property", "og:image")), /^https:\/\/trade\.nexustradinglabs\.com\/og-v2\.png/);
     assert.doesNotMatch(html, /og\/xhandle/);
   }
 });

@@ -115,6 +115,7 @@ test("app routes are noindex; the content routes are not", () => {
 });
 
 test("is1200x630Png detects 1200x630 PNG cards and rejects non-PNGs/icons", () => {
+  assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/og-v2.png"), true);
   assert.equal(is1200x630Png("https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-21"), true);
   assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/record.png"), true);
   assert.equal(is1200x630Png("https://og.nexustradinglabs.com/og/board.png"), true);

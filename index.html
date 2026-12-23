@@ -15,7 +15,7 @@
          is 892). OpenSea omits it and fills the frame cleanly — match that. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0a0b" />
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="msapplication-TileColor" content="#000000" />
     <!-- Warm the two API origins every page talks to, so the first data request
          skips DNS + TLS setup (~300ms+ on mobile). -->
@@ -79,15 +79,29 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="description" content="Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype." />
+    <link rel="canonical" href="https://trade.nexustradinglabs.com/" />
+    <meta property="og:site_name" content="Nexus Trading Labs" />
     <meta property="og:title" content="Nexus Trading Labs" />
-    <meta property="og:description" content="An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price." />
-    <meta property="og:image" content="https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-23" />
-    <meta property="og:url" content="https://trade.nexustradinglabs.com" />
+    <meta property="og:description" content="Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype." />
+    <meta property="og:image" content="https://trade.nexustradinglabs.com/og-v2.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="Nexus Trading Labs" />
+    <meta property="og:url" content="https://trade.nexustradinglabs.com/" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@nexustradinglab" />
     <meta name="twitter:title" content="Nexus Trading Labs" />
-    <meta name="twitter:description" content="An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price." />
-    <meta name="twitter:image" content="https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-23" />
+    <meta name="twitter:description" content="Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype." />
+    <meta name="twitter:image" content="https://trade.nexustradinglabs.com/og-v2.png" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Organization","name":"Nexus Trading Labs","url":"https://trade.nexustradinglabs.com/","logo":"https://trade.nexustradinglabs.com/icon-512.png","description":"Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.","sameAs":["https://x.com/nexustradinglab"]}
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"Nexus Trading Labs","url":"https://trade.nexustradinglabs.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.","image":"https://trade.nexustradinglabs.com/og-v2.png","publisher":{"@type":"Organization","name":"Nexus Trading Labs","url":"https://trade.nexustradinglabs.com/","sameAs":["https://x.com/nexustradinglab"]}}
+    </script>
     <!-- The crash self-heal reload (ErrorBoundary) adds ?_v=<time> to bust a stale shell. That URL is
          a duplicate of the page: noindex it for crawlers, and drop the parameter from the address bar. -->
     <script>
