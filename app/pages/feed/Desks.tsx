@@ -25,6 +25,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [myDeskId, setMyDeskId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const load = () =>
     fetch(`${API_BASE}/desks`).then((r) => r.json())
@@ -41,7 +42,7 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
       const res = await sendSigned(`${API_BASE}${path}`, "POST", walletAddress, wallet, { walletAddress, ...extra });
       if (!res) { setMsg("Sign the Nexus Lab message to change your desk. Nothing was changed."); return; }
       const d = await res.json().catch(() => ({}));
-      if (res.ok && d.ok) { setMsg(okMsg); setMyDeskId(d?.desk?.id ?? null); setName(""); await load(); }
+      if (res.ok && d.ok) { setMsg(okMsg); setMyDeskId(d?.desk?.id ?? null); setName(""); setCreating(false); await load(); }
       else if (d.error === "already_in_desk") { setMyDeskId(d.deskId || null); setMsg("You’re already in a desk. Leave it first."); }
       else if (res.status === 401) setMsg("The signature was refused or ran out. Tap again to sign. Nothing was changed.");
       else if (d.error === "busy") setMsg("Another desk change is in flight. Try again.");
@@ -54,9 +55,48 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
   const join = (id: string) => act(`/desks/${encodeURIComponent(id)}/join`, {}, "Joined the desk.");
   const leave = (id: string) => act(`/desks/${encodeURIComponent(id)}/leave`, {}, "Left the desk.");
 
+  // Keep the 0-desk empty state quiet until someone asks to start one (or real desks exist).
+  if (desks === null) return null;
+  if (desks.length === 0 && !creating) {
+    return (
+      <div style={{ marginTop: 10, marginBottom: 6 }}>
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
+          style={{
+            background: "none",
+            border: "none",
+            padding: "4px 0",
+            fontFamily: "var(--nx-font-ui)",
+            fontSize: 12.5,
+            color: "#71717a",
+            cursor: "pointer",
+            textDecoration: "underline",
+            textDecorationColor: "#33333a",
+            textUnderlineOffset: 3,
+          }}
+        >
+          Start a desk
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ marginTop: 18 }}>
-      <StripHead title="Desks" sub={ORDER_LINES.desks} />
+    <div style={{ marginTop: 16 }}>
+      <StripHead
+        title="Desks"
+        sub={ORDER_LINES.desks}
+        right={desks.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => { setCreating(false); setMsg(null); }}
+            style={{ background: "none", border: "none", padding: "4px 0", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#71717a", cursor: "pointer" }}
+          >
+            Cancel
+          </button>
+        ) : undefined}
+      />
 
       {/* Create */}
       <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
@@ -70,21 +110,21 @@ export default function Desks({ walletAddress }: { walletAddress: string | null 
       {msg && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#fbbf24", marginBottom: 8 }}>{msg}</div>}
 
       {/* Leaderboard */}
-      {desks === null && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>loading desks…</div>}
-      {desks && desks.length === 0 && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>No desks yet. Start one.</div>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        {desks?.map((d) => (
-          <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "#0a0a0b", border: "1px solid #232327", borderRadius: 5, padding: "8px 10px", overflowX: "auto" }}>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", flexShrink: 0, width: 22 }}>#{d.rank}</span>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: "bold", color: "#fff", flexShrink: 0 }}>{d.name}</span>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{d.members}👤</span>
-            <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
-            {myDeskId === d.id
-              ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#241012", color: "#f7525f", border: "1px solid #4a1e2255", borderRadius: 4, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
-              : <button onClick={() => join(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 4, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Join</button>}
-          </div>
-        ))}
-      </div>
+      {desks.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {desks.map((d) => (
+            <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "#0a0a0b", border: "1px solid #232327", borderRadius: 5, padding: "8px 10px", overflowX: "auto" }}>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#52525b", flexShrink: 0, width: 22 }}>#{d.rank}</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: "bold", color: "#fff", flexShrink: 0 }}>{d.name}</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", flexShrink: 0 }}>{d.members}👤</span>
+              <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#a1a1aa", flexShrink: 0 }}>{d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
+              {myDeskId === d.id
+                ? <button onClick={() => leave(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#241012", color: "#f7525f", border: "1px solid #4a1e2255", borderRadius: 4, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Leave</button>
+                : <button onClick={() => join(d.id)} disabled={busy} style={{ marginLeft: "auto", flexShrink: 0, background: "#1a1a1e", color: green, border: "1px solid #33333a", borderRadius: 4, padding: "5px 9px", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Join</button>}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
