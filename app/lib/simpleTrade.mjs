@@ -95,9 +95,8 @@ const TRADING_ENABLED = 5; // Orderly's AccountStatusEnum.EnableTrading (test-pi
 export const LINKED_DEVICE = -1;
 /** Orderly's account status: 5 and up = trading is on; −1 = a phone linked by QR, whose key trades with no wallet connected. */
 export const tradingOn = (status) => num(status) >= TRADING_ENABLED || num(status) === LINKED_DEVICE;
-/** Why there are no cards, in words; null = show the cards. An unread book is never "no positions". */
-export function positionsNote({ address, status, loading, rows, count }) {
-  if (!address) return "Connect a wallet to see your positions here.";
+/** Why there are no cards, in words; null = show the cards. With no wallet the whole block is off the page (SimplePositions). An unread book is never "no positions". */
+export function positionsNote({ status, loading, rows, count }) {
   if (!tradingOn(status)) return "Your positions show here once trading is enabled on this account.";
   if (loading) return "Reading your positions…";
   if (!Array.isArray(rows)) return "Couldn’t read your positions. Pro and Portfolio have them.";

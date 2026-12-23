@@ -81,14 +81,15 @@ test("the market on screen comes first, then the biggest; closed rows drop out",
   assert.deepEqual(positionCards(null), []);
 });
 
-test("no wallet, not enabled, reading, unread and flat are five different lines", () => {
-  const on = { address: "0x1", status: TRADING_ENABLED, loading: false, rows: [], count: 0 };
-  const lines = [positionsNote({ ...on, address: undefined }), positionsNote({ ...on, status: TRADING_ENABLED - 1 }), positionsNote({ ...on, loading: true }), positionsNote({ ...on, rows: null }), positionsNote(on)];
-  assert.equal(new Set(lines).size, 5);
-  assert.equal(lines[4], "No open positions.");
+test("not enabled, reading, unread and flat are four different lines; with no wallet the block is off the page", () => {
+  const on = { status: TRADING_ENABLED, loading: false, rows: [], count: 0 };
+  const lines = [positionsNote({ ...on, status: TRADING_ENABLED - 1 }), positionsNote({ ...on, loading: true }), positionsNote({ ...on, rows: null }), positionsNote(on)];
+  assert.equal(new Set(lines).size, 4);
+  assert.equal(lines[3], "No open positions.");
   assert.equal(positionsNote({ ...on, status: -1 }), "No open positions.", "a phone linked by QR trades with no wallet connected");
-  assert.match(lines[3], /Couldn’t read/);
+  assert.match(lines[2], /Couldn’t read/);
   assert.equal(positionsNote({ ...on, rows: [{}], count: 1 }), null);
+  assert.match(readFileSync(new URL("../pages/perp/SimplePositions.tsx", import.meta.url), "utf8"), /if \(!address\) return null;/);
 });
 
 test("the screens format nothing, green / red is a tone the rules set, and the ticket prints prices with the same function", () => {
