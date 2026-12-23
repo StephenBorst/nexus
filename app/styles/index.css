@@ -1148,6 +1148,13 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
 .nx-ticket-row { display: flex; justify-content: space-between; gap: 8px; }
+.nx-ticket-top { align-items: center; }
+.nx-ticket-top .nx-ticket-sides { flex: 1; }
+.nx-ticket-lev { align-items: center; }
+.nx-ticket-lev .nx-ticket-field { flex-shrink: 0; height: 36px; padding: 0 10px; }
+.nx-ticket-lev .nx-ticket-field input { flex: none; width: 3.5ch; text-align: right; }
+.nx-ticket-lev .nx-ticket-pills { margin-left: auto; }
+.nx-ticket-lev .nx-ticket-pills button { padding: 0 7px; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
 .nx-ticket-pills button, .nx-ticket-pcts button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
 .nx-ticket-pcts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1161,7 +1168,7 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-field input::placeholder { color: var(--nx-fog); opacity: 0.6; }
 .nx-ticket-link { height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; }
 .nx-ticket-split { display: flex; justify-content: space-between; gap: 10px; min-height: 18px; }
-.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
+.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
 .nx-ticket-how { min-height: 18px; }

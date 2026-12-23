@@ -43,15 +43,16 @@ function Field({ label, value, onChange, right }: { label: string; value: string
   );
 }
 
-export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, onLines }: {
-  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; onLines: OnLines;
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, funding, onLines }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; funding: { rate: number; periodH: number } | null; onLines: OnLines;
 }) {
   const [side, setSide] = useState<Side>("LONG");
   const [type, setType] = useState<OrderType>("MARKET");
   const [sizeText, setSize] = useState("");
   const [pct, setPct] = useState<number | null>(null);
   const [priceText, setPrice] = useState("");
-  const [picked, setPicked] = useState<number | null>(null);
+  const [levText, setLev] = useState<string | null>(null); // null = the account's own
+  const [levOpen, setLevOpen] = useState(false); // typing: the box keeps the typed text, or a 25 typed after a clamped 100 reads 10025 and stays at the max
   const [exits, setExits] = useState(false);
   const [tpText, setTp] = useState("");
   const [slText, setSl] = useState("");
@@ -73,8 +74,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, o
   const [slipRaw] = useLocalStorage<string>(SLIPPAGE_KEY, String(DEFAULT_SLIPPAGE_PCT), asStored);
 
   const t = simpleTicket({
-    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverage: picked, currentLeverage, marginMode, mark, infos,
-    accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw),
+    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, currentLeverage, marginMode, mark, infos,
+    accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding,
     waiting: canTrade ? waitingFor({
       priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding), positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
     }) : null,
@@ -92,6 +93,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, o
   const lapsed = !!armed && !asking;
   useEffect(() => { if (lapsed) setArmed(null); }, [lapsed]);
 
+  const levId = useId();
   const priceDp = t.tick ? decimalsOf(t.tick) : 8;
   const { clearLine } = orders;
   const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
@@ -105,33 +107,44 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, o
     if (tap === "arm") { clearLine(); setArmed({ plan, at: Date.now() }); button.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     const send = asking?.plan ?? plan;
     setArmed(null);
-    if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setPicked(null); }
+    if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setLev(null); }
   };
 
   const quiet = { margin: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog } as const;
   const legLine = (v: { text: string; tone: string } | null) => v && <span aria-label="Profit or loss there, before fees" style={{ fontFamily: MONO, fontSize: 12.5, whiteSpace: "nowrap", color: TONE[v.tone] }}>{v.text}</span>;
   return (
     <section aria-label={`Trade ${t.coin}`} className="nx-ticket">
-      <div role="group" aria-label="Side" className="nx-ticket-sides">
-        {SIDES.map((s) => (
-          <button key={s.id} type="button" aria-pressed={s.id === side} onClick={() => edit(() => setSide(s.id))}
-            style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: s.id === side ? TONE[s.tone] : C.text.fog }}>{s.label}</button>
-        ))}
-      </div>
-      <div className="nx-ticket-row">
+      <div className="nx-ticket-row nx-ticket-top">
+        <div role="group" aria-label="Side" className="nx-ticket-sides">
+          {SIDES.map((s) => (
+            <button key={s.id} type="button" aria-pressed={s.id === side} onClick={() => edit(() => setSide(s.id))}
+              style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: s.id === side ? TONE[s.tone] : C.text.fog }}>{s.label}</button>
+          ))}
+        </div>
         <div role="group" aria-label="Order type" className="nx-ticket-pills">
           {TYPES.map((x) => (
             <button key={x.id} type="button" className="nx-hit" aria-pressed={x.id === type} onClick={() => pickType(x.id)}
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: x.id === type ? C.text.bright : C.text.fog }}>{x.label}</button>
           ))}
         </div>
-        <div role="group" aria-label="Leverage" className="nx-ticket-pills">
+      </div>
+      <div className="nx-ticket-row nx-ticket-lev">
+        <div className="nx-ticket-field">
+          <label htmlFor={levId} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>Leverage</label>
+          <input id={levId} type="text" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={levOpen ? levText ?? t.leverageBox.shown : t.leverageBox.shown} aria-describedby={`${levId}-range`}
+            onClick={(e) => e.currentTarget.select()} onFocus={(e) => { if (levText != null) setLev(t.leverageBox.shown); setLevOpen(true); e.currentTarget.select(); }} onChange={(e) => { const v = cleanNumber(e.target.value, 1).slice(0, 5); edit(() => setLev(v)); }}
+            onBlur={() => { setLevOpen(false); if (t.leverage == null) setLev(null); }} style={{ fontFamily: MONO, color: C.text.bright }} />
+          <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>×</span>
+        </div>
+        <span id={`${levId}-range`} aria-label={t.leverageBox.range ? `${t.coin} takes ${t.leverageBox.range}` : undefined} style={{ fontFamily: UI, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.leverageBox.maxText}</span>
+        <div role="group" aria-label="Leverage shortcuts" className="nx-ticket-pills">
           {t.choices.map((l) => (
-            <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => setPicked(l))}
+            <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => setLev(String(l)))}
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: l === t.leverage ? C.text.bright : C.text.fog }}>{l}×</button>
           ))}
         </div>
       </div>
+      {t.leverageBox.note && <p role="status" style={quiet}>{t.leverageBox.note}</p>}
       {t.leverageNote && <p role="status" style={quiet}>{t.leverageNote}</p>}
 
       {type === "LIMIT" && (
@@ -162,7 +175,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, o
       {orders.line
         ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : undefined}
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
-        : <p style={{ ...quiet, textAlign: "center" }}>{t.est}</p>}
+        : <p style={{ ...quiet, textAlign: "center" }}>{t.est}<br />{t.funding}</p>}
       <AuthGuard buttonProps={{ className: "nx-btn-primary nx-ticket-auth", fullWidth: true }}>
         <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro || t.deposit)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
           {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}

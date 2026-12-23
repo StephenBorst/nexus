@@ -346,7 +346,7 @@ async function checkSimplePhone(route) {
     await ticket.getByRole("button", { name: "Limit" }).tap();
     await ticket.getByRole("button", { name: "Add TP / SL" }).tap();
     const boxes = await ticket.evaluate((el) => [...el.querySelectorAll(".nx-ticket-field")].map((f) => ({ name: f.querySelector("label").textContent, right: f.getBoundingClientRect().right - el.getBoundingClientRect().right, font: parseFloat(getComputedStyle(f.querySelector("input")).fontSize) })));
-    if (boxes.length !== 4) problems.push(`the ticket shows ${boxes.length} boxes, not price, size, take profit and stop loss`);
+    if (boxes.length !== 5) problems.push(`the ticket shows ${boxes.length} boxes, not leverage, price, size, take profit and stop loss`);
     for (const f of boxes) { if (f.right > 1) problems.push(`the ${f.name} box runs ${Math.round(f.right)}px past the ticket`); if (f.font < 16) problems.push(`the ${f.name} box is ${f.font}px text: iOS zooms the page on focus`); }
     const cta = await ticket.locator("button.nx-ticket-auth, button.nx-pill-silver").boundingBox();
     if (!(cta && cta.height >= 44 && cta.width >= 300)) problems.push(`the ticket's button is ${cta ? `${cta.width}x${cta.height}` : "missing"}`);

@@ -2656,12 +2656,17 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
   position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
   Two taps place (one if Pro's "Order confirmation" is off; the slippage cap is Pro's setting too, 1% default). The second tap sends
-  exactly the order the button names and lapses after 8 s or on any change. Any unread or stale source = no order (`waitingFor`). A leverage
-  pill changes nothing until an order is placed. Cross margin only: an isolated market goes to Pro. TP / SL rides inside the entry as one
+  exactly the order the button names and lapses after 8 s or on any change. Any unread or stale source = no order (`waitingFor`). Leverage
+  changes nothing until an order is placed. Cross margin only: an isolated market goes to Pro. TP / SL rides inside the entry as one
   Orderly BRACKET, never a second call. **A lost reply is looked up by our own `client_order_id`, never re-sent and never called "nothing
   placed"**; a 5xx is a lost reply (`orderReply.mjs`, shared with the Bracket Ticket). The result prints ABOVE the button (under it, the
   phone's bottom bar covers it). Close = 1 tap, whole position, market, reduce only, no slippage cap, as Pro. Cancel = 1 tap; an exit is
   named "TP / SL", never as an entry. Account status −1 (a phone linked by QR) can trade (`tradingOn`).
+  **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
+  beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
+  clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
+  **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
+  the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders
