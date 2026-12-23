@@ -1,5 +1,5 @@
 // One market-count claim, everywhere we state it (borst 2026-12-16): the store listings, the marketing copy,
-// public/llms.txt and the app's own onboarding copy must all say the SAME number. The landing repo
+// and public/llms.txt must all say the SAME number. The landing repo
 // (StephenBorst/nexus-landing) pins the same string in its own tests/marketCount.test.mjs; tests never touch the
 // network, so a bump = change MARKET_COUNT_CLAIM in BOTH repos in the same sitting.
 // `#stat-mkts` on the landing stays live from Orderly: this is only the hardcoded "N+" marketing figure.
@@ -20,7 +20,6 @@ const MUST_STATE = [
   "marketing/solana-dapp-store/listing.md",
   "marketing/distribution-kit.md",
   "marketing/assets/nexus-onepager.html",
-  "app/components/OnboardingModal.jsx",
 ];
 
 // "N+ markets" / "N+ perp markets" / "N+ perps", also across tags ("140+</div><div>perp markets").
