@@ -12,8 +12,8 @@
 // confirmation signature (§C challenge, GET /auth/challenge). The live agent then trades with the wallet's Nexus
 // trading key (Settings → Trading key, tradingKey.mjs) through a pointer; the browser's Orderly key is no longer sent.
 // 4c (borst 2026-12-23): the Lab never asks for the permanent signature, not even when sessions are switched off
-// on the server (v2_keys_off, a rollback): the action stops with SESSIONS_OFF_LINE. KILL and DEACTIVATE keep
-// working then, because the server takes a valid session for those two whatever the switch says.
+// on the server (v2_keys_off, a rollback): the action stops with SESSIONS_OFF_LINE. KILL, DEACTIVATE and
+// TWAP cancel keep working then: the server takes a valid session for those three whatever the switch says.
 //
 // Pure: storage, signing and the clock come in. Browser wrapper: app/pages/lab/agentKeys.ts.
 
@@ -76,7 +76,7 @@ const errOf = (r) => (r && r.data && typeof r.data.error === "string" ? r.data.e
 export const sessionRefused = (r) => r?.status === 401 && errOf(r) === "session_required";
 /** Sessions are switched off on the server (AUTH_V2_KEYS unset, a rollback). Nothing else is offered. */
 export const sessionsOff = (r) => r?.status === 400 && errOf(r) === "v2_keys_off";
-export const SESSIONS_OFF_LINE = "Trading sessions are switched off on our side right now. Nothing was sent to your agent. KILL and Deactivate still work.";
+export const SESSIONS_OFF_LINE = "Trading sessions are switched off on our side right now. Nothing was changed. KILL, Deactivate and TWAP cancel still work.";
 const refuseIfOff = (r) => { if (sessionsOff(r)) throw new Error(SESSIONS_OFF_LINE); return r; };
 
 /**
