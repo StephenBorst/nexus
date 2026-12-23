@@ -52,7 +52,7 @@ export function proofSnapshotHtml(pulse, story = null) {
       + `<p style="margin:4px 0 12px;font-size:14px;line-height:20px;color:${B.fog}">${escH(told.sub)}</p>`
       + told.windows.map((w) => `<p style="margin:0;font:14px/28px ui-monospace,Menlo,monospace">${escH(sideText(w))}</p>`).join("")
       + `<p style="margin:10px 0 0;font-size:12px;line-height:18px;color:${B.muted}">${escH(told.regime)} · ${escH(told.note)}</p>`
-      + `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:${B.fog}">${escH(h.cleared ? `${h.title} ${h.sub}` : `Paper only. ${h.title}`)}</p>`
+      + (h.cleared ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:${B.fog}">${escH(`${h.title} ${h.sub}`)}</p>` : "")
     : `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15;max-width:760px">${escH(h.title)}<span style="display:block;color:${B.fog}">${escH(h.sub)}</span></h1>`;
   const inner = `<div class="nx-proof-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`

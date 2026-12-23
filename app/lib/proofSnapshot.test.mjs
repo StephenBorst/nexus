@@ -60,7 +60,7 @@ test("the market story leads when it reads; the computed claim stays under it, a
   const s = proofSnapshotHtml({ ...PULSE, headline: null }, STORY);
   assert.match(s, /<h1[^>]*>This week longs made money, shorts lost\.<\/h1>/);
   assert.match(s, /This week: longs \+\$438, shorts −\$1,754/);
-  assert.ok(s.includes(`Paper only. ${HEADLINE_DEFAULT.title}`));
+  assert.ok(!s.includes("Paper only."), "no status line when nothing cleared");
   assert.match(proofSnapshotHtml(PULSE, STORY), /level_reclaim cleared the bar\./, "a cleared read is still named");
   assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss));
   assert.equal(proofSnapshotHtml(PULSE, null), proofSnapshotHtml(PULSE));

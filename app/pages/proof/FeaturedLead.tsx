@@ -49,9 +49,11 @@ export default function FeaturedLead({
           <div style={{ fontFamily: MONO, fontSize: 12, lineHeight: "18px", color: BRIGHT, marginTop: 10 }}>{story ? story.regime : "\u00a0"}</div>
           <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: MUTED }}>{story ? STORY_NOTE : null}</div>
         </div>
-        <div style={{ fontFamily: UI, fontSize: 13, color: head.cleared ? BRIGHT : FOG, marginTop: 6, lineHeight: 1.5 }}>
-          {head.cleared ? `${head.title} ${head.sub}` : `Paper only. ${head.title}`}
-        </div>
+        {head.cleared && (
+          <div style={{ fontFamily: UI, fontSize: 13, color: BRIGHT, marginTop: 6, lineHeight: 1.5 }}>
+            {`${head.title} ${head.sub}`}
+          </div>
+        )}
       </div>
 
       {/* Collapsible methodology / explainer copy */}

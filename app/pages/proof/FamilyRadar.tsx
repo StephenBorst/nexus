@@ -5,10 +5,11 @@
 // the figure, and a faint wash of the week's result across the row.
 import { C } from "@/config/theme";
 import { useStory, toneInk, type Cell, type Tone } from "@/components/MarketStory";
+import { Agreements } from "@/components/Agreements";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { STORY_EVERY_MS } from "@/lib/feedSources.mjs";
 import { RADAR_NOTE } from "@/lib/storyWords.mjs";
-import { RADAR_ROW_H, RADAR_ROWS, AGREE_H } from "@/lib/labReserve.mjs";
+import { RADAR_ROW_H, RADAR_ROWS } from "@/lib/labReserve.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -50,7 +51,7 @@ export default function FamilyRadar({ isMobile }: { isMobile: boolean }) {
           <div role="row" key={f ? f.key : i} style={{ display: "grid", gridTemplateColumns: grid, columnGap: isMobile ? 8 : 16, alignItems: "center", height: h, boxSizing: "border-box", padding: pad, borderTop: i ? `1px solid ${C.border}` : undefined, background: f ? wash(f.d7.tone) : undefined }}>
             <div role="rowheader" style={{ minWidth: 0 }}>
               <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: f ? BRIGHT : MUTED, whiteSpace: "nowrap" }}>{f ? f.name : i ? "" : "Reading…"}</div>
-              {f && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}>{f.bots.replace(/\bbots\b/g, "strategies").replace(/\bbot\b/g, "strategy")}</div>}
+              {f && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: MUTED }}>{f.bots}</div>}
             </div>
             <WindowCell c={f ? f.d7 : null} isMobile={isMobile} />
             <WindowCell c={f ? f.d30 : null} isMobile={isMobile} />
@@ -63,18 +64,8 @@ export default function FamilyRadar({ isMobile }: { isMobile: boolean }) {
         <h3 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: BRIGHT }}>Where families agree</h3>
         <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>{story?.consensus.more}</span>
       </div>
-      <div className={story?.consensus.items.length ? "nx-fade-edge" : undefined} style={{ height: AGREE_H, marginTop: 6, display: "flex", gap: 8, overflowX: "auto", overflowY: "hidden", alignItems: "stretch" }}>
-        {(story?.consensus.items ?? []).map((a) => (
-          <div key={a.head} className="nx-obsidian" style={{ flex: isMobile ? "0 0 272px" : "1 1 0", minWidth: 0, boxSizing: "border-box", padding: "9px 12px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: BRIGHT }}><span>{a.head}</span><span style={{ fontWeight: 400, fontSize: 12, color: FOG }}>{a.count}</span></div>
-            <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "17px", color: FOG }}>{a.detail}</div>
-          </div>
-        ))}
-        {!story?.consensus.items.length && (
-          <div style={{ flex: 1, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "0 12px", border: `1px dashed ${C.border}`, borderRadius: 8, fontFamily: UI, fontSize: 13, color: MUTED }}>{story ? story.consensus.none : story === null ? "Unread right now." : "Reading…"}</div>
-        )}
-      </div>
-      <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: MUTED }}>Two or more different families on the same side now. Bots built on one idea count once. A fact, not a signal.</p>
+      <div style={{ marginTop: 6 }}><Agreements isMobile={isMobile} /></div>
+      <p style={{ margin: "6px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: MUTED }}>Two or more different families on the same side now. Strategies built on one idea count once. A fact, not a signal.</p>
 
       <details style={{ marginTop: 8, fontFamily: UI, fontSize: 13, color: FOG }}>
         <summary style={{ cursor: "pointer", padding: "8px 0" }}>What each family trades</summary>
