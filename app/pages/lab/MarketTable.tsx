@@ -114,7 +114,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const isMobile = useIsMobile();
   // The table box's own width (ResizeObserver): the compact fit follows the box, not the screen.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [boxW, setBoxW] = useState(0);
+  const [boxW, setBoxW] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth)); // first draw already tight/roomy right: no re-layout when measured
   // The sticky Coin column's real width: scroll-padding on the box and a snap on every other header, so sideways scrolling
   // settles with a column header just right of Coin, never half under it (borst 2026-12-11).
   const [coinW, setCoinW] = useState(0);
