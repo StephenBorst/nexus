@@ -5,9 +5,9 @@
 // and every word live in app/lib/bracketExec.mjs, tested; this file only connects them.
 import { useCallback } from "react";
 import {
-  useAccount, useMutation, useSymbolLeverage, useLeverageBySymbol, useMarginModeBySymbol, useOrderEntry,
+  useAccount, useMutation, useSymbolLeverage, useLeverageBySymbol, useMarginModeBySymbol,
 } from "@orderly.network/hooks";
-import { MarginMode, OrderSide, OrderType } from "@orderly.network/types";
+import { MarginMode } from "@orderly.network/types";
 import { getLabAuth, appendToLab, useLabWallet } from "@/hooks/useLabAuth";
 import { runBracket, closeOrder } from "@/lib/bracketExec.mjs";
 
@@ -28,12 +28,7 @@ export function useBracketExec(symbol: string) {
   const [placeAlgo] = useMutation("/v1/algo/order", "POST");
   const [readOrders] = useMutation("/v1/orders", "GET");
   const [readAlgo] = useMutation("/v1/algo/orders", "GET");
-  // Orderly's own liquidation estimate for the exact order the confirm step shows (the confirm step's own line)
-  const { setValues, estLiqPrice } = useOrderEntry(symbol, {});
 
-  const previewLiq = useCallback((side: "LONG" | "SHORT", qty: number) => {
-    setValues({ order_type: OrderType.MARKET, side: side === "LONG" ? OrderSide.BUY : OrderSide.SELL, order_quantity: String(qty) });
-  }, [setValues]);
   const run = useCallback((plan: BracketPlan, onStep?: (key: string, words: string) => void) => runBracket(
     { ...plan, currentLeverage },
     {
@@ -58,5 +53,5 @@ export function useBracketExec(symbol: string) {
     try { return { reply: await (placeOrder as Call)(closeOrder({ symbol, side, qty })), error: null }; } catch (e) { return { reply: null, error: e }; }
   }, [placeOrder, symbol]);
 
-  return { run, close, previewLiq, estLiq: estLiqPrice ?? null, currentLeverage, connected: !!address };
+  return { run, close, currentLeverage, connected: !!address };
 }

@@ -15321,6 +15321,7 @@ __metadata:
     "@orderly.network/affiliate": "npm:^3.5.0"
     "@orderly.network/i18n": "npm:^3.5.0"
     "@orderly.network/markets": "npm:^3.5.0"
+    "@orderly.network/perp": "npm:5.5.0"
     "@orderly.network/portfolio": "npm:^3.5.0"
     "@orderly.network/react-app": "npm:^3.5.0"
     "@orderly.network/trading": "npm:^3.5.0"

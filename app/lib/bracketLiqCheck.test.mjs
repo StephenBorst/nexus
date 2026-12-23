@@ -76,6 +76,7 @@ const base = {
   coin: "ETH", symbol: "PERP_ETH_USDC", side: "LONG", riskUsd: "10", leverage: 3, hourly: hourlyFromTv(TV), mark: 100, rules: RULES,
   freeCollateral: 1000, rows: [], equity: 1000, account: { balance: true, positions: true, note: null }, read: null, now: Date.UTC(2026, 11, 20, 3, 20),
 };
+const liq = (price) => ({ liqFor: () => ({ price }) });
 const strip = (v) => { const { liqNote, ...rest } = v; return rest; };
 
 test("the ticket: the note shows only with a ready plan and an estimate the stop is past or near; otherwise null", () => {
@@ -83,17 +84,17 @@ test("the ticket: the note shows only with a ready plan and an estimate the stop
   assert.equal(plain.liqNote, null, "no estimate, no note");
   assert.equal(plain.ready, true);
   const { entry, stop } = plain.plan;
-  const past = ticketView({ ...base, estLiq: stop + 0.01 });
+  const past = ticketView({ ...base, ...liq(stop + 0.01) });
   assert.match(past.liqNote, /^Your stop sits past Orderly’s estimated liquidation \(~/);
-  const roomy = ticketView({ ...base, estLiq: entry - (entry - stop) * 3 });
+  const roomy = ticketView({ ...base, ...liq(entry - (entry - stop) * 3) });
   assert.equal(roomy.liqNote, null, "comfortable room: hidden completely");
-  const near = ticketView({ ...base, estLiq: entry - (entry - stop) / 0.95 });
+  const near = ticketView({ ...base, ...liq(entry - (entry - stop) / 0.95) });
   assert.match(near.liqNote, /of the way from entry to Orderly’s estimated liquidation/);
-  const short = ticketView({ ...base, side: "SHORT", estLiq: ticketView({ ...base, side: "SHORT" }).plan.stop - 0.01 });
+  const short = ticketView({ ...base, side: "SHORT", ...liq(ticketView({ ...base, side: "SHORT" }).plan.stop - 0.01) });
   assert.match(short.liqNote, /^Your stop sits past/);
-  assert.equal(ticketView({ ...base, side: null, estLiq: 50 }).liqNote, null, "no side, no note");
-  assert.equal(ticketView({ ...base, mark: null, estLiq: 50 }).liqNote, null, "no mark, no levels, no note");
-  assert.equal(ticketView({ ...base, freeCollateral: 0, estLiq: stop }).liqNote, null, "no ready plan, no note");
+  assert.equal(ticketView({ ...base, side: null, ...liq(50) }).liqNote, null, "no side, no note");
+  assert.equal(ticketView({ ...base, mark: null, ...liq(50) }).liqNote, null, "no mark, no levels, no note");
+  assert.equal(ticketView({ ...base, freeCollateral: 0, ...liq(stop) }).liqNote, null, "no ready plan, no note");
 });
 
 test("isolation: ready, button, plan, size, levels, fees and the #823 stale gate are identical whatever the estimate", () => {
@@ -101,13 +102,13 @@ test("isolation: ready, button, plan, size, levels, fees and the #823 stale gate
   const a = strip(plain);
   const { stop } = plain.plan;
   for (const estLiq of [null, undefined, stop - 5, stop, stop + 0.01, 1e9, "junk", NaN, 0]) {
-    assert.deepEqual(strip(ticketView({ ...base, estLiq })), a, String(estLiq));
+    assert.deepEqual(strip(ticketView({ ...base, ...liq(estLiq) })), a, String(estLiq));
   }
-  const stale = ticketView({ ...base, estLiq: stop, stale: ["mark"] });
+  const stale = ticketView({ ...base, ...liq(stop), stale: ["mark"] });
   assert.equal(stale.ready, false, "a stale source still turns submit off with a liquidation note");
   assert.equal(stale.button.enabled, false);
   assert.equal(stale.liqNote, null, "and a plan that isn't ready carries no note");
-  const warned = ticketView({ ...base, estLiq: stop });
+  const warned = ticketView({ ...base, ...liq(stop) });
   assert.ok(warned.liqNote);
   assert.equal(warned.button.enabled, true, "the note never switches the button off: the confirm step's own block does that");
 });
@@ -115,11 +116,11 @@ test("isolation: ready, button, plan, size, levels, fees and the #823 stale gate
 test("wiring: the view reads the note in one place, no gate line reads it, the confirm block is untouched", () => {
   const view = src("lib/bracketView.mjs");
   assert.equal((view.match(/liqNote/g) || []).length, 2, "the one compute and the one return");
-  assert.equal((view.match(/o\.estLiq/g) || []).length, 1, "the estimate enters once");
+  assert.equal((view.match(/o\.liqFor/g) || []).length, 1, "the estimate enters once");
   const gate = view.split("\n").filter((l) => /^\s*(const (ready|readiness|button|plan|previewPlan)\b|ready,|plan,)/.test(l) || /submitGate\(/.test(l)).join("\n");
-  assert.doesNotMatch(gate, /liq|estLiq/i);
+  assert.doesNotMatch(gate, /liq/i);
   const exec = src("lib/bracketExec.mjs");
-  assert.match(exec, /Your stop is past Orderly’s liquidation estimate: liquidation would come first\. Lower the leverage or the risk\./);
+  assert.match(exec, /Your stop is past Orderly’s liquidation estimate: liquidation would come first\. Lower the risk or add collateral\./);
   assert.match(exec, /buy \? stop <= liq : stop >= liq/);
   assert.doesNotMatch(exec, /bracketLiqCheck|liqNote/, "the hard block doesn't know the note exists");
   assert.doesNotMatch(src("lib/bracketLiqCheck.mjs"), /^import /m, "pure: imports nothing");
@@ -130,25 +131,21 @@ test("screen: one ink-only line under the fees block; place() still reads only w
   assert.equal((tsx.match(/v\.liqNote/g) || []).length, 2, "the guard and the text");
   assert.match(tsx, /\{v\.liqNote && <div role="status"[^>]*color: C\.text\.bright/);
   assert.doesNotMatch(tsx, /SIGNAL|C\.warn|C\.pos|C\.neg/, "ink only, as the ticket is pinned");
-  assert.match(tsx, /estLiq: exec\.estLiq,/, "the estimate goes in as one input of the view");
+  assert.match(tsx, /liqFor: r\.liqFor,/, "the estimate goes in as one input of the view");
   const place = tsx.slice(tsx.indexOf("async function place()"), tsx.indexOf("function startOver()"));
-  assert.doesNotMatch(place, /liqNote|estLiq|previewLiq/, "the run never reads the note or the estimate");
+  assert.doesNotMatch(place, /liqNote|liqFor|estLiq/, "the run never reads the note or the estimate");
   assert.match(place, /if \(!confirm \|\| !v\.ready \|\| conf\?\.blocked \|\| needAck \|\| !lock\.current\.take\(\)\) return;/);
   const open = tsx.slice(tsx.indexOf("function openConfirm()"), tsx.indexOf("async function place()"));
-  assert.match(open, /exec\.previewLiq\(plan\.side, plan\.qty\);\s*setConfirm\(plan\);/, "the confirm step still previews its own order");
+  assert.match(open, /setConfirm\(plan\);/);
+  assert.match(tsx, /const liq = confirm \? r\.liqFor\(confirm\) : null;/, "the confirm step's estimate is for its own order");
   assert.doesNotMatch(tsx, /liqNote[^\n]*(disabled|openConfirm|place\()/);
 });
 
-test("no clobber: the early preview feeds only the SDK's order-entry state; the placing path never reads it", () => {
+test("no clobber: the placing path never reads the estimate, and the hands hold no order-entry form", () => {
   const hook = src("hooks/useBracketExec.ts");
-  assert.equal((hook.match(/useOrderEntry\(/g) || []).length, 1, "one order-entry instance, owned by this hook");
-  assert.equal((hook.match(/setValues/g) || []).length, 3, "the destructure, the one call, the dependency");
+  assert.doesNotMatch(hook, /useOrderEntry|setValues|estLiq|liqFor/, "the estimate is a read (useBracketTicket), not one of the hands");
   const run = hook.slice(hook.indexOf("const run = useCallback("), hook.indexOf("const close = useCallback("));
   assert.ok(run.length > 200);
-  assert.doesNotMatch(run, /setValues|estLiqPrice|previewLiq|useOrderEntry/, "runBracket's io never touches the preview state");
   assert.match(run, /placeOrder: \(body: unknown\) => \(placeOrder as Call\)\(body\)/, "orders go through useMutation with the plan's own body");
-  const tsx = src("components/BracketTicket.tsx");
-  const effect = tsx.slice(tsx.indexOf("// Orderly’s own liquidation estimate for the order the ticket shows"));
-  assert.match(effect, /useEffect\(\(\) => \{ if \(planSide && planQty && !inFlight\) exec\.previewLiq\(planSide, planQty\); \}, \[planSide, planQty, inFlight\]\);/);
-  assert.equal((tsx.match(/exec\.previewLiq\(/g) || []).length, 2, "the confirm step and the one early effect");
+  assert.equal((src("components/BracketTicket.tsx").match(/liqFor/g) || []).length, 3, "the view's input, the hook's function, the confirm step");
 });
