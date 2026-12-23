@@ -93,17 +93,21 @@ const ORIG = {
   }
 };
 
-test("exact obsidian counts: dialogs and sheets framed once, click-target rows left alone", () => {
-  const want = { arming: 1, ximport: 1, trader: 1, palette: 1, shelf: 2, contra: 0, proof: 1 };
-  for (const [k, n] of Object.entries(want)) assert.equal(count(S[k], /nx-obsidian/g), n, k + " obsidian count");
+// 2026-12-23: /proof's 5 caller/agent/desk row cards (Verified callers, Our engine callers, Autonomous agents, Arena, Desks)
+// moved onto .nx-obsidian .nx-obsidian-interactive + click-proof sheen (proof: 1 legend -> 6 shells). Match the base class token
+// so the -interactive modifier isn't double-counted as a second shell.
+const OBSIDIAN_SHELL = /\bnx-obsidian(?![-\w])/g;
+test("exact obsidian counts: dialogs, sheets and /proof list rows framed once; Contrarians left alone", () => {
+  const want = { arming: 1, ximport: 1, trader: 1, palette: 1, shelf: 2, contra: 0, proof: 6 };
+  for (const [k, n] of Object.entries(want)) assert.equal(count(S[k], OBSIDIAN_SHELL), n, k + " obsidian count");
 });
 
 test("every obsidian shell carries one click-proof sheen layer (aria-hidden, no pointer events), none anywhere else", () => {
   for (const k of Object.keys(S)) {
-    assert.equal(count(S[k], /className="nx-sheen-panel"/g), count(S[k], /nx-obsidian/g), k + " sheen layers match obsidian shells");
-    if (count(S[k], /nx-obsidian/g) > 0) {
+    assert.equal(count(S[k], /className="nx-sheen-panel"/g), count(S[k], OBSIDIAN_SHELL), k + " sheen layers match obsidian shells");
+    if (count(S[k], OBSIDIAN_SHELL) > 0) {
       assert.match(S[k], /const SHEEN: import\("react"\)\.CSSProperties = \{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \};/, k + " SHEEN is click-proof");
-      assert.equal(count(S[k], /<span aria-hidden className="nx-sheen-panel" style=\{SHEEN\} \/>/g), count(S[k], /nx-obsidian/g), k + " sheen is aria-hidden");
+      assert.equal(count(S[k], /<span aria-hidden className="nx-sheen-panel" style=\{SHEEN\} \/>/g), count(S[k], OBSIDIAN_SHELL), k + " sheen is aria-hidden");
     }
   }
 });

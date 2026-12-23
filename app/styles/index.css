@@ -574,6 +574,44 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   transition: opacity var(--nx-dur) var(--nx-ease);
 }
 .nx-labtab[aria-selected="true"]::before, .nx-labtab[aria-selected="true"]::after { opacity: 1; }
+/* Circular Obsidian Mercury avatar frame: machined 1px silver rim with quiet top highlight and bottom shadow. */
+.nx-avatar-ring {
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.65), 0 1px 2px rgba(0,0,0,0.5);
+}
+
+/* Hairline pill for /proof row metadata tags (builder, ENGINE, PAPER, LIVE): matches Lab pill geometry in monochrome. */
+.nx-proof-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.09);
+  font-family: var(--nx-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--nx-fog);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.nx-proof-pill-caps {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nx-proof-pill-live {
+  border-color: rgba(255,255,255,0.32);
+  background: linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.03));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+  color: var(--nx-bright);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nx-obsidian, .nx-pill-silver, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after { transition: none; }
 }
