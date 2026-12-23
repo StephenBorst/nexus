@@ -158,7 +158,7 @@ test("words: no claim beyond the rows, and the page puts the table first with th
     assert.doesNotMatch(s, /\bproven\b|\bedge\b|guaranteed|\+EV|nothing has cleared/i, s);
   }
   const idx = readFileSync(root("app/pages/proof/index.tsx"), "utf8");
-  const order = ["<FeaturedLead", "<FamilyRadar", "<ReadTable", "title=\"Behind the table\"", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard"].map((t) => idx.indexOf(t));
+  const order = ["<ReadTable", "title=\"Behind the table\"", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard"].map((t) => idx.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), "story → radar → table → (behind the table: leads, chart, paper, board)");
   assert.doesNotMatch(idx, /<ProofStatus/);
   const ui = readFileSync(root("app/pages/proof/ReadTable.tsx"), "utf8");

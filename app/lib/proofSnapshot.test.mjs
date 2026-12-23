@@ -56,10 +56,10 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
 
 const STORY = { v: 1, title: "This week longs made money, shorts lost.", sub: "A flip: over 30 days shorts made money, longs lost.", regime: "BTC 4h DOWN", note: "Paper.",
   windows: [{ label: "This week", sides: [{ name: "Longs", usd: "+$438" }, { name: "Shorts", usd: "−$1,754" }] }] };
-test("the market story leads when it reads; the computed claim stays under it, and an unread story leaves the claim on top", async () => {
+test("simple board header leads; story never prints, cleared claim still named", async () => {
   const s = proofSnapshotHtml({ ...PULSE, headline: null }, STORY);
-  assert.match(s, /<h1[^>]*>This week longs made money, shorts lost\.<\/h1>/);
-  assert.match(s, /This week: longs \+\$438, shorts −\$1,754/);
+  assert.match(s, /<h1[^>]*>Strategies, on paper, in public<\/h1>/);
+  assert.doesNotMatch(s, /longs made money|\+\$438/);
   assert.ok(!s.includes("Paper only."), "no status line when nothing cleared");
   assert.match(proofSnapshotHtml(PULSE, STORY), /level_reclaim cleared the bar\./, "a cleared read is still named");
   assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss));
