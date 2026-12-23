@@ -187,7 +187,7 @@ function GradedExitLine({ g, retired }: { g: ExitGrade; retired?: string }) {
   const isMobile = useIsMobile();
   const graded = g.verdict !== "INSUFFICIENT";
   return (
-    <div title="Stop = 1.2× the coin’s 4-hour ATR at entry, target = 1.5× the stop, held up to 168h. One position per market, net of a taker fee each side, a trade still open at 168h closed at the market. Paper only. Informational: it doesn’t change the read’s grade."
+    <div title={`Stop = ${g.atrMult ?? 1.2}× the coin’s 4-hour ATR at entry, target = ${g.rMultiple ?? 1.5}× the stop, held up to ${g.maxHoldHours}h. One position per market, net of a taker fee each side, a trade still open at ${g.maxHoldHours}h closed at the market. Paper only. Informational: it doesn’t change the read’s grade.`}
       style={{ marginTop: 12, fontFamily: MONO, fontSize: 10.5, color: FOG, lineHeight: 1.6, cursor: "help" }}>
       <span style={{ ...label, color: BRIGHT }}>Graded exit, as traded{retired ? " · retired" : ""}</span>
       <span style={{ fontSize: 9.5, color: MUTED }}> · stop {g.atrMult ?? 1.2}× 4h ATR{g.avgSlPercent ? ` (avg ${g.avgSlPercent}%)` : ""} · target {g.rMultiple ?? 1.5}× · {g.maxHoldHours}h · paper only</span>

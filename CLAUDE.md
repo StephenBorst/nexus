@@ -409,11 +409,22 @@ product is what sits on top:
   (`nx_trading_session_v1:{addr}`, reused until 10 min before expiry) and sends it as `session` (NEVER beside walletSig:
   `pick_one_auth`) for paper activate, paper / assisted config saves, autocopy, deactivate, KILL, paper directives +
   cancel, strategies, webhook, paper reset, test signal, pending, TWAP cancel. A 401 `session_required` clears it and
-  re-signs ONCE; 400 `v2_keys_off` falls back to walletSig. Since 4b-3 nothing else sends walletSig either (below).
+  re-signs ONCE; 400 `v2_keys_off` stops with `SESSIONS_OFF_LINE` (4c, below).
   Settings
   (`/portfolio/setting`, `TradingSessionsCard.tsx`) shows this device's session + "End all trading sessions" (a fresh
-  session → `POST /v2/session/end-all`, stored only once taken). Next: 4b = v2 key registration + live on the session;
-  4c = the per-wallet walletSig-off switch, only after the Bankr skill leaves walletSig.
+  session → `POST /v2/session/end-all`, stored only once taken).
+- **Old signature off (auth v2 PR 4c, borst 2026-12-23;** rules `v1Retire.mjs` + `revokedTrading.mjs`, tested
+  `v1Retire4c.test.mjs`**):** the Lab never signs, sends or caches 'nexus-trading-key-v1' (pinned, `agentSig.test.mjs`;
+  `signAgentMessage` has no default text). The block (`v1RetiredRefusal`) FAILS CLOSED: an unread `v1off:{addr}` (one
+  retry) = 503 `v1_state_unread` for any v1 signature; sessions never wait on it. It and the leaked-wallet list also check
+  the wallet a body NAMES (the trading routes hash the bytes without recovering, so a stray character got past) and the
+  block reads `sig` on /balance + /positions. `v1KeyInUse`: any unread record, or a live agent on the old key even when
+  flat, blocks a retire. Lab retire = `POST /v2/key/retire-old` (session + `key.retire-old` confirmation, Settings "Old
+  signature", permanent): the old key's public half is on record (`user:{addr}`), so it is removed at Orderly (signed by the
+  trading key), confirmed, then flagged; the old message is never signed again. Registering a trading key does it by itself
+  ONLY when no `user:` record exists (one with a record may trade through Bankr chat, which stops working once off). The
+  server still takes walletSig from every other wallet (the Bankr skill). KILL + DEACTIVATE (`isStopRequest`) take a valid
+  session even with `AUTH_V2_KEYS` off; TWAP cancel does not.
 - **Trading key in Settings** (borst 2026-12-20, auth v2 PR 4b-2; rules `app/lib/tradingKey.mjs`, wrapper
   `app/pages/lab/tradingKeyClient.ts`, row `app/components/TradingKeyRow.tsx` loaded LAZILY by `TradingSessionsCard`,
   tested `tradingKey.test.mjs`): the card's "Trading key" row reads `GET /v2/key/:wallet` + the agent's `maxHoldHours`
@@ -423,21 +434,20 @@ product is what sits on top:
   session + `key.remove`, asked twice on screen; `agent_position_open` / `twap_active` worded. Expiry warning from
   max(3 days, max hold + 1 day) before expiry, printing BOTH dates in UTC ("New entries pause …, key expires …"); hold
   unread = says so, no pause date. A Solana wallet gets `SOLANA_LINE`, no button. Signs only via the connected provider
-  (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove; KILL stays on the session
+  (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove / key.retire-old; KILL stays on the session
   with no confirmation (pinned).
 - **Going live on the session + trading key** (borst 2026-12-20, auth v2 PR 4b-3; rules `sendAgentLive` in
   `app/lib/agentSession.mjs`, wrapper `app/pages/lab/agentLive.ts` loaded ON DEMAND, key step `keyStepView` in
   tradingKey.mjs; tests `agentSession.test.mjs`, `agentSig.test.mjs`, `tradingKey.test.mjs`): ASSISTED / AUTONOMOUS
   activation, AUTONOMOUS config saves (Agent tab + the feed's autocopy) and live directives send `{session}`; a 401
-  `challenge_required` gets ONE confirmation (`confirmAction`, actions `CONFIRM_ACTIONS` = key.register / key.remove /
+  `challenge_required` gets ONE confirmation (`confirmAction`, actions `CONFIRM_ACTIONS` = key.register / key.remove / key.retire-old /
   agent.activate / agent.config / agent.mode, never KILL) sent beside the same session; a refused session re-signs once;
-  `v2_keys_off` = the old walletSig + browser key path (the ONLY place `getAgentSig` is still called: agentKeys + agentLive,
-  pinned). 409 `key_required` / `key_expired` opens the trading-key step: inside the go-live box (`LiveArmingConfirm`,
+  `v2_keys_off` = a plain line, nothing live (4c removed the walletSig + browser key path). 409 `key_required` / `key_expired` opens the trading-key step: inside the go-live box (`LiveArmingConfirm`,
   now lazy) for AUTONOMOUS, the same box with `keyOnly` for ASSISTED; "Go live" stays off until the key reads active.
   The browser's Orderly key is no longer sent on the session path (the agent stores a pointer to `v2key`). TWAP start,
   backtest / sweep / validate, Simulate, Arena register and the creator claim ride the session (`agentAuthed`, live=false,
   `walletAddress` in the body); the Smart Money watchlist syncs only with a session already on this device
-  (`readStoredSession`, never a prompt). No screen reads `nexus_agent_sig_*` (pinned). **Key Remove** (lab-api
+  (`readStoredSession`, never a prompt). agentKeys deletes any leftover `nexus_agent_sig_*`. **Key Remove** (lab-api
   `keyInUse.mjs`) also refuses 409 `agent_live` while an agent pointing at the key is on in a live mode, even flat, and
   `key_use_unread` when a record can't be read (it used to read a failed get as "free").
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
@@ -986,6 +996,15 @@ product is what sits on top:
   out) and parity. One missed candle on any of the 11 quiets it for 72h. **Overlap 73.1% with bb_rsi_momentum** (49.5% at
   chance; all 24 settings counted are over 50% with some read), so it is an `OVERLAP_PAIRS` pair in the same family.
   Fingerprinted on tape set 3. House run `0x07ea…e9e8`. Count: `powerCheck.mjs <dir> 60 --batch=14 --hurdle --overlap`.
+- **Batch 15 · oi_flush_snap: REGISTERED, paper only, on its OWN exit** (borst's go 2026-12-23, no signature; counts from
+  2026-12-24T00:00Z; `docs/research/batch15-oi-flush-snap-prereg.md`, pinned above Results by `workers/nexus-lab-api/oiFlushSnap.test.mjs`;
+  body `oiFlushSnap.mjs`): a 4h drop ≥ 0.75 ATR with OKX's open interest (coins) in its own bottom 10%, then 2–8h later price takes
+  back 38.2% with no new low and funding ≤ its median → LONG; mirror → SHORT; 24h cooldown. 78 main-card events in ~45 days.
+  Overlap just over 50% with four reads (session_fade 53.8 vs 51.9 chance; session_momentum 51.3 vs 36.5). House run `0x84a9…9795`.
+  **The snap exit** (`R_CONTRACT_SNAP`: stop 1.2× H4 ATR, target **0.75R**, **24h**; break-even ~57% wins): PAPER ONLY, refused live
+  even with a lift. **Which exit a read trades lives in ONE place, `app/lib/readExit.mjs`** (`READ_EXITS`; everything else = the house
+  contract): its R, its random pools (`poolsOf`, one more per exit in use), as-traded line, paper config, history ledger, shadow count
+  and random check all read it. Never compare its R or win rate with a house-contract read's. Its scoreboard row carries `contract`.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -1122,7 +1141,8 @@ product is what sits on top:
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
   oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
   oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13),
-  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14). A filtered read and its
+  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14),
+  oi_flush_snap×{session_momentum, level_reclaim, liquidation_flush_absorb} (batch 15). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
@@ -1639,7 +1659,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **PR 4b-1 (borst 2026-12-20, `sessionCaller.mjs` `sessionOrV1Caller`, tested `sessionCaller.test.mjs`):** the identity-only
   routes that took walletSig alone (`/wargame`, `/agent/backtest`, `/agent/backtest/sweep`, `/agent/validate`, `/arena/register`,
   `POST /smart/watchlist`, `/creator/claim`) also take `{walletAddress, session}` (AUTH_V2_KEYS); walletSig unchanged beside it.
-  KILL is pinned as owner proof only, never the confirmation challenge. 4b-2 (Settings key row) and 4b-3 (screens + going live) are built; next = 4c.
+  KILL is pinned as owner proof only, never the confirmation challenge. 4b-2 (Settings key row) and 4b-3 (screens + going live) and 4c (the old signature off) are built; next = the Bankr skill.
 - **Settle PnL** (`workers/nexus-lab-api/settlePnl.mjs`, read from Orderly's SDK 2026-11-06): GET `/v1/settle_nonce` (key-signed)
   → the WALLET signs EIP-712 `SettlePnl {brokerId, chainId, settleNonce, timestamp}` on the on-chain domain (`0x6F7a…D203`)
   → POST `/v1/settle_pnl {signature, message+chainType "EVM", userAddress, verifyingContract}`. An empty `{}` settles nothing

@@ -21,6 +21,7 @@ import { relativeReversalEvents } from "./relativeReversal.mjs";
 import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
 import { rangeZFadeEvents } from "./rangeZFade.mjs";
 import { xsRegimeMomoEvents } from "./xsRegimeMomo.mjs"; // it reads hourMap + trend4hByHour from here, inside functions only
+import { oiFlushSnapEvents } from "./oiFlushSnap.mjs";
 import { quantileFloor } from "../../app/lib/orderStat.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 
@@ -233,7 +234,7 @@ export const OI_COIL_OKX = OI_COIL_V2; // the same frozen object: no setting of 
 // The earliest break stamp after a coil at hour h is h + 2h, so a value in hand by then was always in time.
 export const OKX_OI_LATE_MS = 2 * 3600000;
 /** The reads that need OKX's open interest (cs.okxOiHist): the brain names a missing or stopped series for them. */
-export const OKX_OI_READS = Object.freeze(["oi_coil_break_okx"]);
+export const OKX_OI_READS = Object.freeze(["oi_coil_break_okx", "oi_flush_snap"]);
 
 /** hour (when the value is final) → OKX open interest in coins. Late and malformed rows are left out, never read as 0. */
 export function okxOiByHour(rows) {
@@ -1174,5 +1175,7 @@ export const EXPLORER_READS = Object.freeze([
   // batch 14, counts from 2026-12-24 (batch14-xs-regime-momo-prereg.md, paper only): the strongest coins vs BTC on a dip in
   // an up trend, the weakest on a bounce in a down trend. Body xsRegimeMomo.mjs; reads the 11-coin group from its context.
   Object.freeze({ name: "xs_regime_momo", label: "Strongest coins on a dip, weakest on a bounce, with BTC’s 4h trend", gen: xsRegimeMomoEvents }),
+  // batch 15 · docs/research/batch15-oi-flush-snap-prereg.md: rule body in oiFlushSnap.mjs, on its own exit (readExit.mjs)
+  Object.freeze({ name: "oi_flush_snap", label: "Forced selling (or buying) is over and price turns back · quick exit", gen: oiFlushSnapEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

@@ -55,17 +55,18 @@ test("dialog semantics, scroll containment, scrim and Escape are untouched", () 
   assert.match(src, /marginLeft: "auto", background: "none", border: "none", color: C\.text\.muted, fontSize: 22/, "the close x keeps its look");
 });
 
-test("exact silver counts: only the two toggles that hold a state, each with aria-pressed; never a link or an action", () => {
-  assert.equal(count(src, /nx-pill-silver/g), 2);
+test("exact silver counts: Watch + Alert toggles (with aria-pressed) and the primary Trade CTA", () => {
+  assert.equal(count(src, /nx-pill-silver/g), 3);
   assert.equal(count(src, /aria-pressed=/g), 2);
   assert.match(src, /aria-pressed=\{watchList\.includes\(coin\)\} className=\{watchList\.includes\(coin\) \? "nx-pill-silver" : undefined\}/);
   assert.match(src, /onClick=\{toggleAlert\} aria-pressed=\{watched\} className=\{watched \? "nx-pill-silver" : undefined\}/);
   // The silver state drops the inline fill and border so the class can draw them; the idle state keeps its outline.
-  assert.equal(count(src, /background: undefined, border: undefined/g), 1);
-  // Trade, Post a call, Bracket ticket, Ask Nexus and the lens rows are actions or links: no silver, no pressed state.
+  assert.equal(count(src, /background: undefined, border: undefined/g), 2);
+  // Trade wears .nx-pill-silver as the primary CTA (no aria-pressed); Ask Nexus stays a plain text action.
   const trade = src.match(/<button[^>]*onClick=\{\(\) => \{ close\(\); navigate\(`\/perp[^>]*>/)?.[0] ?? "";
   assert.ok(trade);
-  assert.doesNotMatch(trade, /nx-pill-silver|aria-pressed/);
+  assert.match(trade, /nx-pill-silver/);
+  assert.doesNotMatch(trade, /aria-pressed/);
   const ask = src.match(/<button type="button" className="nx-text-action"[^>]*>/)?.[0] ?? "";
   assert.ok(ask);
   assert.doesNotMatch(ask, /nx-pill-silver/);

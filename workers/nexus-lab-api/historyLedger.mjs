@@ -4,6 +4,7 @@
 // what the last rebuild stored over the SAME span. Equal = the span moves forward. Different = the change is kept on the
 // record (`changes`, newest first), served as `history.changes` and sent to the owner, whatever caused it: lost rows, a
 // rewritten row or a code change. It re-baselines after recording, so one cause is one alert. It moves no stage or grade.
+import { contractOfRead } from "../../app/lib/readExit.mjs";
 import { AXES, eventsWithR } from "./axisbt.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 
@@ -44,7 +45,7 @@ export async function nextLedger(prev, rows, now) {
 export function ledgerRows(registered, sets, ctxSets, line) {
   return registered.flatMap(({ axis, fromMs }) => {
     const gen = AXES.find((a) => a.name === axis)?.gen;
-    return gen ? [{ id: `${axis}:${line}`, fromMs, events: eventsWithR(sets, gen, ctxSets) }] : [];
+    return gen ? [{ id: `${axis}:${line}`, fromMs, events: eventsWithR(sets, gen, ctxSets, contractOfRead(axis)) }] : [];
   });
 }
 

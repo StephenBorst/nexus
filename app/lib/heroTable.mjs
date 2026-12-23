@@ -16,6 +16,7 @@ import { AXIS_BLURB, splitLabel } from "./signalCard.mjs";
 import { coinRuns, coinEntryLine, RECENT_CLOSE_MS } from "./wirePipeline.mjs";
 import { fundingCell, oiVolCell, gapCell, smartCell, forecastCell, newsCell, usdShort, fundingWord } from "./marketTable.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
+import { ownExitLine } from "./readExit.mjs";
 import { excursionLine } from "./excursion.mjs";
 
 export const HERO_COLUMNS = Object.freeze(["Asset / Engine", "Read", "Style", "Paper", "Action"]);
@@ -274,7 +275,7 @@ function inspectFor(coin, { tRow, unread, per, paperRuns, nameOf, now, runsRead 
     raw: rawLines(tRow, unread),
     runs, runsUnread: !runsRead,
     fills: fills.slice(0, INSPECT_FILLS_MAX), fillsTotal: fills.length,
-    contract: CONTRACT_LINE,
+    contract: [CONTRACT_LINE, ...runs.map((r) => { const own = ownExitLine(r.axis); return own ? `${r.name}: ${own}` : null; }).filter(Boolean)].join(" "),
     recentWindowH: Math.round(RECENT_CLOSE_MS / 3600_000),
   };
 }

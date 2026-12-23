@@ -1,14 +1,11 @@
-// The agent's ownership proof: a personal_sign of AGENT_SIG_MESSAGE by the agent's wallet, which
-// lab-api's requireOwner ecrecovers. It used to sign through window.ethereum only (an extension or
+// Signs one message with the agent's wallet (the 24h trading session, a confirmation challenge). It
+// never signs the old permanent message any more: the caller must hand in the text (4c). It used to sign through window.ethereum only (an extension or
 // an in-app wallet browser), so a phone connected over WalletConnect / an embedded wallet failed
 // with "No wallet found" before the wallet was ever asked: Activate and KILL were dead on phones.
 // Now it signs through the CONNECTED wallet's own provider (useLabWallet, as signLabAuth does) and
-// falls back to the injected wallet only when no provider was handed in. Same message, same
-// signature, so the server is unchanged.
+// falls back to the injected wallet only when no provider was handed in.
 //
-// Pure: no window, no React. The browser wrapper is getAgentSig (app/pages/lab/agentKeys.ts).
-
-export const AGENT_SIG_MESSAGE = "nexus-trading-key-v1";
+// Pure: no window, no React. The browser wrapper is getAgentSession (app/pages/lab/agentKeys.ts).
 
 // A WalletConnect request can wait forever when the wallet app never opens. Past this the button
 // is freed with a plain line (the wallet may still show the request; signing then does nothing).
@@ -48,16 +45,17 @@ function withTimeout(p, ms) {
 /**
  * @param {string | null | undefined} address
  * @param {{ provider?: any, address?: string | null } | null | undefined} wallet
- * @param {{ injected?: ((address: string, message: string) => Promise<string>) | null, timeoutMs?: number, message?: string }} [opts]
+ * @param {{ message: string, injected?: ((address: string, message: string) => Promise<string>) | null, timeoutMs?: number }} opts
  * @returns {Promise<string>}
  *
- * The agent signature for `address`.
+ * `address`'s signature over `message`.
  * wallet   = { provider, address } from useLabWallet (the connected wallet), or null.
  * injected = (address, message) => Promise<sig> for the extension wallet, or null when there is none.
- * message  = the text to sign (default AGENT_SIG_MESSAGE; the 24h trading session passes its own, agentSession.mjs).
+ * message  = the text to sign, always the caller's own (no default).
  * Throws an Error whose message is a plain line for the screen.
  */
-export async function signAgentMessage(address, wallet, { injected = null, timeoutMs = AGENT_SIG_TIMEOUT_MS, message = AGENT_SIG_MESSAGE } = {}) {
+export async function signAgentMessage(address, wallet, { message, injected = null, timeoutMs = AGENT_SIG_TIMEOUT_MS }) {
+  if (typeof message !== "string" || !message) throw new Error(NO_SIG_LINE);
   if (!address) throw new Error(CONNECT_LINE);
   if (!isEvmAddress(address)) throw new Error(EVM_ONLY_LINE);
   const provider = wallet?.provider;

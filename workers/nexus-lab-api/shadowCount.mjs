@@ -15,6 +15,8 @@
 
 import { AUTOPSY_RULES, AUTOPSY_SPLITS, SHADOW_LINE } from "../../app/lib/autopsy.mjs";
 import { fundingByHour } from "../../app/lib/funding.mjs";
+import { R_CONTRACT } from "../../app/lib/rContract.mjs";
+import { contractOfRead, exitKeyOfRead } from "../../app/lib/readExit.mjs";
 import { AXES, eventsWithR, randomEntryBaselineR } from "./axisbt.mjs";
 import { contextInputs, contextAt, CANDIDATES_KEY } from "./autopsyJob.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
@@ -22,7 +24,8 @@ import { LOCK_KEYS } from "./lock.mjs";
 
 export const SHADOW_COUNT_V = 1;
 export const SHADOW_FINAL_KEY = (id) => `shadow:final:${id}`;
-export const CONTRACT_LINE = "Graded on the frozen contract: stop 1.2× the 4h ATR, target 1.5R, closed at 168 hours.";
+const contractLine = (c) => `Graded on the frozen contract: stop ${c.atrMult}× the 4h ATR, target ${c.rMultiple}R, closed at ${c.maxHoldH} hours.`;
+export const CONTRACT_LINE = contractLine(R_CONTRACT);
 const UNREAD = Symbol("unread");
 
 const DAY = 86400000;
@@ -43,10 +46,10 @@ function groupOf(list, pools) {
   return { events: list.length, settled: n, pending: list.length - n, avgR, beatPct, randomRuns: p?.runs || 0 };
 }
 
-function groupLine(label, g) {
+function groupLine(label, g, holdH) {
   const head = `${label}: ${plural(g.events, "event")}`;
   if (!g.events) return head;
-  const open = g.pending ? ` (${g.pending} still inside its 168h)` : "";
+  const open = g.pending ? ` (${g.pending} still inside its ${holdH}h)` : "";
   const avg = g.settled ? `, average ${fmtR(g.avgR)}` : ", no event finished yet";
   const rnd = g.settled ? (g.beatPct != null ? `, beat ${g.beatPct}% of random runs` : ", too few to set beside random entries yet") : "";
   return `${head}${open}${avg}${rnd}`;
@@ -65,11 +68,12 @@ export function countCandidate(cand, events, ctxOf, pools, { now = Date.now(), r
   const other = split ? Object.keys(split.groups).find((k) => k !== cand.keep) : null;
   const head = { id: cand?.id ?? null, parent: cand?.parent ?? null, parentName: cand?.parentName ?? null, name: cand?.name ?? null, split: cand?.split ?? null, keep: cand?.keep ?? null };
   if (!split || !split.groups[cand.keep] || !other || start == null) return { ...head, error: "bad_candidate" };
+  const contract = contractOfRead(cand.parent); // the parent read's own exit
   const { keptEventsMax, maxDays } = rules.shadow;
   const limit = start + maxDays * DAY;
   const base = { ...head, v: SHADOW_COUNT_V, startsAt: iso(start), closesBy: iso(limit), keptEventsMax, maxDays,
     keptLabel: `${split.title} · ${split.groups[cand.keep].label}`, removedLabel: `${split.title} · ${split.groups[other].label}`,
-    line: SHADOW_LINE, contract: CONTRACT_LINE };
+    line: SHADOW_LINE, contract: contractLine(contract) };
 
   if (now < start) {
     const empty = { events: 0, settled: 0, pending: 0, avgR: null, beatPct: null, randomRuns: 0 };
@@ -99,10 +103,10 @@ export function countCandidate(cand, events, ctxOf, pools, { now = Date.now(), r
   const statusLine = status === "counting"
     ? `Counting since ${day(start)} · ${K.events} of ${keptEventsMax} kept events · closes by ${day(limit)}.`
     : status === "closing"
-      ? `Closed ${day(closedAt)} · ${plural(pending, "event")} still inside ${pending === 1 ? "its" : "their"} 168h; final once ${pending === 1 ? "it finishes" : "they finish"}.`
+      ? `Closed ${day(closedAt)} · ${plural(pending, "event")} still inside ${pending === 1 ? "its" : "their"} ${contract.maxHoldH}h; final once ${pending === 1 ? "it finishes" : "they finish"}.`
       : `Closed ${day(closedAt)} · final.`;
   return { ...base, status, closedAt: iso(closedAt), kept: K, removed: R, unread,
-    keptLine: groupLine(base.keptLabel, K), removedLine: groupLine(base.removedLabel, R),
+    keptLine: groupLine(base.keptLabel, K, contract.maxHoldH), removedLine: groupLine(base.removedLabel, R, contract.maxHoldH),
     unreadLine: unread ? `${plural(unread, "event")} with unread context, in neither group.` : null,
     statusLine };
 }
@@ -115,9 +119,10 @@ export function shadowText(c) {
 /**
  * The scoreboard's `shadow` block. Pure.
  * @param {{ candidates: object[]|null, finals: Map, error?: string }} input from readShadowInputs
- * @param {{ mainSets: object[], pools: Map, now?: number }} o mainSets = the main card without holdout coins
+ * @param {{ mainSets: object[], pools: Map, poolsOf?: (exitKey: string) => Map, now?: number }} o mainSets = the main card without
+ *   holdout coins; poolsOf = the random pools of a parent on its own exit (readExit.mjs), else `pools`
  */
-export function shadowBlock(input, { mainSets, pools, now = Date.now() }) {
+export function shadowBlock(input, { mainSets, pools, poolsOf = null, now = Date.now() }) {
   const head = { v: SHADOW_COUNT_V, doc: AUTOPSY_RULES.doc, line: SHADOW_LINE, contract: CONTRACT_LINE,
     rules: { ...AUTOPSY_RULES.shadow } };
   if (!input || input.error || !Array.isArray(input.candidates)) return { ...head, error: input?.error || "candidates_unread", candidates: null };
@@ -137,8 +142,8 @@ export function shadowBlock(input, { mainSets, pools, now = Date.now() }) {
     if (f) return { ...f, stored: true };
     const gen = AXES.find((a) => a.name === cand?.parent)?.gen;
     if (!gen) return { id: cand?.id ?? null, parent: cand?.parent ?? null, name: cand?.name ?? null, error: "parent_not_on_scoreboard" };
-    if (!evOf.has(gen)) evOf.set(gen, eventsWithR(sets, gen));
-    return { ...countCandidate(cand, evOf.get(gen), ctxOf, pools, { now }), stored: false };
+    if (!evOf.has(gen)) evOf.set(gen, eventsWithR(sets, gen, null, contractOfRead(cand.parent)));
+    return { ...countCandidate(cand, evOf.get(gen), ctxOf, poolsOf ? poolsOf(exitKeyOfRead(cand.parent)) : pools, { now }), stored: false };
   });
   return { ...head, btcContext: inputs ? "read" : "unread", candidates };
 }

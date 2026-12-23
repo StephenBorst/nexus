@@ -2,21 +2,20 @@
 // Loaded ON DEMAND (`await import("./agentLive")`) by the handlers that go live, so none of it rides a
 // route's first load. The session comes from agentKeys (one per wallet a day, kept on this device); the
 // confirmation (§C challenge) is signed through the CONNECTED wallet only (no injected fallback, as the
-// trading key's own code). walletSig is only the fallback when the server has sessions switched off.
+// trading key's own code). There is no other path (4c).
 import { sendAgentLive, LIVE_CONFIRM_ACTIONS } from "@/lib/agentSession.mjs";
 import { confirmAction } from "@/lib/tradingKey.mjs";
 import { signAgentMessage } from "@/lib/agentSig.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
-import { getAgentSession, clearAgentSession, getAgentSig } from "./agentKeys";
+import { getAgentSession, clearAgentSession } from "./agentKeys";
 import { AGENT_API } from "./agentTypes";
 import type { LabWallet } from "@/hooks/useLabAuth";
 
 export type LiveAction = "agent.activate" | "agent.config" | "agent.mode";
-export type LiveAuth = { session?: object; nonce?: string; v2Sig?: string; walletSig?: string };
+export type LiveAuth = { session?: object; nonce?: string; v2Sig?: string };
 
 /**
- * One live agent request. `send(auth)` builds the body: with `auth.walletSig` (sessions off) it must add the
- * browser's Orderly key itself, the old path; with a session it sends none (the agent links to the trading key).
+ * One live agent request. `send(auth)` builds the body; it never carries a key (the agent links to the trading key).
  */
 export async function agentLive<T>(
   address: string, wallet: LabWallet, action: LiveAction, send: (auth: LiveAuth) => Promise<T>,
@@ -25,7 +24,6 @@ export async function agentLive<T>(
   return sendAgentLive({
     session: (o?: { fresh?: boolean }) => getAgentSession(address, wallet, o),
     clear: () => clearAgentSession(address),
-    walletSig: () => getAgentSig(address, wallet),
     confirm: () => confirmAction({
       address,
       action,

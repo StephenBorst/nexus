@@ -50,7 +50,7 @@ test("colour still carries meaning: PnL and the registered marker stay on the sh
   assert.match(src, /s\.netPnl >= 0 \? C\.pos : C\.neg/, "StatCell PnL");
   assert.match(src, /t\.pnl >= 0 \? C\.pos : C\.neg/, "recent trades PnL");
   assert.match(src, /m\.paperNet >= 0 \? C\.pos : C\.neg/, "operator member PnL");
-  assert.match(src, /borderLeft: `3px solid \$\{C\.pos\}`/, "registered marker");
+  assert.match(src, /borderLeft: `3px solid \$\{C\.accent\}`/, "registered marker stays monochrome (green is for money/PnL only)");
   assert.match(src, /SIGNAL\.watch/, "tape off-tape warning");
 });
 

@@ -16,7 +16,8 @@ import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { trailingPct, basisDeviationSeries, basisExtremeSeries } from "../../app/lib/basisFade.mjs";
 import { AXIS_EXITS } from "../../app/lib/axisExits.mjs";
-import { GRADED_EXIT, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
+import { GRADED_EXIT, GRADED_CONTRACTS, gradedExitLevels, gradedContractOf, GRADED_EXIT_OOS_CUTOFF_MS } from "../../app/lib/gradedExit.mjs";
+import { contractOfRead, exitKeyOfRead, hasOwnExit } from "../../app/lib/readExit.mjs";
 import { fundingByHour, heldFundingBps } from "../../app/lib/funding.mjs";
 import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
@@ -651,9 +652,12 @@ export const GRADED_EXIT_CUTOFFS = Object.freeze({
 });
 export const GRADED_EXIT_AXES = Object.freeze(Object.keys(GRADED_EXIT_CUTOFFS));
 export const GRADED_EXIT_SPEC = Object.freeze({ preset: "graded-exit", exitContract: GRADED_EXIT, maxHoldHours: R_CONTRACT.maxHoldH });
-export function scoreGradedExit(all, medT, minSamples, cutoffMs = GRADED_EXIT_OOS_CUTOFF_MS) {
-  const g = scoreExit(all, GRADED_EXIT_SPEC, medT, minSamples, DEFAULT_FEE_BPS, GRADED_EXIT_SPEC.maxHoldHours, cutoffMs, { withFunding: true });
-  return { ...g, presetExit: false, atrMult: R_CONTRACT.atrMult, rMultiple: R_CONTRACT.rMultiple };
+/** The as-traded exit of one graded contract, by its key. The house contract's is GRADED_EXIT_SPEC itself. */
+const gradedSpecOf = (key) => (key === GRADED_EXIT ? GRADED_EXIT_SPEC : { preset: "graded-exit", exitContract: key, maxHoldHours: GRADED_CONTRACTS[key].maxHoldH });
+export function scoreGradedExit(all, medT, minSamples, cutoffMs = GRADED_EXIT_OOS_CUTOFF_MS, exitKey = GRADED_EXIT) {
+  const spec = gradedSpecOf(exitKey), c = GRADED_CONTRACTS[exitKey];
+  const g = scoreExit(all, spec, medT, minSamples, DEFAULT_FEE_BPS, spec.maxHoldHours, cutoffMs, { withFunding: true });
+  return { ...g, presetExit: false, atrMult: c.atrMult, rMultiple: c.rMultiple };
 }
 
 function aggR(arr) {
@@ -685,7 +689,7 @@ function aggR(arr) {
 export const RANDOM_BASELINE_SEED = 7;
 export const mktKey = (cs, i) => cs?.coin ?? `#${i}`;
 
-export function buildRandomPools(coinSets) {
+export function buildRandomPools(coinSets, contract = R_CONTRACT) {
   const pools = new Map();
   (coinSets || []).forEach((cs, i) => {
     const pmap = priceByHour(cs?.oiHist);
@@ -696,8 +700,8 @@ export function buildRandomPools(coinSets) {
     for (const h of [...pmap.keys()].sort((a, b) => a - b)) {
       const px = pmap.get(h);
       if (!(px > 0)) continue;
-      const rl = gradeEventR(cbh, h, "LONG", px); if (rl != null) { L.hs.push(h); L.rs.push(rl); }
-      const rsh = gradeEventR(cbh, h, "SHORT", px); if (rsh != null) { S.hs.push(h); S.rs.push(rsh); }
+      const rl = gradeEventR(cbh, h, "LONG", px, contract); if (rl != null) { L.hs.push(h); L.rs.push(rl); }
+      const rsh = gradeEventR(cbh, h, "SHORT", px, contract); if (rsh != null) { S.hs.push(h); S.rs.push(rsh); }
     }
     pools.set(mktKey(cs, i), { LONG: L, SHORT: S });
   });
@@ -929,29 +933,30 @@ function buildEvents(coinSets, signalGen, ctxSets = null, fromMs = null) {
 /**
  * Each event's R exactly as scoreEvents grades it (gradeEventR at the price-spine entry), for a
  * study that needs the per-event outcome (the stress-hour study). gradeEventR reads "no touch yet"
- * as 0, the same as a finished no-touch trade, so an event whose 168h window isn't covered by the
+ * as 0, the same as a finished no-touch trade, so an event whose hold window (168h on the house contract; `contract` = the
+ * read's own, readExit.mjs) isn't covered by the
  * coin's recorded candles yet (and hasn't touched a level) is `r: null` (pending), never a 0. An
  * event the scoreboard can't grade at all (no candles / ATR / entry) is left out, as it is there.
  * @returns {{ t:number, coin:string, side:string, r:number|null }[]}
  */
-export function eventsWithR(coinSets, signalGen, ctxSets = null) {
+export function eventsWithR(coinSets, signalGen, ctxSets = null, contract = R_CONTRACT) {
   const lastH = new Map(); // per candle map: the newest recorded hour
   const out = [];
   for (const e of buildEvents(coinSets, signalGen, ctxSets)) {
     const h = hourBucket(e.t);
-    const r = gradeEventR(e.cbh, h, e.side, e.pmap.get(h));
+    const r = gradeEventR(e.cbh, h, e.side, e.pmap.get(h), contract);
     if (r == null) continue;
     if (!lastH.has(e.cbh)) { let m = -Infinity; for (const k of e.cbh.keys()) if (k > m) m = k; lastH.set(e.cbh, m); }
-    const settled = r !== 0 || h + R_CONTRACT.maxHoldH <= lastH.get(e.cbh);
+    const settled = r !== 0 || h + contract.maxHoldH <= lastH.get(e.cbh);
     out.push({ t: e.t, coin: e.coin, side: e.side, r: settled ? r : null });
   }
   return out;
 }
 
-export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSamples = 20, exit = null, randomPools = null, gradedExit = false, ctxSets = null, fromMs = null } = {}) {
+export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSamples = 20, exit = null, randomPools = null, gradedExit = false, ctxSets = null, fromMs = null, exitKey = GRADED_EXIT } = {}) {
   const all = buildEvents(coinSets, signalGen, ctxSets, fromMs);
   const gxCut = typeof gradedExit === "number" ? gradedExit : GRADED_EXIT_OOS_CUTOFF_MS;
-  if (!all.length) return { random: null, sides: { LONG: { events: 0, r: aggR([]) }, SHORT: { events: 0, r: aggR([]) } }, samples: 0, horizons: horizons.map((h) => ({ h, samples: 0, hitRate: 0, meanBps: 0, stable: false, verdict: "INSUFFICIENT" })), r: { available: false, samples: 0, hitRate: 0, meanR: 0, avgRWin: 0, maxDdR: 0, stable: false, verdict: "INSUFFICIENT" }, rsQuartileDist: [], headline: "bps", verdict: "INSUFFICIENT", bestHorizon: null, ...scoreExitVariants([], exit, 0, minSamples), exitGraded: gradedExit ? scoreGradedExit([], 0, minSamples, gxCut) : null };
+  if (!all.length) return { random: null, sides: { LONG: { events: 0, r: aggR([]) }, SHORT: { events: 0, r: aggR([]) } }, samples: 0, horizons: horizons.map((h) => ({ h, samples: 0, hitRate: 0, meanBps: 0, stable: false, verdict: "INSUFFICIENT" })), r: { available: false, samples: 0, hitRate: 0, meanR: 0, avgRWin: 0, maxDdR: 0, stable: false, verdict: "INSUFFICIENT" }, rsQuartileDist: [], headline: "bps", verdict: "INSUFFICIENT", bestHorizon: null, ...scoreExitVariants([], exit, 0, minSamples), exitGraded: gradedExit ? scoreGradedExit([], 0, minSamples, gxCut, exitKey) : null };
   // rs_quartile written on EVERY event row that carries an rs — from closes, NOT candle-gated
   // (Grok #4). Cross-sectional rank → quartile (Q1 = strongest). Exposed so Sept-14 can
   // condition on it; a top-quartile-only axis is a one-line follow-up once these matter.
@@ -1004,7 +1009,7 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
   const rSamples = [], rFst = [], rSnd = [];
   for (const e of all) {
     const entry = e.pmap.get(hourBucket(e.t));
-    const r = gradeEventR(e.cbh, hourBucket(e.t), e.side, entry);
+    const r = gradeEventR(e.cbh, hourBucket(e.t), e.side, entry, GRADED_CONTRACTS[exitKey]);
     e._r = r; // graded once; the side split and the random baseline reuse it
     if (r == null) continue;
     rSamples.push({ t: e.t, r }); (e.t <= medT ? rFst : rSnd).push(r);
@@ -1027,7 +1032,7 @@ export function scoreEvents(coinSets, signalGen, { horizons = [4, 12, 24], minSa
   // does NOT change the axis verdict (that grades the READ); it says whether the read
   // survives the exit the agent actually uses.
   const exitGrades = scoreExitVariants(all, exit, medT, minSamples);
-  const exitGraded = gradedExit ? scoreGradedExit(all, medT, minSamples, gxCut) : null;
+  const exitGraded = gradedExit ? scoreGradedExit(all, medT, minSamples, gxCut, exitKey) : null;
   const rBySide = { LONG: [], SHORT: [] };
   for (const e of all) if (e._r != null) rBySide[e.side].push(e._r);
   const sides = {
@@ -1086,15 +1091,19 @@ export function runScorecard(coinSets, cfg = {}) {
   const randomPools = buildRandomPools(coinSets); // every (market, side, hour) graded ONCE, shared by all reads
   // `onPools` (optional): hands the same pools to a caller that compares with random entries after the build (the shadow
   // counter, shadowCount.mjs), so nothing grades the universe twice. The payload is unchanged.
-  if (typeof cfg.onPools === "function") cfg.onPools(randomPools);
+  // A read on an exit of its own (readExit.mjs) is graded against random entries on THAT exit: one more pool per exit in use.
+  const poolsByExit = new Map([[GRADED_EXIT, randomPools]]);
+  const poolsOf = (key) => { if (!poolsByExit.has(key)) poolsByExit.set(key, buildRandomPools(coinSets, GRADED_CONTRACTS[key])); return poolsByExit.get(key); };
+  if (typeof cfg.onPools === "function") cfg.onPools(randomPools, poolsOf);
   const tide = windowTide(randomPools);
   const only = Array.isArray(cfg.axes) ? new Set(cfg.axes) : null; // the holdout line grades a subset
   const axes = AXES.filter((a) => !only || only.has(a.name)).map((a) => {
     const shadow = !AXIS_EXITS[a.name] && SHADOW_EXITS[a.name];
     const gx = GRADED_EXIT_AXES.includes(a.name) ? GRADED_EXIT_CUTOFFS[a.name] : false;
-    const s = scoreEvents(coinSets, a.gen, { ...cfg, randomPools, exit: AXIS_EXITS[a.name] || (shadow ? shadow.exit : null), gradedExit: gx });
+    const exitKey = exitKeyOfRead(a.name), own = { exitKey, randomPools: poolsOf(exitKey) };
+    const s = scoreEvents(coinSets, a.gen, { ...cfg, ...own, exit: AXIS_EXITS[a.name] || (shadow ? shadow.exit : null), gradedExit: gx });
     if (shadow) for (const g of [s.exit, s.exit24h]) if (g) { g.presetExit = false; g.shadowOf = shadow.shadowOf; }
-    const row = { name: a.name, label: a.label, verdict: s.verdict, headline: s.headline, r: s.r, sides: s.sides, random: s.random, rsQuartileDist: s.rsQuartileDist, best: s.bestHorizon, horizons: s.horizons, exit: s.exit, exit24h: s.exit24h, exitGraded: s.exitGraded };
+    const row = { name: a.name, label: a.label, verdict: s.verdict, headline: s.headline, r: s.r, sides: s.sides, random: s.random, rsQuartileDist: s.rsQuartileDist, best: s.bestHorizon, horizons: s.horizons, exit: s.exit, exit24h: s.exit24h, exitGraded: s.exitGraded, ...(hasOwnExit(a.name) ? { contract: { key: exitKey, ...contractOfRead(a.name) } } : {}) };
     // A pipeline read (app/lib/readPipeline.mjs): the SAME grade on events after its registration
     // only. The row above is the whole recorded history = in-sample; only `oos` counts for a stage.
     const reg = (cfg.registered || []).find((x) => x.axis === a.name);
@@ -1102,12 +1111,12 @@ export function runScorecard(coinSets, cfg = {}) {
     // main card for its older reads — out of the main card's out-of-sample grade, so no event is
     // counted on both lines. The in-sample row above is unchanged.
     const oosSets = cfg.oosExclude ? coinSets.filter((cs) => !cfg.oosExclude(cs.coin)) : coinSets;
-    if (reg) row.oos = { since: new Date(reg.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, reg.fromMs, { ...cfg, randomPools, gradedExit: gx === false ? false : reg.fromMs }) };
+    if (reg) row.oos = { since: new Date(reg.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, reg.fromMs, { ...cfg, ...own, gradedExit: gx === false ? false : reg.fromMs }) };
     // A registered TEST of a read that isn't a pipeline read (e.g. the Basis × CVD regime window,
     // app/lib/regimeWindow.mjs): the same grade as `oos`, from its own date, under its own key, with
     // the graded exit counted from that date. Additive: every other field of the row is unchanged.
     for (const t of (cfg.tests || []).filter((x) => x.axis === a.name && x.key && !(x.key in row))) {
-      row[t.key] = { since: new Date(t.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, t.fromMs, { ...cfg, randomPools, gradedExit: t.fromMs }) };
+      row[t.key] = { since: new Date(t.fromMs).toISOString(), ...(cfg.oosExclude ? { excludedCoins: coinSets.filter((cs) => cfg.oosExclude(cs.coin)).map((cs) => cs.coin) } : {}), ...registeredGrade(oosSets, a.gen, t.fromMs, { ...cfg, ...own, gradedExit: t.fromMs }) };
     }
     return row;
   });

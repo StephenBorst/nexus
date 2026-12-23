@@ -161,7 +161,7 @@ export function fingerprintTapes4() {
   cached4 = fingerprintTapes().map((t) => ({ ...t, cs: { ...t.cs, okxOiHist: okxOiHistFor(Number(t.id.slice(1)), t.cs.oiHist) } }));
   return cached4;
 }
-const TAPE_SET_4 = new Set(["oi_coil_break_okx"]);
+const TAPE_SET_4 = new Set(["oi_coil_break_okx", "oi_flush_snap"]);
 
 /** sha256 over the tape set 4 tapes: pinned like the other sets. */
 export function tape4Sha256() {

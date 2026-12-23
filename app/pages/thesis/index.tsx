@@ -382,7 +382,7 @@ export default function ThesisPage() {
               This call is graded <b style={{ color: "#f4f4f5" }}>on-chain vs public price</b>. The tape decides the outcome, not the trader. Explore live calls from verified callers, or x-ray any wallet’s real record. <span style={{ color: "#71717a" }}>No login to look.</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button onClick={() => navigate("/feed")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#0a0a0b", background: "#ededf0", border: "1px solid #ededf0", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>Explore the live feed →</button>
+              <button className="nx-pill-silver" onClick={() => navigate("/feed")} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#f4f4f5", borderRadius: 9999, padding: "8px 16px", cursor: "pointer", fontWeight: 600 }}>Explore the live feed →</button>
               <a href="/analyze" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: "#ededf0", background: "none", border: "1px solid #33333a", borderRadius: 6, padding: "8px 14px", textDecoration: "none" }}>X-ray any wallet free →</a>
             </div>
           </div>

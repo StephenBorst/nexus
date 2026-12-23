@@ -16,6 +16,7 @@
 // wide enough never to bind), with signalMode REGISTERED_READ + read (the brain runs the scoreboard's own generator,
 // workers/nexus-lab-api/registeredReadLive.mjs).
 import { LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
+import { exitKeyOfRead, contractOfRead } from "./readExit.mjs";
 
 export const HOUSE_PAPER_TAG = "nexus/house-paper/v1/";
 
@@ -52,6 +53,7 @@ export const HOUSE_PAPER_IDS = Object.freeze({
   oi_coil_break_okx: "0xea8d1106e8409081a5484bfb093f017dfbcd92d4",
   range_z_fade: "0x78d6b6fae635ce270d9443219b421a8e92117a9e",
   xs_regime_momo: "0x07eac316776a99978a82b83fbbcb7a29557ce9e8",
+  oi_flush_snap: "0x84a9e2d2c40d746128b5de5959e010a197519795",
 });
 /** Registered reads with no house run, and why. */
 export const HOUSE_PAPER_SKIP = Object.freeze({
@@ -130,11 +132,14 @@ export function housePaperConfig(read) {
  * lab-api refuses the graded exit live (gradedExitRefusal), so it can't become a live config by an edit.
  */
 export function readPaperConfig(read) {
-  // level_reclaim's paper wallet config, field for field, with this mode and read (housePaper.test.mjs pins it)
+  // level_reclaim's paper wallet config, field for field, with this mode and read (housePaper.test.mjs pins it), on the
+  // read's own exit: the house contract unless readExit.mjs names another
   return {
     ...LEVEL_RECLAIM_PAPER_CONFIG,
     signalMode: "REGISTERED_READ",
     read,
+    exitContract: exitKeyOfRead(read),
+    maxHoldHours: contractOfRead(read).maxHoldH,
     symbols: [...LEVEL_RECLAIM_PAPER_CONFIG.symbols],
     takeProfits: [],
   };

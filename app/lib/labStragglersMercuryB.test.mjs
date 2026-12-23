@@ -122,7 +122,8 @@ test("the shells keep their positioning, scrolling, backdrops and dialog semanti
 test("exact silver counts: only the two Shelf toggles that hold a state, each with aria-pressed; none on links or shortcuts", () => {
   assert.equal(count(S.shelf, /"nx-pill-silver"/g), 2);
   assert.equal(count(S.shelf, /aria-pressed=/g), 2);
-  for (const k of ["arming", "ximport", "trader", "palette", "contra", "proof"]) assert.equal(count(S[k], /nx-pill-silver/g), 0, k + " has no silver");
+  assert.equal(count(S.ximport, /nx-pill-silver/g), 1, "ximport: selected Long/Short toggle wears .nx-pill-silver");
+  for (const k of ["arming", "trader", "palette", "contra", "proof"]) assert.equal(count(S[k], /nx-pill-silver/g), 0, k + " has no silver");
   // The silver pill owns its fill and rim: the old inline ones are unset only while selected.
   assert.equal(count(S.shelf, /background: undefined, border: undefined/g), 3);
   // Primary actions stay primary buttons, never silver.

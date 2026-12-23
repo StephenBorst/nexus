@@ -1,6 +1,6 @@
 // ── SIMULATION (Miroshark) — pay-per-sim, polls to completion ─────────────────
 // Shared across the Lab (THE READ, the Mispriced fade, the Conviction Scanner, any setup).
-// Runs the paid Miroshark sim via our x402 proxy (POST /wargame {run:true, walletSig}). It's
+// Runs the paid Miroshark sim via our x402 proxy (POST /wargame {run:true, session}). It's
 // PAY-PER-SIM: 1 credit ($1) per run — the run is gated on the wallet's sim-credit balance,
 // so it's self-funding (users buy credits in USDC/$NEXUS; the operator's wallet does the x402).
 // The run is ASYNC → we poll /wargame/status, stream live progress, then link the report.
@@ -62,7 +62,7 @@ export function Simulate({ body, label = "◆ Simulate", wallet: walletProp }: {
     if (!wallet) { setNeedBuy(false); setDone({ error: "connect a wallet to run a simulation" }); setState("done"); return; }
     setState("running"); setProg(null); setDone(null); setNeedBuy(false);
     // The wallet is proven by the 24h trading session (auth v2 PR 4b-3; /wargame takes it since 4b-1), not the
-    // permanent signature. walletSig only if the server has sessions switched off.
+    // permanent signature.
     let r: { ok: boolean; status: number; data: unknown; unknown?: boolean };
     try {
       r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/wargame`, {

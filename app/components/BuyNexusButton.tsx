@@ -22,7 +22,7 @@ export function BuyNexusButton({ size = "md" }: { size?: "sm" | "md" }) {
     <Link
       to={SPOT_URL}
       title="Buy $NEXUS on Nexus Spot"
-      className="nx-press"
+      className="nx-press nx-pill-silver"
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -30,10 +30,8 @@ export function BuyNexusButton({ size = "md" }: { size?: "sm" | "md" }) {
         fontFamily: "var(--nx-font-ui)",
         fontSize,
         fontWeight: 600,
-        color: C.canvas,
-        background: C.accent,
-        border: `1px solid ${C.accent}`,
-        borderRadius: 15,
+        color: C.text.bright,
+        borderRadius: 9999,
         padding: pad,
         textDecoration: "none",
         whiteSpace: "nowrap",

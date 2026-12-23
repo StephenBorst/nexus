@@ -19,7 +19,8 @@ import { randomEntryCheck } from "./badgeReplays.mjs";
 import { badgeLine } from "../../app/lib/badgeBar.mjs";
 import { slimVerdict } from "../../app/lib/paperVerdicts.mjs";
 import { listAllKeys } from "./kvList.mjs";
-import { housePaperWideConfig } from "../../app/lib/housePaper.mjs";
+import { housePaperWideConfig, readPaperConfig } from "../../app/lib/housePaper.mjs";
+import { hasOwnExit } from "../../app/lib/readExit.mjs";
 import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 import { historyReader } from "./histArchive.mjs";
 import { withFullRecord } from "./runLedger.mjs";
@@ -39,7 +40,7 @@ export const FUNDWAIT_WIDE_KEY = (axis) => `pfundwaitwide:${axis}`;
 export const BADGEWAIT_KEY = (axis) => `pbadgewait:${axis}`;
 export const BADGE_HOLD_ALERT_MS = 60 * 60 * 1000;
 // What each set of runs is judged with: its entries, its keys, the exit its PASS's random check replays (rule 8).
-const HOUSE_SET = Object.freeze({ key: PJUDGE_KEY, fundKey: FUNDWAIT_KEY, holdKey: BADGEWAIT_KEY, badgeConfig: () => undefined });
+const HOUSE_SET = Object.freeze({ key: PJUDGE_KEY, fundKey: FUNDWAIT_KEY, holdKey: BADGEWAIT_KEY, badgeConfig: (axis) => (hasOwnExit(axis) ? readPaperConfig(axis) : undefined) });
 const WIDE_SET = Object.freeze({ key: PJUDGE_WIDE_KEY, fundKey: FUNDWAIT_WIDE_KEY, holdKey: null, badgeConfig: (axis) => housePaperWideConfig(axis) });
 
 /** Note a PASS held on an unreadable candle tape (BADGEWAIT_KEY). A hold record that can't be read is left alone. */
