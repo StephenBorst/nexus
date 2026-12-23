@@ -32,3 +32,21 @@ test("the feed wires it: a Your coins view, the record on every card, coin names
   assert.match(src, /recordLine\(/);
   assert.match(src, /<CoinLink coin=\{ticker\}/);
 });
+
+test("a card never repeats what an earlier card from the same wallet already printed (2026-12-23)", async () => {
+  const { repeatedOnFeed } = await import("./feedRecord.mjs");
+  const calls = [
+    { wallet: "0xA", notes: "house note" },
+    { wallet: "0xa", notes: "house note " },
+    { wallet: "0xB", notes: "house note" },
+    { wallet: "0xa", notes: "a different note" },
+    { wallet: "0xa", notes: "" },
+  ];
+  assert.deepEqual(repeatedOnFeed(calls), [
+    { record: false, note: false },
+    { record: true, note: true },
+    { record: false, note: false },
+    { record: true, note: false },
+    { record: true, note: false },
+  ]);
+});
