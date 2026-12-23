@@ -19,7 +19,7 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 > Nexus runs 30+ trading bots on paper, in public, and leaves the losing ones up. You can also plan your own trades in the Thesis Engine, run a non-custodial agent, and have your calls graded from public price.
 
 **Medium (warm intro / partner DM):**
-> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, timestamped on-chain), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
+> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, time-stamped and locked), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
 
 ## 1b. Blurbs (founder voice — lowercase, direct, for personal drops)
 
@@ -27,7 +27,7 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 > built a perp terminal and put 30+ trading bots on it, on paper, in public. the losers stay up. non-custodial, 140+ markets → trade.nexustradinglabs.com
 
 **Short:**
-> most trading apps just let you gamble and lie about it. nexus grades every call and every agent trade against public price and writes the receipt on-chain. a track record you can't fake. verify, don't trust.
+> most trading apps just let you gamble and lie about it. nexus grades every call and every agent trade against public price and keeps the receipt in a hash-chained ledger. a track record you can't fake. verify, don't trust.
 
 ---
 
@@ -38,7 +38,7 @@ voice for your personal account. Each is true.
 
 **Day 1 — the thesis (pin candidate)**
 > What Nexus does with a trade:
-> → plan it in the Thesis Engine (sized by R:R, timestamped on-chain)
+> → plan it in the Thesis Engine (sized by R:R, time-stamped and locked)
 > → run it with a non-custodial agent
 > → see it graded from public price, win or lose
 >
@@ -61,7 +61,7 @@ voice for your personal account. Each is true.
 > · runs YOUR strategy 24/7
 > · non-custodial — order-only keys that literally cannot withdraw
 > · paper mode, hard risk caps, kill switch
-> · every trade graded on-chain
+> · every trade kept on a public, hash-chained record
 >
 > The edge is yours. The accountability is built in.
 
@@ -83,7 +83,7 @@ voice for your personal account. Each is true.
 **Day 7 — CTA / recap**
 >
 > 30+ trading bots on paper, in public.
-> 140+ perp markets · non-custodial · on-chain-graded · no login to browse.
+> 140+ perp markets · non-custodial · graded in public · no login to browse.
 >
 > trade.nexustradinglabs.com
 
