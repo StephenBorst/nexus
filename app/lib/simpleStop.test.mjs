@@ -64,7 +64,7 @@ test("the card says where the stop rests and what it leaves; an order only Pro c
   const c = at({ full_tp_sl: { sl_trigger_price: 1450, algo_order: whole([leg("STOP_LOSS", 1450)]) } });
   assert.equal(`${c.line.lead}${c.line.pnl.lead}${c.line.pnl.text}${c.line.pnl.tail}`, "Stop at $1,450.00: about −$9.95 after fees");
   assert.deepEqual([c.label, c.pro], ["Move stop", null]);
-  assert.equal(at({ full_tp_sl: { algo_order: whole([leg("TAKE_PROFIT", 1600)]) } }).pro, "Set a stop in Pro →", "Orderly has one of these a position and this one has no stop leg to move");
+  assert.deepEqual([at({ full_tp_sl: { algo_order: whole([leg("TAKE_PROFIT", 1600)]) } }).pro, at({ full_tp_sl: { algo_order: whole([leg("TAKE_PROFIT", 1600)]) } }).label], [null, "Set a stop"], "a take profit alone never sends you to Pro for a stop");
   assert.equal(at({ full_tp_sl: { sl_trigger_price: 1450, algo_order: whole([leg("STOP_LOSS", 1450, { type: "LIMIT", price: 1449 })]) } }).pro, "Change the stop in Pro →");
   assert.equal(S.stopCard(pos({ position_qty: 0 }), opt), null);
 });
@@ -97,8 +97,8 @@ test("a smaller stop, or several, stay; the position stop goes in beside them", 
   assert.deepEqual([beside.how, beside.body.order_id, beside.others], ["move", 70, 1]);
 });
 
-test("never touched: a stop that fired, one with a limit price, one with no leg to move", () => {
-  for (const o of [whole([leg("TAKE_PROFIT", 1600)]), whole([leg("STOP_LOSS", 1400, { type: "LIMIT" })]), whole([leg("STOP_LOSS", 1400, { is_triggered: true })]), whole([leg("STOP_LOSS", 1400, { algo_status: "FILLED" })]), whole([leg("STOP_LOSS", 1400)], { trigger_time: 5 })]) {
+test("never touched: a stop that fired, one with a limit price", () => {
+  for (const o of [whole([leg("TAKE_PROFIT", 1600, { is_triggered: true })], { is_triggered: true }), whole([leg("STOP_LOSS", 1400, { type: "LIMIT" })]), whole([leg("STOP_LOSS", 1400, { is_triggered: true })]), whole([leg("STOP_LOSS", 1400, { algo_status: "FILLED" })]), whole([leg("STOP_LOSS", 1400)], { trigger_time: 5 })]) {
     const r = S.stopRequest([o], plan());
     assert.deepEqual([r.how, r.body], ["pro", undefined]);
   }
@@ -154,7 +154,7 @@ test("unread means nothing is sent, a refusal says what still protects you, and 
   assert.deepEqual([lost.kind, lost.tone], ["unknown", "alarm"]);
   assert.match(lost.text, /may or may not be at \$1,450\.00: check Open orders/);
   assert.equal((await run(orderly([], { fail: http(502), laterReadFails: true }))).kind, "unknown");
-  const pro = await run(orderly([whole([leg("TAKE_PROFIT", 1600)])]));
+  const pro = await run(orderly([whole([leg("STOP_LOSS", 1400, { type: "LIMIT" })])]));
   assert.deepEqual([pro.kind, pro.sent.length], ["pro", 0]);
 });
 

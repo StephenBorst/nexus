@@ -1,6 +1,6 @@
 // Your open positions on Simple, each with a one-tap Close: the whole position, at market, reduce only (borst 2026-12-23).
 // Orderly's own position stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
-import { Suspense, useCallback, useState } from "react";
+import { Fragment, Suspense, useCallback, useState } from "react";
 import { useAccount, useAccountInfo, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
@@ -24,7 +24,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
   const funding = Object.fromEntries(((rows ?? []) as Array<{ symbol: string }>).map((r) => [r.symbol, liveFunding(live[r.symbol], infos?.[r.symbol], Date.now())]));
   const takerBps = (useAccountInfo().data as { futures_taker_fee_rate?: number } | undefined)?.futures_taker_fee_rate ?? null;
   const cards = positionCards(rows as object[] | null, { symbol, ticks, funding, takerBps });
-  const [stopOn, setStopOn] = useState<{ key: string; start: string } | null>(null); // one box at a time
+  const [stopOn, setStopOn] = useState<{ key: string; start: string; exit: "sl" | "tp" } | null>(null); // one box at a time
   const [draft, setDraft] = useState<number | null>(null);
   const closeStop = useCallback(() => setStopOn(null), []);
   const rowOf = (key: string) => ((rows ?? []) as unknown as Array<{ symbol: string; position_qty: number; margin_mode?: string; mark_price: number }>).find((r) => positionKey(r) === key);
@@ -34,7 +34,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
     if (row) void orders.close(key, row, infos?.[row.symbol]);
   };
   const note = positionsNote({ status, loading: isLoading, rows, count: cards.length });
-  useReportLines(note ? [] : [...positionLines(rows as object[] | null, symbol), ...(editing?.symbol === symbol ? draftLines({ sl: draft }, editing.mark_price) : [])], onLines);
+  useReportLines(note ? [] : [...positionLines(rows as object[] | null, symbol), ...(editing?.symbol === symbol ? draftLines({ [stopOn?.exit ?? "sl"]: draft }, editing.mark_price) : [])], onLines);
   if (!address) return null; // the header and the ticket already ask for a wallet
   return (
     <section aria-label="Your positions" style={{ minHeight: 112 }}>
@@ -74,27 +74,32 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                   <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog }}>{p.funding}</p>
                   {orders.errors[p.key] && <p role="alert" style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: SIGNAL.watch }}>{orders.errors[p.key]}</p>}
                   {p.flag && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: p.flag.level === "warn" ? C.warn : SIGNAL.watch }}>{p.flag.text}</p>}
-                  {p.stop?.line && (
-                    <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog }}>
-                      {p.stop.line.lead}{p.stop.line.pnl && <>{p.stop.line.pnl.lead}<span style={{ fontFamily: MONO, whiteSpace: "nowrap", color: TONE[p.stop.line.pnl.tone] }}>{p.stop.line.pnl.text}</span>{p.stop.line.pnl.tail}</>}
+                  {[p.profit?.line, p.stop?.line].map((l) => l && (
+                    <p key={l.lead} style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog }}>
+                      {l.lead}{l.pnl && <>{l.pnl.lead}<span style={{ fontFamily: MONO, whiteSpace: "nowrap", color: TONE[l.pnl.tone] }}>{l.pnl.text}</span>{l.pnl.tail}</>}
                     </p>
-                  )}
+                  ))}
                   {orders.notes[p.key] && <p role={orders.notes[p.key].tone === "ok" ? "status" : "alert"} style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: orders.notes[p.key].tone === "ok" ? C.text.bright : SIGNAL.watch }}>{orders.notes[p.key].text}</p>}
-                  {p.stop?.pro ? (
-                    <button type="button" className="nx-hit nx-ticket-link" onClick={() => { onPick(p.symbol); setTradeMode("pro", false); }}
-                      style={{ marginTop: 4, padding: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.bright }}>{p.stop.pro}</button>
-                  ) : p.stop && (
+                  {p.stop && p.profit && (
                     <div className="nx-stop-row">
-                      <Button size="sm" className="nx-hit" aria-expanded={stopOn?.key === p.key} aria-label={`${stopOn?.key === p.key ? "Put away the stop box" : p.stop.label}: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]}
-                        onClick={() => { orders.clearNote(p.key); setStopOn(stopOn?.key === p.key ? null : { key: p.key, start: "" }); }}>{stopOn?.key === p.key ? "Never mind" : p.stop.label}</Button>
-                      {p.stop.breakeven && stopOn?.key !== p.key && (
-                        <Button size="sm" className="nx-hit" aria-label={`Stop at breakeven: ${p.coin} ${p.side.toLowerCase()}`} onClick={() => { orders.clearNote(p.key); setStopOn({ key: p.key, start: p.stop?.breakeven ?? "" }); }}>Breakeven</Button>
-                      )}
+                      {([["sl", p.stop], ["tp", p.profit]] as const).map(([exit, x]) => {
+                        const open = stopOn?.key === p.key && stopOn.exit === exit, name = exit === "sl" ? "stop" : "take profit";
+                        if (x.pro) return <button key={exit} type="button" className="nx-hit nx-ticket-link" onClick={() => { onPick(p.symbol); setTradeMode("pro", false); }} style={{ padding: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.bright }}>{x.pro}</button>;
+                        return (
+                          <Fragment key={exit}>
+                            <Button size="sm" className="nx-hit" aria-expanded={open} aria-label={`${open ? `Put away the ${name} box` : exit === "sl" ? x.label : p.profit?.line ? "Move the take profit" : "Set a take profit"}: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]}
+                              onClick={() => { orders.clearNote(p.key); setStopOn(open ? null : { key: p.key, start: "", exit }); }}>{open ? "Never mind" : x.label}</Button>
+                            {exit === "sl" && p.stop?.breakeven && !open && (
+                              <Button size="sm" className="nx-hit" aria-label={`Stop at breakeven: ${p.coin} ${p.side.toLowerCase()}`} disabled={!!orders.acting[`${p.key}:stop`]} onClick={() => { orders.clearNote(p.key); setStopOn({ key: p.key, start: p.stop?.breakeven ?? "", exit }); }}>Breakeven</Button>
+                            )}
+                          </Fragment>
+                        );
+                      })}
                     </div>
                   )}
-                  {editing && stopOn?.key === p.key && !p.stop?.pro && (
+                  {editing && stopOn?.key === p.key && !(stopOn.exit === "tp" ? p.profit : p.stop)?.pro && (
                     <Suspense fallback={null}>
-                      <StopBox key={`${p.key}:${p.side}`} row={editing} id={p.key} coin={p.coin} tick={ticks[p.symbol] ?? null} takerBps={takerBps} start={stopOn.start} orders={orders} onDraft={setDraft} onDone={closeStop} />
+                      <StopBox key={`${p.key}:${p.side}:${stopOn.exit}:${stopOn.start}`} exit={stopOn.exit} row={editing} id={p.key} coin={p.coin} tick={ticks[p.symbol] ?? null} takerBps={takerBps} start={stopOn.start} orders={orders} onDraft={setDraft} onDone={closeStop} />
                     </Suspense>
                   )}
                 </article>
