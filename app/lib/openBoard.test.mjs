@@ -82,7 +82,7 @@ test("first 30 trades: every recorded one, newest first, as an average in percen
 test("the board's words: no stage, no verdict, no slogan, no per-$100 label; the page works out no money", () => {
   const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(\/\/|\{\/\*).*$/gm, "");
   const words = JSON.stringify([mk({ level_reclaim: { rows: [1, 2, 3, 4, 5].map((d) => row("LONG", true, d)) } }).board, V.BOARD_TITLE, V.BOARD_NOTE, V.BOARD_COLUMNS, V.YARDSTICK_NOTE, V.FIRST30_NOTE]);
-  for (const t of [words, src("../components/OpenBoard.tsx"), src("../pages/proof/First30.tsx"), src("../components/Agreements.tsx")]) {
+  for (const t of [words, src("../components/OpenBoard.tsx"), src("../components/Agreements.tsx")]) {
     assert.doesNotMatch(t, /\b(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED)\b|[Ss]till testing|\bproven\b|\bedge\b(?!")|prove it|per \$100|regimes?\b/, t.match(/.{30}(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED|proven|edge|regime).{20}/)?.[0]);
   }
   for (const f of ["OpenBoard", "OpenBoardDetail", "Agreements"]) assert.doesNotMatch(src(`../components/${f}.tsx`), /toFixed|Math\.|toLocale|openBoard\.mjs/);

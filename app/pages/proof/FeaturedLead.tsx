@@ -8,7 +8,7 @@ import { proofHeadline, PROOF_BAR_LINE } from "@/lib/proofCopy.mjs";
 import { STORY_NOTE } from "@/lib/storyWords.mjs";
 import { PROOF_HEAD_MIN_H_MOBILE, PROOF_STORY_MIN_H } from "@/lib/labReserve.mjs";
 import Fold from "./Fold";
-import type { Scorecard } from "./scorecard";
+import type { Scorecard } from "./SignalBoard";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -79,7 +79,7 @@ export default function FeaturedLead({
                 textDecorationColor: MUTED,
               }}
             >
-              How we grade <LxArrowRight size="0.95em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4 }} />
+              How it's measured <LxArrowRight size="0.95em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4 }} />
             </button>
             {shareHref && (
               <a

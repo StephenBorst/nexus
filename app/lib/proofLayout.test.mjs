@@ -117,9 +117,9 @@ test("leadCards: the board's lead rows in the board's order, with their gates an
   assert.deepEqual([old.gates, old.next], [[], REG_LEAD.next]);
 });
 
-test("the page (open observatory step 3): story → styles → the open board → first 30 → research folded; no stage leads a row", () => {
+test("the page (pre-#919 board restored 2026-12-22): story → styles → the read table → behind the table folded", () => {
   const idx = page("index.tsx"), chart = page("EngineOverview.tsx");
-  const order = ["<FeaturedLead", "<FamilyRadar", "<OpenBoard", "<First30", 'title="Research notes"', "<SideChart", "<ShadowLane", "<PaperWallets", "<MarketStats", "<WeeklyScorecard", "<PlainWords"].map((t) => idx.indexOf(t));
+  const order = ["<FeaturedLead", "<FamilyRadar", "<ReadTable", "<ShadowLane", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", 'title="What the words mean"'].map((t) => idx.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), order.join());
   assert.doesNotMatch(chart, /rPos\(|chartPct\(|VsRuler|GateTrack|SidePanel/, "no ruler");
   assert.match(chart, /vsRandomCards\(rows\)/);

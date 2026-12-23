@@ -2,16 +2,17 @@
 // One destination for every trustless record Nexus produces: our own signals, human
 // callers, autonomous agents, external AI agents (the Arena), and desks (teams). All graded
 // from public data, never self-reported, and kept in a hash-chained ledger anyone can recompute (on-chain anchoring paused).
-// Order (open observatory step 3, 2026-12-22): the story (what longs and shorts made) → which style of bot the market is
-// paying, and where styles agree → the open board (every engine, then the coin flip) → each engine's first 30 trades, as data
-// → the research notes, folded → graded calls, led by the full record → verified callers → the other records, folded → the
-// ledger line → "How we grade". No stage, lock or verdict leads a row; what real money would take is inside each engine's row.
+// Order (borst, 2026-10-23: "too dense for normal users"; reads half visual-first 2026-11-21): the verdict + the bar
+// → the family radar (which style of bot the market is paying, 2026-12-22) → the read table → the leads as cards →
+// every read vs a random entry → the paper wallets → the one board (Still testing on a tap) → the words, the market
+// and the week, folded → graded calls, led by the full record → verified callers → the other records, folded → the
+// ledger line → "How we grade".
 // Every board is fail-soft: sparse at cold-start by design, never broken.
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import CarrySleeve from "./CarrySleeve";
@@ -23,14 +24,14 @@ import HowWeGrade from "./HowWeGrade";
 import { callsRecordLine, callersLine, PLAIN_WORDS, engineNote, ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { ruleCheckFor, ruleCheckLine } from "@/lib/ruleCheck.mjs";
 import { engineBeat, ENGINE_QUIET_H } from "@/lib/engineBeat.mjs";
-import type { Scorecard } from "./scorecard";
-import First30 from "./First30";
-import OpenBoard from "@/components/OpenBoard";
-import { usePaperJudgments } from "@/hooks/usePaperJudgments";
+import SignalBoard, { type Scorecard, useBoardGroups } from "./SignalBoard";
 import WeeklyScorecard from "./WeeklyScorecard";
 import { MarketStats, SideChart, PaperWallets } from "./EngineOverview";
 import FamilyRadar from "./FamilyRadar";
+import ReadTable from "./ReadTable";
 import ShadowLane from "./ShadowLane";
+import LeadCards, { type LeadCard } from "./LeadCards";
+import { leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
@@ -220,9 +221,19 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   // "How we grade ↓" at the top opens the section at the foot and brings it into view.
   useEffect(() => { if (jumpToHow) howRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToHow]);
   const openHow = () => { setHowOpen(true); setJumpToHow((n) => n + 1); };
-  // Everything the research side keeps, one tap away.
-  const [notesOpen, setNotesOpen] = useState(() => typeof window !== "undefined" && window.location.hash === "#in-shadow"); // the autopsy page links there
-  const judgments = usePaperJudgments(scorecard?.pipeline?.reads);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  // "Behind the table" (borst 2026-11-29): the leads, sides vs random, paper wallets and the full board, one tap away.
+  const [behindOpen, setBehindOpen] = useState(false);
+  const wordsRef = useRef<HTMLDivElement>(null);
+  const [jumpToWords, setJumpToWords] = useState(0);
+  useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
+  const openWords = () => { setWordsOpen(true); setJumpToWords((n) => n + 1); };
+
+
+  // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
+  const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
+  const groups = scorecard && !scorecard.failed ? boardRows : null;
+  const leads = useMemo(() => (groups ? (leadCards(groups, paperCounts) as LeadCard[]) : []), [groups, paperCounts]);
 
   const cards = proof?.cards ?? [];
   const shownCards = allCalls ? cards.slice(0, 12) : cards.slice(0, 6);
@@ -235,28 +246,51 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       {!embedded && <FeaturedLead isMobile={isMobile} onHowWeGrade={openHow} scorecard={scorecard} shareHref={shareHref} />}
       {/* 1b · THE FAMILY RADAR — which style of bot the market is paying, and where different styles agree. */}
       <FamilyRadar isMobile={isMobile} />
-      {/* 2 · THE OPEN BOARD — every engine, what it made, and the coin flip to compare it with (OpenBoard.tsx). */}
-      <div style={{ marginTop: isMobile ? 24 : 18 }}><OpenBoard isMobile={isMobile} /></div>
-      {/* 2b · Each engine's first 30 trades, as they were recorded. */}
-      <First30 judgments={judgments} />
+      {/* Holds the age line's height while it reads (nothing is drawn then), so the table below doesn't drop. */}
+      <div style={{ marginTop: 18, minHeight: 24 }}>
+        <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
+          unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
+      </div>
 
-      {/* 3 · THE RESEARCH NOTES, folded: every engine against random entries, the shadow patterns, the paper trades, the
-          market they ran in, the frozen weeks, the words, and the full history. */}
-      <section style={{ marginTop: 24, borderBottom: `1px solid ${BORDER}` }}>
-        <Fold title="Research notes" note="Every engine against random entries, patterns being watched, the weekly records, and what the words mean." open={notesOpen} onToggle={() => setNotesOpen((v) => !v)}>
-          <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Research numbers"
-            unreadText="Couldn’t read these right now. It retries every 5 minutes and when you come back to this tab." />
+      {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
+          avg R · status. One set of numbers (since each read was registered); the Status pills carry the board's counts.
+          The misses and the reads still testing stay on it. */}
+      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} isMobile={isMobile} onWords={openWords} />
+
+      {/* 2b · IN SHADOW (borst 2026-12-10, autopsy-rules.md §4–§5) — patterns an autopsy found in a read's 30 judged
+          paper trades, counted forward beside what they leave out. Not live, not traded, not graded. */}
+      <ShadowLane scorecard={scorecard} isMobile={isMobile} />
+
+      {/* 3 · BEHIND THE TABLE, folded: the leads as cards, every read vs random per side, the paper wallets, and the full
+          board (with each read's old-data grade, labelled). Same groups and order as the table. */}
+      <section style={{ marginTop: 28, borderBottom: `1px solid ${BORDER}` }}>
+        <Fold title="Behind the table" note="The leads as cards, every read against random entries side by side, the paper wallets, and the full board with each read’s history." open={behindOpen} onToggle={() => setBehindOpen((v) => !v)}>
+          {/* The leads — closest to clearing, as cards. Mean R never alone: always beside a random entry. */}
+          {scorecard && !scorecard.failed && <LeadCards cards={leads} isMobile={isMobile} onWords={openWords} />}
+
+          {/* Every read vs random trades, per side (word-chip cards), then the paper wallets. */}
           <SideChart scorecard={scorecard} />
-          <ShadowLane scorecard={scorecard} isMobile={isMobile} />
           <PaperWallets isMobile={isMobile} />
-          {scorecard && !scorecard.failed && <MarketStats scorecard={scorecard} />}
-          <WeeklyScorecard />
-          <PlainWords isMobile={isMobile} />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", margin: "10px 0 14px", fontFamily: UI, fontSize: 13 }}>
-            {([["/proof/timeline", "Every dated change"], ["/proof/graveyard", "What didn’t work"], ["/proof/studies", "Studies"]] as const).map(([to, label]) => <Link key={to} to={to} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG }}>{label}</Link>)}
-            <a href="https://github.com/StephenBorst/nexus/blob/main/public/verify/pipeline.mjs" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG }}>Check it yourself (script)</a>
-          </div>
+
+          {/* The one board — every read, best first; Still testing opens on a tap. The misses stay on it. */}
+          <SignalBoard scorecard={scorecard} />
         </Fold>
+      </section>
+
+      {/* 5 · REFERENCE, folded: the words, the market the reads ran in, the frozen week (sha256). */}
+      <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
+        <div id="proof-words" ref={wordsRef} style={{ scrollMarginTop: 120 }}>
+          <Fold title="What the words mean" note="R, bps, the grades, random entries, the holdout." open={wordsOpen} onToggle={() => setWordsOpen((v) => !v)}>
+            <PlainWords isMobile={isMobile} />
+          </Fold>
+        </div>
+        {scorecard && !scorecard.failed && (
+          <Fold title="The market these reads ran in" note="What a random long and a random short earned, and BTC. The bar a read’s side has to beat.">
+            <MarketStats scorecard={scorecard} />
+          </Fold>
+        )}
+        {/* The week, frozen: one snapshot per week with its sha256 (weeklyScorecard.mjs, pipeline-if-then.md). */}
+        <WeeklyScorecard />
       </section>
 
       {/* 3 · GRADED CALLS + VERIFIED CALLERS — the human record, traced call by call. */}
