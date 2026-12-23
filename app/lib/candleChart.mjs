@@ -14,6 +14,7 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 
 /** `res` = what Orderly is asked for; it serves no 4h bars, so those are built from 1h ones (fourHourBars.mjs). */
 export const TIMEFRAMES = Object.freeze([
+  { id: "5m", label: "5m", res: "5", step: 5 * MIN, words: "5-minute" },
   { id: "15m", label: "15m", res: "15", step: 15 * MIN, words: "15-minute" },
   { id: "1h", label: "1h", res: "60", step: HOUR, words: "1-hour" },
   { id: "4h", label: "4h", res: "60", step: 4 * HOUR, words: "4-hour" },
@@ -21,7 +22,7 @@ export const TIMEFRAMES = Object.freeze([
 ]);
 export const TIMEFRAME_KEY = "nx_simple_tf_v1";
 /** What this device last picked, else 15m (what the Pro chart opens on). */
-export const timeframeOf = (id) => TIMEFRAMES.find((t) => t.id === id) || TIMEFRAMES[0];
+export const timeframeOf = (id) => TIMEFRAMES.find((t) => t.id === id) || TIMEFRAMES[1];
 
 export const CANDLES_EVERY_MS = 15_000;
 /** The most candles a wide screen shows; a phone shows fewer (MIN_SLOT px each). */
@@ -51,7 +52,7 @@ export function niceStep(span, max) {
   return [1, 2, 2.5, 5, 10].map((m) => Number((m * p).toPrecision(2))).find((s) => s >= raw * (1 - 1e-9)) ?? 10 * p;
 }
 
-const TIME_STEPS = { "15m": [1, 2, 3, 4, 6, 12, 24], "1h": [6, 12, 24, 48, 72, 168], "4h": [24, 48, 72, 168, 336, 720], "1D": [168, 336, 720, 1440, 2160] };
+const TIME_STEPS = { "5m": [1, 2, 3, 4, 6, 12], "15m": [1, 2, 3, 4, 6, 12, 24], "1h": [6, 12, 24, 48, 72, 168], "4h": [24, 48, 72, 168, 336, 720], "1D": [168, 336, 720, 1440, 2160] };
 const LABEL_GAP = 62;
 /** Your levels (chartLines.mjs) may stretch the price range this far past the candles' own; one further out waits at the edge. */
 export const LINE_STRETCH = 1.8;

@@ -1405,6 +1405,17 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
     content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: 100%; min-width: 40px; height: 100%; min-height: 36px;
   }
+  /* Simple's ticket and candle sizes: the rows leave room for a full 44px, so each control takes it */
+  .nx-ticket .nx-hit::after, .nx-simple-tfs .nx-hit::after { min-height: 44px; }
+  .nx-ticket-sides button { position: relative; }
+  .nx-ticket-sides button::after, .nx-ticket-fold::after { content: ""; position: absolute; inset: -4px 0; }
+  .nx-ticket-fold { position: relative; }
+  .nx-ticket-fold::after { inset: -5px 0; }
+  .nx-simple-tfs .nx-hit::after { top: calc(50% + 4px); } /* grows into the chart's empty top, not the header's buttons */
+  /* the main button stays above the bottom bar on a 360x800 phone */
+  .nx-simple .nx-ticket { margin-top: 8px; }
+  .nx-simple .nx-ticket-field { height: 44px; }
+  .nx-simple .nx-ticket-sides button { height: 38px; }
   /* Orderly's 12x12 checkboxes on Trade (Post only, IOC, FOK, Order confirm, Hidden, Hide other symbols). The previous
      option's label ends 8 px to the left and the rows are 31 px apart, so 24x30 set 2 px left is the most that touches nothing. */
   .nx-trade-hold button[role="checkbox"] { position: relative; }
@@ -1510,10 +1521,11 @@ button.nx-bell-row:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px 
 .nx-ticket-top { align-items: center; }
 .nx-ticket-top .nx-ticket-sides { flex: 1; }
 .nx-ticket-lev { align-items: center; }
-.nx-ticket-lev .nx-ticket-field { flex-shrink: 0; height: 36px; padding: 0 10px; }
+.nx-ticket-lev .nx-ticket-field { flex-shrink: 0; }
+.nx-ticket-levname { display: grid; line-height: 1.3; white-space: nowrap; }
 .nx-ticket-lev .nx-ticket-field input { flex: none; width: 3.5ch; text-align: right; }
-.nx-ticket-lev .nx-ticket-pills { margin-left: auto; }
-.nx-ticket-lev .nx-ticket-pills button { padding: 0 7px; }
+.nx-ticket-lev .nx-ticket-pcts { flex: 1; min-width: 0; }
+.nx-ticket-lev .nx-ticket-pcts button { padding: 0; font-variant-numeric: tabular-nums; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
 .nx-ticket-pills button, .nx-ticket-pcts button, .nx-ticket-chips button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
 .nx-ticket-pcts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

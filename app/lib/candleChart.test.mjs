@@ -11,8 +11,8 @@ const reply = (n, step, start = T0, px = (i) => 1500 + 20 * Math.sin(i / 5)) => 
   return b;
 };
 
-test("four candle sizes; anything else stored on the device opens on 15m", () => {
-  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["15m", "1h", "4h", "1D"]);
+test("five candle sizes; anything else stored on the device opens on 15m", () => {
+  assert.deepEqual(TIMEFRAMES.map((t) => t.label), ["5m", "15m", "1h", "4h", "1D"]);
   for (const v of [null, "", "3m", "4H"]) assert.equal(timeframeOf(v).id, "15m");
   assert.equal(timeframeOf("1D").id, "1D");
 });
@@ -47,7 +47,7 @@ test("4h candles are built from hourly ones on UTC boundaries", () => {
 test("everything drawn stays inside the box, at any size, on any market", () => {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let k = 0; k < 300; k++) {
-    const t = TIMEFRAMES[k % 4], base = 10 ** (rnd() * 11 - 6), n = 1 + Math.floor(rnd() * 170), tick = 10 ** Math.floor(Math.log10(base) - 4);
+    const t = TIMEFRAMES[k % 5], base = 10 ** (rnd() * 11 - 6), n = 1 + Math.floor(rnd() * 170), tick = 10 ** Math.floor(Math.log10(base) - 4);
     const bars = barsFrom(reply(n, t.id === "4h" ? HOUR : t.step, T0, (i) => base * (1 + 0.05 * Math.sin(i * rnd()))), t);
     const width = 300 + Math.floor(rnd() * 900), height = [224, 320, 400][k % 3], mark = base * (0.9 + rnd() * 0.2);
     const v = chartLayout({ bars, width, height, mark, tick, tf: t, zone: "America/Denver" });

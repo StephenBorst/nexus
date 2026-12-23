@@ -24,9 +24,9 @@ export const TARGETS = [
 export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1024;
 
 /** A blank, failed or still-reading page never shifts, so it would score a perfect 0. ALL of these must be drawn first.
- *  /perp = Simple: the candles are drawn (not "Reading candles…"), the price is in, the ticket and the positions line are up. */
+ *  /perp = Simple: the candles are drawn (not "Reading candles…"), the price is in, the ticket and the last row under it are up (no wallet = no positions block). */
 export const CONTENT = {
-  "/perp": [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", '.nx-simple section[aria-label="Your positions"] [role=status]'],
+  "/perp": [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", ".nx-simple-read"],
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
   "/lab": ['section[aria-label="Every market"] [role=button][aria-label^="Open "]'],
 };

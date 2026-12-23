@@ -2997,3 +2997,12 @@ borst: "highest-leverage quick & simple speed upgrades". Four things, one PR.
 - TP / SL dollars were before fees; now after the fee in and the taker fee out. $250 of ETH, 3,000 → 3,300 at 5 bps: +$24.99 → +$24.73.
 - The preview's liquidation is for an account holding only that margin: more USDC in a real cross account moves it further away.
 - Run against a fake Orderly account only (its bid and ask are made up too).
+
+## 2026-12-23 · Simple: 5m candles and a tidier ticket
+
+borst's list: 5m candles, leverage pills like the size pills, the size's words under its box, no lone "Funding —", no Positions block without a
+wallet, the side's colour on the confirm button.
+- "max 100×" went under the word Leverage inside the box: the only place it fits beside four bordered pills at 360px.
+- The first version gave each row 44px of real height and pushed "Connect wallet" under the bottom bar on a 360×800 phone. The tap areas are now
+  invisible overflow instead, and the boxes are 2px shorter there.
+- brand.md rule 5: the confirm step's words now carry green / red as well as naming the order.

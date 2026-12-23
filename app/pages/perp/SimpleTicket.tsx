@@ -148,14 +148,16 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       </div>
       <div className="nx-ticket-row nx-ticket-lev">
         <div className="nx-ticket-field">
-          <label htmlFor={levId} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>Leverage</label>
+          <span className="nx-ticket-levname" style={{ fontFamily: UI, color: C.text.fog }}>
+            <label htmlFor={levId} style={{ fontSize: 12.5 }}>Leverage</label>
+            <span id={`${levId}-range`} aria-label={t.leverageBox.range ? `${t.coin} takes ${t.leverageBox.range}` : undefined} style={{ fontSize: 11.5 }}>{t.leverageBox.maxText}</span>
+          </span>
           <input id={levId} type="text" inputMode="numeric" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="—" value={levOpen ? levText ?? t.leverageBox.shown : t.leverageBox.shown} aria-describedby={`${levId}-range`}
             onClick={(e) => e.currentTarget.select()} onFocus={(e) => { if (levText != null) setLev(t.leverageBox.shown); setLevOpen(true); e.currentTarget.select(); }} onChange={(e) => { const v = cleanNumber(e.target.value, 1).slice(0, 5); edit(() => setLev(v)); }}
             onBlur={() => { setLevOpen(false); if (t.leverage == null) setLev(null); }} style={{ fontFamily: MONO, color: C.text.bright }} />
           <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 14, color: C.text.fog }}>×</span>
         </div>
-        <span id={`${levId}-range`} aria-label={t.leverageBox.range ? `${t.coin} takes ${t.leverageBox.range}` : undefined} style={{ fontFamily: UI, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.leverageBox.maxText}</span>
-        <div role="group" aria-label="Leverage shortcuts" className="nx-ticket-pills">
+        <div role="group" aria-label="Leverage shortcuts" className="nx-ticket-pcts">
           {t.choices.map((l) => (
             <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => setLev(String(l)))}
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: l === t.leverage ? C.text.bright : C.text.fog }}>{l}×</button>
@@ -171,13 +173,13 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       )}
       <Field label="Size" value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
         right={(t.freeText || t.maxText) && <span className="nx-ticket-free" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}><span>{t.freeText}</span><span>{t.maxText}</span></span>} />
+      <p className="nx-ticket-split" style={quiet}><span>{t.marginText ?? "Size is the position’s value."}</span><span style={{ fontFamily: MONO }}>{t.qtyText}</span></p>
       <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
         {SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
             style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: p === pct ? C.text.bright : C.text.fog }}>{p === 100 ? "Max" : `${p}%`}</button>
         ))}
       </div>
-      <p className="nx-ticket-split" style={quiet}><span>{t.marginText ?? "Size is the position’s value."}</span><span style={{ fontFamily: MONO }}>{t.qtyText}</span></p>
 
       <button type="button" className="nx-ticket-fold" aria-expanded={exits} onClick={() => edit(() => setExits(!exits))} style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.fog }}>
         {exits ? "Remove TP / SL" : "Add TP / SL"}<Chevron open={exits} />
@@ -195,9 +197,9 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       {orders.line
         ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : "nx-ticket-said"}
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
-        : <p className="nx-ticket-said" style={{ ...quiet, textAlign: "center" }}>{t.est}<br />{t.funding}</p>}
+        : <p className="nx-ticket-said" style={{ ...quiet, textAlign: "center" }}>{t.summary.map((s) => <span key={s}>{s}</span>)}</p>}
       <AuthGuard buttonProps={{ className: "nx-btn-primary nx-ticket-auth", fullWidth: true }}>
-        <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro || t.deposit)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
+        <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro || t.deposit)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48, ...(asking && { color: TONE[asking.plan.side === "LONG" ? "up" : "down"] }) }}>
           {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}
         </Button>
       </AuthGuard>

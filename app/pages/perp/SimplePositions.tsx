@@ -33,8 +33,9 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
     const row = rowOf(key);
     if (row) void orders.close(key, row, infos?.[row.symbol]);
   };
-  const note = positionsNote({ address, status, loading: isLoading, rows, count: cards.length });
+  const note = positionsNote({ status, loading: isLoading, rows, count: cards.length });
   useReportLines(note ? [] : [...positionLines(rows as object[] | null, symbol), ...(editing?.symbol === symbol ? draftLines({ sl: draft }, editing.mark_price) : [])], onLines);
+  if (!address) return null; // the header and the ticket already ask for a wallet
   return (
     <section aria-label="Your positions" style={{ minHeight: 112 }}>
       <h2 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>Positions{!note && cards.length > 0 ? <span style={{ color: C.text.fog, fontWeight: 500 }}> · {cards.length}</span> : null}</h2>

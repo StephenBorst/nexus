@@ -27,7 +27,7 @@ for the app, every share card and every link preview.
      `app/components/ui` is the only way to get it. Every other button is bone.
      **Simple on /perp is the exception** (borst 2026-12-23): the side's colour sits on the TEXT of the selected
      Long / Short pill, and the button that places the order is `.nx-pill-silver` and names the order in words
-     ("Confirm Long ETH · $250"), so the words are the mis-tap check.
+     ("Confirm Long ETH · $250"). While it waits for the second tap those words wear the side's colour too.
 
    Everything else is monochrome: a LONG / SHORT label on a call, an entry / stop / take-profit
    level, a count, a rate, a score, a status like ACTIVE, a live dot, an "agrees / against" stance.

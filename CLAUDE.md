@@ -2660,7 +2660,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
   `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). In every gate `/perp` = Simple and
   `/perp pro` = Pro: the bundle budget, the CLS targets, viewport360 (`checkSimplePhone`, `checkSimpleDesktop`).
-  Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
+  Simple = one header row (coin, mark, 24h, switch) · 5m / 15m / 1h / 4h / 1D (opens on 15m) · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
   is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,
   the ticket stays in view while they scroll; the window alone sets the chart's height, so nothing the ticket does moves it. Below 1024px, one column.
   TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:** a take profit on a position already open,
@@ -2684,6 +2684,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
   A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
+  **Ticket layout** (borst 2026-12-23): every control in the ticket + the candle sizes has a 44px tap area on a phone (`::after`, no added height: the main
+  button must stay above the bottom bar at 360×800). The lines above the button are `summary`: only the market's funding rate before a size, and an
+  unread "Funding —" joins the first line, never one of its own. No wallet = no Positions block. "Confirm Long / Short" wears the side's colour.
   **Quick trade** (borst 2026-12-23): TP +2 / 5 / 10% and SL −1 / 2 / 5% chips = a move of the PRICE from the entry, never of the margin. A tapped one
   follows the price until the order is armed, then stays (`armed`); typing takes over. The $ beside each = after the fee in and the taker fee out.
   Limit opens on today's mark every time; its button is **Mid** only while a live `<symbol>@bbo` pair is in (`useBestPrices`, `midPrice`: never
@@ -2700,7 +2703,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   the button is Deposit; a size over the max prints no liquidation price; an unlisted link goes to the coin's real market or says so.
   **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
   as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
-  moves and P&L. Unread, reading, no wallet, not enabled and flat are five different lines, never "no positions".
+  moves and P&L. Unread, reading, not enabled and flat are four different lines, never "no positions".
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).
