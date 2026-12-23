@@ -18,7 +18,7 @@ test("the status bar holds its loaded height in every state (collapsing on unrea
 test("the status bar renders while reading (it used to return null, then pop in 114 px tall)", () => {
   const src = read("../pages/lab/LabStatusBar.tsx");
   assert.doesNotMatch(src, /regime === undefined && pipeline === undefined\) return null/);
-  assert.match(src, /"Reading the paper bots…"/);
+  assert.match(src, /"Reading the paper strategies…"/);
   assert.match(src, /minHeight: statusBarMinHeight\(isMobile\),\n\s*display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center"/);
   assert.match(src, /Regime · reading…/);
 });
