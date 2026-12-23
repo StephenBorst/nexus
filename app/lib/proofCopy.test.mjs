@@ -1,6 +1,46 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { callsRecordLine, callersLine } from "./proofCopy.mjs";
+import { pipelineLine, countingSince, callsRecordLine, callersLine } from "./proofCopy.mjs";
+
+test("pipelineLine: under the bar says how many it needs", () => {
+  const l = pipelineLine({ stage: "REGISTERED", next: "21 more out-of-sample events", numbers: { events: 9 } }, 30);
+  assert.equal(l.text, "9 events · needs 30");
+  assert.equal(l.sub, "");
+  assert.equal(l.state, "counting");
+  assert.equal(pipelineLine({ stage: "REGISTERED", numbers: { events: 1 } }).text, "1 event · needs 30");
+  assert.equal(pipelineLine({ stage: "REGISTERED" }).text, "0 events · needs 30");
+});
+
+test("pipelineLine: past the count but still REGISTERED says what it still needs, never \"failing\" without the label", () => {
+  // borst 2026-11-29 (pipeline-if-then.md "What we say", Nov 29 note): only the served 100-event label says failing.
+  const l = pipelineLine({ stage: "REGISTERED", next: "mean R > 0 with both halves agreeing", reasons: ["mean R -0.76"], numbers: { events: 31 } }, 30);
+  assert.equal(l.text, "31 events · Still testing");
+  assert.equal(l.sub, "Hasn't passed its first bar. Needs mean R > 0 with both halves agreeing.");
+  assert.equal(l.state, "counting");
+  assert.doesNotMatch(`${l.text} ${l.sub}`, /fail/i);
+  assert.equal(pipelineLine({ stage: "REGISTERED", numbers: { events: 30 } }, 30).text, "30 events · Still testing");
+  assert.equal(pipelineLine({ stage: "REGISTERED", numbers: { events: 30 } }, 30).sub, "Hasn't passed its first bar.");
+});
+
+test("pipelineLine: an advanced read names its stage and what's next", () => {
+  // The holdout caveat comes from the SERVED gates (a holdout bar still in the way), never from a second copy of the bar.
+  const holdGates = [{ key: "holdout_events", now: 12, bar: 30, met: false }];
+  const l = pipelineLine({ stage: "LEAD", next: "95% vs random on its side", numbers: { events: 34 }, gates: [{ key: "random", now: 60, bar: 95, met: false }, ...holdGates] }, 30);
+  assert.equal(l.text, "34 events · Lead");
+  assert.equal(l.sub, "A lead. Not an edge yet. Hasn't repeated on coins it was never picked on. Next: 95% vs random on its side.");
+  const m = pipelineLine({ stage: "LEAD", numbers: { events: 53, meanR: 0.23, holdoutEvents: 36, holdoutMeanR: 0.22, holdoutBeatsRandomPct: 90 } }, 30);
+  assert.equal(m.sub, "A lead. Not an edge yet. Mean +0.23R.");
+  assert.ok(/Hasn't repeated/.test(pipelineLine({ stage: "LEAD", numbers: { events: 35, meanR: 0.2 }, gates: [{ key: "holdout_r", met: false }, { key: "holdout_random", met: false }] }).sub));
+  assert.ok(/Hasn't repeated/.test(pipelineLine({ stage: "LEAD", numbers: { events: 35, meanR: 0.2 }, gates: [{ key: "holdout_r", met: true }, { key: "holdout_random", met: false }] }).sub), "half a holdout bar is still a bar");
+  assert.ok(!/Hasn't repeated/.test(pipelineLine({ stage: "LEAD", numbers: { events: 35, meanR: 0.2, holdoutEvents: 2 }, gates: [{ key: "random", met: false }] }).sub), "the served gates decide, not the numbers");
+  assert.equal(pipelineLine({ stage: "TRADEABLE", numbers: { events: 60 } }).text, "60 events · Tradeable");
+});
+
+test("countingSince: earliest registration date, UTC", () => {
+  assert.equal(countingSince([{ registeredAt: "2026-10-20T00:00:00Z" }, { registeredAt: "2026-10-17T00:00:00Z" }]), "Oct 17");
+  assert.equal(countingSince([]), "");
+  assert.equal(countingSince([{ registeredAt: "nope" }]), "");
+});
 
 test("callsRecordLine: the full record first, 'most calls lose' only while true", () => {
   const l = callsRecordLine({ resolved: 383, wins: 142, hitRate: 37.1, avgR: -0.15 });
@@ -20,19 +60,51 @@ test("callersLine: the board's entry rule, and that callers aren't tested agains
   assert.equal(callersLine(0), "No caller qualifies for the board yet: 5+ graded calls and a positive record.");
 });
 
-test("retired graded exits agree with the recorded snapshot", async () => {
-  const { RETIRED_GRADED_EXITS } = await import("./proofCopy.mjs");
+test("retired graded exits agree with the recorded snapshot, and read plainly", async () => {
+  const { RETIRED_GRADED_EXITS, retiredGradedExit, retiredLine } = await import("./proofCopy.mjs");
   const { readFileSync } = await import("node:fs");
   const snap = JSON.parse(readFileSync(new URL("../../docs/research/pipeline-stages.json", import.meta.url), "utf8"));
   for (const axis of Object.keys(RETIRED_GRADED_EXITS)) assert.equal(snap.gradedExit[axis]?.status, "FAILS", axis);
   for (const [axis, g] of Object.entries(snap.gradedExit)) if (g.status === "FAILS") assert.ok(RETIRED_GRADED_EXITS[axis], `${axis} FAILS in the snapshot but /proof doesn't say Retired`);
+  assert.equal(retiredLine(retiredGradedExit("basis_x_cvd")), "Retired Oct 26, 2026: the read fell to PROMISING, below PREDICTIVE. The paper wallet stays as a record.");
+  assert.equal(retiredGradedExit("nope"), null);
+  assert.equal(retiredLine(null), "");
 });
 
 // borst 2026-11-20 (pipeline-if-then.md "Reads no longer retire").
-test("reads no longer retire: nothing in the snapshot is RETIRED", async () => {
+test("reads no longer retire: nothing in the snapshot is RETIRED; the old retirements are said once on their rows", async () => {
+  const { RETIRED_UNDER_OLD_RULE, oldRetirementLine, failingLine, NO_RETIRE_LINE, BADGE_RECHECK_LINE } = await import("./proofCopy.mjs");
   const { readFileSync } = await import("node:fs");
   const snap = JSON.parse(readFileSync(new URL("../../docs/research/pipeline-stages.json", import.meta.url), "utf8"));
   for (const [axis, r] of Object.entries(snap.reads)) assert.notEqual(r.stage, "RETIRED", axis);
+  assert.deepEqual(Object.keys(RETIRED_UNDER_OLD_RULE).sort(), ["confluence_follow", "level_reclaim", "session_momentum"], "a closed list: nothing retires any more");
+  assert.equal(oldRetirementLine("session_momentum"), "Retired Nov 13 under the old rule (112 new events, mean \u22120.33R); that rule ended Nov 20.");
+  assert.equal(oldRetirementLine("level_reclaim"), "Retired Nov 20 under the old rule (118 new events, mean 0.00R); that rule ended Nov 20.");
+  assert.equal(oldRetirementLine("nope"), "");
+  assert.equal(failingLine({ failing: ["main card: 118 events, mean R 0"] }), "Failing the 100-event check (main card: 118 events, mean R 0). Keeps running; re-checked daily.");
+  assert.equal(failingLine({ failing: null }), "");
+  assert.equal(NO_RETIRE_LINE, "Nov 20: reads no longer retire. Every read keeps running; only CLEARED is a claim.");
+  assert.equal(BADGE_RECHECK_LINE, "Cleared reads are re-checked daily; a read that falls back loses the badge.");
+  for (const l of [NO_RETIRE_LINE, BADGE_RECHECK_LINE]) assert.doesNotMatch(l, /proven|edge/i);
+});
+
+test("pipelineLine: the failing label and an old retirement ride on the row's line", () => {
+  const l = pipelineLine({ axis: "level_reclaim", stage: "REGISTERED", next: "mean R > 0 with both halves agreeing", numbers: { events: 118 }, failing: ["main card: 118 events, mean R 0"] }, 30);
+  assert.equal(l.text, "118 events · Still testing · failing");
+  assert.equal(l.state, "failing");
+  assert.equal(l.sub, "Hasn't passed its first bar. Needs mean R > 0 with both halves agreeing. Failing the 100-event check (main card: 118 events, mean R 0). Keeps running; re-checked daily. Retired Nov 20 under the old rule (118 new events, mean 0.00R); that rule ended Nov 20.");
+  const lead = pipelineLine({ stage: "LEAD", numbers: { events: 140, meanR: 0.2 }, failing: ["holdout: 100 events, mean R -0.1"] }, 30);
+  assert.equal(lead.state, "failing");
+  assert.equal(lead.text, "140 events · Lead · failing");
+  assert.match(lead.sub, /^A lead\. Not an edge yet\..*Failing the 100-event check \(holdout/);
+  assert.equal(pipelineLine({ stage: "LEAD", numbers: { events: 40, meanR: 0.2 } }, 30).state, "advanced", "no label, no change");
+});
+
+test("pipelineLine: an Edge read states the Edge line from pipeline-if-then.md", () => {
+  const e = pipelineLine({ stage: "EDGE", next: "1 more graded-exit trades", numbers: { events: 60 } }, 30);
+  assert.equal(e.text, "60 events · Edge");
+  assert.ok(e.sub.startsWith("Beats random on new data and on coins it was never picked on. Not tested as a trade yet."));
+  assert.ok(/Next: 1 more graded-exit trades\./.test(e.sub));
 });
 
 test("proofHeadline: no claim until a read is CLEARED (served Tradeable/Paper, net positive, no lock, recorded paper PASS) on a fresh board", async () => {

@@ -19,9 +19,10 @@ test("the gate holds /perp and /lab (phone, tablet, desktop) and /proof (phone, 
   assert.ok(contentFor("/perp/X", "820x1180").includes(".oui-trading-topTab .oui-tab-trigger"), "a tablet draws the phone page");
   assert.ok(!contentFor("/perp/X", "1440x900").includes(".oui-trading-topTab .oui-tab-trigger") && contentFor("/perp/X", "1440x900").includes(".oui-assetView"));
   assert.deepEqual(contentFor("/proof", "1440x900"), contentFor("/proof"));
-  // Drawn = a table row and a Wire row, not the tabs (they draw before any board does). Both names must still be on the page.
-  assert.equal(contentFor("/lab").length, 2);
-  for (const [p, name] of [["../../components/OpenBoard", "Every paper strategy"], ["TheWire", "What changed today"]]) assert.ok(fs.readFileSync(here(`../../../app/pages/lab/${p}.tsx`), "utf8").includes(`aria-label="${name}"`), name);
+  // Drawn = a market row on Boards (the Lab home), a read row on Proof. Both names must still be on the page.
+  assert.equal(contentFor("/lab").length, 1);
+  assert.ok(fs.readFileSync(here("../../../app/pages/lab/MarketTable.tsx"), "utf8").includes('aria-label="Every market"'));
+  assert.ok(fs.readFileSync(here("../../../app/pages/proof/ReadTable.tsx"), "utf8").includes('id="proof-reads-table"'));
 });
 
 test("CLS is the worst session window, and a shift right after a tap doesn't count", () => {

@@ -7,13 +7,11 @@
 //
 // Layout alignment pass (borst 2026-12-18, perf/lab-boot-alignment):
 // The static boot layer mirrors the unauthenticated mobile baseline geometry (NexusTicker 25px + header title & mode
-// tabs + LabStatusBar minHeight + 14px 14px 88px content padding) so the regime line and the first row sit on
+// tabs + 14px 14px 88px content padding; no story block, borst 2026-12-22) so the first row sits on
 // the exact pixel coordinates before and after dismissBootLayer().
 
 import { BRAND } from "./brand.mjs";
 import { bootLayerHtml } from "./bootLayer.mjs";
-import { STORY_TOTAL } from "./storyWords.mjs";
-import { FAMILY_STRIP_H, STATUS_BAR_MIN_H } from "./labReserve.mjs";
 
 export const LAB_BOOT_LAYER_ID = "nx-lab-boot";
 export const LAB_BOOT_LOADING = "Loading the live Lab…";
@@ -33,15 +31,10 @@ export function bootAsOf(builtAt) {
 /** The layer's HTML, or null when nothing read (the boot screen alone stays). */
 export function labBootSnapshotHtml(boot) {
   if (!boot || boot.v !== 1) return null;
-  const { regime, story, styles } = boot;
+  const { regime, story, styles } = boot; // regime/styles stay in the reply; the one-line bar draws neither
   if (!regime && !story && !styles) return null;
   const B = BRAND;
 
-  // This week by style, the Lab's FamilyStrip at its phone size
-  const strip = styles?.length ? `<section style="height:${FAMILY_STRIP_H}px;box-sizing:border-box;display:flex;overflow:hidden;border:1px solid ${B.border};border-radius:8px">`
-    + `<div style="flex:0 0 auto;padding:12px;font:12px/17px ${UI};color:${B.muted}">This week<br>by style</div>`
-    + styles.map(([name, usd]) => `<div style="flex:1 0 88px;padding:11px 10px;border-left:1px solid ${B.border};white-space:nowrap;font:12px/17px ${UI};color:${B.fog}">${escH(name)}<br><span style="font:600 13px/18px ${MONO};color:${B.fog}">${escH(usd)}</span></div>`).join("")
-    + `</section>` : "";
   const asOf = bootAsOf(boot.builtAt);
 
   // Structural skeleton matching unauthenticated TheLabPage mobile layout:
@@ -56,36 +49,21 @@ export function labBootSnapshotHtml(boot) {
     + `<div style="font:500 10px/1.4 ${MONO};letter-spacing:.2em;text-transform:uppercase;color:${B.fog}">// The Lab</div>`
     + `</div>`
     + `<div style="display:flex;gap:6;padding:0 14px 10px;box-sizing:border-box;overflow:hidden">`
-    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:600;color:${B.bright};background:rgba(255,255,255,0.06);border:1px solid ${B.borderStrong}">Runs</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:600;color:${B.bright};background:rgba(255,255,255,0.06);border:1px solid ${B.borderStrong}">Boards</span>`
     + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Flow</span>`
-    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Tools</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Smart</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Call</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Auto</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">More +</span>`
     + `</div>`
     + `</div>`
     + `</header>`;
 
-  // 3. LabStatusBar container: its own minHeight (statusBarMinHeight), the story's title, its numbers, then the regime
-  const cell = (v, extra) => `<span style="font:500 13px/18px ${MONO};min-width:58px;text-align:right;color:${B.fog};${extra || ""}">${escH(v)}</span>`;
-  const th = (v, right) => `<span style="font:11px/16px ${UI};color:${B.muted}${right ? ";text-align:right" : ""}">${v}</span>`;
-  const statusBar = `<div style="border-bottom:1px solid ${B.border}">`
-    + `<div style="max-width:1400px;margin:0 auto;box-sizing:border-box;padding:8px 14px;min-height:${STATUS_BAR_MIN_H.mobile}px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:space-between;gap:6px 12px">`
-    + (story ? `<div style="flex:1 1 100%;font:600 14px/20px ${UI};color:${B.bright}">${escH(story.title)}<div style="font:400 12px/16px ${UI};color:${B.muted}">${escH(STORY_TOTAL)}</div></div>`
-      + `<div style="display:grid;grid-template-columns:repeat(3,max-content);column-gap:16px;align-items:baseline;font-variant-numeric:tabular-nums">`
-      + th("Total") + th("Longs", true) + th("Shorts", true)
-      + story.rows.map(([label, l, s]) => `<span style="font:12px/18px ${UI};color:${B.fog}">${escH(label)}</span>${cell(l)}${cell(s)}`).join("")
-      + `</div>` : "")
-    + (regime ? `<div style="flex:1 1 100%;font:11px/1.5 ${MONO};color:${B.fog}">`
-      + `<span>${escH(regime.line)}</span>`
-      + (regime.note ? ` <span style="color:${B.muted}">· ${escH(regime.note)}</span>` : "")
-      + `</div>` : "")
-    + `</div>`
-    + `</div>`;
-
   // 4. Main content wrapper: padding 14px 14px 88px, max-width 1400px
   const mainContent = `<main style="max-width:1400px;margin:0 auto;padding:14px 14px 88px;box-sizing:border-box">`
-    + strip
     + `<p style="margin:18px 0 0;font-size:12.5px;color:${B.muted};font-family:${UI}">${escH(LAB_BOOT_LOADING)}${asOf ? ` · ${escH(asOf)}` : ""}</p>`
     + `</main>`;
 
-  const inner = tickerBand + headerChrome + statusBar + mainContent;
+  const inner = tickerBand + headerChrome + mainContent;
   return bootLayerHtml(LAB_BOOT_LAYER_ID, inner, { canvas: B.canvas, bright: B.bright });
 }

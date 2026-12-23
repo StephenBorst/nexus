@@ -2868,3 +2868,14 @@ What left the screen, because it repeated something, was out of date or steered 
 Deleted code that nothing on screen used: marketTape.mjs, MarketTape.tsx, usePaperCounts.ts, and the old board, Shelf and lead-card
 helpers in signalCard, proofLayout, numberLabels, proofCopy, strategyShelf, wirePipeline and marketTable, with their tests.
 Stage bars, locks, CLEARED, the live-money gate, every grade and every bot are unchanged.
+
+## 2026-12-22 · One-row Lab, simple /proof (borst: "clean as possible, minimalism but intelligence"; #922)
+
+The story block took the top of the Lab before any tool. It left, with the status bar and the family strip, and the two tab rows
+became one. /proof went back to the read table that step 3 (#919) had replaced with the open board; #926 had deleted the helpers
+that table uses, so `proofCopy`, `numberLabels`, `signalCard`, `proofLayout` and their tests came back with it.
+
+- Found while finishing it: alert links open `/lab?tab=intel&market=ETH`. With Runs folded into Proof, a phone would have been
+  sent to /proof and lost the coin. Those links now stay on Boards.
+- "Your open risk" sat on Runs, which phones no longer have. It moved to the top of Boards.
+- The feed's Q Signals card pointed at Runs; it opens the Q Signals board.

@@ -29,7 +29,7 @@ test("saved copies go through the feed, which marks them as copies", () => {
 // ── Spine S2 (borst 2026-12-11): the coin paper card, the drawer's Inspector, the raw market table and /proof ──────────
 const S2 = ["app/components/CoinPaperRuns.tsx", "app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx",
   "app/pages/proof/index.tsx", "app/pages/proof/Graveyard.tsx", "app/pages/proof/CarrySleeve.tsx",
-  "app/hooks/usePaperJudgments.ts"];
+  "app/hooks/usePaperJudgments.ts", "app/hooks/usePaperCounts.ts"];
 
 test("S2: the moved surfaces read through the feed: no private read, no timer of their own", () => {
   for (const f of S2) {

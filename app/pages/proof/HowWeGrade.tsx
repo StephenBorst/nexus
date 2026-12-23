@@ -10,7 +10,7 @@ import { PIPELINE_RULES, PAPER_MIN_TRADES } from "@/lib/readPipeline.mjs";
 import { BADGE_BAR } from "@/lib/badgeBar.mjs";
 import { RANDOM_CUTOFFS } from "@/lib/proofLayout.mjs";
 import { HIT_RATE_DEF, WIN_RATE_DEF } from "@/lib/numberLabels.mjs";
-import type { Scorecard } from "./scorecard";
+import type { Scorecard } from "./SignalBoard";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";

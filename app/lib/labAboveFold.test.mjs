@@ -13,17 +13,10 @@ test("the Lab's ticker is the first thing under the site nav, before the header"
   assert.equal((s.match(/<NexusTicker/g) || []).length, 1);
 });
 
-test("one status bar: the market story + the regime, no paper chips (2026-12-06, story 2026-12-22)", () => {
+test("no story block: Runs, Flow and Tools open the Lab (borst 2026-12-22)", () => {
   const s = src("app/pages/lab/index.tsx");
-  assert.match(s, /<LabStatusBar\b/);
-  assert.doesNotMatch(s, /<RegimeLine \/>|<PaperCoinChips|<LabPipelineBar/);
-  const b = src("app/pages/lab/LabStatusBar.tsx");
-  assert.match(b, /useRegime\(\)/);
-  assert.match(b, /useStory\(\)/);
-  assert.doesNotMatch(b, /usePipelineLine|pipeline/, "the stage counts left the bar");
-  assert.doesNotMatch(b, /useOpenChips|PaperChipsRow/, "open paper runs have ONE home: the Hero Table");
-  assert.match(b, /justifyContent: "space-between"/);
-  assert.match(b, /flexWrap: "wrap"/);
+  assert.doesNotMatch(s, /LabStatusBar|FamilyStrip|<RegimeLine \/>|<PaperCoinChips|<LabPipelineBar/);
+  assert.match(s, />Definitions<\/Link>/, "definitions are a quiet footer link to /proof");
 });
 
 test("onboarding is one compact line by default, expandable, skippable", () => {

@@ -50,9 +50,8 @@ test("the layer: fixed, opaque, capped at 30 s, text only, no links, no money co
   assert.match(s, new RegExp(`animation:${LAB_BOOT_LAYER_ID}-cap 0s linear ${BOOT_LAYER_CAP_S}s forwards`));
   assert.equal(BOOT_LAYER_CAP_S, 30);
   assert.match(s, /\{to\{visibility:hidden\}\}/);
-  assert.match(s, /Regime · BTC 4h UP · Vol NORMAL · Macro CLEAR/);
-  for (const x of [STORY.title, "+$438", "−$1,754", "−$4,352", "+$4,400"]) assert.ok(s.includes(x), x);
-  for (const [name, usd] of STYLES) assert.ok(s.includes(name) && s.includes(usd), name);
+  // No story block (2026-12-22): the boot layer draws no story, regime or styles; those are Proof's.
+  for (const x of [STORY.title, "+$438", "−$1,754", "−$4,352", "+$4,400", "Regime · BTC", ...STYLES.map(([n]) => n)]) assert.ok(!s.includes(x), x);
   assert.doesNotMatch(s, /Edge|Lead\b|stage/i, "no stage on the first paint");
   assert.match(s, /Loading the live Lab… · as of 14:05 UTC/);
   assert.doesNotMatch(s, /<a[\s>]|href=|<button|onclick|<script/i, "nothing to tap: the live page decides every action");
@@ -62,7 +61,7 @@ test("the layer: fixed, opaque, capped at 30 s, text only, no links, no money co
 test("the layer escapes every served string and draws nothing when nothing read", () => {
   const evil = labBootReply({ story: { data: { ...TOLD, title: `<img src=x onerror="1">` } } });
   const s = labBootSnapshotHtml(evil);
-  assert.match(s, /&lt;img src=x onerror=&quot;1&quot;&gt;/);
+  assert.doesNotMatch(s, /onerror/, "the story is not drawn, escaped or otherwise");
   assert.doesNotMatch(s, /<img/);
   assert.equal(labBootSnapshotHtml(labBootReply({})), null);
   assert.equal(labBootSnapshotHtml(null), null);

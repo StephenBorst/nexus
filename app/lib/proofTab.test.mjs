@@ -15,18 +15,16 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
   const main = code("main.tsx");
   assert.match(main, /\{ index: true, element: <ProofPage \/> \}/, "the public route renders the page with no props");
   const page = code("pages/proof/index.tsx");
-  assert.match(page, /\{!embedded && <FeaturedLead /, "no headline row under the Lab's own status bar");
+  assert.match(page, /\{!embedded && <FeaturedLead /, "no headline row when embedded in the Lab");
   assert.equal((page.match(/<FeaturedLead /g) || []).length, 1, "the standalone page still has its headline");
-  assert.equal((page.match(/<OpenBoard /g) || []).length, 1, "one table, one order, both places");
+  assert.equal((page.match(/<ReadTable /g) || []).length, 1, "one table, one order, both places");
+  assert.doesNotMatch(page, /OpenBoard|First30/, "the open board left Proof (2026-12-22)");
   assert.match(page, /className="nx-sheen"/, "/proof keeps its sheen; the embedded page adds none");
   assert.match(page, /return embedded \? page : <div className="nx-sheen">/);
 });
 
-test("the status bar: 'Full record' opens the Proof tab inside the Lab, and is gone while it is open", () => {
-  const bar = code("pages/lab/LabStatusBar.tsx");
-  assert.match(bar, /\{isMobile && !onProof && link\}[\s\S]*\{!isMobile && !onProof && link\}/, "on the Proof tab the story stays, the link has nothing left to open");
-  assert.match(bar, /onOpenProof\(\)/);
-  assert.match(bar, /to=\{isMobile \? "\/proof" : "\/lab\?tab=proof"\}/, "a real link too: new tab / no script lands on the Proof tab (a phone has no Lab Proof tab: /proof)");
-  assert.doesNotMatch(bar, /to="\/proof"/);
-  assert.match(code("pages/lab/index.tsx"), /<LabStatusBar slim=\{mode === "tools" \|\| mode === "flow"\} onProof=\{activeTab === "proof"\} onOpenProof=\{\(\) => setActiveTab\("proof"\)\} \/>/);
+test("no story bar over the Lab; definitions are a quiet link to /proof (2026-12-22)", () => {
+  const lab = code("pages/lab/index.tsx");
+  assert.doesNotMatch(lab, /LabStatusBar/);
+  assert.match(lab, /<Link to="\/proof"[^>]*>Definitions<\/Link>/);
 });

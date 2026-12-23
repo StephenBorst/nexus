@@ -662,6 +662,15 @@ product is what sits on top:
   "Pick a play" door (a one-tap draft of the ungraded fade, side included) and the recipe card are gone. The hidden
   `?deploy=` links run through ONE effect (`setupForDeploy`). Code only tests imported was deleted, so a name an older line here
   gives for the old board, Shelf, lead cards or tape strip may no longer exist: grep before relying on it.
+- **One-row Lab, simple /proof** (borst 2026-12-22, #922; wins over every older line here about the Lab's Runs / Proof / Tools modes,
+  its status bar or family strip, and /proof's open-board layout): the Lab has ONE tab row, Boards (home) · Flow · Smart · Call ·
+  Auto, More = Copy · Log · Stats · Holders (`app/lib/labModes.mjs`), and no story block. `LabStatusBar`, `FamilyStrip` and
+  `First30` are deleted. Runs folded into Proof: old `?tab=intel|runs|home|shelf` links land there (a phone goes to /proof), where a
+  "Runs" fold holds `RunsBoard` + the Wire. **A Runs link that names a coin (`&market=` / `&play=`: price + market alerts) stays in
+  the Lab on Boards**, or a phone drops the coin (test-pinned). Your open risk (`RiskDeskPanel`) tops Boards; nothing without a
+  position. Call's log opens on ACTIVE. **/proof** = story → Runs (folded) → families → the read table (`ReadTable`) → In shadow →
+  "Behind the table" (leads, vs random, paper wallets, `SignalBoard`). The open board (`OpenBoard`) lives in `RunsBoard` only.
+  Screens say "measured"; stage bars, locks, CLEARED and the live-money gate are unchanged.
 - **Paper record:** `state.paper_trades` keeps the last 50 rows (a window); the lifetime record is `state.paper_agg`,
   accrued once at close (`app/lib/paperStats.mjs`, shared by exec and the Lab). LIVE (Supabase) and PAPER never mix.
   `paper/reset` clears both and stamps `paper_reset_at`. **Paper P&L (`computePnl`) has NO fees and NO funding;**

@@ -114,7 +114,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
   const isMobile = useIsMobile();
   // The table box's own width (ResizeObserver): the compact fit follows the box, not the screen.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const [boxW, setBoxW] = useState(0);
+  const [boxW, setBoxW] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth)); // first draw already tight/roomy right: no re-layout when measured
   // The sticky Coin column's real width: scroll-padding on the box and a snap on every other header, so sideways scrolling
   // settles with a column header just right of Coin, never half under it (borst 2026-12-11).
   const [coinW, setCoinW] = useState(0);
@@ -421,8 +421,8 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           column at once, sorted by its headers. The Hero Table on Runs is the read; the drawer carries each coin's raw numbers. */}
 
       {unread && <div style={{ marginTop: 12, fontFamily: UI, fontSize: 13, color: C.text.fog }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
-      {table && <div style={{ marginTop: 10 }}><FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" /></div>}
-      {feed.data === undefined && <div style={{ marginTop: 12, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
+      <div style={{ marginTop: 10, minHeight: 18 }}>{table && <FeedAgeLine entry={feed.entry} everyMs={REFRESH_MS} label="Table" />}</div>
+      {feed.data === undefined && <div style={{ marginTop: 12, minHeight: "100vh", fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Loading…</div>}
 
       {table && table.rows.length > 0 && (
         isMobile ? (

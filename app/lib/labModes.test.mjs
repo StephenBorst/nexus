@@ -8,52 +8,34 @@ import { LAB_MODES, TOOL_TABS, normTab, modeOfTab, tabFromParams, toolTabs } fro
 const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const q = (s) => new URLSearchParams(s);
 
-test("the modes: Runs · Flow · Proof · Tools; the three tools on the bar, the rest under More", () => {
-  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Runs", "Flow", "Proof", "Tools"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine"]);
-  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["agent", "copies", "tradelog", "analytics", "holders"]);
-  assert.deepEqual(toolTabs("smart", false).map((t) => t.id), ["boards", "smart", "thesis"]);
-  // the phone's collapsed bar: Boards · Smart · Thesis · More + (Auto under More; Quick Trade retired 2026-12-11)
-  assert.deepEqual(toolTabs("boards", false).map((t) => t.short), ["Boards", "Smart", "Thesis"]);
-  assert.deepEqual(toolTabs("boards", true).map((t) => t.id), TOOL_TABS.map((t) => t.id), "More + shows the whole row, Auto trader first among the extras");
-  assert.equal(toolTabs("agent", false).length, TOOL_TABS.length, "Auto trader open = the full row");
-  // the trader workflow, plan → run → record (borst 2026-12-11), the full row in this order
-  assert.deepEqual(TOOL_TABS.map((t) => t.label), ["Market boards", "Smart Money", "Thesis Engine", "Auto trader", "Copy Trades", "Trading Log", "Analytics", "Holders Room"]);
-  assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tool open = the full row, never orphaned");
+test("one row: Boards · Flow · Smart · Call · Auto; the rest under More (2026-12-22)", () => {
+  assert.deepEqual(LAB_MODES.map((m) => m.label), ["Boards", "Flow", "Smart", "Call", "Auto"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => !t.more).map((t) => t.label), ["Boards", "Flow", "Smart", "Call", "Auto"]);
+  assert.deepEqual(TOOL_TABS.filter((t) => t.more).map((t) => t.id), ["copies", "tradelog", "analytics", "holders"]);
+  assert.deepEqual(toolTabs("boards", false).map((t) => t.id), ["boards", "flow", "smart", "thesis", "agent"]);
+  assert.equal(toolTabs("boards", true).length, TOOL_TABS.length, "More + shows the whole row");
+  assert.equal(toolTabs("analytics", false).length, TOOL_TABS.length, "a More tab open = the full row, never orphaned");
 });
 
-test("every old link still lands: ?tab=, the folded tabs, ?lens=, ?paper=, ?market=, ?mode=", () => {
-  assert.equal(tabFromParams(q("")), "intel");
-  assert.equal(modeOfTab(tabFromParams(q(""))), "runs", "Runs is the home");
-  for (const t of ["intel", "smart", "thesis", "agent", "copies", "holders", "tradelog", "analytics"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
-  // Quick Trade retired (borst 2026-12-11, PR C): its links land on Runs, where the Hero Table's Bracket is.
-  assert.equal(tabFromParams(q("tab=quicktrade")), "intel");
-  assert.ok(!TOOL_TABS.some((t) => t.id === "quicktrade"));
+test("every old link still lands; Runs folded into Proof", () => {
+  assert.equal(tabFromParams(q("")), "boards", "Boards is the home");
+  for (const t of ["boards", "flow", "smart", "thesis", "agent", "copies", "holders", "tradelog", "analytics", "proof"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
+  for (const t of ["intel", "runs", "home", "shelf"]) assert.equal(tabFromParams(q(`tab=${t}`)), "proof", `${t} folds into Proof`);
+  assert.equal(tabFromParams(q("tab=quicktrade")), "boards");
+  // Phone alerts and shared links carry a coin: Proof would drop it on a phone (the redirect to /proof).
+  for (const t of ["intel", "runs", "home"]) assert.equal(tabFromParams(q(`tab=${t}&market=ETH`)), "boards", `${t} with a coin stays in the Lab`);
+  assert.equal(tabFromParams(q("tab=intel&guest=1&play=BTC")), "boards");
+  assert.equal(tabFromParams(q("tab=proof&market=ETH")), "proof", "a Proof link is still a Proof link");
   assert.equal(tabFromParams(q("tab=mispriced")), "smart");
-  assert.equal(tabFromParams(q("tab=gaps")), "smart");
   assert.equal(tabFromParams(q("lens=funding")), "boards");
   assert.equal(tabFromParams(q("paper=btc_lead_lag")), "agent");
-  assert.equal(tabFromParams(q("tab=agent&deploy=read-paper-btc_lead_lag")), "agent");
-  assert.equal(tabFromParams(q("tab=thesis&call=PERP_ETH_USDC&side=LONG")), "thesis");
-  assert.equal(modeOfTab(tabFromParams(q("market=ETH"))), "runs", "a coin link opens the drawer over Runs");
-  // The Shelf tab became Proof (borst 2026-12-11): its old links keep landing, on the Proof tab.
-  assert.equal(tabFromParams(q("mode=shelf")), "proof");
-  assert.equal(tabFromParams(q("tab=shelf")), "proof");
-  assert.equal(tabFromParams(q("tab=proof")), "proof");
   assert.equal(tabFromParams(q("mode=proof")), "proof");
+  assert.equal(tabFromParams(q("mode=call")), "thesis");
+  assert.equal(tabFromParams(q("mode=auto")), "agent");
+  assert.equal(tabFromParams(q("mode=tools")), "boards");
   assert.equal(modeOfTab("proof"), "proof");
-  assert.equal(tabFromParams(q("tab=flow")), "flow", "the Flow Map has its own link");
-  assert.equal(tabFromParams(q("mode=flow")), "flow");
-  assert.equal(modeOfTab("flow"), "flow");
-  assert.equal(tabFromParams(q("mode=tools")), "boards", "the Tools mode opens Market boards");
-  assert.equal(tabFromParams(q("tab=tools")), "boards");
-  assert.equal(LAB_MODES.find((m) => m.id === "tools").tab, "boards", "tapping Tools lands on Market boards");
-  assert.equal(modeOfTab("boards"), "tools");
-  const lab = src("pages/lab/index.tsx");
-  assert.match(lab, /useState<TabId>\(\(\) => \(mode === "tools" \? activeTab : "boards"\)\)/, "the remembered tool starts as Market boards");
-  assert.match(lab, /setActiveTab\(t === "boards" \? \(mode === "tools"/, "the Tools pill returns to the last tool, Boards first time");
+  assert.equal(modeOfTab("thesis"), "call");
   assert.equal(normTab("<script>"), null);
-  assert.equal(modeOfTab("thesis"), "tools");
 });
 
 test("(a) the Hero Table draws the server's five columns and runs no client math", () => {
@@ -94,7 +76,7 @@ test("(b) a row tap opens the Inspector with its read pinned; Advanced starts co
 test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAPER OPEN chips; no column pills", () => {
   const lab = src("pages/lab/index.tsx");
   assert.match(lab, /tabFromParams\(searchParams\)/, "Runs by default");
-  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <><FamilyStrip isMobile={isMobile} />{runs}{showSplash && <LabWelcome />}"));
+  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{runs}{showSplash && <LabWelcome />}"));
   // Wide: the Wire's rail left, the Hero Table right. Phone (borst 2026-12-10): the Hero Table first, then the Wire.
   const [wideLayout, phoneLayout] = runs.split(") : ");
   assert.ok(phoneLayout, "both layouts present");
@@ -115,7 +97,7 @@ test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAP
 
 test("phone: every Lab link that names the Proof tab is a /proof redirect; the others stay in the Lab", async () => {
   const { opensProofTab } = await import("./labModes.mjs");
-  for (const s of ["tab=proof", "tab=shelf", "mode=proof", "mode=shelf", "tab=proof&mode=flow", "tab=shelf&foo=1"]) assert.equal(opensProofTab(q(s)), true, s);
-  for (const s of ["", "tab=flow", "tab=intel", "mode=flow", "mode=tools", "tab=agent&mode=proof", "lens=funding", "paper=x", "tab=nope"]) assert.equal(opensProofTab(q(s)), false, s);
+  for (const s of ["tab=proof", "tab=shelf", "tab=intel", "tab=runs", "mode=proof", "mode=shelf", "tab=proof&mode=flow"]) assert.equal(opensProofTab(q(s)), true, s);
+  for (const s of ["", "tab=flow", "tab=boards", "mode=flow", "mode=tools", "tab=agent&mode=proof", "lens=funding", "paper=x", "tab=nope"]) assert.equal(opensProofTab(q(s)), false, s);
   assert.equal(opensProofTab(null), false);
 });

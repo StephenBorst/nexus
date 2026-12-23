@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { PIPELINE_RULES, PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
-import { PROOF_BAR_LINE, paperGateLine, ORDER_LINES } from "./proofCopy.mjs";
-import { RANDOM_CUTOFFS } from "./proofLayout.mjs";
+import { PROOF_BAR_LINE, paperGateLine, CLEARED_LINE, ORDER_LINES, pipelineLine } from "./proofCopy.mjs";
+import { gateLine, beatSentence, RANDOM_CUTOFFS } from "./proofLayout.mjs";
 import { strongSides } from "./engineOverview.mjs";
 
 const dir = new URL("../pages/proof/", import.meta.url);
@@ -29,11 +29,24 @@ test("one source for the bars: the page's numbers are the pipeline's and the bad
   assert.ok(PROOF_BAR_LINE.includes(`${PIPELINE_RULES.minEvents}+ trades`));
   assert.ok(paperGateLine().includes(`${PAPER_MIN_TRADES} paper trades`));
   assert.ok(paperGateLine().includes(`${BADGE_BAR.beatPct}% of random`), "the live-plan line names the badge bar");
+  assert.ok(CLEARED_LINE.includes(`${BADGE_BAR.beatPct}% of ${BADGE_BAR.runs}`));
+  assert.ok(gateLine({ key: "paper_record" }).text.includes(`${BADGE_BAR.beatPct}%`));
+  // Fallbacks (a gate served without its bar) are the pipeline's own numbers.
+  assert.equal(gateLine({ key: "random" }).text, `Does better than ${PIPELINE_RULES.edgePct}% of random runs`);
+  assert.equal(gateLine({ key: "holdout_random" }).text, `Does better than ${PIPELINE_RULES.holdoutPct}% of random runs on fresh coins`);
+  assert.equal(gateLine({ key: "random_short" }).text, `Its shorts do better than ${PIPELINE_RULES.sidePct}% of random short runs`);
   for (const f of ["PaperRun.tsx", "Graveyard.tsx", "HowWeGrade.tsx"]) {
     const src = visible(page(f));
     assert.doesNotMatch(src, /90% of 300/, `${f}: the badge bar's numbers come from BADGE_BAR`);
     assert.doesNotMatch(src, /\?\? (30|95|80|100)\b/, `${f}: no literal fallback for a pipeline bar`);
   }
+});
+
+test("the Lead line's holdout caveat follows the served gates", () => {
+  const withHold = pipelineLine({ stage: "LEAD", numbers: { events: 40, holdoutEvents: 99, holdoutMeanR: 1, holdoutBeatsRandomPct: 99 }, gates: [{ key: "holdout_random", met: false }] });
+  assert.match(withHold.sub, /Hasn't repeated/, "served gate says a holdout bar is in the way");
+  const noHold = pipelineLine({ stage: "LEAD", numbers: { events: 40, holdoutEvents: 0 }, gates: [{ key: "random", met: false }] });
+  assert.doesNotMatch(noHold.sub, /Hasn't repeated/);
 });
 
 test("'how we grade' names every stage up to CLEARED, with the side rule", () => {
@@ -56,6 +69,7 @@ test("the strongest-sides line uses the served side bar, not its own", () => {
 });
 
 test("plain words: 'beat N%' is a share of random runs, not how often a trade won", () => {
+  assert.equal(beatSentence(61), "Did better than 61% of random runs.");
   assert.deepEqual([RANDOM_CUTOFFS.beats, RANDOM_CUTOFFS.leans, RANDOM_CUTOFFS.worse], [95, 80, 5]);
   for (const f of pages) assert.doesNotMatch(visible(page(f)), /% of the time/, f);
 });

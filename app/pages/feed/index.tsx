@@ -1849,7 +1849,7 @@ export default function FeedPage() {
             {/* Q Signals discovery — Quotient fair value vs the market, mapped to perp reads.
                 PRO + pay-per-pull, so we LINK to the lens (never show paid data on a public surface). */}
             {!loading && !error && (
-              <div role="link" tabIndex={0} onClick={() => navigate("/lab?tab=intel")} onKeyDown={pressKey(() => navigate("/lab?tab=intel"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", margin: "12px 0", cursor: "pointer" }}>
+              <div role="link" tabIndex={0} onClick={() => navigate("/lab?lens=qsignals")} onKeyDown={pressKey(() => navigate("/lab?lens=qsignals"))} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px", margin: "12px 0", cursor: "pointer" }}>
                 <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog, lineHeight: 1.55 }}>
                   <b style={{ color: C.text.bright, fontWeight: 600 }}>Q Signals</b> — Quotient&rsquo;s model fair value vs the live market, mapped to perp reads. PRO &middot; your wallet pays per pull.
                 </span>

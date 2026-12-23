@@ -98,7 +98,7 @@ test("tools pills: same group, same toggle semantics, one silver site; the Lab k
   assert.match(lab, /import \{ BoardPills \} from "\.\/BoardPills";/);
   assert.match(lab, /<BoardPills pills=\{boardPills\(\)\} pick=\{pick\} onPick=\{\(id\) => setDeepBoard\(id\)\} isMobile=\{isMobile\} \/>/);
   assert.equal(count(lab, /aria-label="Market boards"/g), 0, "the row lives in one place");
-  assert.equal(count(lab, /useEffect\(/g), 11, "the Lab page gained no effect");
+  assert.equal(count(lab, /useEffect\(/g), 10, "the Lab page gained no effect");
   assert.ok(count(lab, HEX) <= 1 && count(lab, /rgba\(/g) <= 1);
 });
 

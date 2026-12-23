@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useLayoutEffect, lazy, Suspense } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
-import { useSearchParams, useNavigate, Navigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate, Navigate } from "react-router-dom";
 import { useCollateral, usePrivateQuery, useAccount } from "@orderly.network/hooks";
 import { useLabStorage } from "@/hooks/useLabStorage";
 import { useLabStats } from "@/hooks/useLabStats";
@@ -17,10 +17,8 @@ import { readTitle } from "@/lib/agentShowcase.mjs";
 import { setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
 import { TheWire } from "./TheWire";
-import { LabStatusBar } from "./LabStatusBar";
 import { TERMINAL_W, TERMINAL_COLUMNS, TERMINAL_GAP } from "@/lib/pageShell.mjs";
 import { RunsBoard } from "./RunsBoard";
-import { FamilyStrip } from "./FamilyStrip";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
@@ -31,7 +29,7 @@ import {
 } from "./labTabs.lazy";
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
-import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
+import { normTab as normLabTab, tabFromParams, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { Collapsible } from "./Collapsible";
@@ -57,8 +55,8 @@ const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as
 const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
 
 /** While a tab's chunk is still on its way (only before the idle prefetch has fetched it). */
-function TabLoading() {
-  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0" }}>Loading…</div>;
+function TabLoading({ hold = false }: { hold?: boolean }) {
+  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0", minHeight: hold ? "100vh" : undefined }}>Loading…</div>;
 }
 
 export default function TheLabPage() {
@@ -71,11 +69,12 @@ export default function TheLabPage() {
   // Phase 3a: fetch every other tab's chunk once the page has loaded and gone idle, so the first switch is instant.
   useEffect(() => prefetchLabTabs(), []);
   useEffect(() => { const b = initialBoard(searchParams.get("lens")); if (b) setDeepBoard(b); }, [searchParams]);
-  // Runs · Shelf · Tools (borst 2026-12-06): the tab a link names, else ?mode=, else ?lens= (Market boards), else Runs.
+  // The tab a link names, else ?mode=, else ?lens= (Boards), else Boards.
   const [activeTab, setActiveTabRaw] = useState<TabId>(() => tabFromParams(searchParams) as TabId);
   // Tab clicks write ?tab= (push, so browser back returns to the previous tab and shared links open the right
   // tab). URL-driven changes below use the raw setter so they never push a duplicate entry.
-  const setActiveTab = (t: TabId) => {
+  const setActiveTab = (id: TabId) => {
+    const t = (normTab(id) ?? "boards") as TabId; // an old name ("intel") lands where its link does
     setActiveTabRaw(t);
     if (searchParams.get("tab") !== t) {
       const next = new URLSearchParams(searchParams);
@@ -96,9 +95,7 @@ export default function TheLabPage() {
   const setTapeHidden = (v: boolean) => { setTapeHiddenRaw(v); try { if (v) localStorage.setItem(TAPE_HIDDEN_KEY, "1"); else localStorage.removeItem(TAPE_HIDDEN_KEY); } catch { /* storage blocked */ } };
   // Honor ?tab= deep-links (e.g. the AI assistant's draft_thesis → /lab?tab=thesis).
   useEffect(() => {
-    const t = normTab(searchParams.get("tab"));
-    if (t) { setActiveTabRaw(t); return; }
-    // Unknown or stale ?tab= (or none, after browser back): fall back cleanly, never a blank view.
+    // One rule for the first draw and every later URL; an unknown or missing ?tab= falls back to Boards, never a blank view.
     setActiveTabRaw(tabFromParams(searchParams) as TabId);
   }, [searchParams]);
   // A read's own paper wallet, set up from ONE kind of HIDDEN link (linked from nowhere in the app): ?deploy=<slug>, the slugs
@@ -188,15 +185,8 @@ export default function TheLabPage() {
     .map((p) => ({ symbol: String(p.symbol ?? ""), direction: (Number(p.position_qty ?? 0) >= 0 ? "LONG" : "SHORT") as "LONG" | "SHORT" }))
     .filter((p) => p.symbol);
 
-  // THREE MODES (borst 2026-12-06, the Lab synthesis pass): Runs (the Hero Table + the live Wire) · Shelf (every
-  // strategy, Clone to Paper) · Tools (one switcher: Smart Money · Thesis Engine · Auto trader (Quick Trade retired 2026-12-11), the rest
-  // under More). Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
-  const mode = modeOfTab(activeTab);
-  const [lastTool, setLastTool] = useState<TabId>(() => (mode === "tools" ? activeTab : "boards")); // Tools opens on Market boards
-  useEffect(() => { if (mode === "tools") setLastTool(activeTab); }, [mode, activeTab]);
-  const modeTabs: LabTab[] = LAB_MODES.filter((m) => !(isMobile && m.id === "proof")).map((m) => ({ id: m.tab as TabId, label: m.label, short: m.label }));
-  const modeActive: TabId = mode === "runs" ? "intel" : mode === "flow" ? "flow" : mode === "proof" ? "proof" : "boards";
-  const selectMode = (t: TabId) => setActiveTab(t === "boards" ? (mode === "tools" ? activeTab : lastTool) : t);
+  // One row (borst 2026-12-22): Boards · Flow · Smart · Call · Auto, More for the rest. Runs folded into Proof.
+  // Rules + the old-link map: app/lib/labModes.mjs. The tab ids stay, so every deep link still lands.
   const toolsShown = toolTabs(activeTab, showAllTabs) as LabTab[];
   const toolInMore = TOOL_TABS.some((t) => t.more && t.id === activeTab); // a More tool open = the full row, no toggle
 
@@ -251,8 +241,8 @@ export default function TheLabPage() {
     ]} aside={<LabStatsNote note={statsNote} onSign={signStats} isMobile={isMobile} inline />} />
   ) : null;
   const modeRow = (
-    <LabTabs isMobile={isMobile} tabs={modeTabs} activeTab={modeActive} onSelect={selectMode} inline={!isMobile}
-      canCondense={false} condensed={false} onToggleMore={() => {}} ariaLabel="Lab modes" />
+    <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} inline={!isMobile}
+      canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab" />
   );
 
   // Phone: the Lab has no Proof tab; any link that lands on it (?tab=proof, ?tab=shelf, ?mode=proof, ?mode=shelf, a rotate from desktop) goes to /proof.
@@ -270,17 +260,12 @@ export default function TheLabPage() {
           tabs={isMobile ? undefined : modeRow} />
         {isMobile && statsRow}
         {isMobile && modeRow}
-        {mode === "tools" && (
-          <LabTabs isMobile={isMobile} tabs={toolsShown} activeTab={activeTab} onSelect={setActiveTab} secondary
-            canCondense={!toolInMore} condensed={!showAllTabs} onToggleMore={setShowAllTabs} ariaLabel="Lab tools" />
-        )}
         </div>
       </header>
       {!isMobile && statsRow && (
         <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
       )}
-      {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
-      <LabStatusBar slim={mode === "tools" || mode === "flow"} onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
+      {/* No story block on the Lab (borst 2026-12-22). One row: Boards · Flow · Smart · Call · Auto. Runs folded into Proof. */}
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
@@ -305,7 +290,8 @@ export default function TheLabPage() {
         {/* key={activeTab} re-mounts the content on tab switch → the .nx-fade-in
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">
-        <Suspense fallback={<TabLoading />}>
+        {/* The tab's code is still on its way: hold a screen, so the footer under it never shows and then jumps (CLS). */}
+        <Suspense fallback={<TabLoading hold />}>
         {activeTab === "analytics" && (
           <AnalyticsView orders={processedTrades} totalPnl={headerNums.lockedIn} winRate={headerNums.winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
         )}
@@ -337,7 +323,7 @@ export default function TheLabPage() {
           </>
         )}
         {activeTab === "copies" && <CopiesView />}
-        {activeTab === "intel" && (() => {
+        {activeTab === "proof" && (() => {
           // The Briefing reads the MARKET for everyone (wallet-free) and adds a personal
           // lens when connected — so the Lab feels intelligent on the first visit.
           // flat: the one "Briefing & all coins" toggle below owns the fold, so the Briefing renders its body with NO
@@ -379,8 +365,7 @@ export default function TheLabPage() {
           const showSplash = !connected && !guestPreview;
           // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
           // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
-          // The order (open observatory step 3, 2026-12-22): the story (status bar) → this week by style + where styles agree
-          // (FamilyStrip) → the open board, By engine first, By coin (the Hero Table) one tap away (RunsBoard).
+          // Runs folded into Proof (borst 2026-12-22): the runs board + Wire lead, the Proof record under them.
           // RUNS (borst 2026-12-06): the live Wire (chronological changes only; it has no open-runs card since 2026-12-10) and
           // the Hero Table, the ONE home for open paper runs. No coin dock: a row opens the Inspector drawer. Wide screens:
           // side by side, the Wire on a sticky left rail. Narrower (borst 2026-12-10): stacked, the Hero Table first, then
@@ -393,17 +378,17 @@ export default function TheLabPage() {
           ) : <><RunsBoard isMobile={isMobile} /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
-          return <><FamilyStrip isMobile={isMobile} />{runs}{showSplash && <LabWelcome />}<RiskDeskPanel /><WatchlistPanel />
+          return <>{runs}{showSplash && <LabWelcome />}<WatchlistPanel />
             <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open"><Suspense fallback={<TabLoading />}>{briefing}{board}</Suspense></Collapsible></>;
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}
         {activeTab === "flow" && <FlowMap />}
         {/* PROOF (borst 2026-12-11): /proof's own page, inside the Lab. It replaced the Shelf tab: the same reads in the same
-            order, a win-rate / stage sort, a direction filter and `Paper →` on each. The Lab's status bar already prints the
-            stage counts, so the embedded page leaves its headline + summary line out. */}
+            order, a win-rate / stage sort, a direction filter and `Paper →` on each. The embedded page leaves its headline
+            out: the runs above it lead. */}
         {activeTab === "proof" && (
           <Suspense fallback={<div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: "#71717a", padding: "14px 0" }}>Reading the scoreboard…</div>}>
-            <ProofPage embedded />
+            <div style={{ marginTop: 28 }}><ProofPage embedded /></div>
           </Suspense>
         )}
         {activeTab === "boards" && (() => {
@@ -423,6 +408,8 @@ export default function TheLabPage() {
           };
           return (
             <>
+              {/* Your open positions' risk leads the Lab's home, on every screen; nothing is drawn without a position. */}
+              <RiskDeskPanel />
               <BoardPills pills={boardPills()} pick={pick} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
               {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
             </>
@@ -457,6 +444,7 @@ export default function TheLabPage() {
             140px black lake. Desktop spacing is unchanged. */}
         <div style={{ marginTop: isMobile ? 14 : 24, paddingTop: 16, paddingBottom: isMobile ? 24 : 0, borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
           <NexusBuyBar />
+          <Link to="/proof" style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", minHeight: 32, fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted, textDecoration: "none" }}>Definitions</Link>
           {tapeHidden && (
             <button type="button" className="nx-text-action" onClick={() => setTapeHidden(false)}
               style={{ alignSelf: "flex-start", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
