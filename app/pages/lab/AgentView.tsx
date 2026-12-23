@@ -2614,7 +2614,7 @@ function AgentPanel() {
                 same trustless grading opened to agents built ANYWHERE (external AI). */}
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #232327", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 10, color: "#71717a", lineHeight: 1.5 }}>
-                Building an AI agent elsewhere? Prove it on the same standard in the open <strong style={{ color: "#a1a1aa" }}>Arena</strong>.
+                Building an AI agent elsewhere? It can trade on paper here too, in the open <strong style={{ color: "#a1a1aa" }}>Arena</strong>.
               </span>
               <a href="/arena" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#ededf0", textDecoration: "none", border: "1px solid #33333a", borderRadius: 3, padding: "3px 9px", background: "#1a1a1e", whiteSpace: "nowrap" }}>
                 Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />

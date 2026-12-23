@@ -26,4 +26,4 @@ Concept boards and screenshots are previews only, never master assets.
 - `source/official-logo/` — master logo, untouched
 
 Rules: deep black, bone white, metallic silver. No grids, no gold, no invented
-logos. Only tagline: "Plan it. Run it. Prove it."
+logos. No tagline: the old one was retired on 2026-12-22.

@@ -33,7 +33,7 @@ Scout → plan → run. It starts here.
 - 0:00 — Land on Market Intel. Caption: `// READ THE ROOM`
 - 0:05 — Slow scroll the funding/OI reads; hover a `[SHORTS]` extreme. Caption: `funding extreme = crowded side`
 - 0:14 — Tap the ⚡ button on a market. Cut to the Agent tab pre-filled with that symbol. Caption: `one tap → hand it to the agent`
-- 0:22 — End card: `Plan it. Run it. Prove it.` + URL.
+- 0:22 — End card: the name + URL.
 
 ---
 

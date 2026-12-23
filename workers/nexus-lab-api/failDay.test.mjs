@@ -82,7 +82,7 @@ test("FAIL day: /proof claims nothing new, its first-30 list says each result, t
   const sc = board();
   const h = proofHeadline(sc, NOW, { judgments: verdicts, locks: LOCKS });
   assert.equal(h.cleared, false);
-  assert.equal(h.title, "Nothing has proven itself yet.");
+  assert.equal(h.title, "No bot has cleared for real money yet.");
   assert.equal(statusLine(statusCounts(boardGroups(sc.axes, sc.pipeline.reads, [], { judgments: verdicts, locks: LOCKS }))), "0 cleared · 2 leads · 1 still testing", "statusCounts without passing judgments preserves the unjudged 3-count format");
   // /proof lists each recorded first 30 as plain data, whatever the stage (openBoardView.mjs)
   const first = Object.fromEntries(first30Rows(verdicts).map((r) => [r.axis, r]));

@@ -40,4 +40,4 @@ Week 4 — Milestones, only if earned
 27. Community call.
 28. Month scoreboard recap, wins and fails.
 29. What we're building next, no dates promised.
-30. Plan it. Run it. Prove it. Brand card.
+30. Brand card: the name and the mark, no tagline.

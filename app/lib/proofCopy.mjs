@@ -146,13 +146,12 @@ export const failingLine = (reg) => {
 };
 
 // ── The /proof headline: a claim, computed from the grade (borst, 2026-11-05; CLEARED only since 2026-11-17) ──────
-// pipeline-if-then.md: until a read clears, the headline stays "Nothing has proven itself yet. Here's the public
-// record."; a cleared read is named with its trades and the date. Since 2026-11-17 (§ "Board layout and the CLEARED
+// Until a read clears, the headline makes no claim (pipeline-if-then.md; plainer words since 2026-12-22, same rule); a cleared read is named with its trades and the date. Since 2026-11-17 (§ "Board layout and the CLEARED
 // badge": only a CLEARED read may be marketed or promoted) "cleared" means the FULL ladder, the same test as the
 // board's badge (signalCard.mjs isCleared): served Tradeable or Paper, no promotion lock, AND a recorded 30-trade
 // paper PASS. A Tradeable read still on paper is no claim. It reads the SERVED stage, so a read that falls back
 // loses the claim with it. Anything unread, failed or stale makes no claim. Never says "proven" of a cleared read.
-export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "Nothing has proven itself yet.", sub: "Here’s the public record." });
+export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "No bot has cleared for real money yet.", sub: "Here’s the public record." });
 // The bar in one sentence, and a cleared read's next gate: one copy for /proof's header (FeaturedLead) and the
 // HTML snapshot its Function writes before the app boots (proofSnapshot.mjs).
 // The numbers in these lines are the pipeline's and the badge bar's own (readPipeline PIPELINE_RULES, badgeBar BADGE_BAR):

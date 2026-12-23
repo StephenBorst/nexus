@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Nexus Trading Labs",
   "short_name": "Nexus",
-  "description": "An onchain trading terminal. Plan it. Run it. Prove it.",
+  "description": "An onchain perps terminal. 30+ trading bots run here on paper, in public.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -43,7 +43,7 @@
     {
       "name": "The Lab",
       "short_name": "Lab",
-      "description": "Plan, run and grade trades",
+      "description": "Paper bots, theses and your agent",
       "url": "/lab",
       "icons": [
         {

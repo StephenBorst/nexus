@@ -2813,6 +2813,14 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
 - **Corrected:** #895 gave candidate C's registration as +162 bytes on `/lab` and +1,930 on `/perp`. Two builds of one unchanged
   source differ by that much. Compared like with like the trial added 20 and 9 bytes.
 
+## 2026-12-22 · The slogan retired (borst)
+
+"Plan it. Run it. Prove it." is gone from the app, page descriptions, manifest, share cards, store listings and brand images, with no
+replacement tagline. /proof's no-claim headline went from "Nothing has proven itself yet." to "No bot has cleared for real money
+yet.": the same computed claim, same rule. The sentence in the signed pipeline-if-then.md is left as signed.
+Brand images: the tagline was painted out of the Grok renders; four with light streaks behind the text were rebuilt on the
+kit's own backgrounds. The live Play and Solana store pages change only when the new text and graphics are uploaded by hand.
+
 ## 2026-12-22 · Open Observatory step 2: the market story and the family radar
 - **Why:** borst: show what the market is paying, not which gate each read is stuck at. The top of `/proof` and `/lab` said
   "0 cleared · 4 leads · 22 still testing · 4 judged FAIL".

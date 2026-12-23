@@ -1149,7 +1149,7 @@ product is what sits on top:
   Catalysts, Q Signals, Positioning) are ink: a side is not money. Never call
   a read "proven" or "graded" unless the scoreboard grades that exact rule.
 - **/proof layout:** verdict (the headline is a claim COMPUTED from the served stage, `proofHeadline` in proofCopy.mjs, since
-  2026-11-05: "Nothing has proven itself yet" until a read is CLEARED (since 2026-11-17; before: served TRADEABLE/PAPER with
+  2026-11-05: "No bot has cleared for real money yet." until a read is CLEARED (since 2026-11-17; before: served TRADEABLE/PAPER with
   positive exit net), then the read, trades and date; unread/stale board = no claim, never "proven"; `PROOF_BAR_LINE` whole) → status strip → lead cards → every read vs random
   (chart) → paper wallets → the board → folds (words, the market, the week) → calls + callers → agents/arena/desks/carry →
   ledger. **Reads half, visual-first** (borst 2026-11-21, rules `app/lib/proofLayout.mjs`): the strip (Cleared · Leads ·
@@ -2826,6 +2826,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - Ink ladder: bone → fog `#a1a1aa` → muted `#71717a` → faint `#52525b`; never text in a border tone.
 - Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).
+- **No slogan** (borst 2026-12-22): the old three-part one is gone from code, metadata, store text and images, and nothing
+  replaced it; `tools/noSlogan.test.mjs` fails if it returns. Say what the thing does: "30+ trading bots, on paper, in public."
 - Voice: a terminal that speaks. Short end-stopped lines, fact → rule → action, numbers over adjectives, no hype, no
   emoji in brand copy. Verifiability stated calmly, once. Never "proven" unless the scoreboard says so.
 - Share previews render from `tools/brand/previews.html`; bump the image `?v=` after a change (X caches by URL).

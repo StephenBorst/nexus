@@ -7,9 +7,9 @@ import { PageMeta } from "@/components/PageMeta";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
 const LINKS: [string, string, string][] = [
-  ["/lab", "The Lab", "Plan it. Run it. Prove it."],
+  ["/lab", "The Lab", "paper bots, theses, your agent"],
   ["/perp/PERP_BTC_USDC", "Trade", "perps on Orderly"],
-  ["/proof", "Proof", "graded track records"],
+  ["/proof", "Proof", "every bot, wins and losses"],
   ["/markets", "Markets", "every listed pair"],
 ];
 
