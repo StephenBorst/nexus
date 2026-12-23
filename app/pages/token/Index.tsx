@@ -312,8 +312,8 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
         <text x={width - RPAD + RPAD / 2} y={y(last.c) + 3.5} fontFamily={MONO} fontSize={9} fill="#0a0a0b" fontWeight={700} textAnchor="middle">{chFmtPx(last.c)}</text>
         {entryMarks.map((e, i) => (
           <g key={`entry-${i}`}>
-            <line x1={LPAD} x2={LPAD + plotW} y1={e.cy} y2={e.cy} stroke={POS} strokeWidth={0.5} strokeDasharray="1 4" opacity={0.35} />
-            <circle cx={e.cx} cy={e.cy} r={4.5} fill={POS} stroke={BG} strokeWidth={1.5} />
+            <line x1={LPAD} x2={LPAD + plotW} y1={e.cy} y2={e.cy} stroke={BRIGHT} strokeWidth={0.5} strokeDasharray="1 4" opacity={0.35} />
+            <circle cx={e.cx} cy={e.cy} r={4.5} fill={BRIGHT} stroke={BG} strokeWidth={1.5} />
             <line x1={e.cx - 2} x2={e.cx + 2} y1={e.cy} y2={e.cy} stroke="#0a0a0b" strokeWidth={1.1} />
             <line x1={e.cx} x2={e.cx} y1={e.cy - 2} y2={e.cy + 2} stroke="#0a0a0b" strokeWidth={1.1} />
           </g>
@@ -329,14 +329,14 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
       {callMarks.map((c, i) => (
         <div key={`${c.wallet}-${i}`} title={`${c.name || `${c.wallet.slice(0, 6)}…`} · ${c.dir} @ $${chFmtPx(c.entry)}`}
           style={{ position: "absolute", left: c.cx, top: c.cy, transform: "translate(-50%,-50%)", zIndex: 2, pointerEvents: "none" }}>
-          <SpotCallAvatar pfp={c.pfp} name={c.name} ring={c.dir === "LONG" ? POS : NEG} />
+          <SpotCallAvatar pfp={c.pfp} name={c.name} ring={c.dir === "LONG" ? BRIGHT : MUT} />
         </div>
       ))}
       {(callMarks.length > 0 || liqRects.length > 0 || entryMarks.length > 0) && (
         <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 2, fontFamily: MONO, fontSize: 10, color: FAINT, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#0a0a0bd9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
           {liqRects.length > 0 && <span>⚡ est. liq · <span style={{ color: NEG }}>long▼</span> <span style={{ color: POS }}>short▲</span></span>}
           {callMarks.length > 0 && <span>{callMarks.length} graded call{callMarks.length === 1 ? "" : "s"}</span>}
-          {entryMarks.length > 0 && <span style={{ color: POS }}>⊕ your entries</span>}
+          {entryMarks.length > 0 && <span style={{ color: BRIGHT }}>⊕ your entries</span>}
         </div>
       )}
     </div>
@@ -522,13 +522,13 @@ function CallersStrip({ coin, data, onOpen, expanded, setExpanded }: { coin: str
 }
 
 // One line item in the swap confirm modal — a label, a right-aligned value, and an optional
-// sub-line. accent (green) for the enforced floor, danger (red) for a high price impact.
+// sub-line. accent (bone) for the enforced floor, danger (red) for a high price impact.
 function ModalRow({ label, value, sub, accent, danger }: { label: string; value: string; sub?: string; accent?: boolean; danger?: boolean }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, padding: "7px 0", borderBottom: `1px solid ${BORD2}` }}>
       <span style={{ fontFamily: UI, fontSize: 12.5, color: MUT, flexShrink: 0 }}>{label}</span>
       <span style={{ textAlign: "right", minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: danger ? NEG : accent ? POS : BRIGHT, wordBreak: "break-word" }}>{value}</span>
+        <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: danger ? NEG : accent ? BRIGHT : BRIGHT, wordBreak: "break-word" }}>{value}</span>
         {sub && <span style={{ display: "block", fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 2 }}>{sub}</span>}
       </span>
     </div>
@@ -1637,7 +1637,7 @@ export default function TokenTerminal() {
               There’s no trusted spot pool to price <b style={{ color: BRIGHT }}>{perpOnly}</b> here, so we don’t fake one. Swap the majors in-app via <b style={{ color: BRIGHT }}>WooFi</b>, or trade <b style={{ color: BRIGHT }}>{perpOnly}</b> on the Nexus perp book. A public call on it is graded from public price.
             </div>
             <button onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-press"
-              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: POS, border: "none", borderRadius: 9, padding: "13px 0", cursor: "pointer", marginBottom: 10 }}>
+              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: UI, fontSize: 14, fontWeight: 600, color: "#0a0a0b", background: BRIGHT, border: "none", borderRadius: 9, padding: "13px 0", cursor: "pointer", marginBottom: 10 }}>
               ⇄ Swap majors in-app · WooFi
             </button>
             <button onClick={() => navigate(`/perp/PERP_${perpOnly}_USDC`)} className="nx-press"
@@ -1791,17 +1791,17 @@ export default function TokenTerminal() {
                     buy works): reports which source holds the signer, the /sol/rpc health, balance,
                     and every canSolBuy gate. Kept for local debugging; never shown to real users. */}
                 {import.meta.env.DEV && pair.chainId === "solana" && (
-                  <div style={{ background: CARD, border: `1px solid ${canSolBuy ? "#3ecf8e55" : BORD}`, borderRadius: 10, padding: "11px 14px", marginBottom: 12, order: 2 }}>
+                  <div style={{ background: CARD, border: `1px solid ${BORD}`, borderRadius: 10, padding: "11px 14px", marginBottom: 12, order: 2 }}>
                     <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.12em", color: FAINT, textTransform: "uppercase", marginBottom: 6 }}>◎ Solana signer · live check</div>
                     <div style={{ fontFamily: MONO, fontSize: 10.5, color: MUT, lineHeight: 1.65 }}>
-                      <div>picked: <span style={{ color: solSigner.src ? POS : NEG }}>{solSigner.src ?? "none"}</span> · sign <span style={{ color: solSigner.hasSign ? POS : NEG }}>{solSigner.hasSign ? "✓" : "✗"}</span> · send <span style={{ color: solSigner.hasSend ? POS : NEG }}>{solSigner.hasSend ? "✓" : "✗"}</span> · net {solSigner.network ?? "—"}</div>
+                      <div>picked: <span style={{ color: solSigner.src ? BRIGHT : NEG }}>{solSigner.src ?? "none"}</span> · sign <span style={{ color: solSigner.hasSign ? BRIGHT : NEG }}>{solSigner.hasSign ? "✓" : "✗"}</span> · send <span style={{ color: solSigner.hasSend ? BRIGHT : NEG }}>{solSigner.hasSend ? "✓" : "✗"}</span> · net {solSigner.network ?? "—"}</div>
                       <div>pubkey: <span style={{ color: BRIGHT, wordBreak: "break-all" }}>{solSigner.address ?? "—"}</span></div>
                       <div style={{ color: FAINT }}>orderly ns: {wcNamespace ?? "—"} · orderly-sol {_hasSolSigner(wc) ? "✓" : "✗"} · privy.SOL {_privyCtx.walletSOL ? "set" : "null"} · privy.allSOL {_privyCtx.allWalletsSOL?.length ?? 0}</div>
                       <div style={{ color: FAINT }}>gate: flag {SOL_INAPP_BUY ? "✓" : "✗"} · spot {showSpot ? "✓" : "✗"} · buy {side === "buy" ? "✓" : "✗"} · quote {swapState.kind === "quote" ? "✓" : swapState.kind} · router {quote?.router ?? "—"}</div>
-                      <div style={{ color: FAINT }}>balance: <span style={{ color: solBalance != null ? POS : NEG }}>{solBalance != null ? `${solBalance.toLocaleString("en-US", { maximumFractionDigits: 5 })} SOL` : `— ${solBalanceErr ?? "reading…"}`}</span>{solUsd != null ? ` · jup-proxy ✓ ($${solUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })}/SOL)` : " · jup-proxy —"}</div>
-                      <div style={{ color: FAINT }}>usdc: <span style={{ color: usdcBal != null ? POS : NEG }}>{usdcBal != null ? `${usdcBal.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC` : `— ${solUsdcErr ?? "reading…"}`}</span></div>
-                      <div style={{ color: FAINT }}>/sol/rpc: <span style={{ color: solRpcHealth?.startsWith("200") ? POS : NEG }}>{solRpcHealth ?? "…"}</span> · build <span style={{ color: MUT }}>{SOL_BUILD}</span></div>
-                      <div style={{ color: canSolBuy ? POS : NEG, fontWeight: 700, marginTop: 3 }}>canSolBuy: {canSolBuy ? "TRUE — Buy-with-SOL card should mount below ▾" : "false"}</div>
+                      <div style={{ color: FAINT }}>balance: <span style={{ color: solBalance != null ? BRIGHT : NEG }}>{solBalance != null ? `${solBalance.toLocaleString("en-US", { maximumFractionDigits: 5 })} SOL` : `— ${solBalanceErr ?? "reading…"}`}</span>{solUsd != null ? ` · jup-proxy ✓ ($${solUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })}/SOL)` : " · jup-proxy —"}</div>
+                      <div style={{ color: FAINT }}>usdc: <span style={{ color: usdcBal != null ? BRIGHT : NEG }}>{usdcBal != null ? `${usdcBal.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC` : `— ${solUsdcErr ?? "reading…"}`}</span></div>
+                      <div style={{ color: FAINT }}>/sol/rpc: <span style={{ color: solRpcHealth?.startsWith("200") ? BRIGHT : NEG }}>{solRpcHealth ?? "…"}</span> · build <span style={{ color: MUT }}>{SOL_BUILD}</span></div>
+                      <div style={{ color: canSolBuy ? BRIGHT : NEG, fontWeight: 700, marginTop: 3 }}>canSolBuy: {canSolBuy ? "TRUE — Buy-with-SOL card should mount below ▾" : "false"}</div>
                     </div>
                     {!(solSigner.hasSign || solSigner.hasSend) && (
                       <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, lineHeight: 1.5, marginTop: 6 }}>No Solana wallet connected yet — connect a <b style={{ color: MUT }}>Solana wallet</b> from the connect menu (not the Jupiter in-app browser), then reopen this token.</div>
@@ -2080,9 +2080,9 @@ export default function TokenTerminal() {
                         signer + Jupiter quote (NOT on amount). Pay with native SOL OR USDC (same pubkey).
                         SOL ticket keeps the SOL/USD unit toggle; USDC ticket types USDC directly. */}
                     {canSolBuy && (
-                      <div style={{ marginTop: 10, background: BG, border: `1px solid ${POS}44`, borderRadius: 9, padding: 11 }}>
+                      <div style={{ marginTop: 10, background: BG, border: `1px solid ${BORD}`, borderRadius: 9, padding: 11 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7 }}>
-                          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: POS, textTransform: "uppercase" }}>◎ Buy in-app · pay with</span>
+                          <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: FOG, textTransform: "uppercase" }}>◎ Buy in-app · pay with</span>
                           {/* input-token toggle — spend native SOL or USDC */}
                           <span style={{ display: "flex", gap: 4 }}>
                             {(["sol", "usdc"] as const).map((p) => (
@@ -2277,7 +2277,7 @@ export default function TokenTerminal() {
                           <span style={{ fontFamily: MONO, fontSize: 11, color: MUT }}>{tk.displayName || shortAddr(tk.wallet)}</span>
                           {merit && (
                             <span title={`${merit.title} caller · ${merit.hitRate}% hit · ${merit.avgR >= 0 ? "+" : ""}${merit.avgR}R avg over ${merit.calls} graded calls`}
-                              style={{ display: "inline-flex", alignItems: "center", gap: 3, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.04em", color: POS, background: POS + "14", border: `1px solid ${POS}44`, borderRadius: 5, padding: "2px 6px" }}>
+                              style={{ display: "inline-flex", alignItems: "center", gap: 3, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.04em", color: BRIGHT, background: "#ededf012", border: "1px solid #ededf033", borderRadius: 9999, padding: "2px 8px" }}>
                               {merit.glyph} {merit.title.toUpperCase()} · {merit.hitRate}%
                             </span>
                           )}
@@ -2426,7 +2426,7 @@ export default function TokenTerminal() {
                   You approve <b style={{ color: MUT }}>exactly {approveStr}</b> (never more), then sign the swap — both in your own wallet. Non-custodial: Nexus never holds your funds or keys.
                 </div>
 
-                {swapBusy && <div style={{ fontFamily: MONO, fontSize: 11, color: POS, marginBottom: 10, textAlign: "center" }}>{swapStep || "working…"}</div>}
+                {swapBusy && <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 10, textAlign: "center" }}>{swapStep || "working…"}</div>}
                 <SwapNotice compact msg={swapErr} href={venueHref} label={venueLabel} />
 
                 <div style={{ display: "flex", gap: 8 }}>
@@ -2436,7 +2436,7 @@ export default function TokenTerminal() {
               </>
               ) : (
               <div style={{ textAlign: "center", padding: "8px 0 4px" }}>
-                <div style={{ fontSize: 28, marginBottom: 8, color: POS }}>✓</div>
+                <div style={{ fontSize: 28, marginBottom: 8, color: BRIGHT }}>✓</div>
                 <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT, marginBottom: 6 }}>Swap sent</div>
                 <div style={{ fontFamily: UI, fontSize: 11, color: MUT, marginBottom: 14 }}>Your {isSell ? plan.outSym : pair.baseSymbol} lands once it confirms on-chain.</div>
 
@@ -2444,7 +2444,7 @@ export default function TokenTerminal() {
                 <div style={{ background: BG, border: `1px solid ${BORD}`, borderRadius: 8, padding: "10px 12px", marginBottom: 14, textAlign: "left" }}>
                   <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: FAINT, marginBottom: 3 }}>{pair.baseSymbol} · {isSell ? "SOLD" : "BOUGHT"} ON NEXUS</div>
                   <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, marginBottom: 9 }}>{isSell ? `${payAmt} ${plan.inSym} → ${recvVal}` : `${recvFmt ?? "—"} ${pair.baseSymbol}`}</div>
-                  <button onClick={copyShare} style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: shareCopied ? POS : BRIGHT, background: "none", border: `1px solid ${shareCopied ? "#3ecf8e88" : BORD}`, borderRadius: 7, padding: "9px 0", cursor: "pointer" }}>
+                  <button onClick={copyShare} style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, background: "none", border: `1px solid ${shareCopied ? "#ededf066" : BORD}`, borderRadius: 7, padding: "9px 0", cursor: "pointer" }}>
                     {shareCopied ? "✓ Link copied" : `Copy ${pair.baseSymbol} link ↗`}
                   </button>
                 </div>
@@ -2490,7 +2490,7 @@ export default function TokenTerminal() {
                   <div style={{ fontFamily: UI, fontSize: 10, lineHeight: 1.5, color: FAINT, margin: "12px 0 14px" }}>
                     You sign in your own Solana wallet. The route is <b style={{ color: MUT }}>simulated</b> and its programs allow-listed before signing; the minimum-received floor is enforced on-chain. Non-custodial.
                   </div>
-                  {solBusy && <div style={{ fontFamily: MONO, fontSize: 11, color: POS, marginBottom: 10, textAlign: "center" }}>{solStep || "working…"}</div>}
+                  {solBusy && <div style={{ fontFamily: MONO, fontSize: 11, color: FOG, marginBottom: 10, textAlign: "center" }}>{solStep || "working…"}</div>}
                   <SwapNotice compact msg={solErr} href={venueHref} label={venueLabel} />
                   <div style={{ display: "flex", gap: 8 }}>
                     <button onClick={closeSolModal} disabled={solBusy} style={{ flex: 1, fontFamily: UI, fontSize: 13, fontWeight: 600, color: MUT, background: "none", border: `1px solid ${BORD}`, borderRadius: 8, padding: "11px 0", cursor: solBusy ? "default" : "pointer" }}>Cancel</button>
@@ -2504,7 +2504,7 @@ export default function TokenTerminal() {
                     const o = swapOutcome(solDone.confirmed);
                     return (
                       <>
-                        {o.ok && <div style={{ fontSize: 28, marginBottom: 8, color: POS }}>✓</div>}
+                        {o.ok && <div style={{ fontSize: 28, marginBottom: 8, color: BRIGHT }}>✓</div>}
                         <div style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT, marginBottom: 6 }}>{o.title}</div>
                         <div style={{ fontFamily: UI, fontSize: 11, color: MUT, marginBottom: 14 }}>{o.ok ? `Your ${solPlan.outSym} is in your wallet.` : o.note}</div>
                       </>

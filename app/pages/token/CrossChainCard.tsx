@@ -20,7 +20,7 @@
 //   6. 1Click's SUCCESS / REFUNDED is a server's word, so it is then CHECKED ON-CHAIN:
 //      GET /xc/settlement reads the destination (or refund) transactions from their own chain
 //      and compares what reached the user's address with the floor 1Click signed
-//      (app/lib/nearSettlement.mjs). "Delivered" shows green only once that check proves it,
+//      (app/lib/nearSettlement.mjs). "Delivered" shows bone only once that check proves it,
 //      to the recipient this card sent the quote for.
 import { reportSpotFill } from "@/lib/spotReport";
 import { useEffect, useRef, useState } from "react";
@@ -41,7 +41,7 @@ import { ensureChain, explorerTx, type Eip1193 } from "./swapExec";
 import { useEscapeKey } from "@/utils/a11y";
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", CARD = "#0f0f11", BG = "#08080a", POS = "#3ecf8e", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", CARD = "#0f0f11", BG = "#08080a", NEG = "#f7525f";
 const MAX_SLIPPAGE_BPS = 100;
 
 type AssetKey = keyof typeof XC_ASSETS;
@@ -505,7 +505,7 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
           {(() => {
             // SUCCESS / REFUNDED read from the on-chain check; everything else is 1Click's word.
             const line = settlementLine(track.status, track.check ?? null, { recipient: track.recipient, refundTo: track.refundTo });
-            if (line) return <div style={{ color: line.tone === "pos" ? POS : line.tone === "neg" ? NEG : line.tone === "muted" ? FOG : BRIGHT }}>{line.text}</div>;
+            if (line) return <div style={{ color: line.tone === "pos" ? BRIGHT : line.tone === "neg" ? NEG : line.tone === "muted" ? FOG : BRIGHT }}>{line.text}</div>;
             return (
               <div style={{ color: TERMINAL.has(track.status) ? NEG : BRIGHT }}>
                 {STATUS_TEXT[track.status as keyof typeof STATUS_TEXT] || "In progress"}
@@ -562,7 +562,7 @@ export function CrossChainCard({ walletAddress: connected, provider, initialTo, 
             {history.filter((h) => h.depositAddress !== track?.depositAddress).map((h) => {
               const line = settlementLine(h.status, h.check ?? null, { recipient: h.recipient, refundTo: h.refundTo });
               const text = line?.text || STATUS_TEXT[h.status as keyof typeof STATUS_TEXT] || (h.timedOut ? "Tracking stopped" : "In progress");
-              const tone = line?.tone === "pos" ? POS : line?.tone === "neg" ? NEG : FOG;
+              const tone = line?.tone === "pos" ? BRIGHT : line?.tone === "neg" ? NEG : FOG;
               return (
                 <div key={h.depositAddress} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: MONO, fontSize: 11 }}>
                   <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: "1 1 200px" }}>
