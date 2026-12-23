@@ -13,7 +13,7 @@ test("no shipped file uses a retired word outside the listed exceptions", () => 
 test("every retired name is caught, comments included", () => {
   for (const s of ["CLEARED", "served TRADEABLE on", "Validated lead", "the first-30 record", "first 30 trades", "graded traders", "TRUSTLESS",
     "a proven edge", "proven strategies", 'from "./paperJudge.mjs"', "PAPER_JUDGE", "PROMOTION_LOCKS", "promotionLock", "badgeBar", "Graveyard", "HowWeGrade",
-    "VerdictShare", "courtroom", "Plan it. Run it. Prove it."]) assert.equal(termHits(`// ${s}`).length, 1, s);
+    "VerdictShare", "courtroom", ["Plan", "Run", "Prove"].map((w) => `${w} it.`).join(" ")]) assert.equal(termHits(`// ${s}`).length, 1, s);
   for (const s of ["cleared: true", "timer cleared", "tradeable", "PAPER_JUDGMENTS", "first 300 rows", "registeredAt"]) assert.equal(termHits(s).length, 0, s);
 });
 
