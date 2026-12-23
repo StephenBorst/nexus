@@ -20,12 +20,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const BUDGET_FILE = join(ROOT, "tools/perf/bundleBudget.json");
 export const BUILD_DIR = join(ROOT, "build");
 
-/** Route → the source modules its lazy() loaders in app/main.tsx import (layout first, then the page). */
+/** Route → the source modules its lazy() loaders import (layout first, then the page, then its view). */
 export const ROUTES = {
   "/lab": ["app/pages/lab/Layout.tsx", "app/pages/lab/index.tsx"],
   "/proof": ["app/pages/proof/Layout.tsx", "app/pages/proof/index.tsx"],
   "/intel": ["app/pages/intel/Layout.tsx", "app/pages/intel/index.tsx"],
-  "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx"],
+  // Trade opens on one of two views (app/pages/perp/views.ts): Pro is the default, Simple never downloads it.
+  "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/ProView.tsx"],
+  "/perp simple": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/SimpleView.tsx"],
 };
 
 /**
@@ -162,15 +164,15 @@ function main(argv) {
     const routes = Object.fromEntries(Object.entries(measured).map(([r, m]) => [r, { raw: m.raw, gzip: m.gzip }]));
     writeFileSync(BUDGET_FILE, JSON.stringify({ note: "Baseline for tools/perf/bundleBudget.mjs. Rewrite on purpose with --write.", routes }, null, 2) + "\n");
     console.log(`bundleBudget: baseline written (${BUDGET_FILE})`);
-    for (const [r, m] of Object.entries(measured)) console.log(`  ${r.padEnd(7)} ${kb(m.raw).padStart(10)} raw  ${kb(m.gzip).padStart(10)} gzip  ${m.files} files`);
+    for (const [r, m] of Object.entries(measured)) console.log(`  ${r.padEnd(12)} ${kb(m.raw).padStart(10)} raw  ${kb(m.gzip).padStart(10)} gzip  ${m.files} files`);
     return 0;
   }
   const budget = existsSync(BUDGET_FILE) ? JSON.parse(readFileSync(BUDGET_FILE, "utf8")) : null;
   const { ok, rows } = checkBudget(measured, budget);
   for (const r of rows) {
-    if (!r.m) { console.log(`  ${r.route.padEnd(7)} ${r.status} (in the baseline, not measured: drop it with --write)`); continue; }
+    if (!r.m) { console.log(`  ${r.route.padEnd(12)} ${r.status} (in the baseline, not measured: drop it with --write)`); continue; }
     const delta = r.b ? `  (${r.m.gzip >= r.b.gzip ? "+" : "−"}${kb(Math.abs(r.m.gzip - r.b.gzip))} gzip vs baseline, max ${kb(r.gzMax)})` : "";
-    console.log(`  ${r.route.padEnd(7)} ${kb(r.m.raw).padStart(10)} raw  ${kb(r.m.gzip).padStart(10)} gzip  ${r.status}${delta}`);
+    console.log(`  ${r.route.padEnd(12)} ${kb(r.m.raw).padStart(10)} raw  ${kb(r.m.gzip).padStart(10)} gzip  ${r.status}${delta}`);
   }
   if (rows.some((r) => r.status === "SHRUNK")) console.log("bundleBudget: a route shrank. Lock the win in: node tools/perf/bundleBudget.mjs --write");
   if (!ok) {

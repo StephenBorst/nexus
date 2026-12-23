@@ -26,7 +26,7 @@ test("the wide contract is the signed page's: 2.0× H4 ATR, 1.5R, 168h; only the
   assert.match(page, /\| Time stop \| 168h \| 168h \|/);
   assert.match(page, /Name: \*\*`R_CONTRACT_WIDE`\*\*/);
   assert.equal(GRADED_EXIT_WIDE, "R_CONTRACT_WIDE");
-  assert.deepEqual(Object.keys(GRADED_CONTRACTS), ["R_CONTRACT", "R_CONTRACT_WIDE"]);
+  assert.deepEqual(Object.keys(GRADED_CONTRACTS), ["R_CONTRACT", "R_CONTRACT_WIDE", "R_CONTRACT_SNAP"]); // the snap exit: readExit.test.mjs
 });
 
 test("one lookup: the config's exitContract picks its contract; anything else trades neither", () => {

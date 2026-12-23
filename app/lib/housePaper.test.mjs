@@ -53,7 +53,9 @@ test("the config: paper only, the read by name, the same run as the hand-made pa
     assert.deepEqual(c.symbols, [...LEVEL_RECLAIM_MAIN_SYMBOLS]);
     const { signalMode: _a, read: _r, ...rest } = c;
     const { signalMode: _b, ...hand } = LEVEL_RECLAIM_PAPER_CONFIG;
-    assert.deepEqual(rest, { ...hand, symbols: [...hand.symbols] }, "same exit, coins and caps as level_reclaim's paper wallet");
+    // one read trades an exit of its own (readExit.mjs, readExit.test.mjs); the rest of its config is the same too
+    const own = read === "oi_flush_snap" ? { exitContract: "R_CONTRACT_SNAP", maxHoldHours: 24 } : {};
+    assert.deepEqual(rest, { ...hand, ...own, symbols: [...hand.symbols] }, "same exit, coins and caps as level_reclaim's paper wallet");
   }
   assert.throws(() => housePaperConfig("level_reclaim"), /no house paper run/);
 });

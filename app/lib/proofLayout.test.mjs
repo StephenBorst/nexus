@@ -119,9 +119,9 @@ test("leadCards: the board's lead rows in the board's order, with their gates an
 
 test("the page (pre-#919 board restored 2026-12-22): story → styles → the read table → behind the table folded", () => {
   const idx = page("index.tsx"), chart = page("EngineOverview.tsx");
-  const order = ["<FeaturedLead", "<FamilyRadar", "<ReadTable", "<ShadowLane", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", 'title="What the words mean"'].map((t) => idx.indexOf(t));
+  const order = ["<ReadTable", "<ShadowLane", "<LeadCards", "<SideChart", "<PaperWallets", "<SignalBoard", 'title="What the words mean"'].map((t) => idx.indexOf(t));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), order.join());
   assert.doesNotMatch(chart, /rPos\(|chartPct\(|VsRuler|GateTrack|SidePanel/, "no ruler");
   assert.match(chart, /vsRandomCards\(rows\)/);
-  assert.match(page("FeaturedLead.tsx"), /\{PROOF_BAR_LINE\}/);
+  assert.doesNotMatch(idx, /FeaturedLead|FamilyRadar/);
 });

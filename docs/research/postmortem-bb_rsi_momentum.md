@@ -1,7 +1,6 @@
 # bb_rsi_momentum · post-mortem of its 30-trade paper FAIL
 
-Written 2026-12-23, the day after the verdict was recorded. **Not signed off yet: the decision is borst's** (end of
-section 3). Listed in `app/lib/postmortems.mjs`, which clears the owner digest's step once this page is merged.
+Written 2026-12-23, the day after the verdict was recorded. **Decision recorded 2026-12-22 (end of section 3).** Listed in `app/lib/postmortems.mjs`, which clears the owner digest's step once this page is merged.
 
 A post-mortem changes no rule and no stage. The read keeps its stage, its record since registration and its paper
 run, which keeps trading as data. Anything below that looks like a fix is a NEW read: its own dated page, graded from
@@ -106,7 +105,7 @@ The options, each as its own registration if wanted:
 
 **Recommendation: nothing.**
 
-**Decision (borst): pending.**
+**Decision (borst, 2026-12-22): do nothing.** No rule flip, no short-only variant; let the vol-regime (high-volatility) shadow tracking run passively.
 
 ## Sources
 

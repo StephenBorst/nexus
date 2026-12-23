@@ -1,0 +1,88 @@
+// SIMPLE TRADE (borst 2026-12-23, PR 1 of the /perp redesign): one header row, our own candle chart, your positions. No
+// order book, no tabs, no strips above the chart. It places nothing yet: the one button opens Pro. Every number and word
+// comes from app/lib/simpleTrade.mjs + candleChart.mjs. The sizes that hold the page still while it loads are CSS (.nx-simple).
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMarkPrice, useSymbolsInfoStore } from "@orderly.network/hooks";
+import { C, MONO, UI } from "@/config/theme";
+import { Button, Chevron } from "@/components/ui";
+import { CandleChart } from "@/components/CandleChart";
+import { CoinLogo } from "@/components/CoinLogo";
+import TimeStopReminder from "@/components/TimeStopReminder";
+import { useLiveRows } from "@/hooks/useLivePrices";
+import { setTradeMode } from "@/hooks/useTradeMode";
+import { updateSymbol } from "@/utils/storage";
+import { coinLabel } from "@/lib/ticker.mjs";
+import { tickPrice } from "@/lib/tickPrice.mjs";
+import { feedTicks } from "@/lib/priceFeedWatch.mjs";
+import { openMarket } from "@/lib/marketDrawerEvent.mjs";
+import { change24h, headerMark, marketName, READ_ONLY_LINE } from "@/lib/simpleTrade.mjs";
+import { TIMEFRAMES, TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
+import { SimplePositions } from "./SimplePositions";
+import { TradeModeSwitch } from "./TradeModeSwitch";
+import { MarketPicker } from "./views";
+import { TONE } from "./tone";
+
+const savedTimeframe = () => { try { return timeframeOf(localStorage.getItem(TIMEFRAME_KEY)).id; } catch { return timeframeOf(null).id; } };
+
+export default function SimpleView({ symbol }: { symbol: string }) {
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const [tf, setTf] = useState(savedTimeframe);
+  const [picking, setPicking] = useState(false);
+  const live = useLiveRows();
+  const socket = useMarkPrice(symbol).data as number | undefined;
+  const infos = useSymbolsInfoStore();
+  const ticks = useMemo(() => Object.fromEntries(Object.entries((infos ?? {}) as Record<string, { quote_tick?: number }>).map(([s, i]) => [s, Number(i?.quote_tick)])), [infos]);
+  const row = live[symbol];
+  const mark = headerMark({ socket, socketAt: feedTicks.publicAt(), row, now: Date.now() });
+  const change = change24h(row);
+  const coin = coinLabel(symbol), tick = ticks[symbol] || null;
+
+  useEffect(() => { updateSymbol(symbol); }, [symbol]);
+  const pick = useCallback((next: string) => {
+    setPicking(false);
+    if (next === symbol) return;
+    const q = query.toString();
+    navigate(`/perp/${next}${q ? `?${q}` : ""}`);
+  }, [navigate, query, symbol]);
+  const pickTf = (id: string) => { setTf(id); try { localStorage.setItem(TIMEFRAME_KEY, id); } catch { /* storage blocked */ } };
+
+  return (
+    <div className="nx-simple">
+      <header className="nx-simple-head">
+        <button type="button" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-expanded={picking} aria-label={`${marketName(symbol)}. Change market`} className="nx-simple-coin">
+          <CoinLogo coin={coin} size={20} />
+          <span className="nx-simple-name" style={{ fontFamily: UI, fontSize: 15, fontWeight: 700, color: C.text.bright }}><span>{coin}</span><span>-PERP</span></span>
+          <Chevron open={picking} />
+        </button>
+        <div className="nx-simple-price">
+          <span aria-label="Mark price" style={{ fontFamily: MONO, fontWeight: 600, color: C.text.bright }}>{tickPrice(mark, tick)}</span>
+          <span aria-label="24 hour change" style={{ fontFamily: MONO, color: TONE[change.tone] }}>{change.text}</span>
+        </div>
+        <TradeModeSwitch />
+      </header>
+
+      <div role="group" aria-label="Candle size" className="nx-simple-tfs">
+        {TIMEFRAMES.map((t) => (
+          <button key={t.id} type="button" aria-pressed={t.id === tf} className="nx-hit" onClick={() => pickTf(t.id)}
+            style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
+        ))}
+      </div>
+      <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} />
+
+      <div className="nx-simple-act">
+        <Button variant="primary" size="lg" full onClick={() => setTradeMode("pro")}>Trade {coin} in Pro</Button>
+        <p style={{ margin: "8px 0 0", textAlign: "center", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>{READ_ONLY_LINE}</p>
+      </div>
+
+      <TimeStopReminder />
+      <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} />
+      <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
+        <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>
+      </button>
+      {picking && <Suspense fallback={null}><MarketPicker symbol={symbol} ticks={ticks} onPick={pick} onClose={() => setPicking(false)} /></Suspense>}
+    </div>
+  );
+}

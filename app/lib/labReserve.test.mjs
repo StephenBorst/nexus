@@ -40,7 +40,7 @@ test("Trade holds the height this device's chart will draw at: the dragged one, 
   assert.equal(phoneChartHeight(null), 354);
   assert.equal(phoneChartHeight("280"), 280);
   for (const [raw, want] of [["20", 234], ["9000", 354], ["junk{", 354], ["null", 354], ['"280"', 354]]) assert.equal(phoneChartHeight(raw), want, raw);
-  assert.match(read("../pages/perp/Symbol.tsx"), /<div className="nx-trade-hold" style=\{\{ "--nx-chart-h": `\$\{chartHeight\}px` \}/);
+  assert.match(read("../pages/perp/ProView.tsx"), /<div className="nx-trade-hold" style=\{\{ "--nx-chart-h": `\$\{chartHeight\}px` \}/);
 });
 
 test("the SDK still draws the phone Trade page the way the hold rules expect (re-measure after an SDK bump)", () => {

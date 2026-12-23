@@ -51,7 +51,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
     return () => { alive = false; };
   }, []);
   const proProof = proCount != null && proCount >= 5
-    ? <span style={{ fontFamily: mono, fontSize: 9, color: "#3ecf8e", border: "1px solid #3ecf8e44", borderRadius: 3, padding: "2px 7px", letterSpacing: "0.04em" }}>◆ {proCount.toLocaleString()} on {TIER_NAME}</span>
+    ? <span style={{ fontFamily: mono, fontSize: 9, color: "#a1a1aa", border: "1px solid #33333a", borderRadius: 3, padding: "2px 7px", letterSpacing: "0.04em" }}>◆ {proCount.toLocaleString()} on {TIER_NAME}</span>
     : null;
 
   // Live $NEXUS quote (client-side DexScreener) → required tokens with a small buffer
@@ -176,7 +176,7 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
           {!PAYMENTS_LIVE ? (
             <div style={{ fontFamily: mono, fontSize: 9, color: "#71717a", border: "1px solid #232327", borderRadius: 3, padding: "5px 10px", textAlign: "center" }}>coming soon</div>
           ) : !subOpen ? (
-            <button onClick={() => setSubOpen(true)} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#141416", background: "#ededf0", border: "none", borderRadius: 3, padding: "7px 10px", cursor: "pointer", fontWeight: 600 }}>Subscribe · USDC</button>
+            <button className="nx-pill-silver" onClick={() => setSubOpen(true)} style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#f4f4f5", borderRadius: 9999, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>Subscribe · USDC</button>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ display: "flex", gap: 4 }}>
@@ -198,8 +198,8 @@ export function NexusPro({ walletAddress }: { walletAddress: string | null }) {
               <div style={{ fontFamily: mono, fontSize: 8.5, color: "#a1a1aa" }}>2. Paste the transaction hash:</div>
               <input value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x…" spellCheck={false}
                 style={{ fontFamily: mono, fontSize: 9, color: "#fff", background: "#0a0a0b", border: "1px solid #232327", borderRadius: 3, padding: "6px 8px", outline: "none" }} />
-              <button onClick={verifyPayment} disabled={subStatus === "verifying" || subStatus === "ok"}
-                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#141416", background: subStatus === "ok" ? "#33333a" : "#ededf0", border: "none", borderRadius: 3, padding: "7px 10px", cursor: subStatus === "verifying" ? "default" : "pointer", fontWeight: 600, opacity: subStatus === "verifying" ? 0.6 : 1 }}>
+              <button className={subStatus === "ok" ? undefined : "nx-pill-silver"} onClick={verifyPayment} disabled={subStatus === "verifying" || subStatus === "ok"}
+                style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: subStatus === "ok" ? "#a1a1aa" : "#f4f4f5", background: subStatus === "ok" ? "#141416" : undefined, border: subStatus === "ok" ? "1px solid #33333a" : undefined, borderRadius: 9999, padding: "8px 14px", cursor: subStatus === "verifying" ? "default" : "pointer", fontWeight: 600, opacity: subStatus === "verifying" ? 0.6 : 1 }}>
                 {subStatus === "verifying" ? "Verifying…" : subStatus === "ok" ? "✓ Activated" : `ACTIVATE ${TIER_NAME.toUpperCase()}`}
               </button>
               {subMsg && <div style={{ fontFamily: mono, fontSize: 8.5, color: subStatus === "ok" ? "#ededf0" : "#f7525f", lineHeight: 1.4 }}>{subMsg}</div>}

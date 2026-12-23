@@ -85,7 +85,7 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   const exhaustion = side ? bracketGuardrail(market, side) : null;
   const v = ticketView({
     coin, symbol, side, riskUsd: risk, leverage,
-    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps, estLiq: exec.estLiq,
+    hourly: r.hourly, mark: r.mark, rules: r.rules, freeCollateral: r.freeCollateral, takerFeeBps: r.takerFeeBps, liqFor: r.liqFor,
     rows: r.rows, equity: r.equity, funding: r.funding, periods: r.periods, account: r.account, loading: r.loading,
     read: frameRead(read, block, readLabels(part("board"))),
     regime, stale: r.stale, inFlight, started: lock.current.used || !!done, confirming: !!confirm,
@@ -94,12 +94,9 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   // Tier 2 of the risk warning: one extra tick before Confirm. It resets when the confirm step opens or closes and on any change to the typed risk, the leverage, the side or the market.
   const needAck = v.riskWarn.tier === 2 && !ack;
   useEffect(() => { setAck(false); }, [confirm, risk, levText, side, symbol]);
-  // Orderly’s own liquidation estimate for the order the ticket shows, asked as soon as the plan is ready (the confirm step asks again for
-  // its own). It only feeds the one liquidation line: the run places orders through its own calls and never reads this state.
-  const planSide = (v.plan as BracketPlan | null)?.side ?? null;
-  const planQty = (v.plan as BracketPlan | null)?.qty ?? null;
-  useEffect(() => { if (planSide && planQty && !inFlight) exec.previewLiq(planSide, planQty); }, [planSide, planQty, inFlight]);
-  const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: exec.estLiq ? fmt(exec.estLiq) : null }, exec.estLiq) : null;
+  // The liquidation estimate for the exact order the confirm step shows, on this ticket’s own market (bracketLiqEst.mjs).
+  const liq = confirm ? r.liqFor(confirm) : null;
+  const conf = confirm ? confirmLines({ ...confirm, currentLeverage: exec.currentLeverage, liqText: liq?.price ? fmt(liq.price) : null }, liq) : null;
 
   // The confirm step is for the price it showed: it lapses (the levels were for an older mark).
   useEffect(() => {
@@ -118,7 +115,6 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
   function openConfirm() {
     const plan = v.plan as BracketPlan | null;
     if (!v.button.enabled || !plan || !plan.side) return;
-    exec.previewLiq(plan.side, plan.qty);
     setConfirm(plan);
   }
   async function place() {
@@ -290,12 +286,13 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           {conf.blocked && <div role="alert" style={{ fontFamily: UI, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: C.text.bright, marginTop: 6 }}>{conf.blocked}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={place} disabled={!!conf.blocked || !v.ready || needAck}
-              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
-                background: conf.blocked || !v.ready || needAck ? "transparent" : C.accent, color: conf.blocked || !v.ready || needAck ? C.text.muted : C.canvas, border: `1px solid ${C.accent}` }}>
+              className={conf.blocked || !v.ready || needAck ? undefined : "nx-pill-silver"}
+              style={{ flex: "1 1 160px", minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: conf.blocked || !v.ready || needAck ? "not-allowed" : "pointer",
+                ...(conf.blocked || !v.ready || needAck ? { background: "transparent", color: C.text.muted, border: `1px solid ${C.borderStrong}` } : { color: C.text.bright }) }}>
               Confirm · place it
             </button>
             <button type="button" onClick={() => setConfirm(null)}
-              style={{ flex: "1 1 100px", minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
+              style={{ flex: "1 1 100px", minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 600, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
               Back
             </button>
           </div>
@@ -315,8 +312,8 @@ export function BracketTicket({ coin, symbol, read = null, initialSide = null, m
           <div style={{ fontFamily: UI, fontSize: done.view.tone === "alarm" ? 15 : 14, fontWeight: 800, lineHeight: 1.4, color: C.text.bright }}>{done.view.title}</div>
           {done.view.lines.map((l: string) => <div key={l} style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: done.view.tone === "alarm" ? C.text.bright : C.text.fog, marginTop: 6 }}>{l}</div>)}
           {done.view.close && !closeMsg && (
-            <button type="button" onClick={closeNow} disabled={closing}
-              style={{ width: "100%", marginTop: 10, minHeight: 44, borderRadius: RADIUS.md, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: closing ? "not-allowed" : "pointer", background: C.accent, color: C.canvas, border: `1px solid ${C.accent}` }}>
+            <button type="button" className="nx-pill-silver" onClick={closeNow} disabled={closing}
+              style={{ width: "100%", marginTop: 10, minHeight: 44, borderRadius: 9999, fontFamily: UI, fontSize: 14, fontWeight: 700, cursor: closing ? "not-allowed" : "pointer", color: C.text.bright }}>
               {closing ? "Closing…" : done.view.close.label}
             </button>
           )}

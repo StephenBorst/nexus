@@ -87,23 +87,27 @@ const ORIG = {
     "effect": 3,
     "toFixed": 3,
     "minH": 1,
-    "onClick": 10,
+    "onClick": 11,
     "onKeyDown": 8,
     "mono": 23
   }
 };
 
-test("exact obsidian counts: dialogs and sheets framed once, click-target rows left alone", () => {
-  const want = { arming: 1, ximport: 1, trader: 1, palette: 1, shelf: 2, contra: 0, proof: 1 };
-  for (const [k, n] of Object.entries(want)) assert.equal(count(S[k], /nx-obsidian/g), n, k + " obsidian count");
+// 2026-12-23: /proof's 5 caller/agent/desk row cards (Verified callers, Our engine callers, Autonomous agents, Arena, Desks)
+// moved onto .nx-obsidian .nx-obsidian-interactive + click-proof sheen (proof: 1 legend -> 6 shells). Match the base class token
+// so the -interactive modifier isn't double-counted as a second shell.
+const OBSIDIAN_SHELL = /\bnx-obsidian(?![-\w])/g;
+test("exact obsidian counts: dialogs, sheets and /proof list rows framed once; Contrarians left alone", () => {
+  const want = { arming: 1, ximport: 1, trader: 1, palette: 1, shelf: 2, contra: 0, proof: 6 };
+  for (const [k, n] of Object.entries(want)) assert.equal(count(S[k], OBSIDIAN_SHELL), n, k + " obsidian count");
 });
 
 test("every obsidian shell carries one click-proof sheen layer (aria-hidden, no pointer events), none anywhere else", () => {
   for (const k of Object.keys(S)) {
-    assert.equal(count(S[k], /className="nx-sheen-panel"/g), count(S[k], /nx-obsidian/g), k + " sheen layers match obsidian shells");
-    if (count(S[k], /nx-obsidian/g) > 0) {
+    assert.equal(count(S[k], /className="nx-sheen-panel"/g), count(S[k], OBSIDIAN_SHELL), k + " sheen layers match obsidian shells");
+    if (count(S[k], OBSIDIAN_SHELL) > 0) {
       assert.match(S[k], /const SHEEN: import\("react"\)\.CSSProperties = \{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \};/, k + " SHEEN is click-proof");
-      assert.equal(count(S[k], /<span aria-hidden className="nx-sheen-panel" style=\{SHEEN\} \/>/g), count(S[k], /nx-obsidian/g), k + " sheen is aria-hidden");
+      assert.equal(count(S[k], /<span aria-hidden className="nx-sheen-panel" style=\{SHEEN\} \/>/g), count(S[k], OBSIDIAN_SHELL), k + " sheen is aria-hidden");
     }
   }
 });
@@ -122,7 +126,8 @@ test("the shells keep their positioning, scrolling, backdrops and dialog semanti
 test("exact silver counts: only the two Shelf toggles that hold a state, each with aria-pressed; none on links or shortcuts", () => {
   assert.equal(count(S.shelf, /"nx-pill-silver"/g), 2);
   assert.equal(count(S.shelf, /aria-pressed=/g), 2);
-  for (const k of ["arming", "ximport", "trader", "palette", "contra", "proof"]) assert.equal(count(S[k], /nx-pill-silver/g), 0, k + " has no silver");
+  assert.equal(count(S.ximport, /nx-pill-silver/g), 1, "ximport: selected Long/Short toggle wears .nx-pill-silver");
+  for (const k of ["arming", "trader", "palette", "contra", "proof"]) assert.equal(count(S[k], /nx-pill-silver/g), 0, k + " has no silver");
   // The silver pill owns its fill and rim: the old inline ones are unset only while selected.
   assert.equal(count(S.shelf, /background: undefined, border: undefined/g), 3);
   // Primary actions stay primary buttons, never silver.

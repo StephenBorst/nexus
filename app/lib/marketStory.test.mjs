@@ -91,24 +91,20 @@ test("agreement counts families, never siblings or recorded pairs", () => {
 test("an unread bot is said, never read as no trades; BTC unread says so", () => {
   const s = build({ sfp_oi_trap: { unread: true, rows: undefined } }, { btc4h: null });
   assert.deepEqual(s.unread, ["sfp_oi_trap"]);
-  assert.match(s.gaps, /^1 of 33 strategies unread, not counted\.$/);
-  assert.equal(s.families.find((f) => f.key === "washout").bots, "2 strategies · 0 open · 1 unread");
+  assert.match(s.gaps, /^1 of 34 strategies unread, not counted\.$/);
+  assert.equal(s.families.find((f) => f.key === "washout").bots, "3 strategies · 0 open · 1 unread");
   assert.equal(s.regime, "BTC 4h unread");
 });
 
 test("no claim words, no advice, anywhere the story prints", () => {
   const s = JSON.stringify([build({ level_reclaim: { rows: times(9, () => row("LONG", true, 1)) } }), FAMILIES.map((f) => [f.name, f.what])]);
-  const ui = ["../components/MarketStory.tsx", "../pages/proof/FamilyRadar.tsx", "../components/OpenBoard.tsx", "../components/OpenBoardDetail.tsx", "../components/Agreements.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
+  const ui = ["../components/MarketStory.tsx", "../components/OpenBoard.tsx", "../components/OpenBoardDetail.tsx", "../components/Agreements.tsx"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
   for (const t of [s, ui]) assert.doesNotMatch(t, /\bproven\b|\bedge\b(?!")|validated|guarantee|\bbuy\b|\bsell\b|should/i);
   assert.doesNotMatch(ui, /Math\.|toFixed|toLocaleString|marketStory\.mjs"|engineFamilies\.mjs"/, "the screens format nothing and don't ship the rules");
 });
 
 test("fixed heights: the skeleton is as tall as what replaces it", () => {
-  const radar = readFileSync(new URL("../pages/proof/FamilyRadar.tsx", import.meta.url), "utf8");
-  assert.match(radar, /height: h, boxSizing: "border-box"/);
-  assert.match(radar, /height: h \* RADAR_ROWS/);
   assert.match(readFileSync(new URL("../components/Agreements.tsx", import.meta.url), "utf8"), /height: AGREE_H/, "the agreement strip holds its height");
-  assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
 });
 
 test("the dollar figures are named as what they are: a total across all strategies, $100 risked per trade", () => {
@@ -119,7 +115,6 @@ test("the dollar figures are named as what they are: a total across all strategi
   const a = tally([{ usd: 150 }, { usd: -100 }]), b = tally([{ usd: 150 }, { usd: -100 }, { usd: 150 }, { usd: -100 }]);
   assert.deepEqual([a.usd, b.usd], [50, 100]);
   const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  const screens = ["../components/MarketStory.tsx", "../pages/proof/FeaturedLead.tsx", "../pages/proof/FamilyRadar.tsx"];
+  const screens = ["../components/MarketStory.tsx"];
   for (const p of screens) { assert.match(src(p), /\bSTORY_TOTAL\b|\bSTORY_NOTE\b|\bRADAR_NOTE\b/, p); assert.doesNotMatch(src(p), /[Pp]er \$100/, `${p}: "per $100" reads as an average`); }
-  assert.match(src("../pages/proof/FeaturedLead.tsx"), /minHeight: isMobile \? PROOF_HEAD_MIN_H_MOBILE : undefined/);
 });

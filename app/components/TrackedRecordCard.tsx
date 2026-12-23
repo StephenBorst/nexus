@@ -112,7 +112,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
           <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase" }}>Tracked Record</span>
           {track.tier && (
-            <span title={`${track.tier.title}. Earned from ${track.gradedWindows} graded daily windows`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#3ecf8e", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>{track.tier.glyph} {track.tier.title.toUpperCase()}</span>
+            <span title={`${track.tier.title}. Earned from ${track.gradedWindows} graded daily windows`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#f4f4f5", border: "1px solid #33333a", borderRadius: 3, padding: "1px 5px" }}>{track.tier.glyph} {track.tier.title.toUpperCase()}</span>
           )}
           {typeof track.operatorScore === "number" && (
             <span style={{ marginLeft: "auto", fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>CONSISTENCY SCORE <span style={{ color: "#ededf0", fontWeight: 700, fontSize: 12 }}>{track.operatorScore}</span></span>
@@ -149,9 +149,9 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
       {/* You vs this wallet — same graded methodology, side by side */}
       {myTrack && !myTrack.building && !track.building && (() => {
         const rows = [
-          { k: "Net (tracked)", me: fmtSigned(myTrack.netRealized), them: fmtSigned(track.netRealized), meWin: cmp(myTrack.netRealized, track.netRealized) },
-          { k: "Green Days", me: pct(myTrack.winWindowRate), them: pct(track.winWindowRate), meWin: cmp(myTrack.winWindowRate, track.winWindowRate) },
-          { k: "Consistency Score", me: numOrDash(myTrack.operatorScore), them: numOrDash(track.operatorScore), meWin: cmp(myTrack.operatorScore, track.operatorScore) },
+          { k: "Net (tracked)", me: fmtSigned(myTrack.netRealized), them: fmtSigned(track.netRealized), meWin: cmp(myTrack.netRealized, track.netRealized), moneyPos: !isZeroUsd(myTrack.netRealized) && (myTrack.netRealized || 0) > 0 },
+          { k: "Green Days", me: pct(myTrack.winWindowRate), them: pct(track.winWindowRate), meWin: cmp(myTrack.winWindowRate, track.winWindowRate), moneyPos: false },
+          { k: "Consistency Score", me: numOrDash(myTrack.operatorScore), them: numOrDash(track.operatorScore), meWin: cmp(myTrack.operatorScore, track.operatorScore), moneyPos: false },
         ];
         return (
           <div style={card}>
@@ -163,7 +163,7 @@ export function TrackedRecordCard({ address, myAddress }: { address: string; myA
             {rows.map((r) => (
               <div key={r.k} style={{ display: "grid", gridTemplateColumns: "1fr 72px 72px", gap: 6, alignItems: "center", padding: "5px 0", borderTop: "1px solid #1a1a1e" }}>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa" }}>{r.k}</span>
-                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, textAlign: "right", color: r.meWin === true ? "#3ecf8e" : "#d4d4d8" }}>{r.me}</span>
+                <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 700, textAlign: "right", color: r.meWin === true ? (r.moneyPos ? "#3ecf8e" : "#f4f4f5") : "#d4d4d8" }}>{r.me}</span>
                 <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, fontWeight: 600, textAlign: "right", color: r.meWin === false ? "#ededf0" : "#71717a" }}>{r.them}</span>
               </div>
             ))}

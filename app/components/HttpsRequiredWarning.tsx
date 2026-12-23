@@ -48,7 +48,7 @@ export const HttpsRequiredWarning = () => {
             <div className="pt-4">
               <button
                 onClick={handleSwitchToHttps}
-                className="w-full px-8 py-4 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 text-white font-semibold text-lg rounded-xl transition-all transform hover:scale-105 shadow-lg"
+                className="nx-pill-silver w-full min-h-[44px] px-8 py-4 rounded-full text-[#f4f4f5] font-semibold text-lg transition-all"
               >
                 Switch to HTTPS
               </button>

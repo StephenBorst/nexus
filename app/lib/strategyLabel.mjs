@@ -20,6 +20,7 @@ export function strategyLabel(config = {}) {
   // The graded exit (app/lib/gradedExit.mjs) is a different trade on the same entries — say so.
   const entry = entryLabel(config || {});
   if (config?.exitContract === "R_CONTRACT_WIDE") return `${entry} · wide stop (paper test)`;
+  if (config?.exitContract === "R_CONTRACT_SNAP") return `${entry} · snap exit (paper only)`;
   return config?.exitContract === "R_CONTRACT" ? `${entry} · graded exit` : entry;
 }
 function entryLabel(config) {
@@ -57,6 +58,7 @@ export function backtestGateSupport(config = {}) {
   if (config.signalMode === "BASIS_FADE" && config.basisAnchor === "MEAN") applied.push("two-sided basis");
   if (config.exitContract === "R_CONTRACT") applied.push("graded exit (H4 ATR stop, 168h)");
   if (config.exitContract === "R_CONTRACT_WIDE") applied.push("wide stop (2.0× H4 ATR stop, 168h)");
+  if (config.exitContract === "R_CONTRACT_SNAP") applied.push("snap exit (H4 ATR stop, 0.75R, 24h)");
   if (config.respectRegime) skipped.push("regime (RISK_ON/RISK_OFF tape)");
   if (config.respectSmartMoney) skipped.push("smart-money consensus");
   if ((config.maxSignalAgeSec ?? 0) > 0) skipped.push("signal-age (live latency guard)");

@@ -79,7 +79,6 @@ export function TwapPanel({ symbol }: { symbol: string }) {
     setError(null); setBusy(true);
     try {
       // The 24h trading session; the TWAP trades with the wallet's Nexus trading key (auth v2 PR 4b-3).
-      // walletSig (the old derived key) only if the server has sessions switched off.
       const r = await agentAuthed(wallet, labWallet, false, (auth) => agentRequest(`${AGENT_API}/twap/${wallet.toLowerCase()}/start`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symbol, side, totalNotional: nNum, durationMin: dNum, slices: sNum, leverage: Math.max(1, Math.min(50, Number(leverage) || 1)), ...auth }),

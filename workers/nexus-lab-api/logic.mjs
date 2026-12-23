@@ -1896,6 +1896,8 @@ export const AUTH_V2_ACTIONS = new Set([
   // auth v2 step 2 (routes-key.mjs): registering / rotating and removing a random trading key.
   // Enforced there always, not behind AUTH_V2.
   "key.register", "key.remove",
+  // 4c: switching the old permanent signature off for good.
+  "key.retire-old",
 ]);
 
 // Canonical challenge string — the ONE format both client and server build, so the

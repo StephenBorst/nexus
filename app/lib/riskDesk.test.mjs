@@ -81,5 +81,5 @@ test("wired: the Lab panel and the Trade line read the SDK in the browser only",
   }
   for (const src of [panel, line]) assert.match(src, /useRiskDesk\(\)/);
   assert.match(readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8"), /<RiskDeskPanel \/>/);
-  assert.match(readFileSync(new URL("../pages/perp/Layout.tsx", import.meta.url), "utf8"), /<PositionRiskLine \/>/);
+  assert.match(readFileSync(new URL("../pages/perp/ProView.tsx", import.meta.url), "utf8"), /<PositionRiskLine \/>/);
 });

@@ -5,11 +5,14 @@ import { createHash } from "node:crypto";
 export const CLS_BUDGET = 0.05;
 /** The verdict is the median of 3 loads: one bad load on a busy runner never fails a PR, two do. */
 export const RUNS = 3;
-/** What the gate loads. `size` absent = Pixel 5. */
+/** What the gate loads. `size` absent = Pixel 5. `simple` = a device that picked Simple on Trade; without it, Pro. */
 export const TARGETS = [
   { name: "/perp phone", route: "/perp/PERP_ETH_USDC" },
   { name: "/perp tablet", route: "/perp/PERP_ETH_USDC", size: "820x1180" },
   { name: "/perp desktop", route: "/perp/PERP_ETH_USDC", size: "1440x900" },
+  { name: "/perp simple phone", route: "/perp/PERP_ETH_USDC", simple: true },
+  { name: "/perp simple tablet", route: "/perp/PERP_ETH_USDC", size: "820x1180", simple: true },
+  { name: "/perp simple desktop", route: "/perp/PERP_ETH_USDC", size: "1440x900", simple: true },
   { name: "/proof phone", route: "/proof" },
   { name: "/proof desktop", route: "/proof", size: "1440x900" },
   { name: "/lab phone", route: "/lab" },
@@ -27,8 +30,11 @@ export const CONTENT = {
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
   "/lab": ['section[aria-label="Every market"] [role=button][aria-label^="Open "]'],
 };
+/** Simple Trade: the candles are drawn (not "Reading candles…"), the price is in, and the positions line is up. */
+export const SIMPLE_CONTENT = [".nx-candles svg path[d^=M]", ".nx-candles svg rect", '.nx-simple section[aria-label="Your positions"] [role=status]'];
 const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
-export function contentFor(route, size) {
+export function contentFor(route, size, simple = false) {
+  if (simple) return SIMPLE_CONTENT;
   const k = Object.keys(CONTENT).find((x) => route.startsWith(x));
   return (isDesktop(size) && DESKTOP_CONTENT[k]) || CONTENT[k] || [];
 }

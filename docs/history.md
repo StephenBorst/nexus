@@ -2879,3 +2879,32 @@ that table uses, so `proofCopy`, `numberLabels`, `signalCard`, `proofLayout` and
   sent to /proof and lost the coin. Those links now stay on Boards.
 - "Your open risk" sat on Runs, which phones no longer have. It moved to the top of Boards.
 - The feed's Q Signals card pointed at Runs; it opens the Q Signals board.
+
+## 2026-12-23 · The Bracket Ticket's liquidation check never ran (found in the /perp redesign audit; PR 0 of that plan)
+
+The confirm step was built to refuse a stop that sits past liquidation. It asked the SDK's order form for the estimate, and that
+form prices a market order from the best ask / bid it hears on a page-wide event with no market name on it.
+
+- On /lab nothing streams an order book, so the estimate was always empty: the step said "Orderly gave no liquidation estimate"
+  and let the order through. The note under After fees (2026-12-20) never showed for the same reason.
+- On /perp a ticket opened on another coin was priced with the page coin's ask / bid.
+- The form's formula also carries a short's size as a negative number, so the new position's margin and the fee are added to the
+  collateral. On ETH a short's liquidation read more than 1% of price too far away.
+- Found by reading the SDK's code. Not seen on a funded account; no order is known to have been hurt by it.
+
+Now: `bracketLiqEst.mjs`. An unread estimate blocks (it used to pass). The advice "Lower the leverage" left the block's words:
+on cross margin, leverage doesn't move the liquidation price; size and collateral do.
+
+## 2026-12-23 · Trade gets Simple | Pro (PR 1 of the /perp redesign: Pro still the default)
+borst approved the plan the same day: Simple as the default in the end, Pro (Orderly's full page) one tap away. This step ships the
+switch, Simple's header, our own candle chart and read-only positions. The ticket, one-tap Close and open orders are the next PR.
+
+- First load of /perp at writing: Pro 1,348 KB gzip, Simple 1,003 KB. TradingView's own files (about 930 KB more, outside the budget)
+  load in Pro only.
+- The strips above the chart (LAB / PAPER, the read line, the risk line) moved from Layout.tsx into ProView.tsx. Pro gained one 44px
+  row on a phone, for the switch; on a desktop it shares the "← Markets" row.
+- Found while building: the newest candle was first carried between reads with /futures' `24h_close`. That number lags: BTC read
+  47,000 there while Orderly's own bar and mark were at 47,215, so the chart drew a drop that never happened. Taken out before
+  shipping; the candles are Orderly's bars as sent.
+- Seen, not changed: at 1440px Pro's order entry column runs about 40px past the right edge with no wallet and no live data (1224 to
+  1480), the same before and after this change.

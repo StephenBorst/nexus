@@ -7,7 +7,7 @@
 //   3. a one-use confirmation (GET /auth/challenge, action key.register / key.remove), fetched only
 //      AFTER the typed signature because it lives 120 s.
 // Removing a key signs the session + one confirmation. KILL never needs a confirmation: this file
-// asks for none but the key actions and going live (CONFIRM_ACTIONS: key.register / key.remove +
+// asks for none but the key actions and going live (CONFIRM_ACTIONS: key.register / key.remove / key.retire-old +
 // agent.activate / agent.config / agent.mode, 4b-3), never the KILL action (test-pinned).
 //
 // Pure: no window, no React, no injected wallet. Everything signs through the CONNECTED wallet's
@@ -16,9 +16,9 @@
 
 export const KEY_CHAIN_ID = 42161;
 export const KEY_CHAIN_HEX = "0xa4b1";
-export const KEY_ACTIONS = Object.freeze({ register: "key.register", remove: "key.remove" });
+export const KEY_ACTIONS = Object.freeze({ register: "key.register", remove: "key.remove", retireOld: "key.retire-old" });
 // Every action a confirmation signature may approve from the Lab. KILL is NEVER one (it runs on the session alone).
-export const CONFIRM_ACTIONS = Object.freeze([KEY_ACTIONS.register, KEY_ACTIONS.remove, "agent.activate", "agent.config", "agent.mode"]);
+export const CONFIRM_ACTIONS = Object.freeze([KEY_ACTIONS.register, KEY_ACTIONS.remove, KEY_ACTIONS.retireOld, "agent.activate", "agent.config", "agent.mode"]);
 export const HOUR = 3600_000;
 export const DAY = 24 * HOUR;
 export const KEY_WARN_FLOOR_MS = 3 * DAY;
@@ -96,7 +96,7 @@ export function entriesPauseAt(expiresAt, maxHoldHours) {
 export function keyRowView({ address, status, hold = null, now = Date.now(), off = false }) {
   if (!address) return { state: "disconnected", line: CONNECT_KEY_LINE, warn: null, actions: [], note: null };
   if (!isEvmAddress(address)) return { state: "solana", line: SOLANA_LINE, warn: null, actions: [], note: null };
-  if (off) return { state: "off", line: "Trading keys aren’t switched on yet. Nothing to do here.", warn: null, actions: [], note: null };
+  if (off) return { state: "off", line: "Trading keys are switched off on our side right now. Nothing to do here.", warn: null, actions: [], note: null };
   if (!status) return { state: "unread", line: "Couldn’t read your trading key. Nothing changed: try again in a moment.", warn: null, actions: [], note: null };
   if (!status.expiresAt || (!status.active && !status.expired)) {
     return { state: "none", line: "No trading key yet. One signature on Arbitrum sets one up for 30 days.", warn: null, actions: ["register"], note: KEY_USE_LINE };
@@ -130,15 +130,17 @@ export function keyRowView({ address, status, hold = null, now = Date.now(), off
 export const KEY_STEP_NEEDED_LINE =
   "Live trading signs with your Nexus trading key. This wallet has none active: one signature on Arbitrum sets one up for 30 days. It can trade, it can’t withdraw.";
 
+export const KEYS_OFF_LIVE_LINE = "Going live is switched off on our side right now. Nothing went live: try again later.";
+
 /**
  * The go-live box's key step (4b-3), from a keyRowView row (null = still reading).
  * ok = going live can go ahead; register = offer the set-up button; retry = offer a re-read.
- * Sessions switched off on the server = ok: going live takes the old path (agentSession.mjs sendAgentLive).
+ * Sessions switched off on the server = not ok: there is no other way to go live (4c).
  */
 export function keyStepView(row) {
   if (!row) return { ok: false, reading: true, line: "Reading your trading key…", register: false, retry: false };
   switch (row.state) {
-    case "off": return { ok: true, reading: false, line: null, register: false, retry: false };
+    case "off": return { ok: false, reading: false, line: KEYS_OFF_LIVE_LINE, register: false, retry: true };
     case "active": case "expiring":
       return { ok: true, reading: false, line: row.warn ? `${row.line} ${row.warn}` : row.line, register: false, retry: false };
     case "none": case "expired":
@@ -164,7 +166,13 @@ export function keyRefusalLine(res) {
     case "orderly_refused": return `Orderly refused the key${d.message ? `: ${d.message}` : ""}. Nothing was stored: try again.`;
     case "not_removed": return "Orderly didn’t confirm the removal yet. The key is kept so it can be removed again: try again.";
     case "lock_unavailable": return "The server couldn’t take its lock. Nothing changed: try again in a moment.";
-    case "v2_keys_off": return "Trading keys aren’t switched on yet. Nothing changed.";
+    case "v2_keys_off": return "Trading keys are switched off on our side right now. Nothing changed.";
+    case "v1_agent_position_open": return "Your agent has a live position that trades with the old key. Close it (or KILL the agent) first, then turn the old signature off.";
+    case "v1_agent_live": return "Your live agent still trades with its old key. Deactivate it, turn the old signature off, then go live again on the new trading key.";
+    case "v1_twap_active": return "A TWAP order is running with the old key. Let it finish or cancel it first, then turn the old signature off.";
+    case "v1_use_unread": case "unread": return "Couldn’t check whether the old key is still in use. The old signature is still on: try again.";
+    case "key_required": return "Set up a trading key first: it signs the removal of the old one. The old signature is still on.";
+    case "still_active": case "lookup_failed": return "Orderly didn’t confirm the old key is gone. The old signature is still on: try again.";
     default: return res?.line || "The server refused the request. Nothing changed.";
   }
 }
@@ -269,7 +277,8 @@ export async function registerKey(address, deps) {
   const d = done.data || {};
   const still = Array.isArray(d.retiredStillLive) && d.retiredStillLive.length
     ? " The old key is still live at Orderly; it will be removed on the next key change." : "";
-  return { ok: true, data: d, line: `${d.rotated ? "Key rotated" : "Key registered"}: active until ${keyDate(d.expiresAt)}.${still}` };
+  const old = d.oldSignature?.off && d.oldSignature.status !== "already_off" ? " Your old permanent signature is switched off for good." : "";
+  return { ok: true, data: d, line: `${d.rotated ? "Key rotated" : "Key registered"}: active until ${keyDate(d.expiresAt)}.${old}${still}` };
 }
 
 /** Remove the trading key (session + one key.remove confirmation). */
@@ -281,4 +290,46 @@ export async function removeKey(address, deps) {
   const r = await withSession(deps, (session) => post("/v2/key/remove", { wallet, session, nonce, v2Sig }));
   if (!r?.ok) return { ok: false, unknown: !!r?.unknown, line: r?.unknown ? r.line : keyRefusalLine(r) };
   return { ok: true, data: r.data, line: r.data?.status === "no_key" ? "There was no trading key to remove." : "Trading key removed. Orderly no longer accepts it." };
+}
+
+export const OLD_SIG_ABOUT_LINE =
+  "Older versions of Nexus used a signature that never expires. Anyone holding a copy can still use it here for this wallet until you turn it off.";
+export const OLD_SIG_BANKR_LINE =
+  "This wallet has an old key on record. If you trade through Bankr chat, that stops working for this wallet once the old signature is off.";
+export const OLD_SIG_OFF_VIEW = Object.freeze({ line: "Off for good. Nexus refuses every copy of it.", warn: null, canRetire: false });
+export const OLD_SIG_CONFIRM_LINE = "Turn the old signature off for good? This can’t be undone. Your funds, your trading key and this app keep working.";
+
+/**
+ * The "Old signature" row in Settings (4c). `status` = GET /v2/key/:wallet's `oldSignature` (null = unread).
+ * A wallet with an old key on record needs an active trading key first: that key signs the old one's removal.
+ * @param {{ off: boolean | null, keyOnRecord: boolean | null } | null | undefined} status
+ * @param {{ state: string }} keyRow  the trading key row (keyRowView)
+ * @returns {{ line: string, warn: string | null, canRetire: boolean } | null} null = show nothing (no EVM wallet, keys off)
+ */
+export function oldSignatureView(status, keyRow) {
+  if (["disconnected", "solana", "off"].includes(keyRow?.state)) return null;
+  if (!status || status.off == null || (!status.off && status.keyOnRecord == null)) {
+    return { line: "Couldn’t read whether your old signature is still on. Try again in a moment.", warn: null, canRetire: false };
+  }
+  if (status.off) return OLD_SIG_OFF_VIEW;
+  if (!status.keyOnRecord) return { line: OLD_SIG_ABOUT_LINE, warn: null, canRetire: true };
+  if (keyRow?.state !== "active" && keyRow?.state !== "expiring") {
+    return { line: `${OLD_SIG_ABOUT_LINE} Set up a trading key first: it signs the removal of the old one.`, warn: OLD_SIG_BANKR_LINE, canRetire: false };
+  }
+  return { line: OLD_SIG_ABOUT_LINE, warn: OLD_SIG_BANKR_LINE, canRetire: true };
+}
+
+/**
+ * Turn the old permanent signature off (session + one confirmation). The old message is never signed again.
+ * @param {string} address
+ * @param {any} deps  as registerKey
+ * @returns {Promise<{ ok: boolean, line: string, data?: any, unknown?: boolean }>}
+ */
+export async function retireOldSignature(address, deps) {
+  const { provider, walletAddress, post, get, signMessage } = deps;
+  await accountFor(provider, address, walletAddress);
+  const { nonce, v2Sig } = await confirmAction({ get, signMessage, address, action: KEY_ACTIONS.retireOld });
+  const r = await withSession(deps, (session) => post("/v2/key/retire-old", { wallet: address.toLowerCase(), session, nonce, v2Sig }));
+  if (!r?.ok) return { ok: false, unknown: !!r?.unknown, line: r?.unknown ? "No answer from the server in time. It may have gone through: check this row again in a minute." : keyRefusalLine(r) };
+  return { ok: true, data: r.data, line: "Old signature off for good. Every copy of it is refused within about a minute." };
 }

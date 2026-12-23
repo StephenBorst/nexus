@@ -202,7 +202,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
         <div style={{ padding: "10px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
           <CoinPaperStrip coin={coin} quiet target={PANEL_CARD_ID} style={{ marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" style={{ ...btn, background: C.accent, color: C.canvas, borderColor: C.accent }} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
+            <button type="button" className="nx-pill-silver" style={{ ...btn, color: C.text.bright, borderRadius: 9999, background: undefined, border: undefined }} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
             <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>{postCallLabel(callers)}</button>
             <button type="button" aria-pressed={watchList.includes(coin)} className={watchList.includes(coin) ? "nx-pill-silver" : undefined} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
               onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}

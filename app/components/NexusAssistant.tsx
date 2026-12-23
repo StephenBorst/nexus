@@ -20,7 +20,7 @@ import { tiltRead, sessionEdge, overtradingRead, sizingRead } from "@/lib/behavi
 import { bareTicker } from "@/utils/utils";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { useScreen } from "@orderly.network/ui";
-import { useBannerHeight } from "@/hooks/useBannerHeight";
+import { useBannerHeight, useBannerReach } from "@/hooks/useBannerHeight";
 import { useTypingFocus } from "@/hooks/useTypingFocus";
 import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { useScrollDownHide } from "@/hooks/useScrollDownHide";
@@ -195,6 +195,7 @@ export default function NexusAssistant() {
   // Orderly's announcements card height (0 when hidden). On phones the card is a
   // fixed bottom banner; the launcher and the compact panel sit above it.
   const bannerH = useBannerHeight();
+  const bannerReach = useBannerReach();
 
   const [open, setOpen] = useState(false);
   // Phones (borst 2026-12-06, revised 2026-12-07, 2026-12-21): the launcher is hidden outright on Trade and an open Spot token
@@ -676,7 +677,11 @@ export default function NexusAssistant() {
           // was draggable before the edge tab, and he dragged it). Otherwise the phone button sits inset
           // from the edge and the desktop orb keeps its tight corner. On phones the default
           // bottom also clears Orderly's announcements banner while it's visible.
+          // The desktop / tablet orb also steps above Orderly's card while it's open (it sat on "Close all"), a dragged one too;
+          // display only, so it drops back when the card closes.
           ...(anchor ? { left: anchor.x, top: anchor.y } : asTab ? { right: "calc(var(--nx-safe-right, 0px) + 12px)", bottom: `calc(${12 + bannerH}px + var(--nx-nav-offset, var(--nx-safe-bottom, 0px)))` } : { right: "calc(var(--nx-safe-right, 0px) + 16px)", bottom: "calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px)" }),
+          ...(!anchor && !asTab && bannerReach ? { bottom: `max(calc(var(--nx-nav-offset, var(--nx-safe-bottom, 0px)) + 16px), ${bannerReach}px)` } : {}),
+          ...(anchor && !asTab && bannerReach ? { top: `max(0px, min(${anchor.y}px, calc(100dvh - ${bannerReach + 52}px)))` } : {}),
           // Hidden (a text field has focus, or a phone is scrolling down) = faded, untappable and out of the tab order (visibility flips
           // after the fade). Only opacity/transform animate; reduced motion = no animation.
           opacity: orbHidden ? 0 : 1,

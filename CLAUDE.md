@@ -409,11 +409,22 @@ product is what sits on top:
   (`nx_trading_session_v1:{addr}`, reused until 10 min before expiry) and sends it as `session` (NEVER beside walletSig:
   `pick_one_auth`) for paper activate, paper / assisted config saves, autocopy, deactivate, KILL, paper directives +
   cancel, strategies, webhook, paper reset, test signal, pending, TWAP cancel. A 401 `session_required` clears it and
-  re-signs ONCE; 400 `v2_keys_off` falls back to walletSig. Since 4b-3 nothing else sends walletSig either (below).
+  re-signs ONCE; 400 `v2_keys_off` stops with `SESSIONS_OFF_LINE` (4c, below).
   Settings
   (`/portfolio/setting`, `TradingSessionsCard.tsx`) shows this device's session + "End all trading sessions" (a fresh
-  session → `POST /v2/session/end-all`, stored only once taken). Next: 4b = v2 key registration + live on the session;
-  4c = the per-wallet walletSig-off switch, only after the Bankr skill leaves walletSig.
+  session → `POST /v2/session/end-all`, stored only once taken).
+- **Old signature off (auth v2 PR 4c, borst 2026-12-23;** rules `v1Retire.mjs` + `revokedTrading.mjs`, tested
+  `v1Retire4c.test.mjs`**):** the Lab never signs, sends or caches 'nexus-trading-key-v1' (pinned, `agentSig.test.mjs`;
+  `signAgentMessage` has no default text). The block (`v1RetiredRefusal`) FAILS CLOSED: an unread `v1off:{addr}` (one
+  retry) = 503 `v1_state_unread` for any v1 signature; sessions never wait on it. It and the leaked-wallet list also check
+  the wallet a body NAMES (the trading routes hash the bytes without recovering, so a stray character got past) and the
+  block reads `sig` on /balance + /positions. `v1KeyInUse`: any unread record, or a live agent on the old key even when
+  flat, blocks a retire. Lab retire = `POST /v2/key/retire-old` (session + `key.retire-old` confirmation, Settings "Old
+  signature", permanent): the old key's public half is on record (`user:{addr}`), so it is removed at Orderly (signed by the
+  trading key), confirmed, then flagged; the old message is never signed again. Registering a trading key does it by itself
+  ONLY when no `user:` record exists (one with a record may trade through Bankr chat, which stops working once off). The
+  server still takes walletSig from every other wallet (the Bankr skill). KILL + DEACTIVATE (`isStopRequest`) take a valid
+  session even with `AUTH_V2_KEYS` off, and so does TWAP cancel (borst 2026-12-23); starting a TWAP does not.
 - **Trading key in Settings** (borst 2026-12-20, auth v2 PR 4b-2; rules `app/lib/tradingKey.mjs`, wrapper
   `app/pages/lab/tradingKeyClient.ts`, row `app/components/TradingKeyRow.tsx` loaded LAZILY by `TradingSessionsCard`,
   tested `tradingKey.test.mjs`): the card's "Trading key" row reads `GET /v2/key/:wallet` + the agent's `maxHoldHours`
@@ -423,21 +434,20 @@ product is what sits on top:
   session + `key.remove`, asked twice on screen; `agent_position_open` / `twap_active` worded. Expiry warning from
   max(3 days, max hold + 1 day) before expiry, printing BOTH dates in UTC ("New entries pause …, key expires …"); hold
   unread = says so, no pause date. A Solana wallet gets `SOLANA_LINE`, no button. Signs only via the connected provider
-  (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove; KILL stays on the session
+  (`injected: null`; no `window.ethereum`, test-pinned); asks only key.register / key.remove / key.retire-old; KILL stays on the session
   with no confirmation (pinned).
 - **Going live on the session + trading key** (borst 2026-12-20, auth v2 PR 4b-3; rules `sendAgentLive` in
   `app/lib/agentSession.mjs`, wrapper `app/pages/lab/agentLive.ts` loaded ON DEMAND, key step `keyStepView` in
   tradingKey.mjs; tests `agentSession.test.mjs`, `agentSig.test.mjs`, `tradingKey.test.mjs`): ASSISTED / AUTONOMOUS
   activation, AUTONOMOUS config saves (Agent tab + the feed's autocopy) and live directives send `{session}`; a 401
-  `challenge_required` gets ONE confirmation (`confirmAction`, actions `CONFIRM_ACTIONS` = key.register / key.remove /
+  `challenge_required` gets ONE confirmation (`confirmAction`, actions `CONFIRM_ACTIONS` = key.register / key.remove / key.retire-old /
   agent.activate / agent.config / agent.mode, never KILL) sent beside the same session; a refused session re-signs once;
-  `v2_keys_off` = the old walletSig + browser key path (the ONLY place `getAgentSig` is still called: agentKeys + agentLive,
-  pinned). 409 `key_required` / `key_expired` opens the trading-key step: inside the go-live box (`LiveArmingConfirm`,
+  `v2_keys_off` = a plain line, nothing live (4c removed the walletSig + browser key path). 409 `key_required` / `key_expired` opens the trading-key step: inside the go-live box (`LiveArmingConfirm`,
   now lazy) for AUTONOMOUS, the same box with `keyOnly` for ASSISTED; "Go live" stays off until the key reads active.
   The browser's Orderly key is no longer sent on the session path (the agent stores a pointer to `v2key`). TWAP start,
   backtest / sweep / validate, Simulate, Arena register and the creator claim ride the session (`agentAuthed`, live=false,
   `walletAddress` in the body); the Smart Money watchlist syncs only with a session already on this device
-  (`readStoredSession`, never a prompt). No screen reads `nexus_agent_sig_*` (pinned). **Key Remove** (lab-api
+  (`readStoredSession`, never a prompt). agentKeys deletes any leftover `nexus_agent_sig_*`. **Key Remove** (lab-api
   `keyInUse.mjs`) also refuses 409 `agent_live` while an agent pointing at the key is on in a live mode, even flat, and
   `key_use_unread` when a record can't be read (it used to read a failed get as "free").
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
@@ -986,6 +996,15 @@ product is what sits on top:
   out) and parity. One missed candle on any of the 11 quiets it for 72h. **Overlap 73.1% with bb_rsi_momentum** (49.5% at
   chance; all 24 settings counted are over 50% with some read), so it is an `OVERLAP_PAIRS` pair in the same family.
   Fingerprinted on tape set 3. House run `0x07ea…e9e8`. Count: `powerCheck.mjs <dir> 60 --batch=14 --hurdle --overlap`.
+- **Batch 15 · oi_flush_snap: REGISTERED, paper only, on its OWN exit** (borst's go 2026-12-23, no signature; counts from
+  2026-12-24T00:00Z; `docs/research/batch15-oi-flush-snap-prereg.md`, pinned above Results by `workers/nexus-lab-api/oiFlushSnap.test.mjs`;
+  body `oiFlushSnap.mjs`): a 4h drop ≥ 0.75 ATR with OKX's open interest (coins) in its own bottom 10%, then 2–8h later price takes
+  back 38.2% with no new low and funding ≤ its median → LONG; mirror → SHORT; 24h cooldown. 78 main-card events in ~45 days.
+  Overlap just over 50% with four reads (session_fade 53.8 vs 51.9 chance; session_momentum 51.3 vs 36.5). House run `0x84a9…9795`.
+  **The snap exit** (`R_CONTRACT_SNAP`: stop 1.2× H4 ATR, target **0.75R**, **24h**; break-even ~57% wins): PAPER ONLY, refused live
+  even with a lift. **Which exit a read trades lives in ONE place, `app/lib/readExit.mjs`** (`READ_EXITS`; everything else = the house
+  contract): its R, its random pools (`poolsOf`, one more per exit in use), as-traded line, paper config, history ledger, shadow count
+  and random check all read it. Never compare its R or win rate with a house-contract read's. Its scoreboard row carries `contract`.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -1122,7 +1141,8 @@ product is what sits on top:
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
   oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
   oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13),
-  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14). A filtered read and its
+  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14),
+  oi_flush_snap×{session_momentum, level_reclaim, liquidation_flush_absorb} (batch 15). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
@@ -1639,7 +1659,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **PR 4b-1 (borst 2026-12-20, `sessionCaller.mjs` `sessionOrV1Caller`, tested `sessionCaller.test.mjs`):** the identity-only
   routes that took walletSig alone (`/wargame`, `/agent/backtest`, `/agent/backtest/sweep`, `/agent/validate`, `/arena/register`,
   `POST /smart/watchlist`, `/creator/claim`) also take `{walletAddress, session}` (AUTH_V2_KEYS); walletSig unchanged beside it.
-  KILL is pinned as owner proof only, never the confirmation challenge. 4b-2 (Settings key row) and 4b-3 (screens + going live) are built; next = 4c.
+  KILL is pinned as owner proof only, never the confirmation challenge. 4b-2 (Settings key row) and 4b-3 (screens + going live) and 4c (the old signature off) are built; next = the Bankr skill.
 - **Settle PnL** (`workers/nexus-lab-api/settlePnl.mjs`, read from Orderly's SDK 2026-11-06): GET `/v1/settle_nonce` (key-signed)
   → the WALLET signs EIP-712 `SettlePnl {brokerId, chainId, settleNonce, timestamp}` on the on-chain domain (`0x6F7a…D203`)
   → POST `/v1/settle_pnl {signature, message+chainType "EVM", userAddress, verifyingContract}`. An empty `{}` settles nothing
@@ -1843,7 +1863,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   Trade · Post a call · ☆ Watch (`postCallLabel`, coinCrowd.mjs: "Post the first call" only when `/theses/symbol/:coin`
   READ 0 open calls) → the side picker (ink) → the paper card (`hideQuiet`, own id) → the lenses → callers → news →
   alerts → "Ask Nexus about X →". Strip + actions sit outside the scroll; no bottom bar. **Trade page + paper history** (borst 2026-11-30, one display PR): `TradePaperStrip` (CoinPaperRuns.tsx; **2026-12-06 `TradePaperSegment`, folded INTO the LAB bar as its last segment via `LabPulseChip paper=`, one bar on Trade, test-pinned**; on a phone that bar is ONE fixed 26 px line since 2026-12-22, never wrapping: the record scrolls sideways, PAPER is its count, `coinStripShort`) = the strip's
-  line on the Trade page right under the market read line (`MarketStripBar`, pages/perp/Layout.tsx), only when a read
+  line on the Trade page right under the market read line (`MarketStripBar`, pages/perp/ProView.tsx), only when a read
   holds or just closed a paper trade on the coin; a tap opens the coin panel. In the panel, under the card,
   `CoinPaperHistory` = "Paper history on SOL · 20 closed trades across 9 reads", folded: every read's closed paper trades
   on the coin, newest `COIN_HISTORY_MAX` 12, each with its own R, never summed (`coinHistory` / `coinHistoryTitle` /
@@ -2068,7 +2088,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   component formats nothing (test-pinned).
   **PR 3, live (borst 2026-12-11, after his phone check; run + words `app/lib/bracketExec.mjs`, hands
   `app/hooks/useBracketExec.ts`, tested `bracketExec.test.mjs`):** Place → a confirm step (the run in words, Orderly's
-  liquidation estimate for the exact order via `useOrderEntry`; a stop past it blocks) that lapses after 30 s → `runBracket`:
+  liquidation estimate for the exact order (`bracketLiqEst.mjs`, below); a stop past it, or an unread estimate, blocks) that lapses after 30 s → `runBracket`:
   the Lab signature FIRST (declined = nothing placed) → this market's leverage when it differs (refused = nothing placed)
   → PR 1's MARKET entry via `useMutation("/v1/order")`, `success === true` checked (an HTTP refusal = nothing placed; NO
   answer = "may have reached Orderly", never "nothing placed") → the fill read back from `GET /v1/orders` (FILLED +
@@ -2230,7 +2250,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   wallet is connected and until then keeps the param + a note ("Connect a wallet to run … on paper"). Every registered
   read can run on paper as the visitor's own run (the Shelf's rule); the run PAGE link needs the read's own run
   (`paper || paperRun(axis, null)`), so NY open drive (session_momentum) shows no dead link.
-- **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/Layout.tsx`, rules
+- **Trade page read (2026-11-14, `MarketStripBar.tsx` under the LAB strip in `pages/perp/ProView.tsx`, rules
   `app/lib/marketStrip.mjs`):** the coin on screen in one line (funding, smart money, tape) from the drawer's answer
   (`/intel/market/:coin` now carries `facts`, numbers for the same inputs; cache key `intel:market:v2:`); ☆ watches it,
   "Read ETH →" opens the drawer where the grades are. Inputs only, never a side or a grade on the strip.
@@ -2593,6 +2613,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
+- **Simple | Pro** (borst 2026-12-23, PR 1 of 3 of the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`): the
+  device's pick is `nx_trade_mode_v1`, **Pro is the default until borst says otherwise**. `Symbol.tsx` picks `ProView` (Orderly's page
+  + the LAB / read / risk strips, which left Layout.tsx) or `SimpleView`; each is its own chunk (`pages/perp/views.ts`, one loader for
+  lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
+  `@orderly.network/trading`, `ui-*` or `markets` (test-pinned). Budgeted apart (`/perp`, `/perp simple`), measured apart (three
+  `/perp simple` CLS targets), thumb-dragged apart (viewport360 `checkSimplePhone`).
+  Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · positions · `Read ETH →`. Nothing is stacked
+  above the chart. **Read only** until PR 2's ticket (test-pinned: no order call in its files).
+  **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
+  with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
+  daily = UTC days. The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
+  moves and P&L. Unread, reading, no wallet, not enabled and flat are five different lines, never "no positions".
 - `TradingPage`/`MarketsHomePage` are black boxes: only their props. `disableFeatures={["orderBook"]}` (string literal;
   `key` the page on toggle). Restyle scaffold regions via `classNames={{…}}` + CSS with `!important`.
 - **New-wallet setup, cold-phone audit fixes (2026-12-19):** (1) Orderly's connect dialog turns EVERY failed Create
@@ -2875,4 +2907,5 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - Positioning: the trading terminal that grades itself in public. The DEX is the commodity; the Lab, the grading and
   the social graph are the moat.
 
-- **Bracket Ticket liquidation note (borst 2026-12-20).** `app/lib/bracketLiqCheck.mjs`, pure: Orderly’s own liquidation estimate (`useOrderEntry`, the confirm step’s source) against the ticket’s stop. One ink-only line under After fees, only when the stop is past the estimate or 90% or more of the way from entry to it; nothing otherwise, and nothing when the estimate is unread or on the wrong side of the entry. No leverage formula. The ticket asks for the estimate (`previewLiq`) once the plan is ready. It is never an input to `ready`, `button`, `plan` or the stale-source gate, and the confirm step’s hard block (`bracketExec.confirmLines`) is untouched; `bracketLiqCheck.test.mjs` pins all of it.
+- **Bracket Ticket liquidation note (borst 2026-12-20).** `app/lib/bracketLiqCheck.mjs`, pure: the liquidation estimate (`bracketLiqEst.mjs`, the confirm step’s source) against the ticket’s stop. One ink-only line under After fees, only when the stop is past the estimate or 90% or more of the way from entry to it; nothing otherwise, and nothing when the estimate is unread or on the wrong side of the entry. No leverage formula. It is never an input to `ready`, `button`, `plan` or the stale-source gate, and the confirm step’s hard block (`bracketExec.confirmLines`) is separate; `bracketLiqCheck.test.mjs` pins all of it.
+- **Bracket Ticket liquidation estimate (borst 2026-12-23).** `app/lib/bracketLiqEst.mjs`, tested: Orderly’s open-position formula (`positions.liqPrice`, `@orderly.network/perp`, pinned to the version the SDK’s hooks use) on the account right after the fill, from the ticket’s OWN market only: its mark, its margin rules (`/v1/public/info`), your collateral, your other cross positions, the taker fee. One source for the note and the confirm step (`liqFor`, useBracketTicket). Price · none (covered to zero, doesn’t block) · UNREAD (named, BLOCKS the confirm step). **Never read `useOrderEntry`’s estimate in the ticket:** it is priced by a page-wide `orderbook:update` event that names no market (nothing emits it on /lab, so the block never fired; on /perp it is the page’s coin), and it reads too far away on shorts. Never mount `useOrderbookStream` there: it writes into the page’s own order form.

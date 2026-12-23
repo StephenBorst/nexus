@@ -30,7 +30,7 @@ test("Orderly's replies: hourly bars stay in seconds (the ATR ruler's unit); a b
   assert.equal(atrRead(HOURLY), true);
   assert.equal(atrRead([]), false, "too few bars = the ATR is unread");
   assert.equal(atrRead(null), false);
-  assert.deepEqual(RULES, { base_tick: 0.001, quote_tick: 0.01, base_min: 0.001, min_notional: 10, maxLeverage: 20 });
+  assert.deepEqual(RULES, { base_tick: 0.001, quote_tick: 0.01, base_min: 0.001, min_notional: 10, maxLeverage: 20, base_imr: 0.05, base_mmr: null, imr_factor: null });
   assert.equal(rulesFromInfo({ success: false }), null);
   assert.equal(rulesFromInfo({ data: { base_tick: 0, quote_tick: 0.01 } }), null, "no step = unread rules");
   assert.match(atrUrl("PERP_ETH_USDC", T0), new RegExp(`resolution=60&from=${T0 - ATR_LOOKBACK_H * 3600}&to=${T0}$`));

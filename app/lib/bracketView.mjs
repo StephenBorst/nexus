@@ -23,8 +23,11 @@ import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
 import { macroLine } from "./ticketMacro.mjs";
+import { tickPrice } from "./tickPrice.mjs";
 import { bracketNetRR, feeLine } from "./bracketNetRR.mjs";
 import { bracketLiqCheck } from "./bracketLiqCheck.mjs";
+
+export { tickPrice };
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -38,12 +41,6 @@ export const LIVE_LINE = "Real orders on your Orderly account. Nothing is sent u
 export const SIDE_PROMPT = "Pick a side. The ticket never picks one for you.";
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const decimalsOf = (step) => {
-  const s = String(step);
-  if (/e-/i.test(s)) return Number(s.split(/e-/i)[1]) || 0;
-  const i = s.indexOf(".");
-  return i < 0 ? 0 : s.length - i - 1;
-};
 
 export const atrUrl = (symbol, nowSec) =>
   `${ORDERLY_API}/tv/history?symbol=${encodeURIComponent(symbol)}&resolution=60&from=${Math.floor(nowSec) - ATR_LOOKBACK_H * 3600}&to=${Math.floor(nowSec)}`;
@@ -75,6 +72,8 @@ export function rulesFromInfo(body) {
     base_tick: baseTick, quote_tick: quoteTick,
     base_min: num(d.base_min) ?? 0, min_notional: num(d.min_notional) ?? 0,
     maxLeverage: imr > 0 ? Math.floor(1 / imr + 1e-9) : null,
+    // the margin rules the liquidation estimate needs (bracketLiqEst.mjs); null = Orderly's reply didn't carry it
+    base_imr: imr > 0 ? imr : null, base_mmr: num(d.base_mmr) > 0 ? num(d.base_mmr) : null, imr_factor: num(d.imr_factor),
   };
 }
 
@@ -113,13 +112,6 @@ export function positionQty(rows, symbol) {
   return num(row?.position_qty) ?? 0;
 }
 
-/** A price at the market's own step, so a snapped level prints exactly as it will be sent. */
-export function tickPrice(p, tick) {
-  const v = num(p);
-  if (v == null || !(v > 0)) return "—";
-  const dp = num(tick) > 0 ? decimalsOf(tick) : v >= 1 ? 2 : 6;
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
-}
 const pctAway = (a, b) => `${(Math.abs(a - b) / a * 100).toFixed(2)}%`;
 
 /**
@@ -150,9 +142,9 @@ export function ticketHeading(fr) {
  *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
  *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
- *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null, estLiq?: number|null }} o
+ *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null, liqFor?: (plan: any) => { price: number|null } }} o
  *   `takerFeeBps` = the account's taker rate in bps (bracketNetRR.accountTakerBps), null when unread; it feeds the after-fees line only.
- *   `estLiq` = Orderly's liquidation estimate for the order shown (useBracketExec), null when it gave none; it feeds the liquidation note only.
+ *   `liqFor(plan)` = the liquidation estimate for a plan (useBracketTicket, bracketLiqEst.mjs); here it feeds the liquidation note only.
  *   `loading` = sources still being read (said as "Reading …", not as unread). `regime` = GET /intel/regime (the macro line).
  */
 export function ticketView(o) {
@@ -207,7 +199,7 @@ export function ticketView(o) {
     qty: size.qty,
   } : null;
   // Read-only words (borst 2026-12-20): Orderly's own estimate against the stop, only when the stop is past it or close. Never an input to `ready`, `button` or `plan`.
-  const liqNote = plan && levels?.ok && side ? (bracketLiqCheck({ side, entry: levels.entry, stop: levels.stop, estLiq: o.estLiq, format: (p) => tickPrice(p, tick) })?.text ?? null) : null;
+  const liqNote = plan && levels?.ok && side ? (bracketLiqCheck({ side, entry: levels.entry, stop: levels.stop, estLiq: o.liqFor?.(plan)?.price, format: (p) => tickPrice(p, tick) })?.text ?? null) : null;
   return {
     coin,
     heading,

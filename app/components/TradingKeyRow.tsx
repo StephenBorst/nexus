@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLabWallet } from "@/hooks/useLabAuth";
-import { readKeyRow, registerTradingKey, removeTradingKey, type KeyRow } from "@/pages/lab/tradingKeyClient";
-import { REMOVE_CONFIRM_LINE } from "@/lib/tradingKey.mjs";
+import { readKeySettings, registerTradingKey, removeTradingKey, turnOffOldSignature, type KeyRow, type OldSignature } from "@/pages/lab/tradingKeyClient";
+import { REMOVE_CONFIRM_LINE, OLD_SIG_CONFIRM_LINE, OLD_SIG_OFF_VIEW } from "@/lib/tradingKey.mjs";
 import { errText } from "@/pages/lab/helpers";
 import { Button } from "@/components/ui";
 import { C, S, SIGNAL, label, body, hint } from "@/config/theme";
@@ -10,19 +10,24 @@ import { C, S, SIGNAL, label, body, hint } from "@/config/theme";
 // TradingSessionsCard. Register / Rotate = the session, Orderly's key request ON ARBITRUM (the wallet is
 // switched first), then one confirmation. Remove = the session + one confirmation, asked twice here.
 // A Solana wallet gets a plain line and no button. Every string comes finished from keyRowView.
+// "Old signature" (4c) = the permanent signature older versions used: one permanent switch, asked twice.
 
 export default function TradingKeyRow() {
   const wallet = useLabWallet();
   const address = wallet?.address || null;
   const [row, setRow] = useState<KeyRow | null>(null);
+  const [oldRead, setOld] = useState<OldSignature>(null);
+  const [offFor, setOffFor] = useState<string | null>(null); // the wallet the server just confirmed off: a re-read can lag a minute
   const [busy, setBusy] = useState(false);
+  const [confirmOld, setConfirmOld] = useState(false);
+  const [oldMsg, setOldMsg] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let live = true;
-    readKeyRow(address).then((r) => { if (live) setRow(r); }).catch(() => { if (live) setRow(null); });
+    readKeySettings(address).then((r) => { if (live) { setRow(r.row); setOld(r.old); } }).catch(() => { if (live) { setRow(null); setOld(null); } });
     return () => { live = false; };
   }, [address, tick]);
 
@@ -32,6 +37,7 @@ export default function TradingKeyRow() {
     try {
       const r = job === "remove" ? await removeTradingKey(address, wallet) : await registerTradingKey(address, wallet);
       setMsg(r.line);
+      if (r.ok && r.data?.oldSignature?.off) setOffFor(address);
     } catch (e) {
       setMsg(errText(e));
     } finally {
@@ -40,6 +46,25 @@ export default function TradingKeyRow() {
     }
   }
 
+  // A question or an answer about one wallet never carries over to the next.
+  useEffect(() => { setConfirmRemove(false); setConfirmOld(false); setMsg(null); setOldMsg(null); }, [address]);
+
+  async function turnOffOld() {
+    if (!address || busy) return;
+    setBusy(true); setOldMsg(null); setConfirmOld(false);
+    try {
+      const r = await turnOffOldSignature(address, wallet);
+      if (r.ok) { setOffFor(address); return; } // the row itself now says it's off
+      setOldMsg(r.line);
+      setTick((n) => n + 1);
+    } catch (e) {
+      setOldMsg(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const old = oldRead && offFor === address ? OLD_SIG_OFF_VIEW : oldRead;
   const actions = row?.actions || [];
   return (
     <div style={{ marginTop: S.lg, paddingTop: S.lg, borderTop: `1px solid ${C.border}` }}>
@@ -73,6 +98,26 @@ export default function TradingKeyRow() {
         <p style={{ ...hint, margin: `${S.sm}px 0 0` }}>
           Your wallet is asked to switch to Arbitrum first: Orderly signs keys there. The key can trade; it can’t withdraw on its own.
         </p>
+      )}
+      {old && (
+        <div style={{ marginTop: S.lg, paddingTop: S.lg, borderTop: `1px solid ${C.border}` }}>
+          <div style={label}>Old signature</div>
+          <p style={{ ...body, margin: `${S.sm}px 0` }} aria-live="polite">{old.line}</p>
+          {old.warn && <p style={{ ...body, color: SIGNAL.watch, margin: `0 0 ${S.sm}px` }}>{old.warn}</p>}
+          {old.canRetire && !confirmOld && (
+            <Button variant="ghost" onClick={() => setConfirmOld(true)} disabled={busy}>Turn off old signature</Button>
+          )}
+          {old.canRetire && confirmOld && (
+            <div>
+              <p style={{ ...body, margin: `0 0 ${S.sm}px` }}>{OLD_SIG_CONFIRM_LINE}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm }}>
+                <Button onClick={turnOffOld} disabled={busy}>Yes, turn it off</Button>
+                <Button variant="ghost" onClick={() => setConfirmOld(false)} disabled={busy}>Keep it</Button>
+              </div>
+            </div>
+          )}
+          {oldMsg && <p style={{ ...body, margin: `${S.md}px 0 0` }} role="status">{oldMsg}</p>}
+        </div>
       )}
     </div>
   );

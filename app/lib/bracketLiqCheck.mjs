@@ -1,6 +1,6 @@
 // The Bracket Ticket's stop-vs-liquidation note (borst 2026-12-20). Read-only words on two numbers the ticket already
-// holds: the stop it shows and Orderly's own liquidation estimate for this order (useOrderEntry, the confirm step's
-// source). No leverage formula and no guess: when Orderly gave no estimate, or the estimate sits on the wrong side of the
+// holds: the stop it shows and the liquidation estimate for this order (bracketLiqEst.mjs, Orderly's formula, the confirm
+// step's source). No leverage formula and no guess: when there is no estimate, or the estimate sits on the wrong side of the
 // entry, there is no note. It says something only when the stop is past the estimate, or in the last tenth of the way
 // from the entry to it. Never an input to `ready`, `button`, `plan` or the stale-source gate; the confirm step's hard
 // block (bracketExec.confirmLines) is separate and untouched.
@@ -16,7 +16,7 @@ function num(v) {
 
 /**
  * @param {{ side?: unknown, entry?: unknown, stop?: unknown, estLiq?: unknown, format?: (p: number) => string }} o
- *   `estLiq` = Orderly's liquidation estimate for this order; `format` = how a price is written (the ticket's tick).
+ *   `estLiq` = the liquidation estimate for this order (its price); `format` = how a price is written (the ticket's tick).
  * @returns {{ kind: "past"|"near", text: string } | null} null = nothing to say (room to spare, or unread).
  */
 export function bracketLiqCheck({ side, entry, stop, estLiq, format } = {}) {

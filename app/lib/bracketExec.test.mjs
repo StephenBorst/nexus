@@ -259,16 +259,20 @@ test("STALE SOURCE: an old read turns the button off and is named", () => {
 });
 
 test("the confirm step: the run in words, Orderly's liquidation estimate, a stop past it blocks", () => {
-  const c = confirmLines({ ...PLAN, currentLeverage: 10, liqText: "$70.00" }, 70);
+  const at = (price) => ({ state: "price", price, missing: [] });
+  const c = confirmLines({ ...PLAN, currentLeverage: 10, liqText: "$70.00" }, at(70));
   assert.match(c.lines[0], /Set ETH leverage to 3× first \(now 10×\)/);
   assert.match(c.lines.join(" "), /Market buy 0\.5 ETH at about \$100\.00/);
   assert.match(c.lines.join(" "), /permanent public call/);
   assert.match(c.lines.join(" "), /can’t be deleted/);
   assert.equal(c.liq, "Orderly’s liquidation estimate for this order: $70.00.");
   assert.equal(c.blocked, null);
-  assert.match(confirmLines({ ...PLAN, liqText: "$97" }, 97).blocked, /stop is past Orderly’s liquidation estimate/);
-  assert.equal(confirmLines({ ...PLAN, side: "SHORT", stop: 104, target: 94 }, 103).blocked !== null, true);
-  assert.equal(confirmLines(PLAN, null).liq, "Orderly gave no liquidation estimate for this order.");
+  assert.match(confirmLines({ ...PLAN, liqText: "$97" }, at(97)).blocked, /stop is past Orderly’s liquidation estimate/);
+  assert.equal(confirmLines({ ...PLAN, side: "SHORT", stop: 104, target: 94 }, at(103)).blocked !== null, true);
+  // 2026-12-23: no estimate used to read as a line and go through; an unchecked stop now blocks
+  const none = confirmLines(PLAN, null);
+  assert.match(none.liq, /^No liquidation estimate yet/);
+  assert.match(none.blocked, /can’t be checked against liquidation/);
 });
 
 test("Orderly's replies: the fill, the resting stop/target, inside the levels", () => {
@@ -294,7 +298,7 @@ test("plain words in every outcome and confirm line", async () => {
     const v = outcomeView(await runBracket(PLAN, fakeIo(over).io), (p) => `$${p}`);
     assert.doesNotMatch(v.title + " " + v.lines.join(" ") + " " + (v.close?.label || ""), PLAIN, JSON.stringify(over));
   }
-  assert.doesNotMatch(confirmLines({ ...PLAN, currentLeverage: 5, liqText: "$70" }, 70).lines.join(" "), PLAIN);
+  assert.doesNotMatch(confirmLines({ ...PLAN, currentLeverage: 5, liqText: "$70" }, { state: "price", price: 70, missing: [] }).lines.join(" "), PLAIN);
 });
 
 test("wiring: the hands live in one hook, the component formats nothing and stays ink only", () => {

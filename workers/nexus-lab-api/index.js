@@ -199,7 +199,7 @@ import { handleKey, checkChallenge, Refused as KeyRefused } from "./routes-key.m
 import { wantsV2, v2Signer, hasV2Key, storedKeySigner } from "./tradingSigner.mjs";
 import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
-import { agentOwnerRefusal, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
+import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
@@ -226,7 +226,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v45:min${min}`; // v45 = + xs_regime_momo (batch 14, counts from 2026-12-24) + its overlap pair · v44 = + range_z_fade (batch 12, counts from 2026-12-23) + its overlap pair · v43 = + oi_coil_break_okx (batch 13, counts from 2026-12-23) + its five overlap pairs · v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v46:min${min}`; // v46 = + oi_flush_snap (batch 15, counts from 2026-12-24, on its own exit: `contract` on its row) + its three overlap pairs · v45 = + xs_regime_momo (batch 14, counts from 2026-12-24) + its overlap pair · v44 = + range_z_fade (batch 12, counts from 2026-12-23) + its overlap pair · v43 = + oi_coil_break_okx (batch 13, counts from 2026-12-23) + its five overlap pairs · v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -785,8 +785,8 @@ async function buildAxisScorecard(env, min, timing = {}) {
   // Registered tests of a read that isn't a pipeline read: the Basis × CVD regime window (signed
   // 2026-10-26), graded from its own date on both lines. Measurement only.
   const tests = [{ axis: REGIME_WINDOW.axis, key: "regimeWindow", fromMs: regimeFromMs() }];
-  let randomPools = null; // the scorecard's own random pools, reused by the shadow counter (no second grading pass)
-  const scorecard = runScorecard(coinSets, { horizons: [4, 12, 24], minSamples: min, registered, oosExclude: isHoldoutCoin, tests, onPools: (p) => { randomPools = p; }, overlapPairs: OVERLAP_PAIRS });
+  let randomPools = null, poolsOf = null; // the scorecard's own random pools, reused by the shadow counter (no second grading pass)
+  const scorecard = runScorecard(coinSets, { horizons: [4, 12, 24], minSamples: min, registered, oosExclude: isHoldoutCoin, tests, onPools: (p, of) => { randomPools = p; poolsOf = of; }, overlapPairs: OVERLAP_PAIRS });
   // Holdout line: the signed-off eight on their own — the basis reads (holdout prereg) + every
   // pipeline read registered with a holdout line (its own registration doc).
   const holdoutRegs = registered.filter((x) => REGISTERED_READS.find((r) => r.axis === x.axis)?.holdout);
@@ -849,7 +849,7 @@ async function buildAxisScorecard(env, min, timing = {}) {
   // here never fails the board.
   let shadow;
   try {
-    shadow = shadowBlock(await readShadowInputs(env), { mainSets: studyMain, pools: randomPools });
+    shadow = shadowBlock(await readShadowInputs(env), { mainSets: studyMain, pools: randomPools, poolsOf });
     await freezeClosed(env, shadow, { lock: lockFor(env) });
   } catch (e) { shadow = { error: whyFailed(e), candidates: null }; }
   // The wide stop, Part 1 (exit-wide-stop-prereg.md, signed 2026-12-11): the 27 reads' main-coin events from 2026-12-13
@@ -5176,8 +5176,9 @@ document.getElementById("btn").addEventListener("click",go);
       const TWAP_KV = env.NEXUS_AGENT || env.LAB_STORE;
       const TWAP_ORDERLY = "https://api-evm.orderly.org";
       // walletSig (v1) or a trading session (v2, AUTH_V2_KEYS): agentAuth.mjs. null = the owner.
+      // Cancel takes a valid session even while sessions are switched off (isStopRequest).
       const twapRefusal = async (body) => {
-        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress });
+        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress, stop: isStopRequest(request.method, parts) });
         return r ? json(r.body, request, r.status) : null;
       };
 
@@ -5278,8 +5279,9 @@ document.getElementById("btn").addEventListener("click",go);
       // recovered address to equal :address. GET reads stay public.
       // Auth v2 step 3b: a body with `session` (AUTH_V2_KEYS) is checked as a trading session instead
       // (agentAuth.mjs). Pass the whole JSON body.
+      // `stop` (KILL, DEACTIVATE): a session counts even while sessions are switched off (agentAuth.mjs).
       const requireOwner = async (body) => {
-        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress });
+        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress, stop: isStopRequest(request.method, parts) });
         return r ? json(r.body, request, r.status) : null;
       };
       // Spec §C on the session path, ALWAYS (not behind AUTH_V2): arming AUTONOMOUS, or raising its

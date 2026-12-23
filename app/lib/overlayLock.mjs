@@ -1,5 +1,5 @@
 // A counter behind html.nx-overlay-open, for OUR overlays that are not role=dialog and do not scroll-lock the body
-// (the MarketDrawer phone sheet, the open copilot panel, the onboarding modal). The phone bottom nav hides while it is up.
+// (the MarketDrawer phone sheet, the open copilot panel). The phone bottom nav hides while it is up.
 // Counted, so two overlays open at once don't clear each other's lock. Tests: overlayLock.test.mjs.
 let count = 0;
 

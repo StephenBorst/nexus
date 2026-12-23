@@ -82,7 +82,7 @@ export function PriceAlertsBox({ coin, price, wallet, labWallet }: { coin: strin
             <input value={level} onChange={(e) => setLevel(e.target.value)} inputMode="decimal" placeholder={price != null ? `e.g. ${money(price * 1.05)}` : "Price"}
               aria-label={`Alert price for ${coin}`}
               style={{ flex: "1 1 120px", minWidth: 0, fontFamily: MONO, fontSize: 14, padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${C.borderStrong}`, background: C.canvas, color: C.text.bright }} />
-            <button type="button" className="nx-press" disabled={busy} onClick={add} style={{ ...small, background: C.accent, color: C.canvas, borderColor: C.accent, padding: "8px 12px" }}>{busy ? "…" : "Set alert"}</button>
+            <button type="button" className="nx-press nx-pill-silver" disabled={busy} onClick={add} style={{ ...small, color: C.text.bright, borderRadius: 9999, padding: "8px 14px", background: undefined, border: undefined }}>{busy ? "…" : "Set alert"}</button>
           </div>
           {price != null && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>

@@ -21,12 +21,29 @@ export const KEY_POINTER_REF = "v2key";
 const refuse = (status, body) => ({ status, body });
 
 /**
+ * KILL (POST /agent/:a/kill), DEACTIVATE (DELETE /agent/:a) and TWAP cancel (POST /twap/:a/cancel): the requests
+ * that only ever stop something.
+ * @param {string} method
+ * @param {string[]} parts  the URL path split on "/"
+ * @returns {boolean}
+ */
+export const isStopRequest = (method, parts) =>
+  (parts[0] === "agent" && ((method === "POST" && parts[2] === "kill" && parts.length === 3) || (method === "DELETE" && parts.length === 2)))
+  || (parts[0] === "twap" && method === "POST" && parts[2] === "cancel" && parts.length === 3);
+
+/**
+ * @param {object} env
+ * @param {string} address
+ * @param {any} body
+ * @param {{ recover?: any, now?: number, stop?: boolean }} [opts]  stop = KILL / DEACTIVATE / TWAP cancel: a valid session is
+ *   taken even with AUTH_V2_KEYS off (4c). The Lab no longer has the old signature to fall back on, so a
+ *   rollback must never leave a live agent that can't be stopped. The session itself is checked the same way.
  * @returns {Promise<null | { status: number, body: object }>} null = the caller owns `address`
  */
-export async function agentOwnerRefusal(env, address, body, { recover, now = Date.now() } = {}) {
+export async function agentOwnerRefusal(env, address, body, { recover, now = Date.now(), stop = false } = {}) {
   const wallet = String(address || "").toLowerCase();
   if (wantsV2(body)) {
-    if (env.AUTH_V2_KEYS !== "true") return refuse(400, { error: "v2_keys_off", hint: "Trading sessions aren't switched on yet. Send walletSig." });
+    if (env.AUTH_V2_KEYS !== "true" && !stop) return refuse(400, { error: "v2_keys_off", hint: "Trading sessions aren't switched on yet. Send walletSig." });
     if (body.walletSig) return refuse(400, { error: "pick_one_auth", hint: "Send a session or a walletSig, not both." });
     const v = await checkTradingSession(env, wallet, body.session, { now });
     if (!v.ok) return refuse(401, { error: "session_required", reason: v.reason, hint: "Sign a fresh trading session with this wallet and send it as `session`." });

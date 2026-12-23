@@ -97,7 +97,7 @@ test("wiring: the rate comes from the SDK's account info, only when trading is e
   assert.match(hook, /accountTakerBps\(\{\s*connected: \(state as \{ status\?: number \}\)\?\.status === TRADING_ENABLED,\s*loading: accountInfo\.isLoading/);
   const reads = hook.match(/accountReads\(\{[\s\S]*?\}\)/)[0] + hook.match(/staleSources\(\{[\s\S]*?\}\)/)[0];
   assert.doesNotMatch(reads, /takerFeeBps|accountInfo/, "not an input to the account reads or the stale gate");
-  assert.equal((hook.match(/takerFeeBps/g) || []).length, 3, "the type, the compute, the return");
+  assert.equal((hook.match(/takerFeeBps/g) || []).length, 4, "the type, the compute, the liquidation estimate’s fee (borst 2026-12-23), the return");
   const view = src("lib/bracketView.mjs");
   assert.equal((view.match(/takerFeeBps/g) || []).length, 3, "doc x2 and the one call into the line");
   assert.match(view, /feeLine\(bracketNetRR\(\{[^}]*feeBps: o\.takerFeeBps/);

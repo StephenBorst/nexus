@@ -11,8 +11,9 @@
 // server asks for it (arming AUTONOMOUS, raising its size or leverage: lab-api configChallengeNeeded) one fresh
 // confirmation signature (§C challenge, GET /auth/challenge). The live agent then trades with the wallet's Nexus
 // trading key (Settings → Trading key, tradingKey.mjs) through a pointer; the browser's Orderly key is no longer sent.
-// walletSig is only the fallback when sessions are switched off on the server (v2_keys_off, a rollback).
-// The per-wallet "old signature off" switch waits for 4c (the Bankr skill still trades with walletSig).
+// 4c (borst 2026-12-23): the Lab never asks for the permanent signature, not even when sessions are switched off
+// on the server (v2_keys_off, a rollback): the action stops with SESSIONS_OFF_LINE. KILL, DEACTIVATE and
+// TWAP cancel keep working then: the server takes a valid session for those three whatever the switch says.
 //
 // Pure: storage, signing and the clock come in. Browser wrapper: app/pages/lab/agentKeys.ts.
 
@@ -73,27 +74,25 @@ const errOf = (r) => (r && r.data && typeof r.data.error === "string" ? r.data.e
 
 /** The server refused the session itself (expired, ended by "End all", wrong signer…): sign a fresh one, once. */
 export const sessionRefused = (r) => r?.status === 401 && errOf(r) === "session_required";
-/** Sessions are switched off on the server (AUTH_V2_KEYS unset, a rollback): fall back to walletSig. */
+/** Sessions are switched off on the server (AUTH_V2_KEYS unset, a rollback). Nothing else is offered. */
 export const sessionsOff = (r) => r?.status === 400 && errOf(r) === "v2_keys_off";
+export const SESSIONS_OFF_LINE = "Trading sessions are switched off on our side right now. Nothing was changed. KILL, Deactivate and TWAP cancel still work.";
+const refuseIfOff = (r) => { if (sessionsOff(r)) throw new Error(SESSIONS_OFF_LINE); return r; };
 
 /**
- * Send one agent request with the right proof. NEVER both fields (the server refuses that, pick_one_auth).
- *   live = true  → { walletSig } (see the header for which actions).
- *   live = false → { session }; refused session → clear, sign fresh, send once more; sessions off → { walletSig }.
+ * Send one agent request on the 24h session. A refused session → clear, sign fresh, send once more.
+ * Sessions switched off on the server → throws SESSIONS_OFF_LINE (never the permanent signature).
  * send(authFields) => Promise<{ status: number, data: any, ... }> (agentRequest's shape).
- * @param {{ live: boolean, session: (opts?: { fresh?: boolean }) => Promise<object>, walletSig: () => Promise<string>,
- *           clear: () => void, send: (auth: object) => Promise<any> }} o
+ * @param {{ session: (opts?: { fresh?: boolean }) => Promise<object>, clear: () => void, send: (auth: { session: object }) => Promise<any> }} o
+ * @returns {Promise<any>}
  */
-export async function sendAgentAuthed({ live, session, walletSig, clear, send }) {
-  if (live) return send({ walletSig: await walletSig() });
+export async function sendAgentAuthed({ session, clear, send }) {
   let r = await send({ session: await session() });
   if (sessionRefused(r)) {
     clear();
     r = await send({ session: await session({ fresh: true }) });
-  } else if (sessionsOff(r)) {
-    r = await send({ walletSig: await walletSig() });
   }
-  return r;
+  return refuseIfOff(r);
 }
 
 /** The server asked for a fresh confirmation signature (spec §C) on top of the session. */
@@ -108,17 +107,18 @@ export const TWAP_KEY_LINE = "A TWAP trades with your Nexus trading key, and thi
 export const KEY_NEEDED_LINE = "Live trading uses your Nexus trading key, and this wallet has none active. Set one up (Settings → Trading key), then try again. Nothing went live.";
 
 /**
- * One LIVE agent request on the session (4b-3). NEVER both proofs in one body (pick_one_auth).
+ * One LIVE agent request on the session (4b-3).
  *   1. { session }; the server asks for a confirmation (challenge_required) → confirm() once → { session, nonce, v2Sig }.
  *      The server checks the confirmation last, right before it writes, so a refusal before it changed nothing.
  *   2. The session refused (expired, ended) → clear, sign a fresh one, run step 1 once more.
- *   3. Sessions off on the server (v2_keys_off) → { walletSig } (the old path; the caller adds the browser key).
+ *   3. Sessions off on the server (v2_keys_off) → throws SESSIONS_OFF_LINE; nothing went live.
  * A 409 key_required / key_expired comes back as is: the caller opens the trading-key step (keyMissing).
  * confirm() => Promise<{ nonce, v2Sig }> (tradingKey.mjs confirmAction with this request's action).
  * @param {{ session: (opts?: { fresh?: boolean }) => Promise<object>, clear: () => void, confirm: () => Promise<{ nonce: string, v2Sig: string }>,
- *           walletSig: () => Promise<string>, send: (auth: object) => Promise<any> }} o
+ *           send: (auth: object) => Promise<any> }} o
+ * @returns {Promise<any>}
  */
-export async function sendAgentLive({ session, clear, confirm, walletSig, send }) {
+export async function sendAgentLive({ session, clear, confirm, send }) {
   const once = async (s) => {
     const r = await send({ session: s });
     if (!challengeAsked(r)) return r;
@@ -129,10 +129,8 @@ export async function sendAgentLive({ session, clear, confirm, walletSig, send }
   if (sessionRefused(r)) {
     clear();
     r = await once(await session({ fresh: true }));
-  } else if (sessionsOff(r)) {
-    r = await send({ walletSig: await walletSig() });
   }
-  return r;
+  return refuseIfOff(r);
 }
 
 /** PUT /agent: a paper activation goes on sendAgentAuthed; ASSISTED / AUTONOMOUS on sendAgentLive (the trading key). */

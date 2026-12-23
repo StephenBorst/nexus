@@ -22,7 +22,7 @@ export const LATE_ROUTES = {
   "/portfolio/setting": "app/pages/portfolio/Setting.tsx",
   "/lab": "app/pages/lab/index.tsx",
   "/proof": "app/pages/proof/index.tsx",
-  "/perp/PERP_ETH_USDC": "app/pages/perp/Symbol.tsx",
+  "/perp/PERP_ETH_USDC": "app/pages/perp/ProView.tsx",
   "/feed": "app/pages/feed/index.tsx",
 };
 export const HOLD_MS = 2000;

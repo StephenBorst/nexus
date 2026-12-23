@@ -157,5 +157,5 @@ test("Settings says what going live uses today (4b-3), and what the end-all butt
   const card = readFileSync(new URL("../components/TradingSessionsCard.tsx", import.meta.url), "utf8").replace(/\s+/g, " ");
   assert.doesNotMatch(card, /Going live still uses/);
   assert.match(card, /Going live uses the session and your trading key below\./);
-  assert.match(card, /older permanent agent signature, this button doesn’t switch that one off yet\./);
+  assert.match(card, /The older permanent signature has its own switch, under Old signature\./);
 });
