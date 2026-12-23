@@ -2941,3 +2941,18 @@ Our wrapper clips sideways, so the order form's right side was simply missing: 1
 moved to the left, the market list was cut instead. No gate saw it, because the page itself never scrolled sideways.
 A yarn patch rather than CSS: the layout's own maths (saved column drags included) follows from the two numbers, where CSS would have had to
 override five inline widths. The chart gives up the room: 610px wide at 1280 (764 before, partly to push the form out), 480 at 1440 (540).
+
+## 2026-12-23 · Your trade on Simple's chart (first polish round after the /perp redesign)
+
+borst: "lets continue to polish the trade section". About 20 states of the page were looked at; what came out of it:
+- The chart draws your entry, liquidation, resting orders with their TP / SL, and the levels in the ticket while you type them.
+- **A false warning, found by drawing the lines:** a stop placed from Simple covers the whole position but carries a size, and the shared risk
+  rule read any sized stop as "a stop on part of the position only" (Simple's cards, the Lab's risk panel, Pro's risk line, Ask Nexus). A stop as
+  big as the position now counts as its stop. Orderly's SDK hands over only the newest such order, so with more than one the page says to check.
+- An empty account met a greyed "No collateral free at 5×": the button is now "Deposit USDC to trade" (a phone linked by QR has no wallet to
+  deposit from, so it says that). With positions using the collateral the old words stay, with the reason.
+- A size over the maximum printed a liquidation price above the market. It prints none now, and "needs $X margin" instead of "uses".
+- A tapped candle's numbers covered the candles being read: the box is narrower and sits on the other side.
+- /perp/PERP_NOPE_USDC said "Couldn't read the candles. Trying again." forever, and was remembered as the last market. It says the coin isn't
+  listed, with a Pick a market button; /perp/PERP_NATGAS_USDC goes to its real market.
+- TradingView's oversized price labels in our 2x screenshots are the test browser's (emulated 2x gives its canvases 1x pixels), not the page's.

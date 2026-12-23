@@ -53,6 +53,9 @@ export function niceStep(span, max) {
 
 const TIME_STEPS = { "15m": [1, 2, 3, 4, 6, 12, 24], "1h": [6, 12, 24, 48, 72, 168], "4h": [24, 48, 72, 168, 336, 720], "1D": [168, 336, 720, 1440, 2160] };
 const LABEL_GAP = 62;
+/** Your levels (chartLines.mjs) may stretch the price range this far past the candles' own; one further out waits at the edge. */
+export const LINE_STRETCH = 1.8;
+const TAG_GAP = 15;
 const plain = (p, tick) => tickPrice(p, tick).slice(1); // the axis carries no $ signs
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -73,9 +76,9 @@ export function timeLabel(t, tf, zone) {
 /**
  * Everything to draw in a width × height box. null = nothing to draw (no bars, or no box yet).
  * @param {{ bars: {t:number,o:number,h:number,l:number,c:number}[] | null, width: number, height: number, mark?: number | null,
- *   tick?: number | null, tf: (typeof TIMEFRAMES)[number], zone?: string }} o
+ *   tick?: number | null, tf: (typeof TIMEFRAMES)[number], zone?: string, lines?: import("./chartLines.mjs").Line[] }} o
  */
-export function chartLayout({ bars, width, height, mark = null, tick = null, tf, zone }) {
+export function chartLayout({ bars, width, height, mark = null, tick = null, tf, zone, lines = [] }) {
   if (!bars?.length || !(width > 120) || !(height > 60)) return null;
   const m = Number(mark) > 0 ? Number(mark) : null;
   const tag = m == null ? null : plain(m, tick);
@@ -86,9 +89,17 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   const slot = Math.min(plotW / shown.length, 14), x0 = plotW - slot * shown.length;
   let lo = Math.min(...shown.map((b) => b.l)), hi = Math.max(...shown.map((b) => b.h));
   if (m != null) { lo = Math.min(lo, m); hi = Math.max(hi, m); }
+  // the nearest of your levels come into view; one that would flatten the candles doesn't
+  const room = (hi - lo) * LINE_STRETCH, away = (p) => Math.max(lo - p, p - hi, 0);
+  for (const l of [...lines].sort((a, b) => away(a.price) - away(b.price))) {
+    const a = Math.min(lo, l.price), b = Math.max(hi, l.price);
+    if (b - a <= room) { lo = a; hi = b; }
+  }
   const pad = (hi - lo) * 0.07 || hi * 0.002;
   lo -= pad; hi += pad;
-  const y = (p) => r1(((hi - p) / (hi - lo)) * plotH);
+  // a level past the edge keeps a strip of its own there, so its label never pushes another off its line
+  const strip = (n) => Math.min(n, 2) * TAG_GAP, top = strip(lines.filter((l) => l.price > hi).length), inner = plotH - top - strip(lines.filter((l) => l.price < lo).length);
+  const y = (p) => r1(top + ((hi - p) / (hi - lo)) * inner);
   const x = (i) => r1(x0 + slot * (i + 0.5));
   const half = Math.max(1, Math.round(slot * 0.32 * 2) / 2);
   const path = { up: "", down: "" };
@@ -110,8 +121,25 @@ export function chartLayout({ bars, width, height, mark = null, tick = null, tf,
   return {
     width, height, plotW: r1(plotW), plotH: r1(plotH), up: path.up, down: path.down, prices, times,
     mark: m == null ? null : { y: y(m), label: tag },
+    lines: placeTags(lines.map((l) => {
+      const off = l.price > hi ? "↑" : l.price < lo ? "↓" : "";
+      const label = `${l.label} ${plain(l.price, tick)}${off && ` ${off}`}`;
+      return { kind: l.kind, label, y: off ? null : y(l.price), at: off === "↑" ? 0 : off ? plotH : y(l.price), w: Math.ceil(label.length * 6.1 + 10) };
+    }), plotH),
     bars: shown.map((b, i) => ({ ...b, x: x(i) })),
   };
+}
+
+/**
+ * @typedef {{ kind: import("./chartLines.mjs").Line["kind"], label: string, y: number|null, at: number, w: number }} Tag
+ * The labels sit on their lines, pushed apart where two would overlap, always inside the plot.
+ * @param {Tag[]} tags @param {number} plotH @returns {Tag[]}
+ */
+function placeTags(tags, plotH) {
+  const out = tags.sort((a, b) => a.at - b.at), low = plotH - 8;
+  out.forEach((t, i) => { t.at = Math.max(t.at, i ? out[i - 1].at + TAG_GAP : 8); });
+  for (let i = out.length - 1; i >= 0; i--) out[i].at = r1(Math.min(out[i].at, low - (out.length - 1 - i) * TAG_GAP, i < out.length - 1 ? out[i + 1].at - TAG_GAP : low));
+  return out;
 }
 
 /** The candle nearest a finger or the pointer. */
@@ -120,7 +148,7 @@ export function barAt(layout, px) {
   return layout.bars.reduce((best, b, i) => (Math.abs(b.x - px) < Math.abs(layout.bars[best].x - px) ? i : best), 0);
 }
 
-/** The two lines shown for a picked candle. `up` null = it closed where it opened. */
+/** What a picked candle says, three short lines. `up` null = it closed where it opened. */
 export function readout(bar, tick, tf, zone) {
   if (!bar) return null;
   const at = (o) => new Intl.DateTimeFormat("en-US", { timeZone: tf.step < 4 * HOUR ? zone : "UTC", ...o }).format(bar.t);
@@ -128,7 +156,7 @@ export function readout(bar, tick, tf, zone) {
   const pct = (bar.c / bar.o - 1) * 100;
   return {
     when, change: `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(2)}%`, up: pct === 0 ? null : pct > 0,
-    prices: `O ${plain(bar.o, tick)}  H ${plain(bar.h, tick)}  L ${plain(bar.l, tick)}  C ${plain(bar.c, tick)}`,
+    prices: `O ${plain(bar.o, tick)}  H ${plain(bar.h, tick)}\nL ${plain(bar.l, tick)}  C ${plain(bar.c, tick)}`,
   };
 }
 

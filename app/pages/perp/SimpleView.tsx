@@ -6,14 +6,15 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMarkPrice, useSymbolsInfoStore } from "@orderly.network/hooks";
 import { C, MONO, UI } from "@/config/theme";
-import { Chevron } from "@/components/ui";
+import { Button, Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
 import { CoinLogo } from "@/components/CoinLogo";
 import TimeStopReminder from "@/components/TimeStopReminder";
 import { useLiveRows } from "@/hooks/useLivePrices";
+import { useChartLines } from "@/hooks/useChartLines";
 import { useSimpleOrders } from "@/hooks/useSimpleOrders";
 import { updateSymbol } from "@/utils/storage";
-import { coinLabel } from "@/lib/ticker.mjs";
+import { coinLabel, resolvePerpSymbol } from "@/lib/ticker.mjs";
 import { tickPrice } from "@/lib/tickPrice.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
@@ -47,7 +48,15 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const change = change24h(row);
   const coin = coinLabel(symbol), tick = ticks[symbol] || null;
 
-  useEffect(() => { updateSymbol(symbol); }, [symbol]);
+  const { lines, onPosition, onOrders, onDraft } = useChartLines();
+
+  // both of Orderly's lists have to be in and neither has it: a link to a coin's plain name goes to its real market, else it says so
+  const rules = infos as unknown as Record<string, object> | null, listed = !!rules?.[symbol];
+  const missing = !listed && !row && Object.keys(rules ?? {}).length > 0 && Object.keys(live).length > 0;
+  const real = missing ? resolvePerpSymbol(coin, Object.keys(rules ?? {})) : symbol;
+  const moved = missing && !!rules?.[real], unlisted = missing && !moved;
+  useEffect(() => { if (listed) updateSymbol(symbol); }, [listed, symbol]); // a dead link is never the market the next visit opens on
+  useEffect(() => { if (moved) navigate(`/perp/${real}`, { replace: true }); }, [moved, real, navigate]);
   const pick = useCallback((next: string) => {
     setPicking(false);
     if (next === symbol) return;
@@ -78,15 +87,16 @@ export default function SimpleView({ symbol }: { symbol: string }) {
               style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
           ))}
         </div>
-        <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} />
+        <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} lines={lines}
+          instead={unlisted && <span style={{ display: "grid", justifyItems: "center", gap: 12 }}>{coin} isn’t listed here.<Button size="sm" className="nx-hit" onClick={() => setPicking(true)}>Pick a market</Button></span>} />
       </div>
 
-      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={infos as unknown as Record<string, object> | null} orders={orders} />
+      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} onLines={onDraft} />
 
       <div className="nx-simple-book">
         <TimeStopReminder />
-        <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} />
-        <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} />
+        <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} onLines={onPosition} />
+        <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} onLines={onOrders} />
         <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
           <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
           <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>

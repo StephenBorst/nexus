@@ -89,7 +89,7 @@ export function positionCards(rows, { symbol, ticks = {}, funding = {}, periods 
 }
 
 const TRADING_ENABLED = 5; // Orderly's AccountStatusEnum.EnableTrading (test-pinned to bracketView's)
-const LINKED_DEVICE = -1;
+export const LINKED_DEVICE = -1;
 /** Orderly's account status: 5 and up = trading is on; −1 = a phone linked by QR, whose key trades with no wallet connected. */
 export const tradingOn = (status) => num(status) >= TRADING_ENABLED || num(status) === LINKED_DEVICE;
 /** Why there are no cards, in words; null = show the cards. An unread book is never "no positions". */

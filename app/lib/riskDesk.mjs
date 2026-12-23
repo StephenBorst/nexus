@@ -28,10 +28,13 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
   const lossToLiq = liq == null ? null : r2(size * Math.abs(mark - liq));
 
   const fullSl = num(row?.full_tp_sl?.sl_trigger_price);
-  const partSl = num(row?.partial_tp_sl?.sl_trigger_price);
-  const sl = fullSl != null && fullSl > 0 ? fullSl : null;
+  // A stop with a size of its own (what an order's own TP / SL becomes) covers the position when that size does. The SDK hands
+  // over the newest of these orders only, so with more than one resting nobody here can say how much they cover.
+  const part = row?.partial_tp_sl, partSl = num(part?.sl_trigger_price), partQty = Math.abs(num(part?.algo_order?.quantity) ?? 0);
+  const covers = partSl != null && partSl > 0 && partQty >= size * 0.999;
+  const sl = fullSl != null && fullSl > 0 ? fullSl : covers ? partSl : null;
   const stop = sl == null
-    ? { kind: partSl != null && partSl > 0 ? "partial" : "none" }
+    ? { kind: num(part?.order_num) > 1 ? "several" : partSl != null && partSl > 0 ? "partial" : "none" }
     : (() => {
         const onLossSide = long ? sl < mark : sl > mark;
         const pastLiq = liq != null && (long ? sl <= liq : sl >= liq);
@@ -66,6 +69,7 @@ export function positionFlags(p) {
   else if (p.liqDistPct != null && p.liqDistPct <= LIQ_WATCH_PCT) out.push({ level: "watch", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
   if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}. The loss is open until liquidation${p.lossToLiq != null ? ` (about ${usd(p.lossToLiq)})` : ""}.` });
   if (p.stop.kind === "partial") out.push({ level: "watch", text: `${p.coin} has a stop on part of the position only.` });
+  if (p.stop.kind === "several") out.push({ level: "watch", text: `${p.coin} has more than one TP / SL order resting. Check that the stops cover the whole position.` });
   return out;
 }
 
@@ -125,7 +129,7 @@ export function riskLine(p) {
     if (p.stop.pastLiq) parts.push("stop past liquidation (never fires)");
     else if (p.stop.lockedIn) parts.push("stop locks in profit");
     else parts.push(`stop loses ${usd(p.stop.loss)}${p.stopShareOfEquity != null ? ` (${p.stopShareOfEquity.toFixed(1)}% of account)` : ""}`);
-  } else parts.push(p.stop.kind === "partial" ? "stop on part only" : "no stop");
+  } else parts.push(p.stop.kind === "partial" ? "stop on part only" : p.stop.kind === "several" ? "more than one TP / SL order" : "no stop");
   if (p.fundingPerDay != null && Math.abs(p.fundingPerDay) >= 0.01) parts.push(`funding ${p.fundingPerDay < 0 ? "pays" : "earns"} ${usd(Math.abs(p.fundingPerDay))}/day`);
   return parts.join(" · ");
 }

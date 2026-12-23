@@ -9,13 +9,16 @@ import { tickPrice } from "./tickPrice.mjs";
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const EXITS = new Set(["TP_SL", "POSITIONAL_TP_SL"]);
 
-/** The TP / SL legs still armed under an order, as text; null = none. */
-function exitsText(o, tick) {
+/** The TP / SL legs still armed under an order: { TP, SL } prices; a leg that isn't there is null. */
+function armedExits(o) {
   const legs = [], walk = (c) => { if (!c) return; if (["TAKE_PROFIT", "STOP_LOSS"].includes(c.algo_type)) legs.push(c); (c.child_orders ?? []).forEach(walk); };
   (o?.child_orders ?? []).forEach(walk);
   const armed = legs.filter((l) => num(l.trigger_price) > 0 && !["CANCELLED", "REJECTED", "FILLED"].includes(String(l.algo_status ?? "").toUpperCase()));
-  const say = (type, word) => { const l = armed.find((x) => x.algo_type === type); return l ? `${word} ${tickPrice(l.trigger_price, tick)}` : null; };
-  return [say("TAKE_PROFIT", "TP"), say("STOP_LOSS", "SL")].filter(Boolean).join(" · ") || null;
+  const at = (type) => num(armed.find((x) => x.algo_type === type)?.trigger_price);
+  return { TP: at("TAKE_PROFIT"), SL: at("STOP_LOSS") };
+}
+function exitsText(o, tick) {
+  return Object.entries(armedExits(o)).filter(([, p]) => p).map(([word, p]) => `${word} ${tickPrice(p, tick)}`).join(" · ") || null;
 }
 
 export function orderCard(o, tick = null) {
@@ -54,6 +57,16 @@ export function orderCards(rows, { symbol, ticks = {} } = {}) {
     .filter((x) => x.card && !seen.has(x.card.key) && seen.add(x.card.key))
     .sort((a, b) => Number(b.card.symbol === symbol) - Number(a.card.symbol === symbol) || b.at - a.at)
     .map((x) => /** @type {NonNullable<ReturnType<typeof orderCard>>} */ (x.card));
+}
+
+/** The same orders as levels on the chart of `symbol` (chartLines.mjs): limits, stops and the exits still armed under them. */
+export function orderLines(rows, symbol) {
+  return (Array.isArray(rows) ? rows : []).filter((/** @type {any} */ o) => o?.symbol === symbol && orderCard(o)).flatMap((/** @type {any} */ o) => {
+    const kind = String(o.algo_type ?? ""), limit = String(o.side).toUpperCase() === "BUY" ? "Buy" : "Sell";
+    const own = EXITS.has(kind) || kind === "TRAILING_STOP" ? null : kind === "STOP" ? ["Stop", num(o.trigger_price)]
+      : String(o.type ?? "").toUpperCase() === "MARKET" ? null : [limit, num(o.price)];
+    return [own, ...Object.entries(armedExits(o))].filter((l) => l && Number(l[1]) > 0).map((l) => ({ kind: /** @type {const} */ ("order"), label: String(l[0]), price: Number(l[1]) }));
+  });
 }
 
 /** Why there is no list, in words; null = show it. The section is not there at all until the account can trade. */

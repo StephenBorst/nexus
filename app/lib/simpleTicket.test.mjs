@@ -36,10 +36,24 @@ test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", (
 test("every read has to be in and fresh: the button names what is missing and there is no order behind it", () => {
   const cases = [
     [{ waiting: "Waiting for a live price…" }, /live price/], [{ infos: {} }, /order rules/], [{ mark: null }, /live price/], [{ positions: null }, /account/],
-    [{ collateral: null }, /account/], [{ accountInfo: null }, /account/], [{ currentLeverage: null }, /Pick your leverage/], [{ collateral: 0 }, /No collateral/],
+    [{ collateral: null }, /account/], [{ accountInfo: null }, /account/], [{ currentLeverage: null }, /Pick your leverage/], [{ collateral: 0 }, /No USDC/], [{ unlisted: true }, /^ETH isn’t listed here$/],
     [{ sizeText: "" }, /Enter a size/], [{ sizeText: "9.99" }, /Minimum is \$10/], [{ sizeText: "99999" }, /^Max is \$[\d,]+ at 5×$/], [{ type: "LIMIT" }, /Enter a price/],
   ];
   for (const [o, words] of cases) { const t = tk(o); assert.match(t.label, words); assert.equal(t.ready, false); assert.equal(t.plan, null, `${t.label} must leave nothing to send`); }
+});
+
+test("nothing to trade with: a deposit is the button; on a linked phone, or with positions using it all, the reason is said instead", () => {
+  const empty = tk({ collateral: 0, canDeposit: true }), phone = tk({ collateral: 0, canDeposit: false }), used = tk({ collateral: 0, canDeposit: true, positions: [held(0.5)] });
+  assert.deepEqual([empty.deposit, empty.label, empty.ready, empty.plan], [true, "Deposit USDC to trade", false, null]);
+  assert.deepEqual([phone.deposit, phone.label], [false, "No USDC to trade with"]); assert.match(phone.how, /linked/);
+  assert.deepEqual([used.deposit, used.label], [false, "No collateral free at 5×"]); assert.match(used.how, /positions and orders/);
+  assert.equal(tk({ collateral: null, canDeposit: true }).deposit, false, "an unread balance is never an empty one");
+  assert.equal(tk({ canDeposit: true }).deposit, false);
+});
+
+test("a size too big to open has no liquidation price, and its margin is what it would need", () => {
+  const t = tk({ sizeText: "99999" });
+  assert.match(t.est, /^Est\. liquidation — · Fee/); assert.match(t.marginText, /^needs \$/);
 });
 
 test("waitingFor: a stopped price, an unread account and a dead account socket are three different waits", () => {

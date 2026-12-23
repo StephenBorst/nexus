@@ -5,11 +5,13 @@ import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
 import { Button } from "@/components/ui";
 import { setTradeMode } from "@/hooks/useTradeMode";
+import { useReportLines, type OnLines } from "@/hooks/useChartLines";
 import type { SimpleOrders } from "@/hooks/useSimpleOrders";
+import { positionLines } from "@/lib/chartLines.mjs";
 import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
 import { TONE } from "./tone";
 
-export function SimplePositions({ symbol, ticks, onPick, orders }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void; orders: SimpleOrders }) {
+export function SimplePositions({ symbol, ticks, onPick, orders, onLines }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void; orders: SimpleOrders; onLines: OnLines }) {
   const { state } = useAccount();
   const { address, status } = state as { address?: string; status?: number };
   const [{ rows }, , { isLoading }] = usePositionStream();
@@ -27,6 +29,7 @@ export function SimplePositions({ symbol, ticks, onPick, orders }: { symbol: str
     if (row) void orders.close(key, row, infos?.[row.symbol]);
   };
   const note = positionsNote({ address, status, loading: isLoading, rows, count: cards.length });
+  useReportLines(note ? [] : positionLines(rows as object[] | null, symbol), onLines);
   return (
     <section aria-label="Your positions" style={{ minHeight: 112 }}>
       <h2 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>Positions{!note && cards.length > 0 ? <span style={{ color: C.text.fog, fontWeight: 500 }}> · {cards.length}</span> : null}</h2>

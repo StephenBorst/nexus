@@ -65,7 +65,7 @@ export function RiskDeskView({ desk }: { desk: RiskDesk }) {
                   ? p.stop.pastLiq ? <span style={{ color: C.warn }}>Stop past liquidation</span>
                   : p.stop.lockedIn ? "Stop locks in profit"
                   : <>Stop loses <span style={{ fontFamily: MONO, color: C.neg }}>{usd(p.stop.loss ?? 0)}</span>{p.stopShareOfEquity != null ? ` (${p.stopShareOfEquity.toFixed(1)}%)` : ""}</>
-                  : p.stop.kind === "partial" ? "Stop on part only" : <span style={{ color: SIGNAL.watch }}>No stop</span>}
+                  : p.stop.kind === "partial" ? "Stop on part only" : p.stop.kind === "several" ? "Several TP / SL orders" : <span style={{ color: SIGNAL.watch }}>No stop</span>}
               </span>
               <span style={small}>
                 {p.fundingPerDay == null ? "Funding unread"

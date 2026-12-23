@@ -2,15 +2,20 @@
 // Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
-  useAccountInfo, useCollateral, useHoldingStream, useLeverageBySymbol, useLocalStorage, useMarginModeBySymbol, usePositions, useWsStatus,
+  useAccount, useAccountInfo, useCollateral, useHoldingStream, useLeverageBySymbol, useLocalStorage, useMarginModeBySymbol, usePositions, useWsStatus,
 } from "@orderly.network/hooks";
 import { useCanTrade } from "@orderly.network/react-app";
 import { MarginMode } from "@orderly.network/types";
 import { AuthGuard } from "@orderly.network/ui-connector";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { Button, Chevron } from "@/components/ui";
+import { useReportLines, type OnLines } from "@/hooks/useChartLines";
 import { setTradeMode } from "@/hooks/useTradeMode";
 import type { Plan, SimpleOrders } from "@/hooks/useSimpleOrders";
+import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { openDeposit } from "@/utils/openDeposit";
+import { draftLines } from "@/lib/chartLines.mjs";
+import { LINKED_DEVICE } from "@/lib/simpleTrade.mjs";
 import { accountFresh, feedTicks } from "@/lib/priceFeedWatch.mjs";
 import {
   cleanNumber, collateralRead, confirmLabel, CONFIRM_KEY, CONFIRM_TTL_MS, DEFAULT_SLIPPAGE_PCT, needsConfirm, sameOrder, simpleTicket, SIZE_PCTS, SLIPPAGE_KEY, slippagePct, tapResult, waitingFor,
@@ -38,8 +43,8 @@ function Field({ label, value, onChange, right }: { label: string; value: string
   );
 }
 
-export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
-  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders;
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, onLines }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders; unlisted: boolean; onLines: OnLines;
 }) {
   const [side, setSide] = useState<Side>("LONG");
   const [type, setType] = useState<OrderType>("MARKET");
@@ -55,6 +60,8 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 2_000); return () => window.clearInterval(id); }, []);
 
   const canTrade = useCanTrade();
+  const isMobile = useIsMobile();
+  const linkedPhone = useAccount().state.status === LINKED_DEVICE; // its key trades, but there is no wallet here to deposit from
   const ws = String(useWsStatus());
   const { totalCollateral } = useCollateral();
   const holdings = useHoldingStream();
@@ -67,12 +74,13 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
 
   const t = simpleTicket({
     symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverage: picked, currentLeverage, marginMode, mark, infos,
-    accountInfo, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw),
+    accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw),
     waiting: canTrade ? waitingFor({
       priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding), positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
     }) : null,
   });
   const plan = t.plan as Plan | null;
+  useReportLines(draftLines(t.draft, mark), onLines);
 
   // the confirm step lets go by itself: after a few seconds, or the moment the order is no longer the one it named
   useEffect(() => {
@@ -90,6 +98,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
   const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && !priceText) setPrice(inputPrice(mark, t.tick)); });
   const go = async (button: HTMLElement) => {
     if (t.pro) { setTradeMode("pro", false); return; }
+    if (t.deposit) { openDeposit(isMobile); return; }
     if (!plan || orders.placing) return;
     const tap = tapResult({ confirm: needsConfirm(confirmRaw), armedAt: asking?.at ?? null, now: Date.now() });
     if (tap === "ignore") return;
@@ -155,7 +164,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
         : <p style={{ ...quiet, textAlign: "center" }}>{t.est}</p>}
       <AuthGuard buttonProps={{ className: "nx-btn-primary nx-ticket-auth", fullWidth: true }}>
-        <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
+        <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro || t.deposit)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
           {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}
         </Button>
       </AuthGuard>
