@@ -79,7 +79,7 @@ export default function FeaturedLead({
                 textDecorationColor: MUTED,
               }}
             >
-              How it's measured <LxArrowRight size="0.95em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4 }} />
+              How it’s measured <LxArrowRight size="0.95em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4 }} />
             </button>
             {shareHref && (
               <a
