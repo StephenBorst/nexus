@@ -44,7 +44,7 @@ export function is1200x630Png(imageUrl) {
     return false;
   }
   return (
-    clean.includes("embed-mini.png") ||
+    clean.includes("embed-mini.png") || clean.includes("og-v2.png") ||
     clean.includes("/og/") ||
     imageUrl.includes("og.nexustradinglabs.com")
   );
