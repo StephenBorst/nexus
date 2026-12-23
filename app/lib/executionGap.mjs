@@ -5,14 +5,13 @@
 //   - a pair = same coin, same side, opened within PAIR_WINDOW_MIN minutes of each other (both act on the same brain
 //     signal; exec ticks each minute), nearest first, each trade used once;
 //   - per pair: how much later you opened, your entry and exit vs the reference's in bps (+ = yours was worse), and
-//     both R's side by side (never summed or averaged: paper R is the 30-trade judgment's job);
+//     both R's side by side (never summed or averaged);
 //   - missed = the reference took it and you didn't; extra = you took one the reference didn't;
 //   - the config fields where yours differs from the read's own (a tweak changes what is traded, so it is named).
 // Both runs are paper, filled at the mark: the gap here is timing, caps and being busy, never slippage. A live run's
 // slippage is its own record (app/lib/slippage.mjs). Display only; nothing trades on it. Pure; tested.
-// borst 2026-11-28 ("counts + pairs until 30"): numbers only, no comparative words. Each run as n of 30 (the judgment's
-// count); medians only from GAP_MIN_MATCHED paired trades; no mean R or beat-random before a run's 30-trade verdict
-// (that is the judgment's job). A user's run never moves a stage (NO_STAGE_LINE).
+// Numbers only, no comparative words (borst 2026-11-28). Each run as its closed trade count; medians only from
+// GAP_MIN_MATCHED paired trades. A visitor's run is their own: it is never counted in the read's record (OWN_RUN_LINE).
 
 import { readPaperConfig } from "./housePaper.mjs";
 import { tradeR, countedPaperTrades } from "./paperRun.mjs";
@@ -20,8 +19,7 @@ import { registrationFor } from "./readPipeline.mjs";
 
 export const PAIR_WINDOW_MIN = 10;
 export const GAP_MIN_MATCHED = 5;
-export const GAP_TARGET = 30;
-export const NO_STAGE_LINE = "Your run never moves this read’s stage. Only the read’s own run is judged.";
+export const OWN_RUN_LINE = "Your run is your own. It never counts in this read’s record.";
 export const GAP_SIGN_LINE = "+ bps = your fill paid more than the read’s own run. Lag = minutes after its entry.";
 export const GAP_LINE_PAPER = "Both runs are paper, filled at the mark: this gap is timing, caps and being busy, not slippage.";
 
@@ -122,8 +120,8 @@ export function executionGap({ read, config, state, refWallet, refState, now = D
     // Medians only from GAP_MIN_MATCHED paired trades: fewer is an anecdote, not a number to read.
     medianEntryBps: enough && entryGaps.length ? r1(median(entryGaps)) : null,
     medianLagMin: enough ? r1(median(pairs.map((p) => p.lagMin))) : null,
-    // Each run as n of 30 closed trades since its own record start (the 30-trade judgment's count).
-    runs: { mine: { count: lifetimeCount(state, read), target: GAP_TARGET }, ref: { count: lifetimeCount(refState, read), target: GAP_TARGET } },
+    // Each run's closed trades since its own record start.
+    runs: { mine: { count: lifetimeCount(state, read) }, ref: { count: lifetimeCount(refState, read) } },
     configDiff: diff,
   };
 }
@@ -140,10 +138,4 @@ export function gapLine(g) {
   else if (g.matched) s += ` Medians from ${GAP_MIN_MATCHED} paired trades (${g.matched} so far).`;
   if (g.configDiff?.entries?.length) s += ` Your config differs in ${g.configDiff.entries.join(", ")}: that changes which trades are taken, so it is a different run.`;
   return s;
-}
-
-/** The runs as counts: "Your run 3 of 30 · its own run 6 of 30". */
-export function runsLine(g) {
-  if (!g || g.unread || !g.runs) return null;
-  return `Your run ${g.runs.mine.count} of ${g.runs.mine.target} · its own run ${g.runs.ref.count} of ${g.runs.ref.target}`;
 }

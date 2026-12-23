@@ -1,4 +1,4 @@
-// The wide stop beside a read's house verdict (docs/research/exit-wide-stop-prereg.md, signed 2026-12-11): its wide-stop
+// The wide stop beside a read's own run (docs/research/exit-wide-stop-prereg.md, signed 2026-12-11): its wide-stop
 // paper run and the same events graded on both stops, from GET /signals/wide-stop/:read. Words: app/lib/wideStopView.mjs.
 // Ink only (a stop multiple is not money); this component formats nothing.
 import { ArrowUpRight as LxArrowUpRight } from "lucide-react";
@@ -27,7 +27,6 @@ export function WideStopSection({ read, compact = false }: { read: string; compa
       <div style={head}>{v.title}</div>
       {!compact && <p style={{ margin: "0 0 10px", fontFamily: UI, fontSize: 14, lineHeight: 1.6, color: FOG }}>{v.intro}</p>}
       <p style={{ margin: "0 0 8px", fontFamily: UI, fontSize: compact ? 13.5 : 15, lineHeight: 1.6, color: BRIGHT }}>{v.run}</p>
-      {v.badge && <p style={{ margin: "0 0 8px", fontFamily: UI, fontSize: 14, lineHeight: 1.6, color: FOG }}>{v.badge}</p>}
       <ul style={{ margin: 0, paddingLeft: 18, color: FOG, fontFamily: UI, fontSize: compact ? 13 : 14, lineHeight: 1.7 }}>
         {v.part1.map((l) => <li key={l}>{l}</li>)}
       </ul>

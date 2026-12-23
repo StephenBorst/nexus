@@ -81,8 +81,7 @@ test("semantic verdict colours stay: /proof still reads SIGNAL / yellow / red to
   assert.ok(count(read("components/MarketStory.tsx") + read("pages/proof/CarrySleeve.tsx"), /SIGNAL\.|C\.neg|C\.pos/g) > 0);
 });
 
-test("the pass adds no colour literals: FeaturedLead has none, LabHeader keeps only the two rgba it already had on main", () => {
-  assert.equal(count(read("pages/proof/FeaturedLead.tsx"), /#[0-9a-fA-F]{3,8}\b|rgba?\(/g), 0);
+test("the pass adds no colour literals: LabHeader keeps only the two rgba it already had on main", () => {
   assert.equal(count(read("pages/lab/LabHeader.tsx"), /#[0-9a-fA-F]{3,8}\b/g), 0, "no hex in LabHeader");
   assert.equal(count(read("pages/lab/LabHeader.tsx"), /rgba?\(/g), 2, "the two pre-existing rgba (a hairline and a shadow) are the only ones");
 });

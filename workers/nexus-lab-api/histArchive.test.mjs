@@ -166,6 +166,6 @@ test("wired: the archive covers every series the board loads, and every grader r
   for (const c of build.match(/const COINS = \[(.*?)\]/)[1].match(/[A-Z]+/g)) assert.ok(ARCHIVE_COINS.includes(c), c);
   assert.equal(ARCHIVE_KEYS.length, 19 * 8);
   assert.match(idx, /minute === ARCHIVE_RUN_MINUTE[\s\S]{0,400}if \(r\.ok\) await stampJob\(env, "histarc"\)/);
-  for (const f of ["./parityEvents.mjs", "./paperJudge.mjs", "./autopsyJob.mjs", "./routes-rulecheck.mjs"]) assert.match(src(f), /historyReader\(/, f);
+  for (const f of ["./parityEvents.mjs", "./routes-rulecheck.mjs"]) assert.match(src(f), /historyReader\(/, f);
   assert.match(src("./opsDigest.mjs"), /historyItems\(board\?\.history, nowMs\)/);
 });

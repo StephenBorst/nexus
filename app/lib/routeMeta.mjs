@@ -58,29 +58,17 @@ export const ROUTE_META = Object.freeze({
 });
 
 /**
- * /proof's record pages get their own link card (borst 2026-12-12, same pattern as the autopsy page in #668): a shared
- * link to the timeline or the graveyard says what it is, not the site blurb. They are NOT in ROUTE_META on purpose: that
+ * /proof's sub-pages get their own link card (borst 2026-12-12, same pattern as the autopsy page in #668): a shared
+ * link to the studies page says what it is, not the site blurb. They are NOT in ROUTE_META on purpose: that
  * table is the sitemap and every entry there needs its own Function directory; these are sub-pages of /proof,
- * served by functions/proof/timeline.js, graveyard.js and studies.js through the same gateRoutePage. The card is the record card
+ * served by functions/proof/studies.js through the same gateRoutePage. The card is the record card
  * (today's counts, dated URL).
  */
 export const PROOF_SUBPAGES = Object.freeze({
-  "/proof/timeline": {
-    name: "The timeline: every change to every read",
-    description: "Every dated change to every registered read: stage moves, locks, failing labels and signed pages. Dates are when the daily watcher recorded each change.",
-    image: RECORD_IMAGE,
-    dailyImage: true,
-  },
-  "/proof/graveyard": {
-    name: "The graveyard: reads that failed or fell back",
-    description: "Every read that failed, fell back or was dropped, with the date and the number. Nothing is hidden or deleted; a failing read keeps running and can recover.",
-    image: RECORD_IMAGE,
-    dailyImage: true,
-  },
   // borst 2026-12-13: the conditioner studies page (stress hours, BTC's 4h trend, macro print window + weekend hours).
   "/proof/studies": {
     name: "Studies: market conditions, graded before any filter",
-    description: "Each study asks whether the registered reads do worse under one market condition, before that condition may become a switch in the agent.",
+    description: "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent.",
     image: RECORD_IMAGE,
     dailyImage: true,
   },

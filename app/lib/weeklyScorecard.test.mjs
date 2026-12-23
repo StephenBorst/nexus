@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lastCompletedWeek, weeklyCalls, weeklyPaper, weeklySnapshot, sideLine, stageLine, callsLine, weekLabel } from "./weeklyScorecard.mjs";
+import { lastCompletedWeek, weeklyCalls, weeklyPaper, weeklySnapshot, sideLine, callsLine, weekLabel } from "./weeklyScorecard.mjs";
 import { callPulse } from "./callPulse.mjs";
 
 // The weekly scorecard (borst 2026-11-16, pipeline-if-then.md "Weekly scorecard").
@@ -30,33 +30,34 @@ test("calls: people and engines apart, only this week's grades, MAE/MFE medians 
   assert.equal(p.engines.gradedWeek, w.engines.graded);
 });
 
-test("paper: counts only, never a sum or average of R before the judgment", () => {
+test("paper: counts only, never a sum or average of R", () => {
   const state = { paper_agg: { trades: 8 }, paper_trades: [
     { opened_at: "2026-11-11T00:00:00Z", closed_at: "2026-11-12T00:00:00Z", reason: "SL", pnl: -30 }, { opened_at: "2026-11-13T00:00:00Z", closed_at: "2026-11-14T00:00:00Z", reason: "TP", pnl: 45 },
     { opened_at: "2026-11-01T00:00:00Z", closed_at: "2026-11-02T00:00:00Z", reason: "TP", pnl: 45 } ] };
-  const [p] = weeklyPaper({ level_reclaim: { wallet: "0x95e2", state, verdict: "ACCRUING" } }, W);
-  assert.deepEqual(p, { axis: "level_reclaim", wallet: "0x95e2", closedWeek: 2, targets: 1, stops: 1, timeStops: 0, other: 0, trades: 8, of: 30, verdict: "ACCRUING" });
+  const [p] = weeklyPaper({ level_reclaim: { wallet: "0x95e2", state } }, W);
+  assert.deepEqual(p, { axis: "level_reclaim", wallet: "0x95e2", closedWeek: 2, targets: 1, stops: 1, timeStops: 0, other: 0, trades: 8 });
   assert.doesNotMatch(JSON.stringify(p), /pnl|meanR|sumR|"r"/, "no R or dollars leave the paper block");
   assert.deepEqual(weeklyPaper({ x: { wallet: "0x1", state: null } }, W), [{ axis: "x", wallet: "0x1", unread: true }], "unread, never zero");
 });
 
-const board = (events, stage = "REGISTERED") => ({
+const board = (events, status = "running") => ({
   asOf: "2026-11-16T18:53:49Z", tide: { from: "2026-08-07T16:00:00Z", to: "2026-11-16T07:00:00Z", LONG: { meanR: -0.18 }, SHORT: { meanR: 0.2 } },
   axes: [{ name: "oi_div_reversal_4h", oos: { sides: { LONG: { events: 48, r: { meanR: -0.04 } }, SHORT: { events: 42, r: { meanR: 0.52 } } },
     random: { bySide: { LONG: { pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { pctBeaten: 23.7, randomMedianR: 0.68 } } } } }],
-  pipeline: { reads: [{ axis: "oi_div_reversal_4h", stage, next: "mean R > 0 with both halves agreeing", registeredAt: "2026-10-28T00:00:00Z", numbers: { events, meanR: 0.22, holdoutEvents: 0 } }] },
+  pipeline: { reads: [{ axis: "oi_div_reversal_4h", status, live: false, registeredAt: "2026-10-28T00:00:00Z", numbers: { events, meanR: 0.22, holdoutEvents: 0 } }] },
 });
 
-test("snapshot: new-data numbers per read, the week's new events and stage move from last week's snapshot", () => {
+test("snapshot: new-data numbers per read, the week's new events and each read's status", () => {
   const first = weeklySnapshot({ board: board(90), calls: weeklyCalls([], W), paper: [], week: W, builtAt: at("2026-11-16T20:29:00Z") });
   assert.equal(first.reads[0].eventsWeek, null, "no last week = no weekly count, never a guess");
   assert.equal(first.reads[0].holdout.meanR, null);
   assert.deepEqual(first.reads[0].sides.SHORT, { n: 42, meanR: 0.52, randomR: 0.68, pct: 23.7 });
   assert.equal(first.from, "2026-11-09T00:00:00.000Z");
   const W2 = lastCompletedWeek(at("2026-11-23T00:29:00Z"));
-  const second = weeklySnapshot({ board: board(101, "LEAD"), prev: first, calls: weeklyCalls([], W2), paper: [], week: W2, builtAt: at("2026-11-23T00:29:00Z") });
+  const second = weeklySnapshot({ board: board(101, "stopped"), prev: first, calls: weeklyCalls([], W2), paper: [], week: W2, builtAt: at("2026-11-23T00:29:00Z") });
   assert.equal(second.reads[0].eventsWeek, 11);
-  assert.equal(stageLine(second.reads[0]), "REGISTERED → LEAD");
+  assert.deepEqual([first.reads[0].status, second.reads[0].status, second.reads[0].live], ["running", "stopped", false]);
+  assert.equal("stage" in second.reads[0], false);
   assert.equal(weeklySnapshot({ board: null }), null, "an unread board writes no week");
   assert.doesNotMatch(JSON.stringify(second), /\bedge\b|proven/i);
 });

@@ -1,41 +1,16 @@
-// ── The Lab's pipeline bar + paper on one coin (borst 2026-11-29, "make the Lab Wire the home") ─────────────────────
-// Pure, tested (wirePipeline.test.mjs). Built from what the Wire already reads (the scoreboard and every registered
-// read's paper run) plus each clearable read's recorded paper verdict, through the SAME rules /proof uses:
-//   - the status line (wireStatus.mjs) = statusCounts(boardGroups(axes, reads, archived, { judgments, locks })) → statusLine,
-//     so the Lab's "0 cleared · 2 leads · 15 still testing" can never differ from /proof's;
-//   - a verdict counts only as usePaperJudgments reads it (`slimJudgment`, ONE copy, the hook imports it);
-//   - the Wire's "PAPER TRADES OPEN NOW" peeks were cut 2026-12-10 (borst): open paper runs have ONE home, the Lab's
-//     Hero Table. One trade's R, never a sum or an average, still holds for every paper line below.
-// Display only: nothing here grades, and no stage moves.
+// ── Paper on one coin, and the Wire's quiet state (borst 2026-11-29, "make the Lab Wire the home") ───────────────────
+// Pure, tested (wirePipeline.test.mjs). Built from every registered read's paper run, as the Wire already reads them.
+// Counts and one trade's R; never a sum or an average. Open paper runs have ONE home, the Lab's Hero Table.
+// Display only. The Lab's status line lives in ./wireStatus.mjs (worker only).
 
 import { splitLabel } from "./signalCard.mjs";
-import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
-
-/** A /signals/paper-judge/:axis reply as the CLEARED badge reads it (usePaperJudgments' shape). One copy. */
-export function slimJudgment(j) {
-  if (!j || typeof j !== "object") return null;
-  const rc = j.randomCheck || null;
-  // Takes a raw judgment (randomCheck nested) or an already-slim one (/signals/paper-verdicts: random at the top).
-  return { recorded: j.recorded === true, verdict: j.verdict, random: rc?.verdict ?? j.random, randomPct: rc?.pctBeaten ?? j.randomPct ?? null,
-    randomUsable: rc?.usable ?? j.randomUsable ?? null, target: j.target, judgedAt: j.judgedAt ?? null, meanNetBps: j.meanNetBps ?? null };
-}
-
-/** The reads whose recorded verdict the badge needs: served Tradeable / Paper with a paper wallet or a house run. */
-export function judgmentAxes(reads, { anyStage = false } = {}) {
-  return (Array.isArray(reads) ? reads : [])
-    .filter((r) => r && r.axis && (anyStage || r.stage === "PAPER" || r.stage === "TRADEABLE") && (r.paperWallet || r.axis in HOUSE_PAPER_IDS))
-    .map((r) => r.axis);
-}
-
-// The status line (`pipelineStatus`) lives in ./wireStatus.mjs, read by the worker only (2026-12-20): importing
-// proofLayout + readTable here let Rollup merge /proof's helpers into this chunk, which /lab loads at start (+7 KB gzip).
 
 const sideWord = (s) => String(s || "").toLowerCase();
 const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
 const signedR = (r) => (typeof r === "number" && Number.isFinite(r) ? `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(2)}R` : null);
 
-/** Said once under a coin's paper card: what a paper run is, and that it isn't a grade yet. */
-export const PEEKS_LINE = "Each read trades its own paper wallet. Judged once, at 30 closed trades; until then a count, not a grade.";
+/** Said once under a coin's paper card: what a paper run is. */
+export const PEEKS_LINE = "Each read trades its own paper wallet. Paper only: no real money.";
 
 // ── Paper on one coin (borst 2026-11-29, "move it up"): the token page's strip + card, and the drawer. ─────────────────
 // Served as `coins` on the Wire (built from every registered read's paper run): per coin, every read that holds a paper
@@ -67,7 +42,7 @@ export function coinRuns(sc, paperRuns, now) {
       if (!open && !closedRecently) continue;
       (by[c] ||= []).push({
         axis, name: splitLabel(labels.get(axis) || axis).main || axis, house: !!run.house,
-        count: Number.isFinite(Number(run.count)) ? Number(run.count) : null, target: Number(run.target) || 30,
+        count: Number.isFinite(Number(run.count)) ? Number(run.count) : null,
       exits: run.exits && typeof run.exits === "object" ? { target: run.exits.target ?? 0, stop: run.exits.stop ?? 0, time: run.exits.time ?? 0, other: run.exits.other ?? 0 } : null,
         open: open ? { side: open.side, openedAt: open.openedAt || null } : null,
         lastHere: last ? { side: last.side, exit: exitWord(last), r: typeof last.r === "number" ? last.r : null, closedAt: last.closedAt } : null,
@@ -128,10 +103,10 @@ export function coinHeadline(v) {
   return parts.join(" ");
 }
 
-/** One entry: "17 of 30 · open long · last here: short, target +1.69R, 3d ago". This coin's trades only. */
+/** One entry: "17 trades · open long · last here: short, target +1.69R, 3d ago". This coin's trades only. */
 export function coinEntryLine(e, now = Date.now()) {
   const parts = [];
-  if (e.count != null) parts.push(`${e.count} of ${e.target}`);
+  if (e.count != null) parts.push(`${e.count} ${e.count === 1 ? "trade" : "trades"}`);
   if (e.open) parts.push(`open ${sideWord(e.open.side)}`);
   if (e.lastHere) {
     const r = signedR(e.lastHere.r);
@@ -143,9 +118,9 @@ export function coinEntryLine(e, now = Date.now()) {
 // ── Paper history on one coin (borst 2026-11-30, the coin panel's expander) ─────────────────────────────────────────
 // Served as `coinHistory` on the Wire (v4), from the same paper-run reads: per coin, every CLOSED paper trade any read
 // made on it (each run's retained rows), newest first, capped at COIN_HISTORY_MAX, with the total and how many reads.
-// Each row is one trade with ITS OWN R: never a sum, an average or a win rate (a run is judged once, at 30 trades).
+// Each row is one trade with ITS OWN R: never a sum, an average or a win rate.
 export const COIN_HISTORY_MAX = 12;
-export const HISTORY_LINE = "One row per closed paper trade, each with its own R. Never summed: each read is judged once, at 30 trades.";
+export const HISTORY_LINE = "One row per closed paper trade, each with its own R. Never summed.";
 
 /** @returns {Record<string, { total: number, reads: number, trades: any[] }>} */
 export function coinHistory(sc, paperRuns) {

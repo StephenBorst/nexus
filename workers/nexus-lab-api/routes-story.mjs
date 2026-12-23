@@ -22,7 +22,7 @@ import { fundingByHour } from "../../app/lib/funding.mjs";
 import { paperFeeRate } from "../../app/lib/paperCosts.mjs";
 import { marketStory } from "../../app/lib/marketStory.mjs";
 
-export const STORY_CACHE_KEY = "signals:story:v2";
+export const STORY_CACHE_KEY = "signals:story:v3";
 export const STORY_FRESH_MS = 3 * 60_000;
 /** More unread bots than this and the build isn't stored: the last good one keeps serving. */
 export const STORY_MAX_UNREAD = 2;
@@ -52,7 +52,7 @@ export async function composeStory(env, { now = Date.now() } = {}) {
   const claims = await readPaperClaims(env);
   const [bots, yardsticks] = await Promise.all([
     Promise.all(REGISTERED_READS.map(async (r) => ({
-      ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH",
+      ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH", status: r.status, live: r.live,
     }))),
     Promise.all(Object.entries(YARDSTICK_IDS).map(([name, id]) => readBot(env, name, id, { absent: "fresh" }))),
   ]);

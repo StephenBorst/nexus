@@ -129,7 +129,7 @@ test("autopsy page: loading, missing, bad name and unread all say so", () => {
   assert.equal(autopsyView(null).state, "loading");
   const miss = autopsyView({ status: 404, body: { error: "no_autopsy" } });
   assert.equal(miss.state, "missing");
-  assert.match(miss.message, /No autopsy yet/);
+  assert.match(miss.message, /No autopsy was written for this one/);
   assert.equal(autopsyView({ status: 400, body: { error: "bad_read" } }).state, "missing");
   for (const reply of [{ status: 503, body: { error: "store_unread" } }, { status: null, body: null }, { status: 200, body: {} }, { status: 404, body: null }]) {
     const v = autopsyView(reply);

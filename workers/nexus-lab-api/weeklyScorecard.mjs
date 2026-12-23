@@ -1,6 +1,6 @@
 // The weekly scorecard (borst 2026-11-16, pipeline-if-then.md "Weekly scorecard"; rules app/lib/weeklyScorecard.mjs).
 // Hourly at WEEKLY_RUN_MINUTE: if the last complete week (Monday 00:00 UTC → Monday) has no snapshot yet, build it from
-// what this worker already stores (the scoreboard, the Lab records, exec's paper state, the recorded judgments), write
+// what this worker already stores (the scoreboard, the Lab records, exec's paper state), write
 // it ONCE under a lock, and add it to the index with its sha256. A written week is never rewritten. Reads only; the
 // only writes are proof:weekly:{week} and proof:weekly:index in LAB_STORE. No route writes here.
 //
@@ -8,13 +8,12 @@
 // `curl -s …/proof/weekly/2026-11-09 | sha256sum` matches the published hash.
 import { lastCompletedWeek, weeklyCalls, weeklyPaper, weeklySnapshot } from "../../app/lib/weeklyScorecard.mjs";
 import { isCurrentStamp } from "./grading.mjs";
-import { PJUDGE_KEY } from "./paperJudge.mjs";
 import { lastGoodKey } from "./scoreboardCache.mjs";
 import { withLock, LOCK_KEYS } from "./lock.mjs";
 
 export const WEEKLY_KEY = (week) => `proof:weekly:${week}`;
 export const WEEKLY_INDEX = "proof:weekly:index";
-export const WEEKLY_RUN_MINUTE = 29; // away from :17, :41, :47, :49, :53
+export const WEEKLY_RUN_MINUTE = 29; // away from :17, :41, :49, :53
 export const WEEKLY_KEEP = 104;      // two years in the index; every snapshot itself is kept
 
 export async function sha256hex(text) {
@@ -60,8 +59,7 @@ export async function runWeekly(env, { now = Date.now(), scorecardKey, lock = (k
   const paperIn = {};
   for (const r of board.pipeline.reads || []) {
     if (!r?.paperWallet) continue;
-    const judged = await readJson(env.LAB_STORE, PJUDGE_KEY(r.axis));
-    paperIn[r.axis] = { wallet: r.paperWallet, state: await readJson(agentKv, `agent:state:${String(r.paperWallet).toLowerCase()}`), verdict: judged?.verdict ?? null };
+    paperIn[r.axis] = { wallet: r.paperWallet, state: await readJson(agentKv, `agent:state:${String(r.paperWallet).toLowerCase()}`) };
   }
   const index = await readIndex(env);
   const prev = index.length ? await readJson(env.LAB_STORE, WEEKLY_KEY(index[0].week)) : null;

@@ -80,11 +80,12 @@ const ORIG = {
     "onKeyDown": 1,
     "mono": 5
   },
+  // 2026-12-23: proof effects 3 -> 2 (the paper-verdicts read left with the verdicts)
   "proof": {
     "hex": 15,
     "rgba": 0,
     "fetch": 1,
-    "effect": 3,
+    "effect": 2,
     "toFixed": 3,
     "minH": 1,
     "onClick": 11,

@@ -3,16 +3,15 @@
 // source keeps its own cache and logic):
 //   board  = /intel/axis-backtest, slimmed to what the Shelf, the read block and the agent preview read
 //   counts = /signals/paper-counts        halt = /ops/halt        live = /agents/live (a count)
-//   judge.<read> = /signals/paper-judge/<read>, for each read whose block needs its judgment
 // The client sends the etags it holds (`?have=name:etag,…`): a matching part comes back { unchanged }, every part
 // unchanged = 304 with no body. A part whose source failed, timed out or answered something else is { unread, reason }:
 // never an empty list, never dropped. Good reads are kept in Cloudflare's free per-location cache (the Cache API) for
-// a short while, so many viewers share one read and a slow source (a live paper judgment can take seconds) fills the
+// a short while, so many viewers share one read and a slow source fills the
 // cache for the next request even when this one gave up waiting. A failed read is never cached. Read-only.
 
 import { cors } from "./shared.mjs";
 import {
-  SNAPSHOT_PARTS, PICK, pickJudge, judgeReads, parseHave, snapshotReply, JUDGE_PREFIX,
+  SNAPSHOT_PARTS, PICK, parseHave, snapshotReply,
 } from "../../app/lib/labSnapshot.mjs";
 
 export const SNAPSHOT_SOURCES = Object.freeze({
@@ -22,11 +21,9 @@ export const SNAPSHOT_SOURCES = Object.freeze({
   live: "/agents/live",
 });
 /** How long a GOOD read of each part is shared from the per-location cache, in seconds. */
-export const PART_TTL_S = Object.freeze({ board: 60, counts: 60, halt: 30, live: 60, judge: 300 });
+export const PART_TTL_S = Object.freeze({ board: 60, counts: 60, halt: 30, live: 60 });
 export const SOURCE_TIMEOUT_MS = 8_000;
-/** At most this many judgment parts (a bound on the work one request can start). */
-export const JUDGE_MAX = 12;
-const CACHE_BASE = "https://og.nexustradinglabs.com/__lab-snapshot/v1/";
+const CACHE_BASE = "https://og.nexustradinglabs.com/__lab-snapshot/v2/";
 
 const defaultCache = () => {
   try { return globalThis.caches?.default || null; } catch { return null; }
@@ -85,15 +82,6 @@ export async function handleLabSnapshot(parts, request, env, { dispatch, cache =
 
   const base = await Promise.all(SNAPSHOT_PARTS.map((n) => readPart(n, SNAPSHOT_SOURCES[n], PICK[n], { ...deps, ttlS: PART_TTL_S[n] })));
   const out = Object.fromEntries(SNAPSHOT_PARTS.map((n, i) => [n, base[i]]));
-
-  // The reads whose block needs its judgment, from the board + counts just read. With the board unread, the judgments
-  // this device already holds are still read (and said unread if they fail), never dropped because the board failed.
-  const axes = out.board.data
-    ? judgeReads(out.board.data, out.counts.data)
-    : [...have.keys()].filter((n) => n.startsWith(JUDGE_PREFIX)).map((n) => n.slice(JUDGE_PREFIX.length));
-  const judged = await Promise.all(axes.slice(0, JUDGE_MAX).map((axis) =>
-    readPart(JUDGE_PREFIX + axis, `/signals/paper-judge/${encodeURIComponent(axis)}`, pickJudge, { ...deps, ttlS: PART_TTL_S.judge })));
-  axes.slice(0, JUDGE_MAX).forEach((axis, i) => { out[JUDGE_PREFIX + axis] = judged[i]; });
 
   const reply = await snapshotReply(out, have);
   const tagged = { ...headers, ETag: `"${reply.etag}"` };

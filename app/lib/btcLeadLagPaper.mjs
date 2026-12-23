@@ -6,7 +6,7 @@
 //
 // Loaded only through the hidden link /lab?tab=agent&deploy=btc-lead-lag-paper on a FRESH wallet (a zero-start
 // record), then registered on /ops (paperClaim.mjs). Once registered, that wallet is the run /proof shows and the one
-// judged at 30 trades (paperJudge.mjs `judgmentsFor`); the house run keeps running as data, unjudged.
+// its own record; the house run keeps running as data.
 import { LEVEL_RECLAIM_MAIN_SYMBOLS } from "./levelReclaim.mjs";
 
 export const BTC_LEAD_LAG_DEPLOY = "btc-lead-lag-paper";

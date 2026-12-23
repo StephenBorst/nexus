@@ -1,8 +1,7 @@
 // ── "Ready to go live?" by the house rules (borst 2026-11-27, Agent tab pass) ───────────────────────────────────────
 // The Agent tab used to show READY TO GO LIVE? with a "Go autonomous" button once a paper agent had 5 trades and a
 // positive net. Paper P&L has no fees and no funding (computePnl), and 5 trades is noise: copy running ahead of the
-// grade. This is the card by the same bar the house judges its own reads on (paper-judgment pages: 30 trades, judged
-// after fees and funding):
+// grade. This is the user's own record, read after fees and funding once it holds 30 trades:
 //   · under 30 lifetime trades: the count of 30, nothing to switch,
 //   · 30+ and after-cost net ≤ 0: says so, nothing to switch,
 //   · 30+ and after-cost net > 0: "a reason to look closer, not proof", and the one step it offers is ASSISTED
@@ -24,7 +23,7 @@ export function graduation({ lifetimeTrades, costs }) {
   if (n < GRADUATION_TRADES) {
     return {
       stage: "COUNTING", title: `PAPER RECORD · ${n} OF ${GRADUATION_TRADES} TRADES`, offerAssisted: false,
-      line: `Live money is judged on ${GRADUATION_TRADES} paper trades after fees and funding, the same bar the house reads are held to. ${GRADUATION_TRADES - n} to go. Paper P&L is the price move only.`,
+      line: `From ${GRADUATION_TRADES} trades this card reads your record after fees and funding; fewer say little. ${GRADUATION_TRADES - n} to go. Paper P&L is the price move only.`,
     };
   }
   if (!costs || !Number.isFinite(Number(costs.netUsd)) || !(Number(costs.trades) > 0)) {

@@ -22,7 +22,7 @@ test("the page is signed and pinned above Results; the read counts from 2026-12-
   assert.match(page, /^# btc_lead_lag_short · one-sided read\n\n\*\*SIGNED · registered\.\*\*/);
   assert.match(page, /## Sign-off\n\nSigned: borst, in session, Dec 6, 2026/);
   const reg = REGISTERED_READS.find((r) => r.axis === "btc_lead_lag_short");
-  assert.deepEqual({ ...reg }, { axis: "btc_lead_lag_short", side: "SHORT", registeredAt: "2026-12-07T00:00:00Z", doc: DOC, holdout: true, gradedExit: true, paperWallet: null });
+  assert.deepEqual({ ...reg }, { axis: "btc_lead_lag_short", side: "SHORT", registeredAt: "2026-12-07T00:00:00Z", doc: DOC, holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
 });
 
 test("its events are exactly the parent's SHORT events, through the parent's shared run", () => {

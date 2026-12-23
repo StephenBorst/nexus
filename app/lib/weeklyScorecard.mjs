@@ -3,15 +3,15 @@
 // with its sha256 published so anyone can check a past week wasn't edited. Pure: the worker passes the data in.
 //
 // What it may show (the signed section): each registered read's NEW-DATA numbers (events this week and since
-// registration, mean R, each side against a random entry on that side; "not a grade"), stage moves; paper runs as
-// COUNTS only (no average or sum of R before the 30-trade judgment); graded calls by people and by our engines APART
+// registration, mean R, each side against a random entry on that side; "not a grade"), running / stopped; paper runs as
+// COUNTS only (no average or sum of R); graded calls by people and by our engines APART
 // (count, wins, net R, MAE/MFE medians in R from calls that carry them); no regime split until the trend-gate judge.
 
 import { parsePersonFrom } from "./callPulse.mjs";
 import { registrationFor } from "./readPipeline.mjs";
 import { countedPaperTrades } from "./paperRun.mjs";
 
-export const WEEKLY_V = 1;
+export const WEEKLY_V = 2; // 2 (2026-12-23): status / live per read instead of a stage; weeks stored before keep theirs, unedited
 const DAY = 86_400_000;
 const SIDES = ["LONG", "SHORT"];
 const r2 = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -78,7 +78,7 @@ const sideOf = (o, side) => {
 
 /**
  * Paper runs as counts only. `paper` = { [axis]: { wallet, state } } (exec's agent:state). Trades closed in the week,
- * by exit, and the lifetime count of 30. Never a sum or average of R (the 30-trade judgment does that once).
+ * by exit, and the lifetime count. Never a sum or average of R.
  */
 export function weeklyPaper(paper, { from, to }) {
   return Object.entries(paper || {}).map(([axis, p]) => {
@@ -89,8 +89,7 @@ export function weeklyPaper(paper, { from, to }) {
     const inWeek = rows.filter((t) => { const c = Date.parse(t?.closed_at ?? ""); return Number.isFinite(c) && c >= from && c < to && (!Number.isFinite(regMs) || (Date.parse(t?.opened_at ?? "") || 0) >= regMs); });
     const by = (reason) => inWeek.filter((t) => t.reason === reason).length;
     return { axis, wallet: p.wallet, closedWeek: inWeek.length, targets: by("TP"), stops: by("SL"), timeStops: by("TIMEOUT"),
-      other: inWeek.length - by("TP") - by("SL") - by("TIMEOUT"), trades: countedPaperTrades(st, registrationFor(axis)?.registeredAt), of: 30,
-      verdict: p.verdict ?? null };
+      other: inWeek.length - by("TP") - by("SL") - by("TIMEOUT"), trades: countedPaperTrades(st, registrationFor(axis)?.registeredAt) };
   });
 }
 
@@ -106,7 +105,7 @@ export function weeklySnapshot({ board, prev = null, calls, paper, week, builtAt
     const o = axes.get(r.axis)?.oos, n = r.numbers || {}, p = was.get(r.axis);
     const events = n.events ?? 0;
     return {
-      axis: r.axis, stage: r.stage, stageWas: p ? p.stage : null, next: r.next ?? null,
+      axis: r.axis, status: r.status ?? null, live: r.live === true,
       events, eventsWeek: p ? Math.max(0, events - (p.events ?? 0)) : null,
       meanR: events ? r2(n.meanR) : null,
       sides: Object.fromEntries(SIDES.map((s) => [s, sideOf(o, s)])),
@@ -119,7 +118,7 @@ export function weeklySnapshot({ board, prev = null, calls, paper, week, builtAt
   return {
     v: WEEKLY_V, week: week.week, from: new Date(week.from).toISOString(), to: new Date(week.to).toISOString(),
     builtAt: new Date(builtAt).toISOString(), boardAsOf: board.asOf ?? null, tide, reads, paper, calls,
-    note: "New data = events since each read's registration. Each side is compared with a random entry on the same coins, side and hours. Not a grade: the stage is. Paper runs are counts until their 30-trade judgment.",
+    note: "New data = events since each read's registration. Each side is compared with a random entry on the same coins, side and hours. Not a grade. Paper runs are counts.",
   };
 }
 
@@ -142,11 +141,8 @@ export function sideLine(side, s) {
   return `${S} ${fR(s.meanR)} vs random ${w} ${fR(s.randomR)} (beat ${Math.round(s.pct)}% of replays).`;
 }
 
-/** The stage line for a read this week: a move, or where it stands. */
-export function stageLine(r) {
-  if (r.stageWas && r.stageWas !== r.stage) return `${r.stageWas} → ${r.stage}`;
-  return r.stage;
-}
+/** Where a read stands this week: running, stopped or live. A week stored before 2026-12-23 carries no status = "". */
+export const statusWord = (r) => (r?.status === "stopped" ? "Stopped" : r?.live ? "Live" : r?.status === "running" ? "Running" : "");
 
 /** People / engines in one line each. MAE/MFE only when calls carry them. */
 export function callsLine(b, who) {

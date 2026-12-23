@@ -116,21 +116,21 @@ const pctAway = (a, b) => `${(Math.abs(a - b) / a * 100).toFixed(2)}%`;
 
 /**
  * What the read that flagged this coin contributes to the heading. `block` = useReadBlock's answer (undefined while it
- * loads), `labels` = the scoreboard's read names. A read whose stage can't be read is said so, never named.
- * @returns {{ label: string|null, stageWord: string|null, cleared: boolean, unread?: boolean } | null}
+ * loads), `labels` = the scoreboard's read names. A read whose status can't be read is said so, never named.
+ * @returns {{ label: string|null, live: boolean, unread?: boolean } | null}
  */
 export function frameRead(read, block, labels) {
   if (!read) return null;
-  if (!block || block.kind === "unread") return { label: null, stageWord: null, cleared: false, unread: true };
+  if (!block || block.kind === "unread") return { label: null, live: false, unread: true };
   if (block.kind !== "read") return null;
-  return { label: labels?.[read] ?? null, stageWord: block.stageWord ?? null, cleared: block.cleared === true };
+  return { label: labels?.[read] ?? null, live: block.live === true };
 }
 
-/** The heading: ticketFrame's words, plus a plain line when the read's stage couldn't be read. */
+/** The heading: ticketFrame's words, plus a plain line when the read's status couldn't be read. */
 export function ticketHeading(fr) {
   if (fr && fr.unread) {
     const base = ticketFrame(null);
-    return { ...base, line: `${base.line} A registered read is on this coin. Its stage couldn’t be read right now, so the ticket doesn’t name it.` };
+    return { ...base, line: `${base.line} A registered read is on this coin. Its status couldn’t be read right now, so the ticket doesn’t name it.` };
   }
   return ticketFrame(fr);
 }

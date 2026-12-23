@@ -7,7 +7,6 @@
 import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
-import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 import { coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { pipelineStatus } from "../../app/lib/wireStatus.mjs";
 import { withCloseWrapsWire } from "../../app/lib/paperCloseWrap.mjs";
@@ -21,7 +20,7 @@ import { SURGE_STATE_KEY } from "./surgeWatch.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v8"; // v8 (2026-12-11): + SURGE rows (the 15m volume surge track, BTC / ETH / SOL, graduated from shadow, borst); v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v9"; // v9 (2026-12-23): `pipeline` = running / live / stopped counts, no stage or verdict rows; v8 (2026-12-11): + SURGE rows (the 15m volume surge track, BTC / ETH / SOL, graduated from shadow, borst); v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -58,20 +57,9 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   ]);
   // every registered read's paper run (own wallet, claim or house run), so a house run opening a trade is on the wire
   const paperRuns = await readPaperRuns(dispatch, timeoutMs);
-  // The Lab's pipeline bar (borst 2026-11-29): the board's own counts, with each clearable read's recorded verdict read
-  // the way /proof reads it, so the Lab and /proof can never print different numbers. And one peek per open paper run.
-  // The same verdicts mark a CLEARED read's rows and give it its "cleared the bar" row (signals.mjs readRows).
-  let pipeline = null;
-  let judgments = {};
-  let pv = null;
-  if (sc) {
-    // Every recorded verdict in one read, any stage (FAIL-day drill 2026-12-05): a FAIL on a demoted or house-run read
-    // is news too. Only a recorded PASS that beat random can clear (isCleared), so the bar's counts are unchanged.
-    pv = await readBoard(dispatch, "/signals/paper-verdicts", timeoutMs);
-    judgments = pv?.ok && pv.verdicts && typeof pv.verdicts === "object" ? pv.verdicts : {};
-    pipeline = pipelineStatus(sc, { judgments, locks: PROMOTION_LOCKS });
-  }
-  const reads = sc ? readRows(sc, paperRuns, now, { judgments, locks: PROMOTION_LOCKS }) : [];
+  // The Lab's status line: how many strategies are running, and how many are switched live (wireStatus.mjs).
+  const pipeline = sc ? pipelineStatus(sc) : null;
+  const reads = sc ? readRows(sc, paperRuns, now) : [];
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
   // Close post-mortem wraps (borst 2026-12-07, synthesis pass step 4): one finished string on each closed trade here.
   const closes = withCloseWrapsWire(sc ? coinHistory(sc, paperRuns) : null, { paperRuns, volAt: sc ? await readVolAt(env) : null });
@@ -108,12 +96,12 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
     releasedRows(released),
     surgeRows,
   ], now);
-  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords], ["paper verdicts", !sc || pv?.ok ? true : null]]
+  const unread = [["news", wire], ["signals", bell], ["scoreboard", sc], ["wallets", smart], ["calls", pulse], ["calendar", cal], ["macro prints", macroRecords]]
     .filter(([, v]) => !v).map(([k]) => k);
   for (const u of closes.unread) unread.push(u);
   if (surgeUnread) unread.push("volume surges");
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 8, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
+  return { v: 9, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

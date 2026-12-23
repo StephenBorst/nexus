@@ -1,4 +1,4 @@
-// Link cards for /proof/timeline, /proof/graveyard and /proof/studies (borst 2026-12-12, studies 2026-12-13; the pattern of the autopsy card in #668): a shared
+// The link card for /proof/studies (borst 2026-12-13; the timeline and graveyard pages went 2026-12-23): a shared
 // link carries the page's own title, description and card, ONE set of tags, and the tab title comes from the same source.
 // Run: node --test app/lib/proofLinkCards.test.mjs
 import test from "node:test";
@@ -6,13 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PROOF_SUBPAGES, ROUTE_META, routeMetaFor, sitemapXml, SITE_TITLE } from "./routeMeta.mjs";
 import { gateRoutePage } from "./seoGate.mjs";
-import { TIMELINE_LINE } from "./pipelineTimeline.mjs";
-import { GRAVEYARD_LINE } from "./graveyard.mjs";
 import { STUDIES_LINE } from "./studiesView.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), "utf8");
-const PATHS = ["/proof/timeline", "/proof/graveyard", "/proof/studies"];
+const PATHS = ["/proof/studies"];
 const NOW = Date.parse("2026-12-12T09:00:00Z");
 
 const APP = `<!doctype html><html><head>
@@ -24,7 +22,7 @@ const APP = `<!doctype html><html><head>
   </head><body><div id="root"></div></body></html>`;
 const appRes = (body = APP, status = 200) => async () => new Response(body, { status, headers: { "Content-Type": "text/html", ETag: "x" } });
 
-test("both pages have their own meta: a title with the site suffix, a canonical url, the record card dated by UTC day", () => {
+test("the page has its own meta: a title with the site suffix, a canonical url, the record card dated by UTC day", () => {
   assert.deepEqual(Object.keys(PROOF_SUBPAGES), PATHS);
   for (const p of PATHS) {
     const m = routeMetaFor(p, NOW);
@@ -45,10 +43,6 @@ test("plain copy: what the page is, in the page's own words; no claims, no emoji
     assert.doesNotMatch(description, /'/, p);
   }
   // each description says what the page's own first line says (one idea, one source: a sentence from that line)
-  assert.ok(TIMELINE_LINE.includes("Every dated change to every registered read:"));
-  assert.ok(PROOF_SUBPAGES["/proof/timeline"].description.startsWith("Every dated change to every registered read:"));
-  assert.ok(GRAVEYARD_LINE.startsWith("Every read that failed, fell back or was dropped, with the date and the number."));
-  assert.ok(PROOF_SUBPAGES["/proof/graveyard"].description.startsWith("Every read that failed, fell back or was dropped, with the date and the number."));
   assert.ok(STUDIES_LINE.startsWith(PROOF_SUBPAGES["/proof/studies"].description));
 });
 
@@ -69,14 +63,14 @@ test("the shared gate writes ONE set of tags into the head and keeps the app bod
 });
 
 test("fails open: a non-200 app or HTML without a head comes back untouched", async () => {
-  const a = await gateRoutePage({ pathname: "/proof/timeline", loadApp: appRes("oops", 503) });
+  const a = await gateRoutePage({ pathname: "/proof/studies", loadApp: appRes("oops", 503) });
   assert.equal(a.status, 503);
-  const b = await gateRoutePage({ pathname: "/proof/graveyard", loadApp: appRes("no head here") });
+  const b = await gateRoutePage({ pathname: "/proof/studies", loadApp: appRes("no head here") });
   assert.equal(await b.text(), "no head here");
 });
 
 test("a Function per page calls the shared gate and fails open; the app route and the indexable header are in place", () => {
-  for (const name of ["timeline", "graveyard", "studies"]) {
+  for (const name of ["studies"]) {
     const src = read(`functions/proof/${name}.js`);
     assert.match(src, /import \{ gateRoutePage \} from "\.\.\/\.\.\/app\/lib\/seoGate\.mjs";/);
     assert.match(src, /try \{ return await loadApp\(\); \} catch \{ return next\(\); \}/);
@@ -86,13 +80,9 @@ test("a Function per page calls the shared gate and fails open; the app route an
 });
 
 test("the tab title comes from the same source, and the page adds no second description or og tag", () => {
-  const t = read("app/pages/proof/Timeline.tsx");
-  const g = read("app/pages/proof/Graveyard.tsx");
   const st = read("app/pages/proof/Studies.tsx");
-  assert.match(t, /<PageMeta route="\/proof\/timeline" \/>/);
-  assert.match(g, /<PageMeta route="\/proof\/graveyard" \/>/);
   assert.match(st, /<PageMeta route="\/proof\/studies" \/>/);
-  assert.doesNotMatch(`${t}\n${g}\n${st}`, /<PageMeta title=/, "a title-only PageMeta would add a second og:title under the Function's");
+  assert.doesNotMatch(st, /<PageMeta title=/, "a title-only PageMeta would add a second og:title under the Function's");
 });
 
 test("not in the sitemap or ROUTE_META: they are sub-pages of /proof, like the paper run and autopsy pages", () => {

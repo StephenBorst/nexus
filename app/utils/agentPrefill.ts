@@ -160,8 +160,8 @@ export function deployDirectiveFromThesis(t: {
 /**
  * "Run this on paper" (borst 2026-12-04): a visitor starts their OWN paper agent on a registered read, from its paper page
  * or the Wire's paper card. The Shelf's exact config (strategyShelf.mjs shelfConfig: readPaperConfig + paper, never
- * inverted), loaded AND started in one tap (AgentView startPaper: one signature; never over an open position). It
- * moves no stage and is never judged: the read's record is its own run. Returns false for a read with no paper config.
+ * inverted), loaded AND started in one tap (AgentView startPaper: one signature; never over an open position). The
+ * read's public record stays its own run. Returns false for a read with no paper config.
  */
 export const canRunOnPaper = (axis: string): boolean => !!shelfConfig({ kind: "read", id: axis });
 /**
@@ -180,7 +180,7 @@ export function runReadOnPaper(axis: string, name: string, navigate?: (to: strin
   const cfg = shelfConfig({ kind: "read", id: axis }) as Partial<AgentConfig> | null;
   if (!cfg) return false;
   deployToAgent(cfg, `${name} (your own paper run)`,
-    `${name} on paper, at its exact rule: simulated fills, no orders, no key. This is your own run: it moves no stage and is never judged. The read’s record is its own run.`,
+    `${name} on paper, at its exact rule: simulated fills, no orders, no key. This is your own run. The read’s public record is its own run.`,
     navigate, { replaceFilters: true, start: true });
   return true;
 }

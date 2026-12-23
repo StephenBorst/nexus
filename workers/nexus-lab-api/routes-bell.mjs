@@ -1,15 +1,14 @@
 // GET /intel/bell — the Signals bell (on top of every DEX page) in ONE request, each row with its grade
 // (app/lib/signals.mjs v2, 2026-11-14). Reads, through the worker's own handler in-process: /signals,
-// /theses/consensus, /smart/xray/events, the stored scoreboard (/intel/axis-backtest: grades + served pipeline
-// stages) and /signals/paper-run/:axis for each registered read with a paper wallet. Read-only, 60 s cache.
+// /theses/consensus, /smart/xray/events, the stored scoreboard (/intel/axis-backtest: grades + each
+// read's record) and /signals/paper-run/:axis for each registered read with a paper wallet. Read-only, 60 s cache.
 // A board that fails drops its rows (fail-soft); the scoreboard unread = funding rows say their grade is unread.
 
 import { swrServe } from "./swrCache.mjs";
 import { buildSignals } from "../../app/lib/signals.mjs";
 import { json } from "./shared.mjs";
-import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
 
-export const BELL_CACHE_KEY = "intel:bell:v1";
+export const BELL_CACHE_KEY = "intel:bell:v2";
 export const BELL_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
 
@@ -34,25 +33,18 @@ export async function composeBell(dispatch, { now = Date.now(), timeoutMs = SOUR
     readBoard(dispatch, "/smart/xray/events", timeoutMs),
     readBoard(dispatch, "/intel/axis-backtest", timeoutMs),
   ]);
-  const withWallet = (sc?.pipeline?.reads ?? []).filter((r) => r && r.paperWallet && r.stage !== "RETIRED" && !(Array.isArray(r.failing) && r.failing.length)).slice(0, 6);
+  const withWallet = (sc?.pipeline?.reads ?? []).filter((r) => r && r.paperWallet && r.status !== "stopped").slice(0, 6);
   const runs = await Promise.all(withWallet.map((r) => readBoard(dispatch, `/signals/paper-run/${encodeURIComponent(r.axis)}`, timeoutMs)));
   const paperRuns = Object.fromEntries(withWallet.map((r, i) => [r.axis, runs[i]]).filter(([, v]) => v));
-  // Every recorded paper verdict, whatever the read's stage (one read, /signals/paper-verdicts; FAIL-day drill
-  // 2026-12-05): a read that cleared leads with "CLEARED ·" and gets its "cleared the bar" row for a week, and any
-  // other recorded verdict (a FAIL above all) gets its "was judged" row for a week (signals.mjs readRows).
-  const pv = await readBoard(dispatch, "/signals/paper-verdicts", timeoutMs);
-  const judgments = pv?.ok && pv.verdicts && typeof pv.verdicts === "object" ? pv.verdicts : {};
   const list = buildSignals({
     signals: Array.isArray(sg?.signals) ? sg.signals : [],
     consensus: cs?.consensus ?? null,
     xrayEvents: Array.isArray(ev?.events) ? ev.events : [],
     scorecard: sc,
     paperRuns,
-    judgments,
-    locks: PROMOTION_LOCKS,
     now,
   });
-  const unread = [["signals", sg], ["callers", cs], ["wallets", ev], ["scoreboard", sc], ["paper verdicts", pv?.ok ? pv : null]].filter(([, v]) => !v).map(([k]) => k);
+  const unread = [["signals", sg], ["callers", cs], ["wallets", ev], ["scoreboard", sc]].filter(([, v]) => !v).map(([k]) => k);
   return { v: 2, builtAt: now, list, unread };
 }
 

@@ -125,18 +125,18 @@ test("blockers: a venue market, a position already open, a risk too small or one
   assert.ok(ticketView({ ...base, riskUsd: "" }).blockers.some((b) => /Enter the dollars/.test(b)));
 });
 
-test("a read is named only when CLEARED; an unread stage is said, never named", () => {
-  const cleared = frameRead("btc_lead_lag", { kind: "read", stageWord: "Paper", cleared: true }, { btc_lead_lag: "BTC lead-lag" });
-  assert.equal(ticketHeading(cleared).title, "BTC lead-lag");
-  assert.equal(ticketHeading(cleared).chip, "CLEARED");
-  const testing = frameRead("btc_lead_lag", { kind: "read", stageWord: "Still testing", cleared: false }, { btc_lead_lag: "BTC lead-lag" });
+test("a read is named only when switched live; an unread status is said, never named", () => {
+  const live = frameRead("btc_lead_lag", { kind: "read", live: true }, { btc_lead_lag: "BTC lead-lag" });
+  assert.equal(ticketHeading(live).title, "BTC lead-lag");
+  assert.equal(ticketHeading(live).chip, "LIVE");
+  const testing = frameRead("btc_lead_lag", { kind: "read", live: false }, { btc_lead_lag: "BTC lead-lag" });
   const h = ticketHeading(testing);
   assert.equal(h.title, "House contract");
   assert.doesNotMatch(h.line, /BTC lead-lag/);
-  assert.match(h.line, /Its stage: Still testing\./);
+  assert.match(h.line, /It trades on paper only/);
   const unread = ticketHeading(frameRead("btc_lead_lag", undefined, {}));
   assert.equal(unread.title, "House contract");
-  assert.match(unread.line, /stage couldn’t be read right now/);
+  assert.match(unread.line, /status couldn’t be read right now/);
   assert.equal(frameRead(null, undefined, {}), null);
   assert.equal(frameRead("x_read", { kind: "none" }, {}), null);
 });

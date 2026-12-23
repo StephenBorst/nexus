@@ -1,40 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { signalProgress, paperLine, paperWalletsFor } from "./signalProgress.mjs";
-import { registrationFor, PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { signalProgress, paperLine, paperWalletsFor, liveSignals } from "./signalProgress.mjs";
+import { registrationFor } from "./readPipeline.mjs";
 
-const read = (axis, stage, exitTrades, exitNetBps) => ({ axis, stage, numbers: { exitTrades, exitNetBps } });
+const read = (axis, exitTrades, exitNetBps, over = {}) => ({ axis, numbers: { exitTrades, exitNetBps }, ...over });
 const board = (...reads) => ({ pipeline: { reads } });
+const on = (...axes) => (axis) => axes.includes(axis);
 
-test("lists only reads served TRADEABLE/PAPER with a positive exit net (the headline's own test)", () => {
-  const p = signalProgress(board(
-    read("level_reclaim", "PAPER", 42, 25.2),
-    read("oi_div_reversal_4h", "LEAD", 15, 109),
-    read("confluence_follow", "TRADEABLE", 29, -5),
-    read("oi_coil_break", "TRADEABLE", 0, 40),
-  ));
-  assert.deepEqual(p.map((x) => x.axis), ["level_reclaim"]);
-  assert.equal(p[0].trades, 42);
+test("lists only reads the registry switched live, whatever their numbers or the served flag say", () => {
+  const sc = board(read("level_reclaim", 42, 25.2, { live: true }), read("oi_coil_break", 400, 90));
+  assert.deepEqual(signalProgress(sc), [], "none is live by default");
+  const p = signalProgress(sc, {}, on("level_reclaim"));
+  assert.deepEqual(p.map((x) => [x.axis, x.trades]), [["level_reclaim", 42]]);
 });
 
-test("the paper count is the wallet's lifetime trades against the signed gate; unread is null, never 0", () => {
-  const wallet = registrationFor("level_reclaim").paperWallet;
-  assert.ok(/^0x[0-9a-fA-F]{40}$/.test(wallet), "level_reclaim's paper wallet is recorded");
-  const sc = board(read("level_reclaim", "PAPER", 42, 25.2));
-  const got = signalProgress(sc, { [wallet.toLowerCase()]: 3 })[0].paper;
-  assert.deepEqual(got, { wallet, trades: 3, target: PAPER_MIN_TRADES });
-  assert.equal(PAPER_MIN_TRADES, 30);
-  assert.equal(signalProgress(sc, {})[0].paper.trades, null);
-  assert.deepEqual(paperWalletsFor(sc), [wallet]);
+test("the paper count is the wallet's closed trades; unread is null, never 0", () => {
+  const wallet = registrationFor("level_reclaim").paperWallet, live = on("level_reclaim");
+  const sc = board(read("level_reclaim", 42, 25.2));
+  assert.deepEqual(signalProgress(sc, { [wallet.toLowerCase()]: 3 }, live)[0].paper, { wallet, trades: 3 });
+  assert.equal(signalProgress(sc, {}, live)[0].paper.trades, null);
+  assert.deepEqual(paperWalletsFor(sc, live), [wallet]);
+  assert.deepEqual(paperWalletsFor(sc), []);
 });
 
-test("the plain line: count of the gate, unread, or no wallet yet; never a P&L number", () => {
-  assert.equal(paperLine({ paper: { trades: 0, target: 30 } }), "On paper: 0 of 30 trades.");
-  assert.equal(paperLine({ paper: { trades: null, target: 30 } }), "On paper: count unread right now.");
-  assert.equal(paperLine({ paper: null }), "Paper wallet next.");
+test("the plain line: a count or unread; never a P&L number", () => {
+  assert.equal(paperLine({ paper: { trades: 0 } }), "On paper: 0 closed trades.");
+  assert.equal(paperLine({ paper: { trades: 1 } }), "On paper: 1 closed trade.");
+  assert.equal(paperLine({ paper: { trades: null } }), "On paper: count unread right now.");
+  assert.equal(paperLine({ paper: null }), "On paper: count unread right now.");
+});
+
+test("a headline that names nothing lists nothing; it only ever lists what it names", () => {
+  const signals = [{ axis: "a" }, { axis: "b" }];
+  assert.deepEqual(liveSignals({ headline: null, signals }), []);
+  assert.deepEqual(liveSignals({ headline: { cleared: true }, signals }), []);
+  assert.deepEqual(liveSignals({ headline: { cleared: true, axes: ["b"] }, signals }), [{ axis: "b" }]);
 });
 
 test("an unread or empty scoreboard lists nothing", () => {
-  assert.deepEqual(signalProgress(null), []);
-  assert.deepEqual(signalProgress({ failed: true }), []);
+  assert.deepEqual(signalProgress(null, {}, () => true), []);
+  assert.deepEqual(signalProgress({ failed: true }, {}, () => true), []);
 });

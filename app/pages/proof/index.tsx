@@ -2,10 +2,8 @@
 // One destination for every trustless record Nexus produces: our own signals, human
 // callers, autonomous agents, external AI agents (the Arena), and desks (teams). All graded
 // from public data, never self-reported, and kept in a hash-chained ledger anyone can recompute (not posted on-chain).
-// Order (borst, 2026-10-23: "too dense for normal users"; simple board 2026-12-23 #942): simple header →
-// the read table → Runs (folded) → in shadow → behind the table (folded) → the words, the market
-// and the week, folded → graded calls, led by the full record → verified callers → the other records, folded → the
-// ledger line → "How it’s measured".
+// Order (open testing, borst 2026-12-23): the strategy table with raw numbers → open runs → patterns in shadow → the words,
+// the market and the week, folded → graded calls → verified callers → the other records, folded → the ledger line.
 // Every board is fail-soft: sparse at cold-start by design, never broken.
 import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
@@ -18,17 +16,14 @@ import CarrySleeve from "./CarrySleeve";
 import { recordShareText, recordShareHref, recordShareLink } from "@/lib/recordShare.mjs";
 import { agoShort } from "@/lib/callPulse.mjs";
 import Fold from "./Fold";
-import HowWeGrade from "./HowWeGrade";
-import { callsRecordLine, callersLine, PLAIN_WORDS, engineNote, ORDER_LINES } from "@/lib/proofCopy.mjs";
+import { callsRecordLine, callersLine, PLAIN_WORDS, PROOF_LINE, engineNote, ORDER_LINES } from "@/lib/proofCopy.mjs";
 import { ruleCheckFor, ruleCheckLine } from "@/lib/ruleCheck.mjs";
 import { engineBeat, ENGINE_QUIET_H } from "@/lib/engineBeat.mjs";
-import SignalBoard, { type Scorecard, useBoardGroups } from "./SignalBoard";
+import type { Scorecard } from "./scorecardTypes";
 import WeeklyScorecard from "./WeeklyScorecard";
-import { MarketStats, SideChart, PaperWallets } from "./EngineOverview";
+import { MarketStats } from "./EngineOverview";
 import ReadTable from "./ReadTable";
 import ShadowLane from "./ShadowLane";
-import LeadCards, { type LeadCard } from "./LeadCards";
-import { leadCards } from "@/lib/proofLayout.mjs";
 import { pressKey } from "@/utils/a11y";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
@@ -211,25 +206,12 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
     [boardF.data],
   );
   const [allCalls, setAllCalls] = useState(false);
-  const [howOpen, setHowOpen] = useState(false);
-  const howRef = useRef<HTMLDivElement>(null);
-  const [jumpToHow, setJumpToHow] = useState(0);
-  // "How we grade ↓" at the top opens the section at the foot and brings it into view.
-  useEffect(() => { if (jumpToHow) howRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToHow]);
-  const openHow = () => { setHowOpen(true); setJumpToHow((n) => n + 1); };
   const [wordsOpen, setWordsOpen] = useState(false);
-  // "Behind the table" (borst 2026-11-29): the leads, sides vs random, paper wallets and the full board, one tap away.
-  const [behindOpen, setBehindOpen] = useState(false);
   const [runsOpen, setRunsOpen] = useState(false);
   const wordsRef = useRef<HTMLDivElement>(null);
   const [jumpToWords, setJumpToWords] = useState(0);
   useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
   const openWords = () => { setWordsOpen(true); setJumpToWords((n) => n + 1); };
-
-  // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
-  const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
-  const groups = scorecard && !scorecard.failed ? boardRows : null;
-  const leads = useMemo(() => (groups ? (leadCards(groups, paperCounts) as LeadCard[]) : []), [groups, paperCounts]);
 
   const cards = proof?.cards ?? [];
   const shownCards = allCalls ? cards.slice(0, 12) : cards.slice(0, 6);
@@ -237,12 +219,13 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
   const page = (
     <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: 24 })}>
-      {/* 1 · Simple board header (#942: no story block, 2x2 dollar grid, or family radar). */}
+      {/* 1 · THE HEADER — what this page is, in one line. Real money is a switch the owner flips by hand; none is on. */}
       {!embedded && (
         <header style={{ marginBottom: 4 }}>
           <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>The proof</div>
           <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>Strategies, on paper, in public</h1>
-          <button type="button" onClick={openHow} style={{ background: "none", border: "none", padding: "8px 0 0", minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>How it’s measured</button>
+          <p style={{ margin: "8px 0 0", maxWidth: 680, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{PROOF_LINE}</p>
+          <button type="button" onClick={openWords} style={{ background: "none", border: "none", padding: "8px 0 0", minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>What the words mean</button>
           {shareHref && <a href={shareHref} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 16, fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "none" }}>Share</a>}
         </header>
       )}
@@ -252,10 +235,8 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>
 
-      {/* 2 · THE TABLE (borst 2026-11-29) — every registered read as a row a trader already reads: win rate · trades ·
-          avg R · status. One set of numbers (since each read was registered); the Status pills carry the board's counts.
-          The misses and the reads still testing stay on it. */}
-      <ReadTable scorecard={scorecard} judgments={judgments} paperCounts={paperCounts} isMobile={isMobile} onWords={openWords} />
+      {/* 2 · THE TABLE — every registered strategy: running or stopped, live or not, and its raw record. */}
+      <ReadTable scorecard={scorecard} isMobile={isMobile} />
       {!embedded && (
         <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
           <Fold title="Runs" note="Every open paper run, and what changed today." open={runsOpen} onToggle={() => setRunsOpen((v) => !v)}>
@@ -268,31 +249,15 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
           paper trades, counted forward beside what they leave out. Not live, not traded, not graded. */}
       <ShadowLane scorecard={scorecard} isMobile={isMobile} />
 
-      {/* 3 · BEHIND THE TABLE, folded: the leads as cards, every read vs random per side, the paper wallets, and the full
-          board (with each read's old-data grade, labelled). Same groups and order as the table. */}
-      <section style={{ marginTop: 28, borderBottom: `1px solid ${BORDER}` }}>
-        <Fold title="Behind the table" note="The leads as cards, every read against random entries side by side, the paper wallets, and the full board with each read’s history." open={behindOpen} onToggle={() => setBehindOpen((v) => !v)}>
-          {/* The leads — closest to clearing, as cards. Mean R never alone: always beside a random entry. */}
-          {scorecard && !scorecard.failed && <LeadCards cards={leads} isMobile={isMobile} onWords={openWords} />}
-
-          {/* Every read vs random trades, per side (word-chip cards), then the paper wallets. */}
-          <SideChart scorecard={scorecard} />
-          <PaperWallets isMobile={isMobile} />
-
-          {/* The one board — every read, best first; Still testing opens on a tap. The misses stay on it. */}
-          <SignalBoard scorecard={scorecard} />
-        </Fold>
-      </section>
-
       {/* 5 · REFERENCE, folded: the words, the market the reads ran in, the frozen week (sha256). */}
       <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
         <div id="proof-words" ref={wordsRef} style={{ scrollMarginTop: 120 }}>
-          <Fold title="What the words mean" note="R, bps, the grades, random entries, the holdout." open={wordsOpen} onToggle={() => setWordsOpen((v) => !v)}>
+          <Fold title="What the words mean" note="R, bps, random entries, the holdout, how calls are graded." open={wordsOpen} onToggle={() => setWordsOpen((v) => !v)}>
             <PlainWords isMobile={isMobile} />
           </Fold>
         </div>
         {scorecard && !scorecard.failed && (
-          <Fold title="The market these reads ran in" note="What a random long and a random short earned, and BTC. The bar a read’s side has to beat.">
+          <Fold title="The market these reads ran in" note="What a random long and a random short earned, and BTC.">
             <MarketStats scorecard={scorecard} />
           </Fold>
         )}
@@ -482,14 +447,8 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
         <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </footer>
 
-      {/* 6 · HOW WE GRADE — the method, the tide and the Oct 15 receipts, one tap away. */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 22, fontFamily: UI, fontSize: 13 }}>
-        {([["/proof/timeline", "Every dated change"], ["/proof/graveyard", "What didn’t work"], ["/proof/studies", "Studies"]] as const).map(([to, label]) => <Link key={to} to={to} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG, textDecoration: "none" }}>{label}</Link>)}
-      </div>
-      <div id="proof-how" ref={howRef} style={{ marginTop: 22, borderBottom: `1px solid ${BORDER}`, scrollMarginTop: 120 }}>
-        <Fold title="How it’s measured" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
-          <HowWeGrade scorecard={scorecard} isMobile={isMobile} />
-        </Fold>
+      <div style={{ marginTop: 22, fontFamily: UI, fontSize: 13 }}>
+        <Link to="/proof/studies" style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG, textDecoration: "none" }}>Studies: do market conditions change results?</Link>
       </div>
 
       {/* Archive (2026-12-06): the house carry sleeve is paper, ungraded and not actionable, so it sits at the very

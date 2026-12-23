@@ -7,7 +7,7 @@ import { handleRecordShare, buildRecordCardSvg } from "./routes-recordshare.mjs"
 
 const NOW = Date.parse("2026-11-06T05:00:00Z");
 const PULSE = { ok: true, open: 2, gradedWeek: 1, last: null, engines: { open: 1, gradedWeek: 10, last: null },
-  headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1, target: 30 } }] };
+  headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1 } }] };
 const ALLOWED = new Set(Object.values(BRAND).map((c) => c.toLowerCase()));
 const colours = (svg) => [...svg.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toLowerCase());
 
@@ -19,14 +19,13 @@ test("card: brand colours only, no green/red (counts, not money), bone top rule,
     assert.match(svg, new RegExp(`height="3" fill="${BRAND.brand}"`));
   }
   const svg = buildRecordCardSvg(recordCard(PULSE, NOW));
-  assert.match(svg, /2 open/); assert.match(svg, /OUR ENGINES/); assert.match(svg, /On paper: 1 of 30\. Nothing armed\./);
-  // The read's name is plain English, Title Case, never its snake_case id; the paper run pills at the bottom.
-  assert.match(svg, /Level Reclaim cleared the bar/);
+  assert.match(svg, /2 open/); assert.match(svg, /OUR ENGINES/); assert.match(svg, /On paper: 1 closed trade\./);
+  // The read's name is plain English, Title Case, never its snake_case id.
+  assert.match(svg, /Live now: Level Reclaim/);
   assert.ok(!/level_reclaim/.test(svg), "raw axis id on the card");
-  assert.match(svg, /RUNNING ON PAPER · 1\/30/);
   const down = buildRecordCardSvg(recordCard(null, NOW));
   assert.match(down, /Live counts are unavailable right now\./);
-  assert.ok(!/proven|cleared/.test(down), "an unreadable pulse makes no claim about the signals");
+  assert.ok(!/proven|Live now/.test(down), "an unreadable pulse makes no claim about the signals");
   assert.match(buildRecordCardSvg(recordCard({ ...PULSE, headline: { cleared: false }, signals: [] }, NOW)), /The misses stay up\./);
 });
 

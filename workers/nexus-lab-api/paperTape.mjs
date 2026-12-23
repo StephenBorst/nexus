@@ -40,9 +40,9 @@ const parse = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback
 /** The wallets /proof shows a paper run for: the code registrations, then any signed claim (paperClaim.mjs). */
 export const proofPaperWallets = (claims = {}) => [...new Set([
   ...REGISTERED_READS.map((r) => r.paperWallet), ...Object.values(claims || {}).map((c) => c?.wallet),
-  // the house paper runs (app/lib/housePaper.mjs): judged by paper-judgment-house-runs.md, so every fill is checked
+  // the house paper runs (app/lib/housePaper.mjs): every fill is checked
   ...Object.values(HOUSE_PAPER_IDS),
-  // the wide-stop runs (exit-wide-stop-prereg.md Part 2 rule 5: their judged prices come from the same tape checks)
+  // the wide-stop runs (exit-wide-stop-prereg.md Part 2): the same tape checks
   ...Object.values(HOUSE_PAPER_WIDE_IDS),
   ...Object.values(YARDSTICK_IDS),
 ].filter(Boolean).map(lower))];

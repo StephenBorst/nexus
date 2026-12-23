@@ -1,5 +1,5 @@
 // ── The wide stop on /proof: the words (docs/research/exit-wide-stop-prereg.md, signed by borst 2026-12-11) ──────────
-// One read's wide-stop paper run and its Part 1 line, from GET /signals/wide-stop/:read, beside the read's house verdict.
+// One read's wide-stop paper run (a count) and its Part 1 line, from GET /signals/wide-stop/:read, beside the read's own run.
 // The page says three things this must keep: the two paper runs and Part 1 are three different measurements, nothing
 // combines them, and neither contract is called better. So: numbers side by side, no comparative word, no score, no
 // colour (wideStopView.test.mjs). The component formats nothing; every string is finished here.
@@ -18,19 +18,13 @@ export const fmtBps = (x) => (num(x) ? `${sign(x)}${Math.abs(x).toFixed(1)} bps`
 const day = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : null; };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The wide-stop run in one line. Before 30 trades: a count only. After: the judge's own words. */
+/** The wide-stop run in one line: a count of closed trades. */
 export function wideRunLine(reply) {
-  if (!reply) return "Wide-stop paper run: unread.";
-  const run = reply.run;
+  const run = reply?.run;
   if (!run || reply.runError) return "Wide-stop paper run: unread right now.";
-  if (run.verdict === "UNREAD") return "Wide-stop paper run: not started yet (it starts at the next hourly setup).";
-  if (run.verdict === "ACCRUING") return `Wide-stop paper run: ${num(run.count) ? run.count : 0} of ${run.target ?? 30} trades. Judged at ${run.target ?? 30}, by the house runs' rules.`;
-  const head = run.recorded ? "Wide-stop paper run, judged" : "Wide-stop paper run";
-  return run.line ? `${head}: ${run.line}` : `${head}: ${String(run.verdict || "unread").toLowerCase()}.`;
+  if (!num(run.count)) return "Wide-stop paper run: not started yet (it starts at the next hourly setup).";
+  return `Wide-stop paper run: ${plural(run.count, "closed trade")}.`;
 }
-
-/** The PASS's random check on the wide stop, when recorded. */
-export const wideBadgeLine = (reply) => reply?.run?.badgeLine || null;
 
 function contractLine(label, c) {
   if (!c || !num(c.n) || c.n === 0) return null;
@@ -66,5 +60,5 @@ export function part1Lines(reply) {
 
 /** Everything the section shows, in order (the component maps it; the words test reads it). */
 export function wideView(reply) {
-  return { title: WIDE_TITLE, intro: WIDE_INTRO, run: wideRunLine(reply), badge: wideBadgeLine(reply), part1: part1Lines(reply), apart: WIDE_APART_LINE };
+  return { title: WIDE_TITLE, intro: WIDE_INTRO, run: wideRunLine(reply), part1: part1Lines(reply), apart: WIDE_APART_LINE };
 }

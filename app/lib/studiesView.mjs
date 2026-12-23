@@ -19,7 +19,7 @@ const fmtR = (r) => (Number.isFinite(r) ? `${r > 0 ? "+" : r < 0 ? "−" : ""}${
 const fmtP = (p) => (Number.isFinite(p) ? (p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`) : "—");
 const unreadBlock = (b) => !b || typeof b !== "object" || !!b.error;
 
-export const STUDIES_LINE = "Each study asks whether the registered reads do worse under one market condition, before that condition may become a switch in the agent. The rules were written before the data came in. A verdict is given once, by the judge, and recorded on the study’s page.";
+export const STUDIES_LINE = "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent. The rules were written before the data came in. A verdict is given once, by the judge, and recorded on the study’s page.";
 export const NOT_ACTIVE_LINE = "Neither window is a filter in the agent. A switch can only be proposed, in its own reviewed change, after a signed study judges a window worse.";
 export const MEANS_LATER = "Mean R and p are shown once a population is judged.";
 

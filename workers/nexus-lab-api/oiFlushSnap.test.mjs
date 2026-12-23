@@ -10,7 +10,6 @@ import { OKX_OI_READS, OKX_OI_LATE_MS } from "./explorerReads.mjs";
 import { OKX_OI_RUN_MINUTE, okxOiKey } from "./okxOi.mjs";
 import { registeredReadLive, registeredReadRefusal, seriesFor, BRAIN_READS } from "./registeredReadLive.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { randomEntryCheck } from "./badgeReplays.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 import { R_CONTRACT, R_CONTRACT_SNAP } from "../../app/lib/rContract.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
@@ -47,7 +46,7 @@ const SEEDS = [1, 7, 11];
 test("registered as the page says: scoreboard, brain (paper), house run, first 30, fingerprint", () => {
   assert.equal(AXES.find((a) => a.name === AXIS)?.gen, oiFlushSnapEvents);
   assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-24T00:00:00Z",
-    doc: "docs/research/batch15-oi-flush-snap-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+    doc: "docs/research/batch15-oi-flush-snap-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
   assert.ok(BRAIN_READS.includes(AXIS) && OKX_OI_READS.includes(AXIS) && seriesFor(AXIS).includes("okxOiHist"));
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
   assert.ok(HOUSE_RUNS_OPEN.includes(AXIS));
@@ -179,16 +178,4 @@ test("a trade still inside its 24 hours is pending; after them it is settled", (
   assert.equal(rAt(0), null);
   assert.equal(rAt(24), full);
   assert.equal(eventsWithR([cut(0)], oiFlushSnapEvents, null, R_CONTRACT).find((x) => x.t === e.t)?.r, null);
-});
-
-test("a PASS's random check replays the read's own exit", () => {
-  const cs = tape(7), cfg = readPaperConfig(AXIS);
-  const evs = run(cs).slice(0, 6);
-  const trades = evs.map((e, i) => ({ n: i + 1, symbol: "PERP_ETH_USDC", side: e.side, exactPriceNetBps: 10 }));
-  const o = { trades, candlesByCoin: { ETH: cs.candleHist }, since: T0 + 400 * H, until: T0 + 1200 * H };
-  const snap = randomEntryCheck({ ...o, config: cfg }), house = randomEntryCheck(o);
-  assert.equal(snap.usable, 300);
-  assert.notDeepEqual(snap.means, house.means);
-  const src = readFileSync(new URL("./paperJudge.mjs", import.meta.url), "utf8");
-  assert.match(src, /HOUSE_SET = [^\n]*badgeConfig: \(axis\) => \(hasOwnExit\(axis\) \? readPaperConfig\(axis\) : undefined\)/);
 });

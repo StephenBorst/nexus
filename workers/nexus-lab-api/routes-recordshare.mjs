@@ -5,10 +5,10 @@
 // Same pattern as /share/xray: X/Discord/Telegram crawlers never run the SPA's JS, so the share link points
 // HERE. The card reads the SAME pulse the app strip, Lab home and landing read (readPulse, routes-pulse.mjs) and
 // the SAME words as the post (recordCard, app/lib/recordShare.mjs): people and our engines counted apart, the
-// cleared read's paper count. Counts only: no green/red (brand: money only). Public, read-only, writes only
+// live read's paper count, if any. Counts only: no green/red (brand: money only). Public, read-only, writes only
 // the pulse's own cache. The image URL carries a version (day + numbers) so a new week never shows last week's.
 import { BRAND } from "../../app/lib/brand.mjs";
-import { heroLight, heroBrandRow, statusPill } from "./ogCards.mjs";
+import { heroLight, heroBrandRow } from "./ogCards.mjs";
 import { recordCard, recordCardVersion } from "../../app/lib/recordShare.mjs";
 import { readPulse } from "./routes-pulse.mjs";
 
@@ -33,11 +33,8 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   <text x="48" y="310" fill="${FOG}" font-size="20">Live counts are unavailable right now.</text>`;
   const signal = card.signal ? `
   <text x="48" y="420" fill="${BRIGHT}" font-size="24" font-weight="bold">${esc(card.signal.title.slice(0, 72))}</text>
-  <text x="48" y="458" fill="${FOG}" font-size="19">${esc(card.signal.sub)}</text>` : card.noneCleared ? `
+  <text x="48" y="458" fill="${FOG}" font-size="19">${esc(card.signal.sub)}</text>` : card.ok ? `
   <text x="48" y="420" fill="${FOG}" font-size="21">The misses stay up.</text>` : "";
-  // The cleared read's paper run, as a status pill at the bottom — only when the count reads.
-  const paperPill = card.signal?.paper
-    ? statusPill(48, 496, `RUNNING ON PAPER · ${card.signal.paper.trades}/${card.signal.paper.target}`, BONE) : "";
   return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
   <defs><style>text { font-family: ${fontFamily}; }</style>${light.defs}</defs>
   <rect width="1200" height="630" fill="${CANVAS}"/>
@@ -55,7 +52,6 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   ${cols}
   <line x1="48" y1="370" x2="1152" y2="370" stroke="${BORDER}" stroke-width="1"/>
   ${signal}
-  ${paperPill}
 
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
   <text x="48" y="590" fill="${MUTED}" font-size="15">Every call graded from public price. Losses stay up.</text>

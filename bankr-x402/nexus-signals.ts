@@ -10,12 +10,12 @@
 // can't be reached the grade says UNAVAILABLE — it never falls back to a flattering claim.
 // Plan: swap this feed to the graded basis reads after the Oct-15 re-validation.
 //
-// CLEARED GATE (borst 2026-11-27): the feed carries a registered read (SOLD_READS: btc_lead_lag) ONLY while lab-api's
-// GET /signals/read/:axis answers 200 with `cleared: true` (app/lib/soldRead.mjs: served Tradeable/Paper, not failing,
-// no promotion lock, a recorded 30-trade paper PASS that beat random entries), re-checked on every call. Anything else
-// (403 not_cleared, 503, a timeout, a body without cleared/grade) = today's funding-fade feed below, unchanged, with its
-// live grade. Only a CLEARED read may be sold (pipeline-if-then.md, signed 2026-11-17). Tested by
-// app/lib/x402SignalsHandler.test.mjs. Changes go live only via `bankr x402 deploy nexus-signals`.
+// LIVE GATE (borst 2026-11-27; the hand-set switch since 2026-12-23): the feed carries a registered read (SOLD_READS:
+// btc_lead_lag) ONLY while lab-api's GET /signals/read/:axis answers 200 with `cleared: true` (app/lib/soldRead.mjs: the
+// registry says `live: true` for it; `cleared` is the name this handler was deployed with), re-checked on every call.
+// Anything else (403 not_live, 503, a timeout, a body without cleared/grade) = the funding-fade feed below, unchanged, with
+// its live grade. No read is live. Tested by app/lib/x402SignalsHandler.test.mjs. Changes go live only via
+// `bankr x402 deploy nexus-signals`.
 //
 // Shape (one clean row per market): symbol · verdict (FADE|WATCH|NONE) · side (fade direction)
 // · funding_annual_pct · stretched (is funding economically stretched — the FADE gate) ·
@@ -29,7 +29,7 @@ const hdr = { "content-type": "application/json" };
 
 type SoldBody = { ok?: boolean; cleared?: boolean; axis?: string; grade?: Record<string, unknown> & { cleared?: boolean }; generated_at?: string; signals?: unknown[] };
 
-// A cleared read's feed, or null (anything short of a cleared 200 with its grade = null: the funding-fade feed serves).
+// A live read's feed, or null (anything short of a 200 marked cleared with its grade = null: the funding-fade feed serves).
 async function clearedFeed(fetchImpl: typeof fetch): Promise<Response | null> {
   for (const axis of SOLD_READS) {
     try {
@@ -38,10 +38,10 @@ async function clearedFeed(fetchImpl: typeof fetch): Promise<Response | null> {
       const b = (await r.json()) as SoldBody;
       if (b?.ok !== true || b.cleared !== true || b.axis !== axis || !b.grade || b.grade.cleared !== true || !Array.isArray(b.signals)) continue;
       return new Response(JSON.stringify({
-        source: `Nexus Trading Labs. The ${axis} read, per market: a read that CLEARED on /proof (graded on new data, beat random entries, passed its 30-trade paper judgment after fees).`,
+        source: `Nexus Trading Labs. The ${axis} read, per market: a strategy we switched live by hand; its whole public record is on /proof, losses included.`,
         read: axis,
         grade: b.grade,
-        note: "Cleared on our public scoreboard; `grade` is its live record, re-checked on every call. Cleared is a graded record, not a promise of future returns. Verify at /proof.",
+        note: "`grade` is its live record, re-checked on every call. A record, not a promise of future returns. Verify at /proof.",
         generated_at: b.generated_at || new Date().toISOString(),
         signals: b.signals,
       }), { headers: hdr });

@@ -76,7 +76,7 @@ export function regimeLabel(counts) {
 }
 
 // ── The judgment, word for word from the page's "The window" + "The bar" ──────────────────────
-// Read once a day by the pipeline watcher (pipelineWatch.mjs). Inputs are the served scorecard's
+// Inputs are the served scorecard's
 // `axes[basis_x_cvd].regimeWindow` (main card), the holdout line's same block, and the top-level
 // `regimeWindow.regime` day counts. Returns null when any input can't be read (never a judgment on a
 // missing number). Statuses: COUNTING until judged; then one of INCONCLUSIVE · FAILS · CLEARS ·
@@ -119,5 +119,5 @@ export function judgeRegimeWindow({ main, holdout, regime, readVerdict = null },
 
 // The judged result, set ONCE by the watcher PR that records the judgment (null while counting).
 // Final: the shelf and any display read this before the live judge, so a later flip of the served
-// numbers can't change a recorded result. pipelineWatch.test.mjs pins it to the snapshot.
+// numbers can't change a recorded result. regimeWindow.test.mjs pins it.
 export const REGIME_RESULT = null;

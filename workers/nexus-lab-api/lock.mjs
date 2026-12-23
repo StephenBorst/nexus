@@ -34,8 +34,6 @@ export const LOCK_KEYS = {
   // Paper-wallet claims (routes-paperclaim.mjs): one KV value for every read; first registration wins, so two
   // signed claims at once must not both read "no wallet yet" and both write.
   paperClaims: () => "pipeline:paperwallets",
-  // Judgment signatures (routes-judgesign.mjs): one KV value, each read signed once.
-  judgeSigs: () => "pipeline:judgsigs",
   // Desks (routes-desks.mjs): create / join / leave read and rewrite a desk record and the member's pointer; two at
   // once could drop a member or seat a wallet in two desks.
   desks: () => "desks",

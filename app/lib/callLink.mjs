@@ -37,7 +37,7 @@ export const FACT_KEYS = Object.freeze({
   // the ticket re-read every live number on arrival, so a link reopened hours later never trades on these.
   "market-drawer": ["fy", ...REGIME_KEYS],     // funding %/yr, then the market regime at the tap
   "market-table": ["f8", "ov", ...REGIME_KEYS], // funding %/8h, open interest ÷ 24h volume, the regime
-  "proof": ["g", ...REGIME_KEYS],              // the read's board group (never its name: see startedFromLine), the regime
+  "proof": [...REGIME_KEYS],                   // the regime (never the read's name: see startedFromLine)
   "bracket-ticket": [],                        // none: the ticket's numbers are on the call it posts
   "x-post": [],                                // none: the post's link rides on the call itself (`sourcePost`)
 });
@@ -48,7 +48,7 @@ const SIDE = (s) => (s === "LONG" || s === "SHORT" ? s : null);
 const NUM_RE = /^-?\d{1,12}(?:\.\d{1,8})?$/;
 const FACT_RE = {
   w: /^0x[0-9a-fA-F]{2,8}…[0-9a-fA-F]{2,8}$/, fade: /^(LONG|SHORT)$/, ss: /^(LONG|SHORT)$/, k: /^(touch|close)$/, dir: /^(UP|DOWN)$/,
-  bt: /^(UP|DOWN)$/, vl: /^(LOW|NORMAL|EXTREME)$/, mc: /^(ACTIVE|CLEAR)$/, g: /^(cleared|lead|testing)$/,
+  bt: /^(UP|DOWN)$/, vl: /^(LOW|NORMAL|EXTREME)$/, mc: /^(ACTIVE|CLEAR)$/,
 };
 
 /** A market key as the link carries it: a full listed symbol kept exactly, else an upper-case bare coin. "" when bad. */
@@ -142,19 +142,15 @@ export function startedFromLine(source, coin, f = {}, side = null) {
       return parts.length ? `Coin panel on ${c}: ${parts.join(" · ")}.` : null;
     }
     case "proof": {
-      // Never the read's name: only a CLEARED read may be named or promoted, and a URL can't prove it cleared. The
-      // group word is what the table showed; the line says it is a stage, not a result.
-      const g = GROUP_WORD[f.g];
-      if (!g || !sd) return null;
+      // Never the read's name: a paper run is no reason to post, and a public call must not lean on one.
+      if (!sd) return null;
       const rg = regimePart(f);
-      return `Proof: a read at ${g} holds a paper ${sd} on ${c}${rg ? ` · ${rg}` : ""}. A stage, not a result.`;
+      return `Proof: a strategy holds a paper ${sd} on ${c}${rg ? ` · ${rg}` : ""}. Paper only, not a result.`;
     }
     default:
       return null;
   }
 }
-
-const GROUP_WORD = Object.freeze({ cleared: "Cleared", lead: "Lead", testing: "Still testing" });
 
 /** "BTC 4h DOWN · Vol NORMAL · Macro CLEAR" from the regime facts (each part only when carried), or null. */
 function regimePart(f) {
@@ -197,7 +193,7 @@ export function parsePaperLink(search) {
 // ── The Bracket Ticket as a URL (borst 2026-12-11, PR B): /lab?bracket=<market>&side=…[&pick=1]&src=<source>[&read=<axis>] ──
 // Reload and back reopen the same ticket. The link carries only WHERE: the market, the side the trader tapped (pick=1;
 // without it the ticket opens with no side, the ticket never picks one), the source and the read whose row was tapped
-// (pinned in the panel; the ticket itself names a read only when it is CLEARED, bracketTicket.mjs ticketFrame). No
+// (pinned in the panel; the ticket itself names a read only when it is switched live, bracketTicket.mjs ticketFrame). No
 // number rides: the ticket re-reads mark, ATR, rules and the account, and refuses stale data.
 const READ_RE = /^[a-z][a-z0-9_]{1,63}$/;
 

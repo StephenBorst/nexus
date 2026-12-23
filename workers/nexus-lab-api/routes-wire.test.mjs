@@ -72,21 +72,11 @@ test("wired into the worker", () => {
 test("the pipeline line rides on the Wire, built with /proof's own rules; no paper peeks", async () => {
   const env = { LAB_STORE: kv() };
   const w = await composeWire(env, { dispatch: dispatch(BOARDS), news, now: NOW });
-  assert.equal(w.v, 8);
-  assert.deepEqual(w.pipeline, { counts: { cleared: 0, lead: 0, testing: 1 }, line: "0 cleared · 0 leads · 1 still testing" });
+  assert.equal(w.v, 9);
+  assert.deepEqual(w.pipeline, { counts: { running: 1, stopped: 0, live: 0 }, line: "1 running · 0 live" });
   assert.equal("runs" in w, false, "no paper peeks: the Hero Table is the one home for open runs");
   assert.ok(Array.isArray(w.paperRecent) && w.paperRecent.length <= 3, "the quiet state rides on the Wire");
   assert.deepEqual(w.coins.SOL.map((e) => [e.axis, e.open.side]), [["spot_absorb", "SHORT"]], "paper on one coin rides on the same reads");
-  // A cleared read only on a RECORDED PASS that beat random, read through the verdicts route like /proof reads it.
-  const paperSc = { axes: [{ name: "funding_basis_split", label: "BTC impulse" }], pipeline: { reads: [{ axis: "funding_basis_split", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } }] } };
-  const judged = { ...BOARDS, "/intel/axis-backtest": paperSc,
-    "/signals/paper-verdicts": { ok: true, verdicts: { funding_basis_split: { recorded: true, verdict: "PASS", random: "BEAT", randomPct: 93, target: 30 } } } };
-  const cleared = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(judged), news, now: NOW });
-  assert.equal(cleared.pipeline.line, "1 cleared · 0 leads · 0 still testing");
-  const { "/signals/paper-verdicts": _j, ...noVerdict } = judged;
-  const blind = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noVerdict), news, now: NOW });
-  assert.equal(blind.pipeline.line, "0 cleared · 1 lead · 0 still testing", "no verdict read = not cleared");
-  assert.ok(blind.unread.includes("paper verdicts"), "and the Wire says the verdicts are unread");
   const { "/intel/axis-backtest": _s, ...noBoard } = BOARDS;
   const unread = await composeWire({ LAB_STORE: kv() }, { dispatch: dispatch(noBoard), news, now: NOW });
   assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");
@@ -94,9 +84,9 @@ test("the pipeline line rides on the Wire, built with /proof's own rules; no pap
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
   assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
   assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v8", "the payload changed (+ SURGE rows): the cache key moved with it");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v9", "the payload changed (running / live counts): the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
-  assert.match(src, /pipelineStatus\(sc, \{ judgments, locks: PROMOTION_LOCKS \}\)/);
+  assert.match(src, /pipelineStatus\(sc\)/);
   assert.doesNotMatch(src, /paperPeeks/);
 });
 
