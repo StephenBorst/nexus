@@ -8,7 +8,6 @@ const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const header = src("../pages/lab/LabHeader.tsx");
 const intel = src("../pages/intel/index.tsx");
 const flow = src("../pages/lab/FlowMap.tsx");
-const readTable = src("../pages/proof/ReadTable.tsx");
 const proof = src("../pages/proof/index.tsx");
 
 test("header: the 58px row and 59px tab box are unchanged; the label is lifted by bottom padding only", () => {
@@ -29,9 +28,6 @@ test("OI table: the two flexible tracks are tighter and the column heads use the
 
 test("/proof: desktop top padding and table spacing are tighter; the phone layout keeps its values", () => {
   assert.match(proof, /readingShellClearLauncher\(isMobile, \{ top: 24 \}\)/);
-  assert.match(readTable, /marginTop: isMobile \? 28 : 12/);
-  assert.match(readTable, /padding: isMobile \? "12px 12px" : "6px 14px"/);
-  assert.doesNotMatch(readTable, /nowrap.*single-line/, "no single-line row rewrite in this PR");
 });
 
 test("Flow Map: axis labels are white-alpha 0.62 at 9px; dots carry a dark separation ring on their true coordinates", () => {

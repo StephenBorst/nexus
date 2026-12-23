@@ -138,7 +138,7 @@ test("words: numbers and stage names only, no comparative words, no grade", () =
 test("the route is wired: the page, its redirect lines, the board and each paper page link to it", () => {
   assert.match(readFileSync(root("app/main.tsx"), "utf8"), /\{ path: 'timeline', element: <TimelinePage \/> \}/);
   assert.match(readFileSync(root("public/_redirects"), "utf8"), /\/proof\/timeline\s+\/ 200\n\/proof\/timeline\/\s+\/ 200/);
-  assert.match(readFileSync(root("app/pages/proof/SignalBoard.tsx"), "utf8"), /to="\/proof\/timeline"/);
+  assert.match(readFileSync(root("app/pages/proof/index.tsx"), "utf8"), /\["\/proof\/timeline", /);
   assert.match(readFileSync(root("app/pages/proof/PaperRun.tsx"), "utf8"), /\/proof\/timeline\?read=\$\{encodeURIComponent\(axis\)\}/);
 });
 

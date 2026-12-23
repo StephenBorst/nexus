@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 import { proofHeadline } from "../../app/lib/proofCopy.mjs";
 import { boardGroups } from "../../app/lib/signalCard.mjs";
 import { statusCounts } from "../../app/lib/proofLayout.mjs";
-import { statusLine, readTableRows, statusNote } from "../../app/lib/readTable.mjs";
+import { statusLine } from "../../app/lib/wireStatus.mjs";
+import { first30Rows } from "../../app/lib/openBoardView.mjs";
 import { readRows, readStageLine } from "../../app/lib/signals.mjs";
 import { bellRows } from "../../app/lib/wire.mjs";
 import { alertsFor, digestText, digestState } from "../../app/lib/opsDigest.mjs";
@@ -77,16 +78,16 @@ test("the verdicts route serves every recorded verdict, any stage, slim; never H
   assert.equal(slimJudgment({ ...r.verdicts[OWN], verdict: "PASS", random: "BEAT", randomPct: 93 }).random, "BEAT", "an already-slim verdict keeps its random check");
 });
 
-test("FAIL day: /proof claims nothing new, its table says the verdict, the graveyard lists both runs", () => {
+test("FAIL day: /proof claims nothing new, its first-30 list says each result, the graveyard lists both runs", () => {
   const sc = board();
   const h = proofHeadline(sc, NOW, { judgments: verdicts, locks: LOCKS });
   assert.equal(h.cleared, false);
   assert.equal(h.title, "Nothing has proven itself yet.");
   assert.equal(statusLine(statusCounts(boardGroups(sc.axes, sc.pipeline.reads, [], { judgments: verdicts, locks: LOCKS }))), "0 cleared · 2 leads · 1 still testing", "statusCounts without passing judgments preserves the unjudged 3-count format");
-  const table = Object.fromEntries(readTableRows(sc, { judgments: verdicts, locks: LOCKS }).map((r) => [r.axis, r]));
-  assert.match(statusNote(table[OWN]), /^paper run judged FAIL · locked after falling back/);
-  assert.match(statusNote(table[HOUSE]), /^paper run judged FAIL/);
-  assert.doesNotMatch(statusNote(table[OK]), /judged/);
+  // /proof lists each recorded first 30 as plain data, whatever the stage (openBoardView.mjs)
+  const first = Object.fromEntries(first30Rows(verdicts).map((r) => [r.axis, r]));
+  for (const a of [OWN, HOUSE]) { assert.equal(first[a].recorded, "fail"); assert.equal(first[a].tone, "neg"); }
+  assert.equal(first[OK], undefined);
   const g = graveyard({ scorecard: sc, locks: LOCKS, judgments: verdicts });
   assert.deepEqual(g.paper.map((p) => [p.axis, p.verdict]), [[HOUSE, "FAIL"], [OWN, "FAIL"]]);
 });
@@ -97,14 +98,14 @@ test("FAIL day: the Wire + bell carry one 'was judged' row per run for a week, e
   const judged = rows.filter((r) => r.judged);
   assert.deepEqual(judged.map((r) => r.id).sort(), [`read-judged-${HOUSE}`, `read-judged-${OWN}`]);
   const own = judged.find((r) => r.id === `read-judged-${OWN}`);
-  assert.equal(own.title, "A paper run was judged: Level reclaim · FAIL");
-  assert.equal(own.detail, "Its 30 paper trades were judged FAIL: −14.2 bps a trade after fees and funding. Nothing goes live. The run keeps trading as data.");
-  assert.match(own.graded, /^Stage REGISTERED · paper run judged FAIL at 30 · 31 trades so far · record since Nov 8/);
+  assert.equal(own.title, "A paper run finished its first 30 trades: Level reclaim · fail");
+  assert.equal(own.detail, "Its 30 paper trades are recorded as a fail: −14.2 bps a trade after fees and funding. Nothing goes live. The run keeps trading as data.");
+  assert.match(own.graded, /^paper run failed its first 30 · 31 trades so far · all its signals since Nov 8/);
   assert.equal(own.ts, Date.parse(judgedAt), "dated by the judgment");
   for (const r of judged) for (const t of [r.title, r.detail, r.graded]) assert.doesNotMatch(t, BANNED);
   // failing reads still make no open / close rows (unchanged); the counting read keeps its own
   assert.ok(!rows.some((r) => /^read-(open|close)-(level_reclaim|funding_basis_split)/.test(r.id)));
-  assert.match(rows.find((r) => r.id.startsWith(`read-open-${OK}`)).graded, /paper run \(separate, judged at 30\): 21 of 30/);
+  assert.match(rows.find((r) => r.id.startsWith(`read-open-${OK}`)).graded, /^21 paper trades closed · /);
   // the Wire maps it with no coin tag (the title starts with "A")
   const wire = bellRows(judged, {}, NOW);
   assert.ok(wire.every((w) => w.kind === "READ" && w.coin === null && w.t === Date.parse(judgedAt)));
@@ -112,7 +113,7 @@ test("FAIL day: the Wire + bell carry one 'was judged' row per run for a week, e
   // a verdict recorded since the last push goes first, even with a newer paper open in the same hour; once sent, it waits
   const top = pushPick(rows, { id: "read-open-old", ts: NOW - 6 * 3600e3 });
   assert.equal(top.judged, "FAIL");
-  assert.match(pushText(top), /Nexus · a paper run was judged<\/b>\nA paper run was judged: /);
+  assert.match(pushText(top), /Nexus · a paper run finished its first 30 trades<\/b>\nA paper run finished its first 30 trades: /);
   assert.equal(pushPick(rows, { id: top.id, ts: NOW - 600e3 }).id.startsWith(`read-open-${OK}`), true, "after it went out, the newest row again");
   assert.equal(pushPick(rows).judged, "FAIL", "no push recorded yet: the verdict first");
   // after a week the row is gone; the stage line keeps the verdict
@@ -190,10 +191,10 @@ test("FAIL day: Ask Nexus, the read block and every count line say it the same w
 
 test("every other verdict reads plainly too: RESET, a PASS that didn't beat random, a PASS with its check unread", () => {
   const reset = slimVerdict(raw("RESET"));
-  assert.equal(verdictTitle("Level reclaim", reset), "A paper run was reset before its verdict: Level reclaim");
+  assert.equal(verdictTitle("Level reclaim", reset), "A paper run was reset before its first 30 trades: Level reclaim");
   assert.match(verdictWords(reset), /reset after the rules were signed/);
   const pass = slimVerdict(raw("PASS", { meanNetBps: 8.1, randomCheck: { verdict: "DIDNT_BEAT", pctBeaten: 71.2, usable: 300 } }));
-  assert.equal(verdictWords(pass), "Its 30 paper trades were judged PASS: +8.1 bps a trade after fees and funding, but they didn't beat random entries on the same coins and side (71% of 300; the bar is 90%). Not CLEARED. Nothing goes live.");
+  assert.equal(verdictWords(pass), "Its 30 paper trades are recorded as a pass: +8.1 bps a trade after fees and funding, but they didn't beat random entries on the same coins and side (71% of 300; the bar is 90%). Not CLEARED. Nothing goes live.");
   const unread = slimVerdict(raw("PASS", { meanNetBps: 8.1, randomCheck: { verdict: "UNREAD", usable: 120 } }));
   assert.match(verdictWords(unread), /random-entry check is unread \(120 of 300 replays usable\)\. Not CLEARED\./);
   assert.equal(slimVerdict(raw("HELD")), null, "HELD is never recorded, so never a row");
@@ -204,6 +205,6 @@ test("every other verdict reads plainly too: RESET, a PASS that didn't beat rand
   const rows = readRows(sc, runs, NOW, { judgments: { [OK]: pass }, locks: {} });
   const j = rows.find((r) => r.id === `read-judged-${OK}`);
   assert.equal(j.judged, "PASS");
-  assert.match(j.graded, /^Stage PAPER · paper run judged PASS at 30/);
-  assert.equal(readStageLine(sc.pipeline.reads[2], runs[OK], false, null).includes("21 of 30"), true);
+  assert.match(j.graded, /^paper run passed its first 30/);
+  assert.equal(readStageLine(sc.pipeline.reads[2], runs[OK], false, null).startsWith("21 paper trades closed"), true);
 });

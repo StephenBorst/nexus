@@ -192,7 +192,7 @@ export function AgentTrackRecord({ title, accent, trades: tradesProp, paper, onR
 
 // ── AFTER COSTS — the paper record re-read with fees + funding ───────────────
 // Paper P&L is the price move only. A live account also pays a taker fee on both legs and
-// funding while it holds. The worker re-reads the retained rows (GET /agent/:a/paper-costs,
+// funding while it holds. The worker re-reads the whole record (GET /agent/:a/paper-costs,
 // app/lib/paperCosts.mjs) and this prints it beside the gross. Display only.
 type PaperCosts = { ok: boolean; trades: number; feeBps: number; feeSource: "account" | "assumed"; grossUsd: number; feesUsd: number; fundingUsd: number; fundingMissing: number; netUsd: number; lifetimeTrades: number | null };
 

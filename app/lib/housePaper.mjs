@@ -94,11 +94,24 @@ export const HOUSE_PAPER_WIDE_IDS = Object.freeze({
   sfp_oi_trap: "0x41e0759db4c3802a1e775fe18bde32c3f8b9de3e",
 });
 
+// ── The yardstick bots (open observatory step 3, 2026-12-22) ───────────────────────────────────────────────────────────
+// Two keyless paper runs that are not registered reads: a coin flip and the family-agreement bot. Rules, frozen:
+// app/lib/yardstickBots.mjs. Same exit, coins, size and costs as every house run. They have no stage and no first-30
+// verdict, can never be CLEARED, and are left out of every total and family count.
+// Id = "0x" + the first 40 hex of sha256("nexus/house-paper-yardstick/v1/" + name).
+export const YARDSTICK_TAG = "nexus/house-paper-yardstick/v1/";
+export const YARDSTICK_MODE = "YARDSTICK";
+export const YARDSTICK_IDS = Object.freeze({
+  coin_flip: "0xccf1506edaea430d3dc145c2c5c57f0f0462ffe5",
+  family_agreement: "0x84536695d71356d68407299749b8435beb8dc984",
+});
+
 const HOUSE_IDS = new Set(Object.values(HOUSE_PAPER_IDS));
 const WIDE_IDS = new Set(Object.values(HOUSE_PAPER_WIDE_IDS));
-/** Is this address a house paper run, on either contract? (lowercase or not) The agent routes 403 every non-GET for one
+const YARD_IDS = new Set(Object.values(YARDSTICK_IDS));
+/** Is this address a house paper run, on either contract, or a yardstick bot? (lowercase or not) The agent routes 403 every non-GET for one
  *  and exec refuses any non-PAPER entry for one. */
-export const isHousePaper = (address) => { const a = String(address || "").toLowerCase(); return HOUSE_IDS.has(a) || WIDE_IDS.has(a); };
+export const isHousePaper = (address) => { const a = String(address || "").toLowerCase(); return HOUSE_IDS.has(a) || WIDE_IDS.has(a) || YARD_IDS.has(a); };
 /** Is this address one of the wide-stop runs? */
 export const isHousePaperWide = (address) => WIDE_IDS.has(String(address || "").toLowerCase());
 /** The read a house paper id runs, or null. */
@@ -134,12 +147,19 @@ export function housePaperWideConfig(read) {
   return { ...readPaperConfig(read), exitContract: "R_CONTRACT_WIDE" };
 }
 
+/** The config a yardstick bot is set up with (and must keep): a house run's config, with its own mode and name. */
+export function yardstickConfig(name) {
+  if (!YARDSTICK_IDS[name]) throw new Error(`${name} is not a yardstick bot`);
+  const { read: _read, ...rest } = readPaperConfig(name);
+  return { ...rest, signalMode: YARDSTICK_MODE, bot: name };
+}
+
 /**
  * What the setup job does for one house run, from what is stored. Pure.
  * @returns {{ action: "create" | "keep" | "mismatch", config?: object, why?: string }}
  */
-export function housePaperPlan(read, storedConfig, { wide = false } = {}) {
-  const want = wide ? housePaperWideConfig(read) : housePaperConfig(read);
+export function housePaperPlan(read, storedConfig, { wide = false, yardstick = false } = {}) {
+  const want = yardstick ? yardstickConfig(read) : wide ? housePaperWideConfig(read) : housePaperConfig(read);
   if (storedConfig == null) return { action: "create", config: want };
   // never rewritten: a changed config would cut the record in two. A difference is reported, never "fixed".
   const same = JSON.stringify(canon(storedConfig)) === JSON.stringify(canon(want));

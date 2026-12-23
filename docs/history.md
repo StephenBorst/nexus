@@ -2833,3 +2833,16 @@ The owner alert read "The scoreboard rebuild took 25 s; Cloudflare stops it at 3
   held the Hero Table's room.
 - "Per $100 risked" over the numbers read as an average trade. They are sums (that day: 121 closed trades in 7 days, 404 in 30; the six
   families add up to longs + shorts), so every screen now says "Total across all bots, $100 risked per trade".
+
+## 2026-12-22 · Open Observatory step 3: the open board, a coin flip and an agreement bot (borst)
+
+/proof led with a table of stages (Lead, Still testing, locks) and the Lab's main table had a "Highest stage" column. Both now
+lead with one board of every engine in dollars, read from the permanent ledger. Deleted: SignalBoard, LeadCards, ReadTable,
+readTable.mjs, paperProgress.mjs, trendCheck.mjs. Stage bars, locks, CLEARED and the live-money gate did not change; they moved
+into a fold on each row and stay on each run's page. The signed board layout in pipeline-if-then.md is left as signed;
+open-observatory.md is the later page and wins.
+
+- The Agent tab's after-fees line stopped at the last 50 trades. It now reads the ledger, which also keeps people's own agents.
+- The coin flip and family agreement started at 0 trades. One coin flip is one noisy random path, not the random average.
+- The layout-shift fixture's `/signals/story` reply was composed from the public records (the live route had no `board` yet).
+- /proof's first load went from 1,043 KB to about 1,008 KB gzip.

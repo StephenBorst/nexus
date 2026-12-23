@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { shelfRows, etaAtPace, countNeeded, shelfConfig, BASIS_CVD_GRADED_PAPER } from "./strategyShelf.mjs";
 import * as shelf from "./strategyShelf.mjs";
-import { readDirection } from "./readTable.mjs";
 import { readPaperConfig, housePaperConfig, HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -182,7 +181,7 @@ test("a shelf row carries its grade numbers and its plain-English rule (visual p
 });
 
 test("the Shelf screen is gone, so its win-rate card, sort and filter code is gone too (cleanup 2026-12-12)", () => {
-  // /proof's table owns win rate, sorting and the Direction pills (readTable.mjs); this module keeps only what Paper → loads.
+  // The open board owns win rate, sorting and the side filter (openBoardView.mjs); this module keeps only what Paper → loads.
   for (const name of ["shelfView", "shelfWinRate", "shelfDirection", "shelfGroup", "shelfButtonLabel", "SHELF_SORTS", "STAGE_FILTERS",
     "SORT_WIN_NOTE", "SHELF_EMPTY", "WIN_RATE_MIN_TRADES", "WIN_RATE_WHY", "SIGNALS_FIRED_CAP", "SIGNALS_FIRED_WHY", "DIRECTION_FILTERS", "SHELF_FORCED"]) {
     assert.equal(name in shelf, false, `${name} is no longer exported`);
@@ -190,6 +189,3 @@ test("the Shelf screen is gone, so its win-rate card, sort and filter code is go
   assert.deepEqual(Object.keys(shelf).sort(), ["BASIS_CVD_GRADED_PAPER", "countNeeded", "etaAtPace", "shelfConfig", "shelfRows"]);
 });
 
-test("a read's direction on /proof's pills is its REGISTERED side, one source (moved here from the Shelf's sort test)", () => {
-  for (const r of REGISTERED_READS) assert.equal(readDirection(r.axis), r.side, r.axis);
-});

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, LAB_WIDE_PX, heroReadingMinHeight, PHONE_CHART, phoneChartHeight, statusBarMinHeight } from "./labReserve.mjs";
+import { STATUS_BAR_MIN_H, HERO_READING_MIN_H_MOBILE, LAB_WIDE_PX, heroReadingMinHeight, PHONE_CHART, phoneChartHeight, statusBarMinHeight, openBoardMinHeight } from "./labReserve.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -82,7 +82,12 @@ test("desktop Trade: each hold lives only while its part is missing, and the SDK
   assert.ok(read("../../node_modules/@orderly.network/markets-core/dist/index.mjs").includes('className: "oui-expandMarkets-header oui-flex '));
 });
 
-test("/proof holds its age line and table while they read (its story and radar: marketStory.test.mjs)", () => {
-  assert.match(read("../pages/proof/index.tsx"), /minHeight: 24 \}\}>\s*<FeedAgeLine/);
-  assert.match(read("../pages/proof/ReadTable.tsx"), /minHeight: scorecard\?\.failed \? undefined : "100vh"/);
+test("the open board holds its exact loaded height while it reads, and every row and strip has one height", () => {
+  const ui = read("../components/OpenBoard.tsx"), strip = read("../pages/lab/FamilyStrip.tsx"), agree = read("../components/Agreements.tsx");
+  assert.match(ui, /minHeight: !board && story !== null \? openBoardMinHeight\(isMobile, BOARD_FIRST\) : undefined/, "held while reading, never around a failure line");
+  for (const re of [/height: h, boxSizing: "border-box"/, /height: BOARD_HEAD_H\.mobile/, /height: BOARD_HEAD_H\.desktop/, /height: YARD_TITLE_H/, /height: 44/]) assert.match(ui, re);
+  assert.equal(openBoardMinHeight(false, 12), 40 + 50 * 14 + 44 + 40);
+  assert.equal(openBoardMinHeight(true, 12), 96 + 104 * 14 + 44 + 40);
+  assert.match(strip, /height: FAMILY_STRIP_H/);
+  assert.match(agree, /height: AGREE_H/);
 });

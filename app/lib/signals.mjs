@@ -17,7 +17,6 @@ import { lensGradeLine } from "./fadeGrade.mjs";
 import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
 import { isCleared } from "./signalCard.mjs";
 import { BADGE_BAR } from "./badgeBar.mjs";
-import { ofTarget } from "./paperRun.mjs";
 import { VERDICT_NEWS_MS, verdictWords, verdictTitle, verdictTag } from "./paperVerdicts.mjs";
 
 const sideWord = (d) => (d === "LONG" ? "long" : "short");
@@ -46,25 +45,25 @@ const sinceDay = (iso) => { const t = Date.parse(iso); return Number.isFinite(t)
 
 /**
  * The served stage line for a pipeline read, its two samples named apart (borst 2026-12-04: they read as one number):
- * "Stage PAPER · paper run (separate, judged at 30): 3 of 30 · record since Nov 8: 85 signals, mean +0.31R, beats random
- * 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with "CLEARED ·": the badge
- * is the claim, the stage the step it sits on.
+ * "3 paper trades closed · all its signals since Nov 8: 85 signals, mean +0.31R, beats random 99%." A CLEARED read (isCleared: its recorded PASS beat random, no lock, not failing) leads with "CLEARED ·": the badge
+ * is the only claim. No stage is printed (open observatory step 3, 2026-12-22).
  */
 export function readStageLine(read, run, cleared = false, verdict = null) {
   if (!read) return null;
   const n = read.numbers || {};
-  const parts = [`${cleared ? "CLEARED · " : ""}Stage ${read.stage}`];
+  const parts = cleared ? ["CLEARED"] : [];
   // After its verdict the run keeps trading as data: say the verdict, never "34 of 30" (FAIL-day drill 2026-12-05).
   const tag = verdictTag(verdict);
   if (tag) parts.push(`paper run ${tag}${run && Number.isFinite(run.count) ? ` · ${run.count} trades so far` : ""}`);
-  else if (run && Number.isFinite(run.count)) parts.push(`paper run (separate, judged at ${run.target ?? PAPER_MIN_TRADES}): ${ofTarget(run.count, run.target ?? PAPER_MIN_TRADES)}`);
+  else if (run && Number.isFinite(run.count)) parts.push(`${run.count} paper trade${run.count === 1 ? "" : "s"} closed`);
   const oos = [];
   if (Number.isFinite(n.events)) oos.push(`${n.events} signal${n.events === 1 ? "" : "s"}`);
   if (Number.isFinite(n.meanR) && n.events > 0) oos.push(`mean ${signedR(n.meanR)}`);
   if (Number.isFinite(n.beatsRandomPct)) oos.push(`beats random ${Math.round(n.beatsRandomPct)}%`);
   const head = parts.join(" · ");
   const since = sinceDay(read.registeredAt);
-  return oos.length ? `${head} · record ${since ? `since ${since}` : "since registration"}: ${oos.join(", ")}.` : `${head}.`;
+  if (!head && !oos.length) return null;
+  return oos.length ? `${head ? `${head} · ` : ""}all its signals ${since ? `since ${since}` : "since registration"}: ${oos.join(", ")}.` : `${head}.`;
 }
 /**
  * Rows for registered reads whose paper wallet opened a trade, or closed one in the last day, and (with the recorded
@@ -117,7 +116,7 @@ export function readRows(scorecard, paperRuns, now = Date.now(), { judgments = {
       const r = Number.isFinite(last.r) ? `, ${signedR(last.r)}` : "";
       out.push({ id: `read-close-${read.axis}-${last.n ?? tc}`, kind: "READ", priority: 80, ts: tc, tab: "intel", path: `/proof/paper/${read.axis}`,
         title: `${last.coin}: a registered read closed a paper ${sideWord(last.side)} (${String(last.outcome || last.reason || "").toLowerCase()}${r})`,
-        detail: `${label}. Closed ${ago(now - tc)}; one trade of the run, judged at 30.`, graded });
+        detail: `${label}. Closed ${ago(now - tc)}; one trade of its paper run.`, graded });
     }
   }
   return out;

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { composeStory, handleStory, STORY_CACHE_KEY } from "./routes-story.mjs";
 import { REGIME_KEY } from "./regime.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
-import { HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
+import { paperCostsRead } from "./paperCostsRead.mjs";
+import { HOUSE_PAPER_IDS, YARDSTICK_IDS } from "../../app/lib/housePaper.mjs";
 import { ledgerChunkKey } from "../../app/lib/runLedger.mjs";
 import { storyOk } from "../../app/lib/feedSources.mjs";
 
@@ -58,6 +59,26 @@ test("the route: stored once, only its own cache key written; a mostly unread bu
   assert.equal((await (await ask(bad)).json()).unread.length, REGISTERED_READS.length);
   assert.deepEqual(bad.LAB_STORE.puts, []);
   assert.equal(await handleStory(["signals", "story", "x"], req, env), null);
+});
+
+test("the open board reads the same whole record; a yardstick with no state yet is new, not unread; no total counts it", async () => {
+  const env = envOf(), all = Array.from({ length: 80 }, (_, i) => row(i));
+  env.NEXUS_AGENT.m.set(`agent:state:${W}`, JSON.stringify({ started_at: NOW - 40 * 24 * H, paper_trades: all.slice(0, 50), paper_agg: { trades: 80 }, current_position: null }));
+  env.LAB_STORE.m.set(ledgerChunkKey(W, 0), JSON.stringify([...all].reverse()));
+  const s = await composeStory(env, { now: NOW }), r = s.board.rows.find((x) => x.axis === "session_fade");
+  assert.equal(r.closed, 80);
+  assert.equal(r.name, "NY open drive (13–15 UTC), faded");
+  const costs = await paperCostsRead(env, W);
+  assert.deepEqual([costs.trades, costs.lifetimeTrades, costs.ledger], [80, 80, "read"], "the Agent tab's after-fees line reads the same rows");
+  assert.deepEqual(s.board.yardsticks.map((y) => [y.axis, y.unread, y.closed]), [["coin_flip", false, 0], ["family_agreement", false, 0]]);
+  env.NEXUS_AGENT.m.set(`agent:state:${YARDSTICK_IDS.coin_flip}`, JSON.stringify({ started_at: NOW - 24 * H, paper_trades: [row(1)], paper_agg: { trades: 1 }, current_position: null }));
+  const t = await composeStory(env, { now: NOW });
+  assert.equal(t.board.yardsticks[0].closed, 1);
+  assert.deepEqual([t.windows, t.families, t.unread], [s.windows, s.families, s.unread]);
+  // unread ledger: the line falls back to the last 50 and says 80 were made
+  env.LAB_STORE.fail = (k) => k.startsWith("pledger:");
+  const short = await paperCostsRead(env, W);
+  assert.deepEqual([short.trades, short.lifetimeTrades, short.ledger], [50, 80, "unread"]);
 });
 
 test("any site may read it, on success and on failure (the landing draws it)", async () => {

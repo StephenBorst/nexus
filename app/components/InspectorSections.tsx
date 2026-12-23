@@ -27,7 +27,7 @@ import { deployToAgent, EXPERIMENTAL_FILTERS_OFF, canRunOnPaper, openPaperLink }
 
 
 type Raw = { label: string; value: string; past: boolean };
-type Run = { axis: string; name: string; stage: string; line: string; open: boolean; rule: string | null };
+type Run = { axis: string; name: string; style: string; line: string; open: boolean; rule: string | null };
 type Fill = { axis: string; name: string; kind: "open" | "close"; at: string; line: string; path: string | null; tape: string | null; wrap?: string };
 type Inspect = { price: number | null; raw: Raw[]; runs: Run[]; runsUnread: boolean; fills: Fill[]; fillsTotal: number; contract: string };
 
@@ -78,7 +78,7 @@ function PinnedRead({ data, pinned, onLeave }: { data: Inspect | null | undefine
   return (
     <section style={{ ...block, borderLeft: `2px solid ${C.accent}`, paddingLeft: 10 }} aria-label="The row you tapped">
       <div style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name} · the row you tapped</div>
-      <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.stage} · {r.line}</div>
+      <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.style} · {r.line}</div>
       {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
       {canRunOnPaper(r.axis) && (
         <button type="button"
@@ -157,7 +157,7 @@ function Advanced({ data, pinned, onLeave }: { data: Inspect | null | undefined;
         <div key={r.axis} style={{ padding: "8px 0", borderTop: `1px solid ${C.border}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
             <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>{r.name}{r.axis === pinned ? " · the row you tapped" : ""}</span>
-            <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, flexShrink: 0 }}>{r.stage}</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, flexShrink: 0 }}>{r.style}</span>
           </div>
           {r.rule && <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 3, lineHeight: 1.45 }}>Rule: {r.rule}</div>}
           <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog, marginTop: 3 }}>{r.line}</div>

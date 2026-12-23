@@ -22,6 +22,9 @@ import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/l
 import { HOLDOUT_PERPS } from "../../app/lib/recordedUniverse.mjs";
 import { levelReclaimLive, levelReclaimRefusal } from "../../app/lib/levelReclaim.mjs";
 import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
+import { engineOpenTrades, usesYardstick, yardstickSignal } from "../../app/lib/yardstickBots.mjs";
+import { OVERLAP_PAIRS } from "../../app/lib/overlapPairs.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
 import { historyReader } from "../nexus-lab-api/histArchive.mjs";
 import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
@@ -90,6 +93,7 @@ export default {
 
       // Load each active user's config up front.
       const userConfigs = {};
+      const positions = {}; // every agent's position now, by wallet: what the family-agreement bot counts (yardstickBots.mjs)
       const symbolSet = new Set(); // every symbol any active user watches
       const oiSymbols = new Set(OI_CORE_SYMBOLS); // core + all watchlists
       for (const address of users) {
@@ -98,6 +102,7 @@ export default {
         if (!configRaw || !stateRaw) continue;
         const config = JSON.parse(configRaw);
         const state = JSON.parse(stateRaw);
+        positions[address.toLowerCase()] = state.current_position || null;
         for (const sym of config.symbols || []) oiSymbols.add(sym); // record OI regardless of position
         if (!state.active || state.current_position) continue;
         userConfigs[address] = { config, state };
@@ -225,8 +230,18 @@ export default {
 
       // Assign the best qualifying signal to each user from their watchlist,
       // honoring THEIR strategy config (signalMode + thresholds).
+      const engineOpen = engineOpenTrades(positions, REGISTERED_READS);
       for (const [address, { config }] of Object.entries(userConfigs)) {
         try {
+          // The coin flip and the family-agreement bot (open observatory step 3): no market read of their own.
+          if (usesYardstick(config)) {
+            const now = Date.now();
+            const y = yardstickSignal({ address, config, open: engineOpen, pairs: OVERLAP_PAIRS, now });
+            const raw = rawBySymbol[y.symbol];
+            await env.NEXUS_AGENT.put(`agent:signal:${address}`, JSON.stringify({ ...y, funding: raw?.fundingRate ?? 0, oi: raw?.oi ?? 0, price: raw?.price ?? 0, timestamp: now, user: address }));
+            console.log(`[brain] ${address.slice(0, 10)} → ${y.symbol || "none"} ${y.direction} (${y.reason})`);
+            continue;
+          }
           let best = { symbol: null, direction: "NONE", funding: 0, oi: 0, confidence: 0, price: 0, reason: "no signal" };
           const quiet = []; // each market's sit-out reason, for the no-signal summary (logic.mjs quietReason)
           let unread = 0;

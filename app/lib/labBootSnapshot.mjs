@@ -7,13 +7,13 @@
 //
 // Layout alignment pass (borst 2026-12-18, perf/lab-boot-alignment):
 // The static boot layer mirrors the unauthenticated mobile baseline geometry (NexusTicker 25px + header title & mode
-// tabs + LabStatusBar minHeight + 14px 14px 88px content padding) so the regime line and first coin rows sit on
+// tabs + LabStatusBar minHeight + 14px 14px 88px content padding) so the regime line and the first row sit on
 // the exact pixel coordinates before and after dismissBootLayer().
 
 import { BRAND } from "./brand.mjs";
 import { bootLayerHtml } from "./bootLayer.mjs";
 import { STORY_TOTAL } from "./storyWords.mjs";
-import { STATUS_BAR_MIN_H } from "./labReserve.mjs";
+import { FAMILY_STRIP_H, STATUS_BAR_MIN_H } from "./labReserve.mjs";
 
 export const LAB_BOOT_LAYER_ID = "nx-lab-boot";
 export const LAB_BOOT_LOADING = "Loading the live Lab…";
@@ -21,7 +21,6 @@ export const LAB_BOOT_LOADING = "Loading the live Lab…";
 const escH = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MONO = "ui-monospace,Menlo,monospace";
 const UI = "var(--nx-font-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif)";
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** "as of 14:05 UTC" from the reply's build time, or "" when it isn't a time. */
 export function bootAsOf(builtAt) {
@@ -31,32 +30,18 @@ export function bootAsOf(builtAt) {
   return `as of ${hh}:${mm} UTC`;
 }
 
-/** The Active view's head as the Runs pill counts it ("Active · 11 coins"), or the view's own empty line. */
-export function activeHead(a) {
-  if (!a) return null;
-  if (a.count === 0) return a.empty || `${a.label} · nothing open or closed in the last 24h`;
-  return `${a.label} · ${plural(a.groupCount, "coin", "coins")}`;
-}
-
 /** The layer's HTML, or null when nothing read (the boot screen alone stays). */
 export function labBootSnapshotHtml(boot) {
   if (!boot || boot.v !== 1) return null;
-  const { regime, story, active } = boot;
-  if (!regime && !story && !active) return null;
+  const { regime, story, styles } = boot;
+  if (!regime && !story && !styles) return null;
   const B = BRAND;
 
-  // Exact mobile GroupRow card styling mirroring HeroTable.tsx
-  const rows = (active?.groups || []).map((g) => `<div style="padding:10px 12px;border-top:1px solid ${B.border};min-height:44px;box-sizing:border-box">`
-    + `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">`
-    + `<span style="font:${UI};font-size:15px;font-weight:600;color:${B.bright};white-space:nowrap">${escH(g.coin)}</span>`
-    + `<span style="font:${MONO};font-size:12px;color:${B.muted};white-space:nowrap;text-align:right">${escH(g.stage || "")}</span>`
-    + `</div>`
-    + (g.reads ? `<div style="margin-top:4px;font:${UI};font-size:13px;line-height:1.4;color:${B.fog}">${escH(g.reads)}</div>` : "")
-    + `</div>`).join("");
-
-  const head = activeHead(active);
-  const more = active && active.groupCount > (active.groups?.length || 0)
-    ? `<div style="padding:10px 12px;border-top:1px solid ${B.border};font-size:12px;color:${B.muted}">+ ${plural(active.groupCount - active.groups.length, "more coin", "more coins")}</div>` : "";
+  // This week by style, the Lab's FamilyStrip at its phone size
+  const strip = styles?.length ? `<section style="height:${FAMILY_STRIP_H}px;box-sizing:border-box;display:flex;overflow:hidden;border:1px solid ${B.border};border-radius:8px">`
+    + `<div style="flex:0 0 auto;padding:12px;font:12px/17px ${UI};color:${B.muted}">This week<br>by style</div>`
+    + styles.map(([name, usd]) => `<div style="flex:1 0 88px;padding:11px 10px;border-left:1px solid ${B.border};white-space:nowrap;font:12px/17px ${UI};color:${B.fog}">${escH(name)}<br><span style="font:600 13px/18px ${MONO};color:${B.fog}">${escH(usd)}</span></div>`).join("")
+    + `</section>` : "";
   const asOf = bootAsOf(boot.builtAt);
 
   // Structural skeleton matching unauthenticated TheLabPage mobile layout:
@@ -72,7 +57,7 @@ export function labBootSnapshotHtml(boot) {
     + `</div>`
     + `<div style="display:flex;gap:6;padding:0 14px 10px;box-sizing:border-box;overflow:hidden">`
     + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:600;color:${B.bright};background:rgba(255,255,255,0.06);border:1px solid ${B.borderStrong}">Runs</span>`
-    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Shelf</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Flow</span>`
     + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Tools</span>`
     + `</div>`
     + `</div>`
@@ -97,12 +82,7 @@ export function labBootSnapshotHtml(boot) {
 
   // 4. Main content wrapper: padding 14px 14px 88px, max-width 1400px
   const mainContent = `<main style="max-width:1400px;margin:0 auto;padding:14px 14px 88px;box-sizing:border-box">`
-    + (head ? `<section style="background:rgba(255,255,255,0.015);border:1px solid ${B.border};border-radius:6px;overflow:hidden;box-sizing:border-box">`
-      + `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 12px 8px">`
-      + `<span style="font-family:${UI};font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:${B.fog}">${escH(head)}</span>`
-      + `</div>`
-      + (rows ? `<div>${rows}</div>` : "") + more
-      + `</section>` : "")
+    + strip
     + `<p style="margin:18px 0 0;font-size:12.5px;color:${B.muted};font-family:${UI}">${escH(LAB_BOOT_LOADING)}${asOf ? ` · ${escH(asOf)}` : ""}</p>`
     + `</main>`;
 

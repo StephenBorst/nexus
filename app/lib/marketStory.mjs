@@ -12,12 +12,16 @@
 // Win rate is after costs and never stands alone: beside it is the break-even rate of the SAME trades (their average loss
 // ÷ (average win + average loss)), so "won more than it needed" and "made money" can never disagree.
 //
+// The open board (openBoard.mjs) is built here too, from the same priced trades, so its rows add up to these totals.
+//
 // Pure: no fetch, no KV. Tested: marketStory.test.mjs.
 
 import { RISK_USD, STORY_NOTE, STORY_TOTAL } from "./storyWords.mjs";
 import { FAMILIES } from "./engineFamilies.mjs";
+import { independentFamilies } from "./familyCount.mjs";
 import { heldFundingBps } from "./funding.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
+import { boardRow, YARDSTICK_ROWS } from "./openBoard.mjs";
 
 const DAY = 86_400_000;
 export { RISK_USD, STORY_NOTE };
@@ -99,20 +103,7 @@ export function headlineOf(week, month) {
   return { title, sub: opposite ? `A flip: over 30 days ${m}.` : `Over 30 days ${m}.` };
 }
 
-/** Of these open bots, the families that can each put forward one bot with no two of them a recorded pair (one bet). */
-export function independentFamilies(open, pairs) {
-  const paired = new Set(pairs.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
-  const fams = [...new Set(open.map((o) => o.family))];
-  let best = [];
-  const walk = (i, picked) => {
-    if (picked.length + fams.length - i <= best.length) return;
-    if (i === fams.length) { best = picked; return; }
-    for (const o of open) if (o.family === fams[i] && picked.every((p) => !paired.has(`${p.axis}|${o.axis}`))) walk(i + 1, [...picked, o]);
-    walk(i + 1, picked);
-  };
-  walk(0, []);
-  return best.map((o) => o.family);
-}
+export { independentFamilies };
 
 /** Coin + side held by 2+ independent families now, most families first. */
 export function consensusOf(open, pairs) {
@@ -136,29 +127,48 @@ export function consensusOf(open, pairs) {
     }));
 }
 
+/** A bot's closed rows, priced: { trades, leftOut } over its whole record up to `now`. */
+function priced(rows, { fundingBySymbol, feeBps, now }) {
+  const trades = [], leftOut = [];
+  for (const row of rows || []) {
+    const closed = ms(row?.closed_at);
+    if (closed == null || closed > now) continue;
+    const usd = tradeUsd(row, { feeBps, fmap: fundingBySymbol[row.symbol] ?? null });
+    if (usd == null) leftOut.push(closed); else trades.push({ side: row.direction, closed, usd });
+  }
+  return { trades, leftOut };
+}
+
 /**
- * @param {{ bots: Array<{ axis: string, rows?: object[], open?: { coin: string, side: string }|null, unread?: boolean }>,
+ * @param {{ bots: Array<{ axis: string, name?: string, direction?: string, since?: number|null, rows?: object[], open?: { coin: string, side: string }|null, unread?: boolean }>,
  *   fundingBySymbol: Record<string, Map<number, number>|null>, feeBps: number, pairs: Array<[string, string]>,
- *   btc4h?: "UP"|"DOWN"|null, now: number }} o
+ *   btc4h?: "UP"|"DOWN"|null, now: number,
+ *   yardsticks?: Array<{ axis: string, rows?: object[], open?: { coin: string, side: string }|null, unread?: boolean, since?: number|null }> }} o
  *   `rows` = a bot's closed paper rows as exec wrote them; `unread` = its record couldn't be read.
  */
-export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null, now }) {
+export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null, now, yardsticks = [] }) {
   const byAxis = new Map(bots.map((b) => [b.axis, b]));
   const since = now - Math.max(...WINDOWS.map((w) => w.days)) * DAY;
   const trades = [], open = [];
   let leftOut = 0;
+  const arith = { now, tally, usdText, toneOf, minTrades: STORY_MIN_TRADES };
+  const holds = (b) => (b?.open ? { coin: coinOf(b.open.coin), side: b.open.side } : null);
+  const board = [];
   for (const f of FAMILIES) for (const axis of f.reads) {
     const b = byAxis.get(axis);
+    const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
+    board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, arith));
     if (!b || b.unread) continue;
-    for (const row of b.rows || []) {
-      const closed = ms(row?.closed_at);
-      if (closed == null || closed <= since || closed > now) continue;
-      const usd = tradeUsd(row, { feeBps, fmap: fundingBySymbol[row.symbol] ?? null });
-      if (usd == null) { leftOut++; continue; }
-      trades.push({ family: f.key, side: row.direction, closed, usd });
-    }
-    if (b.open) open.push({ axis, family: f.key, coin: coinOf(b.open.coin), side: b.open.side });
+    leftOut += p.leftOut.filter((t) => t > since).length;
+    trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));
+    if (b.open) open.push({ axis, family: f.key, ...holds(b) });
   }
+  // The yardstick bots: priced the same way, in no total, no family and no agreement.
+  const yard = YARDSTICK_ROWS.map((y) => {
+    const b = yardsticks.find((x) => x.axis === y.axis);
+    const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
+    return boardRow({ ...y, family: null, style: null, direction: "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, arith);
+  });
   const inWindow = (w) => trades.filter((t) => t.closed > now - w.days * DAY);
   const windows = WINDOWS.map((w) => {
     const ts = inWindow(w);
@@ -198,5 +208,6 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE,
       short: all.length ? `Agree: ${all[0].head} · ${all[0].count}` : "No two families agree right now" },
     unread: unreadBots,
+    board: { rows: board, yardsticks: yard },
   };
 }

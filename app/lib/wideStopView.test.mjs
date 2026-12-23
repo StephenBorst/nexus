@@ -71,6 +71,6 @@ test("the section formats nothing, reads through the feed, wears ink only, and s
   const page = readFileSync(new URL("../pages/proof/PaperRun.tsx", import.meta.url), "utf8");
   assert.match(page, /\{WIDE_STOP_READS\.includes\(axis\) && <WideStopSection read=\{axis\} \/>\}/);
   assert.ok(page.indexOf("<VerdictShare") < page.indexOf("<WideStopSection"), "after the house verdict");
-  const table = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
-  assert.match(table, /\{WIDE_STOP_READS\.includes\(row\.axis\) && <WideStopSection read=\{row\.axis\} compact \/>\}/);
+  const table = readFileSync(new URL("../components/OpenBoardDetail.tsx", import.meta.url), "utf8");
+  assert.match(table, /\{WIDE_STOP_READS\.includes\(r\.axis\) && <WideStopSection read=\{r\.axis\} compact \/>\}/);
 });

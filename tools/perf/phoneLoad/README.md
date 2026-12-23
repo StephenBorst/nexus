@@ -18,7 +18,7 @@ NODE_PATH=$(npm root -g) node tools/perf/phoneLoad/earlytap.cjs https://localhos
 
 Fields (ms from navigation start): `fcp` (the static boot screen), `lcp`, `appAt` (React replaced the boot screen, usually
 with the wallet-connector spinner), `contentAt` (the ROUTE's own content: Orderly's order-entry button on Trade, the
-Lab's tab row, `#proof-reads-table` on /proof). That is the number that matters. `jsBeforeContent` = JS bytes transferred
+Lab's tab row, `#open-board` on /proof). That is the number that matters. `jsBeforeContent` = JS bytes transferred
 (gzip) before it. Phase 1 before/after: PR "Phone first load, Phase 1".
 
 ## Deferred wallet (Phase 2)

@@ -75,15 +75,6 @@ test("old-data note and the summary row's share", () => {
   assert.equal(rowShareLabel(NaN), null);
 });
 
-// The board itself: no bare "% win" / "hit rate" left, the new data block comes before the old, the summary rows
-// carry no all-history hit rate, and the labels come from numberLabels.mjs.
-const BOARD = readFileSync(new URL("../pages/proof/SignalBoard.tsx", import.meta.url), "utf8");
-
-test("the board prints no bare win or hit rate", () => {
-  assert.doesNotMatch(BOARD, /%\s*win\b/, "a bare '% win' is back");
-  assert.doesNotMatch(BOARD, /l="hit rate"/, "a bare 'hit rate' stat is back");
-  for (const fn of ["hitRateLabel(", "winRateLabel(", "newDataFigures(", "oldDataNote(", "rowShareLabel("]) assert.ok(BOARD.includes(fn), fn);
-});
 
 test("How we grade defines both, side by side, from the one source (2026-12-02)", () => {
   const how = readFileSync(new URL("../pages/proof/HowWeGrade.tsx", import.meta.url), "utf8");
@@ -92,18 +83,3 @@ test("How we grade defines both, side by side, from the one source (2026-12-02)"
   assert.ok(how.indexOf("{WIN_RATE_DEF}") < how.indexOf("{HIT_RATE_DEF}"), "win rate first: it is the one the table shows");
 });
 
-test("the detail card leads with new data, then old data", () => {
-  const card = BOARD.slice(BOARD.indexOf("function SignalCard("), BOARD.indexOf("function StageRow("));
-  const fresh = card.indexOf("New data · since"), old = card.indexOf("Old data · all history");
-  assert.ok(fresh > 0 && old > fresh, "new-data block must come first");
-  // The all-history takeaway and hit rate live under the Old data heading.
-  assert.ok(card.indexOf("{tk.text}") > old);
-  assert.ok(card.indexOf("hitRateLabel(") > old);
-});
-
-test("summary rows stay new data only: no forward-move hit rate in a row", () => {
-  const row = BOARD.slice(BOARD.indexOf("function TestRow("), BOARD.indexOf("// The detailed rows inside a fold"));
-  const button = row.slice(0, row.indexOf("</button>"));
-  assert.doesNotMatch(button, /hitRate|best\.|horizons/, "an all-history number reached the summary row");
-  assert.ok(button.includes("{share}"));
-});

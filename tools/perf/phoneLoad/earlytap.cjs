@@ -8,7 +8,7 @@ const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 562.5, downloadThroughput: 180000, uploadThroughput: 84375 });
 await page.route("**/*", (r) => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() : r.abort());
 await page.goto(base + "/proof", { waitUntil: "commit" });
-await page.waitForSelector("#proof-reads-table", { timeout: 120000 });
+await page.waitForSelector("#open-board", { timeout: 120000 });
 const before = await page.evaluate(() => ({ drawerChunk: performance.getEntriesByType("resource").some(r => /MarketDrawer-/.test(r.name)), copilotChunk: performance.getEntriesByType("resource").some(r => /NexusAssistant-/.test(r.name)) }));
 await page.evaluate((which) => {
   if (which === "market") { window.__nxPendingMarket = "ETH"; window.__nxPendingRead = null; window.dispatchEvent(new CustomEvent("nexus:market", { detail: { coin: "ETH", read: null } })); }

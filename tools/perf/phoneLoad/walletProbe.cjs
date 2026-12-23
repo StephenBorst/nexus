@@ -77,7 +77,7 @@ async function open(url, { throttle = false, seed = null, blockWallet = false, c
   return { browser, page, log, t0, state };
 }
 const CONNECT = '[data-testid="oui-testid-nav-bar-connectWallet-btn"]';
-const content = (page) => page.waitForFunction(() => !!(document.getElementById("order-entry-submit-button") || document.getElementById("proof-reads-table")
+const content = (page) => page.waitForFunction(() => !!(document.getElementById("order-entry-submit-button") || document.getElementById("open-board")
   || [...document.querySelectorAll("[role=tablist]")].some((t) => /\bRuns\b/.test(t.innerText || "")) || /Spot|Swap/.test(document.querySelector("main")?.innerText || "")) && !document.querySelector(".nx-loading"), null, { timeout: 180000 });
 const drawerOpen = (page) => page.waitForFunction(() => [...document.querySelectorAll("[role=dialog]")].some((d) => /wallet|EVM|Solana|email|log in/i.test(d.innerText || "")), null, { timeout: 60000 });
 

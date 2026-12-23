@@ -1,7 +1,7 @@
 // GET /lab/boot — the Lab's first paint in ~2 KB (borst 2026-12-17; rules app/lib/labBoot.mjs, tested). Read by the /lab
 // page Function before the app boots (seoGate.mjs gateLabPage, 2.5 s budget) and drawn as a fixed layer until the Lab
 // paints. Three parts, each read through this worker's own handler in-process and picked to a pre-written line:
-// /intel/regime, /intel/wire (`pipeline`), /intel/table (`hero.views` Active). A part that fails or is slow (2 s) is null
+// /intel/regime and /signals/story (its line, and its week by style). A part that fails or is slow (2 s) is null
 // and named in `unread`, never a 0. Good reads are shared from the per-location Cache API for 60 s (readPart, the same
 // helper /lab/snapshot uses); a failed read is never cached. Read-only.
 

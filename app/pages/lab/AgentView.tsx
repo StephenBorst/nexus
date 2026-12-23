@@ -975,8 +975,11 @@ function AgentPanel() {
       {/* ── The read block (app/components/ReadBlock.tsx, full): the agent's read, its live stage, what it still needs, and
           (on paper) this run vs the read's own run. A strategy that isn't a registered read says so in one line. ── */}
       <div style={{ marginBottom: 12 }}>
+        <details>
+          <summary style={{ cursor: "pointer", padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog }}>What real money would take, and your run beside its own</summary>
         <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={walletAddress}
           gap={config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title="YOUR AGENT’S READ" />
+        </details>
       </div>
 
       {/* ── Telegram trade alerts — passive updates without opening the app ── */}

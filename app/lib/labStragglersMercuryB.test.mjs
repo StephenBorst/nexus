@@ -84,7 +84,7 @@ const ORIG = {
     "hex": 15,
     "rgba": 0,
     "fetch": 1,
-    "effect": 3,
+    "effect": 2,
     "toFixed": 3,
     "minH": 1,
     "onClick": 10,

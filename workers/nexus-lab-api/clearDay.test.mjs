@@ -7,9 +7,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { proofHeadline } from "../../app/lib/proofCopy.mjs";
-import { boardGroups } from "../../app/lib/signalCard.mjs";
+import { boardGroups, isCleared } from "../../app/lib/signalCard.mjs";
+import { stageWordOf } from "../../app/lib/readPipeline.mjs";
 import { statusCounts } from "../../app/lib/proofLayout.mjs";
-import { statusLine, readTableRows } from "../../app/lib/readTable.mjs";
+import { statusLine } from "../../app/lib/wireStatus.mjs";
 import { pipelineStatus } from "../../app/lib/wireStatus.mjs";
 import { clearedSignals } from "../../app/lib/signalProgress.mjs";
 import { recordShareText, recordCard } from "../../app/lib/recordShare.mjs";
@@ -58,8 +59,7 @@ async function surfaces({ sc = board(), rec = null, locks = {} } = {}) {
   const out = {};
   out.headline = proofHeadline(sc, NOW, { judgments, locks });
   out.status = statusLine(statusCounts(boardGroups(sc.axes, sc.pipeline.reads, [], { judgments, locks })));
-  const table = readTableRows(sc, { judgments, locks });
-  out.tableWord = Object.fromEntries(table.map((r) => [r.axis, r.statusWord]));
+  out.tableWord = Object.fromEntries(sc.pipeline.reads.map((r) => [r.axis, stageWordOf(r, isCleared(r, judgments[r.axis], locks))]));
   out.labBar = pipelineStatus(sc, { judgments, locks, archived: [] })?.line;
   out.pulse = await buildPulse(env, { now: NOW, scorecardKey: "sc", locks });
   out.post = recordShareText(out.pulse, NOW);
@@ -114,8 +114,8 @@ test("clear day: every surface flips together, names the read that cleared by it
   assert.ok(cleared, "the cleared row exists");
   assert.equal(cleared.title, `A read cleared the bar: ${NAME}`);
   assert.match(cleared.detail, /beat 93% of 300 random entries .* Nothing is armed\./);
-  assert.match(cleared.graded, /^CLEARED · Stage PAPER/);
-  assert.match(s.bell.find((r) => r.id.startsWith(`read-open-${CLEAR}`)).graded, /^CLEARED · Stage PAPER/);
+  assert.match(cleared.graded, /^CLEARED · /);
+  assert.match(s.bell.find((r) => r.id.startsWith(`read-open-${CLEAR}`)).graded, /^CLEARED · /);
   assert.equal(s.push.id, `read-cleared-${CLEAR}`, "the hourly push sends the clear (the newest READ row)");
   assert.match(pushText(s.push), /a read cleared the bar/);
   assert.match(s.alert, /PASS\. It licenses nothing by itself\. CLEARED\. Next: Have Claude draft btc_lead_lag's live plan: none exists yet/);
@@ -162,5 +162,5 @@ test("a stale board claims nothing on the headline or the pulse, whatever is rec
 test("the clear is news for a week, then the read keeps its CLEARED line without the row", async () => {
   const later = await surfaces({ rec: { verdict: "PASS", randomCheck: BEAT, judgedAt: new Date(NOW - 8 * 86400e3).toISOString() } });
   assert.ok(!later.bell.some((r) => r.id === `read-cleared-${CLEAR}`), "after 7 days the announcement row is gone");
-  assert.match(later.bell.find((r) => r.id.startsWith(`read-open-${CLEAR}`)).graded, /^CLEARED · Stage PAPER/);
+  assert.match(later.bell.find((r) => r.id.startsWith(`read-open-${CLEAR}`)).graded, /^CLEARED · /);
 });

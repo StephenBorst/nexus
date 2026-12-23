@@ -619,13 +619,29 @@ product is what sits on top:
   bars, badge bar, locks and CLEARED feed only that). Each bot's first 30 trades are still computed once, as data; the four
   recorded FAILs stay public. A new bot = its line in that page's table + `HOUSE_RUNS_OPEN` (paperJudge.mjs) + its house id.
   Where an older line here asks for a signed page before a PAPER run, this one wins.
+- **The open board** (open observatory step 3, borst 2026-12-22; wins over every older line here about /proof's read table, lead
+  cards, stage pills, the Hero Table's stage column and the boot layer's coins). Rows `app/lib/openBoard.mjs`, words + sorting
+  `app/lib/openBoardView.mjs`, UI `app/components/OpenBoard.tsx` + lazy `OpenBoardDetail.tsx`; served as `board` on `/signals/story`.
+  One row per engine: this week / 30 days / all time in dollars ($100 risked a trade, after fees + funding), "42% won · needed
+  40%" (never one without the other), trades, what it holds. Rows add up to the families and the story (test-pinned).
+  **No stage, lock, LEAD / TESTING word on a row or header**; the money gate (`ReadBlock`, unchanged) sits folded under "What
+  real money would take". The recorded first 30s stay as plain data (`First30.tsx`), fails included. Order on /proof: story →
+  families → board → first 30 → Research notes (folded). On /lab: status bar → `FamilyStrip` → `RunsBoard` (By engine; By coin =
+  the Hero Table, `style` in place of stage) beside the Wire. An agreement card opens `/perp/PERP_X_USDC` and never picks a side.
+- **The two yardstick bots** (rules `app/lib/yardstickBots.mjs`, ids `YARDSTICK_IDS`, tested `yardstickBots.test.mjs` +
+  `workers/nexus-agent-brain/yardstick.test.mjs`): `coin_flip` (coin, side and hour from a fixed hash, so anyone can re-run it) and
+  `family_agreement` (2+ different families on one coin + side; `OVERLAP_PAIRS` siblings count once, one count in
+  `familyCount.mjs`). Same paper contract as every bot. PAPER only: not registered reads, no stage, first-30 verdict or CLEARED,
+  and in no total, family or agreement. Their rule is part of the record: a change = a new bot with a new id.
 - **Permanent trade ledger** (borst 2026-12-22, rules `app/lib/runLedger.mjs`, job `workers/nexus-lab-api/runLedger.mjs`,
   tested): every closed paper trade of every read's bot (own, claimed, house, wide), whole rows, in LAB_STORE
   `pledger:v1:{wallet}:{0000}` (500 a chunk, never trimmed; `pledger:manifest:v1` written last). lab-api at :44, before the :47
   judge, under NexusLock `runLedger`; reads exec's state, never writes it; rows that left the window unseen come back from exec's
   chain log (`arena:paper:log:*`, which carries the stop + target distances since this change). The paper run page, the
   counts and the judge read it only once a record is past 50 (`withFullRecord`; unread = the judge throws, the page shows
-  the window). Still on the last 50: `/paper-costs`, parity, users' own agents.
+  the window). It also keeps people's own paper agents (`agent:users`, 200 a run),
+  so `/paper-costs` (`paperCostsRead.mjs`) counts the whole record too. Repairs share 400 log reads a run; one that runs out
+  waits whole for the next. Still on the last 50: parity.
 - **Market story + engine families** (open observatory step 2, 2026-12-22; rules `app/lib/marketStory.mjs`, families
   `app/lib/engineFamilies.mjs`, tested `marketStory.test.mjs` + `routes-story.test.mjs`): `GET /signals/story`
   (`routes-story.mjs`, cache `signals:story:v1`, served stale-while-revalidate at 3 min) reads every bot's whole record

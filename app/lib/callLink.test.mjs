@@ -143,9 +143,9 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   assert.match(lab, /if \(!paperAxis \|\| !connected \|\| !canRunOnPaper\(paperAxis\)\) return;\s*runReadOnPaper\(paperAxis, readTitle\(paperAxis\), navigate\);/, "loads once connected");
   assert.match(lab, /Connect a wallet to run \$\{readTitle\(paperAxis\)\} on paper/);
   assert.match(lab, /has no paper agent, so there is nothing to run on paper/);
-  const table = code("../pages/proof/ReadTable.tsx");
-  assert.match(table, /\{canRunOnPaper\(row\.axis\) && paperHref\(row\.axis\) && <Link to=\{paperHref\(row\.axis\)!\}/);
-  assert.match(table, /\{\(paper \|\| paperRun\(row\.axis, null\)\) && <Link to=\{`\/proof\/paper\//, "no run page link for a read without one");
+  const table = code("../components/OpenBoardDetail.tsx");
+  assert.match(table, /\{canRunOnPaper\(r\.axis\) && paperHref\(r\.axis\) && <Link to=\{paperHref\(r\.axis\)!\}/);
+  assert.match(table, /\{yard \? <a href=/, "a yardstick has no run page: its raw record instead");
   // The Wire's open-runs card (and its Run this on paper) left 2026-12-10; the drawer's pinned read card carries it now.
   for (const f of ["../components/InspectorSections.tsx", "../pages/proof/PaperRun.tsx"]) assert.match(code(f), /openPaperLink\(/, f);
   assert.doesNotMatch(code("../pages/lab/TheWire.tsx"), /openPaperLink\(/, "no paper card on the Wire");
