@@ -78,6 +78,7 @@ line here, in the PR that starts it. No signature.
 | basis_relative_fade | `0xfddc126afde18775b9899e8a391e3d24addb56ac` | 2026-12-22T00:00:00Z |
 | range_z_fade | `0x78d6b6fae635ce270d9443219b421a8e92117a9e` | 2026-12-22T00:00:00Z |
 | xs_regime_momo | `0x07eac316776a99978a82b83fbbcb7a29557ce9e8` | 2026-12-22T00:00:00Z |
+| oi_flush_snap | `0x84a9e2d2c40d746128b5de5959e010a197519795` | 2026-12-22T00:00:00Z |
 
 Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
@@ -88,6 +89,10 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
   counts as one family agreeing, never two.
 - xs_regime_momo sits in the momentum family and is paired with bb_rsi_momentum, which is near it on the same coin and side
   73% of the time (49.5% by chance). When both hold the same trade, that is one family agreeing, never two.
+- oi_flush_snap trades an exit of its own, fixed on its page before the first trade: the same stop, a 0.75R target and a
+  24-hour limit, so it needs about 57% wins to break even, not 40%. Its R, its random entries and its first 30 trades all use
+  that exit. It sits in the washout family and is paired with session_momentum, level_reclaim and
+  liquidation_flush_absorb.
 
 ## The two yardstick bots
 

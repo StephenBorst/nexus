@@ -17,14 +17,16 @@
 // the one graded (a scale-out ladder, a trailing stop, breakeven, DCA, vol-scaled stops, a hold
 // other than 168h) is refused, not merged: the leftover-`takeProfits` incident (Sept 25) is exactly
 // a config trading something other than its grade.
-import { R_CONTRACT, R_CONTRACT_WIDE } from "./rContract.mjs";
+import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
 import { h4Atr14Frac } from "./atr.mjs";
 
 export const GRADED_EXIT = "R_CONTRACT";
 // The wide stop (docs/research/exit-wide-stop-prereg.md, signed 2026-12-11): the same exit with the stop at 2.0× H4 ATR-14.
 // A paper test only: refused on any non-PAPER config, and no live lift reaches it.
 export const GRADED_EXIT_WIDE = "R_CONTRACT_WIDE";
-export const GRADED_CONTRACTS = Object.freeze({ [GRADED_EXIT]: R_CONTRACT, [GRADED_EXIT_WIDE]: R_CONTRACT_WIDE });
+// The snap exit (batch15-oi-flush-snap-prereg.md): the same stop, a 0.75R target, 24 hours. Paper only, no live lift.
+export const GRADED_EXIT_SNAP = "R_CONTRACT_SNAP";
+export const GRADED_CONTRACTS = Object.freeze({ [GRADED_EXIT]: R_CONTRACT, [GRADED_EXIT_WIDE]: R_CONTRACT_WIDE, [GRADED_EXIT_SNAP]: R_CONTRACT_SNAP });
 // Hours of 1H candles read to build the H4 ATR-14 (15 four-hour bars need ≥60h; the grader's
 // atrPctH4At reads the same 80).
 export const GRADED_EXIT_LOOKBACK_H = 80;
@@ -36,13 +38,15 @@ export const GRADED_EXIT_MAX_STOP_PCT = 20;
 // variant was chosen (Oct 15). Pinned to the doc by gradedExit.test.mjs.
 export const GRADED_EXIT_OOS_CUTOFF_MS = Date.parse("2026-10-16T00:00:00Z");
 
-/** The contract this config's exit trades (R_CONTRACT or R_CONTRACT_WIDE), or null when it trades neither. */
+/** The contract this config's exit trades (one of GRADED_CONTRACTS), or null when it trades none of them. */
 export const gradedContractOf = (config) => {
   const k = config?.exitContract;
   return typeof k === "string" && Object.hasOwn(GRADED_CONTRACTS, k) ? GRADED_CONTRACTS[k] : null; // own keys only: never "toString"
 };
-/** Either graded contract: the stop and target come from the coin's H4 ATR-14, the hold is 168h. */
+/** Any graded contract: the stop and target come from the coin's H4 ATR-14, the hold is the contract's. */
 export const usesGradedExit = (config) => gradedContractOf(config) !== null;
+/** The snap exit only. */
+export const usesSnapExit = (config) => config?.exitContract === GRADED_EXIT_SNAP;
 /** The wide stop only (the paper test). */
 export const usesWideExit = (config) => config?.exitContract === GRADED_EXIT_WIDE;
 
@@ -71,6 +75,7 @@ export function gradedExitRefusal(config, paper, { liveLift = false } = {}) {
   if (!contract) return null;
   // The wide stop is a paper test (exit-wide-stop-prereg.md): no lift of any kind takes it live.
   if (!paper && usesWideExit(config)) return "the wide stop is a paper test: it never trades live";
+  if (!paper && usesSnapExit(config)) return "the snap exit is paper-only: it never trades live";
   // `liveLift` = app/lib/liveLift.mjs liveLifted(): one listed wallet, one read, the live plan's config. Disarmed.
   if (!paper && liveLift !== true) return "the graded exit is paper-only: no live trading without its own review";
   if (Number(config.maxHoldHours) !== contract.maxHoldH) return `the graded exit holds up to ${contract.maxHoldH}h; this config says ${config.maxHoldHours}h`;

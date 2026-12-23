@@ -6,7 +6,7 @@
 // What it says is arithmetic and config, nothing else: no grade, no edge, no advice. Dollars are BEFORE fees, funding and
 // slippage, and a stop that gaps loses more than its level. A graded exit (stop from each coin's own H4 ATR at entry) has no
 // fixed stop % to multiply, so its dollars are known only with fixed-risk sizing; without it they are said "not fixed".
-import { R_CONTRACT, R_CONTRACT_WIDE } from "./rContract.mjs";
+import { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP } from "./rContract.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { guardrailBlueprintLine } from "./agentGuardrails.mjs";
 
@@ -21,8 +21,8 @@ const SIGNAL_WORDS = {
   MEAN_REVERSION: "Mean reversion", BASIS_FADE: "Basis fade", LEVEL_RECLAIM: "level_reclaim",
   OI_DIV_4H: "oi_div_reversal_4h", REGISTERED_READ: "Registered read",
 };
-const CONTRACTS = { R_CONTRACT, R_CONTRACT_WIDE };
-const CONTRACT_NAMES = { R_CONTRACT: "House", R_CONTRACT_WIDE: "Wide" };
+const CONTRACTS = { R_CONTRACT, R_CONTRACT_WIDE, R_CONTRACT_SNAP };
+const CONTRACT_NAMES = { R_CONTRACT: "House", R_CONTRACT_WIDE: "Wide", R_CONTRACT_SNAP: "Snap" };
 
 const num = (x) => {
   if (x === undefined || x === null || x === "") return null;

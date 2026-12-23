@@ -210,8 +210,8 @@ test("the scoreboard build serves `shadow` from the scorecard's own pools, on th
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   const v = Number(src.match(/axisbtCacheKey = \(min\) => `axisbt:v(\d+):min\$\{min\}`/)?.[1]);
   assert.ok(v >= 35, "the shadow block came with v35; a later payload change bumps it further");
-  assert.match(src, /onPools: \(p\) => \{ randomPools = p; \}/);
-  assert.match(src, /shadowBlock\(await readShadowInputs\(env\), \{ mainSets: studyMain, pools: randomPools \}\)/);
+  assert.match(src, /onPools: \(p, of\) => \{ randomPools = p; poolsOf = of; \}/);
+  assert.match(src, /shadowBlock\(await readShadowInputs\(env\), \{ mainSets: studyMain, pools: randomPools, poolsOf \}\)/);
   assert.match(src, /stressStudy,\n\s+trendGate,\n\s+shadow,/);
 });
 

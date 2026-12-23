@@ -17,7 +17,7 @@ export const TAPES2_SHA256 = "31e0de9338f6317eee8d94afbf6bc475161d33f37c3bc18817
 export const TAPES3_SHA256 = "20f8b751b4c10235db721ef12904376482116cc9537d9dd7cd56ae8a0a8e84a1";
 
 // Tape set 4 (fingerprintTapes4): set 1's tapes plus a seeded OKX open-interest series (okxoi:hist's row shape), for
-// oi_coil_break_okx.
+// oi_coil_break_okx and oi_flush_snap.
 export const TAPES4_SHA256 = "a3940f6af3bc49e136b79b244c619da5136a669d771ed1256f4d1081f52daedd";
 
 export const READ_FINGERPRINTS = Object.freeze({
@@ -74,5 +74,7 @@ export const READ_FINGERPRINTS = Object.freeze({
   range_z_fade: Object.freeze({ at: "2026-12-22", events: 77, sha256: "0bec03f800da8cd91d62c7bf3df2cb78558e3f0400330fc3e142b86bd71ceaec" }),
   // batch 14, registered 2026-12-23 (borst's go, paper only): the strongest coins vs BTC on a dip, the weakest on a bounce,
   // with BTC's 4h trend. Fingerprinted on tape set 3 (it ranks the whole main card).
+  // batch 15, registered 2026-12-23 (paper only): the turn after OKX's open interest and price both dropped hard. Tape set 4.
+  oi_flush_snap: Object.freeze({ at: "2026-12-23", events: 31, sha256: "0902eefb660c1661ea1adb199191f2350c3e4f7862e29c84ad270e0693f50350" }),
   xs_regime_momo: Object.freeze({ at: "2026-12-23", events: 70, sha256: "c5c27a9c33ecbdd1b42b1b11393d5ff3b052c301c0da47aabdebe288af6d3be6" }),
 });

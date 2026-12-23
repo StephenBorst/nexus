@@ -155,7 +155,8 @@ export interface AgentConfig {
   // "R_CONTRACT" = the scoreboard's graded exit: stop 1.2× H4 ATR-14, target 1.5× the stop, 168h hold.
   // PAPER ONLY — exec and lab-api refuse it on any other mode (app/lib/gradedExit.mjs).
   // "R_CONTRACT_WIDE" = the same exit with the stop at 2.0× H4 ATR-14, a paper test (docs/research/exit-wide-stop-prereg.md).
-  exitContract?: "R_CONTRACT" | "R_CONTRACT_WIDE";
+  // "R_CONTRACT_SNAP" = the same stop, a 0.75R target, 24h: the exit of reads named in app/lib/readExit.mjs. Paper only.
+  exitContract?: "R_CONTRACT" | "R_CONTRACT_WIDE" | "R_CONTRACT_SNAP";
   // Fixed-risk sizing: dollars lost at the graded stop (notional = this ÷ the trade's stop %). PAPER + graded exit
   // only (app/lib/riskSizing.mjs); capitalPerTrade stays the margin ceiling. Unset/0 = size by margin.
   riskPerTradeUsd?: number;

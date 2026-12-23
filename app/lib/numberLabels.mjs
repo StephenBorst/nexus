@@ -18,7 +18,7 @@
 /** Plain definition of a hit rate, finishing the sentence "Hit rate: …". */
 export const HIT_RATE_DEF = "how often the price moved the read’s way a set number of hours after it fired. Gross, close to close: no stop, no target, no fees. Never called a win rate.";
 /** Plain definition of a win rate, finishing the sentence "Win rate: …". */
-export const WIN_RATE_DEF = "how often a trade reached its 1.5R target before its stop. This is the percentage in the read table and on each read’s trades. Never called a hit rate.";
+export const WIN_RATE_DEF = "how often a trade reached its 1.5R target before its stop (its own target, for a strategy with its own exit). This is the percentage in the read table and on each read’s trades. Never called a hit rate.";
 
 const fmtDay = (iso) => {
   const t = Date.parse(iso);

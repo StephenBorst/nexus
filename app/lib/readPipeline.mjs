@@ -412,6 +412,17 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 15 (batch15-oi-flush-snap-prereg.md, borst's go 2026-12-23, paper only, no signature needed): price and OKX's open
+  // interest both dropped hard, then price took back 38% of it. The first read on an exit of its own: 0.75R, 24h (readExit.mjs).
+  Object.freeze({
+    axis: "oi_flush_snap",
+    side: "BOTH",
+    registeredAt: "2026-12-24T00:00:00Z",
+    doc: "docs/research/batch15-oi-flush-snap-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

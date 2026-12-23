@@ -113,6 +113,7 @@ function Detail({ row, axis, paper, isMobile, regime, dimWhy }: { row: Row; axis
           {dimWhy && <div style={{ color: MUTED }}>{dimWhy}</div>}
         </div>
       )}
+      {row.exitLine && <div style={{ fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.5 }}>{row.exitLine}</div>}
       <StartFromRun row={row} paper={paper} regime={regime} />
       {sides.length > 0 && (
         <div style={{ display: "grid", gap: 4 }}>

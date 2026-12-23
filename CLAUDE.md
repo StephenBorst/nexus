@@ -986,6 +986,15 @@ product is what sits on top:
   out) and parity. One missed candle on any of the 11 quiets it for 72h. **Overlap 73.1% with bb_rsi_momentum** (49.5% at
   chance; all 24 settings counted are over 50% with some read), so it is an `OVERLAP_PAIRS` pair in the same family.
   Fingerprinted on tape set 3. House run `0x07ea…e9e8`. Count: `powerCheck.mjs <dir> 60 --batch=14 --hurdle --overlap`.
+- **Batch 15 · oi_flush_snap: REGISTERED, paper only, on its OWN exit** (borst's go 2026-12-23, no signature; counts from
+  2026-12-24T00:00Z; `docs/research/batch15-oi-flush-snap-prereg.md`, pinned above Results by `workers/nexus-lab-api/oiFlushSnap.test.mjs`;
+  body `oiFlushSnap.mjs`): a 4h drop ≥ 0.75 ATR with OKX's open interest (coins) in its own bottom 10%, then 2–8h later price takes
+  back 38.2% with no new low and funding ≤ its median → LONG; mirror → SHORT; 24h cooldown. 78 main-card events in ~45 days.
+  Overlap just over 50% with four reads (session_fade 53.8 vs 51.9 chance; session_momentum 51.3 vs 36.5). House run `0x84a9…9795`.
+  **The snap exit** (`R_CONTRACT_SNAP`: stop 1.2× H4 ATR, target **0.75R**, **24h**; break-even ~57% wins): PAPER ONLY, refused live
+  even with a lift. **Which exit a read trades lives in ONE place, `app/lib/readExit.mjs`** (`READ_EXITS`; everything else = the house
+  contract): its R, its random pools (`poolsOf`, one more per exit in use), as-traded line, paper config, history ledger, shadow count
+  and random check all read it. Never compare its R or win rate with a house-contract read's. Its scoreboard row carries `contract`.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -1122,7 +1131,8 @@ product is what sits on top:
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
   oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
   oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13),
-  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14). A filtered read and its
+  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14),
+  oi_flush_snap×{session_momentum, level_reclaim, liquidation_flush_absorb} (batch 15). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
