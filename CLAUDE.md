@@ -2553,6 +2553,11 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   are taken under the lock before paying. Don't delete the pin to "fix" a run.
 
 ## Orderly data limits
+- **One coin's price + funding = `quotes` on `/intel/mispriced`** (borst 2026-12-23, rules `app/lib/marketQuotes.mjs`, reads
+  `workers/nexus-lab-api/marketFunding.mjs`, tested): every listed market, never the board's `markets` (a ranked list with a $50k OI floor: 47 of 61
+  coins read "Unread" through it). Annualized from the market's OWN funding period (8 / 4 / 1 h), null when the period is unread. The coin panel, strip,
+  Watching list, market alerts, Ask Nexus and the Read use it. A stretch = outside its own p25–p75 AND ≥ 12%/yr; an unread range is said, never
+  "within" and never "not stretched". The board itself (Crowd fee) still annualizes every market at 8 h.
 - **10 req/s per IP** on public endpoints (shared Cloudflare egress). Fan-outs use `mapLimit` (≤3 in flight, ≥250 ms
   apart); reads use `orderlyGet` (retries 429 + HTML challenge with backoff, logs, throws `OrderlyError`). Brain and exec
   use the same helper. Never a bare `Promise.all` over markets.

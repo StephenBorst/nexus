@@ -128,6 +128,8 @@ import { handleXHandle } from "./routes-xhandle.mjs";
 import { handleXHandleCard } from "./routes-xhandlecard.mjs";
 import { unhandledResponse, logError } from "./safeError.mjs";
 import { handleXBoardCard } from "./routes-xboardcard.mjs";
+import { marketQuotes } from "../../app/lib/marketQuotes.mjs";
+import { fundingPeriods } from "./marketFunding.mjs";
 import { handleMarket, handleMarkets, handleFadeGrade } from "./routes-market.mjs";
 import { runWalletWatch } from "./walletWatch.mjs";
 import { runRegWatch, envLogsRpc, ownRpcNote } from "./regWatch.mjs";
@@ -3069,6 +3071,9 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         // `why` names the cause (rate_limited 429 / challenge 403 / …) so a curl of this route says it.
         if (!rows.length) return lastGoodOr({ asOf: new Date().toISOString(), scanned: 0, mispricedCount: 0, markets: [], error: `futures unavailable (${why})` });
         const board = mispricedBoard(rows);
+        // Every listed market's price + funding from the same snapshot, for the readers of ONE coin (marketQuotes.mjs):
+        // the board below keeps its $50k floor.
+        board.quotes = marketQuotes(rows, await fundingPeriods(env.LAB_STORE));
 
         // Self-awareness: enrich each FLAGGED market with whether fading it has
         // HISTORICALLY paid, then rank proven-edge first and traps last. Reversion is

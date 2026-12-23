@@ -10,6 +10,7 @@ import { forecastRead } from "./forecastRead.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
 import { lensGradeLine } from "./fadeGrade.mjs";
 import { venueLine } from "./crossFunding.mjs";
+import { quoteOf, quoteStretched } from "./marketQuotes.mjs";
 
 export const MARKET_READ_V = 2; // v2 = + facts (2026-11-14)
 
@@ -32,9 +33,10 @@ const ends = (iso) => {
 
 /**
  * Compose the drawer from the boards' own payloads (any may be null: that lens is "unread", never invented).
+ * `outside` = is this coin's funding outside its own usual range (marketFunding.mjs); null = its history wasn't read.
  * @returns {{ coin, v, lenses: {id, label, line, detail?, tone}[], price: number|null, change24hPct: number|null }}
  */
-export function composeMarket({ coin, mispriced, signals, smart, callers, forecasts, catalysts, pulse, scorecard, venues } = {}) {
+export function composeMarket({ coin, mispriced, signals, smart, callers, forecasts, catalysts, pulse, scorecard, venues, outside = null } = {}) {
   const c = marketCoin(coin);
   const lenses = [];
   const add = (id, label, line, extra = {}) => lenses.push({ id, label, line, tone: "plain", ...extra });
@@ -42,14 +44,17 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
   // Funding: who pays, and whether it is stretched against its own range.
   const mp = (mispriced?.markets ?? []).find((m) => marketCoin(m?.coin ?? m?.symbol) === c) ?? null;
   const sig = (signals?.signals ?? []).find((s) => marketCoin(s?.symbol) === c) ?? null;
-  const fundAnnual = num(mp?.fundingAnnualPct) ?? num(sig?.funding_annual_pct);
+  // Every listed market has a quote (marketQuotes.mjs); the board and /signals only answer for a copy stored without them.
+  const q = quoteOf(mispriced, c);
+  const fundAnnual = q ? num(q.fundingAnnualPct) : num(mp?.fundingAnnualPct) ?? num(sig?.funding_annual_pct);
+  const tested = mp?.stretched ?? sig?.stretched ?? null;
+  const stretched = fundAnnual == null ? null : tested ?? quoteStretched(q, outside);
   if (fundAnnual == null) add("funding", "Funding", "Unread right now.", { tone: "faint" });
   else {
-    const stretched = mp?.stretched ?? sig?.stretched ?? false;
     const side = fundAnnual > 0 ? "short" : "long";
     add("funding", "Funding", stretched
       ? `${cap(fundingWords(fundAnnual))}, stretched past its own range. The fade (${side}) is a mechanical rule, not graded yet.`
-      : `${cap(fundingWords(fundAnnual))}, within its own range.`,
+      : `${cap(fundingWords(fundAnnual))}${rangeWords(tested, outside)}`,
     { tone: stretched ? "watch" : "plain" });
   }
 
@@ -58,7 +63,7 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
   if (vr && (num(vr.hyperliquid) != null || num(vr.okx) != null)) add("venues", "Funding elsewhere", venueLine(vr), { tone: "plain" });
 
   // Price + open interest (OI only from a fresh snapshot: delta_fresh).
-  const ch = num(mp?.change24hPct);
+  const ch = num(q?.change24hPct) ?? num(mp?.change24hPct);
   const oi = sig?.delta_fresh ? num(sig?.oi_change_pct) : null;
   if (ch != null || oi != null) {
     const parts = [];
@@ -122,12 +127,19 @@ export function composeMarket({ coin, mispriced, signals, smart, callers, foreca
   const smL = sm ? num(sm.long) : null, smS = sm ? num(sm.short) : null;
   const facts = {
     fundAnnual,
-    stretched: fundAnnual == null ? null : !!(mp?.stretched ?? sig?.stretched ?? false),
+    stretched,
     smartLong: smL, smartShort: smS,
     smartClear: smL == null && smS == null ? null : (() => { const L = smL ?? 0, S = smS ?? 0, lead = Math.max(L, S), other = Math.min(L, S); return lead >= 2 && lead > other && lead >= CONSENSUS_RATIO * other ? (S > L ? "SHORT" : "LONG") : "NONE"; })(),
     oiChangePct: oi,
   };
-  return { coin: c, v: MARKET_READ_V, price: num(mp?.markPrice) ?? num(sig?.mark_price), change24hPct: ch, lenses, facts };
+  return { coin: c, v: MARKET_READ_V, price: num(q?.price) ?? num(mp?.markPrice) ?? num(sig?.mark_price), change24hPct: ch, lenses, facts };
+}
+
+/** Where funding that isn't stretched sits against the coin's own range; an unread range is said, never "within". */
+function rangeWords(tested, outside) {
+  if (tested === false || outside === false) return ", within its own range.";
+  if (outside === true) return ", outside its usual range but small.";
+  return ". Its usual range wasn’t read.";
 }
 
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }

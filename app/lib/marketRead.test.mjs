@@ -22,7 +22,7 @@ test("coin names normalize; junk is refused", () => {
 });
 
 test("every lens in plain words, none adds up to a verdict", () => {
-  const m = composeMarket({ coin: "eth", ...boards });
+  const m = composeMarket({ coin: "eth", ...boards, outside: false });
   assert.equal(m.coin, "ETH");
   assert.equal(m.price, 1852.3);
   const line = (id) => m.lenses.find((l) => l.id === id)?.line;

@@ -69,3 +69,10 @@ test("one blip on Hyperliquid no longer drops its column", async () => {
   assert.equal(b.rows.find((r) => r.coin === "ETH").hyperliquid, 8.76);
   assert.deepEqual(b.unread, []);
 });
+
+test("Orderly's figure is the quote's (the market's own funding period), not the board's 8 h one; an unread period = left out", async () => {
+  const mp = { markets: [{ coin: "ETH", fundingAnnualPct: 11 }, { coin: "HYPE", fundingAnnualPct: 5 }], quotes: [{ coin: "ETH", fundingAnnualPct: null }, { coin: "HYPE", fundingAnnualPct: 10 }] };
+  const b = await composeVenues({ dispatch: async () => ok(mp), fetchImpl, sleep: async () => {} });
+  assert.equal(b.rows.find((r) => r.coin === "HYPE").orderly, 10);
+  assert.ok(!b.rows.some((r) => r.coin === "ETH"));
+});

@@ -7,6 +7,7 @@
 // The first look at a coin only records a baseline (switching alerts on never replays old moves). An unread board keeps
 // the previous values and fires nothing. Pure, tested; the worker runner is lab-api marketWatch.mjs.
 import { marketCoin } from "./marketRead.mjs";
+import { quoteOf, quoteStretched } from "./marketQuotes.mjs";
 import { CONSENSUS_RATIO } from "./smartConsensus.mjs";
 import { moveMessage } from "./unusualMove.mjs";
 
@@ -27,10 +28,12 @@ export function normCoins(list) {
   return out;
 }
 
-/** What we compare per coin. A field the boards didn't give is null (unread), never a guess. */
-export function marketSnapshot(coin, { mispriced, smart, forecasts } = {}) {
+/** What we compare per coin. `outside` = COIN → is its funding outside its own range (marketFunding.mjs outsideRanges). A field the boards didn't give is null (unread), never a guess. */
+export function marketSnapshot(coin, { mispriced, smart, forecasts, outside } = {}) {
   const c = marketCoin(coin);
   const mp = mispriced ? (mispriced.markets ?? []).find((m) => marketCoin(m?.coin ?? m?.symbol) === c) ?? null : undefined;
+  // Every listed market has a quote; a coin with neither is unread (null), never "not stretched".
+  const q = quoteOf(mispriced, c);
   const sm = smart ? smart.consensus?.[c] ?? null : undefined;
   let side = null;
   if (sm) {
@@ -42,8 +45,8 @@ export function marketSnapshot(coin, { mispriced, smart, forecasts } = {}) {
     ? [...(forecasts.markets ?? [])].filter((m) => marketCoin(m?.coin ?? m?.symbol) === c).sort((a, b) => (num(b.volumeUsd) ?? 0) - (num(a.volumeUsd) ?? 0))[0] ?? null
     : undefined;
   return {
-    stretched: mp === undefined ? null : mp ? !!mp.stretched : false,
-    fundAnnual: mp ? num(mp.fundingAnnualPct) : null,
+    stretched: mp?.stretched ?? (q ? quoteStretched(q, outside?.[c]) : mp ? false : null),
+    fundAnnual: q ? num(q.fundingAnnualPct) : mp ? num(mp.fundingAnnualPct) : null,
     smartSide: sm === undefined ? null : side ?? "NONE",
     smartL: sm ? num(sm.long) : null,
     smartS: sm ? num(sm.short) : null,
@@ -72,7 +75,8 @@ export function marketTransitions(coin, prev, next) {
     seen.fcBase = num(next.fcYes);
     return { seen, events };
   }
-  if (next.stretched === true && prev.stretched === false) {
+  // `false` stored with no funding beside it = the coin wasn't on the board that look (before 2026-12-23): a baseline now.
+  if (next.stretched === true && prev.stretched === false && prev.fundAnnual !== null) {
     events.push({ kind: "FUNDING_STRETCH", coin: c, fundAnnual: next.fundAnnual });
   }
   if (next.smartSide && next.smartSide !== "NONE" && prev.smartSide && next.smartSide !== prev.smartSide) {

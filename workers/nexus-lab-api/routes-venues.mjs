@@ -3,6 +3,7 @@
 // request (metaAndAssetCtxs, hourly funding for every asset); OKX one request per coin, paced, only for the recorded
 // universe. Cached 5 min. A venue that fails is named unread and its column stays null, never 0. Read-only.
 
+import { quoteOf } from "../../app/lib/marketQuotes.mjs";
 import { hlFunding, okxFunding, venueRows } from "../../app/lib/crossFunding.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { json } from "./shared.mjs";
@@ -42,8 +43,10 @@ export async function composeVenues({ dispatch, fetchImpl = globalThis.fetch, sl
   const orderly = {};
   for (const m of mp?.markets ?? []) {
     const c = marketCoin(m?.coin ?? m?.symbol);
-    const f = Number(m?.fundingAnnualPct);
-    if (c && Number.isFinite(f)) orderly[c] = f;
+    // The quote is annualized from the market's own period (4 h on HYPE, CL…); the board's figure assumes 8 h.
+    const q = quoteOf(mp, c);
+    const f = q ? q.fundingAnnualPct : Number(m?.fundingAnnualPct);
+    if (c && typeof f === "number" && Number.isFinite(f)) orderly[c] = f;
   }
   if (!Object.keys(orderly).length) unread.push("orderly");
 
