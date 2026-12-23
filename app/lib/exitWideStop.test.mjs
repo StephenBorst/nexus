@@ -8,7 +8,6 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { R_CONTRACT } from "./rContract.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
-import { BADGE_BAR } from "./badgeBar.mjs";
 
 const PAGE = readFileSync(new URL("../../docs/research/exit-wide-stop-prereg.md", import.meta.url), "utf8");
 const above = PAGE.slice(0, PAGE.indexOf("## Results"));
@@ -37,10 +36,6 @@ test("one variable: the stop moves 1.2 → 2.0, the target and the time stop are
   assert.match(flat, /Name: \*\*`R_CONTRACT_WIDE`\*\*/);
   assert.match(flat, new RegExp(`counted from ${EXIT_WIDE_FROM}`));
   assert.match(flat, /beat 90% of 300 random entries over 30 paper trades/);
-  assert.equal(BADGE_BAR.runs, 300);
-  assert.equal(BADGE_BAR.beatPct, 90);
-  assert.equal(BADGE_BAR.minUsable, 250);
-  assert.equal(BADGE_BAR.feeBps, 2.5);
 });
 
 const named = () => {

@@ -64,7 +64,7 @@ test("the Thesis Engine opens on Quick Call, and nothing on it picks a side", ()
 test("nothing ungraded is called an edge: your own splits, inverted configs, NOISE reads (2026-11-14 sweep)", () => {
   const banned = [
     ["../components/OpenBoard.tsx", /\bedge\b/],
-    ["../pages/proof/FeaturedLead.tsx", /gave the edge back/],
+    ["../pages/proof/ReadTable.tsx", /\bedge\b/],
     ["../pages/lab/AgentView.tsx", /fade the edge|the edge is the fade|The edge is yours|operator of[\s\S]{0,60}edge —/],
     ["../pages/lab/AnalyticsView.tsx", /YOUR EDGE|coach my edge/],
     ["../pages/lab/ProcessView.tsx", /Your edge lives in|It disappears in|&#9632; REGIME EDGE/],

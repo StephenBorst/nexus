@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { proofSnapshotHtml, pulseCountsLine, PROOF_BOOT_LAYER_ID } from "./proofSnapshot.mjs";
 import { gateProofPage } from "./seoGate.mjs";
-import { HEADLINE_DEFAULT, PROOF_BAR_LINE } from "./proofCopy.mjs";
+import { HEADLINE_DEFAULT, PROOF_LINE } from "./proofCopy.mjs";
 import { BRAND } from "./brand.mjs";
 
 const INDEX = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
@@ -13,20 +13,19 @@ const INDEX = readFileSync(new URL("../../index.html", import.meta.url), "utf8")
 const PULSE = Object.freeze({
   ok: true, windowDays: 7, open: 0, gradedWeek: 11,
   engines: { open: 3, gradedWeek: 1 },
-  headline: { cleared: true, axes: ["level_reclaim"], title: "level_reclaim cleared the bar.", sub: "68 trades, net positive after fees. As of Nov 13." },
-  signals: [{ axis: "level_reclaim", stage: "PAPER", trades: 68, netBps: 58.2, paper: { wallet: "0x95e26E980e300C34360933b849457F42c6Bd7622", trades: 6, target: 30 } }],
+  headline: { cleared: true, axes: ["level_reclaim"], title: "Live now: level_reclaim.", sub: "Switched live by hand. As of Nov 13." },
+  signals: [{ axis: "level_reclaim", trades: 68, netBps: 58.2, paper: { wallet: "0x95e26E980e300C34360933b849457F42c6Bd7622", trades: 6 } }],
 });
 const app = (html = INDEX, status = 200) => async () => new Response(html, { status, headers: { "Content-Type": "text/html" } });
 const serving = (body, status = 200) => { const calls = []; return { calls, fetchImpl: async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify(body), { status }); } }; };
 
-test("the header as the live page writes it: headline, paper count, the gate, the bar", () => {
+test("the header as the live page writes it: headline, paper count, the one line", () => {
   const s = proofSnapshotHtml(PULSE);
-  assert.match(s, /level_reclaim cleared the bar\./);
-  assert.match(s, /68 trades, net positive after fees\. As of Nov 13\./);
-  assert.match(s, /On paper: 6 of 30 trades\./);
-  assert.match(s, /A live plan is written only after 30 paper trades, net positive after fees, that also beat 90% of random entries\. Nothing is armed\./);
+  assert.match(s, /Live now: level_reclaim\./);
+  assert.match(s, /Switched live by hand\. As of Nov 13\./);
+  assert.match(s, /On paper: 6 closed trades\./);
   assert.doesNotMatch(s, /<a[\s>]|href=|<button/i, "zero links or buttons inside the static layer");
-  assert.ok(s.includes(PROOF_BAR_LINE));
+  assert.ok(s.includes(PROOF_LINE));
 });
 
 test("people and engines counted apart, never blended", () => {
@@ -40,8 +39,8 @@ test("people and engines counted apart, never blended", () => {
 test("no claim without the scoreboard's: headline null = the default, and no paper line beside it", () => {
   const s = proofSnapshotHtml({ ...PULSE, headline: null });
   assert.ok(s.includes(HEADLINE_DEFAULT.title));
-  assert.doesNotMatch(s, /cleared the bar/);
-  assert.doesNotMatch(s, /On paper/, "paper progress only beside a cleared headline");
+  assert.doesNotMatch(s, /Live now/);
+  assert.doesNotMatch(s, /On paper/, "a paper count only beside a named strategy");
   assert.equal(proofSnapshotHtml(null), null);
   assert.equal(proofSnapshotHtml({ ok: false }), null);
 });
@@ -56,16 +55,16 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
 
 const STORY = { v: 1, title: "This week longs made money, shorts lost.", sub: "A flip: over 30 days shorts made money, longs lost.", regime: "BTC 4h DOWN", note: "Paper.",
   windows: [{ label: "This week", sides: [{ name: "Longs", usd: "+$438" }, { name: "Shorts", usd: "−$1,754" }] }] };
-test("simple board header leads; story never prints, cleared claim still named", async () => {
+test("simple board header leads; story never prints, a live strategy still named", async () => {
   const s = proofSnapshotHtml({ ...PULSE, headline: null }, STORY);
   assert.match(s, /<h1[^>]*>Strategies, on paper, in public<\/h1>/);
   assert.doesNotMatch(s, /longs made money|\+\$438/);
-  assert.ok(!s.includes("Paper only."), "no status line when nothing cleared");
-  assert.match(proofSnapshotHtml(PULSE, STORY), /level_reclaim cleared the bar\./, "a cleared read is still named");
+  assert.ok(!s.includes("Paper only."), "no status line when nothing is live");
+  assert.match(proofSnapshotHtml(PULSE, STORY), /Live now: level_reclaim\./, "a live strategy is still named");
   assert.ok(!s.includes(BRAND.win) && !s.includes(BRAND.loss));
   assert.equal(proofSnapshotHtml(PULSE, null), proofSnapshotHtml(PULSE));
   const fetchImpl = async (url) => { if (url.endsWith("/signals/story")) throw new Error("down"); return new Response(JSON.stringify(PULSE)); };
-  assert.match(await (await gateProofPage({ pathname: "/proof", loadApp: app(), fetchImpl })).text(), /level_reclaim cleared the bar\./);
+  assert.match(await (await gateProofPage({ pathname: "/proof", loadApp: app(), fetchImpl })).text(), /Live now: level_reclaim\./);
 });
 
 test("served text is escaped", () => {

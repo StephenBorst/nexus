@@ -144,26 +144,21 @@ export async function computeSignalRows(env) {
 // signal+crowd agree, or a real signal-vs-callers divergence), and DM opted-in chats —
 // only when it's genuinely NEW and outside the throttle. Best-effort + fail-soft.
 // What the hourly Telegram push may send (2026-11-14, borst: "grade our in-house signals"): only a REGISTERED read
-// acting on its paper wallet (signals.mjs kind READ), with its served stage line. It used to push the top funding
+// acting on its paper wallet (signals.mjs kind READ), with its record line. It used to push the top funding
 // fade / momentum row as "Nexus signal": rules nothing grades (the plain fade grades NOISE, worse than random).
-// Same rule as the house caller: back on only for a read that clears. Pure.
-/** The newest READ row (by its own time; ties keep list order). A row sent once is "unchanged" after (deliverSignals),
- *  so a week-long "cleared the bar" row goes out once and the next paper event takes over (clear-day rehearsal). */
-export function pushPick(list, last = null) {
-  let best = null, verdict = null;
-  const sentAt = Number(last?.ts) || 0;
+// Pure.
+/** The newest READ row (by its own time; ties keep list order). One sent already is "unchanged" (deliverSignals). */
+export function pushPick(list) {
+  let best = null;
   for (const s of list || []) {
     if (!s || s.kind !== "READ") continue;
     if (!best || (Number(s.ts) || 0) > (Number(best.ts) || 0)) best = s;
-    // A verdict (a clear, or a run judged: FAIL-day drill 2026-12-05) recorded since the last push goes out first, so a
-    // paper open in the same hour can't bury it. Once pushed, it is older than the last push and waits like any row.
-    if ((s.cleared || s.judged) && (Number(s.ts) || 0) > sentAt && (!verdict || (Number(s.ts) || 0) > (Number(verdict.ts) || 0))) verdict = s;
   }
-  return verdict || best;
+  return best;
 }
 export function pushText(top) {
   const link = top.path ? `https://trade.nexustradinglabs.com${top.path}` : `https://trade.nexustradinglabs.com/lab?tab=${top.tab}`;
-  return `◆ <b>Nexus · ${top.cleared ? "a read cleared the bar" : top.judged ? "a paper run finished its first 30 trades" : "a registered read acted"}</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
+  return `◆ <b>Nexus · a registered read acted</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
 }
 
 export async function deliverSignals(env, opts = {}) {
@@ -181,7 +176,7 @@ export async function deliverSignals(env, opts = {}) {
   let built = null;
   if (typeof opts.bell === "function") { try { built = (await opts.bell())?.list ?? null; } catch { built = null; } }
   if (!built) built = buildSignals({ signals, consensus, xrayEvents: evRaw ? JSON.parse(evRaw) : [] });
-  const top = pushPick(built, last);
+  const top = pushPick(built);
   const subs = await KV.list({ prefix: "signals:sub:" });
   // Ops-visible diagnostic so `/signals/deliver-now` shows WHY it did or didn't fire.
   const diag = { hasToken, built: built.length, top: top ? { id: top.id, kind: top.kind, title: top.title } : null, subscribers: subs.keys.length, last, throttleMs: MIN_BROADCAST_MS };

@@ -43,7 +43,7 @@ test("the agent card and the paper run page both print it", () => {
   const card = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
   assert.match(card, /quietLine\(agentState\?\.last_signal \?\? null\)/);
   const page = readFileSync(new URL("../pages/proof/PaperRun.tsx", import.meta.url), "utf8");
-  assert.match(page, /!run\.open && !run\.complete && run\.quiet/);
+  assert.match(page, /!run\.open && run\.quiet/);
 });
 
 const W = "0x95e26E980e300C34360933b849457F42c6Bd7622".toLowerCase();

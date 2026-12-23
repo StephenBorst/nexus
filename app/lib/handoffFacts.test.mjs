@@ -32,14 +32,13 @@ test("Every market and the coin panel: the Started-from line is what the trader 
   assert.deepEqual(forged.facts, { vl: "NORMAL" });
 });
 
-test("Proof is a source; its line never names the read, says the stage, and isn't a result", () => {
+test("Proof is a source; its line never names the read and isn't a result", () => {
   assert.equal(CALL_SOURCES.proof, "Proof");
-  const href = callHref({ market: "SOL", side: "SHORT", source: "proof", facts: { g: "testing", ...regimeFacts(regime) } });
+  const href = callHref({ market: "SOL", side: "SHORT", source: "proof", facts: regimeFacts(regime) });
   const l = parseCallLink(href.split("?")[1]);
   assert.equal(l.chosen, false, "the read's side is a lean, outlined until the trader taps it");
-  assert.equal(l.line, "Proof: a read at Still testing holds a paper SHORT on SOL · BTC 4h DOWN · Vol NORMAL · Macro CLEAR. A stage, not a result.");
+  assert.equal(l.line, "Proof: a strategy holds a paper SHORT on SOL · BTC 4h DOWN · Vol NORMAL · Macro CLEAR. Paper only, not a result.");
   assert.ok(!FACT_KEYS.proof.includes("rd") && !FACT_KEYS.proof.includes("read"), "no read id rides a call link");
-  assert.equal(parseCallLink("call=SOL&side=SHORT&src=proof&g=proven").line, null, "an unknown group word is dropped");
 });
 
 test("the Bracket link: where only; a side only when the trader tapped it; no number rides", () => {

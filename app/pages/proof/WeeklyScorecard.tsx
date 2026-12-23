@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { C } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { sideLine, stageLine, callsLine, weekLabel, fmtR } from "@/lib/weeklyScorecard.mjs";
+import { sideLine, statusWord, callsLine, weekLabel, fmtR } from "@/lib/weeklyScorecard.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
 import Fold from "./Fold";
 
@@ -14,8 +14,8 @@ const UI = "var(--nx-font-ui, sans-serif)";
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 
 type Side = { n: number; meanR: number | null; randomR: number | null; pct: number | null } | null;
-type Read = { axis: string; stage: string; stageWas: string | null; events: number; eventsWeek: number | null; meanR: number | null; sides: { LONG: Side; SHORT: Side } };
-type Paper = { axis: string; unread?: boolean; closedWeek?: number; targets?: number; stops?: number; timeStops?: number; trades?: number | null; of?: number; verdict?: string | null };
+type Read = { axis: string; status?: string | null; live?: boolean; events: number; eventsWeek: number | null; meanR: number | null; sides: { LONG: Side; SHORT: Side } };
+type Paper = { axis: string; unread?: boolean; closedWeek?: number; targets?: number; stops?: number; timeStops?: number; trades?: number | null };
 type Calls = { graded: number; wins: number; netR: number; mae: { n: number; median: number | null }; mfe: { n: number; median: number | null } };
 type Week = { week: string; from: string; to: string; builtAt: string; tide: { long: number; short: number } | null; reads: Read[]; paper: Paper[]; calls: { people: Calls; engines: Calls }; note: string };
 type Index = { week: string; sha256: string; builtAt: string }[];
@@ -66,7 +66,7 @@ export default function WeeklyScorecard() {
               <div key={r.axis} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, minWidth: 0 }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", alignItems: "baseline" }}>
                   <span style={{ fontFamily: MONO, fontSize: 12.5, color: BRIGHT, overflowWrap: "anywhere" }}>{readTitle(r.axis)}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 11, color: r.stageWas && r.stageWas !== r.stage ? BRIGHT : MUTED }}>{stageLine(r)}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>{statusWord(r)}</span>
                   <span style={{ fontFamily: MONO, fontSize: 11, color: MUTED }}>
                     {r.eventsWeek != null ? `+${r.eventsWeek} this week · ` : ""}{r.events} since registration{r.meanR != null ? ` · mean ${fmtR(r.meanR)}` : ""}
                   </span>
@@ -78,11 +78,11 @@ export default function WeeklyScorecard() {
 
           {snap.paper.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 600, color: BRIGHT }}>Paper wallets · counts until their 30-trade judgment</span>
+              <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 600, color: BRIGHT }}>Paper wallets · trades closed</span>
               {snap.paper.map((p) => (
                 <p key={p.axis} style={{ ...line, fontSize: 12.5 }}>
                   <span style={{ fontFamily: MONO, color: BRIGHT }}>{readTitle(p.axis)}</span>{" "}
-                  {p.unread ? "unread this week" : `${p.closedWeek} closed this week (${p.targets} targets, ${p.stops} stops${p.timeStops ? `, ${p.timeStops} time stops` : ""}) · ${p.trades ?? "—"} of ${p.of}${p.verdict ? ` · ${p.verdict.toLowerCase()}` : ""}`}
+                  {p.unread ? "unread this week" : `${p.closedWeek} closed this week (${p.targets} targets, ${p.stops} stops${p.timeStops ? `, ${p.timeStops} time stops` : ""}) · ${p.trades ?? "—"} in all`}
                 </p>
               ))}
             </div>

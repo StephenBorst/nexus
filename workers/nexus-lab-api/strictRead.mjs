@@ -1,7 +1,6 @@
 // A recorded series read that never turns a failure into data (silent-error sweep, borst 2026-12-06).
 // The scoreboard build and the parity events used to read their KV series with `catch { return []; }`: a KV hiccup
-// mid-build silently dropped a coin's series, the board was built and SERVED on fewer events (stages could move, and
-// the watcher would then record a promotion lock), and parity read "no graded events" (a false DRIFT alarm). Now:
+// mid-build silently dropped a coin's series, the board was built and SERVED on fewer events, and parity read "no graded events" (a false DRIFT alarm). Now:
 //   key absent            → []   (a series not recorded yet is genuinely empty)
 //   get fails (twice)     → throws `series_unread`
 //   not JSON / not a list → throws `series_corrupt`

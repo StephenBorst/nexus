@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { executionGap, gapLine, runsLine, configDiff, lifetimeCount, PAIR_WINDOW_MIN, GAP_MIN_MATCHED, GAP_LINE_PAPER, NO_STAGE_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
+import { executionGap, gapLine, configDiff, lifetimeCount, PAIR_WINDOW_MIN, GAP_MIN_MATCHED, GAP_LINE_PAPER, OWN_RUN_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
 import { readPaperConfig } from "./housePaper.mjs";
 
 const T0 = Date.parse("2026-11-20T00:00:00Z");
@@ -36,7 +36,7 @@ test("pairs by coin + side within the window, nearest first; missed, extra and t
   assert.equal(g.medianEntryBps, null);
   assert.deepEqual(g.configDiff, { entries: [], sizing: [] });
   assert.equal(gapLine(g), "Paired 2 of the read’s own 3 trades · missed 1 · extra 2. Medians from 5 paired trades (2 so far).");
-  assert.equal(runsLine(g), "Your run 4 of 30 · its own run 3 of 30");
+  assert.deepEqual(g.runs, { mine: { count: 4 }, ref: { count: 3 } });
 });
 
 test("trades before the later record start never count; a fresh reference trade isn't 'missed' yet; open trades pair without R", () => {
@@ -70,7 +70,7 @@ test("unread stays unread; nothing yet says so; the words never claim slippage, 
   assert.doesNotMatch(src.replace(/^\/\/.*$/gm, ""), /\bedge\b|proven|total R|sumR|reduce\(\(s, ?p\) => s \+ p\.(my|ref)R/);
 });
 
-test("medians from 5 paired trades; each run counted n of 30 from its own record start", () => {
+test("medians from 5 paired trades; each run counted from its own record start", () => {
   const refRows = [], myRows = [];
   for (let k = 0; k < GAP_MIN_MATCHED; k++) {
     refRows.push(row("ETH", "LONG", 100 + k * 500, 300 + k * 500, 3000, 3030, "TP"));
@@ -81,16 +81,16 @@ test("medians from 5 paired trades; each run counted n of 30 from its own record
   assert.equal(g.medianEntryBps, 3);
   assert.equal(g.medianLagMin, 1);
   assert.equal(gapLine(g), "Paired 5 of the read’s own 5 trades · missed 0 · extra 0. Median entry gap +3 bps · median lag +1 min.");
-  assert.deepEqual(g.runs, { mine: { count: 12, target: 30 }, ref: { count: 5, target: 30 } }, "paper_agg is the lifetime count");
+  assert.deepEqual(g.runs, { mine: { count: 12 }, ref: { count: 5 } }, "paper_agg is the lifetime count");
   assert.equal(lifetimeCount(st(400, refRows)), 4, "a trade opened before the record start doesn't count");
 });
 
-test("numbers only: no comparative words, no mean R, and the no-stage line is said", () => {
+test("numbers only: no comparative words, no mean R, and the own-run line is said", () => {
   const src = readFileSync(new URL("./executionGap.mjs", import.meta.url), "utf8");
   const strings = [...src.matchAll(/["`]([^"`]*)["`]/g)].map((m) => m[1]).join("\n");
   assert.doesNotMatch(strings, /\b(worse|better|beat|beats|outperform|ahead|behind|edge|proven|stronger|weaker)\b/i);
   assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ""), /meanR|mean R|average R/i, "code, not comments");
-  assert.match(NO_STAGE_LINE, /never moves this read’s stage/);
+  assert.match(OWN_RUN_LINE, /never counts in this read’s record/);
   assert.match(GAP_SIGN_LINE, /\+ bps = your fill paid more/);
 });
 
@@ -98,10 +98,9 @@ test("your run is shown inside the read block (app/components/ReadBlock.tsx): on
   const block = readFileSync(new URL("./readBlock.mjs", import.meta.url), "utf8");
   assert.match(block, /gap\.self \|\| gap\.read !== read\) return null/, "only the wallet's own read, never the read's own wallet");
   assert.match(block, /if \(!wallet \|\| gap === undefined \|\| gap === null\) return null/, "hidden without a wallet");
-  assert.match(block, /NO_STAGE_LINE/);
+  assert.match(block, /OWN_RUN_LINE/);
   const card = readFileSync(new URL("../components/ReadBlock.tsx", import.meta.url), "utf8");
-  // "later" is also a checklist row state (a bar checked at a later stage); that token is not a time word about your run.
-  assert.doesNotMatch(card.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/"later"/g, ""), /C\.pos|C\.neg|\bworse\b|\bbetter\b|\bbeat\b|meanR|later|earlier/, "code and copy, not comments");
+  assert.doesNotMatch(card.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /C\.pos|C\.neg|\bworse\b|\bbetter\b|\bbeat\b|meanR|later|earlier/, "code and copy, not comments");
   const agent = readFileSync(new URL("../pages/lab/AgentView.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(agent, /<StrategyShelf/, "the Shelf block left the Agent tab: Proof replaced it (#660)");
   assert.match(agent, /detail: \{ tab: "proof" \}/, "one link to the Proof tab stays");

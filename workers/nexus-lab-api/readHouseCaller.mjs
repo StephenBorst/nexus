@@ -1,22 +1,21 @@
-// ── The house caller for a CLEARED registered read (rules: app/lib/readHouseCall.mjs, borst 2026-11-27) ───────────────
-// Runs on lab-api's */5 cron every 15 min. OFF by construction until the read is CLEARED: each run re-reads the paid
-// feed's gate (soldRead.mjs soldReadGate → isCleared, on the stored scoreboard + pjudge:{axis} + promotion locks), and a
-// refusal posts nothing. Also off while HOUSE_READ_CALLER_ADDRESS isn't a wallet address. Cleared = the brain's own
+// ── The house caller for a registered read switched live (rules: app/lib/readHouseCall.mjs, borst 2026-11-27) ──────────
+// Runs on lab-api's */5 cron every 15 min. OFF until the registry says `live: true` for the read: each run asks the paid
+// feed's gate again (soldRead.mjs soldReadGate → isLive, then the stored scoreboard), and a
+// refusal posts nothing. Also off while HOUSE_READ_CALLER_ADDRESS isn't a wallet address. Live = the brain's own
 // live read per main coin (routes-readsignals.mjs liveRead), each new event posted once as a call under that wallet
 // through the same seal as any publish, under a NexusLock lease (one run at a time). GET /signals/read-house = status
-// (never the read's signals while it isn't cleared). The last run's line is kept 7 days at `house:lastrun:read-<axis>`.
-import { soldReadGate, judgmentFromRecord } from "../../app/lib/soldRead.mjs";
+// (never the read's signals while it isn't live). The last run's line is kept 7 days at `house:lastrun:read-<axis>`.
+import { soldReadGate } from "../../app/lib/soldRead.mjs";
 import { READ_HOUSE_READS, readHouseDue, readHouseCall } from "../../app/lib/readHouseCall.mjs";
-import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
+import { isLive } from "../../app/lib/readPipeline.mjs";
 import { storedScoreboard, liveRead } from "./routes-readsignals.mjs";
-import { PJUDGE_KEY } from "./paperJudge.mjs";
 import { prepareSeal } from "./labWrite.mjs";
 import { readPublishMark } from "./publishMark.mjs";
 import { readAtrFrac } from "./routes-sealed.mjs";
 import { withLock, LOCK_KEYS, LockBusy } from "./lock.mjs";
 import { json } from "./shared.mjs";
 
-export const READ_HOUSE_RUN_MINUTES = Object.freeze([8, 23, 38, 58]); // clear of :41 tape, :47 judge, :49 digest, :53 scoreboard
+export const READ_HOUSE_RUN_MINUTES = Object.freeze([8, 23, 38, 58]); // clear of :41 tape, :49 digest, :53 scoreboard
 const runKey = (axis) => `house:lastrun:read-${axis}`;
 
 export function readHouseAddress(env) {
@@ -24,23 +23,18 @@ export function readHouseAddress(env) {
   return /^0x[0-9a-f]{40}$/.test(a) ? a : null;
 }
 
-async function gateFor(env, axis, { scorecardKey, locks }) {
-  const scoreboard = await storedScoreboard(env, scorecardKey);
-  let judgment = null;
-  try { const raw = await env.LAB_STORE.get(PJUDGE_KEY(axis)); judgment = judgmentFromRecord(raw ? JSON.parse(raw) : null); } catch { judgment = null; }
-  return soldReadGate({ axis, scoreboard, judgment, locks });
-}
+const gateFor = async (env, axis, { scorecardKey, live }) => soldReadGate({ axis, scoreboard: await storedScoreboard(env, scorecardKey), live });
 
 /** One run for one read. dryRun = what it would post (still behind the gate), no write. */
 export async function generateReadHouseCalls(env, axis, {
-  dryRun = false, scorecardKey, now = Date.now, locks = PROMOTION_LOCKS, read = liveRead,
+  dryRun = false, scorecardKey, now = Date.now, live = isLive, read = liveRead,
   readMark = readPublishMark, readAtr = readAtrFrac, lock = withLock,
 } = {}) {
   if (!READ_HOUSE_READS[axis]) return { skipped: "not_a_house_read" };
   const wallet = readHouseAddress(env);
   if (!wallet) return { skipped: "HOUSE_READ_CALLER_ADDRESS not set" };
-  const gate = await gateFor(env, axis, { scorecardKey, locks });
-  if (!gate.ok) return { skipped: gate.error, stage: gate.stage ?? null, line: gate.line };
+  const gate = await gateFor(env, axis, { scorecardKey, live });
+  if (!gate.ok) return { skipped: gate.error, line: gate.line };
   const run = async () => {
     const t = now();
     const rows = await read(env, axis, t);
@@ -77,23 +71,23 @@ export async function runReadHouseCallers(env, { scorecardKey } = {}) {
     try { r = await generateReadHouseCalls(env, axis, { scorecardKey }); }
     catch (e) { r = { error: String(e?.message || e).slice(0, 120) }; }
     out[axis] = r;
-    if (r.skipped) continue; // off (not cleared / no address): nothing to log every 15 minutes
+    if (r.skipped) continue; // off (not live / no address): nothing to log every 15 minutes
     try { await env.LAB_STORE.put(runKey(axis), JSON.stringify({ at: new Date().toISOString(), result: r }), { expirationTtl: 7 * 86400 }); } catch { /* best-effort */ }
   }
   return out;
 }
 
-/** GET /signals/read-house — status only. The read's events are never shown here while it isn't cleared. */
-export async function handleReadHouse(parts, request, env, { scorecardKey, locks = PROMOTION_LOCKS } = {}) {
+/** GET /signals/read-house — status only. The read's events are never shown here while it isn't live. */
+export async function handleReadHouse(parts, request, env, { scorecardKey, live = isLive } = {}) {
   if (!(parts[0] === "signals" && parts[1] === "read-house" && parts.length === 2)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method not allowed" }, request, 405);
   const reads = {};
   for (const axis of Object.keys(READ_HOUSE_READS)) {
-    const gate = await gateFor(env, axis, { scorecardKey, locks });
+    const gate = await gateFor(env, axis, { scorecardKey, live });
     let lastRun = null;
     try { const raw = await env.LAB_STORE.get(runKey(axis)); lastRun = raw ? JSON.parse(raw) : null; } catch { lastRun = null; }
-    reads[axis] = { cleared: gate.ok, stage: gate.ok ? gate.reg.stage : gate.stage ?? null, line: gate.ok ? "Cleared: new events post as calls." : gate.line, lastRun };
+    reads[axis] = { live: gate.ok, line: gate.ok ? "Live: new events post as calls." : gate.line, lastRun };
   }
   const wallet = readHouseAddress(env);
-  return json({ wallet, enabled: !!wallet && Object.values(reads).some((r) => r.cleared), reads }, request);
+  return json({ wallet, enabled: !!wallet && Object.values(reads).some((r) => r.live), reads }, request);
 }

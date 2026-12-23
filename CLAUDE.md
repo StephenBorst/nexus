@@ -15,7 +15,27 @@ product is what sits on top:
   cap, max trades/day, kill switch, order-only keys (cannot withdraw).
 - **Social**: Feed, trader profiles, copy trades, XMTP DMs (`app/pages/messages`, envelope `MessagesNavButton.tsx`,
   deep link `/messages?dm=0x…`).
-- **/proof**: the public scoreboard of our own reads, graded the way we grade callers.
+- **/proof**: the public record of every strategy we run, on paper, wins and losses.
+
+## Open testing (borst 2026-12-23) — wins over every older line in this file about reads
+Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipeline-bars-freeze, the stage rules).
+- **Retired for good, don't rebuild under another name:** stages (REGISTERED → PAPER), `failing` labels, promotion locks, the
+  30-trade judge + verdicts, the badge bar / CLEARED, the daily stage watcher, new autopsies. Where a line below names one of
+  these, or a file of theirs (`pipelineWatch`, `promotionLock(s)`, `badgeBar`, `paperVerdicts`, `pipelineHistory`, worker `paperJudge` /
+  `badgeReplays`, Graveyard, Timeline, LeadCards, HowWeGrade, VerdictShare, SignalBoard), it is history: the code is gone.
+- **Instead:** every strategy runs on paper in public and shows its whole record (trades, win rate beside the rate it needed, net,
+  drawdown, days, % of random entries beaten). /proof = story → Runs → families → `ReadTable` (rows from `/signals/story`'s `board`,
+  `readTable.mjs`; the page works nothing out).
+- **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
+  (false for all 34, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
+  signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
+  empty). `status` is display + gate only: a PR that stops a read must also take its bot off the run list.
+- The wire field `cleared: true` stays on the paid feed + the pulse headline: deployed readers check that name. It means live.
+- **Frozen history** (`signedPages.test.mjs`): `pipeline-stages.json` (a new read is NOT added), the signed pages. KV `pjudge:*` is
+  dormant, nothing reads it. `app/lib/paperJudge.mjs` is only the table of signed judgment pages `records.mjs` needs.
+- The daily job is records-only (`docs/routines/pipeline-watch.md`: `records.mjs` + broken-plumbing alerts). The study judges
+  (stress, trend, calendar) still serve on `/proof/studies`; nothing records their verdicts into git by itself.
+- Unchanged: `registeredAt`, fingerprints, prereg pages, the trade ledger, parity, tape checks, every live-money guard.
 
 ## Money map + revenue
 - Broker fees → `borst.eth` `0x34dF…B45c` (Orderly-registered, don't churn). Subs/AI revenue → EOA

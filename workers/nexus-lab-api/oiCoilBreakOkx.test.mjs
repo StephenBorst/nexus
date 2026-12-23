@@ -45,7 +45,7 @@ test("registered as signed: scoreboard, brain (paper), house run and its own jud
   assert.deepEqual([...DRAFT_READS_13], []);
   assert.equal(AXES.find((a) => a.name === AXIS)?.gen, oiCoilBreakOkxEvents);
   assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-23T00:00:00Z",
-    doc: "docs/research/batch13-oi-coil-break-okx-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+    doc: "docs/research/batch13-oi-coil-break-okx-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
   assert.ok(BRAIN_READS.includes(AXIS));
   const j = PAPER_JUDGMENTS[AXIS];
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));

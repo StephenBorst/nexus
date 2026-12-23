@@ -10,7 +10,6 @@
 
 import { REGISTERED_READS } from "./readPipeline.mjs";
 
-export const PAPER_TARGET = 30;
 const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h"]);
 
 /** "oi_div_reversal_4h" → "OI Div Reversal 4h". A read's name is a proper name: every word
@@ -22,19 +21,19 @@ export function readTitle(id) {
 }
 
 /**
- * @param {{ runs?: Record<string, {count?:number, target?:number, open?:boolean, unread?:boolean, house?:boolean}> } | null} reply
+ * @param {{ runs?: Record<string, {count?:number, open?:boolean, unread?:boolean, house?:boolean}> } | null} reply
  * @param {string[]} [registered] every registered read (default: the registry), to name the ones with no paper agent
  * @param {Record<string, string>} [labels] the board's public names by read id (/intel/axis-backtest `axes[].label`)
- * @returns {{ rows: Array<{ id: string, title: string, count: number|null, target: number, open: boolean, house: boolean, unread: boolean }>, trades: number, openNow: number, unread: boolean, missing?: string[] }}
+ * @returns {{ rows: Array<{ id: string, title: string, count: number|null, open: boolean, house: boolean, unread: boolean }>, trades: number, openNow: number, unread: boolean, missing?: string[] }}
  */
 export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis), labels = {}) {
   if (!reply || typeof reply.runs !== "object" || !reply.runs) return { rows: [], trades: 0, openNow: 0, unread: true };
   const rows = Object.entries(reply.runs).map(([id, r]) => {
     const n = Number(r?.count);
     const unread = !!r?.unread || !Number.isFinite(n);
-    return { id, title: labels?.[id] || readTitle(id), count: unread ? null : n, target: Number(r?.target) || PAPER_TARGET, open: !!r?.open, house: !!r?.house, unread };
+    return { id, title: labels?.[id] || readTitle(id), count: unread ? null : n, open: !!r?.open, house: !!r?.house, unread };
   });
-  // Furthest along first, then a trade open now, then by name. Unread rows last, never counted as 0.
+  // Most trades first, then a trade open now, then by name. Unread rows last, never counted as 0.
   rows.sort((a, b) => (a.unread - b.unread) || ((b.count ?? -1) - (a.count ?? -1)) || (b.open - a.open) || a.title.localeCompare(b.title));
   const read = rows.filter((r) => !r.unread);
   // Registered reads with no paper agent at all (none since 2026-12-22; a new one until its run starts). Named, so "18 reads"

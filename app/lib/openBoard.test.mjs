@@ -58,7 +58,7 @@ test("the coin flip and family agreement: rows of their own, in no total, family
   assert.deepEqual(rest, bare, "nothing else on the page moves");
   assert.deepEqual(a.rows, b.rows);
   const [flip, agree] = a.yardsticks;
-  assert.deepEqual([flip.name, flip.closed, flip.open, flip.family, flip.since], ["Coin flip", 1, "ETH short", null, "Running since Dec 20"]);
+  assert.deepEqual([flip.name, flip.closed, flip.open, flip.family, flip.since], ["Coin flip", 1, "ETH short", null, "Since Dec 20"]);
   assert.match(flip.what, /noisy/);
   assert.equal(agree.unread, true);
 });
@@ -74,18 +74,13 @@ test("sorting and filters: biggest first, nothing-to-rank last either way, ties 
   assert.deepEqual(V.filterBoard(sorted), sorted);
 });
 
-test("first 30 trades: every recorded one, newest first, as an average in percent; nothing unrecorded", () => {
-  const rows = V.first30Rows({ a: { recorded: true, verdict: "FAIL", meanNetBps: -3.8, judgedAt: "2026-12-22T01:00:00Z" }, b: { recorded: true, verdict: "PASS", meanNetBps: 41, judgedAt: "2026-12-10T01:00:00Z" }, c: { recorded: false, meanNetBps: 9 }, d: { recorded: true, verdict: "RESET" } });
-  assert.deepEqual(rows, [{ axis: "a", avg: "−0.04%", tone: "neg", day: "Dec 22", recorded: "fail" }, { axis: "b", avg: "+0.41%", tone: "pos", day: "Dec 10", recorded: "pass" }]);
-});
-
 test("the board's words: no stage, no verdict, no slogan, no per-$100 label; the page works out no money", () => {
   const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(\/\/|\{\/\*).*$/gm, "");
-  const words = JSON.stringify([mk({ level_reclaim: { rows: [1, 2, 3, 4, 5].map((d) => row("LONG", true, d)) } }).board, V.BOARD_TITLE, V.BOARD_NOTE, V.BOARD_COLUMNS, V.YARDSTICK_NOTE, V.FIRST30_NOTE]);
+  const words = JSON.stringify([mk({ level_reclaim: { rows: [1, 2, 3, 4, 5].map((d) => row("LONG", true, d)) } }).board, V.BOARD_TITLE, V.BOARD_NOTE, V.BOARD_COLUMNS, V.YARDSTICK_NOTE]);
   for (const t of [words, src("../components/OpenBoard.tsx"), src("../components/Agreements.tsx")]) {
     assert.doesNotMatch(t, /\b(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED)\b|[Ss]till testing|\bproven\b|\bedge\b(?!")|prove it|per \$100|regimes?\b/, t.match(/.{30}(LEAD|REGISTERED|TESTING|TRADEABLE|CLEARED|proven|edge|regime).{20}/)?.[0]);
   }
   for (const f of ["OpenBoard", "OpenBoardDetail", "Agreements"]) assert.doesNotMatch(src(`../components/${f}.tsx`), /toFixed|Math\.|toLocale|openBoard\.mjs/);
-  assert.match(src("../components/OpenBoardDetail.tsx"), /<summary[^>]*>What real money would take<\/summary>[\s\S]*<ReadBlock /, "the money gate is still one tap away");
+  assert.match(src("../components/OpenBoardDetail.tsx"), /<ReadBlock /, "running, live or paper only: one tap away");
   assert.match(src("../components/Agreements.tsx"), /to=\{`\/perp\/PERP_\$\{a\.coin\}_USDC`\}/);
 });

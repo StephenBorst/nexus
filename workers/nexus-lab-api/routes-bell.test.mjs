@@ -14,11 +14,9 @@ const BOARDS = {
   "/smart/xray/events": { events: [] },
   "/intel/axis-backtest": {
     axes: [{ name: "funding_fade", verdict: "NOISE", r: { samples: 3933 }, random: { pooled: { verdict: "BELOW_RANDOM" } } }, { name: "oi_div_reversal_4h", label: "Extreme 4h move on falling OI, faded" }],
-    pipeline: { reads: [{ axis: "oi_div_reversal_4h", stage: "PAPER", paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 } }, { axis: "rsi_reset_deep", stage: "REGISTERED", paperWallet: null, numbers: {} }] },
+    pipeline: { reads: [{ axis: "oi_div_reversal_4h", status: "running", live: false, paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 } }, { axis: "rsi_reset_deep", status: "running", live: false, paperWallet: null, numbers: {} }] },
   },
-  "/signals/paper-run/oi_div_reversal_4h": { ok: true, count: 3, target: 30, open: { coin: "ETH", side: "SHORT", openedAt: new Date(NOW - 3600e3).toISOString() }, trades: [] },
-  // every recorded verdict in one read (FAIL-day drill 2026-12-05): none recorded yet = nothing is called cleared or judged
-  "/signals/paper-verdicts": { ok: true, verdicts: {} },
+  "/signals/paper-run/oi_div_reversal_4h": { ok: true, count: 3, open: { coin: "ETH", side: "SHORT", openedAt: new Date(NOW - 3600e3).toISOString() }, trades: [] },
 };
 
 test("one request: every source read once in-process, paper runs only for reads with a wallet, then cached 60 s", async () => {

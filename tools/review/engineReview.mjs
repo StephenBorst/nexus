@@ -4,7 +4,7 @@
 // optional "This week" block the weekly task writes from the same numbers. Nothing here signs, trades or writes to the API.
 //
 // Usage: NODE_USE_ENV_PROXY=1 node tools/review/engineReview.mjs --out review.html [--this-week note.txt] [--from dir]
-//   --from dir reads board.json, pulse.json, pw.json, run_<axis>.json, judge_<axis>.json saved by curl instead of fetching.
+//   --from dir reads board.json, pulse.json, pw.json, run_<axis>.json saved by curl instead of fetching.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { sideWords } from "../../app/lib/engineOverview.mjs";
 
@@ -27,7 +27,7 @@ export async function gatherReview(fetchJson) {
   const paper = {};
   for (const r of Array.isArray(pw?.reads) ? pw.reads : []) {
     if (!r?.axis || !r.wallet) continue;
-    paper[r.axis] = { run: await fetchJson(`/signals/paper-run/${r.axis}`), judge: await fetchJson(`/signals/paper-judge/${r.axis}`) };
+    paper[r.axis] = { run: await fetchJson(`/signals/paper-run/${r.axis}`) };
   }
   return { board, pulse, paper };
 }
@@ -47,8 +47,6 @@ export function reviewModel({ board, pulse, paper = {} }) {
   if (!board || !Array.isArray(board.axes) || !board.pipeline) return { error: "The scoreboard could not be read." };
   const axes = new Map(board.axes.map((a) => [a.name, a]));
   const hold = new Map((Array.isArray(board.holdout?.axes) ? board.holdout.axes : Object.values(board.holdout?.axes || {})).map((a) => [a.name, a]));
-  const rules = board.pipeline.rules || {};
-  const kill = rules.failEvents ?? rules.killEvents ?? 100;
   const tide = num(board.tide?.LONG?.meanR) != null && num(board.tide?.SHORT?.meanR) != null
     ? { since: day(board.tide.from), long: board.tide.LONG.meanR, short: board.tide.SHORT.meanR, markets: board.tide.markets ?? null } : null;
 
@@ -58,34 +56,29 @@ export function reviewModel({ board, pulse, paper = {} }) {
     const hsides = Object.fromEntries(SIDES.map((sd) => [sd, sideOf(h, sd)]));
     const n = r.numbers || {};
     const words = [];
-    const failing = Array.isArray(r.failing) && r.failing.length > 0;
-    if (failing) words.push("Failing the 100-event check. Still running.");
-    else if ((n.events ?? 0) < (rules.minEvents ?? 30)) words.push(`${(rules.minEvents ?? 30) - (n.events ?? 0)} more events before it is graded.`);
     for (const sd of SIDES) { const w = sideWords(sd, sides[sd]); if (w && (n.events ?? 0) >= 10) words.push(w); }
-    const away = kill - (n.events ?? 0);
-    if (!failing && away > 0 && away <= 10 && num(n.meanR) != null && n.meanR <= 0) words.push(`${away} event${away === 1 ? "" : "s"} from the 100-event check at mean ${fmtR(n.meanR)}.`);
     // A side that beats its own random on BOTH coin sets (out-of-sample, 10+ events each): the strongest thing a side can show.
     const both = SIDES.filter((sd) => sides[sd]?.n >= 10 && hsides[sd]?.n >= 10 && sides[sd].pct >= 95 && hsides[sd].pct >= 95);
-    return { axis: r.axis, label: a?.label ?? r.axis, stage: r.stage, side: r.side ?? "BOTH", next: r.next ?? null, events: n.events ?? 0,
+    return { axis: r.axis, label: a?.label ?? r.axis, status: r.status === "stopped" ? "Stopped" : r.live === true ? "Live" : "Running", side: r.side ?? "BOTH", events: n.events ?? 0,
       meanR: (n.events ?? 0) ? num(n.meanR) : null, holdout: { events: n.holdoutEvents ?? 0, meanR: n.holdoutEvents ? num(n.holdoutMeanR) : null }, sides, hsides, words, both };
   });
 
-  const advanced = reads.filter((r) => ["EDGE", "TRADEABLE", "PAPER"].includes(r.stage));
+  const live = reads.filter((r) => r.status === "Live");
   const strong = reads.flatMap((r) => r.both.map((sd) => ({ axis: r.axis, side: sd })));
   const runs = Object.entries(paper).map(([axis, p]) => {
-    const run = p?.run, judge = p?.judge;
+    const run = p?.run;
     if (!run || !Array.isArray(run.trades)) return { axis, unread: true };
-    return { axis, count: run.count ?? run.trades.length, target: run.target ?? 30, since: day(run.startedAt), tally: run.tally || {},
+    return { axis, count: run.count ?? run.trades.length, since: day(run.startedAt), tally: run.tally || {},
       trades: run.trades.map((t) => ({ coin: t.coin, side: t.side, outcome: t.outcome, reason: t.reason })),
       open: run.open ? { coin: run.open.coin, side: run.open.side, entry: run.open.entry, at: day(run.open.openedAt) } : null,
-      tape: run.tape?.line ?? null, verdict: judge?.verdict ?? null, lock: board.pipeline.reads?.find((x) => x.axis === axis)?.stage ?? null };
+      tape: run.tape?.line ?? null };
   });
   const people = pulse && pulse.ok !== false ? { graded: pulse.gradedWeek ?? null, open: pulse.open ?? null, last: (pulse.recentGraded || []).slice(0, 3) } : null;
   const engines = Array.isArray(pulse?.engineRecords) ? pulse.engineRecords.map((e) => ({ name: e.caller || `${String(e.wallet).slice(0, 6)}…`, graded: e.graded, wins: e.wins, netR: num(e.netR), last: e.lastAt ? day(new Date(e.lastAt).toISOString()) : null })) : null;
-  return { asOf: board.asOf, headline: pulse?.headline?.title ?? null, tide, rules, reads, advanced, strong, runs, people, engines };
+  return { asOf: board.asOf, headline: pulse?.headline?.title ?? null, tide, reads, live, strong, runs, people, engines };
 }
 
-const chip = (stage) => `<span class="chip ${stage === "LEAD" || stage === "EDGE" ? "lead" : stage === "RETIRED" ? "ret" : ""}">${esc(stage)}</span>`;
+const chip = (status) => `<span class="chip ${status === "Live" ? "lead" : status === "Stopped" ? "ret" : ""}">${esc(status)}</span>`;
 const rTone = (v) => (num(v) == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "");
 const sideCell = (s) => (s ? `${fmtR(s.meanR)} · ${s.pct == null ? "thin" : pctTxt(s.pct)}` : "—");
 
@@ -116,36 +109,35 @@ export function renderReview(m, { thisWeek = "" } = {}) {
   <header>
     <div class="rule"></div>
     <div class="eyebrow">Engine review · board as of ${esc(new Date(m.asOf).toISOString().slice(0, 16).replace("T", " "))} UTC · rebuilt weekly from the public API</div>
-    <h1>${m.advanced.length ? "Something cleared a bar." : "Nothing has cleared its bar."}</h1>
-    <p class="lede">Every read is judged against a random entry on the same coins, side and hours. This page shows that comparison for each read under test, the paper wallets, and the engine callers.</p>
+    <h1>${m.live.length ? `${m.live.length} live, the rest on paper.` : "Every strategy is on paper."}</h1>
+    <p class="lede">Every read is compared with a random entry on the same coins, side and hours. This page shows that comparison for each read under test, the paper wallets, and the engine callers.</p>
   </header>
   ${tw ? `<section class="col"><h2>This week</h2>${tw.split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("")}</section>` : ""}
   <section class="col"><h2>The answer</h2><div class="answer">
-    <div class="k">Past the bar</div><div class="v">${m.advanced.length ? esc(m.advanced.map((r) => `${r.axis} (${r.stage})`).join(", ")) : "None."} <span>${m.headline ? `/proof says “${esc(m.headline)}”` : ""}</span></div>
+    <div class="k">Switched live</div><div class="v">${m.live.length ? esc(m.live.map((r) => r.axis).join(", ")) : "None."} <span>${m.headline ? `/proof says “${esc(m.headline)}”` : ""}</span></div>
     <div class="k">The market</div><div class="v">${tideWords} <span>${m.tide ? `A random long earned ${fmtR(m.tide.long)} a trade since ${esc(m.tide.since)}, a random short ${fmtR(m.tide.short)}.` : ""}</span></div>
     <div class="k">Skill on one side</div><div class="v">${m.strong.length ? `${m.strong.length} side${m.strong.length === 1 ? "" : "s"}.` : "None yet."} <span>${strongLine}</span></div>
     <div class="k">Money</div><div class="v">Nothing goes live from this page. <span>Arming is borst’s call, in person.</span></div>
   </div></section>
   <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>Each read against a random entry, one side at a time</h2>
-    <p>New data only (events since each read was registered), main card. The gap between the dot and the ring is the read’s own contribution. The right column is the share of 300 random replays it beat; the bar for an edge is ${esc(m.rules.edgePct ?? 95)}%.</p></div>
+    <p>New data only (events since each read was registered), main card. The gap between the dot and the ring is the read’s own contribution. The right column is the share of 300 random replays it beat.</p></div>
     <div class="legend"><span class="lg"><span class="dot"></span>The read’s mean R</span><span class="lg"><span class="ring"></span>Random entry, median of 300 replays</span></div>
     <div class="panels">${panel("LONG", m.tide?.long)}${panel("SHORT", m.tide?.short)}</div>
   </section>
-  <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>Read by read</h2><p>Stage as served. Each sentence follows a fixed rule from the numbers beside it.</p></div>
-    <div class="tablewrap"><table><thead><tr><th>Read</th><th>Stage</th><th>Events</th><th>Mean R</th><th>Long vs random</th><th>Short vs random</th><th>Holdout</th></tr></thead><tbody>
-    ${m.reads.map((r) => `<tr class="d"><td class="nm">${esc(r.axis)}</td><td>${chip(r.stage)}</td><td class="r">${r.events}</td><td class="r"><span class="${rTone(r.meanR)}">${fmtR(r.meanR)}</span></td><td class="r">${sideCell(r.sides.LONG)}</td><td class="r">${sideCell(r.sides.SHORT)}</td><td class="r">${r.holdout.events} · ${fmtR(r.holdout.meanR)}</td></tr><tr><td></td><td class="why" colspan="6">${esc([...r.words, r.next && r.stage !== "RETIRED" ? `Next: ${r.next}.` : ""].filter(Boolean).join(" "))}</td></tr>`).join("")}
+  <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>Read by read</h2><p>Each sentence follows a fixed rule from the numbers beside it.</p></div>
+    <div class="tablewrap"><table><thead><tr><th>Read</th><th>Status</th><th>Events</th><th>Mean R</th><th>Long vs random</th><th>Short vs random</th><th>Holdout</th></tr></thead><tbody>
+    ${m.reads.map((r) => `<tr class="d"><td class="nm">${esc(r.axis)}</td><td>${chip(r.status)}</td><td class="r">${r.events}</td><td class="r"><span class="${rTone(r.meanR)}">${fmtR(r.meanR)}</span></td><td class="r">${sideCell(r.sides.LONG)}</td><td class="r">${sideCell(r.sides.SHORT)}</td><td class="r">${r.holdout.events} · ${fmtR(r.holdout.meanR)}</td></tr><tr><td></td><td class="why" colspan="6">${esc(r.words.join(" "))}</td></tr>`).join("")}
     </tbody></table></div></section>
-  <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>The paper wallets</h2><p>Judged at 30 trades after fees. No dollar figures before then.</p></div>
-    <div class="two">${m.runs.length ? m.runs.map((p) => p.unread ? `<div class="card"><div class="panel-h"><span class="tag">${esc(p.axis.toUpperCase())}</span></div><p class="note">Unread right now.</p></div>` : `<div class="card"><div class="panel-h"><span class="tag">${esc(p.axis.toUpperCase())}</span><span class="tide">${p.count} of ${p.target} · since ${esc(p.since)}</span></div>
+  <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>The paper wallets</h2><p>Each trade as it closed. Totals after fees and funding are on /proof.</p></div>
+    <div class="two">${m.runs.length ? m.runs.map((p) => p.unread ? `<div class="card"><div class="panel-h"><span class="tag">${esc(p.axis.toUpperCase())}</span></div><p class="note">Unread right now.</p></div>` : `<div class="card"><div class="panel-h"><span class="tag">${esc(p.axis.toUpperCase())}</span><span class="tide">${p.count} closed · since ${esc(p.since)}</span></div>
       <div class="trades">${p.trades.map((t) => `<span class="t ${t.outcome === "WIN" ? "w" : t.outcome === "LOSS" ? "l" : ""}">${esc(t.coin)} ${esc(String(t.side)[0])} ${esc(t.reason)}</span>`).join("")}${p.open ? `<span class="t o">${esc(p.open.coin)} ${esc(String(p.open.side)[0])} open</span>` : ""}</div>
-      <dl class="kv"><dt>Closed</dt><dd>${p.tally.win ?? 0} targets, ${p.tally.loss ?? 0} stops${p.tally.time ? `, ${p.tally.time} time stops` : ""}.</dd>${p.open ? `<dt>Open</dt><dd>${esc(p.open.coin)} ${esc(lower(p.open.side))} from ${esc(p.open.entry)} (${esc(p.open.at)})</dd>` : ""}${p.tape ? `<dt>Tape</dt><dd>${esc(p.tape)}</dd>` : ""}<dt>Judgment</dt><dd>${esc(p.verdict ?? "unread")}</dd></dl></div>`).join("") : `<p class="note">No paper wallets registered.</p>`}</div></section>
+      <dl class="kv"><dt>Closed</dt><dd>${p.tally.win ?? 0} targets, ${p.tally.loss ?? 0} stops${p.tally.time ? `, ${p.tally.time} time stops` : ""}.</dd>${p.open ? `<dt>Open</dt><dd>${esc(p.open.coin)} ${esc(lower(p.open.side))} from ${esc(p.open.entry)} (${esc(p.open.at)})</dd>` : ""}${p.tape ? `<dt>Tape</dt><dd>${esc(p.tape)}</dd>` : ""}</dl></div>`).join("") : `<p class="note">No paper wallets registered.</p>`}</div></section>
   <section><div class="col" style="display:flex;flex-direction:column;gap:12px"><h2>The callers</h2></div><div class="two">
     <div class="card"><div class="panel-h"><span class="tag">ENGINES</span><span class="tide">all-time graded</span></div><dl class="kv">${m.engines?.length ? m.engines.map((e) => `<dt>${esc(e.name)}</dt><dd><span class="num">${esc(e.graded)}</span> graded · ${esc(e.wins)} wins · <span class="num ${rTone(e.netR)}">${fmtR(e.netR)}</span> net${e.last ? ` · last graded ${esc(e.last)}` : ""}</dd>`).join("") : "<dt>—</dt><dd>Unread.</dd>"}</dl></div>
     <div class="card"><div class="panel-h"><span class="tag">PEOPLE</span><span class="tide">last 7 days</span></div><dl class="kv">${m.people ? `<dt>Graded</dt><dd><span class="num">${esc(m.people.graded ?? "—")}</span> calls · ${esc(m.people.open ?? "—")} open</dd>${m.people.last.length ? `<dt>Last</dt><dd>${esc(m.people.last.map((c) => `${String(c.symbol)} ${lower(String(c.direction))} ${c.outcome === "WIN" ? "+" : ""}${c.r}R`).join(" · "))}</dd>` : ""}` : "<dt>—</dt><dd>Unread.</dd>"}</dl></div>
   </div></section>
   <footer><span>Every number is read from the public API by tools/review/engineReview.mjs. A snapshot: these numbers move every hour.</span>
-    <code>og.nexustradinglabs.com/intel/axis-backtest · asOf ${esc(m.asOf)}</code><code>/calls/pulse · /pipeline/paper-wallets · /signals/paper-run/:axis · /signals/paper-judge/:axis</code>
-    <span>Bar: ${esc(m.rules.minEvents ?? 30)} new events, mean R &gt; 0 with both halves agreeing; beat ${esc(m.rules.edgePct ?? 95)}% of random replays and each side with ${esc(m.rules.sideMinEvents ?? 20)}+ events at least ${esc(m.rules.sidePct ?? 50)}% of its own; holdout ≥ ${esc(m.rules.holdoutPct ?? 80)}%; exit test on ${esc(m.rules.exitMinTrades ?? 30)} trades; failing label at ${esc(m.rules.failEvents ?? m.rules.killEvents ?? 100)} events (nothing retires).</span></footer>
+    <code>og.nexustradinglabs.com/intel/axis-backtest · asOf ${esc(m.asOf)}</code><code>/calls/pulse · /pipeline/paper-wallets · /signals/paper-run/:axis</code></footer>
 </div>`;
 }
 
@@ -156,7 +148,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!out) { console.error("usage: engineReview.mjs --out file.html [--this-week note.txt] [--from dir]"); process.exit(2); }
   const fromDir = (path) => {
     const name = path === "/intel/axis-backtest" ? "board" : path === "/calls/pulse" ? "pulse" : path === "/pipeline/paper-wallets" ? "pw"
-      : path.startsWith("/signals/paper-run/") ? `run_${path.split("/").pop()}` : `judge_${path.split("/").pop()}`;
+      : `run_${path.split("/").pop()}`;
     const f = `${from}/${name}.json`;
     try { return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null; } catch { return null; }
   };
@@ -164,5 +156,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const data = await gatherReview(from ? fromDir : live);
   const m = reviewModel(data);
   writeFileSync(out, renderReview(m, { thisWeek: note && existsSync(note) ? readFileSync(note, "utf8") : "" }));
-  console.log(JSON.stringify({ ok: !m.error, out, asOf: m.asOf ?? null, reads: m.reads?.length ?? 0, strong: m.strong ?? [], advanced: (m.advanced || []).map((r) => r.axis) }));
+  console.log(JSON.stringify({ ok: !m.error, out, asOf: m.asOf ?? null, reads: m.reads?.length ?? 0, strong: m.strong ?? [], live: (m.live || []).map((r) => r.axis) }));
 }

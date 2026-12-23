@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { costHurdle, hurdleLine, stopBpsAt, powerCheck, ROUND_TRIP_FEE_BPS } from "./powerCheck.mjs";
 import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
-import { BADGE_BAR } from "../../app/lib/badgeBar.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 
 const H = 3600000;
@@ -23,7 +22,6 @@ function tape(n = 400) {
 }
 
 test("fees are the judged trades' own 2.5 bps each side", () => {
-  assert.equal(BADGE_BAR.feeBps, 2.5);
   assert.equal(ROUND_TRIP_FEE_BPS, 5);
 });
 

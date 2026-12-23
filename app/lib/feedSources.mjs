@@ -15,7 +15,7 @@ export const TABLE_URL = `${API}/intel/table`;
 export const TABLE_COPY = "nx_table_last_v1";
 export const tableOk = (b) => Array.isArray(b?.rows) && b.rows.length > 0;
 
-/** The scoreboard (GET /intel/axis-backtest): /proof and the graveyard. It stamps its build as an ISO `asOf`. */
+/** The scoreboard (GET /intel/axis-backtest): /proof and its studies page. It stamps its build as an ISO `asOf`. */
 export const BOARD_URL = `${API}/intel/axis-backtest`;
 export const BOARD_COPY = "nx_proof_board_last_v1";
 export const boardOk = (b) => Array.isArray(b?.axes);
@@ -26,7 +26,7 @@ export const PROOF_EVERY_MS = 5 * 60_000;
 
 /** The market story (GET /signals/story): the Lab's status bar, /proof's headline, the family radar (marketStory.mjs). */
 export const STORY_URL = `${API}/signals/story`;
-export const STORY_COPY = "nx_story_last_v1";
+export const STORY_COPY = "nx_story_last_v2";
 export const storyOk = (b) => b?.v === 1 && Array.isArray(b.windows) && Array.isArray(b.families) && Array.isArray(b.consensus?.items);
 export const STORY_EVERY_MS = 3 * 60_000;
 

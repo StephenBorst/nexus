@@ -1,4 +1,4 @@
-// READ-ONLY diagnostic: for every registered read carrying the 100-event `failing` label, slice its
+// READ-ONLY diagnostic: for every registered read losing on its new data over 100+ events, slice its
 // out-of-sample events by the BTC 4h trend state x the 4h ATR-14 vol bucket AT THE EVENT'S OWN TIME, and print
 // events / mean R / win rate per slice. It exists so Batch 8 hypotheses come from our own paper ledger.
 //
@@ -6,7 +6,7 @@
 // nothing written, no order. A flagged slice is a HYPOTHESIS TO SPLIT, never an edge.
 //
 // Nothing is recomputed here:
-//   - which reads are failing  -> readPipeline.mjs hasFailingLabel on the served pipeline rows (axisbt.json)
+//   - which reads are failing  -> `losing` below, on the served pipeline rows' numbers (axisbt.json)
 //   - the events and their R   -> exitBridge.oosEvents + axisbt.gradeEventR (the scoreboard's own grade)
 //   - trend state at time t    -> regime.mjs regimeInputs + regimeAt(t).trend.state
 //   - vol bucket at time t     -> closeWrapVol.mjs volAtFrom (LOW / NORMAL / EXTREME, rule v2)
@@ -15,9 +15,9 @@
 //
 // Rules for a slice:
 //   unread     the trend or the vol is unread at the event's time, OR it has fewer than `minEvents` graded
-//              events (default PIPELINE_RULES.sideMinEvents, the pipeline's own per-side floor). Shown as
+//              events (default 20). Shown as
 //              "unread": never 0, never a candidate.
-//   candidate  the read carries the failing label AND the slice is read AND its mean R > 0.
+//   candidate  the read is losing AND the slice is read AND its mean R > 0.
 //
 // Usage: node tools/explorers/failingReadsDiagnostic.mjs <dir>
 //   <dir> is the same folder exitBridge.mjs uses: oi_<COIN>.json, c_<COIN>.json (incl. c_BTC.json) and
@@ -29,11 +29,13 @@ import { regimeInputs, regimeAt } from "../../workers/nexus-lab-api/regime.mjs";
 import { volAtFrom } from "../../workers/nexus-lab-api/closeWrapVol.mjs";
 import { AXES, gradeEventR } from "../../workers/nexus-lab-api/axisbt.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
-import { hasFailingLabel, registrationFor, registeredMs, PIPELINE_RULES } from "../../app/lib/readPipeline.mjs";
+import { registrationFor, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { oosEvents, MAIN_COINS } from "./exitBridge.mjs";
 
-export const MIN_SLICE_EVENTS = PIPELINE_RULES.sideMinEvents;
+export const MIN_SLICE_EVENTS = 20;
+/** Losing on new data: 100+ events and an average at or under zero (the old label's first arm; labels ended 2026-12-23). */
+export const losing = (r) => (r?.numbers?.events ?? 0) >= 100 && Number.isFinite(r?.numbers?.meanR) && r.numbers.meanR <= 0;
 const VOL_ORDER = ["LOW", "NORMAL", "EXTREME"];
 const UNREAD = "unread";
 
@@ -147,10 +149,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!dir) { console.error("usage: node tools/explorers/failingReadsDiagnostic.mjs <dir>"); process.exit(2); }
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
   const scPath = join(dir, "axisbt.json");
-  if (!existsSync(scPath)) { console.error(`${scPath} is missing: it carries the served pipeline rows (and their failing labels). Run exitBridge.mjs <dir> --fetch first.`); process.exit(2); }
+  if (!existsSync(scPath)) { console.error(`${scPath} is missing: it carries the served pipeline rows (and their numbers). Run exitBridge.mjs <dir> --fetch first.`); process.exit(2); }
   const rows = JSON.parse(readFileSync(scPath, "utf8")).pipeline?.reads;
-  if (!Array.isArray(rows)) { console.error("axisbt.json has no pipeline.reads: cannot tell which reads carry the failing label."); process.exit(2); }
-  const failingAxes = rows.filter((r) => hasFailingLabel(r)).map((r) => r.axis);
+  if (!Array.isArray(rows)) { console.error("axisbt.json has no pipeline.reads: cannot tell which reads are losing."); process.exit(2); }
+  const failingAxes = rows.filter((r) => losing(r)).map((r) => r.axis);
   const btc = load("c_BTC.json", "candles");
   if (!btc.length) console.error("c_BTC.json is empty or missing: every slice will read unread.");
   const trendAt = makeTrendAt(btc), volAt = volAtFrom(btc) || (() => null);

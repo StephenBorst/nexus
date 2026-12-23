@@ -1,5 +1,5 @@
 // ── The permanent trade ledger of every paper bot: the job and the reads (rules app/lib/runLedger.mjs) ──
-// Hourly at :44 on the minute cron, before the :47 judge. READS each bot's state (exec's record, never written here) and
+// Hourly at :44 on the minute cron. READS each bot's state (exec's record, never written here) and
 // appends closed trades it hasn't stored yet to `pledger:v1:{wallet}:{chunk}` in LAB_STORE (500 rows a chunk, no expiry).
 // Since 2026-12-22 it also keeps every person's own paper agent (agent:users, LEDGER_USERS_MAX a run from a rotating cursor),
 // so the Agent tab's after-fees line reads a whole record too (paperCostsRead.mjs).
@@ -20,7 +20,7 @@ import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { walletsForRun } from "./paperTape.mjs";
 import { LOCK_KEYS } from "./lock.mjs";
 
-export const LEDGER_RUN_MINUTE = 44;   // after the :41 tape check, before the :47 judge; not a */5 minute
+export const LEDGER_RUN_MINUTE = 44;   // after the :41 tape check; not a */5 minute
 export const LEDGER_MANIFEST_KEY = "pledger:manifest:v1";
 export const LEDGER_HEAL_MAX = 400;    // chain-log rows one run may read back, all bots together
 export const LEDGER_USERS_MAX = 200;   // people's own agents one run may look at

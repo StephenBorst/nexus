@@ -1,4 +1,4 @@
-// The open board on the page: the order, the filters and the first-30 lines. No money is worked out here: rows come finished
+// The open board on the page: the order and the filters. No money is worked out here: rows come finished
 // from GET /signals/story (openBoard.mjs). Small on purpose, it ships in the app. Pure; tested: openBoard.test.mjs.
 
 export const BOARD_TITLE = "Every engine";
@@ -26,23 +26,3 @@ export function sortBoard(rows, key = "d7", dir = "desc") {
 }
 export const filterBoard = (rows, { family = "all", direction = "all" } = {}) =>
   rows.filter((r) => (family === "all" || r.family === family) && (direction === "all" || r.direction === direction));
-
-export const FIRST30_TITLE = "First 30 trades";
-export const FIRST30_NOTE = "Each engine’s first 30 trades, worked out once after costs and never rewritten. An average at or under zero was recorded as a fail. Every one of them is still running.";
-/** One bot's recorded first 30 as plain data, or null when none is recorded. bps = hundredths of a percent of the trade. */
-export function first30Line(j) {
-  if (!j?.recorded || !Number.isFinite(j.meanNetBps)) return null;
-  const at = Date.parse(j.judgedAt ?? "");
-  const pct = (j.meanNetBps / 100).toFixed(2);
-  return {
-    avg: `${j.meanNetBps > 0 ? "+" : j.meanNetBps < 0 ? "−" : ""}${pct.replace("-", "")}%`,
-    tone: j.meanNetBps > 0 ? "pos" : j.meanNetBps < 0 ? "neg" : "flat",
-    day: Number.isFinite(at) ? new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—",
-    recorded: j.verdict === "PASS" ? "pass" : j.verdict === "FAIL" ? "fail" : "restarted",
-  };
-}
-/** Every recorded first 30, newest first: [{ axis, avg, tone, day, recorded }]. */
-export function first30Rows(judgments) {
-  return Object.entries(judgments || {}).flatMap(([axis, j]) => { const l = first30Line(j); return l ? [{ axis, at: Date.parse(j.judgedAt ?? "") || 0, ...l }] : []; })
-    .sort((a, b) => b.at - a.at).map(({ at: _at, ...r }) => r);
-}

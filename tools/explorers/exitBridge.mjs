@@ -21,7 +21,7 @@ import {
 import { DEFAULT_FEE_BPS } from "../../workers/nexus-lab-api/backtest.mjs";
 import { priceByHour, hourBucket } from "../../app/lib/basisStack.mjs";
 import { fundingByHour } from "../../app/lib/funding.mjs";
-import { registrationFor, registeredMs, PIPELINE_RULES } from "../../app/lib/readPipeline.mjs";
+import { registrationFor, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { HOLDOUT_COINS, isHoldoutCoin } from "../../app/lib/recordedUniverse.mjs";
 
 // The scoreboard's main card (index.js /intel/axis-backtest); its out-of-sample grade leaves the
@@ -119,7 +119,7 @@ export function bridge(eventR, trades, { feeBps = FEE_PER_TRADE_BPS } = {}) {
  * a step is a cause if |delta| ≥ |move|/3, same sign as the move, and it keeps that sign with the
  * single largest-|net bps| trade dropped. S3b is never a cause: a nonzero S3b is a measurement bug.
  */
-export function causes(eventR, trades, b, { minTrades = PIPELINE_RULES.exitMinTrades } = {}) {
+export function causes(eventR, trades, b, { minTrades = 30 } = {}) {
   if (b.empty || trades.length < minTrades) return { named: false, why: `${trades.length} trades < ${minTrades}: descriptive only` };
   let drop = 0;
   trades.forEach((x, i) => { if (Math.abs(x.netBps) > Math.abs(trades[drop].netBps)) drop = i; });

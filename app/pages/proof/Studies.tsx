@@ -1,7 +1,7 @@
 // ── /proof/studies — the conditioner studies: stress hours, BTC's 4h trend, macro print window + weekend hours ─────────
 // Each asks whether the registered reads do worse under one market condition, before that condition may become an agent
 // switch. All three blocks come from the scoreboard (GET /intel/axis-backtest) through the Lab feed, the same read and
-// saved copy /proof and the graveyard use. Words from app/lib/studiesView.mjs: this page formats nothing. Ink only: a
+// saved copy /proof uses. Words from app/lib/studiesView.mjs: this page formats nothing. Ink only: a
 // verdict is a fact, not good or bad news. An unread block says unread.
 
 import { useMemo } from "react";

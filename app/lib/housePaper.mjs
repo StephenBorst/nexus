@@ -1,7 +1,6 @@
 // ── House paper runs: one keyless paper wallet per registered read (borst 2026-11-17, step 2) ─────────────────────────
 // Every registered read gets a paper record that starts accruing at once, so its paper run doesn't wait for a person to
-// make a wallet. The CLAIM still has to be earned: these records move no stage, are their first 30 trades are recorded
-// once (app/lib/paperJudge.mjs), and show as COUNTS only (no R sums, no dollars).
+// make a wallet. Its whole record is public on /proof, after fees and funding (GET /signals/story).
 //
 // The id is a hash, not a wallet: "0x" + the first 40 hex of sha256("nexus/house-paper/v1/" + read). No private key
 // is known for it, so nobody can sign for it: no owner signature (requireOwner), no trading key, no live order. It is
@@ -99,8 +98,8 @@ export const HOUSE_PAPER_WIDE_IDS = Object.freeze({
 
 // ── The yardstick bots (open observatory step 3, 2026-12-22) ───────────────────────────────────────────────────────────
 // Two keyless paper runs that are not registered reads: a coin flip and the family-agreement bot. Rules, frozen:
-// app/lib/yardstickBots.mjs. Same exit, coins, size and costs as every house run. They have no stage and no first-30
-// verdict, can never be CLEARED, and are left out of every total and family count.
+// app/lib/yardstickBots.mjs. Same exit, coins, size and costs as every house run. They are never live and are left
+// out of every total and family count.
 // Id = "0x" + the first 40 hex of sha256("nexus/house-paper-yardstick/v1/" + name).
 export const YARDSTICK_TAG = "nexus/house-paper-yardstick/v1/";
 export const YARDSTICK_MODE = "YARDSTICK";

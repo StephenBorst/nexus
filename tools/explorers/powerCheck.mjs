@@ -39,7 +39,7 @@
 //   --hurdle also prints, per side on the main card, the cost hurdle the pre-registration template asks for
 //             (docs/research/prereg-template.md, "Expected after fees, each side"): the median stop distance in bps
 //             (the house contract's 1.2× H4 ATR-14, read at each event's own hour from candles that end AT that hour,
-//             axisbt's atrPctH4At), fees in R (2.5 bps each side, BADGE_BAR.feeBps) and the break-even win rate on the
+//             axisbt's atrPctH4At), fees in R (2.5 bps each side, the account's taker rate) and the break-even win rate on the
 //             1.5R contract, (1 + fees in R) ÷ 2.5, time exits ignored. Still count-only: no price after an event is read.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -60,10 +60,9 @@ import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mj
 import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
 import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { contractOfRead } from "../../app/lib/readExit.mjs";
-import { BADGE_BAR } from "../../app/lib/badgeBar.mjs";
 
 // Round-trip taker fees in bps: the judged trades' own 2.5 bps on entry + 2.5 bps on exit.
-export const ROUND_TRIP_FEE_BPS = 2 * BADGE_BAR.feeBps;
+export const ROUND_TRIP_FEE_BPS = 2 * 2.5;
 
 // The house contract's stop distance in bps at an event's hour (1.2× H4 ATR-14 off candles ending AT that hour), or null.
 export function stopBpsAt(cbh, t, contract = R_CONTRACT) {

@@ -1,13 +1,13 @@
 // The week's record as a post for X (/proof "Share this week's record"). Built only from GET /calls/pulse:
-// people and our engines counted apart (never blended, borst 2026-11-05), the cleared read with its paper COUNT
+// people and our engines counted apart (never blended, borst 2026-11-05), any read switched live with its paper COUNT
 // (never a paper P&L), and the method line. Counts only: no money number, no "proven", no hype. An unreadable
 // pulse = null (no post), never zeros.
 import { gradedText } from "./callPulse.mjs";
-import { clearedSignals } from "./signalProgress.mjs";
+import { liveSignals, paperLine } from "./signalProgress.mjs";
 import { readTitle } from "./agentShowcase.mjs";
 import { xShareHref } from "./xShare.mjs";
 
-// A cleared read's public name: its board label's main part when the pulse carries one
+// A live read's public name: its board label's main part when the pulse carries one
 // (signalProgress.readName), else the id humanised (agentShowcase.readTitle: "level_reclaim"
 // → "Level reclaim"). A raw snake_case id never prints on the card or the post.
 const signalName = (sg) => sg.name || readTitle(sg.axis);
@@ -21,11 +21,11 @@ export function recordShareText(pulse, now = Date.now()) {
   const lines = [`The record · ${day(now)}.`, ""];
   lines.push(`People: ${pulse.open} open · ${gradedText(pulse, now)}.`);
   if (validBlock(pulse.engines)) lines.push(`Our engines: ${pulse.engines.open} open · ${gradedText(pulse.engines, now)}.`);
-  const sg = clearedSignals(pulse)[0] || null;
+  const sg = liveSignals(pulse)[0] || null;
   if (sg) {
     lines.push("");
-    const paper = sg.paper && Number.isFinite(sg.paper.trades) ? ` On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "";
-    lines.push(`${signalName(sg)} cleared the bar (${sg.trades} graded-exit trades).${paper}`);
+    const paper = sg.paper && Number.isFinite(sg.paper.trades) ? ` ${paperLine(sg)}` : "";
+    lines.push(`Live now: ${signalName(sg)}.${paper}`);
   }
   lines.push("", "Every call graded from public price. Losses stay up.");
   return lines.join("\n");
@@ -37,27 +37,19 @@ export const recordShareHref = (text, url = RECORD_SHARE_URL) =>
   xShareHref(text, url);
 
 // ── The record as a picture (GET /og/record.png, routes-recordshare.mjs) ─────────────────────────────
-// Same source and words as the post: pulse counts, people and engines apart, the cleared read's paper COUNT.
+// Same source and words as the post: pulse counts, people and engines apart, a live read's paper COUNT.
 // Counts only, so no green/red on the card (brand: green/red = money only). An unreadable pulse = an honest
 // "counts unavailable" card, never zeros.
 export function recordCard(pulse, now = Date.now()) {
   const ok = !!pulse && pulse.ok !== false && validBlock(pulse);
   const stamp = new Date(now).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  if (!ok) return { ok: false, stamp, cols: [], signal: null, noneCleared: false };
+  if (!ok) return { ok: false, stamp, cols: [], signal: null };
   const col = (label, b) => ({ label, value: `${b.open} open`, sub: gradedText(b, now) });
   const cols = [col("PEOPLE", pulse)];
   if (validBlock(pulse.engines)) cols.push(col("OUR ENGINES", pulse.engines));
-  const sg = clearedSignals(pulse)[0] || null;
-  const signal = sg ? {
-    title: `${signalName(sg)} cleared the bar · ${sg.trades} graded-exit trades`,
-    sub: sg.paper && Number.isFinite(sg.paper.trades) ? `On paper: ${sg.paper.trades} of ${sg.paper.target}. Nothing armed.` : "Paper record next. Nothing armed.",
-    // Structured paper count for the card's bottom pill (RUNNING ON PAPER · X/30); null when
-    // the count is unread or there is no paper wallet, and the card shows no pill.
-    paper: sg.paper && Number.isFinite(sg.paper.trades) ? { trades: sg.paper.trades, target: sg.paper.target } : null,
-  } : null;
-  // "Nothing cleared" only when the board was READ and nothing cleared; an unread board makes no claim either way.
-  const noneCleared = !signal && pulse.headline?.cleared === false;
-  return { ok: true, stamp, cols, signal, noneCleared };
+  const sg = liveSignals(pulse)[0] || null;
+  const signal = sg ? { title: `Live now: ${signalName(sg)}`, sub: paperLine(sg) } : null;
+  return { ok: true, stamp, cols, signal };
 }
 
 /** A version for the card's URLs: changes when the day or any number on the card changes (X caches by URL). */

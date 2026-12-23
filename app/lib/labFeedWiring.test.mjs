@@ -28,8 +28,7 @@ test("saved copies go through the feed, which marks them as copies", () => {
 
 // ── Spine S2 (borst 2026-12-11): the coin paper card, the drawer's Inspector, the raw market table and /proof ──────────
 const S2 = ["app/components/CoinPaperRuns.tsx", "app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx",
-  "app/pages/proof/index.tsx", "app/pages/proof/Graveyard.tsx", "app/pages/proof/CarrySleeve.tsx",
-  "app/hooks/usePaperJudgments.ts", "app/hooks/usePaperCounts.ts"];
+  "app/pages/proof/index.tsx", "app/pages/proof/CarrySleeve.tsx"];
 
 test("S2: the moved surfaces read through the feed: no private read, no timer of their own", () => {
   for (const f of S2) {
@@ -61,12 +60,11 @@ test("S2: one URL, one saved copy and one check per board, from feedSources", ()
   assert.match(read("app/pages/lab/MarketTable.tsx"), /copyKey: TABLE_COPY/);
   assert.match(read("app/components/InspectorSections.tsx"), /copyKey: TABLE_COPY/);
   assert.match(read("app/pages/lab/HeroTable.tsx"), /const LAST_KEY = TABLE_COPY;/, "the Hero Table and the raw table keep ONE saved table");
-  assert.match(read("app/pages/proof/Graveyard.tsx"), /useFeed<Board>\(BOARD_URL/);
 });
 
 test("S2: every moved surface says its age and its unread state in words", () => {
   for (const f of ["app/components/CoinPaperRuns.tsx", "app/components/InspectorSections.tsx", "app/pages/lab/MarketTable.tsx",
-    "app/pages/proof/index.tsx", "app/pages/proof/Graveyard.tsx", "app/pages/proof/CarrySleeve.tsx"]) {
+    "app/pages/proof/index.tsx", "app/pages/proof/CarrySleeve.tsx"]) {
     assert.match(read(f), /<FeedAgeLine /, `${f} shows the data's age`);
   }
   const proof = read("app/pages/proof/index.tsx");
@@ -122,7 +120,7 @@ test("S3: an unread part is said in words on each surface, never 'no paper run' 
   assert.match(preview, /liveLine\(part\("live"\)/);
   assert.match(preview, /<FeedAgeLine entry=\{entry\}/);
   const block = read("app/components/ReadBlock.tsx");
-  assert.match(block, /part\(JUDGE_PREFIX \+ read\) \?\? null/, "a judgment the snapshot didn't carry is unread, never a made-up 'no judgment'");
+  assert.match(block, /part(<.+>)?\("board"\)/, "the block's switches and record come from the board part");
 });
 
 test("S3: the worker serves the snapshot in-process and the route is in the inventory", () => {

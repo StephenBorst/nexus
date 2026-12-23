@@ -10,19 +10,19 @@ test("people and engines on their own lines; a quiet week shows the last grade's
   assert.equal(t, "The record · Nov 5.\n\nPeople: 0 open · last graded 63d ago.\nOur engines: 2 open · 10 graded this week.\n\nEvery call graded from public price. Losses stay up.");
 });
 
-test("a cleared read prints its paper COUNT only; no money number leaves", () => {
+test("a live read prints its paper COUNT only; no money number leaves", () => {
   const t = recordShareText({
     ok: true, open: 1, gradedWeek: 2, last: null, engines: { open: 0, gradedWeek: 0, last: null },
-    headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 42, netBps: 25.2, paper: { trades: 3, target: 30 } }],
+    headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 42, netBps: 25.2, paper: { trades: 3 } }],
   }, NOW);
-  assert.match(t, /Level Reclaim cleared the bar \(42 graded-exit trades\)\. On paper: 3 of 30\. Nothing armed\./);
+  assert.match(t, /Live now: Level Reclaim\. On paper: 3 closed trades\./);
   assert.ok(!/25\.2|bps|\$|proven/i.test(t));
 });
 
 test("unread paper count: the read line without a count; no headline claim = no read line", () => {
-  const base = { ok: true, open: 0, gradedWeek: 0, last: null, signals: [{ axis: "level_reclaim", trades: 42, paper: { trades: null, target: 30 } }] };
-  assert.match(recordShareText({ ...base, headline: { cleared: true, axes: ["level_reclaim"] } }, NOW), /cleared the bar \(42 graded-exit trades\)\.\n/);
-  assert.ok(!/cleared/.test(recordShareText({ ...base, headline: null }, NOW)));
+  const base = { ok: true, open: 0, gradedWeek: 0, last: null, signals: [{ axis: "level_reclaim", trades: 42, paper: { trades: null } }] };
+  assert.match(recordShareText({ ...base, headline: { cleared: true, axes: ["level_reclaim"] } }, NOW), /Live now: Level Reclaim\.\n/);
+  assert.ok(!/Live now/.test(recordShareText({ ...base, headline: null }, NOW)));
 });
 
 test("an unreadable pulse makes no post", () => {
@@ -37,20 +37,19 @@ test("the X link carries the text and the /proof url", () => {
   assert.ok(href.includes(encodeURIComponent("https://trade.nexustradinglabs.com/proof")));
 });
 
-test("record card: people and engines as columns, the cleared read's paper count; unreadable = honest card", async () => {
+test("record card: people and engines as columns, a live read's paper count; unreadable = honest card", async () => {
   const { recordCard, recordCardVersion, recordShareLink } = await import("./recordShare.mjs");
   const p = { ok: true, open: 0, gradedWeek: 0, last: { at: NOW - 63 * 24 * H }, engines: { open: 1, gradedWeek: 10, last: null },
-    headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1, target: 30 } }] };
+    headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 48, paper: { trades: 1 } }] };
   const c = recordCard(p, NOW);
   assert.equal(c.stamp, "Nov 5, 2026");
   assert.deepEqual(c.cols, [
     { label: "PEOPLE", value: "0 open", sub: "last graded 63d ago" },
     { label: "OUR ENGINES", value: "1 open", sub: "10 graded this week" },
   ]);
-  assert.deepEqual(c.signal, { title: "Level Reclaim cleared the bar · 48 graded-exit trades", sub: "On paper: 1 of 30. Nothing armed.", paper: { trades: 1, target: 30 } });
-  assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null, noneCleared: false });
-  assert.equal(recordCard({ ...p, headline: { cleared: false }, signals: [] }, NOW).noneCleared, true);
-  assert.equal(recordCard({ ...p, headline: null, signals: [] }, NOW).noneCleared, false, "an unread board claims nothing");
+  assert.deepEqual(c.signal, { title: "Live now: Level Reclaim", sub: "On paper: 1 closed trade." });
+  assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null });
+  assert.equal(recordCard({ ...p, headline: null }, NOW).signal, null, "an unread board claims nothing");
   // the version moves with the numbers and the day, not with the clock inside a day
   const v = recordCardVersion(p, NOW);
   assert.equal(recordCardVersion(p, NOW + 60000), v);
@@ -59,19 +58,18 @@ test("record card: people and engines as columns, the cleared read's paper count
   assert.ok(recordShareLink(p, NOW).startsWith("https://og.nexustradinglabs.com/share/record?v=2026-11-05-"));
 });
 
-// Clear-day rehearsal (2026-11-29): `signals` lists every read served Tradeable/Paper with a positive exit, cleared or
-// not. The post and the card name only a read the headline cleared, by its public name, never the list's first entry.
-test("the post and the card name the read the headline cleared, never a Paper read that didn't clear", async () => {
+// The post and the card name only a read the headline names, by its public name, never the list's first entry.
+test("the post and the card name the read the headline names, never another one on the list", async () => {
   const { recordCard } = await import("./recordShare.mjs");
   const p = { ok: true, open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 0, last: null },
     headline: { cleared: true, axes: ["btc_lead_lag"] },
     signals: [
-      { axis: "oi_div_reversal_4h", name: "OI divergence, 4h", trades: 90, paper: { trades: 30, target: 30 } },
-      { axis: "btc_lead_lag", name: "BTC impulse, lagging alt follows", trades: 77, paper: { trades: 30, target: 30 } },
+      { axis: "oi_div_reversal_4h", name: "OI divergence, 4h", trades: 90, paper: { trades: 30 } },
+      { axis: "btc_lead_lag", name: "BTC impulse, lagging alt follows", trades: 77, paper: { trades: 30 } },
     ] };
   const t = recordShareText(p, NOW);
-  assert.match(t, /BTC impulse, lagging alt follows cleared the bar \(77 graded-exit trades\)/);
+  assert.match(t, /Live now: BTC impulse, lagging alt follows\./);
   assert.doesNotMatch(t, /OI divergence/);
-  assert.equal(recordCard(p, NOW).signal.title, "BTC impulse, lagging alt follows cleared the bar · 77 graded-exit trades");
-  assert.doesNotMatch(recordShareText({ ...p, headline: { cleared: true } }, NOW), /cleared the bar/, "a headline that names no read names none");
+  assert.equal(recordCard(p, NOW).signal.title, "Live now: BTC impulse, lagging alt follows");
+  assert.doesNotMatch(recordShareText({ ...p, headline: { cleared: true } }, NOW), /Live now/, "a headline that names no read names none");
 });

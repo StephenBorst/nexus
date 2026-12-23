@@ -21,10 +21,6 @@
 /proof/paper/:axis/       / 200
 /proof/paper/:axis/autopsy  / 200
 /proof/paper/:axis/autopsy/ / 200
-/proof/graveyard          / 200
-/proof/graveyard/         / 200
-/proof/timeline           / 200
-/proof/timeline/          / 200
 /proof/studies            / 200
 /proof/studies/           / 200
 /ops/revenue              / 200
@@ -92,3 +88,9 @@
 # Spot lives at /token (cold-phone audit 2026-12-19: /spot 404'd for people typing the obvious name).
 /spot                     /token 301
 /spot/                    /token 301
+
+# The timeline and the graveyard closed on 2026-12-23 (docs/research/open-testing-2026-12-23.md): old links land on the table.
+/proof/timeline           /proof 301
+/proof/timeline/          /proof 301
+/proof/graveyard          /proof 301
+/proof/graveyard/         /proof 301

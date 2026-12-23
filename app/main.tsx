@@ -41,8 +41,6 @@ const ROUTE_LOADERS = {
   proofLayout: shareLoad(() => import('./pages/proof/Layout')),
   paperRun: shareLoad(() => import('./pages/proof/PaperRun')),
   autopsy: shareLoad(() => import('./pages/proof/Autopsy')),
-  graveyard: shareLoad(() => import('./pages/proof/Graveyard')),
-  timeline: shareLoad(() => import('./pages/proof/Timeline')),
   studies: shareLoad(() => import('./pages/proof/Studies')),
 };
 
@@ -95,8 +93,6 @@ const ProofPage = lazy(ROUTE_LOADERS.proof);
 const ProofLayout = lazy(ROUTE_LOADERS.proofLayout);
 const PaperRunPage = lazy(ROUTE_LOADERS.paperRun);
 const AutopsyPage = lazy(ROUTE_LOADERS.autopsy);
-const GraveyardPage = lazy(ROUTE_LOADERS.graveyard);
-const TimelinePage = lazy(ROUTE_LOADERS.timeline);
 const StudiesPage = lazy(ROUTE_LOADERS.studies);
 const RevenuePage = lazy(() => import('./pages/ops/revenue'));
 const PreflightPage = lazy(() => import('./pages/ops/preflight'));
@@ -206,8 +202,6 @@ const router = createBrowserRouter([
           { index: true, element: <ProofPage /> },
           { path: 'paper/:axis', element: <PaperRunPage /> },
           { path: 'paper/:axis/autopsy', element: <AutopsyPage /> },
-          { path: 'graveyard', element: <GraveyardPage /> },
-          { path: 'timeline', element: <TimelinePage /> },
           { path: 'studies', element: <StudiesPage /> },
         ],
       },

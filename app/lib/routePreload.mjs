@@ -12,7 +12,7 @@ import { DEFAULT_TRADE_MODE } from "./tradeMode.mjs";
 export const PRELOAD_KEYS = Object.freeze([
   "index", "perpLayout", "perpIndex", "perpSymbol", "perpPro", "perpSimple",
   "labLayout", "lab",
-  "proofLayout", "proof", "paperRun", "autopsy", "graveyard", "timeline", "studies",
+  "proofLayout", "proof", "paperRun", "autopsy", "studies",
   "tokenLayout", "token",
 ]);
 
@@ -48,7 +48,7 @@ export function routeChunksFor(pathname, base = "/", tradeMode = DEFAULT_TRADE_M
     if (!a) return ["proofLayout", "proof"];
     if (a === "paper" && b && !c) return ["proofLayout", "paperRun"];
     if (a === "paper" && b && c === "autopsy" && s.length === 4) return ["proofLayout", "autopsy"];
-    if (s.length === 2 && (a === "graveyard" || a === "timeline" || a === "studies")) return ["proofLayout", a];
+    if (s.length === 2 && a === "studies") return ["proofLayout", a];
     return [];
   }
   return [];

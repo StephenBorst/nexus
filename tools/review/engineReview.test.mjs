@@ -15,10 +15,9 @@ const board = {
   ],
   holdout: { axes: [{ name: "oi_div_reversal_4h", oos: oos(side(25, -0.1, 98.8, -0.6), side(17, 0.41, 22.3, 0.62)) }] },
   pipeline: {
-    rules: { minEvents: 30, edgePct: 95, holdoutPct: 80, exitMinTrades: 30, killEvents: 100, sideMinEvents: 20, sidePct: 50 },
     reads: [
-      { axis: "oi_div_reversal_4h", stage: "REGISTERED", next: "mean R > 0 with both halves agreeing", numbers: { events: 90, meanR: 0.22, holdoutEvents: 42, holdoutMeanR: 0.11 } },
-      { axis: "confluence_follow", stage: "REGISTERED", next: "mean R > 0 with both halves agreeing", numbers: { events: 94, meanR: -0.04, holdoutEvents: 0, holdoutMeanR: 0 } },
+      { axis: "oi_div_reversal_4h", status: "running", live: false, numbers: { events: 90, meanR: 0.22, holdoutEvents: 42, holdoutMeanR: 0.11 } },
+      { axis: "confluence_follow", status: "running", live: false, numbers: { events: 94, meanR: -0.04, holdoutEvents: 0, holdoutMeanR: 0 } },
     ],
   },
 };
@@ -31,22 +30,22 @@ test("each side is judged against its random entry, never against zero", () => {
   assert.equal(fmtR(-0.04), "−0.04R");
 });
 
-test("the model: tide, sides, the 100-event countdown, a side strong on both coin sets", () => {
+test("the model: tide, sides, status, a side strong on both coin sets", () => {
   const m = reviewModel({ board, pulse: { headline: { title: "" }, gradedWeek: 17, open: 2, recentGraded: [], engineRecords: [{ caller: "Ember", graded: 35, wins: 15, netR: -4.04, lastAt: 1794081600000 }] } });
   assert.deepEqual(m.tide, { since: "7 Aug", long: -0.18, short: 0.2, markets: 12 });
   assert.deepEqual(m.strong, [{ axis: "oi_div_reversal_4h", side: "LONG" }]);
   const cf = m.reads.find((r) => r.axis === "confluence_follow");
-  assert.ok(cf.words.includes("6 events from the 100-event check at mean −0.04R."));
+  assert.equal(cf.status, "Running");
   assert.equal(cf.holdout.meanR, null, "no holdout events = no number, never 0.00R");
-  assert.equal(m.advanced.length, 0);
+  assert.equal(m.live.length, 0);
   assert.ok(reviewModel({ board: null }).error, "an unread board is said, never an empty page");
 });
 
-test("the page: escapes API text, claims nothing past the bar, the weekly note is plain text", () => {
+test("the page: escapes API text, claims nothing, the weekly note is plain text", () => {
   const m = reviewModel({ board, pulse: null });
   const html = renderReview(m, { thisWeek: "Longs <script>x</script> held.\n\nSecond point." });
   assert.match(html, /<title>Nexus Engine Review<\/title>/);
-  assert.match(html, /Nothing has cleared its bar\./);
+  assert.match(html, /Every strategy is on paper\./);
   assert.ok(!html.includes("<script>x</script>") && html.includes("&lt;script&gt;"), "the note is escaped");
   assert.equal((html.match(/<h2>This week<\/h2>/g) || []).length, 1);
   assert.doesNotMatch(html, /\bproven\b(?! itself yet)/i);
@@ -57,7 +56,7 @@ test("the page: escapes API text, claims nothing past the bar, the weekly note i
 test("it only reads: GETs to the public API, nothing else", async () => {
   const seen = [];
   await gatherReview(async (path) => { seen.push(path); return path === "/pipeline/paper-wallets" ? { reads: [{ axis: "level_reclaim", wallet: "0x95e2" }] } : null; });
-  assert.deepEqual(seen, ["/intel/axis-backtest", "/calls/pulse", "/pipeline/paper-wallets", "/signals/paper-run/level_reclaim", "/signals/paper-judge/level_reclaim"]);
+  assert.deepEqual(seen, ["/intel/axis-backtest", "/calls/pulse", "/pipeline/paper-wallets", "/signals/paper-run/level_reclaim"]);
   const src = readFileSync(new URL("./engineReview.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(src, /method:\s*"(POST|PUT|DELETE)"/);
   assert.doesNotMatch(src, /walletSig|labAuth|privateKey|signMessage/);

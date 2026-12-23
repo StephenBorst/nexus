@@ -1,20 +1,18 @@
-// ── Binding a paper wallet to a TRADEABLE read, signed by the owner (borst, 2026-11-13) ─────────────
-// pipeline-if-then.md, Tradeable: "borst sets up one paper wallet for it with the preset as registered, on the main
-// coins only. Its record starts at that wallet's reset." Until now that step was a hand-made PR per read (level_reclaim
-// 2026-11-05, oi_div_reversal_4h 2026-11-13). Now: the owner pastes the wallet on /ops and signs once; lab-api
-// (routes-paperclaim.mjs) checks it and stores it, and the served stage moves TRADEABLE → PAPER on the next
-// scoreboard build. The daily watcher then writes it into readPipeline.mjs, so git keeps the record too.
+// ── Binding a paper wallet to a registered read, signed by the owner (borst, 2026-11-13) ─────────────
+// The owner pastes a fresh wallet on /ops and signs once; lab-api (routes-paperclaim.mjs) checks it and stores it, and
+// that wallet's record is the read's own from then on. The record writer (tools/pipeline/records.mjs) copies it into
+// pipelineRecords.mjs, so git keeps it too. Any registered read can have one (borst 2026-12-23: the TRADEABLE condition is
+// gone with the stages).
 //
-// The point of the checks: the wallet that is judged at 30 trades is bound BEFORE it has a trade. Nobody can run
-// three wallets and keep the best one, or reset a bad record and register it again.
+// The point of the checks: the wallet is bound BEFORE it has a trade. Nobody can run three wallets and keep the best
+// one, or reset a bad record and register it again.
 //   • only a treasury Safe owner or an OPS_WALLETS address may sign (the same gate as /ops/halt);
-//   • the read is served TRADEABLE, has a brain mode + paper preset (PAPER_SETUPS), and has no wallet yet;
+//   • the read has a brain mode + paper preset (PAPER_SETUPS), and has no wallet yet;
 //   • the wallet is not another read's paper wallet;
 //   • its agent config is PAPER on the read's exact preset (every preset field, and no extra filter or sizing);
 //   • its record is fresh: activation stamped `started_at`, no closed trade, no open position, never reset;
 //   • first registration wins and is never overwritten: a replacement is a new dated registration, by hand.
-// Pure: no fetch, no KV. The worker injects the signature recovery, the stored claims, the scoreboard row and the
-// wallet's config + state.
+// Pure: no fetch, no KV. The worker injects the signature recovery, the stored claims and the wallet's config + state.
 
 import { REGISTERED_READS, registrationFor } from "./readPipeline.mjs";
 import { LEVEL_RECLAIM_PAPER_CONFIG, LEVEL_RECLAIM_DEPLOY } from "./levelReclaim.mjs";
@@ -57,7 +55,8 @@ const isEvm = (a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
 const lower = (a) => String(a || "").toLowerCase();
 const ms = (v) => { const n = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(n) ? n : null; };
 
-/** The exact text the owner signs. ASCII only. */
+/** The exact text the owner signs. ASCII only. Never edited: every stored claim's signature recovers from these words
+ *  (the "judged at 30 trades" line is from before 2026-12-23; no job judges a run any more). */
 export function paperClaimMessage(address, axis, wallet, ts) {
   return "Nexus pipeline: REGISTER a paper wallet\n"
     + `Read: ${axis}\nPaper wallet: ${lower(wallet)}\n`
@@ -126,12 +125,12 @@ export function paperWalletOf(axis, claims) {
   return registrationFor(axis)?.paperWallet || claims?.[axis]?.wallet || null;
 }
 
-/** REGISTERED_READS with stored claims filled in (code wins). For the scoreboard's stage and the paper pages. */
+/** REGISTERED_READS with stored claims filled in (code wins). For the scoreboard's rows and the paper pages. */
 export function readsWithClaims(claims) {
   return REGISTERED_READS.map((r) => (r.paperWallet || !claims?.[r.axis]?.wallet ? r : { ...r, paperWallet: claims[r.axis].wallet }));
 }
 
-/** The stored claims, parsed; anything unreadable = none (a read stays TRADEABLE, never PAPER on a guess). */
+/** The stored claims, parsed; anything unreadable = none (never a wallet on a guess). */
 export function parseClaims(raw) {
   try {
     const o = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -146,20 +145,17 @@ export function parseClaims(raw) {
  * Every check apart from the signature and the signer's role.
  * @param {object} p
  * @param {string} p.axis, p.wallet
- * @param {string|null} p.stage   the read's SERVED stage (scoreboard pipeline row); null = unread
  * @param {object} p.claims       parsed stored claims
  * @param {object|null} p.config  agent:config:{wallet}
  * @param {object|null} p.state   agent:state:{wallet}
  * @param {object} [p.setups]     PAPER_SETUPS (tests inject a read the brain doesn't trade yet)
  * @returns {null | { status, error, detail? }}
  */
-export function claimRefusal({ axis, wallet, stage, claims, config, state, setups = PAPER_SETUPS }) {
+export function claimRefusal({ axis, wallet, claims, config, state, setups = PAPER_SETUPS }) {
   const w = lower(wallet);
   const setup = setups[axis];
   if (!setup) return { status: 409, error: "no_paper_setup", detail: "the brain doesn't trade this read yet: its shared rule + parity test come first" };
   if (paperWalletOf(axis, claims)) return { status: 409, error: "already_registered", detail: `bound to ${paperWalletOf(axis, claims)}` };
-  if (stage == null) return { status: 503, error: "stage_unread" };
-  if (stage !== "TRADEABLE") return { status: 409, error: "not_tradeable", detail: `served stage is ${stage}` };
   const other = REGISTERED_READS.find((r) => lower(paperWalletOf(r.axis, claims)) === w);
   if (other) return { status: 409, error: "wallet_in_use", detail: `already ${other.axis}'s paper wallet` };
   if (!config) return { status: 409, error: "no_agent_config", detail: "activate the agent from the setup link first" };
@@ -176,16 +172,13 @@ export function claimRecord({ axis, wallet, address, ts, sig, state, now = Date.
   return { axis, wallet: lower(wallet), by: lower(address), at: new Date(now).toISOString(), sigTs: ts, sig: String(sig || ""), startedAt: new Date(ms(state.started_at)).toISOString() };
 }
 
-/**
- * The /ops box's rows: every read the brain can put on paper, its served stage and its wallet (where it's bound).
- * @param {Record<string, string|null>} stages axis → served stage (null = unread)
- */
-export function paperSetupRows(claims, stages) {
+/** The /ops box's rows: every read the brain can put on paper and its wallet (where it's bound). */
+export function paperSetupRows(claims) {
   return Object.entries(PAPER_SETUPS).map(([axis, s]) => {
     const code = registrationFor(axis)?.paperWallet || null;
     const claim = claims?.[axis] || null;
     return {
-      axis, stage: stages?.[axis] ?? null, deploy: `/lab?tab=agent&deploy=${s.deploy}`,
+      axis, deploy: `/lab?tab=agent&deploy=${s.deploy}`,
       wallet: code || claim?.wallet || null, source: code ? "code" : claim ? "claim" : null, registeredAt: claim?.at || null,
     };
   });
