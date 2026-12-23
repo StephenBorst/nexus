@@ -9,6 +9,7 @@
 //   POST /v2/key/begin            {wallet, session}                          → {pendingId, typedData}
 //   POST /v2/key/complete         {wallet, session, pendingId, nonce, v2Sig, eip712Sig}
 //   POST /v2/key/remove           {wallet, session, nonce, v2Sig}
+//   POST /v2/key/retire-old       {wallet, session, nonce, v2Sig}            switch the old signature off (4c)
 //   POST /v2/key/bankr-register   {walletAddress, bankrApiKey}               (begin → Bankr signs → complete)
 //
 // Auth: `session` = the 24h trading session (tradingSession.mjs, derives nothing). Registering and
@@ -25,7 +26,7 @@ import { aesGcmEncrypt, aesGcmDecrypt } from "./seedVault.mjs";
 import { keyPresent } from "./routes-removekey.mjs";
 import bs58 from "bs58";
 import { keyInUse } from "./keyInUse.mjs";
-import { retireV1Key } from "./v1Retire.mjs";
+import { retireV1Key, retireStoredV1, oldSignatureStatus, V1_OFF_STATUSES } from "./v1Retire.mjs";
 import {
   BROKER_ID, ORDERLY_CHAIN_ID, ORDERLY_VC, V2_KEY, V2_PENDING, V2_PENDING_TTL_S,
   newKeyMaterial, orderlyKeyOf, addKeyMessage, addKeyTypedData, addKeyRefusal, keyRecord, publicKeyStatus, orderlyHeaders,
@@ -191,6 +192,34 @@ async function retireV1(env, wallet, bankrApiKey, { now, fetchImpl }) {
   });
 }
 
+/**
+ * Retire a Lab wallet's old signature (v1Retire.mjs retireStoredV1), under the wallet's key lock. The old
+ * key's removal is signed by the wallet's active v2 key when it has one.
+ */
+export async function retireOld(env, wallet, { now, fetchImpl, auto = false }) {
+  return locked(env, wallet, async () => {
+    const kv = kvOf(env);
+    let rec;
+    try { rec = JSON.parse((await kv.get(V2_KEY(wallet))) || "null"); } catch { return { status: "unread" }; }
+    const accountId = orderlyAccountId(wallet, BROKER_ID);
+    const active = publicKeyStatus(rec, now).active;
+    return retireStoredV1({
+      kv, users: env.LAB_STORE, wallet, auto, now,
+      lookup: ({ orderlyKey }) => lookupKey({ accountId, orderlyKey, fetchImpl }),
+      remove: !active ? null : async ({ orderlyKey }) => removeAtOrderly({
+        secret: await aesGcmDecrypt(rec.tradingKey, env.AGENT_ENC_KEY), signerKey: rec.orderlyKey, accountId, orderlyKey, fetchImpl, now,
+      }),
+    });
+  });
+}
+
+const RETIRE_HINTS = {
+  unread: "Couldn’t read this wallet’s record. Nothing was changed: try again.",
+  key_required: "The old key is still live at Orderly, and removing it is signed by your trading key. Register one, then try again.",
+  still_active: "Orderly didn’t remove the old key. The old signature is still on: try again.",
+  lookup_failed: "Orderly didn’t say whether the old key is gone. The old signature is still on: try again.",
+};
+
 /** Bankr: make sure the Orderly account exists (Bankr signs Registration), as /proxy/bankr-register does. */
 async function ensureAccount(wallet, bankrApiKey, { fetchImpl, now }) {
   const got = await readJson(await fetchImpl(`${ORDERLY_BASE}/v1/get_account?address=${wallet}&broker_id=${BROKER_ID}`));
@@ -241,7 +270,8 @@ export async function handleKey(parts, request, env, deps = {}) {
     if (!ADDR.test(wallet)) return json({ error: "bad_wallet" }, request, 400);
     let rec = null;
     try { rec = JSON.parse((await kvOf(env).get(V2_KEY(wallet))) || "null"); } catch { rec = null; }
-    return json({ wallet, ...publicKeyStatus(rec, now) }, request);
+    const oldSignature = await oldSignatureStatus({ kv: kvOf(env), users: env.LAB_STORE, wallet });
+    return json({ wallet, ...publicKeyStatus(rec, now), oldSignature }, request);
   }
   if (request.method !== "POST" || parts.length !== 3) return json({ error: "not_found" }, request, 404);
 
@@ -266,7 +296,19 @@ export async function handleKey(parts, request, env, deps = {}) {
     if (action === "begin") return json({ ok: true, ...(await beginKey(env, wallet, { now, randomBytes: deps.randomBytes })) }, request);
     if (action === "complete") {
       await checkChallenge(env, { action: "key.register", wallet, nonce: body?.nonce, v2Sig: body?.v2Sig, now });
-      return json(await completeKey(env, wallet, { pendingId: body?.pendingId, eip712Sig: body?.eip712Sig }, { now, fetchImpl }), request);
+      const done = await completeKey(env, wallet, { pendingId: body?.pendingId, eip712Sig: body?.eip712Sig }, { now, fetchImpl });
+      // The old signature goes off with it, unless a v1 key is on record (the owner's own choice, v1Retire.mjs).
+      // The key is registered either way: a failure here is reported, never thrown.
+      let old;
+      try { old = await retireOld(env, wallet, { now, fetchImpl, auto: true }); }
+      catch (e) { console.error("[v2key] old signature", e?.body?.error || e?.message || e); old = { status: "error" }; }
+      return json({ ...done, oldSignature: { ...old, off: V1_OFF_STATUSES.includes(old.status) } }, request);
+    }
+    if (action === "retire-old") {
+      await checkChallenge(env, { action: "key.retire-old", wallet, nonce: body?.nonce, v2Sig: body?.v2Sig, now });
+      const r = await retireOld(env, wallet, { now, fetchImpl });
+      if (V1_OFF_STATUSES.includes(r.status)) return json({ ok: true, status: r.status }, request);
+      return json({ error: r.error || r.status, hint: r.hint || RETIRE_HINTS[r.status] || null }, request, r.status === "unread" ? 503 : r.status === "still_active" || r.status === "lookup_failed" ? 502 : 409);
     }
     if (action === "remove") {
       await checkChallenge(env, { action: "key.remove", wallet, nonce: body?.nonce, v2Sig: body?.v2Sig, now });

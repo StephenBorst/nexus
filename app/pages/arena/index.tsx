@@ -210,7 +210,7 @@ function RegisterPanel({ onDone }: { onDone: () => void }) {
         [addr] = await eth.request({ method: "eth_requestAccounts" });
         if (!addr) throw new Error(CONNECT_LINE);
       }
-      // The 24h trading session proves the wallet (auth v2 PR 4b-3); walletSig only if sessions are off on the server.
+      // The 24h trading session proves the wallet (auth v2 PR 4b-3).
       const res = await agentAuthed(addr, agentWallet, false, (auth) => agentRequest(`${AGENT_API}/arena/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

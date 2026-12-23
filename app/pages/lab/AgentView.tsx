@@ -39,7 +39,7 @@ import { deactivateWarning, deactivatedMessage } from "@/lib/agentControls.mjs";
 import { AgentBacktestCard } from "./AgentBacktestCard";
 import { AgentStrategyLibrary } from "./AgentStrategyLibrary";
 import { TelegramLinkPanel } from "./TelegramLink";
-import { getOrderlyKeyStore, findOrderlyTradingKey, getWalletAddress, agentAuthed, formatAgentTime } from "./agentKeys";
+import { getWalletAddress, agentAuthed, formatAgentTime } from "./agentKeys";
 import { activationIsLive, configIsLive, keyMissing, KEY_NEEDED_LINE } from "@/lib/agentSession.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { bareTicker } from "@/utils/utils";
@@ -142,7 +142,6 @@ function AgentPanel() {
   }
   // One read of this wallet's run vs the read's own run, shared by the Agent-tab card and the Shelf card (executionGap.mjs).
   const gapRead = useExecutionGap(walletAddress, config.mode === "PAPER" && !!axisForConfig(config as unknown as Record<string, unknown>));
-  const tradingKey = findOrderlyTradingKey();
   const { isPro, isLoading: subLoading } = useSubscription(walletAddress);
   // A PRO-locked click says so next to what was clicked (2026-11-22: it used to render far below, so a preset looked dead).
   const [proLock, setProLock] = useState<{ where: "preset" | "mode"; name: string } | null>(null);
@@ -205,7 +204,7 @@ function AgentPanel() {
       const payload: Record<string, unknown> = { directive: dir, mode: directiveMode };
       if (directiveMode === "AUTONOMOUS") payload.confirm = "GO LIVE";
       // A live directive trades with the wallet's trading key on the 24h session + one confirmation (agentLive, loaded
-      // on demand); a paper one rides the session alone. walletSig only if the server has sessions switched off.
+      // on demand); a paper one rides the session alone.
       const send = (auth: object) => agentRequest(`${AGENT_API}/agent/${walletAddress}/directive`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...auth }),
       }, { fallback: "Could not arm directive" });
@@ -347,16 +346,14 @@ function AgentPanel() {
     setError(null);
     try {
       // Paper activates on the 24h session. ASSISTED / AUTONOMOUS go live on the session too, linked to the wallet's
-      // Nexus trading key, with one confirmation when the server asks (agentLive, loaded on demand). The browser's own
-      // Orderly key travels only on the old path (sessions switched off on the server).
-      const send = (auth: { walletSig?: string }) => {
+      // Nexus trading key, with one confirmation when the server asks (agentLive, loaded on demand). No key
+      // ever travels from the browser.
+      const send = (auth: object) => {
         assertStillMine(snap);
-        if (auth.walletSig && !tradingKey) throw new Error("No Orderly trading key found. Place one trade first to generate it.");
         return agentRequest(`${AGENT_API}/agent/${walletAddress}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            ...(auth.walletSig ? { tradingKey, accountId: getOrderlyKeyStore()?.accountId || "" } : {}),
             ...goLiveBody(cfg),
             ...auth,
           }),

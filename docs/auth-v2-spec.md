@@ -210,6 +210,9 @@ custody agents already have. In exchange, a leaked signature stops being a leake
      Additive: every v1 `walletSig` path is unchanged. `AUTH_V1_REGISTER_OFF` stays unset.
 4. Bankr skill PR (BankrBot/skills) with the new calls; copy back.
 5. Migration step 2; then the dated cut-over.
+   - **Built for Lab wallets (4c, borst 2026-12-23):** `POST /v2/key/retire-old` and, for a wallet with no v1 key on
+     record, the key registration itself. A wallet WITH one retires it by its own tap (Bankr chat still trades with
+     `walletSig`). No signature over the old message. The gate fails closed. Still open: the skill, then the cut-over.
 
 ## Decisions (borst, 2026-10-27)
 

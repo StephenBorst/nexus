@@ -199,7 +199,7 @@ import { handleKey, checkChallenge, Refused as KeyRefused } from "./routes-key.m
 import { wantsV2, v2Signer, hasV2Key, storedKeySigner } from "./tradingSigner.mjs";
 import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
-import { agentOwnerRefusal, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
+import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
@@ -5278,8 +5278,9 @@ document.getElementById("btn").addEventListener("click",go);
       // recovered address to equal :address. GET reads stay public.
       // Auth v2 step 3b: a body with `session` (AUTH_V2_KEYS) is checked as a trading session instead
       // (agentAuth.mjs). Pass the whole JSON body.
+      // `stop` (KILL, DEACTIVATE): a session counts even while sessions are switched off (agentAuth.mjs).
       const requireOwner = async (body) => {
-        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress });
+        const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress, stop: isStopRequest(request.method, parts) });
         return r ? json(r.body, request, r.status) : null;
       };
       // Spec §C on the session path, ALWAYS (not behind AUTH_V2): arming AUTONOMOUS, or raising its
