@@ -173,7 +173,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
       )}
       <Field label="Size" value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
         right={(t.freeText || t.maxText) && <span className="nx-ticket-free" style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}><span>{t.freeText}</span><span>{t.maxText}</span></span>} />
-      <p className="nx-ticket-split" style={quiet}><span>{t.marginText ?? "Size is the position’s value."}</span><span style={{ fontFamily: MONO }}>{t.qtyText}</span></p>
+      <p className="nx-ticket-split" style={quiet}><span>{t.marginText ?? "Size is the position’s value."}</span><span style={{ fontFamily: MONO, whiteSpace: "nowrap" }}>{t.qtyText}</span></p>
       <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
         {SIZE_PCTS.map((p) => (
           <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}

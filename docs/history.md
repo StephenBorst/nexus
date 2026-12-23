@@ -3006,3 +3006,10 @@ wallet, the side's colour on the confirm button.
 - The first version gave each row 44px of real height and pushed "Connect wallet" under the bottom bar on a 360×800 phone. The tap areas are now
   invisible overflow instead, and the boxes are 2px shorter there.
 - brand.md rule 5: the confirm step's words now carry green / red as well as naming the order.
+
+## 2026-12-23 · Trade: 19 KB lighter, and the reminder works on a QR-linked phone
+
+- Simple's first load went from 1,020.0 to 1,001.1 KB gzip and Pro's from 1,350.5 to 1,330.9: the 168h time-stop reminder pulled in the whole Bracket
+  Ticket for every visitor. It now loads once an account is connected. The baseline was lowered to match.
+- Found by running it on a phone linked by QR (account status −1): the reminder said "Your Orderly positions couldn’t be read" and offered no close, and
+  /portfolio's calendar asked such a phone to connect. Both tested `status >= 5`; both now use `tradingOn`.
