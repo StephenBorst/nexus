@@ -11,6 +11,7 @@ import { C, SIGNAL } from "@/config/theme";
 import { PageMeta } from "@/components/PageMeta";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { paperRunLine } from "@/lib/paperRun.mjs";
+import { coinWords } from "@/lib/readCoins.mjs";
 import { quietAgeText } from "@/lib/quietLine.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { ReadBlock } from "@/components/ReadBlock";
@@ -151,7 +152,7 @@ export default function PaperRunPage() {
               <span style={{ fontSize: 9 }}>▶</span> Rules &amp; contract · fixed before the first trade
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
-              <li>Every entry comes from the registered read, as measured, on the 11 main-card coins. Paper only. Nothing is armed.</li>
+              <li>Every entry comes from the registered read, as measured, on {coinWords(axis)}. Paper only. Nothing is armed.</li>
               <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>
               <li>R = the price move in the trade’s direction ÷ its stop. +{exit.rMultiple.toFixed(2)}R is a full target. −1.00R is a full stop.</li>
               <li>This page shows the price moves in R, before costs. The dollar total after fees and funding is on the <Link to="/proof" style={{ color: BRIGHT }}>proof table</Link>.</li>

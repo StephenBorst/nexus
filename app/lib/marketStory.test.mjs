@@ -85,14 +85,14 @@ test("agreement counts families, never siblings or recorded pairs", () => {
   assert.equal(independentFamilies([at("level_reclaim"), at("level_reclaim_tight"), at("sfp_oi_trap")], OVERLAP_PAIRS).length, 2, "a family is counted when any of its bots is unpaired with the rest");
   const s = build({ level_reclaim: { open: { coin: SYM, side: "SHORT" } }, bb_rsi_momentum: { open: { coin: SYM, side: "SHORT" } } });
   assert.deepEqual(s.consensus.items.map((c) => [c.head, c.count]), [["ETH short", "2 families"]]);
-  assert.equal(s.families.find((f) => f.key === "bounce").bots, "8 strategies · 1 open");
+  assert.equal(s.families.find((f) => f.key === "bounce").bots, "9 strategies · 1 open");
   assert.match(build({}).consensus.none, /No two families/);
 });
 
 test("an unread bot is said, never read as no trades; BTC unread says so", () => {
   const s = build({ sfp_oi_trap: { unread: true, rows: undefined } }, { btc4h: null });
   assert.deepEqual(s.unread, ["sfp_oi_trap"]);
-  assert.match(s.gaps, /^1 of 34 strategies unread, not counted\.$/);
+  assert.match(s.gaps, /^1 of 35 strategies unread, not counted\.$/);
   assert.equal(s.families.find((f) => f.key === "washout").bots, "3 strategies · 0 open · 1 unread");
   assert.equal(s.regime, "BTC 4h unread");
 });

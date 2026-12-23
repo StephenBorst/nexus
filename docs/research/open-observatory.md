@@ -79,6 +79,7 @@ line here, in the PR that starts it. No signature.
 | range_z_fade | `0x78d6b6fae635ce270d9443219b421a8e92117a9e` | 2026-12-22T00:00:00Z |
 | xs_regime_momo | `0x07eac316776a99978a82b83fbbcb7a29557ce9e8` | 2026-12-22T00:00:00Z |
 | oi_flush_snap | `0x84a9e2d2c40d746128b5de5959e010a197519795` | 2026-12-22T00:00:00Z |
+| quiet_reclaim | `0x3c38abe9cc80fd85da0a62e291139e442ec57bb2` | 2026-12-22T00:00:00Z |
 
 Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
@@ -93,6 +94,8 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
   24-hour limit, so it needs about 57% wins to break even, not 40%. Its R, its random entries and its first 30 trades all use
   that exit. It sits in the washout family and is paired with session_momentum, level_reclaim and
   liquidation_flush_absorb.
+- quiet_reclaim is level_reclaim_tight on BTC, ETH and SOL only (`quiet-reclaim.md`). It sits in the bounce family and is paired
+  with level_reclaim and level_reclaim_tight: the three are one bet, never two.
 
 ## The two yardstick bots
 

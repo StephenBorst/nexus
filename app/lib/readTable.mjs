@@ -6,6 +6,7 @@
 
 import { sortBoard } from "./openBoardView.mjs";
 import { ownExitLine } from "./readExit.mjs";
+import { ownCoinsLine } from "./readCoins.mjs";
 import { trendCheckLine } from "./trendCheck.mjs";
 
 export const TABLE_TITLE = "Every strategy, one row";
@@ -39,6 +40,7 @@ export function readRows(story, sc) {
       random: beat == null ? "—" : `${Math.round(beat)}%`,
       sort: { ...(r.sort || {}), random: beat },
       notes: [
+        ownCoinsLine(r.axis),
         ownExitLine(r.axis),
         beat == null ? null : `Its signals beat ${Math.round(beat)}% of random entries on the same coins and side.`,
         sc?.trendGate ? trendCheckLine(sc.trendGate, r.axis) : null,
