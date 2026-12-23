@@ -2,7 +2,7 @@
 // from GET /signals/story (openBoard.mjs). Small on purpose, it ships in the app. Pure; tested: openBoard.test.mjs.
 
 export const BOARD_TITLE = "Every engine";
-export const BOARD_NOTE = "What each paper bot has made, with $100 risked per trade, after fees and funding. Nothing gets switched off for losing.";
+export const BOARD_NOTE = "What each paper strategy has made, with $100 risked per trade, after fees and funding. Nothing gets switched off for losing.";
 export const BOARD_FIRST = 12;
 export const BOARD_COLUMNS = Object.freeze([
   Object.freeze({ key: "d7", label: "This week" }), Object.freeze({ key: "d30", label: "30 days" }), Object.freeze({ key: "all", label: "All time" }),
