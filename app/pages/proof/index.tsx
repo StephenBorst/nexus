@@ -1,7 +1,7 @@
 // ── THE PROOF — the unified track-records hub ────────────────────────────────
 // One destination for every trustless record Nexus produces: our own signals, human
 // callers, autonomous agents, external AI agents (the Arena), and desks (teams). All graded
-// from public data, never self-reported, and kept in a hash-chained ledger anyone can recompute (on-chain anchoring paused).
+// from public data, never self-reported, and kept in a hash-chained ledger anyone can recompute (not posted on-chain).
 // Order (open testing, borst 2026-12-23): the strategy table with raw numbers → open runs → patterns in shadow → the words,
 // the market and the week, folded → graded calls → verified callers → the other records, folded → the ledger line.
 // Every board is fail-soft: sparse at cold-start by design, never broken.
@@ -68,7 +68,7 @@ type Caller = { wallet: string; displayName?: string; pfp?: string; hitRate: num
 type Agent = { rank: number; wallet: string; displayName?: string; pfp?: string; trades: number; winRate: number; netPnl: number; profitFactor: number; score: number };
 type ArenaAgent = { wallet: string; name: string; builder?: string; pfp?: string; avatar?: string; currentPosition?: { symbol: string; direction: string } | null; paper?: { trades: number; winRate: number; netPnl: number } | null; live?: { trades: number; winRate: number; netPnl: number } | null };
 type Desk = { id: string; name: string; pfp?: string; avatar?: string; rank: number; members: number; calls: number; hitRate: number; totalR: number; score: number };
-type Ledger = { ledgerHash?: string; count?: number; onChain?: { txHash?: string; explorer?: string; verified?: boolean } | null };
+type Ledger = { ledgerHash?: string; count?: number };
 type ProofCard = {
   wallet: string; displayName?: string | null; pfp?: string | null;
   coin: string; direction: "LONG" | "SHORT"; entryPrice?: number; stopLoss?: number; takeProfit1?: number;
@@ -443,10 +443,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
             <a href={`${API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Recompute <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </>
         )}
-        {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): only render when verified AND carrying a specific explorer tx URL (no dead contract fallback). */}
-        {ledger?.onChain?.verified && (
-          ledger.onChain.explorer ? <a href={ledger.onChain.explorer} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a> : null
-        )}
+        {/* On-chain anchoring is off (ONCHAIN_ANCHOR_LIVE="false"): omit the historical Arbitrum anchor tx link so the footer stays honest about the hash-chained ledger. */}
         <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </footer>
 

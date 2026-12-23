@@ -53,10 +53,10 @@ test("/proof wires ProofAvatar, hairline pills, Obsidian rows, and drops dead AN
   assert.match(proof, /className="nx-proof-pill nx-proof-pill-caps">ENGINE</);
   assert.match(proof, /className="nx-proof-pill">\{a\.builder\}</);
   assert.match(proof, /nx-proof-pill-live/);
-  // Dead contract fallback removed, verified explorer link gate retained.
+  // Dead contract fallback and switched-off historical On-chain record link removed from /proof footer.
   assert.doesNotMatch(proof, /ANCHOR_EXPLORER/);
   assert.doesNotMatch(proof, /0x57a698df84a44F3dA3dac3E08CA455a55A4eff84/);
-  assert.match(proof, /onChain\?\.verified && \(/);
+  assert.doesNotMatch(proof, /On-chain record|onChain\?\.verified/);
   // No FAINT ink in /proof (below 4.5:1 contrast on dark obsidian).
   assert.doesNotMatch(proof, /\bFAINT\b|#52525b/);
   // ProofAvatar handles image load failures, uses the white Nexus mark, and renders 32/36px circles.
