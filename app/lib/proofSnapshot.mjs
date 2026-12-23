@@ -33,7 +33,7 @@ export function pulseCountsLine(pulse) {
 }
 
 /** The static header as a fixed boot layer, or null for an unreadable pulse (the boot screen stays). */
-export function proofSnapshotHtml(pulse, story = null) {
+export function proofSnapshotHtml(pulse, _story = null) {
   if (!pulse || pulse.ok !== true) return null;
   const B = BRAND;
   const h = pulse.headline && typeof pulse.headline.title === "string" ? pulse.headline : HEADLINE_DEFAULT;
