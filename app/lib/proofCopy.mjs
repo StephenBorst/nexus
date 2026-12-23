@@ -151,7 +151,7 @@ export const failingLine = (reg) => {
 // board's badge (signalCard.mjs isCleared): served Tradeable or Paper, no promotion lock, AND a recorded 30-trade
 // paper PASS. A Tradeable read still on paper is no claim. It reads the SERVED stage, so a read that falls back
 // loses the claim with it. Anything unread, failed or stale makes no claim. Never says "proven" of a cleared read.
-export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "No bot has cleared for real money yet.", sub: "Here’s the public record." });
+export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "", sub: "" });
 // The bar in one sentence, and a cleared read's next gate: one copy for /proof's header (FeaturedLead) and the
 // HTML snapshot its Function writes before the app boots (proofSnapshot.mjs).
 // The numbers in these lines are the pipeline's and the badge bar's own (readPipeline PIPELINE_RULES, badgeBar BADGE_BAR):

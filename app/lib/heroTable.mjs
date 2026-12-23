@@ -24,7 +24,7 @@ export const HERO_FIRST = 15;          // rows drawn before "Show all N"
 export const HERO_GROUP_COLUMNS = Object.freeze(["Asset", "Open reads", "Styles", "Paper", "Action"]);
 export const HERO_FIRST_GROUPS = 12;   // coins drawn before "Show all N"
 export const INSPECT_FILLS_MAX = 12;   // the drawer's Recent fills
-export const HERO_NOTE = "Each row is facts in plain words. Style is the family of bots an engine belongs to. An open paper trade has no R until it closes.";
+export const HERO_NOTE = "Each row is facts in plain words. Style is the family of strategies an engine belongs to. An open paper trade has no R until it closes.";
 /** Words a Read or Paper cell may never carry (an ungraded cue, advice, or a claim). */
 export const HERO_BANNED = Object.freeze([/crowded/i, /\bedge\b/i, /proven/i, /\bbuy\b/i, /\bsell\b/i, /\bshould\b/i, /guarantee/i, /\+EV\b/i, /arbitrage/i, /\bfree\b/i]);
 export const CONTRACT_LINE = `Graded exit: stop ${R_CONTRACT.atrMult}× the 4h ATR, target ${R_CONTRACT.rMultiple}R, time stop ${R_CONTRACT.maxHoldH}h. Frozen by fingerprint: a changed rule is a new read.`;

@@ -32,7 +32,7 @@ test("each side is judged against its random entry, never against zero", () => {
 });
 
 test("the model: tide, sides, the 100-event countdown, a side strong on both coin sets", () => {
-  const m = reviewModel({ board, pulse: { headline: { title: "No bot has cleared for real money yet." }, gradedWeek: 17, open: 2, recentGraded: [], engineRecords: [{ caller: "Ember", graded: 35, wins: 15, netR: -4.04, lastAt: 1794081600000 }] } });
+  const m = reviewModel({ board, pulse: { headline: { title: "" }, gradedWeek: 17, open: 2, recentGraded: [], engineRecords: [{ caller: "Ember", graded: 35, wins: 15, netR: -4.04, lastAt: 1794081600000 }] } });
   assert.deepEqual(m.tide, { since: "7 Aug", long: -0.18, short: 0.2, markets: 12 });
   assert.deepEqual(m.strong, [{ axis: "oi_div_reversal_4h", side: "LONG" }]);
   const cf = m.reads.find((r) => r.axis === "confluence_follow");
