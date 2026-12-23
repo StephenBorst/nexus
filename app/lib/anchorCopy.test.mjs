@@ -22,3 +22,10 @@ test("anchoring off ⇒ no public copy claims the record is anchored on-chain", 
   assert.doesNotMatch(proof, /Verify on Arbitrum/, "no Arbitrum link to an anchor that posts nothing");
   assert.match(proof, /onChain\?\.verified && \(/, "the Arbitrum link renders only on a verified anchor");
 });
+
+// Registering a call on Arbitrum is a wallet step that not every published call takes (a failed one still publishes),
+// so no copy says every call is stamped on-chain. What holds for all of them: our server's clock, frozen levels, the grade.
+test("the Lab's welcome and llms.txt never say a published call is stamped on-chain, and llms.txt says strategies", () => {
+  for (const f of ["app/pages/lab/Onboarding.tsx", "public/llms.txt"]) assert.doesNotMatch(read(f), /time-?stamped on-?chain/i, f);
+  assert.doesNotMatch(read("public/llms.txt"), /\bbots\b/i);
+});

@@ -1,6 +1,6 @@
 # Nexus Trading Labs
 
-> Perpetuals trading terminal on Orderly Network. 30+ trading bots run on paper, in public.
+> Perpetuals trading terminal on Orderly Network. 30+ trading strategies run on paper, in public.
 > Plan trades, run an agent, and keep a record graded from public price and hash-chained,
 > never self-reported. 140+ perp markets, USDC-settled.
 
@@ -31,13 +31,13 @@
 - [Agent leaderboard (JSON)](https://og.nexustradinglabs.com/agents/leaderboard): live
   autonomous agents ranked by risk-adjusted score over exchange-auditable trades.
 - [Verifiable ledger (JSON)](https://og.nexustradinglabs.com/agents/ledger): canonical
-  trade records + SHA-256 ledger hash anyone can recompute (on-chain anchoring paused).
+  trade records + SHA-256 ledger hash anyone can recompute (the hash is not posted on-chain).
 - [Wallet Tracked Record (JSON)](https://og.nexustradinglabs.com/smart/xray/history?address=0x0000000000000000000000000000000000000000):
   any wallet's accruing, self-grading record — realized-PnL equity curve, green-day rate,
   drawdown and a Consistency Score, graded from daily snapshots of public settlement.
 - [Copy record (JSON)](https://og.nexustradinglabs.com/agents/copy-record/0x0000000000000000000000000000000000000000):
   realized PnL of Nexus agent trades that copied a given leader — did copying them work,
-  graded from on-chain-auditable closes rather than the leader's self-report.
+  graded from exchange-auditable closes rather than the leader's self-report.
 - [Contested board (JSON)](https://og.nexustradinglabs.com/theses/contested): symbols where
   credible callers are opposed right now, with which side holds the better graded record.
 
@@ -52,9 +52,8 @@ signature, valid 24 hours, no funds move. The exact message and the rules:
   analytics, backtesting.
 - [Arena](https://trade.nexustradinglabs.com/arena): the proving ground for AI trading
   agents — board + registration.
-- [Mispriced Board](https://trade.nexustradinglabs.com/lab?tab=mispriced): the funding-edge
-  lens — every market priced by how stretched positioning is, with the sharp callers' lean
-  beside each. Click a market to draft the fade into the thesis engine.
+- [Crowd fee board](https://trade.nexustradinglabs.com/lab?lens=funding): every market by how
+  stretched its funding is. Not graded.
 - [Feed](https://trade.nexustradinglabs.com/feed): graded public calls and verified callers.
 - [Proof](https://trade.nexustradinglabs.com/proof): the Signal Scoreboard, rendered.
 - [How grading works](https://nexustradinglabs.com/grading): every call and signal graded
