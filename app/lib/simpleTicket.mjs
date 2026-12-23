@@ -57,13 +57,14 @@ export function cleanNumber(text, maxDp = 8) {
 /** The leverage pills: 1 / 2 / 5 / 10 up to the market's maximum. Any other one is typed, and the box shows it. */
 export const leverageChoices = (max) => LEVERAGES.filter((l) => num(max) == null || l <= num(max));
 /**
- * The leverage box. `text` = what was typed or tapped, null = untouched (the account's own). Orderly takes whole numbers from 1 to
+ * The leverage box. `text` = what was typed or tapped, null = untouched: the account's own, or 1× (as Pro) on a coin Orderly has
+ * none for once its list is `read`; `current` stays null there, so the order sets it. Orderly takes whole numbers from 1 to
  * the market's max: over it is set to the max and says so, a fraction rounds DOWN and says so (the dot stays in the box: dropping
  * it would turn 7.5 into 75), blank or under 1 is no leverage at all, never the account's behind an empty box.
  */
-export function leverageBox({ text, current, max, coin }) {
+export function leverageBox({ text, current, max, coin, read = false }) {
   const m = num(max), lim = m == null ? { range: null, maxText: null } : { range: `1 to ${m}×`, maxText: `max ${m}×` };
-  if (text == null) return { leverage: num(current), shown: num(current) == null ? "" : String(num(current)), ...lim, note: null };
+  if (text == null) { const own = num(current) ?? (read ? 1 : null); return { leverage: own, shown: own == null ? "" : String(own), ...lim, note: null }; }
   const typed = num(text);
   if (!(typed >= 1)) return { leverage: null, shown: String(text), ...lim, note: null };
   if (m != null && typed > m) return { leverage: m, shown: String(m), ...lim, note: `${coin} goes up to ${m}×, so it’s set to ${m}×.` };
@@ -118,7 +119,7 @@ export function priceBand(side, mark, info) {
  * The whole ticket for this render.
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
- *   leverageText?: string|null, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
+ *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
  *   canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
@@ -126,7 +127,7 @@ export function simpleTicket(o) {
   const long = side === "LONG", dir = long ? 1 : -1, coin = coinLabel(symbol), limit = type === "LIMIT";
   const info = o.infos?.[symbol] ?? null, tick = num(info?.quote_tick), step = num(info?.base_tick), mark = num(o.mark);
   const max = num(info?.base_imr) > 0 ? Math.floor(1 / num(info.base_imr) + 1e-9) : null;
-  const current = num(o.currentLeverage), box = leverageBox({ text: o.leverageText ?? null, current, max, coin }), leverage = box.leverage;
+  const current = num(o.currentLeverage), box = leverageBox({ text: o.leverageText ?? null, current, max, coin, read: o.leveragesRead }), leverage = box.leverage;
   const slippage = num(o.slippage) ?? DEFAULT_SLIPPAGE_PCT;
 
   // a buy limit is snapped down and a sell up: never worse than typed

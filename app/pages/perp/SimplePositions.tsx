@@ -49,12 +49,12 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
-                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: 0 }}>
+                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(min-content, 1fr))", gap: 8, margin: 0 }}>
                     {p.facts.map((f) => (
                       <div key={f.label} style={{ minWidth: 0 }}>
                         <dt style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>{f.label}</dt>
-                        <dd style={{ margin: "2px 0 0", fontFamily: MONO, fontSize: 12.5, color: C.text.bright, overflowWrap: "anywhere" }}>{f.value}</dd>
-                        {f.note && <dd style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, overflowWrap: "anywhere" }}>{f.note}</dd>}
+                        <dd style={{ margin: "2px 0 0", fontFamily: MONO, fontSize: 12.5, color: C.text.bright, whiteSpace: "nowrap" }}>{f.value}</dd>
+                        {f.note && <dd style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, color: C.text.fog }}>{f.note}</dd>}
                       </div>
                     ))}
                   </dl>

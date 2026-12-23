@@ -70,6 +70,11 @@ test("close to liquidation is said on the card, the most serious line only", () 
   assert.equal(positionCard(pos({ full_tp_sl: { sl_trigger_price: 1300 } })).noStop, false);
 });
 
+test("no stop: until liquidation when there is one, and nothing at all when there isn't", () => {
+  assert.match(positionCard(pos({ est_liq_price: 1000 })).flag.text, /^No stop resting on ETH\. The loss is open until liquidation \(about \$[\d,.]+\)\.$/);
+  assert.equal(positionCard(pos({ est_liq_price: null })).flag.text, "No stop resting on ETH, so nothing limits the loss.");
+});
+
 test("the market on screen comes first, then the biggest; closed rows drop out", () => {
   const rows = [pos({ symbol: "PERP_SOL_USDC", position_qty: 1, mark_price: 60 }), pos({ symbol: "PERP_BTC_USDC", position_qty: 1, mark_price: 47000 }), pos(), pos({ symbol: "PERP_X_USDC", position_qty: 0 })];
   assert.deepEqual(positionCards(rows, { symbol: "PERP_SOL_USDC" }).map((c) => c.coin), ["SOL", "BTC", "ETH"]);

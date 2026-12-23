@@ -6,6 +6,7 @@
 import { useAccount } from "@orderly.network/hooks";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
+import { useLiveRows } from "@/hooks/useLivePrices";
 import { useRiskDesk, type RiskPosition, type RiskDesk } from "@/hooks/useRiskDesk";
 import { usd, RISK_NOTE, LIQ_NEAR_PCT, LIQ_WATCH_PCT } from "@/lib/riskDesk.mjs";
 import { CoinLink } from "@/components/CoinLink";
@@ -19,7 +20,7 @@ export function RiskDeskPanel() {
 const liqTone = (d: number | null) => (d == null ? C.text.muted : d <= LIQ_NEAR_PCT ? C.warn : d <= LIQ_WATCH_PCT ? SIGNAL.watch : C.text.fog);
 
 function RiskDeskInner() {
-  const { desk } = useRiskDesk();
+  const { desk } = useRiskDesk(useLiveRows());
   return desk.positions.length ? <RiskDeskView desk={desk} /> : null;
 }
 

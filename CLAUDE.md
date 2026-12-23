@@ -2665,8 +2665,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
+  A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
   **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
   the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
+  The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders

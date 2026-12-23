@@ -2,7 +2,7 @@
 // Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
 import { useEffect, useId, useState, type ReactNode } from "react";
 import {
-  useAccount, useAccountInfo, useCollateral, useHoldingStream, useLeverageBySymbol, useLocalStorage, useMarginModeBySymbol, usePositions, useWsStatus,
+  useAccount, useAccountInfo, useCollateral, useHoldingStream, useLocalStorage, useMarginModeBySymbol, usePositions, useSymbolLeverageMap, useWsStatus,
 } from "@orderly.network/hooks";
 import { useCanTrade } from "@orderly.network/react-app";
 import { MarginMode } from "@orderly.network/types";
@@ -69,12 +69,13 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
   const positions = usePositions();
   const accountInfo = useAccountInfo().data;
   const { marginMode, isLoading: modeLoading, error: modeError } = useMarginModeBySymbol(symbol, MarginMode.CROSS);
-  const currentLeverage = useLeverageBySymbol(symbol, MarginMode.CROSS) ?? null;
+  const { getSymbolLeverage, isLoading: levLoading, error: levError } = useSymbolLeverageMap();
+  const currentLeverage = getSymbolLeverage(symbol, MarginMode.CROSS) ?? null;
   const [confirmRaw] = useLocalStorage<string>(CONFIRM_KEY, "true", asStored);
   const [slipRaw] = useLocalStorage<string>(SLIPPAGE_KEY, String(DEFAULT_SLIPPAGE_PCT), asStored);
 
   const t = simpleTicket({
-    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, currentLeverage, marginMode, mark, infos,
+    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverageText: levText, leveragesRead: canTrade && !levLoading && !levError, currentLeverage, marginMode, mark, infos,
     accountInfo, unlisted, canDeposit: !linkedPhone, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw), funding,
     waiting: canTrade ? waitingFor({
       priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding), positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
@@ -173,9 +174,9 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders, unlisted, f
 
       {/* what happened takes this line's place, right above the button just tapped: under it a phone's bottom bar covers it */}
       {orders.line
-        ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : undefined}
+        ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : "nx-ticket-said"}
           style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
-        : <p style={{ ...quiet, textAlign: "center" }}>{t.est}<br />{t.funding}</p>}
+        : <p className="nx-ticket-said" style={{ ...quiet, textAlign: "center" }}>{t.est}<br />{t.funding}</p>}
       <AuthGuard buttonProps={{ className: "nx-btn-primary nx-ticket-auth", fullWidth: true }}>
         <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro || t.deposit)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
           {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}

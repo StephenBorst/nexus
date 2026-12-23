@@ -69,7 +69,7 @@ export function positionFlags(p) {
   if (p.stop.kind === "full" && p.stop.pastLiq) out.push({ level: "warn", text: `Your ${p.coin} stop sits past liquidation. Liquidation comes first, so the stop never fires.` });
   if (p.liqDistPct != null && p.liqDistPct <= LIQ_NEAR_PCT) out.push({ level: "warn", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
   else if (p.liqDistPct != null && p.liqDistPct <= LIQ_WATCH_PCT) out.push({ level: "watch", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
-  if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}. The loss is open until liquidation${p.lossToLiq != null ? ` (about ${usd(p.lossToLiq)})` : ""}.` });
+  if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}${p.lossToLiq != null ? `. The loss is open until liquidation (about ${usd(p.lossToLiq)}).` : ", so nothing limits the loss."}` });
   if (p.stop.kind === "partial") out.push({ level: "watch", text: `${p.coin} has a stop on part of the position only.` });
   if (p.stop.kind === "several") out.push({ level: "watch", text: `${p.coin} has more than one TP / SL order resting. Check that the stops cover the whole position.` });
   return out;

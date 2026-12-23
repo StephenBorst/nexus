@@ -38,5 +38,8 @@ test("one formula with the risk desk, and Simple never reads the SDK's once-a-lo
   const p = positionRisk({ symbol: "PERP_ETH_USDC", position_qty: -2, mark_price: 1500 }, { fundingRate: 0.0002, fundingPeriodH: 4 });
   assert.equal(p.fundingPerDay, 3.6);
   assert.equal(line("SHORT", 3000, 0.0002, 4), "Funding: you earn about $3.60 a day");
+  const hook = readFileSync(new URL("../hooks/useRiskDesk.ts", import.meta.url), "utf8");
+  assert.match(hook, /liveFunding\(live\?\.\[r\.symbol\] \?\? rates\?\.\[r\.symbol\]/, "a blanked SDK rate is unread, never 0, and the period is never guessed");
+  for (const f of ["components/PositionRiskLine", "pages/lab/RiskDeskPanel"]) assert.match(readFileSync(new URL(`../${f}.tsx`, import.meta.url), "utf8"), /useRiskDesk\(useLiveRows\(\)\)/, `${f}: the same rate Simple prints`);
   for (const f of ["SimpleView", "SimpleTicket", "SimplePositions"]) assert.doesNotMatch(readFileSync(new URL(`../pages/perp/${f}.tsx`, import.meta.url), "utf8"), /useFundingRate/, f);
 });
