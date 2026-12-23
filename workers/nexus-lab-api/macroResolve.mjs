@@ -6,7 +6,7 @@
 // is never rewritten. Then the brief (2–3 factual sentences, a template) is stored on the record for the Wire to serve. One run at a time (NexusLock). Moves nothing; reads public data and its own key.
 
 import {
-  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, pendingFed, fillFedActual, pendingBea, fillBeaActuals, gdpQuarters, blsReply, btcDue, btcMove, nextBrief,
+  clusterReleases, newRecord, mergeItems, pendingSeries, fillActuals, pendingFed, fillFedActual, pendingBea, fillBeaActuals, gdpQuarters, VINTAGE_SERIES, blsReply, btcDue, btcMove, nextBrief,
   RELEASED_WINDOW_MS, RESOLVE_MAX_MS, RESOLVE_PICKUP_MS,
 } from "../../app/lib/macroPrints.mjs";
 import { fredObservations, fredVintages, beaData, beaGdp, beaCorePce, redact } from "../../app/lib/officialCalendar.mjs";
@@ -21,7 +21,8 @@ export const FED_TTL_MS = 60 * 60_000;
 // The BEA-family prints have their OWN cache, never the calendar's hourly `intel:events:bea:v1`: that copy may have been
 // read minutes before the release and would serve the pre-print table for the rest of its hour.
 export const MACRO_BEA_KEY = "macro:bea:obs:v1";     // { at, want, data | err }: BEA's core PCE + GDP tables
-export const MACRO_GDP_KEY = "macro:gdp:vintage:v1"; // { at, want, data | err }: FRED's GDPC1 vintages
+export const MACRO_GDP_KEY = "macro:gdp:vintage:v2"; // { at, want, data | err }: FRED's GDPC1 + GDPCTPI vintages, by kind
+export const MACRO_CLAIMS_KEY = "macro:claims:obs:v1"; // { at, want, data | err }: FRED's ICSA, the last weeks
 export const PRINT_TTL_MS = 5 * 60_000 - 30_000;     // 5 min, less the cron's own jitter so each */5 run reads once
 export const RECORD_TTL_S = 30 * 86400;
 export const INDEX_KEEP_MS = 7 * 86400_000;
@@ -131,15 +132,28 @@ async function readBeaPrints(fetchImpl, key, now, want) {
   return { data: pce.data || gdp.data ? { corePce: pce.data ?? null, gdp: gdp.data ?? null } : null, err };
 }
 
-/** FRED's GDPC1 vintages for the release's quarter and the one before, from the day before the release on. FRED clips a
+/** FRED's vintages (GDPC1, GDPCTPI: only the kinds asked) for the release's quarter and the one before, from the day before the release on. FRED clips a
  *  value's start to the range asked, so the prior estimate reads as "since yesterday" and only a value new on the release
  *  day starts on it. */
-async function readGdpVintages(fetchImpl, key, at) {
+async function readGdpVintages(fetchImpl, key, at, kinds) {
+  const reads = await Promise.all(kinds.map((k) => readVintages(fetchImpl, key, at, VINTAGE_SERIES[k])));
+  const data = Object.fromEntries(kinds.flatMap((k, i) => (reads[i].data ? [[k, reads[i].data]] : [])));
+  return { ...(Object.keys(data).length ? { data } : {}), err: reads.find((r) => r.err)?.err ?? null };
+}
+async function readVintages(fetchImpl, key, at, series) {
   const { quarter, before } = gdpQuarters(at);
-  const q = new URLSearchParams({ series_id: "GDPC1", api_key: key, file_type: "json", realtime_start: new Date(at - 86400_000).toISOString().slice(0, 10),
+  const q = new URLSearchParams({ series_id: series, api_key: key, file_type: "json", realtime_start: new Date(at - 86400_000).toISOString().slice(0, 10),
     realtime_end: "9999-12-31", observation_start: before.start, observation_end: quarter.start });
   const { reply, err } = await getJson(fetchImpl, `${FRED_OBS}?${q}`, key);
   const data = err ? null : fredVintages(reply);
+  return data ? { data } : { err: err ?? "not a FRED reply" };
+}
+
+/** FRED's weekly initial claims, newest first. */
+async function readClaims(fetchImpl, key) {
+  const q = new URLSearchParams({ series_id: "ICSA", api_key: key, file_type: "json", sort_order: "desc", limit: "6" });
+  const { reply, err } = await getJson(fetchImpl, `${FRED_OBS}?${q}`, key);
+  const data = err ? null : fredObservations(reply);
   return data ? { data } : { err: err ?? "not a FRED reply" };
 }
 
@@ -236,18 +250,19 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
     }
   }
 
-  // 2c. Core PCE + advance GDP from BEA, the later GDP estimates from FRED's vintages (rules: macroPrints.mjs). Retried
+  // 2c. Core PCE + advance GDP from BEA; the later GDP estimates + the GDP price index (vintages) and jobless claims from FRED (rules: macroPrints.mjs). Retried
   //     every run until they land or 48h pass; a table read before the release, or a prior estimate, never fills one.
   const beaRecs = [...records.entries()].map(([at, r]) => [at, pendingBea(r, now)]).filter(([, k]) => k.length);
   if (beaRecs.length) {
     const secretOf = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
     const beaKey = secretOf(env.BEA_API_KEY), fredKey = secretOf(env.FRED_API_KEY);
-    const fast = beaRecs.filter(([, k]) => k.some((x) => x !== "gdpVintage")), gated = beaRecs.filter(([, k]) => k.includes("gdpVintage"));
+    const isVintage = (x) => Object.hasOwn(VINTAGE_SERIES, x), isBea = (x) => x === "corePce" || x === "gdpAdvance";
+    const fast = beaRecs.filter(([, k]) => k.some(isBea)), gated = beaRecs.filter(([, k]) => k.some(isVintage)), weekly = beaRecs.filter(([, k]) => k.includes("claims"));
     let bea = null;
     if (fast.length) {
       if (!beaKey) out.bea = "no key";
       else {
-        const want = [...new Set(fast.flatMap(([, k]) => k).filter((x) => x !== "gdpVintage"))].sort();
+        const want = [...new Set(fast.flatMap(([, k]) => k).filter(isBea))].sort();
         const res = await printCache(kv, MACRO_BEA_KEY, { want, since: Math.max(...fast.map(([at]) => at)), now, read: () => readBeaPrints(fetchImpl, beaKey, now, want) });
         bea = res.data; out.bea = res.err ?? "read";
       }
@@ -256,13 +271,22 @@ async function resolveOnce(env, { dispatch, fetchImpl, bars, now }) {
     if (gated.length) {
       if (!fredKey) out.gdp = "no key";
       else {
+        const kinds = [...new Set(gated.flatMap(([, k]) => k).filter(isVintage))].sort();
         const at = Math.max(...gated.map(([t]) => t)); // one GDP release at a time (they are a month apart)
-        const res = await printCache(kv, MACRO_GDP_KEY, { want: [String(at)], since: at, now, read: () => readGdpVintages(fetchImpl, fredKey, at) });
+        const res = await printCache(kv, MACRO_GDP_KEY, { want: [String(at), ...kinds], since: at, now, read: () => readGdpVintages(fetchImpl, fredKey, at, kinds) });
         vintages = res.data; out.gdp = res.err ?? "read";
       }
     }
+    let claims = null;
+    if (weekly.length) {
+      if (!fredKey) out.claims = "no key";
+      else {
+        const res = await printCache(kv, MACRO_CLAIMS_KEY, { want: ["claims"], since: Math.max(...weekly.map(([at]) => at)), now, read: () => readClaims(fetchImpl, fredKey) });
+        claims = res.data; out.claims = res.err ?? "read";
+      }
+    }
     for (const [at] of beaRecs) {
-      const rec = records.get(at), next = fillBeaActuals(rec, { ...(bea ?? {}), vintages }, now);
+      const rec = records.get(at), next = fillBeaActuals(rec, { ...(bea ?? {}), vintages, claims }, now);
       if (next === rec) continue;
       out.actuals += next.items.filter((i, k) => i.actual != null && rec.items[k].actual == null).length;
       records.set(at, next); dirty.add(at);

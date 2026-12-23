@@ -355,10 +355,10 @@ test("released: the template fallback says what wasn't read and links the publis
   const rec = { ...newRecord(clusterReleases(claims)[0], NFP), btc: null };
   const b = nextBrief(rec, NFP + 7 * H);
   assert.equal(b.by, "template");
-  assert.equal(b.text, "Actual not read yet from the publisher: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
+  assert.equal(b.text, "Actual not read here: Initial Jobless Claims (forecast 220K, previous 218K). BTC’s 15-min move after it was not read.");
   const v = releasedView({ records: [{ ...rec, brief: b }], now: NFP + 7 * H })[0];
   assert.equal(v.items[0].actual, null);
-  assert.equal(v.items[0].line, `${NOT_READ} · forecast 220K · previous 218K`);
+  assert.equal(v.items[0].line, `actual not read here · forecast 220K · previous 218K`);
   assert.equal(v.sources[0].url, "https://www.dol.gov/ui/data.pdf", "the official source link stays");
 });
 

@@ -245,3 +245,24 @@ test("advance GDP comes from BEA's own table; a refusal or a missing key leaves 
   assert.equal(JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(T))).items[0].actual, "4.1%");
   assert.equal((await go({ LAB_STORE: kv() }, async () => { throw new Error("no call"); })).bea, "no key");
 });
+
+test("claims day + the GDP price index: each from its own FRED series, kept 5 minutes, one series down never blocks the other", async () => {
+  const T = Date.parse("2026-12-23T13:30:00Z");
+  const env = { LAB_STORE: kv(), FRED_API_KEY: "fred-test-key-0123456789" };
+  const cal = { events: ["Final GDP q/q", "Final GDP Price Index q/q", "Unemployment Claims"].map((t) => ev(t, T)) };
+  const v = (date, value, realtime_start) => ({ date, value, realtime_start, realtime_end: "9999-12-31" });
+  const asked = [];
+  const fetchImpl = async (url) => {
+    const id = new URL(url).searchParams.get("series_id"); asked.push(id);
+    if (id === "GDPC1") return new Response("down", { status: 503 });
+    if (id === "GDPCTPI") return ok({ observations: [v("2026-04-01", "128.000", "2026-12-22"), v("2026-07-01", "128.604", "2026-12-23")] });
+    return ok({ observations: [{ date: "2026-12-19", value: "224000" }, { date: "2026-12-12", value: "219000" }] });
+  };
+  const run = (now) => runMacroResolve(env, { dispatch: dispatch(cal), fetchImpl, bars: async () => [], now });
+  const r = await run(T + M);
+  assert.deepEqual([r.actuals, r.gdp, r.claims], [2, "http 503", "read"]);
+  assert.deepEqual(asked.sort(), ["GDPC1", "GDPCTPI", "ICSA"]);
+  assert.deepEqual(JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(T))).items.map((i) => i.actual), [null, "1.9%", "224K"]);
+  await run(T + 7 * M);
+  assert.deepEqual(asked.slice(3), ["GDPC1"], "only what is still blank is asked again");
+});
