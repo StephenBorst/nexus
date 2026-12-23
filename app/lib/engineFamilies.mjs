@@ -7,7 +7,7 @@
 
 export const FAMILIES = Object.freeze([
   Object.freeze({ key: "momentum", name: "Momentum", what: "Goes with a move, a leader coin or the tracked wallets.",
-    reads: Object.freeze(["confluence_follow", "bb_rsi_momentum", "oi_trend_confirm", "btc_lead_lag", "btc_lead_lag_short", "smart_consensus_2x"]) }),
+    reads: Object.freeze(["confluence_follow", "bb_rsi_momentum", "oi_trend_confirm", "btc_lead_lag", "btc_lead_lag_short", "smart_consensus_2x", "xs_regime_momo"]) }),
   Object.freeze({ key: "breakout", name: "Breakout", what: "Trades the break out of a coil, a shelf or a 24h high.",
     reads: Object.freeze(["oi_coil_break", "oi_coil_break_v2", "oi_coil_break_okx", "shelf_breakdown_short", "disbelief_squeeze_long"]) }),
   Object.freeze({ key: "bounce", name: "Bounce", what: "Fades a stretched move back toward normal.",

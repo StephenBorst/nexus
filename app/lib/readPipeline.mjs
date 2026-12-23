@@ -401,6 +401,17 @@ const CODED_READS = Object.freeze([
     gradedExit: true,
     paperWallet: null,
   }),
+  // Batch 14 (batch14-xs-regime-momo-prereg.md, borst's go 2026-12-23, paper only, no signature needed: open-observatory.md):
+  // with BTC's 4h trend up, the strongest coins vs BTC bought on a dip; with it down, the weakest sold on a bounce.
+  Object.freeze({
+    axis: "xs_regime_momo",
+    side: "BOTH",
+    registeredAt: "2026-12-24T00:00:00Z",
+    doc: "docs/research/batch14-xs-regime-momo-prereg.md",
+    holdout: true,
+    gradedExit: true,
+    paperWallet: null,
+  }),
 ]);
 
 // A paper wallet the owner registered with a signature (paperClaim.mjs), written into git by the watcher

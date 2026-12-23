@@ -20,6 +20,7 @@ import { volAtFrom } from "./closeWrapVol.mjs";
 import { relativeReversalEvents } from "./relativeReversal.mjs";
 import { basisRelativeFadeEvents } from "./basisRelativeFade.mjs";
 import { rangeZFadeEvents } from "./rangeZFade.mjs";
+import { xsRegimeMomoEvents } from "./xsRegimeMomo.mjs"; // it reads hourMap + trend4hByHour from here, inside functions only
 import { quantileFloor } from "../../app/lib/orderStat.mjs";
 import { h4Atr14FracAt } from "../../app/lib/atr.mjs";
 
@@ -1170,5 +1171,8 @@ export const EXPLORER_READS = Object.freeze([
   // batch 12, counts from 2026-12-23 (batch12-range-z-fade-prereg.md, signed by borst in session 2026-12-22): flat for three
   // days, then stretched from its own average, faded. Body rangeZFade.mjs. One family with level_reclaim, and paired with it.
   Object.freeze({ name: "range_z_fade", label: "Stretched inside a flat range: fade it", gen: rangeZFadeEvents }),
+  // batch 14, counts from 2026-12-24 (batch14-xs-regime-momo-prereg.md, paper only): the strongest coins vs BTC on a dip in
+  // an up trend, the weakest on a bounce in a down trend. Body xsRegimeMomo.mjs; reads the 11-coin group from its context.
+  Object.freeze({ name: "xs_regime_momo", label: "Strongest coins on a dip, weakest on a bounce, with BTC’s 4h trend", gen: xsRegimeMomoEvents }),
 ]);
 export const EXPLORER_GENS = Object.freeze(Object.fromEntries(EXPLORER_READS.map((r) => [r.name, r.gen])));

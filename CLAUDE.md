@@ -978,6 +978,14 @@ product is what sits on top:
   `okxOiHist` only for it, so a failed OKX read never makes another read sit out. No usable OKX value for 14h
   (`OKX_OI_QUIET_MS`, longer than an event can outlive its last one) = it sits out and says so; never Orderly's OI instead.
   Fingerprinted on tape set 4 (`TAPES4_SHA256`: set 1 + a seeded OKX series). House run `0xea8d…92d4`, its own judgment page.
+- **Batch 14 · xs_regime_momo: REGISTERED, paper only** (borst's go 2026-12-23, no signature; counts from 2026-12-24T00:00Z;
+  `docs/research/batch14-xs-regime-momo-prereg.md`, pinned above Results by `workers/nexus-lab-api/xsRegimeMomo.test.mjs`; body
+  `xsRegimeMomo.mjs`): BTC's 4h trend UP → long one of the three strongest main-card coins vs BTC (72h, in its own volatility)
+  on a 6h dip; DOWN → short one of the three weakest on a bounce; skipped when funding is crowded that way or unread; 24h
+  cooldown. **One ranking, three users** (`ctx.xs`): axisbt (`XS_GENS`), the brain (`GROUP_READS`: all 11 coins loaded or it sits
+  out) and parity. One missed candle on any of the 11 quiets it for 72h. **Overlap 73.1% with bb_rsi_momentum** (49.5% at
+  chance; all 24 settings counted are over 50% with some read), so it is an `OVERLAP_PAIRS` pair in the same family.
+  Fingerprinted on tape set 3. House run `0x07ea…e9e8`. Count: `powerCheck.mjs <dir> 60 --batch=14 --hurdle --overlap`.
 - **btc_lead_lag_short** (borst signed in session 2026-12-06, ~00:34 MST; `docs/research/btc-lead-lag-short-prereg.md`, pinned
   above Results by `workers/nexus-lab-api/btcLeadLagShort.test.mjs`; **counts from 2026-12-07T00:00Z**): btc_lead_lag's exact
   event when BTC's impulse was DOWN, short only, judged against random SHORTS. Body `btcLeadLagShortEvents` (explorerReads),
@@ -1114,7 +1122,7 @@ product is what sits on top:
   confluence_follow×funding_basis_split, smart_follow×smart_consensus_2x, oi_div_reversal×oi_div_reversal_4h (one rule, two windows),
   oi_coil_break×{oi_trend_confirm, or_squeeze_break} (batch 6), btc_lead_lag×btc_lead_lag_short,
   oi_coil_break_okx×{oi_coil_break, oi_coil_break_v2, oi_trend_confirm, or_squeeze_break, disbelief_squeeze_long} (batch 13),
-  level_reclaim×range_z_fade (batch 12). A filtered read and its
+  level_reclaim×range_z_fade (batch 12), bb_rsi_momentum×xs_regime_momo (batch 14). A filtered read and its
   parent are one bet, never stacked as two.
 - `/intel/evidence?axis=&hold=` replays a preset across every mature market (pooled ≠ independent; say so).
 - basis:hist had holes from our own OKX burst until the paced `snapshotFlow` fix: read older windows with that in mind.
