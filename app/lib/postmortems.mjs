@@ -12,6 +12,8 @@ export const POSTMORTEM_DOCS = Object.freeze({
   level_reclaim: "docs/research/postmortem-level_reclaim.md",
   oi_div_reversal_4h: "docs/research/postmortem-oi_div_reversal_4h.md",
   confluence_follow: "docs/research/postmortem-confluence_follow.md",
+  // FAIL recorded 2026-12-22; drafted 2026-12-23, recommending "do nothing". borst's decision is recorded on the page.
+  bb_rsi_momentum: "docs/research/postmortem-bb_rsi_momentum.md",
 });
 
 /** The page a read's post-mortem lives at (listed or not). */

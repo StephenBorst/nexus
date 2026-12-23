@@ -77,6 +77,7 @@ line here, in the PR that starts it. No signature.
 | session_momentum | `0x3bee131b44e862b40cf5dfaf231353ede548c878` | 2026-12-22T00:00:00Z |
 | basis_relative_fade | `0xfddc126afde18775b9899e8a391e3d24addb56ac` | 2026-12-22T00:00:00Z |
 | range_z_fade | `0x78d6b6fae635ce270d9443219b421a8e92117a9e` | 2026-12-22T00:00:00Z |
+| xs_regime_momo | `0x07eac316776a99978a82b83fbbcb7a29557ce9e8` | 2026-12-22T00:00:00Z |
 
 Each starts at 0 trades at the house setup job's first run after its PR deploys. Facts to read them by:
 
@@ -85,6 +86,8 @@ Each starts at 0 trades at the house setup job's first run after its PR deploys.
   can't be put back, so it may sit out often at first.
 - range_z_fade shares level_reclaim's family (bounce) and is paired with it: when both hold the same coin and side, that
   counts as one family agreeing, never two.
+- xs_regime_momo sits in the momentum family and is paired with bb_rsi_momentum, which is near it on the same coin and side
+  73% of the time (49.5% by chance). When both hold the same trade, that is one family agreeing, never two.
 
 ## The two yardstick bots
 

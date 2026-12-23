@@ -22,6 +22,10 @@
 //             also carries ctx.basisGroup (basisRelativeFade.mjs, the nine basis coins' median basis) for the registered read.
 //   --batch=12 counts range_z_fade alone (registered 2026-12-22, rangeZFade.mjs) and prints its time per pass. With
 //             --overlap it prints the page's kill rule, due once more at its first 50 main-card events since 2026-12-23.
+//   --batch=14 counts xs_regime_momo alone (2026-12-23, xsRegimeMomo.mjs). Every ctx but batch 6's carries ctx.xs, the main
+//             card's strength ranking, for it. With --overlap: every registered read, not only the closest eight.
+//             (spot_absorb and liquidation_flush_absorb also need cvd_ / liq_<COIN>.json from /agent/flow-history/cvd|liq/<COIN>,
+//             or they never fire and read 0%.)
 //   Batch 13 (oi_coil_break_okx) is registered since 2026-12-22, so the default run counts it. It also needs
 //             okxoi_<COIN>.json ({rows}) from /intel/okx-oi/<COIN> (OKX kept 60 days before our recorder: count over 58).
 //   --overlap also prints, for each read counted, how much of it is a registered read's bet already: the share of its
@@ -49,6 +53,7 @@ import { DRAFT_GENS_11, batch11Context } from "../../workers/nexus-lab-api/explo
 import { KILL_OVERLAP } from "../../workers/nexus-lab-api/rangeZFade.mjs";
 import { basketContext } from "../../workers/nexus-lab-api/relativeReversal.mjs";
 import { basisGroupContext } from "../../workers/nexus-lab-api/basisRelativeFade.mjs";
+import { xsContext } from "../../workers/nexus-lab-api/xsRegimeMomo.mjs";
 import { hourBucket } from "../../app/lib/basisStack.mjs";
 import { RECORDED_COINS, HOLDOUT_COINS } from "../../app/lib/recordedUniverse.mjs";
 import { candlesByHour, atrPctH4At } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -81,6 +86,7 @@ const MAIN = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "ARB", "AVAX", "LINK", 
 const READS = { ...EXPLORER_GENS };
 // Batch 12 is registered but still counted alone: its page checks the overlap once more at its first 50 new events.
 const BATCH_12 = { range_z_fade: EXPLORER_GENS.range_z_fade };
+const BATCH_14 = { xs_regime_momo: EXPLORER_GENS.xs_regime_momo };
 
 // BTC's hour → candle map, keyed like axisbt's candlesByHour (the ctx every generator gets there).
 const candlesOf = (sets, coin) => {
@@ -152,21 +158,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const batch10 = process.argv.includes("--batch=10");
   const batch11 = process.argv.includes("--batch=11");
   const batch12 = process.argv.includes("--batch=12");
+  const batch14 = process.argv.includes("--batch=14");
   const hurdle = process.argv.includes("--hurdle");
   const dir = args[0];
   const days = Number(args[1] || 60);
   const load = (f, k) => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), "utf8"))[k] || [] : []);
   const coins = [...new Set([...MAIN, ...RECORDED_COINS, ...HOLDOUT_COINS])];
   const sets = coins.map((coin) => ({ coin, oiHist: load(`oi_${coin}.json`, "points"), candleHist: load(`c_${coin}.json`, "candles"), basisHist: load(`b_${coin}.json`, "points"),
-    smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points"), okxOiHist: load(`okxoi_${coin}.json`, "rows") }));
+    smHist: load(`sm_${coin}.json`, "points"), spotCvdHist: load(`spotcvd_${coin}.json`, "points"), okxOiHist: load(`okxoi_${coin}.json`, "rows"),
+    cvdHist: load(`cvd_${coin}.json`, "points"), liqHist: load(`liq_${coin}.json`, "points") }));
   const now = Math.max(...sets.flatMap((s) => s.candleHist.map((c) => Number(c.t) + 3600000)));
-  const reads = batch12 ? BATCH_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
+  const reads = batch14 ? BATCH_14 : batch12 ? BATCH_12 : batch11 ? DRAFT_GENS_11 : batch10 ? DRAFT_GENS_10 : batch7 ? DRAFT_GENS_7 : batch6 ? DRAFT_GENS_6 : batch5 ? DRAFT_GENS_5 : batch4 ? DRAFT_GENS_4 : batchB ? DRAFT_GENS_B : READS;
   // the 11-coin basket rides in every ctx but batch 6's (relative_reversal is registered, 2026-12-18; basketContext reads
   // the main-card sets only, so the holdout coins in `sets` never join it)
-  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...basisGroupContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
+  const ctx = batch6 ? ethCtx(sets) : { ...btcCtx(sets), ...basketContext(sets), ...basisGroupContext(sets), ...xsContext(sets), ...(batch11 ? { b11: batch11Context(sets) } : {}) };
   const res = powerCheck(sets, { days, now, reads, ctx, hurdle });
   const ms = {};
-  if (batch7 || batch10 || batch11 || batch12) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
+  if (batch7 || batch10 || batch11 || batch12 || batch14) for (const [name, gen] of Object.entries(reads)) { const t0 = performance.now(); for (const cs of sets) gen(cs, null, ctx); ms[name] = Math.round(performance.now() - t0); }
   const group = (names) => names.filter((c) => !HOLDOUT_COINS.includes(c)); // SUI is holdout-only now
   for (const [name, per] of Object.entries(res)) {
     const sum = (cs, k) => cs.reduce((s, c) => s + (per[c]?.[k] || 0), 0);
@@ -189,7 +197,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (!E.length) continue;
       const rows = registered.map(([read, B]) => ({ read, ...overlapShare(E, B) })).sort((a, b) => (b.share - b.chance) - (a.share - a.chance));
       console.log(`\n${name} · overlap with registered reads, same coin + side within 24h (chance)`);
-      console.log(`  ${rows.slice(0, 8).map((r) => `${r.read} ${pct(r.share)} (${pct(r.chance)})`).join(" · ")}`);
+      console.log(`  ${rows.slice(0, batch14 ? rows.length : 8).map((r) => `${r.read} ${pct(r.share)} (${pct(r.chance)})`).join(" · ")}`);
       const halves = [E.filter((e) => e.t < mid), E.filter((e) => e.t >= mid)];
       console.log(`  halves: ${halves.map((h) => `${h.length}, longs ${h.filter((e) => e.side === "LONG").length}`).join(" / ")} · distinct hours ${new Set(E.map((e) => hourBucket(e.t))).size}`);
       if (batch12) {

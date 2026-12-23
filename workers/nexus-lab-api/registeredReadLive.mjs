@@ -25,6 +25,10 @@
 // it sits out and says so, never on Orderly's open interest. The limit is longer than an event can outlive its last OKX
 // value (coil + 12h to break + 1h to close + 1h live), so sitting out never skips an event the scoreboard grades.
 //
+// xs_regime_momo (batch 14, 2026-12-23) ranks the ten main-card coins against BTC (ctx.xs, xsRegimeMomo.mjs). It loads the
+// same 11 coins (`coinsFor`) and sits out unless all are there. Closed candles only, and an hour any of them lacks has no
+// ranking, so a late candle can only delay an event, never invent one.
+//
 // rsi_reset_deep (2026-11-19): its rule moved unchanged to app/lib/rsiReset.mjs; the brain runs it through
 // rsiResetDeepAtStamp, which emits each event at its own row instead of one row later (the generator's loop bound),
 // exactly the events the generator emits once the next row lands (rsiReset.test.mjs).
@@ -33,6 +37,7 @@ import { rsiResetDeepAtStamp } from "../../app/lib/rsiReset.mjs";
 import { hourBucket, priceByHour } from "../../app/lib/basisStack.mjs";
 import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, BASIS_RELATIVE_FADE, basisGroupContext, finalBasisRows } from "./basisRelativeFade.mjs";
+import { XS_READS, xsContext } from "./xsRegimeMomo.mjs";
 
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
@@ -59,11 +64,13 @@ export const READ_SERIES = Object.freeze({
 export const seriesFor = (read) => Object.keys(READ_SERIES).filter((k) => k !== "okxOiHist" || OKX_OI_READS.includes(read));
 
 export const usesRegisteredRead = (config) => config?.signalMode === REGISTERED_READ_MODE;
+/** The reads that need all 11 main-card coins loaded, or they sit out. */
+export const GROUP_READS = Object.freeze([...BASKET_READS, ...XS_READS]);
 /** The coins a tick must load to run these reads on the watched coins: the watched ones, BTC (context), and the 11
- * main-card coins when a read needs the basket, the nine basis coins when a read needs the basis group. */
+ * main-card coins when a read needs the basket or the strength ranking (`GROUP_READS`), the nine basis coins when a read needs the basis group. */
 export function coinsFor(reads, watched) {
   const need = new Set([...(watched || []).map((c) => String(c).toUpperCase()), "BTC"]);
-  if ((reads || []).some((r) => BASKET_READS.includes(r))) for (const c of BASKET_COINS) need.add(c);
+  if ((reads || []).some((r) => GROUP_READS.includes(r))) for (const c of BASKET_COINS) need.add(c);
   if ((reads || []).some((r) => BASIS_GROUP_READS.includes(r))) for (const c of BASIS_GROUP_COINS) need.add(c);
   return [...need];
 }
@@ -110,7 +117,7 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
   const btc = sets.find((cs) => String(cs.coin).toUpperCase() === "BTC");
   const ctx = btc ? { btcCandles: candlesByHour(btc.candleHist) } : {};
   const out = {};
-  if (BASKET_READS.includes(read)) {
+  if (GROUP_READS.includes(read)) {
     const have = BASKET_COINS.filter((c) => sets.some((cs) => String(cs.coin).toUpperCase() === c));
     // all 11 or none: a median of the coins that loaded isn't the scoreboard's median (a coin with no rows recorded
     // still counts as loaded: the scoreboard sees it empty too)
@@ -119,7 +126,8 @@ export function registeredReadLive(read, coinSets, now = Date.now(), p = READ_LI
       for (const cs of sets) out[cs.coin] = { side: null, t: null, reason: `11-coin basket not loaded (${missing.join(", ")} missing)` };
       return out;
     }
-    ctx.basket24 = basketContext(sets, RELATIVE_REVERSAL, { asOf: now }).basket24;
+    if (XS_READS.includes(read)) ctx.xs = xsContext(sets).xs;
+    else ctx.basket24 = basketContext(sets, RELATIVE_REVERSAL, { asOf: now }).basket24;
   }
   // basis_relative_fade: the nine basis coins' median basis. All nine or none (as the basket), and only CLOSED hours, for
   // the group AND the coin itself: a basis hour takes its LAST row, so an hour still open (before h + 30 min) could be

@@ -167,10 +167,10 @@ test("FAIL day: the owner hears both FAILs once (the house run too), and the pos
   // Both post-mortems are written and listed (postmortems.mjs: level_reclaim 2026-12-18), so neither FAIL waits on borst.
   assert.match(text, /<b>Needs you<\/b>\nNothing waiting on you\./);
   assert.doesNotMatch(text, /Have Claude write the post-mortem/);
-  // A FAIL with no listed post-mortem still names it as the one step.
-  const unwritten = [{ ...paper[0], axis: "bb_rsi_momentum" }];
+  // A FAIL with no listed post-mortem still names it as the one step. A made-up read: a real one gets its page one day.
+  const unwritten = [{ ...paper[0], axis: "not_written_yet" }];
   assert.match(digestText({ asOf: NOW, stages: null, paper: unwritten, pending: [] }),
-    /bb_rsi_momentum FAILED its 30-trade judgment\. Nothing goes live\.\n {2}1\. \[next\] Have Claude write the post-mortem \(docs\/research\/postmortem-bb_rsi_momentum\.md\)/);
+    /not_written_yet FAILED its 30-trade judgment\. Nothing goes live\.\n {2}1\. \[next\] Have Claude write the post-mortem \(docs\/research\/postmortem-not_written_yet\.md\)/);
   assert.match(text, /funding_basis_split · house run · verdict FAIL/);
   assert.match(text, /level_reclaim · 31 trades \(the first 30 judged\) · parity CLEAN · verdict FAIL/);
 });

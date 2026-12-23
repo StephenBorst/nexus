@@ -22,6 +22,7 @@ import { REGISTERED_READS, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { EXPLORER_READS } from "./explorerReads.mjs";
 import { BASKET_COINS, BASKET_READS, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_READS, basisGroupContext } from "./basisRelativeFade.mjs";
+import { XS_READS, xsContext } from "./xsRegimeMomo.mjs";
 import { openPosition, stepExit, closedPnlPct, DEFAULT_FEE_BPS, BASELINE_RUNS, BASELINE_MIN_TRADES, baselineVerdict, mulberry32, tradesToSeparate } from "./backtest.mjs";
 
 // hourBucket + the oi:hist price spine live in app/lib/basisStack.mjs (shared with the
@@ -872,17 +873,32 @@ function basisCtxOf(btcCs, basketSets) {
   if (!m.has(key)) m.set(key, make());
   return m.get(key);
 }
+// The strength ranking (xs_regime_momo, batch 14): the same main-card sets, BTC as the yardstick, the other ten ranked
+// (xsContext). Only that read gets it, like the basket.
+const XS_GENS = new Set(EXPLORER_READS.filter((r) => XS_READS.includes(r.name)).map((r) => r.gen));
+const _xsCtxs = new WeakMap();
+/** BTC's context + `xs` (the group's strength line by hour): one object per (BTC set, basket sets). */
+function xsCtxOf(btcCs, basketSets) {
+  const make = () => ({ ...btcCtxOf(btcCs), xs: xsContext(basketSets).xs });
+  if (!BUILD_CACHES) return make();
+  const anchor = basketSets[0] || btcCs || NO_BTC;
+  let m = _xsCtxs.get(anchor);
+  if (!m) { m = new Map(); _xsCtxs.set(anchor, m); }
+  const key = `${btcCs ? idOf(btcCs) : 0}|${basketSets.map(idOf).join(",")}`;
+  if (!m.has(key)) m.set(key, make());
+  return m.get(key);
+}
 const _genRuns = new WeakMap();
 /** A read's events on one coin, under one BTC context (+ one basket / basis group for those reads): run once per build. */
 function genEventsOf(gen, cs, btcCs, basketSets = []) {
   const ctxOf = () => (BASKET_GENS.has(gen) ? basketCtxOf(btcCs, basketSets)
-    : BASIS_GENS.has(gen) ? basisCtxOf(btcCs, basketSets) : btcCtxOf(btcCs));
+    : BASIS_GENS.has(gen) ? basisCtxOf(btcCs, basketSets) : XS_GENS.has(gen) ? xsCtxOf(btcCs, basketSets) : btcCtxOf(btcCs));
   if (!BUILD_CACHES) return gen(cs, pmapOf(cs), ctxOf()) || [];
   let byCs = _genRuns.get(gen);
   if (!byCs) { byCs = new WeakMap(); _genRuns.set(gen, byCs); }
   let byCtx = byCs.get(cs);
   if (!byCtx) { byCtx = new Map(); byCs.set(cs, byCtx); }
-  const key = BASKET_GENS.has(gen) || BASIS_GENS.has(gen) ? ctxOf() : btcCs || NO_BTC;
+  const key = BASKET_GENS.has(gen) || BASIS_GENS.has(gen) || XS_GENS.has(gen) ? ctxOf() : btcCs || NO_BTC;
   if (!byCtx.has(key)) byCtx.set(key, gen(cs, pmapOf(cs), ctxOf()) || []);
   return byCtx.get(key);
 }

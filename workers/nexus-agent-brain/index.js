@@ -25,9 +25,9 @@ import { oiDiv4hLive, oiDiv4hRefusal } from "../../app/lib/oiDivReversal.mjs";
 import { engineOpenTrades, usesYardstick, yardstickSignal } from "../../app/lib/yardstickBots.mjs";
 import { OVERLAP_PAIRS } from "../../app/lib/overlapPairs.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
-import { registeredReadLive, registeredReadRefusal, coinsFor, READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
+import { registeredReadLive, registeredReadRefusal, coinsFor, GROUP_READS, READ_SERIES, seriesFor, REGISTERED_READ_MODE } from "../nexus-lab-api/registeredReadLive.mjs";
 import { historyReader } from "../nexus-lab-api/histArchive.mjs";
-import { BASKET_COINS, BASKET_READS } from "../nexus-lab-api/relativeReversal.mjs";
+import { BASKET_COINS } from "../nexus-lab-api/relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS } from "../nexus-lab-api/basisRelativeFade.mjs";
 import { parseLiveLift, liveLifted, LIVE_LIFT_VAR } from "../../app/lib/liveLift.mjs";
 
@@ -158,7 +158,7 @@ export default {
       // ── Any registered read, on paper (house paper runs, borst 2026-11-17) ─────────────────────────
       // Computed ONLY when worker var REGISTERED_READ_PAPER = "true" AND a PAPER config names the read
       // (registeredReadRefusal). Each read runs ONCE a tick on the series this tick already appended, for every
-      // watched coin + BTC (its context) + the 11 main-card coins when a read needs the basket (relative_reversal,
+      // watched coin + BTC (its context) + the 11 main-card coins when a read needs the group (relative_reversal, xs_regime_momo,
       // `coinsFor`), through the scoreboard's own generator. Off ⇒ no raw.registeredReads ⇒ those configs sit out and
       // say so.
       const readsInUse = env.REGISTERED_READ_PAPER === "true"
@@ -185,7 +185,7 @@ export default {
           // read needs count, so a failed OKX read touches no other read
           const unreadCoins = new Set(sets.filter((cs) => seriesFor(read).some((k) => cs[k] === null)).map((cs) => cs.coin));
           const readable = sets.filter((cs) => !unreadCoins.has(cs.coin));
-          // a basket read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
+          // a group read needs all 11 coins' history read this tick, or it sits out (never a median of fewer)
           const basketUnread = BASKET_COINS.filter((c) => unreadCoins.has(c));
           // the basis group (basis_relative_fade) the same way: all nine basis coins read this tick, or it sits out
           const basisUnread = BASIS_GROUP_COINS.filter((c) => unreadCoins.has(c));
@@ -197,7 +197,7 @@ export default {
             const coin = bareOf(symbol);
             const v = unreadCoins.has(coin) || (coin !== "BTC" && unreadCoins.has("BTC") && read === "btc_lead_lag")
               ? { side: null, t: null, reason: "history read failed" }
-              : BASKET_READS.includes(read) && basketUnread.length
+              : GROUP_READS.includes(read) && basketUnread.length
               ? { side: null, t: null, reason: `11-coin basket history read failed (${basketUnread.join(", ")})` }
               : BASIS_GROUP_READS.includes(read) && basisUnread.length
               ? { side: null, t: null, reason: `9-coin basis history read failed (${basisUnread.join(", ")})` }

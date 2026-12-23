@@ -126,7 +126,7 @@ export const HOUSE_JUDGED_RUNS_OI_COIL_BREAK_OKX = Object.freeze(["oi_coil_break
 // Bots with no page of their own (borst 2026-12-22): the ruling fixes the first-30 arithmetic once, for all of them. A new
 // bot adds its line to that page's table and its name here, in the PR that starts it. No signature.
 export const OPEN_OBSERVATORY_DOC = "docs/research/open-observatory.md";
-export const HOUSE_RUNS_OPEN = Object.freeze(["session_momentum", "basis_relative_fade", "range_z_fade"]);
+export const HOUSE_RUNS_OPEN = Object.freeze(["session_momentum", "basis_relative_fade", "range_z_fade", "xs_regime_momo"]);
 const HOUSE_PAGES = Object.freeze([
   { runs: HOUSE_JUDGED_RUNS, doc: HOUSE_JUDGMENT_DOC, signedAt: "2026-11-20T00:00:00Z" },    // borst, 2026-11-20 ("signed")
   { runs: HOUSE_JUDGED_RUNS_B6, doc: HOUSE_JUDGMENT_DOC_B6, signedAt: "2026-12-03T00:00:00Z" }, // borst, 2026-12-03 ("signed")
