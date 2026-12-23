@@ -11,6 +11,12 @@ export function decimalsOf(step) {
   return i < 0 ? 0 : s.length - i - 1;
 }
 
+/** The same price as text for a price box: no "$", no thousands commas. "" = not read. */
+export function inputPrice(p, tick) {
+  const v = num(p);
+  return v > 0 && num(tick) > 0 ? v.toFixed(decimalsOf(tick)) : "";
+}
+
 /** A price at the market's own step, so a snapped level prints exactly as it will be sent. "—" = not read. */
 export function tickPrice(p, tick) {
   const v = num(p);

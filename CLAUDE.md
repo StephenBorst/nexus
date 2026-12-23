@@ -2613,14 +2613,23 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
-- **Simple | Pro** (borst 2026-12-23, PR 1 of 3 of the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`): the
+- **Simple | Pro** (borst 2026-12-23, PR 2 of 3 of the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`, `simpleTicket`, `openOrders`): the
   device's pick is `nx_trade_mode_v1`, **Pro is the default until borst says otherwise**. `Symbol.tsx` picks `ProView` (Orderly's page
   + the LAB / read / risk strips, which left Layout.tsx) or `SimpleView`; each is its own chunk (`pages/perp/views.ts`, one loader for
   lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
-  `@orderly.network/trading`, `ui-*` or `markets` (test-pinned). Budgeted apart (`/perp`, `/perp simple`), measured apart (three
+  `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). Budgeted apart (`/perp`, `/perp simple`), measured apart (three
   `/perp simple` CLS targets), thumb-dragged apart (viewport360 `checkSimplePhone`).
-  Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · positions · `Read ETH →`. Nothing is stacked
-  above the chart. **Read only** until PR 2's ticket (test-pinned: no order call in its files).
+  Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
+  is stacked above the chart.
+  **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
+  position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
+  Two taps place (one if Pro's "Order confirmation" is off; the slippage cap is Pro's setting too, 1% default). The second tap sends
+  exactly the order the button names and lapses after 8 s or on any change. Any unread or stale source = no order (`waitingFor`). A leverage
+  pill changes nothing until an order is placed. Cross margin only: an isolated market goes to Pro. TP / SL rides inside the entry as one
+  Orderly BRACKET, never a second call. **A lost reply is looked up by our own `client_order_id`, never re-sent and never called "nothing
+  placed"**; a 5xx is a lost reply (`orderReply.mjs`, shared with the Bracket Ticket). The result prints ABOVE the button (under it, the
+  phone's bottom bar covers it). Close = 1 tap, whole position, market, reduce only, no slippage cap, as Pro. Cancel = 1 tap; an exit is
+  named "TP / SL", never as an entry. Account status −1 (a phone linked by QR) can trade (`tradingOn`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
@@ -2842,7 +2851,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   viewport360): wherever Orderly draws its phone header (`useScreen`, ≤ 1023.98px, `NAV_DOCK_QUERY`: phones AND tablets, never beside the desktop header) a floating capsule dock (12px sides, ≤ 480px centred, 10px + inset off the bottom, `--nx-glass*` = 0.90 obsidian + 12px
   blur + a lit rim), five equal tabs with every label shown; solid under reduce-transparency / no blur support. Anything fixed at
   the bottom reads `--nx-nav-offset`; page padding is the scaffold root's alone (`--nx-nav-reserve`). The header's glass sits on
-  `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The bell
+  `::before`, NEVER on the header: backdrop-filter there re-anchors the bell's fixed panel. Language lives in the drawer. The dock and the
+  ◆ orb hide while a box has focus and return `TAP_DONE_MS` 300 after it loses it, or they take the tap that caused the blur
+  (`useTypingFocus`; viewport360 does the real tap). The bell
   shows a dot: bone = yours, graphite = signals (`bellTone`); counts stay in its panel and its aria-label. The network badge is a
   32px circle, 44px to tap (`.nx-nav-chain`). The dock's Menu tab is the only way into the drawer (no header hamburger). The ◆ orb is hidden
   on a tablet's Trade page as on a phone's. Trade's "← Markets" row is off under 768px in CSS.

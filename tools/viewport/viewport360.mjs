@@ -334,6 +334,29 @@ async function checkSimplePhone(route) {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (wide > 0) problems.push(`Simple scrolls ${wide}px sideways`);
     if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_after_drag.png") });
+    // the ticket at its fullest: a limit order with TP / SL. Boxes stay inside the page, and 16px text or iOS zooms on focus.
+    const ticket = page.locator(".nx-ticket");
+    await ticket.getByRole("button", { name: "Limit" }).tap();
+    await ticket.getByRole("button", { name: "Add TP / SL" }).tap();
+    const boxes = await ticket.evaluate((el) => [...el.querySelectorAll(".nx-ticket-field")].map((f) => ({ name: f.querySelector("label").textContent, right: f.getBoundingClientRect().right - el.getBoundingClientRect().right, font: parseFloat(getComputedStyle(f.querySelector("input")).fontSize) })));
+    if (boxes.length !== 4) problems.push(`the ticket shows ${boxes.length} boxes, not price, size, take profit and stop loss`);
+    for (const f of boxes) { if (f.right > 1) problems.push(`the ${f.name} box runs ${Math.round(f.right)}px past the ticket`); if (f.font < 16) problems.push(`the ${f.name} box is ${f.font}px text: iOS zooms the page on focus`); }
+    const cta = await ticket.locator("button.nx-ticket-auth, button.nx-pill-silver").boundingBox();
+    if (!(cta && cta.height >= 44 && cta.width >= 300)) problems.push(`the ticket's button is ${cta ? `${cta.width}x${cta.height}` : "missing"}`);
+    if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_ticket.png"), fullPage: true });
+    // typing hides the bottom bar and a tap brings it back: the tap must still reach the button that was there (2026-12-23)
+    await ticket.getByLabel("Size", { exact: true }).fill("25");
+    const at = await ticket.locator("button.nx-ticket-auth, button.nx-pill-silver").evaluate((b) => {
+      window.scrollBy(0, b.getBoundingClientRect().bottom - (window.innerHeight - 24));
+      document.addEventListener("click", (e) => { window.__tapHit = b.contains(e.target); e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, once: true });
+      const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.waitForTimeout(400);
+    if (!(await page.evaluate(() => document.documentElement.classList.contains("nx-bottom-nav-hidden")))) problems.push("the bottom bar is up while typing a size, so the tap check proves nothing");
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(600);
+    if ((await page.evaluate(() => window.__tapHit)) !== true) problems.push("the bottom bar came back under the finger and took the tap meant for the ticket's button");
+    if (await page.evaluate(() => document.documentElement.classList.contains("nx-bottom-nav-hidden"))) problems.push("the bottom bar never came back after typing");
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector(".nx-simple", { timeout: 20000 }); // remembered on this device
     await tap("Pro");

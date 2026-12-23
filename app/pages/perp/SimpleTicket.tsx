@@ -1,0 +1,165 @@
+// The ticket on Simple (borst 2026-12-23, PR 2): side, market or limit, size, leverage, one folded TP / SL row, one button.
+// Two taps place an order (one if Order confirmation is off in Pro). Every number, word and refusal: app/lib/simpleTicket.mjs.
+import { useEffect, useId, useState, type ReactNode } from "react";
+import {
+  useAccountInfo, useCollateral, useHoldingStream, useLeverageBySymbol, useLocalStorage, useMarginModeBySymbol, usePositions, useWsStatus,
+} from "@orderly.network/hooks";
+import { useCanTrade } from "@orderly.network/react-app";
+import { MarginMode } from "@orderly.network/types";
+import { AuthGuard } from "@orderly.network/ui-connector";
+import { C, MONO, SIGNAL, UI } from "@/config/theme";
+import { Button, Chevron } from "@/components/ui";
+import { setTradeMode } from "@/hooks/useTradeMode";
+import type { Plan, SimpleOrders } from "@/hooks/useSimpleOrders";
+import { accountFresh, feedTicks } from "@/lib/priceFeedWatch.mjs";
+import {
+  cleanNumber, collateralRead, confirmLabel, CONFIRM_KEY, CONFIRM_TTL_MS, DEFAULT_SLIPPAGE_PCT, needsConfirm, sameOrder, simpleTicket, SIZE_PCTS, SLIPPAGE_KEY, slippagePct, tapResult, waitingFor,
+} from "@/lib/simpleTicket.mjs";
+import { decimalsOf, inputPrice } from "@/lib/tickPrice.mjs";
+import { TONE } from "./tone";
+
+type Side = "LONG" | "SHORT";
+type OrderType = "MARKET" | "LIMIT";
+const SIDES: Array<{ id: Side; label: string; tone: string }> = [{ id: "LONG", label: "Long", tone: "up" }, { id: "SHORT", label: "Short", tone: "down" }];
+const TYPES: Array<{ id: OrderType; label: string }> = [{ id: "MARKET", label: "Market" }, { id: "LIMIT", label: "Limit" }];
+// the stored text as it is: the rules read it, broken values included
+const asStored = { parseJSON: (<T,>(v: string | null) => v as T) };
+
+function Field({ label, value, onChange, right }: { label: string; value: string; onChange: (v: string) => void; right?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="nx-ticket-field">
+      <label htmlFor={id} style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{label}</label>
+      <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: 16, color: C.text.fog }}>$</span>
+      <input id={id} type="text" inputMode="decimal" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder="0" value={value}
+        onChange={(e) => onChange(e.target.value)} style={{ fontFamily: MONO, color: C.text.bright }} />
+      {right}
+    </div>
+  );
+}
+
+export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
+  symbol: string; mark: number | null; priceAt: number | null; infos: Record<string, object> | null; orders: SimpleOrders;
+}) {
+  const [side, setSide] = useState<Side>("LONG");
+  const [type, setType] = useState<OrderType>("MARKET");
+  const [sizeText, setSize] = useState("");
+  const [pct, setPct] = useState<number | null>(null);
+  const [priceText, setPrice] = useState("");
+  const [picked, setPicked] = useState<number | null>(null);
+  const [exits, setExits] = useState(false);
+  const [tpText, setTp] = useState("");
+  const [slText, setSl] = useState("");
+  const [armed, setArmed] = useState<{ plan: Plan; at: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 2_000); return () => window.clearInterval(id); }, []);
+
+  const canTrade = useCanTrade();
+  const ws = String(useWsStatus());
+  const { totalCollateral } = useCollateral();
+  const holdings = useHoldingStream();
+  const positions = usePositions();
+  const accountInfo = useAccountInfo().data;
+  const { marginMode, isLoading: modeLoading, error: modeError } = useMarginModeBySymbol(symbol, MarginMode.CROSS);
+  const currentLeverage = useLeverageBySymbol(symbol, MarginMode.CROSS) ?? null;
+  const [confirmRaw] = useLocalStorage<string>(CONFIRM_KEY, "true", asStored);
+  const [slipRaw] = useLocalStorage<string>(SLIPPAGE_KEY, String(DEFAULT_SLIPPAGE_PCT), asStored);
+
+  const t = simpleTicket({
+    symbol, side, type, sizeText, pct, priceText, tpText: exits ? tpText : "", slText: exits ? slText : "", leverage: picked, currentLeverage, marginMode, mark, infos,
+    accountInfo, collateral: canTrade && !holdings.isLoading ? Number(totalCollateral) : null, positions: canTrade ? (positions as object[] | null) : null, slippage: slippagePct(slipRaw),
+    waiting: canTrade ? waitingFor({
+      priceAt, connected: ws === "connected", accountLive: accountFresh(now, feedTicks.privateAt()), heard: feedTicks.privateAt() > 0, holdingsRead: !holdings.isLoading && !!holdings.data && collateralRead(totalCollateral, holdings.usdc?.holding), positionsRead: !!positions, marginRead: !modeLoading && !modeError, now,
+    }) : null,
+  });
+  const plan = t.plan as Plan | null;
+
+  // the confirm step lets go by itself: after a few seconds, or the moment the order is no longer the one it named
+  useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(null), Math.max(0, armed.at + CONFIRM_TTL_MS - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [armed]);
+  const asking = armed && sameOrder(armed.plan, plan) ? armed : null;
+  const lapsed = !!armed && !asking;
+  useEffect(() => { if (lapsed) setArmed(null); }, [lapsed]);
+
+  const priceDp = t.tick ? decimalsOf(t.tick) : 8;
+  const { clearLine } = orders;
+  const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
+  const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && !priceText) setPrice(inputPrice(mark, t.tick)); });
+  const go = async (button: HTMLElement) => {
+    if (t.pro) { setTradeMode("pro"); return; }
+    if (!plan || orders.placing) return;
+    const tap = tapResult({ confirm: needsConfirm(confirmRaw), armedAt: asking?.at ?? null, now: Date.now() });
+    if (tap === "ignore") return;
+    if (tap === "arm") { clearLine(); setArmed({ plan, at: Date.now() }); button.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    const send = asking?.plan ?? plan;
+    setArmed(null);
+    if (await orders.place(send, t.tick)) { setSize(""); setPct(null); setTp(""); setSl(""); setPicked(null); }
+  };
+
+  const quiet = { margin: 0, fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog } as const;
+  const legLine = (v: { text: string; tone: string } | null) => v && <span aria-label="Profit or loss there, before fees" style={{ fontFamily: MONO, fontSize: 12.5, whiteSpace: "nowrap", color: TONE[v.tone] }}>{v.text}</span>;
+  return (
+    <section aria-label={`Trade ${t.coin}`} className="nx-ticket">
+      <div role="group" aria-label="Side" className="nx-ticket-sides">
+        {SIDES.map((s) => (
+          <button key={s.id} type="button" aria-pressed={s.id === side} onClick={() => edit(() => setSide(s.id))}
+            style={{ fontFamily: UI, fontSize: 14.5, fontWeight: 600, color: s.id === side ? TONE[s.tone] : C.text.fog }}>{s.label}</button>
+        ))}
+      </div>
+      <div className="nx-ticket-row">
+        <div role="group" aria-label="Order type" className="nx-ticket-pills">
+          {TYPES.map((x) => (
+            <button key={x.id} type="button" className="nx-hit" aria-pressed={x.id === type} onClick={() => pickType(x.id)}
+              style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: x.id === type ? C.text.bright : C.text.fog }}>{x.label}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Leverage" className="nx-ticket-pills">
+          {t.choices.map((l) => (
+            <button key={l} type="button" className="nx-hit" aria-pressed={l === t.leverage} onClick={() => edit(() => setPicked(l))}
+              style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: l === t.leverage ? C.text.bright : C.text.fog }}>{l}×</button>
+          ))}
+        </div>
+      </div>
+      {t.leverageNote && <p role="status" style={quiet}>{t.leverageNote}</p>}
+
+      {type === "LIMIT" && (
+        <Field label="Price" value={priceText} onChange={(v) => edit(() => setPrice(cleanNumber(v, priceDp)))}
+          right={<button type="button" className="nx-hit nx-ticket-link" onClick={() => edit(() => setPrice(inputPrice(mark, t.tick)))} style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.fog }}>Mark</button>} />
+      )}
+      <Field label="Size" value={t.sizeShown ?? sizeText} onChange={(v) => edit(() => { setPct(null); setSize(cleanNumber(v, 2)); })}
+        right={t.maxText && <span style={{ fontFamily: UI, fontSize: 12, whiteSpace: "nowrap", color: C.text.fog }}>{t.maxText}</span>} />
+      <div role="group" aria-label="Size as a share of your maximum" className="nx-ticket-pcts">
+        {SIZE_PCTS.map((p) => (
+          <button key={p} type="button" className="nx-hit" aria-pressed={p === pct} disabled={!t.maxText} onClick={() => edit(() => { setSize(""); setPct(p); })}
+            style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: p === pct ? C.text.bright : C.text.fog }}>{p === 100 ? "Max" : `${p}%`}</button>
+        ))}
+      </div>
+      <p className="nx-ticket-split" style={quiet}><span>{t.marginText ?? "Size is the position’s value."}</span><span style={{ fontFamily: MONO }}>{t.qtyText}</span></p>
+
+      <button type="button" className="nx-ticket-fold" aria-expanded={exits} onClick={() => edit(() => setExits(!exits))} style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.fog }}>
+        {exits ? "Remove TP / SL" : "Add TP / SL"}<Chevron open={exits} />
+      </button>
+      {exits && (
+        <div className="nx-ticket-exits">
+          <Field label="Take profit" value={tpText} onChange={(v) => edit(() => setTp(cleanNumber(v, priceDp)))} right={legLine(t.tp)} />
+          <Field label="Stop loss" value={slText} onChange={(v) => edit(() => setSl(cleanNumber(v, priceDp)))} right={legLine(t.sl)} />
+        </div>
+      )}
+
+      {/* what happened takes this line's place, right above the button just tapped: under it a phone's bottom bar covers it */}
+      {orders.line
+        ? <p role={orders.line.tone === "alarm" ? "alert" : "status"} className={orders.line.tone === "alarm" ? "nx-ticket-alarm" : undefined}
+          style={{ ...quiet, fontSize: 13, textAlign: "center", color: orders.line.tone === "alarm" ? SIGNAL.watch : C.text.bright }}>{orders.line.text}</p>
+        : <p style={{ ...quiet, textAlign: "center" }}>{t.est}</p>}
+      <AuthGuard buttonProps={{ className: "nx-btn-primary nx-ticket-auth", fullWidth: true }}>
+        <Button variant="primary" size="lg" full disabled={orders.placing || !(t.ready || t.pro)} onClick={(e) => { void go(e.currentTarget); }} className="nx-ticket-cta" style={{ minHeight: 48 }}>
+          {orders.placing ? "Placing…" : asking ? confirmLabel(asking.plan) : t.label}
+        </Button>
+      </AuthGuard>
+      <p className="nx-ticket-how" style={{ ...quiet, textAlign: "center" }}>{canTrade ? t.how : null}</p>
+    </section>
+  );
+}

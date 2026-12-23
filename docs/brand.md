@@ -25,6 +25,9 @@ for the app, every share card and every link preview.
      green on a buy, red on a sell (decided 2026-09-30, borst via Ember). The colour is a
      safety check against a buy/sell mis-tap, not decoration. `<Button side="buy|sell">` in
      `app/components/ui` is the only way to get it. Every other button is bone.
+     **Simple on /perp is the exception** (borst 2026-12-23): the side's colour sits on the TEXT of the selected
+     Long / Short pill, and the button that places the order is `.nx-pill-silver` and names the order in words
+     ("Confirm Long ETH · $250"), so the words are the mis-tap check.
 
    Everything else is monochrome: a LONG / SHORT label on a call, an entry / stop / take-profit
    level, a count, a rate, a score, a status like ACTIVE, a live dot, an "agrees / against" stance.

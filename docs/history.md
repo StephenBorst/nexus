@@ -2908,3 +2908,16 @@ switch, Simple's header, our own candle chart and read-only positions. The ticke
   shipping; the candles are Orderly's bars as sent.
 - Seen, not changed: at 1440px Pro's order entry column runs about 40px past the right edge with no wallet and no live data (1224 to
   1480), the same before and after this change.
+
+## 2026-12-23 · Simple gets its ticket (PR 2 of the /perp redesign: Pro still the default)
+The ticket, one-tap Close, open orders with one-tap Cancel. borst had fixed the two-tap confirm, value sizing, the 1% cap and the silver
+button in the plan. Built and driven end to end against a fake Orderly in a browser (random throwaway key, every private call answered
+locally); no real order was placed in testing. What that run caught, all fixed before the PR:
+
+- The result line sat under the button, where the phone's bottom bar covers it: "may still have gone through" was invisible.
+- The Take profit / Stop loss boxes ran off a 360px screen.
+- A funded account could read "No collateral free" while Orderly's total was still being worked out (it starts at 0).
+- A phone linked by QR code (account status −1) read as "trading not enabled". The positions list from PR 1 had the same fault.
+- The bottom bar hides while a box has focus and came back one frame after it lost it, before the tap that took the focus had become
+  a click: a button sitting where the bar returns lost its tap to the bar. App-wide, on every form. `TAP_DONE_MS` 300 now waits it out.
+- A 502 / 504 on a placed order read as "refused, nothing placed". The Bracket Ticket shared that rule and got the same fix.

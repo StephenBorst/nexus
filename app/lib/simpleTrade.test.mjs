@@ -71,6 +71,7 @@ test("no wallet, not enabled, reading, unread and flat are five different lines"
   const lines = [positionsNote({ ...on, address: undefined }), positionsNote({ ...on, status: TRADING_ENABLED - 1 }), positionsNote({ ...on, loading: true }), positionsNote({ ...on, rows: null }), positionsNote(on)];
   assert.equal(new Set(lines).size, 5);
   assert.equal(lines[4], "No open positions.");
+  assert.equal(positionsNote({ ...on, status: -1 }), "No open positions.", "a phone linked by QR trades with no wallet connected");
   assert.match(lines[3], /Couldn’t read/);
   assert.equal(positionsNote({ ...on, rows: [{}], count: 1 }), null);
 });
