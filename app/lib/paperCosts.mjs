@@ -3,7 +3,7 @@
 // account pays both. This re-reads the RETAINED paper rows (state.paper_trades, last 50) with:
 //   fees    = (entry notional + exit notional) × the taker rate, in bps per side
 //   funding = entry notional × the funding the position paid while held (heldFundingBps, from
-//             the hourly rates in oi:hist), positive = paid, negative = collected
+//             the hourly rates in oi:hist, each over its market's own period), positive = paid, negative = collected
 // Display only: nothing here writes the ledger, and exec is untouched. A row whose funding
 // can't be read (an hour with no recorded rate) is counted in `fundingMissing` and left out
 // of the funding sum, never read as free.
@@ -35,7 +35,7 @@ const round2 = (v) => Math.round(v * 100) / 100;
 export function paperCostReread(trades, { feeBps, oiHistBySymbol = {} }) {
   const fmaps = new Map();
   const fmapFor = (sym) => {
-    if (!fmaps.has(sym)) fmaps.set(sym, oiHistBySymbol[sym] ? fundingByHour(oiHistBySymbol[sym]) : null);
+    if (!fmaps.has(sym)) fmaps.set(sym, oiHistBySymbol[sym] ? fundingByHour(oiHistBySymbol[sym], sym) : null);
     return fmaps.get(sym);
   };
   let gross = 0, fees = 0, funding = 0, counted = 0, fundingMissing = 0, skipped = 0;

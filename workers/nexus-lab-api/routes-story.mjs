@@ -60,7 +60,7 @@ export async function composeStory(env, { now = Date.now() } = {}) {
   // Unread funding = null: marketStory leaves those trades out and says how many.
   // The kept history, not the 91-day window: an all-time total needs the funding of its oldest trade (histArchive.mjs).
   const history = fundingHistory(env.NEXUS_AGENT || env.LAB_STORE);
-  const funding = await Promise.all(symbols.map(async (s) => { const rows = await history(s); return rows ? fundingByHour(rows) : null; }));
+  const funding = await Promise.all(symbols.map(async (s) => { const rows = await history(s); return rows ? fundingByHour(rows, s) : null; }));
   let regime = null;
   try { regime = await readJsonStrict(env.LAB_STORE, REGIME_KEY, { isShape: isDoc }); } catch { regime = null; }
   const btc4h = regime && now - Number(regime.builtAt) <= REGIME_STALE_MS ? regime.trend?.state ?? null : null;

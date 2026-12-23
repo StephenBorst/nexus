@@ -19,7 +19,7 @@ test("context at an entry: BTC's regime by the regime rules, funding carried ≤
     const c = 50_000 + i * 10 + Math.sin(i / 7) * 80;
     return { t: Date.UTC(2026, 9, 10) + i * H, o: c - 5, h: c + 40 + (i % 9), l: c - 40 - (i % 5), c };
   });
-  const fmap = fundingByHour([{ t: Date.UTC(2026, 10, 20, 9), funding: 0.0002 }]), at = Date.UTC(2026, 10, 20, 14);
+  const fmap = fundingByHour([{ t: Date.UTC(2026, 10, 20, 9), funding: 0.0002 }], "PERP_BTC_USDC"), at = Date.UTC(2026, 10, 20, 14);
   const ctx = contextAt(at, contextInputs(btc), fmap);
   assert.equal(ctx.trend, "UP");
   assert.ok(Number.isFinite(ctx.volPct));

@@ -179,7 +179,7 @@ test("a DELISTED trade counts like any other: price move, fees, funding, one of 
   const row = state.paper_trades[0];
   const rows = []; // hourly funding until the last row the brain could write: 07:01
   for (let t = T0 - 60 * 24 * H; t <= T0 - H; t += H) rows.push({ t: t + MIN, price: 1, oi: 1, funding: 0.0001 });
-  const fmap = fundingByHour(rows);
+  const fmap = fundingByHour(rows, "PERP_WLD_USDC");
   assert.equal(row.reason, "DELISTED");
   const usd = tradeUsd(row, { feeBps: 2.5, fmap });
   assert.ok(Number.isFinite(usd), "closed within minutes: its funding reads");

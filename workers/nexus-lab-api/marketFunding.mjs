@@ -3,6 +3,7 @@
 // over Orderly's last 100 settled rates). Both kept 6 h in LAB_STORE. A failed read is null, never "normal".
 import { fundingStretched } from "./logic.mjs";
 import { mapLimit, orderlyGet, ORDERLY_CONCURRENCY } from "./orderlyGet.mjs";
+import { periodsFromInfo } from "../../app/lib/funding.mjs";
 import { quoteOf, STRETCH_FLOOR_PCT_YR } from "../../app/lib/marketQuotes.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
@@ -18,8 +19,7 @@ export async function fundingPeriods(kv, { get = orderlyGet, now = Date.now() } 
   const hit = await stored(kv, PERIODS_KEY);
   if (hit?.p && now - hit.at < FUNDING_KEEP_MS) return hit.p;
   try {
-    const rows = (await get(`${ORDERLY}/v1/public/info`))?.data?.rows ?? [];
-    const p = Object.fromEntries(rows.filter((r) => r?.symbol && Number(r.funding_period) > 0).map((r) => [r.symbol, Number(r.funding_period)]));
+    const p = periodsFromInfo((await get(`${ORDERLY}/v1/public/info`))?.data?.rows);
     if (Object.keys(p).length) {
       try { await kv.put(PERIODS_KEY, JSON.stringify({ at: now, p })); } catch { /* best-effort */ }
       return p;

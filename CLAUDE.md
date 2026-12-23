@@ -707,6 +707,9 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `GET /agent/:a/paper-costs` re-reads the retained rows with a taker fee on both legs + recorded funding
   (`app/lib/paperCosts.mjs`; fee = worker var `PAPER_TAKER_FEE_BPS` = 2.5, the account's rate (Gold tier); unset = 3 bps/side labelled "assumed"; a row with no
   recorded rate is counted missing, never free), shown as AFTER COSTS (`PaperCostLine`). Display only.
+  **Funding by the market's own period** (borst 2026-12-23, `fundingByHour(rows, symbol)`, funding.mjs, tested): each `oi:hist` row the brain
+  writes carries `fp`, the funding period in force (hours), so a later change by Orderly never reprices an old trade. Rows from before
+  the stamp read `RECORDED_PERIODS` (from Orderly's settlement times; frozen, never add to it); an unknown period = funding unread, never 8h.
 - **Parity** (`GET /agent/:a/parity`, `app/lib/paperParity.mjs`): pairs paper entries with the graded events, explains
   misses (busy incl. the OPEN position, daily caps on the wallet's own day via `lastReset`, another market won).
   Leftovers = DRIFT. The window starts where the record began (`parityWindowStart`: the later of `started_at`,

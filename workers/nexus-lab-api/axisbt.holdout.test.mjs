@@ -73,11 +73,11 @@ test("never sold: the staged basis feed leaves every holdout coin out", () => {
 
 test("the brain records price/OI + candles for the holdout, and nothing in its signal path reads the list", () => {
   const b = readFileSync(join(HERE, "..", "nexus-agent-brain", "index.js"), "utf8");
-  assert.match(b, /await recordOiForSymbols\(HOLDOUT_PERPS, env\);/);
+  assert.match(b, /await recordOiForSymbols\(HOLDOUT_PERPS, env, periodsOf\);/);
   assert.match(b, /recordCandlesForSymbols\(\[\.\.\.HARNESS_SYMBOLS, \.\.\.HOLDOUT_PERPS/);
   assert.equal((b.match(/HOLDOUT_PERPS/g) || []).length, 3, "the import + the two recorders, nothing else");
   // the whole scorecard universe gets the price spine the grader needs, not just the six core markets
-  assert.match(b, /await recordOiForSymbols\(HARNESS_SYMBOLS\.filter\(\(s\) => !OI_CORE_SYMBOLS\.includes\(s\)\), env\);/);
+  assert.match(b, /await recordOiForSymbols\(HARNESS_SYMBOLS\.filter\(\(s\) => !OI_CORE_SYMBOLS\.includes\(s\)\), env, periodsOf\);/);
 });
 
 // 1s per call, every call counted one after another:

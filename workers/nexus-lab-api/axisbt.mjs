@@ -807,7 +807,7 @@ const _coinMaps = new WeakMap();
 const coinMaps = (cs) => { if (!BUILD_CACHES) return {}; let d = _coinMaps.get(cs); if (!d) { d = {}; _coinMaps.set(cs, d); } return d; };
 const pmapOf = (cs) => (coinMaps(cs).pmap ??= priceByHour(cs.oiHist));
 const cbhOf = (cs) => (coinMaps(cs).cbh ??= candlesByHour(cs.candleHist));
-const fmapOf = (cs) => (coinMaps(cs).fmap ??= fundingByHour(cs.oiHist));
+const fmapOf = (cs) => (coinMaps(cs).fmap ??= fundingByHour(cs.oiHist, `PERP_${cs.coin}_USDC`));
 // A coin's drift over h hours depends only on its price spine, never on the read: every read on the same coin in one
 // build used to re-walk the whole spine per horizon. Cached per spine (pmap, itself built once per coin set) + h.
 const _drift = new WeakMap();
