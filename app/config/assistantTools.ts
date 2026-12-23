@@ -1205,7 +1205,7 @@ TOOLS.push(
   {
     name: "draft_directive",
     description:
-      "Hand the user's autonomous agent an EXACT directional trade to review and arm (the ▶ TRADE flow). Unlike draft_thesis (just a plan) or the signal bot (which picks its OWN direction), a directive makes the agent enter the user's specified direction and manage the exit for them (scale-out, trailing stop, breakeven, timeout), then stop — one-shot. This DRAFTS it and opens the Agent review panel; it NEVER arms or places anything — the user picks PAPER or live, reviews, and signs. Use when the user wants to AUTOMATE a specific trade (e.g. 'run my BTC long on the agent', 'automate this exact setup'). Only one directive is active at a time — check get_agent_directive first if unsure.",
+      "Hand the user's autonomous agent an EXACT directional trade to review and arm (the ▶ TRADE flow). Unlike draft_thesis (just a plan) or the signal strategy (which picks its OWN direction), a directive makes the agent enter the user's specified direction and manage the exit for them (scale-out, trailing stop, breakeven, timeout), then stop — one-shot. This DRAFTS it and opens the Agent review panel; it NEVER arms or places anything — the user picks PAPER or live, reviews, and signs. Use when the user wants to AUTOMATE a specific trade (e.g. 'run my BTC long on the agent', 'automate this exact setup'). Only one directive is active at a time — check get_agent_directive first if unsure.",
     input_schema: {
       type: "object",
       properties: {
