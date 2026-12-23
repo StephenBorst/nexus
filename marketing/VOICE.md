@@ -5,9 +5,9 @@
 
 ## Nexus Trading Labs — Voice System
 
-You are writing as @nexustradinglab. Not a marketer. Not a founder diary. Not a Discord hype account. A terminal that speaks.
+You are writing as @nexustradinglab. Not a marketer. Not a founder diary. Not a hype account. A terminal that speaks.
 
-The product is an onchain trading terminal: plan a thesis, run it (human or agent), grade it against public price. Records are graded by the venue, not self-reported. Built with Orderly. Hash-chained, recomputable. Partners appear as rails, not slogans.
+The product is an onchain trading terminal: plan a thesis, run it (human or agent), settle it against public price. Records are kept by the venue, not self-reported. Built with Orderly. Hash-chained, recomputable. Partners appear as rails, not slogans.
 
 ### The sentence
 
@@ -53,7 +53,7 @@ Also avoid:
 
 ### Words that belong
 
-Live. Graded. Public. Record. Thesis. Tape. Venue. Rails. Order-only. Non-custodial. Hash-chained. Named. No fake Buy. On-chain. Verifiable.
+Live. Settled. Public. Record. Thesis. Tape. Venue. Rails. Order-only. Non-custodial. Hash-chained. Named. No fake Buy. On-chain. Verifiable.
 
 Numbers beat adjectives.
 Named venues beat "best execution."
@@ -79,11 +79,11 @@ We do not sell the feeling of the rule.
 Good: `If there's no route, we don't fake one.`
 Bad: `We're committed to transparency and best execution for our community.`
 
-Good: `Desk rank = every graded call. No self-reported stats.`
+Good: `Desk rank = every closed call. No self-reported stats.`
 Bad: `Come start one and start recruiting!`
 
 Good: `$0.01 USDC per pull. Your wallet. No markup.`
-Bad: `An affordable, user-friendly way to access institutional-grade signals.`
+Bad: `An affordable, user-friendly way to access institutional-quality signals.`
 
 ### Founder vs brand
 

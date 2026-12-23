@@ -63,7 +63,7 @@ export function WindowGradeCard({
     <div className="nx-obsidian nx-fade-in" style={card}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div style={label}>◆ THE GRADE · BY WINDOW</div>
+        <div style={label}>◆ THE RECORD · BY WINDOW</div>
         <div role="tablist" style={{ display: "flex", gap: 4 }}>
           {WINDOW_KEYS.map((k) => {
             const on = k === active;
@@ -82,7 +82,7 @@ export function WindowGradeCard({
 
       {fellBack && active === "ALL" && (
         <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 10 }}>
-          30D has too few trades to grade. Showing ALL. Tap 30D to see it accruing.
+          30D has too few trades to read. Showing ALL. Tap 30D to see it accruing.
         </div>
       )}
 
@@ -107,8 +107,8 @@ export function WindowGradeCard({
           <div>
             <div style={{ fontFamily: UI, fontSize: 18, fontWeight: 700, color: FOG }}>ACCRUING</div>
             <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, marginTop: 4 }}>
-              {g.trades} closed trade{g.trades === 1 ? "" : "s"} in {active} · needs {minFor} to grade
-              {g.trades > 0 ? ` · ${signed(g.net)} net so far (a fact, not a grade)` : ""}
+              {g.trades} closed trade{g.trades === 1 ? "" : "s"} in {active} · needs {minFor} needed
+              {g.trades > 0 ? ` · ${signed(g.net)} net so far (a fact, not a rating)` : ""}
             </div>
           </div>
         )
@@ -130,7 +130,7 @@ export function WindowGradeCard({
 
       {hasTape && partialKeys.includes(active) && (
         <div style={{ fontFamily: MONO, fontSize: 10, color: WARN, marginTop: 10 }}>
-          partial tape. Hyperliquid serves only a wallet&apos;s 10,000 most recent fills, and {active} reaches back before them. Graded on what&apos;s served.
+          partial tape. Hyperliquid serves only a wallet&apos;s 10,000 most recent fills, and {active} reaches back before them. Counted on what&apos;s served.
         </div>
       )}
 
@@ -195,7 +195,7 @@ export function ShareXrayButton({ address, isMobile }: { address: string; isMobi
   };
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <button onClick={onShare} className="nx-btn" title="Share this x-ray. The link unfurls with the 30D grade card"
+      <button onClick={onShare} className="nx-btn" title="Share this x-ray. The link unfurls with the 30D record card"
         style={{ padding: "4px 11px", fontSize: 12, borderColor: state === "copied" ? BONE : undefined, color: state === "copied" ? BONE : undefined }}>
         {state === "copied" ? "Link copied ✓" : "↗ Share"}
       </button>
@@ -220,7 +220,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
       ) : (() => {
         // Extract graded days or trades from reasons or evidence if present
         const reasonText = gate.reasons.join(" ");
-        const daysMatch = reasonText.match(/(\d+)\s+graded day/);
+        const daysMatch = reasonText.match(/(\d+)\s+watched day/);
         const currentDays = daysMatch ? Math.min(20, parseInt(daysMatch[1], 10)) : 5;
         const targetDays = 20;
         const pct = Math.min(100, Math.round((currentDays / targetDays) * 100));
@@ -233,13 +233,13 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
             <div style={{ margin: "8px 0 12px", maxWidth: 480 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 4 }}>
                 <span>PROGRESS TO COPY GATE</span>
-                <span>{currentDays} / {targetDays} GRADED DAYS ({pct}%)</span>
+                <span>{currentDays} / {targetDays} WATCHED DAYS ({pct}%)</span>
               </div>
               <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
                 <div style={{ width: `${pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
               </div>
               <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
-                Requires 20 closed trades / graded days, net positive PnL, and profit factor &gt; 1.0.
+                Requires 20 closed trades / watched days, net positive PnL, and profit factor &gt; 1.0.
               </div>
             </div>
           </>
@@ -308,10 +308,10 @@ export function PositionsPanel({
                   <button onClick={() => onDraft(r)} title="Draft a thesis from this position. Plan it yourself"
                     style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "3px 8px", cursor: "pointer" }}>◆ Draft</button>
                   {gatePass && r.copySym ? (
-                    <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and grades it on-chain"
+                    <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and the result goes on its record"
                       style={{ color: BONE, whiteSpace: "nowrap", padding: "3px 10px" }}>⚡ Copy</button>
                   ) : (
-                    <span title={!gatePass ? "Copy locked. The wallet's grade hasn't cleared the bar" : "Not listed on Orderly. Nothing to copy into"}
+                    <span title={!gatePass ? "Copy locked. This wallet's record doesn't meet the copy rule yet" : "Not listed on Orderly. Nothing to copy into"}
                       style={{ color: MUTED, fontSize: 10, padding: "3px 6px", whiteSpace: "nowrap" }}>{!gatePass ? "🔒 Locked" : "not listed"}</span>
                   )}
                 </div>
@@ -347,10 +347,10 @@ export function PositionsPanel({
                   <button onClick={() => onDraft(r)} title="Draft a thesis from this position. Plan it yourself"
                     style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 3, color: MUTED, fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "2px 7px", cursor: "pointer" }}>◆</button>
                   {gatePass && r.copySym ? (
-                    <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and grades it on-chain"
+                    <button onClick={() => onCopy(r)} className="nx-btn nx-btn-icon" title="Copy this position. The agent enters your direction, manages the exit, and the result goes on its record"
                       style={{ color: BONE, whiteSpace: "nowrap" }}>⚡ Copy</button>
                   ) : (
-                    <span title={!gatePass ? "Copy locked. The wallet's grade hasn't cleared the bar" : "Not listed on Orderly. Nothing to copy into"}
+                    <span title={!gatePass ? "Copy locked. This wallet's record doesn't meet the copy rule yet" : "Not listed on Orderly. Nothing to copy into"}
                       style={{ color: MUTED, fontSize: 9, padding: "2px 4px", whiteSpace: "nowrap" }}>{!gatePass ? "🔒" : "not listed"}</span>
                   )}
                 </span>

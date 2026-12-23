@@ -36,7 +36,7 @@ test("APPROACHING: inside the last 24h, matched to the open position → a remin
   assert.equal(r.phase, "approaching");
   assert.equal(r.title, "ETH long: 168h time stop in 5h");
   assert.match(r.lines[0], /^Opened 163h \(6d 19h\) ago from the bracket ticket\. 0\.5 ETH is still open on Orderly\.$/);
-  assert.match(r.lines[1], /At Dec 18, 08:00 UTC the call is graded\. Orderly has no time stop, so the position stays open until you close it\./);
+  assert.match(r.lines[1], /At Dec 18, 08:00 UTC the call is settled\. Orderly has no time stop, so the position stays open until you close it\./);
   assert.equal(r.closeLabel, "Close 0.5 ETH (market, reduce-only)");
   assert.equal(r.confirmLabel, "Tap again to close 0.5 ETH at market");
   assert.equal(r.tradeHref, "/perp/PERP_ETH_USDC");
@@ -51,10 +51,10 @@ test("EXPIRED: past the time stop, still open → said as past, open or already 
   assert.equal(open.phase, "due");
   assert.equal(open.title, "ETH long: past its 168h time stop");
   assert.match(open.lines[0], /^Opened 171h \(7d 3h\) ago/);
-  assert.match(open.lines[1], /graded at the time stop on the next hourly pass \(Dec 18, 08:00 UTC\)/);
+  assert.match(open.lines[1], /settled at the time stop on the next hourly pass \(Dec 18, 08:00 UTC\)/);
   const graded = row({ state: "WIN", graded: { outcome: "WIN", r: 0.4 }, exitReason: "TIME" });
   const g = timeStopReminders({ status: status([], [graded]), positions: POS, now }).reminders[0];
-  assert.match(g.lines[1], /^Its call was graded at the time stop/);
+  assert.match(g.lines[1], /^Its call was settled at the time stop/);
   // a short works the same way
   const short = timeStopReminders({ status: status([row({ direction: "SHORT" })]), positions: [{ symbol: "PERP_ETH_USDC", position_qty: -0.5, average_open_price: 100.05 }], now });
   assert.equal(short.reminders[0].title, "ETH short: past its 168h time stop");

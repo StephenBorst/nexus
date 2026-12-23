@@ -66,8 +66,8 @@ test("lines: each side against its random entry, calls with their path when they
   assert.equal(sideLine("SHORT", { n: 42, meanR: 0.52, randomR: 0.68, pct: 23.7 }), "Shorts +0.52R vs random shorts +0.68R (beat 24% of replays).");
   assert.equal(sideLine("LONG", { n: 4, meanR: 1.5, randomR: -0.2, pct: 90 }), "Longs: 4 new events, too few to compare.");
   assert.equal(callsLine({ graded: 2, wins: 1, netR: 0.5, mae: { n: 2, median: -0.7 }, mfe: { n: 2, median: 0.9 } }, "People"),
-    "People: 2 graded, 1 won, +0.50R net · median went −0.70R against and +0.90R for (2 with a path).");
-  assert.equal(callsLine({ graded: 0 }, "Engines"), "Engines: no calls graded this week.");
+    "People: 2 settled, 1 won, +0.50R net · median went −0.70R against and +0.90R for (2 with a path).");
+  assert.equal(callsLine({ graded: 0 }, "Engines"), "Engines: no calls settled this week.");
 });
 
 test("the signed section is on the rules page and matches what the snapshot holds", async () => {

@@ -94,7 +94,7 @@ export function AgentStrategyLibrary({
           </div>
         </div>
         <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
-          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>graded live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
+          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>settled live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
         </div>
         {community === null ? (
           <button onClick={() => loadCommunity("")} style={{ ...btnPrimary, fontSize: 10, padding: "6px 16px", marginTop: 10 }}>▤ BROWSE STRATEGIES</button>

@@ -13,11 +13,11 @@ const pages = readdirSync(dir).filter((f) => f.endsWith(".tsx"));
 
 test("no composite score on the caller, agent or desk rows: the record's own numbers + what the order is", () => {
   const src = visible(page("index.tsx"));
-  for (const v of ["c.score", "a.score", "d.score"]) assert.ok(!src.includes(`{${v}`), `${v} is a 0–100 blend, not a grade`);
+  for (const v of ["c.score", "a.score", "d.score"]) assert.ok(!src.includes(`{${v}`), `${v} is a 0–100 blend, not a rating`);
   assert.match(src, /ORDER_LINES\.callers/);
   assert.match(src, /ORDER_LINES\.agents/);
   assert.match(src, /ORDER_LINES\.desks/);
-  assert.match(ORDER_LINES.agents, /not a graded record/);
+  assert.match(ORDER_LINES.agents, /not a call record/);
 });
 
 test("plain words: 'beat N%' is a share of random entries, not how often a trade won", () => {

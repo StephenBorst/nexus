@@ -31,7 +31,7 @@ export const STAGED_BASIS_SMART: StrategyPreset = {
   name: "Basis × Smart Money Stack",
   tag: "EXPERIMENTAL · PAPER",
   accent: "#e0a458",
-  blurb: "The basis-extreme fade, taken only when the smart-money lean in the same hour points the same way. It is the exact intersection the scoreboard grades as \"Basis extreme × smart money\" — one shared rule, graded and traded, pinned by a parity test. ⚠️ The scoreboard grades the READ, not this strategy: exits, sizing and fees are unvalidated. PAPER only until it has a record of its own.",
+  blurb: "The basis-extreme fade, taken only when the smart-money lean in the same hour points the same way. It is the exact intersection the scoreboard measures as \"Basis extreme × smart money\" — one shared rule, measured and traded, pinned by a parity test. ⚠️ The scoreboard measures the READ, not this strategy: exits, sizing and fees are unvalidated. PAPER only until it has a record of its own.",
   config: {
     symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
     signalMode: "BASIS_FADE", basisConfirm: "SMART",
@@ -48,7 +48,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     name: "Basis Extreme Fade",
     tag: "EXPERIMENTAL · PAPER",
     accent: "#e0a458",
-    blurb: "Trades the one read our signal scoreboard grades PREDICTIVE (n=203, stable) — while it grades our own funding-fade flagship NOISE. A perp far above spot is froth (fade it short); far below is capitulation (fade it long). Extreme is measured against this market's own trailing week, never a fixed number, and it is the SAME rule the scoreboard grades — not a combo stack, not basis×CVD. ⚠️ PREDICTIVE rates the READ, not a strategy: the exits, sizing and fees here are unvalidated, and it is NOT walk-forward robust. Runs on a 12h hold because that is a graded horizon. PAPER only, on its own wallet, until it has a record of its own.",
+    blurb: "Trades the one read our signal scoreboard rates PREDICTIVE (n=203, stable) — while it rates our own funding-fade flagship NOISE. A perp far above spot is froth (fade it short); far below is capitulation (fade it long). Extreme is measured against this market's own trailing week, never a fixed number, and it is the SAME rule the scoreboard measures — not a combo stack, not basis×CVD. ⚠️ PREDICTIVE rates the READ, not a strategy: the exits, sizing and fees here are unvalidated, and it is NOT walk-forward robust. Runs on a 12h hold because that is a measured horizon. PAPER only, on its own wallet, until it has a record of its own.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
       signalMode: "BASIS_FADE",
@@ -64,7 +64,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     name: "Basis × CVD Stack",
     tag: "EXPERIMENTAL · PAPER",
     accent: "#e0a458",
-    blurb: "The stack method, traded: take the basis-extreme fade ONLY when aggressor flow in the same hour diverges the same way (price up on net selling → short; down on net buying → long). This is exactly the intersection the scoreboard grades as \"Basis extreme × CVD divergence\" — one shared rule, graded and traded, with a parity test pinning them together. Rarer than the plain basis fade by design; it sits out more than it trades. ⚠️ The scoreboard grades the READ, not this strategy — exits, sizing and fees are unvalidated. PAPER only until it has a record of its own.",
+    blurb: "The stack method, traded: take the basis-extreme fade ONLY when aggressor flow in the same hour diverges the same way (price up on net selling → short; down on net buying → long). This is exactly the intersection the scoreboard measures as \"Basis extreme × CVD divergence\" — one shared rule, measured and traded, with a parity test pinning them together. Rarer than the plain basis fade by design; it sits out more than it trades. ⚠️ The scoreboard measures the READ, not this strategy — exits, sizing and fees are unvalidated. PAPER only until it has a record of its own.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC"],
       signalMode: "BASIS_FADE", basisConfirm: "CVD",
@@ -79,7 +79,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     name: "Regime-Gated Invert",
     tag: "LOSING SO FAR",
     accent: "#e0a458",
-    blurb: "Fades the confluence signal (funding + OI agree), and only where fading has paid: high volatility (ATR% ≥ 0.7), US/Europe sessions, fresh signals only. It beats raw confluence on the same window — smaller loss, higher win rate — but both are still net negative, and the cross-market walk-forward comes back NOT ROBUST (net-positive on 1 of 4 markets). Worth watching on paper, no more than that. PAPER only until it has a graded record.",
+    blurb: "Fades the confluence signal (funding + OI agree), and only where fading has paid: high volatility (ATR% ≥ 0.7), US/Europe sessions, fresh signals only. It beats raw confluence on the same window — smaller loss, higher win rate — but both are still net negative, and the cross-market walk-forward comes back NOT ROBUST (net-positive on 1 of 4 markets). Worth watching on paper, no more than that. PAPER only until it has a public record.",
     config: {
       symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_HYPE_USDC"],
       signalMode: "CONFLUENCE", invertSignal: true,
@@ -97,7 +97,7 @@ export const STRATEGY_PRESETS: StrategyPreset[] = [
     name: "BTC Funding Fade",
     tag: "EXPERIMENTAL",
     accent: "#71717a",
-    blurb: "Selective funding-fade on BTC: enters only when funding is a top-5% extreme, with a breakeven risk-free stop. Marginal in single-window tests but it does NOT hold up under our cross-market walk-forward — so we won't call it proven. Treat it as an experiment, PAPER only. We label what's validated and what isn't.",
+    blurb: "Selective funding-fade on BTC: enters only when funding is a top-5% extreme, with a breakeven risk-free stop. Marginal in single-window tests but it does NOT hold up under our cross-market walk-forward — so treat it as an experiment, PAPER only.",
     config: {
       symbols: ["PERP_BTC_USDC"], signalMode: "FUNDING_ONLY", leverage: 5, capitalPerTrade: 50,
       tpPercent: 1.5, slPercent: 0.75, maxHoldHours: 4, maxTradesPerDay: 4, maxDailyLossUsdc: 5,
@@ -200,8 +200,8 @@ if (OCT15_BASIS_SMART_LIVE) {
 // Reads whose preset is PAUSED: the scoreboard keeps grading them (the exit grade still feeds the
 // Oct-15 re-validation), but /proof stops offering the one-tap Load. Reversible — delete the line.
 export const AXIS_PAUSED: Record<string, string> = {
-  basis_extreme: "preset paused Sept 25 — its 12h exit grades NOISE (−10 bps, n148); 24h only PROMISING. Still graded.",
+  basis_extreme: "preset paused Sept 25 — its 12h exit reads NOISE (−10 bps, n148); 24h only PROMISING. Still measured.",
   // Oct 15 if/then §1 (docs/routines/oct15-results.md): both out-of-sample exit lines negative with ≥20 trades each.
-  basis_x_cvd: "off the lead Oct 15 · as the agent trades it since Sept 25: 12h −33.9 bps (n20) · 24h −30.2 bps (n20). Still graded.",
+  basis_x_cvd: "off the lead Oct 15 · as the agent trades it since Sept 25: 12h −33.9 bps (n20) · 24h −30.2 bps (n20). Still measured.",
 };
 export const presetById = (id: string) => STRATEGY_PRESETS.find((p) => p.id === id);

@@ -53,8 +53,8 @@ test("pre-post: margin at the stated leverage; the trader's own record on the co
   const m = f.find((x) => x.key === "margin");
   assert.equal(m.text, "At 20× the stop costs 80% of the margin.");
   assert.equal(m.watch, true);
-  assert.equal(f.find((x) => x.key === "record").text, "Your graded ETH calls: 2 · 1 won · +0.50R net.");
-  assert.match(prePostFacts({ direction: "LONG", entry: 1, stop: 0.9, symbol: "SOL" }).find((x) => x.key === "record").text, /No graded SOL calls/);
+  assert.equal(f.find((x) => x.key === "record").text, "Your settled ETH calls: 2 · 1 won · +0.50R net.");
+  assert.match(prePostFacts({ direction: "LONG", entry: 1, stop: 0.9, symbol: "SOL" }).find((x) => x.key === "record").text, /No settled SOL calls/);
   assert.deepEqual(prePostFacts({ direction: "LONG", entry: 0, stop: 1 }), []);
 });
 

@@ -79,9 +79,9 @@ test("a call the grader can never grade reads NOT GRADED on its card, never ACTI
   const env2 = { LAB_STORE: { get: async (k) => (k === `lab:${W2}` ? JSON.stringify({ theses: calls }) : null) } };
   const { deps } = spyDeps();
   const bad = await (await handleOgThesis(["og", "thesis", W2, "short-split"], req(), env2, deps)).text();
-  assert.match(bad, /NOT GRADED/);
+  assert.match(bad, /NOT COUNTED/);
   const ok = await (await handleOgThesis(["og", "thesis", W2, "equal-split"], req(), env2, deps)).text();
-  assert.doesNotMatch(ok, /NOT GRADED/);
+  assert.doesNotMatch(ok, /NOT COUNTED/);
   assert.match(ok, /ACTIVE/);
 });
 

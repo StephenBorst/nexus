@@ -387,7 +387,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           entryPrice: String(lv.entryPrice), stopLoss: String(lv.stopLoss), takeProfit1: String(lv.takeProfit1),
           targetWindow: `${lv.holdDays}d`,
           catalyst: cleanEventSlug(why),
-          notes: `${r.play.label}. The crowd is stretched ${crowd}. Frozen: entry at mark, stop ${R_CONTRACT.atrMult}× H4 ATR(14), TP +${lv.riskReward}R, ${lv.holdDays}-day time-stop. Graded first-touch vs the tape.`,
+          notes: `${r.play.label}. The crowd is stretched ${crowd}. Frozen: entry at mark, stop ${R_CONTRACT.atrMult}× H4 ATR(14), TP +${lv.riskReward}R, ${lv.holdDays}-day time-stop. Settled first-touch vs the tape.`,
         }
       : {
           symbol: r.sym, direction: dir,
@@ -395,7 +395,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           // the engine's BUILD sets the frozen stop from live volatility, the trader sets target.
           entryPrice: r.price != null ? String(r.price) : "",
           catalyst: cleanEventSlug(why),
-          notes: `${r.play.label}. The crowd is stretched ${crowd}. BUILD sets a 1.2× H4 ATR stop from live volatility; set your target, then it grades first-touch vs the tape.`,
+          notes: `${r.play.label}. The crowd is stretched ${crowd}. BUILD sets a 1.2× H4 ATR stop from live volatility; set your target, then it settles first-touch vs the tape.`,
         };
     try { window.localStorage.setItem("nexus_thesis_draft", JSON.stringify(draft)); } catch { /* private mode */ }
     try {
@@ -436,7 +436,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
           : shareRow.play.klass === "WATCH" ? "WATCH" : "NO READ";
         // Same rule as the drafted thesis: a public card never states a rate we couldn't read.
         const fund = shareRow.fundingAnnual != null ? ` · funding ${fundLabel(shareRow.fundingAnnual, "%/yr")}` : "";
-        const text = `${shareRow.sym} · ${v}${fund}. A positioning read from public funding, not graded yet.`;
+        const text = `${shareRow.sym} · ${v}${fund}. A positioning read from public funding, not measured yet.`;
         const url = `https://og.nexustradinglabs.com/share/read/${encodeURIComponent(shareRow.sym)}`;
         window.open(xShareHref(text, url), "_blank", "noopener");
       }}
@@ -489,12 +489,12 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
         <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.muted, marginBottom: 14, maxWidth: 820 }}>
           <b style={{ color: C.text.bright }}>FADE</b> only when the crowd is <b style={{ color: C.text.bright }}>stretched</b> vs its own funding range. Public facts, never advice.
           <div style={{ marginTop: 4 }}>
-            <span style={{ color: SIGNAL.watch }}>Not graded yet.</span>
+            <span style={{ color: SIGNAL.watch }}>Not measured yet.</span>
             {fadeLine ? ` ${fadeLine}` : ""}
           </div>
           {!isMobile && (
             <div style={{ fontSize: 12, color: C.text.muted, marginTop: 4 }}>
-              Other reads: graded callers, smart money, catalysts and forecasts, each in its own words. None is graded, so they are listed, never counted.
+              Other reads: callers, smart money, catalysts and forecasts, each in its own words. None is measured, so they are listed, never counted.
               {hasLoop && <> · ● your live call · ▸ your open position</>}
             </div>
           )}
@@ -586,7 +586,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                   </div>
                   {r.play.strong && r.play.dir && (
                     <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
-                      title="Draft this fade as a graded thesis. Mark · 1.2× H4 ATR stop · 1.5R · 7d"
+                      title="Draft this fade as a public call. Mark · 1.2× H4 ATR stop · 1.5R · 7d"
                       style={{ flexShrink: 0, background: "#1a1a1e", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 13, width: 34, height: 30, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1, opacity: draftingSym && !busy ? 0.4 : 1 }}>
                       {busy ? "…" : "→"}
                     </button>
@@ -595,7 +595,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                 {/* Line 2 — trend, then the other reads in their own words, then your record on the side. */}
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontFamily: MONO, fontSize: 11 }}>
                   {trendEl}
-                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not graded: listed, never counted" style={{ color: C.text.muted }}>{otherReadsLine(r.lens)}</span></>}
+                  {otherReadsLine(r.lens) && <>{dot}<span title="Other reads, not measured: listed, never counted" style={{ color: C.text.muted }}>{otherReadsLine(r.lens)}</span></>}
                   {r.mine && <>{dot}<span style={{ color: C.text.fog, fontSize: 10 }}>{r.mine}</span></>}
                 </div>
               </div>
@@ -680,7 +680,7 @@ export function DecisionBoard({ onSelectTab, trades, wallet: _wallet, theses, po
                       const busy = draftingSym === r.sym;
                       return (
                         <button onClick={() => draftPlay(r)} disabled={!!draftingSym}
-                          title="Draft this fade as a graded thesis. Mark · 1.2× H4 ATR stop · 1.5R · 7d" style={{
+                          title="Draft this fade as a public call. Mark · 1.2× H4 ATR stop · 1.5R · 7d" style={{
                           background: "#1a1a1e", border: `1px solid ${C.border}`, color: C.accent, fontFamily: "var(--nx-font-ui)", fontSize: 12.5,
                           width: 26, height: 24, borderRadius: RADIUS.sm, cursor: draftingSym ? "default" : "pointer", lineHeight: 1,
                           opacity: draftingSym && !busy ? 0.4 : 1,

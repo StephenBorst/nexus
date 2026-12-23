@@ -35,8 +35,8 @@ test("since the last look: the price move and each change in plain words, the co
   const r = watchRow("ETH", { price: 1854, change24hPct: 1, snap: snap({ stretched: true, fundAnnual: 21, smartSide: "SHORT", smartL: 2, smartS: 9, fcYes: 58 }) }, seen);
   assert.equal(Math.round(r.sincePct * 10) / 10, 3);
   assert.deepEqual(r.changes, [
-    "funding stretched past its own range (longs pay 21.0%/yr). The fade is a mechanical rule, not graded.",
-    "tracked traders now agree short (9 short · 2 long). Context, not a graded read.",
+    "funding stretched past its own range (longs pay 21.0%/yr). The fade is a mechanical rule, not measured.",
+    "tracked traders now agree short (9 short · 2 long). Context, not a strategy.",
     "forecast up 18 pts to 58% YES. \"Will ETH dip to $1,750?\"",
   ]);
   for (const c of r.changes) assert.doesNotMatch(c, /edge|proven|buy now|sell now/i);

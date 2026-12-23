@@ -156,7 +156,7 @@ export function buildMarketRead(input: MarketReadInput): Insight[] {
   // if this rule were graded. It isn't: only a call made from it is. Say that, and give the closest
   // graded relative's live grade when the scoreboard answered.
   const familyLine = fadeFamilyLine(fadeGrade);
-  const fadeNote = `The mechanical fade, not graded yet.${familyLine ? ` ${familyLine}` : ""}`;
+  const fadeNote = `The mechanical fade, not measured yet.${familyLine ? ` ${familyLine}` : ""}`;
 
   // 1 — Breadth: a count, never a mood score or a setup guide.
   if (tape) {
@@ -256,7 +256,7 @@ export function buildMarketRead(input: MarketReadInput): Insight[] {
       priority: 44,
       tone: "info",
       title: `${liveAgents} ${liveAgents === 1 ? "agent is" : "agents are"} publishing live positions`,
-      detail: "Real positions from Nexus agents right now, booked at the exchange's fill. Not graded: a position isn't a call.",
+      detail: "Real positions from Nexus agents right now, booked at the exchange's fill. A position isn't a call.",
       action: { label: "Trading Agent", tab: "agent" },
     });
   }
@@ -301,7 +301,7 @@ export function buildForecastRead(markets: ForecastRead[] | null): Insight[] {
       priority: 66,
       tone: "caution" as const,
       title: `${m.coin}: the prediction market and funding lean opposite ways`,
-      detail: `On "${q}" the crowd is more sure of ${m.forecastLean === "UP" ? "a move up" : "a move down"} than ${m.coin}'s own history (${m.forecastProbPct}% yes), while funding leans ${m.fundingLean === "UP" ? "up" : "down"}. Two inputs that disagree, neither graded.`,
+      detail: `On "${q}" the crowd is more sure of ${m.forecastLean === "UP" ? "a move up" : "a move down"} than ${m.coin}'s own history (${m.forecastProbPct}% yes), while funding leans ${m.fundingLean === "UP" ? "up" : "down"}. Two inputs that disagree, neither measured.`,
       action: { label: "Forecasts", tab: "intel" },
       meta: { symbol: m.coin, direction: (m.forecastLean === "UP" ? "LONG" : "SHORT") as "LONG" | "SHORT" },
     };
@@ -338,14 +338,14 @@ export function buildFusion(input: FusionInput): Insight[] {
     ? ` Your ${dir === "LONG" ? "longs" : "shorts"}: ${side.filter((t) => t.pnl > 0).length} of ${side.length} won.`
     : "";
   const lean = consensus?.[sym] || null;
-  const callers = lean && lean.side !== "SPLIT" ? ` Graded callers lean ${lean.side.toLowerCase()}.` : "";
+  const callers = lean && lean.side !== "SPLIT" ? ` Callers lean ${lean.side.toLowerCase()}.` : "";
   const family = fadeFamilyLine(input.fadeGrade ?? null);
   return [{
     id: "fusion-fade",
     priority: 80,
     tone: "info",
     title: `${sym} · FADE ${dir} · ${fade.annual >= 0 ? "+" : ""}${fade.annual.toFixed(0)}%/yr`,
-    detail: `Funding is stretched vs its own range. The fade is a mechanical rule, not graded yet.${family ? ` ${family}` : ""}${callers}${mine}`,
+    detail: `Funding is stretched vs its own range. The fade is a mechanical rule, not measured yet.${family ? ` ${family}` : ""}${callers}${mine}`,
     action: { label: "See the read", tab: "intel" },
     meta: { symbol: sym, direction: dir },
   }];
@@ -520,7 +520,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
       priority: 50,
       tone: "info",
       title: "A positive record, and no agent running",
-      detail: `${winRate.toFixed(0)}% win rate, ${money(totalPnl)} net over ${n} trades. Try a rules version of it on the agent: it starts on paper and is graded the same way.`,
+      detail: `${winRate.toFixed(0)}% win rate, ${money(totalPnl)} net over ${n} trades. Try a rules version of it on the agent: it starts on paper, on the public record.`,
       action: { label: "Set up the agent", tab: "agent" },
     });
   }
@@ -532,7 +532,7 @@ export function buildBriefing(input: BriefingInput): Insight[] {
       priority: 20,
       tone: "info",
       title: `Your record: ${n} trades · ${winRate == null ? "—" : `${winRate.toFixed(0)}%`} won · ${totalPnl == null ? "—" : money(totalPnl)}`,
-      detail: "Realized P&L on your closed Orderly positions, as Orderly reports it. Your graded calls are on your profile.",
+      detail: "Realized P&L on your closed Orderly positions, as Orderly reports it. Your closed calls are on your profile.",
       action: { label: "Analytics", tab: "analytics" },
     });
   }

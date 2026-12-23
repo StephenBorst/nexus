@@ -16,10 +16,10 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 > Nexus Trading Labs — a non-custodial perp terminal with 30+ trading strategies running on paper, in public. 140+ markets, no login to look around → trade.nexustradinglabs.com
 
 **Short (2 sentences):**
-> Nexus runs 30+ trading strategies on paper, in public, and leaves the losing ones up. You can also plan your own trades in the Thesis Engine, run a non-custodial agent, and have your calls graded from public price.
+> Nexus runs 30+ trading strategies on paper, in public, and leaves the losing ones up. You can also plan your own trades in the Thesis Engine, run a non-custodial agent, and have your calls settled from public price.
 
 **Medium (warm intro / partner DM):**
-> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, time-stamped and locked), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets graded objectively from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
+> Most perp apps just let you trade. Nexus turns trading into a loop you can actually improve at — you plan a thesis (sized by R:R, time-stamped and locked), hand it to an autonomous agent that runs it 24/7 non-custodially, and every result gets settled from public price and kept in a hash-chained ledger anyone can recompute. No self-reported PnL, no track records you can fake. 140+ perp markets on Orderly + Arbitrum underneath. The whole thing is open to explore before you connect a wallet.
 
 ## 1b. Blurbs (founder voice — lowercase, direct, for personal drops)
 
@@ -27,7 +27,7 @@ can send). Regenerate/update it any time; it lives in `scratchpad/nexus-onepager
 > built a perp terminal and put 30+ trading strategies on it, on paper, in public. the losers stay up. non-custodial, 140+ markets → trade.nexustradinglabs.com
 
 **Short:**
-> most trading apps just let you gamble and lie about it. nexus grades every call and every agent trade against public price and keeps the receipt in a hash-chained ledger. a track record you can't fake. verify, don't trust.
+> most trading apps just let you gamble and lie about it. nexus settles every call against public price, books every agent trade at its fill, and keeps the receipt in a hash-chained ledger. a track record you can't fake. verify, don't trust.
 
 ---
 
@@ -40,7 +40,7 @@ voice for your personal account. Each is true.
 > What Nexus does with a trade:
 > → plan it in the Thesis Engine (sized by R:R, time-stamped and locked)
 > → run it with a non-custodial agent
-> → see it graded from public price, win or lose
+> → see it settle from public price, win or lose
 >
 > A track record you can't fake. Verify, don't trust. ⚡
 > trade.nexustradinglabs.com
@@ -49,7 +49,7 @@ voice for your personal account. Each is true.
 > Anyone can clone a trading front-end.
 > Nobody can clone a social graph of *verifiable* track records.
 >
-> Every call and every agent trade on Nexus is graded from public price and kept in a hash-chained ledger. No self-reported PnL. The proof is the product.
+> Every call on Nexus settles from public price, every agent trade is booked at its fill, and both are kept in a hash-chained ledger. No self-reported PnL. The proof is the product.
 
 **Day 3 — free tool (top-of-funnel, no wallet needed)**
 > Free, no login: paste any wallet and x-ray its real perp record — read straight off public on-chain data across Orderly + Hyperliquid.
@@ -76,14 +76,14 @@ voice for your personal account. Each is true.
 > // NEXUS AI reads your live book.
 >
 > Ask it "why is oil pumping?" → it pulls the move + cites the headlines.
-> Ask "where's my edge?" → it grades your own record and tells you what to trade more of, what to cut.
+> Ask "where's my edge?" → it reads your own record and tells you what to trade more of, what to cut.
 >
 > A copilot that makes you better, not just faster.
 
 **Day 7 — CTA / recap**
 >
 > 30+ trading strategies on paper, in public.
-> 140+ perp markets · non-custodial · graded in public · no login to browse.
+> 140+ perp markets · non-custodial · recorded in public · no login to browse.
 >
 > trade.nexustradinglabs.com
 
@@ -93,7 +93,7 @@ voice for your personal account. Each is true.
 
 When a door opens, lead with the **one-pager link** + the **short blurb**, then offer:
 - **the free hook:** "x-ray any wallet free, no login" (`/analyze`) — lowest-friction way to get someone to click.
-- **the credibility line:** everything is graded from public data and kept in a hash-chained ledger — they can verify any claim themselves.
+- **the credibility line:** everything comes from public data and kept in a hash-chained ledger — they can verify any claim themselves.
 - **what you need from them:** [fill per chat — a retweet, an intro to X, a spot in their tools list, etc.]
 
 Keep the ask specific and small. A polished asset + a clear small ask beats a wall of text every time.

@@ -261,7 +261,7 @@ export function HoldersRoom({ walletAddress }: { walletAddress: string | null })
                 {t.notes.trim().slice(0, 400)}{t.notes.trim().length > 400 ? "…" : ""}
               </div>
             )}
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#71717a" }}>{st.line}{st.graded ? "" : " Not graded."}</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: st.graded ? "#ededf0" : "#71717a" }}>{st.line}{st.graded ? "" : " Not on the public record."}</div>
           </div>
         );
       })}

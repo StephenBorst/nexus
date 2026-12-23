@@ -13,13 +13,13 @@
 ```
 We shipped an autonomous trading agent that runs 24/7.
 
-Most "trading bots" mean: hand a stranger your keys and pray.
+Most "autonomous trading" means: hand a stranger your keys and pray.
 
 Ours uses order-only keys. It can open and close positions — it physically CANNOT withdraw or move your funds. Enforced at the exchange, not promised in a ToS.
 
 Non-custodial autonomy. That's the whole point.
 ```
-*Reply 1:* `Paper mode by default — prove the strategy at zero risk before a dollar moves. Live → trade.nexustradinglabs.com/lab`
+*Reply 1:* `Paper mode by default — watch the strategy at zero risk before a dollar moves. Live → trade.nexustradinglabs.com/lab`
 
 ---
 
@@ -38,13 +38,13 @@ Defense in depth, because it's your money.
 
 ---
 
-## POST 3 — The trustless leaderboard (the moat)
+## POST 3 — The public leaderboard (the moat)
 
 ```
 Every "track record" in crypto is a number in someone's database. You're asked to trust it.
 
 Ours:
-→ human calls graded from PUBLIC price (TP or SL first = a fact, not a self-report)
+→ human calls settled from PUBLIC price (TP or SL first = a fact, not a self-report)
 → agent trades carry Orderly order IDs, auditable against the exchange
 → the whole ledger hash-chained, so anyone can recompute it
 
@@ -67,14 +67,14 @@ One signal alone = no trade. Confluence or nothing.
 
 Same data's in Market Intel so you can read the tape it trades.
 ```
-*Reply 1:* `Funding-only bots overtrade and bleed. Requiring confluence cuts the noise — fewer trades, better ones. We ported the exact logic from a validated single-user run.`
+*Reply 1:* `Funding-only strategies overtrade. Requiring confluence means fewer trades. Whether they are better ones is on the public record, wins and losses.`
 
 ---
 
 ## POST 5 — Paper mode (the on-ramp)
 
 ```
-You shouldn't trust a trading bot you haven't watched.
+You shouldn't trust an agent you haven't watched.
 
 So new agents start in PAPER mode: same strategy, same live prices, zero capital at risk.
 
@@ -115,7 +115,7 @@ The loop a real desk runs. In one non-custodial terminal.
 Full breakdown 👇
 ```
 *Reply 1:* `[link to the long-form Lab article]`
-*Reply 2:* `And $NEXUS? Pure community token. No utility theater, no revenue-share wink. Holders get the Holders Room + a badge. Cosmetic, cultural, on purpose. The flag for people who showed up early.`
+*Reply 2:* `And $NEXUS? Pure community token. No utility theater, no revenue-share wink. Holders get the Holders Room + a mark by your name. Cosmetic, cultural, on purpose. The flag for people who showed up early.`
 
 ---
 
@@ -124,7 +124,7 @@ Full breakdown 👇
 - Lead each with the claim, not the setup. First line is the whole hook.
 - Put links in REPLIES, not the main post (algo deprioritizes link-posts).
 - Quote-tweet your own best performer 2–3 days later with a fresh angle.
-- POST 3 (trustless leaderboard) and POST 1 (non-custodial agent) are the
+- POST 3 (public leaderboard) and POST 1 (non-custodial agent) are the
   strongest standalone — lead the week with one of those, close with POST 7.
 - Screenshot the actual UI (agent Status tab mid-trade, the feed leaderboard
   with its ledger hash) and attach — image posts outperform text.

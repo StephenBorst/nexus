@@ -20,10 +20,10 @@ invocation_logs = true
 # Kept identical in lab-api, exec and brain (liveLift.test.mjs). Arming = borst in person, in a PR that records it.
 GRADED_EXIT_LIVE_LIFT = ""
 # ON since 2026-11-05: the level_reclaim read for PAPER configs with signalMode = "LEVEL_RECLAIM". Turned on in
-# the PR that sets up its paper wallet, after level_reclaim was served TRADEABLE (pipeline-if-then.md). Live
+# the PR that sets up its paper wallet, after level_reclaim was set up for paper (pipeline-if-then.md). Live
 # configs are refused either way (app/lib/levelReclaim.mjs levelReclaimRefusal; the graded exit is paper-only too).
 LEVEL_RECLAIM_LIVE = "true"
-# ON since 2026-11-13: the oi_div_reversal_4h read for PAPER configs with signalMode = "OI_DIV_4H" (served TRADEABLE
+# ON since 2026-11-13: the oi_div_reversal_4h read for PAPER configs with signalMode = "OI_DIV_4H" (on paper since
 # that day, #299). Only its hidden setup link loads that mode. Non-PAPER configs are refused either way
 # (app/lib/oiDivReversal.mjs oiDiv4hRefusal; the graded exit is paper-only too).
 OI_DIV_4H_LIVE = "true"

@@ -22,9 +22,9 @@ export function feedRecords(feed) {
 
 /** "7 graded · 4 won · +2.10R net" — or "no graded calls yet". */
 export function recordLine(rec) {
-  if (!rec || !rec.graded) return "no graded calls yet";
+  if (!rec || !rec.graded) return "no closed calls yet";
   const r = rec.netR;
-  return `${rec.graded} graded · ${rec.wins} won · ${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R net`;
+  return `${rec.graded} settled · ${rec.wins} won · ${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R net`;
 }
 
 /** The feed narrowed to the watched coins. */

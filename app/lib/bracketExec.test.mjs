@@ -70,7 +70,7 @@ test("happy path: signature → entry → fill read back → stop/target placed 
   assert.equal(v.title, "Placed: long 0.5 ETH at $100.05.");
   assert.equal(v.close, null);
   assert.match(v.lines.join(" "), /rest on Orderly/);
-  assert.match(v.lines.join(" "), /graded call is posted/);
+  assert.match(v.lines.join(" "), /public call is posted/);
 });
 
 test("leverage: set first when it differs; refused = nothing placed", async () => {
@@ -127,7 +127,7 @@ test("PARTIAL FAILURE: the entry filled, the stop/target was refused → an unmi
   assert.match(text, /stop \$96\.40, target \$105\.40\) was not placed: Trigger price is invalid/, "what failed, in Orderly's words");
   assert.match(text, /close it below, or set a stop on the Trade page \(in Pro\)/);
   assert.deepEqual(v.close, { qty: 0.5, label: "Close 0.5 ETH now (market, reduce-only)" }, "a one-tap close of exactly the fill");
-  assert.match(text, /graded call is posted/, "a confirmed entry is still logged as its call");
+  assert.match(text, /public call is posted/, "a confirmed entry is still logged as its call");
   assert.deepEqual(closeOrder({ symbol: "PERP_ETH_USDC", side: "LONG", qty: 0.5 }), { symbol: "PERP_ETH_USDC", order_type: "MARKET", side: "SELL", order_quantity: 0.5, reduce_only: true, order_tag: TICKET_TAG });
   assert.match(closeResult(ok({}), null, { coin: "ETH", qty: 0.5 }), /^Close sent/);
   assert.match(closeResult(null, new Error("rate limit"), { coin: "ETH", qty: 0.5 }), /didn’t go through \(rate limit\)\. Close ETH on the Trade page now\./);

@@ -270,7 +270,7 @@ export function PaperCostLine({ address, refreshKey }: { address?: string | null
         <span><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> net <span style={{ color: c.netUsd >= 0 ? "#3ecf8e" : "#f7525f", fontWeight: 600 }}>{signed(c.netUsd)}</span></span>
       </div>
       <div style={{ marginTop: 8, fontFamily: "var(--nx-font-ui)", fontSize: 9, color: "#71717a", lineHeight: 1.5 }}>
-        Fee {c.feeBps} bps per side on entry and exit, {c.feeSource === "account" ? "the account's rate" : "assumed (the grader's rate)"}.
+        Fee {c.feeBps} bps per side on entry and exit, {c.feeSource === "account" ? "the account's rate" : "assumed (the scoreboard's rate)"}.
         Funding is an estimate from the recorded hourly rates{c.fundingMissing ? `; ${c.fundingMissing} trade${c.fundingMissing === 1 ? "" : "s"} had no recorded rate and ${c.fundingMissing === 1 ? "is" : "are"} left out of it` : ""}.
         The record above stays the price move only.
       </div>

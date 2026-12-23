@@ -19,10 +19,10 @@ test("splitHeadline: symbol, play and the funding number; anything else stays a 
 });
 
 test("heroSubtitle: drops only the plain-fade grade sentence (the Board's panel carries it once)", () => {
-  const d = "Funding is stretched vs its own range. The fade is a mechanical rule, not graded yet. The plain funding fade grades PREDICTIVE, beats random entries (4,963 samples). Graded callers lean long. Your shorts: 5 of 9 won.";
-  assert.equal(heroSubtitle(d), "Funding is stretched vs its own range. The fade is a mechanical rule, not graded yet. Graded callers lean long. Your shorts: 5 of 9 won.");
+  const d = "Funding is stretched vs its own range. The fade is a mechanical rule, not measured yet. The plain funding fade measures PREDICTIVE, beats random entries (4,963 samples). Callers lean long. Your shorts: 5 of 9 won.";
+  assert.equal(heroSubtitle(d), "Funding is stretched vs its own range. The fade is a mechanical rule, not measured yet. Callers lean long. Your shorts: 5 of 9 won.");
   assert.equal(heroSubtitle("Funding is stretched vs its own range."), "Funding is stretched vs its own range.");
-  const only = "The plain funding fade grades NOISE (50 samples).";
+  const only = "The plain funding fade measures NOISE (50 samples).";
   assert.equal(heroSubtitle(only), only, "never leaves the hero with no subtitle");
   assert.equal(heroSubtitle(null), "");
   assert.equal(heroSubtitle("  "), "");
@@ -76,7 +76,7 @@ test("the Briefing: an obsidian hero with the sheen overlay and a rail, two obsi
   assert.match(brief, /Ask Nexus about this/);
   assert.match(brief, /nexus:assistant-ask/);
   assert.match(brief, /marginLeft: "auto"/, "Ask Nexus stays pinned right in the footer");
-  assert.doesNotMatch(brief, /fadeFamilyLine|grades PREDICTIVE/, "the grade sentence is not restated by the briefing component");
+  assert.doesNotMatch(brief, /fadeFamilyLine|(grades|measures) PREDICTIVE/, "the grade sentence is not restated by the briefing component");
 });
 
 test("the Board: one meta bar (count · Scoreboard) above the sort pills, the method behind a toggle, nothing dropped", () => {
@@ -86,7 +86,7 @@ test("the Board: one meta bar (count · Scoreboard) above the sort pills, the me
   assert.match(board, /aria-expanded=\{howOpen\}/);
   assert.match(board, /How this works/);
   const panel = board.slice(board.indexOf("{howOpen && ("), board.indexOf("{/* Sort controls."));
-  for (const s of ["only when the crowd is", "Public facts, never advice", "Not graded yet.", "fadeLine ?", "Other reads: graded callers", "your live call"]) assert.ok(panel.includes(s), s);
+  for (const s of ["only when the crowd is", "Public facts, never advice", "Not measured yet.", "fadeLine ?", "Other reads: callers", "your live call"]) assert.ok(panel.includes(s), s);
   assert.equal((board.match(/fadeLine \?/g) || []).length, 1, "the grade sentence renders once, inside the panel");
   assert.match(board, /\$\{signals && fadeN > 0 \? ` · \$\{fadeN\} FADE` : ""\}/);
 });

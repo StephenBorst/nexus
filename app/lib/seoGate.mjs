@@ -257,7 +257,7 @@ export function paperRunMeta(axis, run, now = Date.now()) {
   return {
     title: `${line.replace(/\.$/, "").split(". ")[0]} | ${SITE_TITLE}`,
     headline: line,
-    description: `${line} Every trade in R, graded on public price. No dollar P&L until the sample is complete.`,
+    description: `${line} Every trade in R, settled on public price. No dollar P&L until the sample is complete.`,
     url: `${SITE}/proof/paper/${a}`,
     image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
     type: "website",

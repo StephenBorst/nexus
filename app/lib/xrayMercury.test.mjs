@@ -91,6 +91,6 @@ test("no new colours, no new mono buttons, and the semantic colours stay", () =>
 test("copy and logic are untouched: the header strings, the grade and the gate still come from the lib", () => {
   assert.match(idx, /eyebrow=\{XRAY_EYEBROW\}\s*title=\{XRAY_TITLE\}\s*note=\{XRAY_NOTE\}/);
   assert.match(pan, /import \{ XRAY_WINDOWS, fmtPf, liqDistancePct \} from "@\/lib\/xrayGrade\.mjs"/);
-  assert.match(pan, /◆ THE GRADE · BY WINDOW/);
-  assert.match(idx, /Build your own graded record\./);
+  assert.match(pan, /◆ THE RECORD · BY WINDOW/);
+  assert.match(idx, /Build your own public record\./);
 });

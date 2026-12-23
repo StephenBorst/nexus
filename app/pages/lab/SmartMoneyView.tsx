@@ -179,7 +179,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
         <div style={{ border: "1px solid #232327", borderRadius: 8, padding: "10px 12px", marginBottom: 14, background: "#0f0f11" }}>
           <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, letterSpacing: "0.1em", color: "#71717a", textTransform: "uppercase", marginBottom: 6 }}>What you’re tracking</div>
           {loading ? (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>reading graded record…</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a" }}>reading public record…</div>
           ) : graded ? (
             <>
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 12, color: "#a1a1aa", lineHeight: 1.6 }}>
@@ -188,7 +188,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
               <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a", marginTop: 5, lineHeight: 1.5 }}>This is the window you’ve been watching, not lifetime.</div>
             </>
           ) : (
-            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", lineHeight: 1.55 }}>No graded watched record yet. The agent grades this copy on-chain from here.</div>
+            <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#71717a", lineHeight: 1.55 }}>No watched record yet. The result of this copy is recorded from here.</div>
           )}
         </div>
         {/* The copy gate: what clears it, or why it's locked, in the X-Ray's own words. */}
@@ -201,7 +201,7 @@ function CopyConfirm({ leader, source, sym, side, onConfirm, onCancel }: {
                 <>
                   {gate.reasons.map((r, i) => <div key={i} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: "#a1a1aa", lineHeight: 1.5 }}>Locked: {r}</div>)}
                   <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", lineHeight: 1.5, marginTop: 6 }}>
-                    {source === "hl" ? "Its X-Ray grades its last 30 days of trades too, and may clear it. " : ""}
+                    {source === "hl" ? "Its X-Ray reads its last 30 days of trades too, and may unlock the copy. " : ""}
                     <a href={`/analyze?address=${leader}`} style={{ color: "#ededf0" }}>Open its X-Ray →</a>
                   </div>
                 </>
@@ -499,7 +499,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
   );
 
   const thesisBtn = (onClick: () => void) => (
-    <button type="button" onClick={onClick} title="Draft a call in the Thesis Engine: this side outlined, you pick it; graded from public price"
+    <button type="button" onClick={onClick} title="Draft a call in the Thesis Engine: this side outlined, you pick it; settled from public price"
       style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#a1a1aa", background: "none", border: "1px solid #232327", borderRadius: 3, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}>
       Draft a call
     </button>
@@ -838,7 +838,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             </div>
           )}
           <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11.5, color: "#71717a", marginTop: 8, lineHeight: 1.5 }}>
-            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a graded read. Tap a coin for its panel.{" "}
+            Listed when one side has {CONSENSUS_RATIO}× the other side’s traders. Agreement across independent traders: context, not a strategy. Tap a coin for its panel.{" "}
             <Link to="/lab?lens=positioning" style={{ color: "#ededf0" }}>Funding vs these wallets, every market →</Link>
           </div>
         </div>
@@ -931,7 +931,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
       {/* ── Tier changes (low-noise, ~daily) ── */}
       {trackedSignals.length > 0 && (
         <div style={{ ...agentCardStyle, marginBottom: 12 }}>
-          <div style={agentLabelStyle}>TIER CHANGES <span style={{ color: "#71717a" }}>— a wallet crossing a stated bar on its realized-P&L record. Not graded against copying.</span></div>
+          <div style={agentLabelStyle}>TIER CHANGES <span style={{ color: "#71717a" }}>— a wallet crossing a stated bar on its realized-P&L record. Copying them is not measured.</span></div>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
             {trackedSignals.map((s, i) => {
               const up = s.kind === "TIER_UP";

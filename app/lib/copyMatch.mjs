@@ -45,7 +45,7 @@ export function originalState(o) {
   const how = o.exitReason === "TIME" ? " at its time stop" : o.exitReason === "TRAIL" ? " on its trail" : o.exitReason === "BE" ? " at breakeven" : "";
   if (o.gradedOutcome === "WIN") return { kind: o.exitReason === "TIME" ? "TIME" : "WON", r, line: `The original won${rTxt}${how}.` };
   if (o.gradedOutcome === "LOSS") return { kind: o.exitReason === "TIME" ? "TIME" : "STOPPED", r, line: `The original lost${rTxt}${how || " at its stop"}.` };
-  if (o.status === "INVALIDATED" || o.gradedOutcome === "INVALID") return { kind: "INVALID", r: null, line: "The original is not graded (its levels were on the wrong side)." };
+  if (o.status === "INVALIDATED" || o.gradedOutcome === "INVALID") return { kind: "INVALID", r: null, line: "The original can’t be settled (its levels were on the wrong side)." };
   if (o.fillState === "EXPIRED" || o.status === "EXPIRED") return { kind: "EXPIRED", r: null, line: "The original’s entry never traded: it expired unfilled. Not a win, not a loss." };
   if (o.fillState === "OPEN" || o.filledAt) return { kind: "OPEN", r: null, line: "The original is open: its entry traded, no target or stop yet." };
   return { kind: "WAITING", r: null, line: "The original is waiting for its entry to trade." };
@@ -76,7 +76,7 @@ const fmt = (v) => {
 export function driftLine(d) {
   if (!d.length) return "Same plan as the original.";
   const parts = d.map((x) => `the ${x.field} (${fmt(x.from)} → ${fmt(x.to)})`);
-  return `You changed ${parts.join(", ")}. The original’s grade is the caller’s plan, not yours.`;
+  return `You changed ${parts.join(", ")}. The original’s result is the caller’s plan, not yours.`;
 }
 
 /** "Copied 3h after the post, after its entry had traded." */
@@ -105,9 +105,9 @@ export function originalsLine(states) {
   if (c.OPEN) parts.push(`${c.OPEN} open`);
   if (c.WAITING) parts.push(`${c.WAITING} waiting for entry`);
   if (c.EXPIRED) parts.push(`${c.EXPIRED} expired unfilled`);
-  if (c.INVALID) parts.push(`${c.INVALID} not graded`);
+  if (c.INVALID) parts.push(`${c.INVALID} can’t be settled`);
   if (c.MISSING) parts.push(`${c.MISSING} not found`);
   if (!parts.length) return null;
   const rr = Math.round(r * 100) / 100;
-  return `Their originals: ${parts.join(" · ")}${graded ? ` (${rr >= 0 ? "+" : "−"}${Math.abs(rr).toFixed(2)}R on the ${graded} graded)` : ""}.`;
+  return `Their originals: ${parts.join(" · ")}${graded ? ` (${rr >= 0 ? "+" : "−"}${Math.abs(rr).toFixed(2)}R on the ${graded} settled)` : ""}.`;
 }

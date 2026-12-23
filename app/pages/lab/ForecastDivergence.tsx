@@ -486,7 +486,7 @@ export function ForecastDivergence() {
             <div style={{ marginTop: 12, color: FAINT, fontSize: 11, fontFamily: "var(--nx-font-ui)", lineHeight: 1.6 }}>
               Odds from Polymarket. History = how often the coin made that move (a touch for “reach / dip to”, a close for
               “above / below”) from each start day of its last year, on Orderly daily bars: overlapping windows, a base rate,
-              not a fair value. Funding from Orderly. Not graded: a prompt to look closer, not a signal. Not advice.
+              not a fair value. Funding from Orderly. Not measured: a prompt to look closer, not a signal. Not advice.
             </div>
           </>
         )}

@@ -65,7 +65,7 @@ test("the Intel page carries no score, confidence, made-up liquidations or advic
     assert.doesNotMatch(intel, gone, String(gone));
   }
   // The strip says it once (visual pass 2026-11-21; was the "THE TAPE · INPUTS, NOT A VERDICT" card).
-  assert.match(read("../pages/intel/IntelVisuals.tsx"), /Public inputs\. Nothing graded here\./);
+  assert.match(read("../pages/intel/IntelVisuals.tsx"), /Public inputs\. No strategy records here\./);
   assert.match(intel, /<IntelStrip /);
   assert.match(intel, /positionUpnl\(p\)/);
   assert.match(intel, /flaggedMarkets\(hlAssets/);

@@ -8,7 +8,7 @@
 
 export const BEAT_PREFIX = "ops:labapi:beat:";
 export const JOBS = Object.freeze([
-  { id: "m1", label: "minute grader", maxMin: 15 },          // stamped on every 5th minute's successful run
+  { id: "m1", label: "minute call check", maxMin: 15 },          // stamped on every 5th minute's successful run
   { id: "regwatch", label: "on-chain watchdog", maxMin: 20 },
   { id: "tape", label: "paper tape check", maxMin: 150 },
   { id: "scoreboard", label: "scoreboard rebuild", maxMin: 150 },
@@ -25,14 +25,14 @@ export const JOBS = Object.freeze([
     why: "Nothing is lost yet: rows roll off ~90 days after they are recorded, and the next good run catches up." },
   // The OKX basis recorder (basisRecorder.mjs, 3 runs an hour): stamped only while coverage holds, never just for running.
   { id: "basis", label: "OKX basis coverage check", maxMin: 180, alert: true,
-    why: "It counts a run only while every coin has at least 22 of its last 24 hours of basis:hist, so either hours are being lost or the recorder stopped. Lost hours can't be put back without moving graded events: open /intel/basis-coverage." },
+    why: "It counts a run only while every coin has at least 22 of its last 24 hours of basis:hist, so either hours are being lost or the recorder stopped. Lost hours can't be put back without moving recorded events: open /intel/basis-coverage." },
   // The OKX open-interest recorder (okxOi.mjs): stamped when every coin is up to date. It refills missed hours from OKX's
   // own 60 days, so a late day costs nothing: the daily line is enough.
   { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,
-    why: "It counts a run only when it read most of the tracked wallets. Each day it misses is a hole in every Tracked Record: P&L made across a hole is never graded." },
+    why: "It counts a run only when it read most of the tracked wallets. Each day it misses is a hole in every Tracked Record: P&L made across a hole is never counted." },
 ]);
 
 const kvOf = (env) => env.NEXUS_AGENT || env.LAB_STORE;

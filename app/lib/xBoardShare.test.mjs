@@ -47,7 +47,7 @@ test("share intent: x.com compose link, text and link each encoded once, the ver
 });
 
 test("share text: plain English, the grading rule, no emoji, no hashtags, no claims", () => {
-  assert.equal(XBOARD_SHARE_TEXT, "Verified X Leaderboard on Nexus — graded from Nexus post time, never the X post’s time.");
+  assert.equal(XBOARD_SHARE_TEXT, "Verified X Leaderboard on Nexus — settled from Nexus post time, never the X post’s time.");
   assert.doesNotMatch(XBOARD_SHARE_TEXT, /[#@]|\p{Extended_Pictographic}|\b(best|proven|alpha|guaranteed)\b/iu);
   assert.ok(XBOARD_SHARE_TEXT.length < 200, "leaves room for the link inside X's limit");
 });

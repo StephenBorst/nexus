@@ -316,8 +316,8 @@ export function AgentBacktestCard({
               </div>
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
                 ↑ Click any row to apply that config to the editor. {sweep.note ? sweep.note : sweep.oiTested
-                  ? `CONFLUENCE + OI-divergence are now in the sweep${sweep.oiCoverage && !Array.isArray(sweep.oiCoverage) && sweep.oiCoverage.minDays ? `, graded on ${sweep.oiCoverage.minDays}d of recorded OI history` : ""}.`
-                  : "CONFLUENCE/OI aren't in the sweep yet. They fold in once recorded OI history is deep enough."} Every config here was graded on real price — apply a winner, then paper-test before going live.
+                  ? `CONFLUENCE + OI-divergence are now in the sweep${sweep.oiCoverage && !Array.isArray(sweep.oiCoverage) && sweep.oiCoverage.minDays ? `, tested on ${sweep.oiCoverage.minDays}d of recorded OI history` : ""}.`
+                  : "CONFLUENCE/OI aren't in the sweep yet. They fold in once recorded OI history is deep enough."} Every config here was replayed on real price — apply a winner, then paper-test before going live.
               </div>
               {sweep.basisCoverage && <OiCoverage rows={sweep.basisCoverage} />}
             </div>

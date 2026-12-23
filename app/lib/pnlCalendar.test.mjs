@@ -172,13 +172,13 @@ test("share card: self-reported, signed P&L, one square per day", () => {
   assert.equal(card.headline, "+$3.00");
   assert.equal(card.hideMoney, false);
   assert.equal(card.tone, "pos");
-  assert.match(card.note, /Not graded/);
+  assert.match(card.note, /Not my public call record/);
   assert.equal(card.strip.length, 31);
   assert.equal(card.strip[1], "pos");
   assert.equal(card.fileName, "nexus-2026-12-trading-log.png");
   assert.deepEqual(card.stats, [["Win %", "50%"], ["Days", "1"], ["Green", "1"], ["Red", "0"]]);
   const words = JSON.stringify(card).toLowerCase();
-  for (const bad of ["proven", "edge", "graded on", "guaranteed"]) assert.ok(!words.includes(bad), bad);
+  for (const bad of ["proven", "edge", "settled on", "guaranteed"]) assert.ok(!words.includes(bad), bad);
 });
 
 test("privacy: Hide $ leaves no dollar figure on the card, keeps the counts, tints and footer", () => {
@@ -198,7 +198,7 @@ test("privacy: Hide $ leaves no dollar figure on the card, keeps the counts, tin
   assert.deepEqual(priv.stats.map(([k]) => k), ["Win %", "Days", "Green", "Red"]);
   assert.deepEqual(priv.strip, open.strip, "the green / red day tints stay");
   assert.equal(priv.note, SHARE_NOTE);
-  assert.match(priv.note, /Self-reported.*Not graded/);
+  assert.match(priv.note, /Self-reported.*Not my public call record/);
   assert.equal(priv.fileName, "nexus-2026-12-trading-log-private.png");
   assert.match(priv.headlineLabel, /DOLLARS HIDDEN/);
   const one = shareCard(monthCalendar([{ pnl: 5, ts: at(2026, 11, 3) }], 2026, 11, { now: NOW }), { hideMoney: true });

@@ -54,7 +54,7 @@ export function AgentBreakers({ config, onChange }: { config: AgentConfig; onCha
       />
       {!riskSized ? (
         <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: C.text.muted, margin: "-4px 0 10px", overflowWrap: "anywhere" }}>
-          Needs FIXED RISK / TRADE (graded exit, paper), set under Exit Contract &amp; Sizing. Without a known risk per trade there is no R to count.
+          Needs FIXED RISK / TRADE (house exit, paper), set under Exit Contract &amp; Sizing. Without a known risk per trade there is no R to count.
         </div>
       ) : null}
       {dailyOn && riskSized ? (

@@ -43,11 +43,11 @@ const CARDS = {
   "thesis · invalidated": buildThesisOgSvg({ displayName: "x", wallet: W, ticker: "BTC", direction: "LONG", entryPrice: 100, stopLoss: 98, takeProfit1: 104, riskReward: 2, status: "INVALIDATED" }),
   "arena · up": buildArenaAgentSvg({ name: "Ada", builder: "kai", wallet: W, paper: arenaPaper({}) }),
   "arena · down, operator slot": buildArenaAgentSvg({ name: "Ada", wallet: W, paper: arenaPaper({ netPnl: -12.5, resets: 2 }), operator: { walletCount: 2, paper: { trades: 22, netPnl: 40 } } }),
-  "xray · graded": buildXrayCardSvg({ status: "GRADED", kind: "HL", who: "0x9a30…cb28", headline: "+$1,204 IN 30D", headlineTone: "pos", context: "Hyperliquid", stats: [
+  "xray · settled": buildXrayCardSvg({ status: "GRADED", kind: "HL", who: "0x9a30…cb28", headline: "+$1,204 IN 30D", headlineTone: "pos", context: "Hyperliquid", stats: [
     { label: "TRADES", value: "41", tone: null }, { label: "WIN RATE", value: "58%", tone: null }, { label: "PROFIT FACTOR", value: "1.4", tone: null }, { label: "AVG PER TRADE", value: "+$29.37", tone: "pos" },
   ], partialNote: "tape partial before Aug 2", stamp: "Sep 28 · 18:41 UTC" }),
   "xray · accruing": buildXrayCardSvg({ status: "ACCRUING", kind: "WATCHED", who: "0x9a30…cb28", headline: "WATCHED · ACCRUING", headlineTone: null, context: "Orderly", stats: [
-    { label: "NET REALIZED", value: "+$0.00", tone: null }, { label: "GRADED DAYS", value: "0/20", tone: null }, { label: "GREEN DAYS", value: "—", tone: null }, { label: "MAX DRAWDOWN", value: "$0.00", tone: null },
+    { label: "NET REALIZED", value: "+$0.00", tone: null }, { label: "WATCHED DAYS", value: "0/20", tone: null }, { label: "GREEN DAYS", value: "—", tone: null }, { label: "MAX DRAWDOWN", value: "$0.00", tone: null },
   ], partialNote: null, stamp: "Sep 28 · 18:41 UTC" }),
 };
 
@@ -76,7 +76,7 @@ for (const name of moneyFree) {
 test("green/red land on the money when there is money", () => {
   assert.ok(colours(CARDS["thesis · won"]).includes(BRAND.win));
   assert.ok(colours(CARDS["thesis · lost, invalidated chart layout"]).includes(BRAND.loss));
-  assert.ok(colours(CARDS["xray · graded"]).includes(BRAND.win));
+  assert.ok(colours(CARDS["xray · settled"]).includes(BRAND.win));
   // The identity card's average R is money: red when below zero; the call count is not.
   const id = CARDS["identity · cold start with a record"];
   assert.match(id, new RegExp(`fill="${BRAND.loss}"[^>]*>−0\\.20R<`));
@@ -116,10 +116,10 @@ test("brand.mjs matches app/config/theme.ts value for value", () => {
 // A rank chip is drawn only for a rank the grader gave (borst: no badge is better than a made-up one).
 test("identity: no rank, no chip; the record is in parts; third person", () => {
   const cold = CARDS["identity · cold start with a record"];
-  assert.ok(!/BUILDING/.test(cold.replace("BUILDING A GRADED RECORD", "")), "placeholder chip text");
+  assert.ok(!/BUILDING/.test(cold.replace("BUILDING A PUBLIC RECORD", "")), "placeholder chip text");
   assert.ok(!/stroke="#ededf0" stroke-width="1.5"/i.test(cold), "a chip frame was drawn without a rank");
-  assert.match(cold, /3 graded calls · 33% hit · −0.20R avg/);
-  assert.match(cold, /graded calls to the caller board/);
+  assert.match(cold, /3 closed calls · 33% hit · −0.20R avg/);
+  assert.match(cold, /closed calls to the caller board/);
   const est = CARDS["identity · established"];
   assert.match(est, /◆ SHARP/);
   assert.match(est, /Their edge is real in trends/);
@@ -128,7 +128,7 @@ test("identity: no rank, no chip; the record is in parts; third person", () => {
 
 // ── The hero look (thesis + Arena, borst 2026-11-23) ─────────────────────────────
 const HERO = ["thesis · active long", "thesis · won", "thesis · lost, invalidated chart layout", "thesis · long notes", "thesis · invalidated", "arena · up", "arena · down, operator slot"];
-const MONO_CARDS = ["board · rows", "board · empty", "read · FADE with smart money", "read · WATCH against", "identity · cold start", "identity · established", "xray · graded", "xray · accruing"];
+const MONO_CARDS = ["board · rows", "board · empty", "read · FADE with smart money", "read · WATCH against", "identity · cold start", "identity · established", "xray · settled", "xray · accruing"];
 
 for (const name of HERO) {
   test(`${name}: hero look (mark + wordmark, mono headline, streak, light from brand colours only)`, () => {
@@ -296,12 +296,12 @@ test("thesis: headline stat across from the title; notes as the subhead; status 
   assert.match(open, />ACTIVE</, "open call pills ACTIVE at the bottom");
   assert.ok(!/y="300"[^>]*>ACTIVE</.test(open), "status no longer floats under the headline");
   const won = CARDS["thesis · won"];
-  assert.match(won, new RegExp(`<text[^>]*text-anchor="end"[^>]*>\\+2R<`), "settled call headlines its graded R");
+  assert.match(won, new RegExp(`<text[^>]*text-anchor="end"[^>]*>\\+2R<`), "settled call headlines its settled R");
   assert.match(won, />SETTLED · WON</);
   // The outcome row says WIN/LOSS without repeating the R (Stephen, Dec 8); the R:R never
   // repeats in the levels row either — both live only in the headline.
   assert.match(won, />✓ WIN</);
-  assert.ok(!/>✓ WIN \+2R</.test(won), "graded R still repeated in the outcome row");
+  assert.ok(!/>✓ WIN \+2R</.test(won), "settled R still repeated in the outcome row");
   assert.ok(!/>R:R</.test(open), "R:R still repeated in the levels row");
   // Framed like the other cards (Stephen, Dec 8).
   assert.match(open, /<rect x="16" y="16" width="1168" height="598"[^>]*rx="10"/);
@@ -316,7 +316,7 @@ test("thesis: headline stat across from the title; notes as the subhead; status 
 });
 
 test("xray: the headline net never repeats in the stat row", () => {
-  const svg = CARDS["xray · graded"];
+  const svg = CARDS["xray · settled"];
   assert.match(svg, />\+\$1,204 IN 30D</, "headline is the net");
   const statValues = [...svg.matchAll(/<text[^>]*font-size="40"[^>]*>([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(statValues, ["41", "58%", "1.4", "+$29.37"]);

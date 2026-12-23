@@ -9,7 +9,7 @@ import { SHADOW_LINE, AUTOPSY_NOTE, AUTOPSY_RULES } from "./autopsy.mjs";
 export { SHADOW_LINE };
 
 export const LANE_TITLE = "In shadow";
-export const LANE_INTRO = "Patterns found by looking back at a strategy’s first 30 paper trades. Each one is counted forward from the day after it was found, beside the trades it leaves out, until 60 kept events or 120 days.";
+export const LANE_INTRO = "Patterns found by looking back at a strategy’s early paper trades. Each one is counted forward from the day after it was found, beside the trades it leaves out, until 60 kept events or 120 days.";
 export const LANE_EMPTY = "Nothing in shadow right now.";
 export const LANE_UNREAD = "The shadow list couldn’t be read right now. Nothing is shown rather than a guess.";
 export const LANE_LOADING = "Reading the shadow list…";
@@ -26,7 +26,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** A string the server sent, kept only if it is real text (never "undefined" / "null" / an id). */
 const text = (s) => (typeof s === "string" && s.trim() && !/\b(undefined|null|NaN)\b/.test(s) && !/[a-z0-9]_[a-z0-9]/i.test(s) ? s.trim() : null);
 
-/** The reads with a recorded autopsy (first 30 trades, written once). Closed list: no new one is written (2026-12-23). */
+/** The reads with a recorded autopsy (early trades, written once). Closed list: no new one is written (2026-12-23). */
 export const AUTOPSY_READS = Object.freeze(["funding_basis_split", "level_reclaim", "oi_div_reversal_4h", "confluence_follow", "bb_rsi_momentum"]);
 
 /** The autopsy page's path for a read (its id stays in the URL; the page prints the public name). */

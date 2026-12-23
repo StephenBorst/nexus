@@ -156,7 +156,7 @@ export function housePaperWideConfig(read) {
 
 /** The config a yardstick bot is set up with (and must keep): a house run's config, with its own mode and name. */
 export function yardstickConfig(name) {
-  if (!YARDSTICK_IDS[name]) throw new Error(`${name} is not a yardstick bot`);
+  if (!YARDSTICK_IDS[name]) throw new Error(`${name} is not a yardstick strategy`);
   const { read: _read, ...rest } = readPaperConfig(name);
   return { ...rest, signalMode: YARDSTICK_MODE, bot: name };
 }

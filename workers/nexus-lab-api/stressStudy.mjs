@@ -62,6 +62,6 @@ export function runStressStudy({ panelSets, mainSets, holdoutSets, now = Date.no
     episodes: stressEpisodes(inStudy).map((e) => ({ start: iso(e.start), end: iso(e.end), hours: e.hours })),
     atLimit: j.atLimit, familyComplete: j.familyComplete,
     reads,
-    note: "Does a registered read grade differently in the 24h after the whole market delevers at once? Measurement only: a verdict licenses at most one reviewed per-read pause PR (WORSE_IN_STRESS), never anything automatic. Counts are out-of-sample from registeredAt; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Holdout counts are shown beside the main line, never pooled or judged. Verdicts are recorded under the page's Results.",
+    note: "Does a registered read do differently in the 24h after the whole market delevers at once? Measurement only: a result licenses at most one reviewed per-read pause PR (WORSE_IN_STRESS), never anything automatic. Counts are out-of-sample from registeredAt; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Holdout counts are shown beside the main line, never pooled into the result. Results are recorded under the page's Results.",
   };
 }

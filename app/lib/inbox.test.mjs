@@ -18,7 +18,7 @@ test("rows: newest first, the phone's words as labels, malformed rows dropped", 
   ], W);
   assert.deepEqual(rows.map((r) => r.id), ["price_x", "a"]);
   assert.equal(rows[0].label, "Price alert");
-  assert.equal(rows[1].label, "Call graded");
+  assert.equal(rows[1].label, "Call settled");
   assert.equal(rows[1].href, `/feed/thesis/${W}/t9`);
   assert.equal(unreadCount(rows), 1);
   assert.equal(inboxRows(Array.from({ length: 60 }, (_, i) => ({ id: String(i), type: "follow", message: "m", createdAt: i + 1 })), W).length, INBOX_MAX);

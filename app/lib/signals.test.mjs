@@ -18,7 +18,7 @@ const scorecard = {
     { axis: "session_momentum", status: "stopped", paperWallet: "0x00", numbers: {} },
   ] },
 };
-const FADE_LINE = /^Nearest graded rule: the plain funding fade grades NOISE, worse than random entries \(3,933 samples\)\./;
+const FADE_LINE = /^Nearest measured rule: the plain funding fade measures NOISE, worse than random entries \(3,933 samples\)\./;
 
 test("every row carries a grade line; nothing claims an edge, a proof or an entry", () => {
   const out = buildSignals({
@@ -38,8 +38,8 @@ test("funding rows: inputs side by side, labelled with the plain fade's live gra
   const align = buildSignals({ signals: [sig("BTC", 0.0006)], consensus: { BTC: { side: "SHORT" } }, scorecard })[0];
   assert.equal(align.kind, "FADE_ALIGN");
   assert.equal(align.id, "fade-align-BTC-SHORT");
-  assert.equal(align.title, "BTC: funding stretched, graded callers lean short");
-  assert.match(align.detail, /Two inputs, not a verdict\./);
+  assert.equal(align.title, "BTC: funding stretched, callers lean short");
+  assert.match(align.detail, /Two inputs, not a call\./);
   assert.match(align.graded, FADE_LINE);
   const div = buildSignals({ signals: [sig("BTC", 0.0006)], consensus: { BTC: { side: "LONG" } }, scorecard })[0];
   assert.equal(div.kind, "DIVERGENCE");
@@ -65,7 +65,7 @@ test("a registered read's paper trade leads the bell with its paper count and ou
     session_momentum: { ok: true, count: 1, open: { coin: "X", side: "LONG", openedAt: new Date(NOW).toISOString() } },
   };
   const out = buildSignals({ signals: [sig("BTC", 0.0006)], scorecard, paperRuns: runs, now: NOW });
-  assert.deepEqual(out.slice(0, 2).map((r) => r.kind), ["READ", "READ"], "graded reads outrank every ungraded row");
+  assert.deepEqual(out.slice(0, 2).map((r) => r.kind), ["READ", "READ"], "settled reads outrank every not measured row");
   assert.equal(out[0].title, "ETH: a registered read opened a paper short");
   assert.equal(out[0].detail, "Extreme 4h move on falling OI, faded. Opened 2h ago on its paper wallet; it closes on its own stop, target or clock.");
   assert.equal(out[0].graded, "3 paper trades closed · all its signals since registration: 85 signals, mean +0.31R, beats random 99%.");

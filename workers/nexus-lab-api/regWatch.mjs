@@ -179,7 +179,7 @@ export function alertLine(kind, { wallet, txHash, body = {}, minutesSeen = null 
   if (kind === "indexed") {
     const what = [b(body.symbol), b(body.direction)].filter(Boolean).join(" ");
     const late = minutesSeen != null ? `, ${minutesSeen} min after the watchdog first saw it` : "";
-    return `Call on-chain but missing from the Lab, indexed now by the watchdog: ${who}${what ? ` ${esc(what)}` : ""} · ${tx}${late}. Graded from now. The publisher's path skipped /theses/index.`;
+    return `Call on-chain but missing from the Lab, indexed now by the watchdog: ${who}${what ? ` ${esc(what)}` : ""} · ${tx}${late}. Settled from now. The publisher's path skipped /theses/index.`;
   }
   if (kind === "unconfirmed") return `Call on-chain still not in the Lab after ${MAX_TRIES} tries (receipt or chain unreadable): ${who} · ${tx}. Check it and POST /theses/index before the 6h window closes.`;
   const why = [body.error, body.reason || body.hint].filter(Boolean).join(": ");

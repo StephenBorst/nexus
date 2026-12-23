@@ -12,9 +12,9 @@ test("an open call shares the plan with R:R from the levels, never the stored ri
 });
 
 test("a graded call leads with the grader's result", () => {
-  assert.ok(callShareText({ ...plan, gradedOutcome: "WIN", gradedR: 1.5 }, "ETH").startsWith("ETH LONG. Graded WIN +1.50R."));
-  assert.ok(callShareText({ ...plan, gradedOutcome: "LOSS", gradedR: -1 }, "ETH").startsWith("ETH LONG. Graded LOSS -1.00R."));
-  assert.ok(callShareText({ ...plan, gradedOutcome: "LOSS" }, "ETH").startsWith("ETH LONG. Graded LOSS."));
+  assert.ok(callShareText({ ...plan, gradedOutcome: "WIN", gradedR: 1.5 }, "ETH").startsWith("ETH LONG. Settled WIN +1.50R."));
+  assert.ok(callShareText({ ...plan, gradedOutcome: "LOSS", gradedR: -1 }, "ETH").startsWith("ETH LONG. Settled LOSS -1.00R."));
+  assert.ok(callShareText({ ...plan, gradedOutcome: "LOSS" }, "ETH").startsWith("ETH LONG. Settled LOSS."));
 });
 
 test("missing numbers print a dash instead of crashing", () => {

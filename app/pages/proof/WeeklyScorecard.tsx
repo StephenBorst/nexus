@@ -89,7 +89,7 @@ export default function WeeklyScorecard() {
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 600, color: BRIGHT }}>Graded calls this week · people and our engines apart</span>
+            <span style={{ fontFamily: UI, fontSize: 12, fontWeight: 600, color: BRIGHT }}>Closed calls this week · people and our engines apart</span>
             <p style={{ ...line, fontSize: 12.5 }}>{callsLine(snap.calls.people, "People")}</p>
             <p style={{ ...line, fontSize: 12.5 }}>{callsLine(snap.calls.engines, "Engines")}</p>
           </div>

@@ -58,7 +58,7 @@ export function alertsFor(prev, facts) {
   for (const r of facts.paper || []) {
     const was = p?.parity?.[r.axis] ?? null;
     if (BLOCKING_PARITY.has(r.parity) && was !== r.parity) {
-      out.push({ key: `parity:${r.axis}:${r.parity}`, text: `${r.axis} paper parity reads ${r.parity}: ${r.parityNote || "a graded event and the paper wallet disagree"}. Explain it before trusting this run's numbers.` });
+      out.push({ key: `parity:${r.axis}:${r.parity}`, text: `${r.axis} paper parity reads ${r.parity}: ${r.parityNote || "a recorded event and the paper wallet disagree"}. Explain it before trusting this run's numbers.` });
     } else if (r.parity === "CLEAN" && BLOCKING_PARITY.has(was)) {
       out.push({ key: `parity:${r.axis}:CLEAN`, text: `${r.axis} paper parity is CLEAN again.` });
     }

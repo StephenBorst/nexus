@@ -52,7 +52,7 @@ export default function TakesStrip() {
 
   return (
     <div style={{ marginBottom: 14 }}>
-      <StripHead title="Hot takes" sub="opinions on spot tokens · not graded" />
+      <StripHead title="Hot takes" sub="opinions on spot tokens · on no record" />
 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
         {takes.map((t) => {

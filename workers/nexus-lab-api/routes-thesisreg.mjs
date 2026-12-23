@@ -103,7 +103,7 @@ export async function indexRegistration(env, { txHash, wallet, rpc, readMark, no
   const blockTimeMs = parseInt(block.timestamp, 16) * 1000;
   if (!(blockTimeMs > 0)) return { status: 503, body: { error: "chain_unreadable", txHash, hint: "The block time couldn't be read." } };
   if (now() - blockTimeMs > INDEX_MAX_AGE_MS) {
-    return { status: 422, body: { error: "too_old", txHash, hint: `Only registrations from the last ${INDEX_MAX_AGE_MS / 3600000}h can be indexed: a call is graded from when it lands in the Lab.` } };
+    return { status: 422, body: { error: "too_old", txHash, hint: `Only registrations from the last ${INDEX_MAX_AGE_MS / 3600000}h can be indexed: a call is settled from when it lands in the Lab.` } };
   }
   const thesis = thesisFromRegistration(proven, { txHash, blockTimeMs });
   const prep = await prepareSeal(env, wallet, prev, [thesis, ...prev], now(), { readMark });
@@ -122,7 +122,7 @@ export async function indexRegistration(env, { txHash, wallet, rpc, readMark, no
       symbol: saved.symbol, direction: saved.direction, entryPrice: saved.entryPrice, stopLoss: saved.stopLoss,
       takeProfit1: saved.takeProfit1, takeProfit2: saved.takeProfit2, riskReward: saved.riskReward,
       exitPlan: saved.exitPlan ?? null, timeStopH: saved.timeStopH ?? null, fillWithinH: saved.fillWithinH ?? null, isPublic: saved.isPublic, publishedAt: saved.publishedAt ?? null,
-      hint: "Registered on-chain and in /feed. Graded from public price from now on.",
+      hint: "Registered on-chain and in /feed. Settled from public price from now on.",
     },
   };
 }

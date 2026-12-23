@@ -21,7 +21,7 @@ export function strategyLabel(config = {}) {
   const entry = entryLabel(config || {});
   if (config?.exitContract === "R_CONTRACT_WIDE") return `${entry} · wide stop (paper test)`;
   if (config?.exitContract === "R_CONTRACT_SNAP") return `${entry} · snap exit (paper only)`;
-  return config?.exitContract === "R_CONTRACT" ? `${entry} · graded exit` : entry;
+  return config?.exitContract === "R_CONTRACT" ? `${entry} · house exit` : entry;
 }
 function entryLabel(config) {
   const mode = config.signalMode || "CONFLUENCE";
@@ -30,7 +30,7 @@ function entryLabel(config) {
   if (mode === "BASIS_FADE") {
     const oneSided = config.basisConfirm === "CVD" ? "Basis × CVD Stack" : config.basisConfirm === "SMART" ? "Basis × Smart Stack" : config.basisConfirm === "LIQ" ? "Basis × Liq-Flush Stack" : "Basis Extreme Fade";
     // basisAnchor "MEAN" = the two-sided read (scoreboard basis_dev / basis_dev_x_cvd) — a different rule, named so.
-    const base = config.basisAnchor === "MEAN" ? (config.basisConfirm === "CVD" ? "Two-Sided Basis × CVD Stack" : config.basisConfirm ? `Two-Sided Basis × ${config.basisConfirm} (not graded)` : "Two-Sided Basis Fade") : oneSided;
+    const base = config.basisAnchor === "MEAN" ? (config.basisConfirm === "CVD" ? "Two-Sided Basis × CVD Stack" : config.basisConfirm ? `Two-Sided Basis × ${config.basisConfirm} (not measured)` : "Two-Sided Basis Fade") : oneSided;
     if (config.invertSignal) return `Inverted ${base}`;
     return hasGates(config) ? `Gated ${base}` : base;
   }
@@ -56,7 +56,7 @@ export function backtestGateSupport(config = {}) {
   if (config.signalMode === "BASIS_FADE" && config.basisConfirm === "SMART") applied.push("smart-money confirm");
   if (config.signalMode === "BASIS_FADE" && config.basisConfirm === "LIQ") applied.push("liq-flush confirm");
   if (config.signalMode === "BASIS_FADE" && config.basisAnchor === "MEAN") applied.push("two-sided basis");
-  if (config.exitContract === "R_CONTRACT") applied.push("graded exit (H4 ATR stop, 168h)");
+  if (config.exitContract === "R_CONTRACT") applied.push("house exit (H4 ATR stop, 168h)");
   if (config.exitContract === "R_CONTRACT_WIDE") applied.push("wide stop (2.0× H4 ATR stop, 168h)");
   if (config.exitContract === "R_CONTRACT_SNAP") applied.push("snap exit (H4 ATR stop, 0.75R, 24h)");
   if (config.respectRegime) skipped.push("regime (RISK_ON/RISK_OFF tape)");

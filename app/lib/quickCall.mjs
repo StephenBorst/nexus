@@ -41,7 +41,7 @@ export function fillWindowFromForm(form = {}) {
 /** One line under the plan picker: what the grader will do with this plan. */
 export function exitPlanLine(form = {}) {
   const mode = exitModeOf(form), t2 = n(form.takeProfit2);
-  if (mode === "SPLIT") return t2 > 0 ? "Half closes at TP1, half at TP2, both on this stop." : "Add a TP2 for a split, or it grades at TP1 only.";
+  if (mode === "SPLIT") return t2 > 0 ? "Half closes at TP1, half at TP2, both on this stop." : "Add a TP2 for a split, or it settles at TP1 only.";
   if (mode === "BE") return `Half closes at TP1. Then the runner's stop moves to your entry and trails 1R behind the best 1-minute close${t2 > 0 ? ", or closes at TP2" : ""}. After TP1 it can't close as a loss.`;
   return "Everything closes at TP1, or at the stop.";
 }
@@ -69,10 +69,10 @@ export function callReady(form = {}, { dirArmed = true, listed = true } = {}) {
   const t = callFromForm(form);
   const rr = callRR(t);
   if (!String(form.symbol ?? "").trim()) return { ok: false, reason: "Pick a coin.", rr };
-  if (!listed) return { ok: false, reason: "Pick a listed market so it can be graded.", rr };
+  if (!listed) return { ok: false, reason: "Pick a listed market so it can be settled.", rr };
   if (!dirArmed) return { ok: false, reason: "Pick a side.", rr };
   const bad = callInvalidReason(t);
-  if (bad) return { ok: false, reason: `Can’t be graded: ${bad}.`, rr };
+  if (bad) return { ok: false, reason: `Can’t be settled: ${bad}.`, rr };
   return { ok: true, reason: null, rr };
 }
 

@@ -12,7 +12,7 @@ import {
 } from "@/lib/pushAlerts";
 
 const TOPIC_ROWS: { key: keyof PushTopics; label: string }[] = [
-  { key: "calls", label: "Your calls, when graded" },
+  { key: "calls", label: "Your calls, when settled" },
   { key: "agent", label: "Your agent opens or closes a trade" },
   { key: "following", label: "New calls from callers you follow" },
   { key: "social", label: "Comments, follows, copies" },
@@ -79,7 +79,7 @@ export default function PushAlertsPanel({ wallet }: { wallet: string | null }) {
       {status === "blocked" && <div style={line}>Notifications are blocked for this site. Allow them in the browser’s site settings, then come back.</div>}
 
       {(status === "off" || status === "stale" || status === "on") && !wallet && (
-        <div style={line}>Connect a wallet to get alerts on this device: your calls when graded, your agent’s trades.</div>
+        <div style={line}>Connect a wallet to get alerts on this device: your calls when settled, your agent’s trades.</div>
       )}
 
       {(status === "off" || status === "stale" || status === "on") && wallet && (

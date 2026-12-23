@@ -46,7 +46,7 @@ test("CLEAN: every entry follows a same-market same-side event, every free event
 test("DRIFT: an entry with no graded event is flagged; the other side is named when that's what was graded", () => {
   const p = run([row("1", "BTC", "LONG", T0 + 5 * H, T0 + 9 * H)], []);
   assert.equal(p.verdict, "DRIFT");
-  assert.match(p.unmatchedTrades[0].reason, /no graded event/);
+  assert.match(p.unmatchedTrades[0].reason, /no recorded event/);
   const q = run([row("1", "BTC", "LONG", T0 + 5 * H, T0 + 9 * H)], [{ coin: "BTC", t: T0 + 5 * H - 20 * 60000, side: "SHORT" }]);
   assert.match(q.unmatchedTrades[0].reason, /OTHER side \(SHORT\)/);
   // the SHORT event is free (agent wasn't in a position before 5h) — also unexplained? No:

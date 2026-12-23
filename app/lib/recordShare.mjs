@@ -27,7 +27,7 @@ export function recordShareText(pulse, now = Date.now()) {
     const paper = sg.paper && Number.isFinite(sg.paper.trades) ? ` ${paperLine(sg)}` : "";
     lines.push(`Live now: ${signalName(sg)}.${paper}`);
   }
-  lines.push("", "Every call graded from public price. Losses stay up.");
+  lines.push("", "Every call settled from public price. Losses stay up.");
   return lines.join("\n");
 }
 

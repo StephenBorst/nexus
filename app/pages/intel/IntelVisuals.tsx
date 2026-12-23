@@ -80,7 +80,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           </span>
         </div>
       </div>
-      <div style={{ marginTop: isMobile ? 6 : 8, fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED }}>Public inputs. Nothing graded here.</div>
+      <div style={{ marginTop: isMobile ? 6 : 8, fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED }}>Public inputs. No strategy records here.</div>
       </div>
     </section>
   );
@@ -93,7 +93,7 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
   const num = t.funding ? fmtFunding(a.funding) : `${t.value.toFixed(1)}×`;
   const lineText = t.funding ? `line ${t.kind === "CROWDED_LONGS" ? "+" : "−"}${t.line}%` : `line ${t.line}×`;
   return (
-    <div role="button" tabIndex={0} className="nx-obsidian nx-obsidian-interactive" onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not graded. Tap to read every lens on ${a.name}.`}
+    <div role="button" tabIndex={0} className="nx-obsidian nx-obsidian-interactive" onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not measured. Tap to read every lens on ${a.name}.`}
       style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, minWidth: 0, borderRadius: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, flexShrink: 0 }}>{a.name}</span>

@@ -11,7 +11,7 @@ import { BRAND } from "./brand.mjs";
 
 // The live page's header (app/pages/analyze/index.tsx), one copy for both; xraySnapshot.test.mjs pins the page to it.
 export const XRAY_EYEBROW = "WALLET X-RAY";
-export const XRAY_TITLE = "X-ray any trader. Grade the tape.";
+export const XRAY_TITLE = "X-ray any trader. Read the tape.";
 export const XRAY_NOTE = "NO LOGIN · PUBLIC DATA";
 
 const ADDR = /^0x[a-fA-F0-9]{40}$/;

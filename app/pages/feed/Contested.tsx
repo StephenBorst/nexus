@@ -35,15 +35,15 @@ function Camp({ side, parties, count, record }: { side: "LONG" | "SHORT"; partie
         <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>{count}</span>
       </div>
       {/* This side's combined graded record — who's actually been right */}
-      <div title="combined graded call record of this side's callers" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: record && record.calls ? "#a1a1aa" : "#52525b", marginBottom: 6 }}>
-        {record && record.calls ? `${record.wins}-${record.calls - record.wins} · ${rStr(record.avgR ?? 0)}` : "no graded calls yet"}
+      <div title="combined closed-call record of this side's callers" style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: record && record.calls ? "#a1a1aa" : "#52525b", marginBottom: 6 }}>
+        {record && record.calls ? `${record.wins}-${record.calls - record.wins} · ${rStr(record.avgR ?? 0)}` : "no closed calls yet"}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         {parties.slice(0, 4).map((p) => (
           <div key={p.wallet} style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
             {p.meritRank && <span title={p.meritRank.title} style={{ fontSize: 9, color: "#ededf0", flexShrink: 0 }}>{p.meritRank.glyph}</span>}
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, color: "#a1a1aa", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name(p)}</span>
-            {p.record && <span title={`${p.record.calls} graded calls`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", flexShrink: 0 }}>{rStr(p.record.avgR)}</span>}
+            {p.record && <span title={`${p.record.calls} closed calls`} style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", flexShrink: 0 }}>{rStr(p.record.avgR)}</span>}
             {p.sources.includes("position") && <span title="holds an open position" style={{ fontSize: 8, color: "#a1a1aa", flexShrink: 0 }}>●</span>}
           </div>
         ))}
@@ -73,7 +73,7 @@ export default function Contested() {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <StripHead title="Contested" sub="callers on opposite sides of one coin · each side's own graded record, not a grade of this trade" />
+      <StripHead title="Contested" sub="callers on opposite sides of one coin · each side's own public record, not a rating of this trade" />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 8 }}>
         {rows.map((row) => {

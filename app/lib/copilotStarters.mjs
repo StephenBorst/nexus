@@ -7,7 +7,7 @@ import { coinLabel } from "./ticker.mjs";
 const LAB = {
   intel: ["What moved after the last macro print?", "Explain the current regime", "What changed today?", "Where is funding most stretched?"],
   smart: ["Where do sharp wallets disagree with funding?", "Which coins have a 2× smart-money consensus?", "What did tracked wallets just open?"],
-  thesis: ["What are my open calls doing?", "Which of my graded calls lost, and how?", "Explain the current regime"],
+  thesis: ["What are my open calls doing?", "Which of my closed calls lost, and how?", "Explain the current regime"],
   agent: ["What's my agent doing right now?", "How close is my agent to its daily caps?", "Which paper run is furthest along?"],
 };
 

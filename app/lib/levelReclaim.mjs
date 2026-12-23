@@ -98,7 +98,7 @@ export function levelReclaimRefusal(config, { liveLift = false } = {}) {
 
 // ── The paper wallet's config, as registered (2026-11-05) ────────────────────────────────────
 // pipeline-if-then.md, Tradeable: "borst sets up one paper wallet for it with the preset as registered, on the main
-// coins only." level_reclaim was served TRADEABLE on 2026-11-05. borst's call: a FRESH wallet (a zero-start record),
+// coins only." level_reclaim was set up for paper on 2026-11-05. borst's call: a FRESH wallet (a zero-start record),
 // loaded through a hidden link (/lab?tab=agent&deploy=level-reclaim-paper), not a public preset, until that wallet
 // has 30 paper trades with parity CLEAN. Exactly what was graded: the registered rule, the graded exit (R contract,
 // 168h, no other exit parts), the scoreboard's main-card coins (SUI is on the holdout line), no filters the grader

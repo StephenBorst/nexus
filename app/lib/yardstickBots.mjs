@@ -99,7 +99,7 @@ export const usesYardstick = (config) => config?.signalMode === YARDSTICK_MODE;
  */
 export function yardstickSignal({ address, config, open, pairs, now }) {
   const none = (reason) => ({ symbol: null, direction: "NONE", confidence: 0, reason, sourceT: null });
-  if (config?.mode !== "PAPER" || !YARDSTICK_IDS[config?.bot] || YARDSTICK_IDS[config.bot] !== String(address || "").toLowerCase()) return none("this mode belongs to the two yardstick bots — sat out");
+  if (config?.mode !== "PAPER" || !YARDSTICK_IDS[config?.bot] || YARDSTICK_IDS[config.bot] !== String(address || "").toLowerCase()) return none("this mode belongs to the two yardstick strategies — sat out");
   const go = (p, reason) => ({ symbol: `PERP_${p.coin}_USDC`, direction: p.side, confidence: 70, reason, sourceT: p.t });
   if (config.bot === "coin_flip") { const p = coinFlipAt(now); return go(p, "coin flip · this hour’s pick"); }
   const a = agreementAt(open, pairs, now);

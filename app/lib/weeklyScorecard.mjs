@@ -118,7 +118,7 @@ export function weeklySnapshot({ board, prev = null, calls, paper, week, builtAt
   return {
     v: WEEKLY_V, week: week.week, from: new Date(week.from).toISOString(), to: new Date(week.to).toISOString(),
     builtAt: new Date(builtAt).toISOString(), boardAsOf: board.asOf ?? null, tide, reads, paper, calls,
-    note: "New data = events since each read's registration. Each side is compared with a random entry on the same coins, side and hours. Not a grade. Paper runs are counts.",
+    note: "New data = events since each read's registration. Each side is compared with a random entry on the same coins, side and hours. A record, not a rating. Paper runs are counts.",
   };
 }
 
@@ -146,8 +146,8 @@ export const statusWord = (r) => (r?.status === "stopped" ? "Stopped" : r?.live 
 
 /** People / engines in one line each. MAE/MFE only when calls carry them. */
 export function callsLine(b, who) {
-  if (!b || !b.graded) return `${who}: no calls graded this week.`;
-  const parts = [`${who}: ${b.graded} graded, ${b.wins} won, ${fR(b.netR)} net`];
+  if (!b || !b.graded) return `${who}: no calls settled this week.`;
+  const parts = [`${who}: ${b.graded} settled, ${b.wins} won, ${fR(b.netR)} net`];
   if (b.mae?.n) parts.push(`median went ${fR(-Math.abs(b.mae.median))} against and ${fR(b.mfe?.median)} for (${b.mae.n} with a path)`);
   return parts.join(" · ") + ".";
 }

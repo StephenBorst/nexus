@@ -1175,7 +1175,7 @@ test("resolutionMessage: a win states the fact, without celebration", () => {
   assert.equal(m.won, true);
   assert.equal(m.message, "BTC LONG hit target — +2R");
   assert.match(m.telegram, /BTC LONG hit target/);
-  assert.match(m.telegram, /graded from public price/);
+  assert.match(m.telegram, /settled from public price/);
   // The grade is a fact about price; hype would read as spin.
   assert.ok(!/congrat|nice|great|🎉/i.test(m.message + m.telegram));
 });
@@ -1673,7 +1673,7 @@ test("standoffVerdict: picks the side with the better avg-R when both have a sam
 test("standoffVerdict: withheld when a side lacks graded calls", () => {
   const v = standoffVerdict({ calls: 8, avgR: 1.2 }, { calls: 1, avgR: -0.5 });
   assert.equal(v.side, null);
-  assert.match(v.reason, /not enough graded calls/);
+  assert.match(v.reason, /not enough closed calls/);
 });
 
 test("standoffVerdict: withheld when records are too close to call", () => {

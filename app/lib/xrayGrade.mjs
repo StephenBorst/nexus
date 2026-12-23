@@ -114,7 +114,7 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
 
   if (hl30) {
     if (hl30.status !== "GRADED") {
-      reasons.push(`Hyperliquid 30D: ${hl30.trades} closed trade${hl30.trades === 1 ? "" : "s"}, needs ${hl30.min} to grade`);
+      reasons.push(`Hyperliquid 30D: ${hl30.trades} closed trade${hl30.trades === 1 ? "" : "s"}, needs ${hl30.min} needed`);
     } else if (hl30.net <= 0 || !(hl30.pf > 1)) {
       veto = true;
       reasons.push(`Hyperliquid 30D: ${hl30.net <= 0 ? "net negative" : "no edge"} (PF ${fmtPf(hl30.pf)} over ${hl30.trades} trades)`);
@@ -122,7 +122,7 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
       const d = Math.max(0, Math.floor(hl30CoveredDays));
       reasons.push(`Hyperliquid 30D: the tape covers only the last ${d} day${d === 1 ? "" : "s"} of 30, not a 30-day record`);
     } else {
-      evidence.push({ source: "HL30", label: `30D grade · ${hl30.trades} trades · PF ${fmtPf(hl30.pf)} · ${hl30.winRate.toFixed(0)}% win` });
+      evidence.push({ source: "HL30", label: `30D record · ${hl30.trades} trades · PF ${fmtPf(hl30.pf)} · ${hl30.winRate.toFixed(0)}% win` });
     }
   }
 
@@ -132,7 +132,7 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
       veto = true;
       reasons.push(`Watched record underwater over ${watched.daysTracked ?? days}d`);
     } else if (days < WATCHED_MIN_DAYS) {
-      reasons.push(`Watched record: ${days} graded day${days === 1 ? "" : "s"}, needs ${WATCHED_MIN_DAYS}`);
+      reasons.push(`Watched record: ${days} watched day${days === 1 ? "" : "s"}, needs ${WATCHED_MIN_DAYS}`);
     } else if (watched.netRealized > 0 && watched.netWatched > 0) {
       evidence.push({ source: "WATCHED", label: `watched ${days}d · net positive` });
     } else if (watched.netRealized > 0) {
@@ -143,7 +143,7 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
     }
   }
 
-  if (!evidence.length && !reasons.length) reasons.push("No per-trade tape or watched record to grade yet");
+  if (!evidence.length && !reasons.length) reasons.push("No per-trade tape or watched record to read yet");
   const pass = !veto && evidence.length > 0;
   return { pass, evidence, reasons: pass ? [] : reasons };
 }

@@ -18,7 +18,7 @@ test("callState: the grader's stamps decide; a split with its TP1 half closed is
   assert.equal(callState(call({ fillState: "OPEN" })), "OPEN");
   assert.equal(callState(call({ fillState: "OPEN", tp1HitAt: T0 + 3600e3 })), "RUNNER");
   assert.equal(callState(call()), "UNCHECKED");
-  assert.equal(callState(call({ publishMark: { px: 100.1 } })), "OPEN", "posted at the market: filled by the grader's own rule");
+  assert.equal(callState(call({ publishMark: { px: 100.1 } })), "OPEN", "posted at the market: filled by the price check's own rule");
 });
 
 test("callState: a call the grader can never grade reads INVALID, not OPEN (a split with TP2 short of TP1)", () => {
@@ -26,7 +26,7 @@ test("callState: a call the grader can never grade reads INVALID, not OPEN (a sp
   assert.equal(callState(bad), "INVALID");
   const row = callStatusRow(bad, 101);
   assert.equal(row.invalidReason, "split exit with TP2 not beyond TP1");
-  assert.equal(row.live, null, "no move in R on a call that will never be graded");
+  assert.equal(row.live, null, "no move in R on a call that will never be settled");
   assert.equal(row.plannedR.tp2, null);
   assert.equal(callState(call({ stopLoss: 101 })), "INVALID");
   assert.equal(callStatusRow(call({ stopLoss: 101 }), 100).invalidReason, "stop or target on the wrong side of entry");
@@ -102,7 +102,7 @@ test("fillEvents: a resting order that traded later, and a split's first half; n
 test("fillEventMessage: plain words, the levels that matter next; both types are phone-pushed as calls", () => {
   const f = fillEventMessage(call(), "FILL");
   assert.equal(f.type, "call_fill");
-  assert.equal(f.message, "BTC LONG filled at 100 · the call is live and graded from here · stop 98, TP1 103");
+  assert.equal(f.message, "BTC LONG filled at 100 · the call is live and settled from here · stop 98, TP1 103");
   const t1 = fillEventMessage(call({ exitPlan: "SPLIT_50" }), "TP1");
   assert.equal(t1.type, "call_tp1");
   assert.equal(t1.message, "BTC LONG reached TP1 103 · half closed +0.75R · runner open to 108, stop 98");

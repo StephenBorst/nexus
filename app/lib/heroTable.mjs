@@ -28,7 +28,7 @@ export const INSPECT_FILLS_MAX = 12;   // the drawer's Recent fills
 export const HERO_NOTE = "Each row is facts in plain words. Style is the family of strategies an engine belongs to. An open paper trade has no R until it closes.";
 /** Words a Read or Paper cell may never carry (an ungraded cue, advice, or a claim). */
 export const HERO_BANNED = Object.freeze([/crowded/i, /\bedge\b/i, /proven/i, /\bbuy\b/i, /\bsell\b/i, /\bshould\b/i, /guarantee/i, /\+EV\b/i, /arbitrage/i, /\bfree\b/i]);
-export const CONTRACT_LINE = `Graded exit: stop ${R_CONTRACT.atrMult}× the 4h ATR, target ${R_CONTRACT.rMultiple}R, time stop ${R_CONTRACT.maxHoldH}h. Frozen by fingerprint: a changed rule is a new read.`;
+export const CONTRACT_LINE = `House exit: stop ${R_CONTRACT.atrMult}× the 4h ATR, target ${R_CONTRACT.rMultiple}R, time stop ${R_CONTRACT.maxHoldH}h. Frozen by fingerprint: a changed rule is a new read.`;
 
 const bare = (c) => String(c || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "").replace(/^\$/, "");
 const side = (s) => String(s || "").toLowerCase();

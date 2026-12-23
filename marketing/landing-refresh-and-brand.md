@@ -1,7 +1,7 @@
 # Landing Refresh + "Emerald" Brand Placement
 
 > Two things: (1) paste-ready copy to refresh the `nexus-landing` hero/sections with
-> what we've shipped (directional agent, trustless grading, Telegram, guided thesis);
+> what we've shipped (directional agent, public records, guided thesis);
 > (2) where the "Emerald" name fits WITHOUT the compliance exposure of "Profit".
 > Landing lives in the separate `StephenBorst/nexus-landing` repo (static index.html,
 > `wrangler deploy`, no CI). These are drop-in blocks — paste + deploy.
@@ -18,7 +18,7 @@ Primary:
 Alt (bolder, moat-forward):
 ```
 Every track record in crypto asks you to trust it.
-Ours is graded from public price and kept in a hash-chained ledger.
+Ours is settled from public price and kept in a hash-chained ledger.
 ```
 
 Sub-hero line:
@@ -35,9 +35,8 @@ Primary CTA button: `Launch The Lab →`  ·  Secondary: `See the proof →` (�
 JUST SHIPPED
 → Directional Agent — hand it your exact thesis; it enters your direction and
   manages the exit (scale-outs, trailing, breakeven). MARKET or resting LIMIT.
-→ Telegram Alerts — your agent DMs you on every open + close. Non-custodial.
 → Guided Thesis — anchor entry to live price, snap stop + target in two taps.
-→ Trustless Grading — human calls graded from public price, agent trades carry
+→ Public Records — human calls settled from public price, agent trades carry
   Orderly order IDs, the whole ledger hash-chained and recomputable.
 ```
 
@@ -45,14 +44,14 @@ JUST SHIPPED
 ```
 PLANNING
 Build the trade before you take it — size, R:R, funding cost, live P&L. Publish it
-and it's time-stamped, locked, and graded from public price.
+and it's time-stamped, locked, and settled from public price.
 
 RUNNING
 An autonomous agent with order-only keys that physically can't touch your funds.
 Hard risk caps, one-tap kill, paper mode. Or hand it YOUR exact directional trade.
 
 THE RECORD
-No self-reported P&L. Calls graded from public price, trades auditable against
+No self-reported P&L. Calls settled from public price, trades auditable against
 Orderly, the ledger hash-chained. Recompute it yourself.
 ```
 
@@ -95,7 +94,7 @@ identity. Concrete uses, best → optional:
    Strategy Library become the **Emerald Strategies** — vetted, backtested, published
    presets. "Copy an Emerald Strategy." Gives the strategy marketplace a marquee shelf.
 3. **Emerald Desk (a clan/desk).** If you want it social, the flagship Desk (clan) is
-   **Emerald Desk** — the inner circle of top-graded callers.
+   **Emerald Desk** — the inner circle of top callers.
 
 **My call:** ship #1 (PRO → Emerald) — it's a rename of an existing surface
 (`config/subscription.ts` + the NexusPro card + tier badge), low effort, and it gives the

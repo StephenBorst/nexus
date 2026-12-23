@@ -22,13 +22,13 @@ export function profileCalls(feed, wallet) {
 export function recordTiles(graded, local) {
   if (graded && graded.calls > 0 && graded.hitRate != null && graded.avgR != null) {
     return { source: "grader", calls: graded.calls, winRate: graded.hitRate, avgR: graded.avgR,
-      sub: `${graded.calls} graded call${graded.calls === 1 ? "" : "s"}` };
+      sub: `${graded.calls} closed call${graded.calls === 1 ? "" : "s"}` };
   }
   const closed = (local?.wins || 0) + (local?.losses || 0);
   if (graded && graded.calls === 0 && closed === 0) {
-    return { source: "grader", calls: 0, winRate: null, avgR: null, sub: "no graded calls yet" };
+    return { source: "grader", calls: 0, winRate: null, avgR: null, sub: "no closed calls yet" };
   }
-  if (!closed) return { source: "calls", calls: 0, winRate: null, avgR: null, sub: "no graded calls yet" };
+  if (!closed) return { source: "calls", calls: 0, winRate: null, avgR: null, sub: "no closed calls yet" };
   return {
     source: "calls", calls: closed, winRate: (local.wins / closed) * 100,
     avgR: Number.isFinite(local.avgR) ? local.avgR : null,

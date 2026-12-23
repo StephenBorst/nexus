@@ -75,13 +75,13 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
     const r = Number(graded.r);
     const runner = splitRunnerStopped({ ...t, gradedOutcome: graded.outcome, gradedR: r });
     const timed = timeExitLabel({ ...t, gradedOutcome: graded.outcome, gradedR: r, exitReason: graded.exitReason ?? t?.exitReason });
-    result = timed ? `graded: ${timed.toLowerCase()} ${fmtR(r)}` : runner ? `graded: TP1 hit, runner stopped ${fmtR(r)}` : `graded ${graded.outcome} ${fmtR(r)}`;
+    result = timed ? `settled: ${timed.toLowerCase()} ${fmtR(r)}` : runner ? `settled: TP1 hit, runner stopped ${fmtR(r)}` : `settled ${graded.outcome} ${fmtR(r)}`;
   } else {
     // Lifecycle on the levels + fill stamps only: an unstamped grade never counts as closed here.
     const lc = callLifecycle({ ...t, gradedOutcome: undefined, gradedR: undefined, status: "ACTIVE" });
     result = lc === "WORKING" ? `awaiting fill at ${fmtPx(t?.entryPrice)}`
-      : lc === "OPEN" ? "open, not graded yet"
-      : lc === "INVALID" ? `not graded: ${callInvalidReason(t)}`
+      : lc === "OPEN" ? "open, not settled yet"
+      : lc === "INVALID" ? `can’t be settled: ${callInvalidReason(t)}`
       : "fill not checked yet";
   }
 
@@ -91,7 +91,7 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
   const levels = `Entry ${fmtPx(t?.entryPrice)} · stop ${fmtPx(t?.stopLoss)} · target ${fmtPx(t?.takeProfit1)}${rr != null ? ` (1:${rr.toFixed(2)})` : ""}.`;
   const how = graded
     ? "First touch of target or stop, on public Orderly price."
-    : "Graded on public Orderly price when the target or the stop is touched.";
+    : "Settled on public Orderly price when the target or the stop is touched.";
   const description = [posted ? `Posted ${posted}.` : null, levels, `${result.charAt(0).toUpperCase()}${result.slice(1)}.`, how]
     .filter(Boolean).join(" ");
 

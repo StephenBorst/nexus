@@ -98,11 +98,11 @@ export function marketAlertMessage(ev) {
   if (ev.kind === "FUNDING_STRETCH") {
     const f = num(ev.fundAnnual);
     const who = f == null ? "funding" : f > 0 ? `longs pay ${Math.abs(f).toFixed(1)}%/yr` : `shorts pay ${Math.abs(f).toFixed(1)}%/yr`;
-    return `${c}: funding stretched past its own range (${who}). The fade is a mechanical rule, not graded.`;
+    return `${c}: funding stretched past its own range (${who}). The fade is a mechanical rule, not measured.`;
   }
   if (ev.kind === "CONSENSUS_FORMED" || ev.kind === "CONSENSUS_FLIPPED") {
     const verb = ev.kind === "CONSENSUS_FORMED" ? "now agree" : "flipped, now agree";
-    return `${c}: tracked traders ${verb} ${String(ev.side).toLowerCase()} (${ev.short ?? 0} short · ${ev.long ?? 0} long). Context, not a graded read.`;
+    return `${c}: tracked traders ${verb} ${String(ev.side).toLowerCase()} (${ev.short ?? 0} short · ${ev.long ?? 0} long). Context, not a strategy.`;
   }
   if (ev.kind === "FORECAST_SWING") {
     const up = ev.to > ev.from;

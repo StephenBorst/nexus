@@ -21,7 +21,7 @@ import { fundingEvery } from "./marketTable.mjs";
 import { regimeLine, REGIME_NOTE } from "./regimeLine.mjs";
 
 export const FLOW_NOTE = "A description of the move.";
-export const FLOW_SUB = "Where each market moved over 4 hours: price across, open interest up. From our hourly recording. Not graded.";
+export const FLOW_SUB = "Where each market moved over 4 hours: price across, open interest up. From our hourly recording. Not measured.";
 // The one line over the plot (borst 2026-12-11, "cut text clutter"); FLOW_SUB moves into the Legend.
 export const FLOW_HEAD = "4h price vs. OI";
 export const FLOW_WINDOW_H = 4;   // the window both axes are measured over
@@ -93,7 +93,7 @@ export function flowCopy(windowId) {
   if (W.id === FLOW_DEFAULT_WINDOW) return { head: FLOW_HEAD, sub: FLOW_SUB, trail: "Dot = now · tap a dot to see its trail: the same 4h change 1, 2 and 3 hours ago", flat: ON_AXIS };
   return {
     head: `${W.id} price vs. OI`,
-    sub: `Where each market moved over ${W.words}: price across, open interest up. From our hourly recording. Not graded.`,
+    sub: `Where each market moved over ${W.words}: price across, open interest up. From our hourly recording. Not measured.`,
     trail: `Dot = now · tap a dot to see its trail: the rolling ${W.id} change as it read 1, 2 and 3 hours ago`,
     flat: `Flat (${W.id})`,
   };

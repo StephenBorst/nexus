@@ -95,7 +95,7 @@ export function OperatorProfileCard({ wallet, theses, orders }: {
           )}
           {/* Confidence, stated. A profile drawn from 6 calls should not look like one
               drawn from 60 — the meter is the honesty signal. */}
-          <span title={`${profile.gradedCalls} graded calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted }}>
+          <span title={`${profile.gradedCalls} closed calls · ${profile.closedTrades} closed trades`} style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted }}>
             {TIER_COPY[profile.tier]}
           </span>
           <span style={{ display: "inline-block", width: 44, height: 4, background: C.border, borderRadius: 2, overflow: "hidden" }}>

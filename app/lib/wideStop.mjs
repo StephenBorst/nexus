@@ -18,4 +18,4 @@ export const WIDE_STOP_READS = Object.freeze([
   "sfp_oi_trap",
 ]);
 // Rule 4 of Part 1, said wherever the numbers are shown.
-export const WIDE_PART1_LINE = "The same events graded on both stops. This decides nothing and has no bar: a difference here is not an edge.";
+export const WIDE_PART1_LINE = "The same events measured on both stops. This decides nothing and has no bar: a difference here is not an edge.";

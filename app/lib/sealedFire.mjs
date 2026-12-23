@@ -73,6 +73,6 @@ export function sealedCall({ read, coin, side, fireAt, markPx, atrFrac, now }) {
     sealedRead: read.name,
     catalyst: `${read.label} (sealed)`,
     notes: `${read.label}, sealed read ${read.name}. Rule fingerprint ${read.fingerprint.slice(0, 12)}…, revealed when it clears. `
-      + "Entry at the mark, stop 1.2x H4 ATR, target 1.5R, 168h. Graded from public price. Not advice.",
+      + "Entry at the mark, stop 1.2x H4 ATR, target 1.5R, 168h. Settled from public price. Not advice.",
   };
 }

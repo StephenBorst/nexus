@@ -24,7 +24,7 @@ const CROWDED_FUNDING = 0.0004;
 // A paper trade that closed within this window is still news.
 export const READ_RECENT_MS = 24 * 3600 * 1000;
 
-export const NOT_GRADED = "Not graded: no read on this rule is registered.";
+export const NOT_GRADED = "Not measured: no read on this rule is registered.";
 
 const ago = (ms) => {
   const m = Math.max(0, Math.round(ms / 60000));
@@ -87,7 +87,7 @@ export function readRows(scorecard, paperRuns, now = Date.now()) {
 
 export function buildSignals({ signals, consensus, xrayEvents, scorecard, paperRuns, now = Date.now() } = {}) {
   const out = [];
-  const fadeGraded = lensGradeLine("funding", scorecard) ?? "Not graded: this exact rule isn't graded; the fade's grade is unread right now.";
+  const fadeGraded = lensGradeLine("funding", scorecard) ?? "Not measured: this exact rule has no record of its own; the fade's record is unread right now.";
 
   // 0 — Registered reads that just acted on their paper wallets: the only rows whose rule is graded.
   out.push(...readRows(scorecard, paperRuns, now));
@@ -108,12 +108,12 @@ export function buildSignals({ signals, consensus, xrayEvents, scorecard, paperR
     const who = `${sideWord(crowdSide)}s pay ${Math.abs(f * 100).toFixed(3)}%/8h`;
     if (agree) {
       out.push({ id: `fade-align-${s.symbol}-${fadeDir}`, kind: "FADE_ALIGN", priority: 46, ts: now, tab: "intel",
-        title: `${s.symbol}: funding stretched, graded callers lean ${sideWord(lean.side)}`,
-        detail: `${who[0].toUpperCase()}${who.slice(1)}. The callers' lean points the same way as the fade (${sideWord(fadeDir)}). Two inputs, not a verdict.`, graded: fadeGraded });
+        title: `${s.symbol}: funding stretched, callers lean ${sideWord(lean.side)}`,
+        detail: `${who[0].toUpperCase()}${who.slice(1)}. The callers' lean points the same way as the fade (${sideWord(fadeDir)}). Two inputs, not a call.`, graded: fadeGraded });
     } else if (fight) {
       out.push({ id: `fade-div-${s.symbol}`, kind: "DIVERGENCE", priority: 45, ts: now, tab: "smart",
-        title: `${s.symbol}: funding and the graded callers point opposite ways`,
-        detail: `${who[0].toUpperCase()}${who.slice(1)}, so the fade would be ${sideWord(fadeDir)}; the graded callers lean ${sideWord(lean.side)}.`, graded: fadeGraded });
+        title: `${s.symbol}: funding and the callers point opposite ways`,
+        detail: `${who[0].toUpperCase()}${who.slice(1)}, so the fade would be ${sideWord(fadeDir)}; the callers lean ${sideWord(lean.side)}.`, graded: fadeGraded });
     } else {
       out.push({ id: `fund-${s.symbol}-${fadeDir}`, kind: "FUNDING", priority: 40, ts: now, tab: "intel",
         title: `${s.symbol} funding stretched ${fundPct}%/8h`,
@@ -155,7 +155,7 @@ export function buildSignals({ signals, consensus, xrayEvents, scorecard, paperR
     out.push({ id: `tier-${String(e.wallet).toLowerCase()}-${e.toTier || "none"}-${day}`, kind: "TIER", priority: up ? 55 : 42, ts: Number(e.ts) || now, tab: "smart",
       title: `${shortAddr(e.wallet)} ${up ? "earned" : "dropped to"} ${e.toTier || "no tier"}`,
       detail: up ? "A tracked wallet crossed into a higher consistency tier." : "A tracked wallet slipped below its tier.",
-      graded: "Graded from that wallet's own record (X-Ray), not a market read." });
+      graded: "From that wallet's own record (X-Ray), not a market read." });
   }
 
   return out.sort((a, b) => b.priority - a.priority || b.ts - a.ts).slice(0, 8);

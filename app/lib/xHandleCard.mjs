@@ -13,7 +13,7 @@ import { SITE } from "./callPageMeta.mjs";
 import { xShareHref } from "./xShare.mjs";
 
 export const OG_HOST = "https://og.nexustradinglabs.com";
-export const CARD_FOOTER = "Graded from Nexus post time, never the X post’s time.";
+export const CARD_FOOTER = "Settled from Nexus post time, never the X post’s time.";
 export const PILL_VERIFIED = "✓ VERIFIED AUTHOR";
 export const PILL_UNVERIFIED = "UNVERIFIED · COMMUNITY-IMPORTED";
 export const PILL_UNREAD = "VERIFICATION UNREAD";
@@ -108,7 +108,7 @@ export function xHandleImageUrl(view) {
 
 export const X_POST_MAX = 280;
 export const X_LINK_CHARS = 23;
-const SHARE_GRADED = "Graded from Nexus post time, never the X post’s time.";
+const SHARE_GRADED = "Settled from Nexus post time, never the X post’s time.";
 
 const numbersLine = (s) => (s.closed
   ? `${s.closed} closed · ${pctText(s.winRate)} win · ${rText(s.netR)} Net R`
@@ -126,7 +126,7 @@ export function xHandleShareText(view) {
   const n = numbersLine(view.stats);
   if (view.state === "verified") return `@${view.display}’s verified record on Nexus: ${n}. ${SHARE_GRADED}`;
   const label = view.state === "unread" ? "Verification couldn’t be read; shown as unverified." : "Unverified: community-imported, not claimed by the account.";
-  return `Calls imported from ${view.display}’s X posts, graded on Nexus: ${n}. ${label} ${SHARE_GRADED}`;
+  return `Calls imported from ${view.display}’s X posts, settled on Nexus: ${n}. ${label} ${SHARE_GRADED}`;
 }
 
 /** X's composer with the post + link, or null. */

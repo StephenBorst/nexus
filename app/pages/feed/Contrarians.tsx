@@ -42,7 +42,7 @@ export default function Contrarians() {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <StripHead title="Contrarians" sub="graded record on calls made against the crowd's lean" />
+      <StripHead title="Contrarians" sub="public record on calls made against the crowd's lean" />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {rows.map((r) => (
@@ -65,7 +65,7 @@ export default function Contrarians() {
         ))}
       </div>
       <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#52525b", marginTop: 8, lineHeight: 1.5 }}>
-        A call is contrarian if it opposed the merit-weighted consensus lean that preceded it. Ordered by that average R, pulled toward zero for few calls; only net-positive records are listed. Same grade as every call; a small sample, not a tested edge.
+        A call is contrarian if it opposed the merit-weighted consensus lean that preceded it. Ordered by that average R, pulled toward zero for few calls; only net-positive records are listed. Settled like every call; a small sample, not an edge.
       </div>
     </div>
   );

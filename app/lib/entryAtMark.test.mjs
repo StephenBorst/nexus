@@ -51,7 +51,7 @@ test("before Post: the live band, the button's two words, one line on who decide
   assert.equal(postButtonLabel(0.31, null), null, "no mark = the plain label");
   assert.equal(postBandLine(null), null);
   for (const s of [postBandLine(0.31), postButtonLabel(0.3, 0.31), postButtonLabel(0.31, 0.31), SERVER_MARK_LINE]) {
-    assert.doesNotMatch(s, /graded|regular|ungraded/i, "both kinds are graded: the words never split them");
+    assert.doesNotMatch(s, /graded|regular|ungraded|unsettled|not measured/i, "both kinds are graded: the words never split them");
   }
   assert.equal(SERVER_MARK_LINE, "Server decides the fill using its own mark at the moment you post.");
 });

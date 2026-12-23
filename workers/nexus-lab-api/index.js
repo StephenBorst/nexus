@@ -598,7 +598,7 @@ async function generateHouseCalls(env, { dryRun = false, max = 1, liveAttempts =
   try {
     const pk = `profile:${houseAddr}`;
     if (!(await env.LAB_STORE.get(pk)))
-      await env.LAB_STORE.put(pk, JSON.stringify({ displayName: env.HOUSE_CALLER_NAME || "Nexus Signals", bio: "Systematic funding-fade signals — graded trustlessly from public price." }));
+      await env.LAB_STORE.put(pk, JSON.stringify({ displayName: env.HOUSE_CALLER_NAME || "Nexus Signals", bio: "Systematic funding-fade signals — settled from public price." }));
   } catch { /* best-effort */ }
   return { house: houseAddr, boardSource, posted: toPost.map((c) => ({ id: c.id, symbol: c.symbol, direction: c.direction, entry: c.entryPrice, tp: c.takeProfit1, sl: c.stopLoss })) };
 }
@@ -661,7 +661,7 @@ async function buildCatalystBoard(env) {
 
   return {
     asOf: new Date().toISOString(), ...attachCatalystTheses(board, markByCoin, gateByCoin),
-    note: "World events mapped to markets you can trade on Nexus — crowd probability shows how priced it already is. A coin drafts a GRADEABLE thesis ONLY when it has a funding verdict on the board and can fill the frozen object (mark, 1.2× H4 ATR stop, 1.5R, 7d, why = event + funding); the rest stay event chips. A setup to stake a graded thesis + execute here, not advice, not a signal.",
+    note: "World events mapped to markets you can trade on Nexus — crowd probability shows how priced it already is. A coin drafts a thesis ONLY when it has a funding read on the board and can fill the frozen object (mark, 1.2× H4 ATR stop, 1.5R, 7d, why = event + funding); the rest stay event chips. A setup to post a public call + execute here, not advice, not a signal.",
   };
 }
 
@@ -708,7 +708,7 @@ async function generateCatalystHouseCalls(env, { dryRun = false, max = 2 } = {})
   try {
     const pk = `profile:${houseAddr}`;
     if (!(await env.LAB_STORE.get(pk)))
-      await env.LAB_STORE.put(pk, JSON.stringify({ displayName: env.HOUSE_CATALYST_NAME || "Catalyst Read", bio: "World events → tradeable Nexus markets. Deterministic levels, graded trustlessly from public price." }));
+      await env.LAB_STORE.put(pk, JSON.stringify({ displayName: env.HOUSE_CATALYST_NAME || "Catalyst Read", bio: "World events → tradeable Nexus markets. Deterministic levels, settled from public price." }));
   } catch { /* best-effort */ }
   return { house: houseAddr, posted: toPost.map((c) => ({ id: c.id, symbol: c.symbol, direction: c.direction, entry: c.entryPrice, tp: c.takeProfit1, sl: c.stopLoss, catalyst: c.catalyst })) };
 }
@@ -796,7 +796,7 @@ async function buildAxisScorecard(env, min, timing = {}) {
     // BTC's tape, relative_reversal measures each holdout coin against the 11's median and basis_relative_fade against the
     // nine basis coins' median basis (a holdout coin never joins either).
     ...runHoldoutScorecard(holdoutSets, { horizons: [4, 12, 24], minSamples: min, axes: [...HOLDOUT_AXES, ...holdoutRegs.map((x) => x.axis)], registered: holdoutRegs, tests, ctxSets: coinSets.filter((c) => BASKET_COINS.includes(c.coin)) }),
-    note: "Coins the basis read was never looked at on, picked on liquidity only and recorded from the sign-off date. Graded by the same code, never pooled into the main card. Accrues: basis needs 48h of history before it can fire, and the R grade needs hourly prices recorded since the sign-off. See docs/research/holdout-universe-prereg.md.",
+    note: "Coins the basis read was never looked at on, picked on liquidity only and recorded from the sign-off date. Measured by the same code, never pooled into the main card. Accrues: basis needs 48h of history before it can fire, and the R numbers need hourly prices recorded since the sign-off. See docs/research/holdout-universe-prereg.md.",
   };
   // The stress-hour study (signed 2026-10-30): stress hours from the nine RECORDED_COINS, each read's
   // events + R from this scorecard's own generators on the main card (holdout coins out, as `oos`)
@@ -880,7 +880,7 @@ async function buildAxisScorecard(env, min, timing = {}) {
   const out = {
     asOf: new Date().toISOString(),
     config: { horizonsHours: [4, 12, 24], minSamples: min, coins: coinSets.map((c) => c.coin) },
-    regimeWindow: { ...REGIME_WINDOW, regime, note: "Basis × CVD graded exit, regime window. The axis row's `regimeWindow` block (main card and holdout) grades only events and trades at or after registeredAt. Judged per docs/research/graded-exit-regime-prereg.md; nothing here judges it." },
+    regimeWindow: { ...REGIME_WINDOW, regime, note: "Basis × CVD house exit, regime window. The axis row's `regimeWindow` block (main card and holdout) counts only events and trades at or after registeredAt. Worked out per docs/research/graded-exit-regime-prereg.md; nothing here decides it." },
     ...scorecard,
     history,
     holdout,
@@ -897,9 +897,9 @@ async function buildAxisScorecard(env, min, timing = {}) {
         return { axis: reg.axis, side: reg.side, registeredAt: reg.registeredAt, doc: reg.doc, paperWallet: reg.paperWallet || null, holdout: reg.holdout, gradedExit: reg.gradedExit,
           status: reg.status, live: reg.live, numbers: readStats(reg, main?.oos || null, hold?.oos || null) };
       }),
-      note: "`numbers` counts new data only (events after each read's registration): a plain record, no verdict. `status` and `live` are set by hand. The axis rows above are the whole recorded history = in-sample. docs/research/open-testing-2026-12-23.md.",
+      note: "`numbers` counts new data only (events after each read's registration): a plain record, nothing more. `status` and `live` are set by hand. The axis rows above are the whole recorded history = in-sample. docs/research/open-testing-2026-12-23.md.",
     },
-    note: "Walk-forward event study on self-logged history — forward returns, no lookahead, first/second-half stability. Axes read INSUFFICIENT until the series matures. A read is not an edge until it's PREDICTIVE here. `exit` (on reads a preset trades) grades the read through that preset's own TP/SL/max-hold along the logged candles, one position per market, net of a 3 bps/side taker fee; `exit24h` is the same exit with a 24h hold on the same entry window; `oos` counts only trades entered after 2026-09-25 04:00 UTC. Informational — they do not change the read's verdict. `random` replays every R-graded event at a random hour — same market, same side, same frozen R contract, drawn only from the window the read fired in — 300 seeded runs, pooled and per side; BEATS_RANDOM (≥95% of replays beaten) / LEANS_ABOVE (≥80%) / NOT_DISTINGUISHABLE / BELOW_RANDOM (≤5% — reliably worse than random; not a licence to invert) / TOO_FEW (<5 events), the same ladder as the Lab backtest. It separates 'the signal picked good moments' from 'the window did the work'. `tide` is what a random long vs a random short earned under the same R contract across every recorded market-hour — what a read's side has to beat. (Distinct from each horizon's `drift`, which subtracts the coin's average h-hour move over its whole recorded history, in bps.) Informational — neither changes any verdict.",
+    note: "Walk-forward event study on self-logged history — forward returns, no lookahead, first/second-half stability. Axes read INSUFFICIENT until the series matures. A read is not an edge until it's PREDICTIVE here. `exit` (on reads a preset trades) measures the read through that preset's own TP/SL/max-hold along the logged candles, one position per market, net of a 3 bps/side taker fee; `exit24h` is the same exit with a 24h hold on the same entry window; `oos` counts only trades entered after 2026-09-25 04:00 UTC. Informational — they do not change the read's tier. `random` replays every R-measured event at a random hour — same market, same side, same frozen R contract, drawn only from the window the read fired in — 300 seeded runs, pooled and per side; BEATS_RANDOM (≥95% of replays beaten) / LEANS_ABOVE (≥80%) / NOT_DISTINGUISHABLE / BELOW_RANDOM (≤5% — reliably worse than random; not a licence to invert) / TOO_FEW (<5 events), the same ladder as the Lab backtest. It separates 'the signal picked good moments' from 'the window did the work'. `tide` is what a random long vs a random short earned under the same R contract across every recorded market-hour — what a read's side has to beat. (Distinct from each horizon's `drift`, which subtracts the coin's average h-hour move over its whole recorded history, in bps.) Informational — neither changes any tier.",
   };
   return out;
 }
@@ -1490,7 +1490,7 @@ const worker = {
       const img = `https://og.nexustradinglabs.com/og/read/${encodeURIComponent(coin)}.png`;
       const shareUrl = `https://og.nexustradinglabs.com/share/read/${encodeURIComponent(coin)}`;
       const title = `${coin} funding read: the crowd's positioning`;
-      const desc = `Is ${coin} funding stretched enough to fade, or just elevated? The verdict and the lenses, live on Nexus. A positioning read, not graded yet. Not advice.`;
+      const desc = `Is ${coin} funding stretched enough to fade, or just elevated? The read and the lenses, live on Nexus. A positioning read, not measured yet. Not advice.`;
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
@@ -1714,7 +1714,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       try { card = await loadArenaCard(env, wallet); } catch {
         return new Response("arena record unread, try again", { status: 503, headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
       }
-      if (!card) return new Response("no graded arena record", { status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
+      if (!card) return new Response("no arena record yet", { status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
       const svg = buildArenaAgentSvg(card);
       if (isPng) {
         try {
@@ -1763,7 +1763,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       const img = `https://og.nexustradinglabs.com/og/identity/${wallet}.png?v=${identityCardVersion(record, profile.meritRank)}`;
       const shareUrl = `https://og.nexustradinglabs.com/share/identity/${wallet}`;
       const name = esc(displayName || `${wallet.slice(0, 6)}…${wallet.slice(-4)}`);
-      const title = `${name} on Nexus · graded caller record`;
+      const title = `${name} on Nexus · caller record`;
       const desc = identityShareText(record, profile.meritRank);
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1795,7 +1795,7 @@ Loading the record… <a style="color:#ededf0" href="${appUrl}">view on Nexus �
       const img = "https://og.nexustradinglabs.com/og/board.png";
       const shareUrl = "https://og.nexustradinglabs.com/share/board";
       const title = "The Board: every market, one read";
-      const desc = "FADE only when funding is stretched vs its own range, and how many independent reads confirm it. A mechanical rule, not graded yet. Not advice.";
+      const desc = "FADE only when funding is stretched vs its own range, and how many independent reads confirm it. A mechanical rule, not measured yet. Not advice.";
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
@@ -1874,16 +1874,16 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
       const profile = profileRaw ? JSON.parse(profileRaw) : {};
       const ticker = thesis.symbol.replace("PERP_", "").replace("_USDC", "");
       const name = esc(profile.displayName || `${wallet.slice(0, 6)}…${wallet.slice(-4)}`);
-      // Resolved calls lead the unfurl copy with the TRUSTLESS RESULT (+R), matching the
+      // Resolved calls lead the unfurl copy with the RESULT (+R), matching the
       // card image; unresolved keep the plan (entry/stop/target).
       const resolved = thesis.gradedOutcome === "WIN" || thesis.gradedOutcome === "LOSS";
       const rTxt = resolved && typeof thesis.gradedR === "number" ? `${thesis.gradedR >= 0 ? "+" : ""}${thesis.gradedR.toFixed(2)}R` : "";
       const title = resolved
-        ? `${esc(ticker)} ${esc(thesis.direction)} · ✓ GRADED ${thesis.gradedOutcome}${rTxt ? " " + rTxt : ""} · by ${name}`
+        ? `${esc(ticker)} ${esc(thesis.direction)} · ✓ SETTLED ${thesis.gradedOutcome}${rTxt ? " " + rTxt : ""} · by ${name}`
         : `${esc(ticker)} ${esc(thesis.direction)} by ${name} · ACTIVE`;
       const desc = resolved
-        ? `Graded ${thesis.gradedOutcome}${rTxt ? " " + rTxt : ""} — first-touch vs public price, on-chain. The tape marked this, not the trader.`
-        : `Entry $${(+thesis.entryPrice).toFixed(2)} · SL $${(+thesis.stopLoss).toFixed(2)} · TP $${(+thesis.takeProfit1).toFixed(2)} · R:R 1:${(callR(thesis) ?? 0).toFixed(2)} — graded from public price, on-chain.`;
+        ? `Settled ${thesis.gradedOutcome}${rTxt ? " " + rTxt : ""} — first-touch vs public price, on-chain. The tape marked this, not the trader.`
+        : `Entry $${(+thesis.entryPrice).toFixed(2)} · SL $${(+thesis.stopLoss).toFixed(2)} · TP $${(+thesis.takeProfit1).toFixed(2)} · R:R 1:${(callR(thesis) ?? 0).toFixed(2)} — settled from public price.`;
       const img = `https://og.nexustradinglabs.com/og/thesis/${wallet}/${thesisId}.png?v=${thesisCardVersion(thesis, resolved ? { outcome: thesis.gradedOutcome, r: thesis.gradedR } : null)}`;
       const shareUrl = `https://og.nexustradinglabs.com/share/thesis/${wallet}/${thesisId}`;
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -3080,7 +3080,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         board.quotes = marketQuotes(rows, periods);
 
         // Self-awareness: enrich each FLAGGED market with whether fading it has
-        // HISTORICALLY paid, then rank proven-edge first and traps last. Reversion is
+        // HISTORICALLY paid, then rank the ones that reverted first and traps last. Reversion is
         // built from Orderly's PUBLIC funding-rate history + 1h price candles (available
         // for EVERY market), so this works on long-tail markets too — not just the core
         // symbols we record oi:hist for. Bounded: only the flagged few fetch; cached 180s.
@@ -3223,7 +3223,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       if (!coin) return json({ error: "coin required — GET /intel/forecast-history/BTC" }, request, 400);
       let rows = [];
       try { const raw = await (env.NEXUS_AGENT || env.LAB_STORE).get(FORECAST_HIST_PREFIX + coin); rows = raw ? JSON.parse(raw) : []; } catch { rows = []; }
-      return json({ coin, rows, count: rows.length, from: rows[0]?.t ?? null, note: "Recording only (lens read B, not registered). Nothing grades or trades it." }, request);
+      return json({ coin, rows, count: rows.length, from: rows[0]?.t ?? null, note: "Recording only (lens read B, not registered). Nothing measures or trades it." }, request);
     }
 
     // ── GET /intel/okx-oi[/:coin] — read-only okxoi:hist (okxOi.mjs): OKX's hourly open interest.
@@ -3244,7 +3244,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       try { s = JSON.parse((await (env.NEXUS_AGENT || env.LAB_STORE).get(STABLE_HIST_KEY)) || "null"); } catch { s = null; }
       const rows = Array.isArray(s?.rows) ? s.rows : [];
       return json({ rows, count: rows.length, from: rows[0]?.t ?? null, last: rows.at(-1)?.t ?? null, readAt: s?.readAt ?? null, source: s?.source ?? null,
-        note: "Recording only (DefiLlama, USD-pegged total). Nothing grades, trades or gates on it." }, request);
+        note: "Recording only (DefiLlama, USD-pegged total). Nothing measures, trades or gates on it." }, request);
     }
 
     // ── /intel/forecasts[/:coin] — the prediction-market lens (Forecast Divergence) ──
@@ -3295,7 +3295,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const board = forecastDivergence(rows, futRows, undefined, { history });
         const payload = {
           asOf: new Date().toISOString(), asOfMs: Date.now(), ...board,
-          criteria: { note: "Polymarket forecast probability joined to Orderly funding. For each price-target market, `history` = how often the coin itself made that move in the time left, from each start day of its last year (daily bars, overlapping windows: a base rate, not independent samples). The crowd LEANS only when its YES differs from that rate by 10+ points; a DIVERGENCE = that lean against funding's. Not a fair-value oracle and not advice: a prompt to investigate, and to stake a graded thesis on the gap." },
+          criteria: { note: "Polymarket forecast probability joined to Orderly funding. For each price-target market, `history` = how often the coin itself made that move in the time left, from each start day of its last year (daily bars, overlapping windows: a base rate, not independent samples). The crowd LEANS only when its YES differs from that rate by 10+ points; a DIVERGENCE = that lean against funding's. Not a fair-value oracle and not advice: a prompt to investigate, and to post a public call on the gap." },
         };
         try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ }
         try { await env.LAB_STORE.put(FORECASTS_LASTGOOD_KEY, JSON.stringify(payload), { expirationTtl: 86400 }); } catch { /* best-effort */ }
@@ -3367,7 +3367,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const board = macroEvents(rows);
         const payload = {
           asOf: new Date().toISOString(), asOfMs: Date.now(), ...board, ...(gammaUnread(gamma) ? { unread: [gammaUnread(gamma)] } : {}),
-          criteria: { note: "Liquid Polymarket macro/geopolitical markets, classified by category with a directional RISK LENS only where the macro relationship is textbook (rate cut → risk-on, war → risk-off). NOT a fair-value oracle and NOT advice — the crowd probability + lens are a starting point to stake a GRADED thesis and execute it on Nexus." },
+          criteria: { note: "Liquid Polymarket macro/geopolitical markets, classified by category with a directional RISK LENS only where the macro relationship is textbook (rate cut → risk-on, war → risk-off). NOT a fair-value oracle and NOT advice — the crowd probability + lens are a starting point to post a public call and execute it on Nexus." },
         };
         if (!payload.unread) { try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* best-effort */ } }
         return respond(payload);
@@ -5289,7 +5289,7 @@ document.getElementById("btn").addEventListener("click",go);
         const config = configRaw ? JSON.parse(configRaw) : null;
         const state = stateRaw ? JSON.parse(stateRaw) : {};
         const axis = axisForConfig(config);
-        if (!axis) return json({ ok: false, error: "no_graded_axis", note: "Parity applies to BASIS_FADE configs (plain, CVD, SMART or LIQ confirm, not inverted) LEVEL_RECLAIM and OI_DIV_4H (not inverted) — the modes the scoreboard grades." }, request);
+        if (!axis) return json({ ok: false, error: "no_graded_axis", note: "Parity applies to BASIS_FADE configs (plain, CVD, SMART or LIQ confirm, not inverted) LEVEL_RECLAIM and OI_DIV_4H (not inverted) — the modes the scoreboard measures." }, request);
         const q = new URL(request.url).searchParams;
         const when = (v) => (v == null || v === "" ? null : (/^\d+$/.test(v) ? Number(v) : Date.parse(v)));
         const now = Date.now();
@@ -6036,7 +6036,7 @@ document.getElementById("btn").addEventListener("click",go);
       const signals = await computeSignalRows(env);
       return json({
         generated_at: new Date().toISOString(),
-        note: "Funding-extreme (fade the crowd) + OI-divergence reads, same rules as the Nexus autonomous agent. confluence = both rules agree. Deltas vs ~5-min prior snapshot. Our scoreboard grades this read in public (funding_fade on /intel/axis-backtest, shown on /proof); it is not a proven edge.",
+        note: "Funding-extreme (fade the crowd) + OI-divergence reads, same rules as the Nexus autonomous agent. confluence = both rules agree. Deltas vs ~5-min prior snapshot. Our scoreboard measures this read in public (funding_fade on /intel/axis-backtest, shown on /proof); it claims no edge.",
         signals,
       }, request);
     }

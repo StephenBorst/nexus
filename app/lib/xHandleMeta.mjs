@@ -18,10 +18,10 @@ import { xHandleView, xHandleImageUrl } from "./xHandleCard.mjs";
 import { xBoardImageUrl } from "./xBoardCard.mjs";
 
 const SUFFIX = ` | ${SITE_TITLE}`;
-export const GRADED_FROM_NEXUS = "Graded from the moment each call was posted on Nexus, never from the X post’s time.";
-export const FALLBACK_DESCRIPTION = `Track and grade trade calls imported from X. ${GRADED_FROM_NEXUS}`;
+export const GRADED_FROM_NEXUS = "Settled from the moment each call was posted on Nexus, never from the X post’s time.";
+export const FALLBACK_DESCRIPTION = `Track trade calls imported from X. ${GRADED_FROM_NEXUS}`;
 export const X_BOARD_TITLE = "Verified X Leaderboard · Nexus";
-export const X_BOARD_DESCRIPTION = "Only X handles whose owner proved control of the account are ranked, each by the Net R of the calls its own wallet posted. Graded from the moment each call was posted on Nexus, losses included. Unverified imports never rank.";
+export const X_BOARD_DESCRIPTION = "Only X handles whose owner proved control of the account are ranked, each by the Net R of the calls its own wallet posted. Settled from the moment each call was posted on Nexus, losses included. Unverified imports never rank.";
 
 const pct = (v) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : null);
 const rText = (v) => (Number.isFinite(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}R` : null);

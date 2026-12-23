@@ -10,11 +10,11 @@ export function LabWelcome() {
   // looks like an afterthought. Ordered by the trader's lifecycle: scout → plan →
   // automate → validate → grade → record.
   const features = [
-    { icon: "◆", title: "The Briefing · Live Signals", desc: "The market, the graded caller crowd and your own record, read together. It names the setups that fit you. Alerts in-app and on Telegram." },
+    { icon: "◆", title: "The Briefing · Live Signals", desc: "The market, the caller crowd and your own record, read together. It names the setups that fit you. Alerts in-app and on Telegram." },
     { icon: "◎", title: "Smart Money", desc: "What tracked on-chain traders hold right now on Orderly and Hyperliquid. A Consistency Score on any wallet. Copy a move into a sized trade." },
-    { icon: "◈", title: "Nexus Thesis Engine", desc: "Size. R:R. Funding cost. Live P&L. Publish it and the call is time-stamped, locked, and graded from public price." },
-    { icon: "⬢", title: "Autonomous Trading Agent", desc: "Runs your strategy. Grades every close. Scale-outs, trailing exits, DCA, TradingView signals. Hard caps. Kill switch. Order-only keys." },
-    { icon: "◇", title: "Strategy Workbench", desc: "Build by trading style. Backtest on recorded history. Publish it. Every result graded." },
+    { icon: "◈", title: "Nexus Thesis Engine", desc: "Size. R:R. Funding cost. Live P&L. Publish it and the call is time-stamped, locked, and settled from public price." },
+    { icon: "⬢", title: "Autonomous Trading Agent", desc: "Runs your strategy. Records every close. Scale-outs, trailing exits, DCA, TradingView signals. Hard caps. Kill switch. Order-only keys." },
+    { icon: "◇", title: "Strategy Workbench", desc: "Build by trading style. Backtest on recorded history. Publish it. Every result on the record." },
     { icon: "▣", title: "Analytics & Journal", desc: "Your record, measured: calls vs trades, win rate beside R, hold time, leverage. A journal with a calendar heatmap." },
   ];
   return (
@@ -90,7 +90,7 @@ export function OnboardingChecklist({
     // The flagship, and the lowest-friction "wow": PAPER needs no funds and no key, so a
     // brand-new user can watch the agent hunt funding edges hands-free on their first visit.
     { key: "agent",   label: "Run an agent in paper", hint: "No funds. No key. Your rules, on simulated fills.", done: hasAgent, action: onGoAgent, cta: "OPEN AGENT" },
-    { key: "grade",   label: "Grade your performance", hint: "Your record in parts, and a journal.", done: hasTrade, action: onGoAnalytics, cta: "VIEW ANALYTICS" },
+    { key: "grade",   label: "Review your performance", hint: "Your record in parts, and a journal.", done: hasTrade, action: onGoAnalytics, cta: "VIEW ANALYTICS" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const allDone = doneCount === steps.length;

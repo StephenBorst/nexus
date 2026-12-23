@@ -30,7 +30,7 @@ export function normRecord(p) {
 export function recordLine(rec) {
   const r = normRecord(rec);
   if (!r.calls) return null;
-  const n = `${r.calls} graded call${r.calls === 1 ? "" : "s"}`;
+  const n = `${r.calls} closed call${r.calls === 1 ? "" : "s"}`;
   if (r.hitRate == null || r.avgR == null) return n;
   return `${n} · ${Math.round(r.hitRate)}% hit · ${signedR(r.avgR)} avg`;
 }
@@ -44,9 +44,9 @@ export function rankText(meritRank) {
 /** The share text: link-preview description and the X post body. */
 export function identityShareText(rec, meritRank) {
   const line = recordLine(rec);
-  if (!line) return "No graded calls yet. Every public call is graded from public price.";
+  if (!line) return "No closed calls yet. Every public call is settled from public price.";
   const rank = meritRank?.title ? `${meritRank.title}. ` : "";
-  return `${rank}${line}. Graded from public price.`;
+  return `${rank}${line}. Settled from public price.`;
 }
 
 /**
@@ -60,8 +60,8 @@ export function identityCardModel({ profile, record } = {}) {
   const sampled = rec.calls >= BOARD_MIN_CALLS;
   const headline = profile?.archetype?.label
     ? String(profile.archetype.label).toUpperCase()
-    : sampled ? "GRADED CALLER RECORD"
-    : rec.calls ? "BUILDING A GRADED RECORD" : "NO GRADED CALLS YET";
+    : sampled ? "CALLER RECORD"
+    : rec.calls ? "BUILDING A PUBLIC RECORD" : "NO CLOSED CALLS YET";
 
   const re = profile?.reads?.find((r) => r.kind === "REGIME") || null;
   const readLine = re ? (() => { const t = toThirdPerson(re.text); return t.charAt(0).toUpperCase() + t.slice(1); })() : null;
@@ -74,12 +74,12 @@ export function identityCardModel({ profile, record } = {}) {
   } else {
     const plan = (profile?.headline || []).find((h) => h.key === "plan");
     stats = [
-      { label: "GRADED CALLS", value: String(rec.calls), tone: null, sub: "resolved vs public price" },
+      { label: "CLOSED CALLS", value: String(rec.calls), tone: null, sub: "resolved vs public price" },
       rec.avgR == null
-        ? { label: "AVG R", value: "—", tone: null, sub: "no graded call yet" }
-        : { label: "AVG R", value: signedR(rec.avgR), tone: rec.avgR > 0 ? "pos" : rec.avgR < 0 ? "neg" : null, sub: "per graded call" },
+        ? { label: "AVG R", value: "—", tone: null, sub: "no closed call yet" }
+        : { label: "AVG R", value: signedR(rec.avgR), tone: rec.avgR > 0 ? "pos" : rec.avgR < 0 ? "neg" : null, sub: "per closed call" },
       rec.calls < BOARD_MIN_CALLS
-        ? { label: "TO QUALIFY", value: String(BOARD_MIN_CALLS - rec.calls), tone: null, sub: `graded calls to the caller board` }
+        ? { label: "TO QUALIFY", value: String(BOARD_MIN_CALLS - rec.calls), tone: null, sub: `closed calls to the caller board` }
         : { label: "PLAN QUALITY", value: planValue(plan?.value), tone: null, sub: "how well-formed the calls are" },
     ];
   }
@@ -87,7 +87,7 @@ export function identityCardModel({ profile, record } = {}) {
   return {
     rank: rankText(profile?.meritRank),
     headline,
-    recordLine: recordLine(rec) ?? "Every public call is graded from public price.",
+    recordLine: recordLine(rec) ?? "Every public call is settled from public price.",
     readLine,
     stats,
   };

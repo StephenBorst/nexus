@@ -69,7 +69,7 @@ export function LabStanding({ address }: { address?: string | null }) {
             {r.meritRank.glyph} {r.meritRank.title.toUpperCase()}
           </span>
         )}
-        <span style={val}>{r.calls} graded</span>
+        <span style={val}>{r.calls} settled</span>
         <span style={val}>{r.hitRate.toFixed(0)}% hit</span>
         <span style={{ ...val, color: r.avgR >= 0 ? "#3ecf8e" : "#f7525f" }}>
           {r.avgR >= 0 ? "+" : ""}{r.avgR.toFixed(2)}R avg
@@ -82,7 +82,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     const u = unranked;
     body = (
       <>
-        <span style={val}>{u.calls} graded</span>
+        <span style={val}>{u.calls} settled</span>
         <span style={val}>{u.hitRate.toFixed(0)}% hit</span>
         <span style={{ ...val, color: "#f7525f" }}>{u.avgR.toFixed(2)}R avg</span>
         <span style={{ ...label, letterSpacing: 0, fontSize: 11 }}>net-negative — not yet ranked</span>
@@ -93,7 +93,7 @@ export function LabStanding({ address }: { address?: string | null }) {
     const done = Math.max(0, minCalls - e.callsToQualify);
     body = (
       <>
-        <span style={val}>{e.calls} graded call{e.calls === 1 ? "" : "s"}</span>
+        <span style={val}>{e.calls} closed call{e.calls === 1 ? "" : "s"}</span>
         <span style={{ ...label, letterSpacing: 0, fontSize: 11 }}>
           {e.callsToQualify} more to qualify as a Verified Caller
         </span>
@@ -116,7 +116,7 @@ export function LabStanding({ address }: { address?: string | null }) {
       padding: "10px 16px", background: "#0f0f11", border: "1px solid #232327",
       borderRadius: 4, marginBottom: 12,
     }}>
-      <span style={label} title="Your published-thesis (CALL) record, graded first-touch vs public price — separate from your trade record in Analytics.">YOUR CALLER RECORD</span>
+      <span style={label} title="Your published-thesis (CALL) record, settled first-touch vs public price — separate from your trade record in Analytics.">YOUR CALLER RECORD</span>
       {body}
       <Link
         to="/feed?view=ranks"

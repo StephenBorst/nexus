@@ -38,7 +38,7 @@ test("routes: the recorded autopsy, the candidates, none yet, a bad name, an unr
   assert.equal((await get("autopsy/another")).status, 404);
   const c = await (await get("shadow/candidates")).json();
   assert.equal(c.candidates.length, 1);
-  assert.equal(c.line, "Counted forward only. Not live, not traded, not graded.");
+  assert.equal(c.line, "Counted forward only. Not live, not traded.");
   assert.equal((await get("autopsy/Bad-Name!")).status, 400);
   assert.equal(await get("autopsy"), null);
   assert.equal((await get("shadow/candidates", { LAB_STORE: kv({}, { failGet: true }) })).status, 503);

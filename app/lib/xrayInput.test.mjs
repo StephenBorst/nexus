@@ -38,10 +38,10 @@ test("recent: newest first, one per address, capped, keeps an earlier name, drop
 });
 
 const graded = { key: "30D", status: "GRADED", trades: 40, min: 20, net: 1200, pf: 1.8, winRate: 55 };
-const side = (over = {}) => ({ grades: { "7D": { status: "ACCRUING", trades: 3, min: 10 }, "30D": graded, ALL: graded }, track: null, gate: { pass: false, reasons: ["Watched record: 3 graded days, needs 20"] }, hlLifetime: 5000, orderlyRealized: null, openPositions: 2, ...over });
+const side = (over = {}) => ({ grades: { "7D": { status: "ACCRUING", trades: 3, min: 10 }, "30D": graded, ALL: graded }, track: null, gate: { pass: false, reasons: ["Watched record: 3 watched days, needs 20"] }, hlLifetime: 5000, orderlyRealized: null, openPositions: 2, ...over });
 
 test("compare: each wallet's own numbers, ungraded says how far, unread never 0, no winner", () => {
-  assert.equal(windowCell(side(), "7D").text, "3 of 10 trades to grade");
+  assert.equal(windowCell(side(), "7D").text, "3 of 10 trades needed");
   assert.equal(windowCell(side(), "30D").text, "+$1.2K · PF 1.80 · 55% win · 40 trades");
   assert.equal(windowCell(side(), "30D").tone, "pos");
   assert.equal(windowCell({ unread: true }, "30D").text, "unread");

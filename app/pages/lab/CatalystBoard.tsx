@@ -52,7 +52,7 @@ async function draftCatalyst(im: Impact, c: Catalyst, v: Verdict): Promise<boole
     takeProfit1: String(takeProfit1),
     catalyst: `Event · ${cleanEventSlug(c.question)}`,
     targetWindow: `${holdDays}d`,
-    notes: `${c.question} — ${im.rationale} (${im.coin} ${im.direction}). Funding lens: ${fundLens}${fundNote}. Frozen: entry at mark, stop ${R_CONTRACT.atrMult}× H4 ATR(14), TP +${RR}R, ${holdDays}-day time-stop. Event-driven directional call, graded first-touch on published dollars.`,
+    notes: `${c.question} — ${im.rationale} (${im.coin} ${im.direction}). Funding lens: ${fundLens}${fundNote}. Frozen: entry at mark, stop ${R_CONTRACT.atrMult}× H4 ATR(14), TP +${RR}R, ${holdDays}-day time-stop. Event-driven directional call, settled first-touch on published dollars.`,
   };
   try { window.localStorage.setItem(THESIS_DRAFT_KEY, JSON.stringify(draft)); } catch { /* private mode */ }
   try {
@@ -75,7 +75,7 @@ function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Ver
   const canDraft = !!verdict && verdict.verdict !== "NONE";
   const [drafting, setDrafting] = useState(false);
   return (
-    <div title={canDraft ? `Draft a graded thesis: ${im.coin} ${im.direction} — ${im.rationale}` : `${im.coin} has no funding verdict on the board — not a tradeable thesis yet`}
+    <div title={canDraft ? `Draft a public call: ${im.coin} ${im.direction} — ${im.rationale}` : `${im.coin} has no funding read on the board — not enough for a call yet`}
       style={{ display: "flex", alignItems: "center", gap: 8, background: C.inset, border: `1px solid ${C.border}`, borderLeft: `2px solid ${canDraft ? col : C.border}`, borderRadius: 5, padding: "7px 10px" }}>
       <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: C.text.bright, minWidth: 54 }}>{im.coin}</span>
       <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, color: col, letterSpacing: "0.04em" }}>{im.direction === "LONG" ? "▲ LONG" : "▼ SHORT"}</span>
@@ -87,7 +87,7 @@ function ImpactChip({ im, c, verdict }: { im: Impact; c: Catalyst; verdict?: Ver
           {drafting ? "drafting…" : "Draft a call →"}
         </button>
       ) : (
-        <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, whiteSpace: "nowrap" }} title="No funding verdict for this market — event stays a calendar chip until it can fill a frozen thesis">not a trade yet</span>
+        <span style={{ fontFamily: MONO, fontSize: 9, color: C.text.muted, whiteSpace: "nowrap" }} title="No funding read for this market — event stays a calendar chip until it can fill a frozen thesis">not a trade yet</span>
       )}
     </div>
   );
@@ -158,11 +158,11 @@ export function CatalystBoard() {
       <SectionHeader eyebrow="CATALYSTS" title="World events and the markets they touch" note="EVENT → MARKET, BY A FIXED RULE" />
       <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, maxWidth: 680, marginBottom: isMobile ? 8 : 14 }}>
         Liquid prediction-market events (rates, the economy, geopolitics), each mapped to the markets it touches on Nexus by a fixed rule, written on each chip.
-        The mapping is not graded. Where the market has a funding verdict on the board, one tap drafts a call you can publish (mark, 1.2× ATR stop, 1.5R, 7d); a published call is graded like any other.
+        The mapping is not measured. Where the market has a funding read on the board, one tap drafts a call you can publish (mark, 1.2× ATR stop, 1.5R, 7d); a published call is settled like any other.
       </div>
 
       {err || (board && board.catalysts.length === 0)
-        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "10px 2px" }}>No tradeable catalysts right now. Quiet event tape.</div>
+        ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "10px 2px" }}>No catalysts to trade right now. Quiet event tape.</div>
         : !board
         ? <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "10px 2px" }}>reading the event tape…</div>
         : (
@@ -171,7 +171,7 @@ export function CatalystBoard() {
           </div>
         )}
       <div style={{ fontFamily: MONO, fontSize: 8, color: C.text.muted, marginTop: 12, lineHeight: 1.5 }}>
-        Event probabilities via Polymarket. The impact mapping is a fixed rule, not graded, not a fair value. Not advice.
+        Event probabilities via Polymarket. The impact mapping is a fixed rule, not measured, not a fair value. Not advice.
       </div>
     </div>
   );

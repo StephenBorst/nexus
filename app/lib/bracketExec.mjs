@@ -238,7 +238,7 @@ export async function runBracket(plan, io) {
   // 5 · the call, on a confirmed fill only
   let call = { posted: false, why: "the fill couldn’t be confirmed, so no call was posted" };
   if (confirmed) {
-    step("call", "Posting your graded call…");
+    step("call", "Posting your public call…");
     const c = ticketCall({ symbol, side, entry: fill.price, stop, target, qty: fill.qty, leverage: plan.leverage, now: io.now() });
     if (!c.ok) call = { posted: false, why: c.reason };
     else {
@@ -258,7 +258,7 @@ export async function runBracket(plan, io) {
  */
 export function outcomeView(o, fmt = (p) => `$${p}`) {
   const sideWord = o.side === "LONG" ? "long" : "short";
-  const callLine = (c) => (c?.posted ? "Your graded call is posted (Lab and /proof grade it from public prices)." : `No call was posted: ${c?.why || "not reached"}.`);
+  const callLine = (c) => (c?.posted ? "Your public call is posted. It settles from public price." : `No call was posted: ${c?.why || "not reached"}.`);
   switch (o.kind) {
     case "not_placed": {
       const at = { signature: "The Lab signature wasn’t given", leverage: `Orderly refused the leverage change on ${o.coin}`, entry: `Orderly refused the entry on ${o.coin}` }[o.stage] || "Stopped";
@@ -310,7 +310,7 @@ export function outcomeView(o, fmt = (p) => `$${p}`) {
     case "done":
       return {
         tone: "ok", title: `Placed: ${sideWord} ${o.fill.qty} ${o.coin} at ${fmt(o.fill.price)}.`,
-        lines: [`Stop ${fmt(o.stop)} and target ${fmt(o.target)} rest on Orderly and close the whole position.`, callLine(o.call), `Orderly has no time stop: at ${TIME_STOP_H}h the call is graded and the position stays open until you close it.`],
+        lines: [`Stop ${fmt(o.stop)} and target ${fmt(o.target)} rest on Orderly and close the whole position.`, callLine(o.call), `Orderly has no time stop: at ${TIME_STOP_H}h the call is settled and the position stays open until you close it.`],
         close: null,
       };
     default:

@@ -68,15 +68,15 @@ test("the strip line: People and Our engines as labelled segments; quiet week = 
   const eng = { open: 0, gradedWeek: 11, last: { at: NOW - H } };
   const l = pulseLine({ open: 2, gradedWeek: 0, last: { at: NOW - 21 * D }, engines: eng }, NOW);
   assert.deepEqual(l.segments.map((x) => x.label), ["People", "Our engines"]);
-  assert.equal(l.segments[0].text, "2 open · last graded 21d ago");
-  assert.equal(l.segments[1].text, "0 open · 11 graded this week");
-  assert.equal(l.segments[1].short, "11 graded/wk");
-  assert.equal(pulseLine({ open: 3, gradedWeek: 2, last: null }, NOW).segments[0].text, "3 open · 2 graded this week");
+  assert.equal(l.segments[0].text, "2 open · last settled 21d ago");
+  assert.equal(l.segments[1].text, "0 open · 11 settled this week");
+  assert.equal(l.segments[1].short, "11 settled/wk");
+  assert.equal(pulseLine({ open: 3, gradedWeek: 2, last: null }, NOW).segments[0].text, "3 open · 2 settled this week");
   // engines with no record at all: no engine segment
   assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 0, last: null } }, NOW).segments.length, 1);
   // A phone's one line at 360 px: "graded" is said once when both segments are weekly counts.
-  assert.deepEqual(pulseLine({ open: 0, gradedWeek: 4, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments.map((s) => s.short), ["0 open · 4 graded/wk", "7/wk"]);
-  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments[1].short, "7 graded/wk");
+  assert.deepEqual(pulseLine({ open: 0, gradedWeek: 4, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments.map((s) => s.short), ["0 open · 4 settled/wk", "7/wk"]);
+  assert.equal(pulseLine({ open: 0, gradedWeek: 0, last: null, engines: { open: 0, gradedWeek: 7, last: null } }, NOW).segments[1].short, "7 settled/wk");
   assert.equal(pulseLine(null, NOW).segments, null);
   assert.equal(pulseLine({ open: NaN, gradedWeek: 1 }, NOW).segments, null);
 });
@@ -111,7 +111,7 @@ test("engineRecords: each engine's all-time graded record from the grader's own 
   ], NOW, { engines: ["0xember", "0xvariant"] });
   assert.deepEqual(p.engineRecords.map((x) => [x.wallet, x.graded, x.wins, x.netR]), [["0xEmber", 3, 1, -0.5], ["0xVariant", 1, 0, -1]]);
   assert.equal(p.engineRecords[0].lastAt, NOW - H);
-  assert.equal(p.engineRecords[0].posted, 4, "every public call, graded or open");
+  assert.equal(p.engineRecords[0].posted, 4, "every public call, settled or open");
 });
 
 test("engineRecords: an engine with posted calls but no grade yet still gets its row, with its last post", () => {

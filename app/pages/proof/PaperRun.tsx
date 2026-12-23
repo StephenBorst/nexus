@@ -152,7 +152,7 @@ export default function PaperRunPage() {
               <span style={{ fontSize: 9 }}>▶</span> Rules &amp; contract · fixed before the first trade
             </summary>
             <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: FOG, fontSize: 13.5, lineHeight: 1.7 }}>
-              <li>Every entry comes from the registered read, as graded, on {coinWords(axis)}. Paper only. Nothing is armed.</li>
+              <li>Every entry comes from the registered read, as measured, on {coinWords(axis)}. Paper only. Nothing is armed.</li>
               <li>Stop = {exit.atrMult}× the coin’s 4-hour ATR at entry. Target = {exit.rMultiple}× the stop. A trade that hits neither closes at {exit.maxHoldH} hours. No breakeven stop.</li>
               <li>R = the price move in the trade’s direction ÷ its stop. +{exit.rMultiple.toFixed(2)}R is a full target. −1.00R is a full stop.</li>
               <li>This page shows the price moves in R, before costs. The dollar total after fees and funding is on the <Link to="/proof" style={{ color: BRIGHT }}>proof table</Link>.</li>
@@ -161,7 +161,7 @@ export default function PaperRunPage() {
 
           {AUTOPSY_READS.includes(axis) && (
             <p style={{ margin: "18px 0 0", fontSize: 13.5 }}>
-              <Link to={autopsyHref(axis)} style={{ color: BRIGHT }}>What its first 30 trades looked like <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
+              <Link to={autopsyHref(axis)} style={{ color: BRIGHT }}>A look back at its early trades <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 2 }} /></Link>
             </p>
           )}
 
@@ -271,7 +271,7 @@ export default function PaperRunPage() {
               <div style={{ fontSize: 14, fontWeight: 600, color: BRIGHT }}>Check it yourself</div>
               <p style={{ margin: "6px 0 10px", color: FOG, fontSize: 13, lineHeight: 1.6 }}>
                 {run.house ? "This run’s wallet is a hash of the read’s name, so no private key for it exists: nobody, us included, can sign for it. " : ""}
-                One script, no dependencies, public reads only. It re-fetches every fill’s bar from Orderly itself, re-judges it, and re-derives each trade’s R from its entry, exit and stop.{run.house ? " It checks the wallet hash too." : ""} Read it before you run it.
+                One script, no dependencies, public reads only. It re-fetches every fill’s bar from Orderly itself, re-checks it, and re-derives each trade’s R from its entry, exit and stop.{run.house ? " It checks the wallet hash too." : ""} Read it before you run it.
               </p>
               <pre style={{ margin: 0, padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: MONO, fontSize: 12, lineHeight: 1.6, color: BRIGHT, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
                 {`curl -sO https://trade.nexustradinglabs.com/verify/paper-run.mjs\nnode paper-run.mjs ${axis}`}
@@ -285,7 +285,7 @@ export default function PaperRunPage() {
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 28, fontSize: 13 }}>
             <a href={xShareHref(shareText, pageUrl)} target="_blank" rel="noopener noreferrer" style={{ color: BRIGHT }}>𝕏 Share this run</a>
-            <a href={`${AGENT_API}/agent/${run.wallet}/parity`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>Parity check: does the paper agent trade what the grade grades?</a>
+            <a href={`${AGENT_API}/agent/${run.wallet}/parity`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>Parity check: does the paper agent trade what the scoreboard measures?</a>
             <a href={`${AGENT_API}/signals/paper-run/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The raw record (JSON)</a>
             <Link to="/proof" style={{ color: FOG }}>Back to the proof</Link>
           </div>

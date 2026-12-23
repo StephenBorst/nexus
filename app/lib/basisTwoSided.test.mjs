@@ -110,7 +110,7 @@ test("MEAN × SMART / LIQ have no scoreboard row → sit out, never a pass", () 
   for (const c of ["SMART", "LIQ"]) {
     const s = deriveSignal(raw, { ...MEAN_PLAIN, basisConfirm: c });
     assert.equal(s.direction, "NONE");
-    assert.match(s.reason, /not graded/);
+    assert.match(s.reason, /not measured/);
   }
 });
 

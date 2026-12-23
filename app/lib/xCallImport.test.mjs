@@ -181,7 +181,7 @@ test("lines in words", () => {
   assert.match(entryVsMarkLine(105, 100), /5\.00% above.*waits/);
   assert.equal(entryVsMarkLine("", 100), null);
   const now = snowflakeTime(ID) + 3 * 86_400_000;
-  assert.match(postTimeLine(snowflakeTime(ID), now), /Dec 6, 2022.*3 days ago.*grade starts when you post it here/);
+  assert.match(postTimeLine(snowflakeTime(ID), now), /Dec 6, 2022.*3 days ago.*record starts when you post it here/);
 });
 
 test("sourcePostLink draws only the canonical link", () => {

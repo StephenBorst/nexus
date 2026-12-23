@@ -46,7 +46,7 @@ test("rows: holders calls only, newest first; a private holders call is never sh
   assert.equal(isHoldersCall({ symbol: "X", holdersOnly: true }), true);
   assert.deepEqual(holderCallState({ status: "HIT_TP" }), { graded: false, line: "The author marks it: hit target." });
   assert.equal(holderCallState({ status: "HIT_TP", gradedOutcome: "WIN" }).graded, false, "a stray grade on a private call is not shown");
-  assert.deepEqual(holderCallState({ isPublic: true, gradedOutcome: "LOSS", gradedR: -1 }), { graded: true, line: "Graded: lost −1.00R." });
+  assert.deepEqual(holderCallState({ isPublic: true, gradedOutcome: "LOSS", gradedR: -1 }), { graded: true, line: "Settled: lost −1.00R." });
   assert.equal(authorStatusLine("weird"), "No status from the author.");
 });
 
@@ -54,7 +54,7 @@ test("the lock says why: not EVM, unread (never 'locked'), or how far below the 
   assert.equal(lockState({ address: "So1ana", balance: null, need: 50e6 }).kind, "NOT_EVM");
   const u = lockState({ address: A, balance: null, need: 50e6 });
   assert.equal(u.kind, "UNREAD");
-  assert.match(u.line, /isn’t a verdict/);
+  assert.match(u.line, /says nothing about your wallet/);
   const b = lockState({ address: A, balance: 12_500_000.7, need: 50e6 });
   assert.equal(b.line, "You hold 12,500,000 $NEXUS. The room opens at 50,000,000: 37,500,000 to go.");
   assert.match(roomError(503), /couldn’t read your balance/);

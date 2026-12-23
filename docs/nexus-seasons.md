@@ -2,7 +2,7 @@
 
 A points + seasons program that rewards **real, verifiable contribution** — funded by the
 treasury's accumulated $NEXUS, distributed retroactively. Built on Nexus's unfair advantage:
-**we already grade outcomes trustlessly**, so points can be quality-weighted (reward being
+**we already settle outcomes from public price**, so points can be quality-weighted (reward being
 *right*, not just loud) — which kills the wash-farming that plagues volume-only programs.
 
 ---
@@ -20,12 +20,12 @@ merit-based retroactive rewards.
 | Source | Points basis | Anti-game |
 |---|---|---|
 | **Trading volume** | per $ of *net* volume | min hold time; ignore self-trades / wash |
-| **Graded theses** ⭐ | scales with **verified accuracy** (hit TP vs SL, graded on public price) | only *graded* outcomes count — can't farm by posting noise |
+| **Settled calls** ⭐ | scales with **verified accuracy** (hit TP vs SL, settled on public price) | only *settled* outcomes count — can't farm by posting noise |
 | **Agent activity** | real volume driven by your agent (bonus: autonomous net-new volume) | live/paper tracked separately |
 | **Copy trades** | being copied (your calls have followers) + copying | caps |
 | **Referrals** | users you bring | per-referrer cap, sybil resistance |
 
-⭐ = unique to Nexus. Most programs can't reward *accuracy* because they can't trustlessly verify it. We can.
+⭐ = unique to Nexus. Most programs can't reward *accuracy* because they can't verify it from public price. We can.
 
 ## Multipliers (where $NEXUS plugs in — aligned, not pay-to-win)
 - **Hold $NEXUS → points multiplier** (e.g. 1.1x–1.5x by tier). Conviction is rewarded without *gating anyone out* — free users still earn, holders earn more.
@@ -40,7 +40,7 @@ merit-based retroactive rewards.
 - **Retroactive** (rewards past activity, no upfront "do X to earn Y" promise)
 - **Merit-based**, paid from a **treasury** (not the token contract / not a yield mechanism)
 - Framed as *"thanks for building with us,"* not an investment return
-- The grading moat **is** the anti-gaming system
+- The public record **is** the anti-gaming system
 
 ## Open questions / to decide
 - Point weights per source (volume vs accuracy vs agent) — what behavior do we most want to pull?

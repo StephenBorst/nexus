@@ -63,7 +63,7 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
         const rep = paperParity({ trades: state.paper_trades || [], events, config, since, until: nowMs, openPosition, lastReset: state.last_reset ?? null, guard: recordedPause(state) });
         parity = rep.verdict || null;
         const c = rep.counts || {};
-        if (parity === "DRIFT" || parity === "UNVERIFIABLE") parityNote = `${c.unmatchedTrades ?? 0} paper entr${c.unmatchedTrades === 1 ? "y" : "ies"} with no graded event, ${c.missedUnexplained ?? 0} graded event${c.missedUnexplained === 1 ? "" : "s"} missed unexplained`;
+        if (parity === "DRIFT" || parity === "UNVERIFIABLE") parityNote = `${c.unmatchedTrades ?? 0} paper entr${c.unmatchedTrades === 1 ? "y" : "ies"} with no recorded event, ${c.missedUnexplained ?? 0} recorded event${c.missedUnexplained === 1 ? "" : "s"} missed unexplained`;
       }
     } catch { parity = null; }
     paper.push({
