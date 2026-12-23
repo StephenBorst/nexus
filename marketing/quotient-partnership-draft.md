@@ -4,7 +4,7 @@ Prep for outreach to the Quotient team (signal.quotient.social). Quotient produc
 forecasting intelligence — price outlooks, probability distributions, a directional
 Signal (e.g. "Short silver," the Hawk–Dove Index) — and today routes execution to
 **Hyperliquid**. Nexus is a trading terminal + perp DEX on **Orderly** with a
-**trustless, on-chain grading layer**. The fit: their intelligence, our execution +
+**trustless, public grading layer**. The fit: their intelligence, our execution +
 proof. This isn't "send us your users" — it's "let's close the loop neither of us
 closes alone."
 
@@ -13,7 +13,7 @@ closes alone."
 ## The one-liner
 
 > Quotient forecasts the move. Nexus lets traders take it — and grades whether the
-> forecast actually paid, trustlessly and on-chain. A forecast with a verifiable
+> forecast actually paid, trustlessly and in public. A forecast with a verifiable
 > track record beats a forecast with a nice chart.
 
 ---
@@ -28,7 +28,7 @@ the exact thing Nexus is built to do.
    deep Orderly liquidity, 140+ perps, one-click from the forecast. No reason to send
    flow to a competitor's book when a white-label venue can carry it.
 2. **A track record nobody can fake.** Nexus already grades calls **objectively from
-   public price** (first-touch TP vs SL, anchored on-chain — anyone can recompute the
+   public price** (first-touch TP vs SL, in a hash-chained ledger — anyone can recompute the
    hash). Point Quotient's signals at it and every forecast gets a public, verifiable
    hit-rate + expectancy. That's a moat for Quotient, not just a feature.
 3. **The seam is already built.** Nexus ships a **Forecast Divergence** corner — it reads
@@ -53,10 +53,10 @@ the exact thing Nexus is built to do.
 ```
 Quotient forecast  →  trader executes on Nexus  →  Nexus grades the real outcome
       ↑                                                        │
-      └──────  verifiable, on-chain track record of the signal  ┘
+      └───────  verifiable, public track record of the signal  ┘
 ```
 
-Neither side closes this alone: Quotient forecasts but can't prove it on-chain; Nexus
+Neither side closes this alone: Quotient forecasts but can't prove it in public; Nexus
 grades + executes but doesn't forecast. Together it's a forecast → trade → proof loop.
 
 ## The ask (small first step)
@@ -67,7 +67,7 @@ A 20-minute call to explore two concrete, low-lift integrations:
    with symbol + direction prefilled; we already do this from our own boards).
 2. **Grade the signal feed** — Quotient hands us a lightweight signal stream (symbol,
    direction, entry/target/invalidation, timestamp); Nexus grades each one trustlessly and
-   returns a public, on-chain-anchored track record Quotient can display as its own proof.
+   returns a public, hash-chained track record Quotient can display as its own proof.
 
 Start with (2) even without (1) — a graded, verifiable record of Quotient's signals is
 valuable to them regardless of where the trade lands. It's also the cheapest thing to pilot.
@@ -77,11 +77,11 @@ valuable to them regardless of where the trade lands. It's also the cheapest thi
 ## Outreach message (drop-in, ~DM length)
 
 > Hey — building Nexus Trading Labs (trade.nexustradinglabs.com), a trading terminal +
-> perp DEX on Orderly with a trustless, on-chain grading layer. Been following Quotient's
+> perp DEX on Orderly with a trustless, public grading layer. Been following Quotient's
 > work — the forecasting + Hawk–Dove read is sharp.
 >
-> One idea worth 20 min: we grade trading calls objectively from public price and anchor
-> the record on-chain — anyone can recompute it. Point Quotient's signals at that and you
+> One idea worth 20 min: we grade trading calls objectively from public price and keep
+> the record in a hash-chained ledger — anyone can recompute it. Point Quotient's signals at that and you
 > get a public, un-fakeable track record of your forecasts (the thing every forecasting
 > product struggles to prove). We can also carry execution natively (Orderly liquidity), so
 > a Quotient signal → trade → graded outcome becomes one loop instead of a hand-off to HL.

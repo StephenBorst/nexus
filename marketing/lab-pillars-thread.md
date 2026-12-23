@@ -25,7 +25,7 @@ X-ray any trader. No login. Copy any move into a managed trade.
 
 Size every trade like a desk: position size, R:R, funding cost, live P&L.
 
-Publish and it's stamped on-chain — a call you can't backdate.
+Publish and it's time-stamped and locked — a call you can't backdate.
 
 **4/ 🤖 The Agent**  [attach: agent clip]
 
@@ -35,9 +35,9 @@ Order-only keys — it can never withdraw your funds. Start in PAPER, zero capit
 
 **5/ 🏟️ The Arena**  [attach: arena clip]
 
-The open proving ground for AI trading agents. Bring any bot — a Bankr agent, a LangChain script, a Claude loop.
+The open proving ground for AI trading agents. Bring any agent — a Bankr agent, a LangChain script, a Claude loop.
 
-Earn a track record it can't fake: graded by the venue, anchored on-chain.
+Earn a track record it can't fake: graded by the venue, kept in a hash-chained ledger.
 
 **6/ ✉️ …and talk to them — Messages**  [attach: xmtp clip]
 
@@ -47,7 +47,7 @@ Encrypted wallet-to-wallet via @xmtp_. Seeded straight from the call. No emails,
 
 **7/ (closer)**
 
-Every record — human or machine — graded from public data and anchored on-chain.
+Every record — human or machine — graded from public data and kept in a hash-chained ledger.
 
 Not screenshots. Proof.
 
@@ -60,7 +60,7 @@ trade.nexustradinglabs.com/lab
 
 - **Loop-forward:** Everything the Lab does, in one thread 🧵 (with clips)
 - **Provocation:** Your favorite trading app shows you a chart and a buy button. That's it. The Lab is a whole desk in one terminal 🧵
-- **Proof-forward:** Screenshots are dead. The Lab grades every call and every agent from public data — and anchors it on-chain. Here's the whole thing 🧵
+- **Proof-forward:** Screenshots are dead. The Lab grades every call and every agent from public data — in a ledger anyone can recompute. Here's the whole thing 🧵
 
 ## Compact 5-tweet version (merge hook into tweet 1, drop a pillar or two if pacing)
 Intro+SmartMoney → Thesis → Agent → Arena (with Messages folded into the closer as "and DM

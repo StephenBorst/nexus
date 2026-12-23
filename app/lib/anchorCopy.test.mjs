@@ -5,7 +5,7 @@
 // flips both flags and can then restore the words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const flag = (p) => (read(p).match(/^ONCHAIN_ANCHOR_LIVE\s*=\s*"([^"]*)"/m) || [])[1];
@@ -30,7 +30,12 @@ test("the Lab's welcome and llms.txt never say a published call is stamped on-ch
   assert.doesNotMatch(read("public/llms.txt"), /\bbots\b/i);
 });
 
-test("the marketing one-pager, explainer and distribution kit never say calls are stamped, graded or written on-chain", () => {
-  for (const f of ["marketing/assets/nexus-onepager.html", "marketing/assets/nexus-explainer.html", "marketing/distribution-kit.md"])
-    assert.doesNotMatch(read(f), /time-?stamped on-?chain|anchored on-?chain|graded on-?chain|on-?chain-graded|receipts? on-?chain|graded · anchored/i, f);
+test("no marketing text says calls are stamped, graded, anchored or written on-chain, and ours are strategies, not bots", () => {
+  const files = readdirSync(new URL("../../marketing/", import.meta.url), { recursive: true }).filter((f) => /\.(md|html)$/.test(f)).map((f) => `marketing/${f}`);
+  assert.ok(files.length > 10);
+  for (const f of files) {
+    const t = read(f).replace(/\s+(>\s+)?/g, " ");
+    assert.doesNotMatch(t, /(time-?)?stamped\W+on-?chain|(anchored|anchors it|committed|registered|published?( it)?)\W+(on-?chain|to arbitrum|on arbitrum)|on-?chain[- ](anchor|graded|grading|track record)|grades?( the result| every close)? on-?chain|record on-?chain|receipts? on-?chain|proof is on-?chain|graded · anchored/i, f);
+    assert.doesNotMatch(t, /30\+ (trading )?bots|every bot shows|paper bots/i, f);
+  }
 });

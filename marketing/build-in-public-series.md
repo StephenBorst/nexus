@@ -46,11 +46,11 @@ Every "track record" in crypto is a number in someone's database. You're asked t
 Ours:
 → human calls graded from PUBLIC price (TP or SL first = a fact, not a self-report)
 → agent trades carry Orderly order IDs, auditable against the exchange
-→ the whole ledger hashed + anchored to Arbitrum hourly
+→ the whole ledger hash-chained, so anyone can recompute it
 
 We literally cannot fake a number.
 ```
-*Reply 1:* `Recompute the hash yourself from public data. Check it against the contract. That's the difference between a screenshot and proof. → trade.nexustradinglabs.com/feed`
+*Reply 1:* `Recompute the hash yourself from public data. Check it against the one we publish. That's the difference between a screenshot and proof. → trade.nexustradinglabs.com/feed`
 
 ---
 
@@ -127,5 +127,5 @@ Full breakdown 👇
 - POST 3 (trustless leaderboard) and POST 1 (non-custodial agent) are the
   strongest standalone — lead the week with one of those, close with POST 7.
 - Screenshot the actual UI (agent Status tab mid-trade, the feed leaderboard
-  with the on-chain anchor badge) and attach — image posts outperform text.
+  with its ledger hash) and attach — image posts outperform text.
 - Every post is TRUE and has a receipt. That consistency IS the brand.
