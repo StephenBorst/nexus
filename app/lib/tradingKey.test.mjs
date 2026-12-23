@@ -5,6 +5,7 @@ import {
   KEY_ACTIONS, KEY_CHAIN_HEX, KEY_CHAIN_ID, DAY, HOUR, keyWarnMs, entriesPauseAt, keyDate, keyRowView,
   keyRefusalLine, switchToKeyChain, registerKey, removeKey, withSession, SOLANA_LINE, SWITCH_DECLINED_LINE,
   SWITCH_FAILED_LINE, KEY_DECLINED_LINE, CONNECT_KEY_LINE, CONFIRM_ACTIONS, confirmAction, keyStepView, KEY_STEP_NEEDED_LINE,
+  oldSignatureView, retireOldSignature, OLD_SIG_BANKR_LINE,
 } from "./tradingKey.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -184,7 +185,7 @@ test("session refused once = one fresh re-sign", async () => {
   assert.deepEqual(seen, [false, "clear", true]);
 });
 
-test("go-live key step (4b-3): set-up offered for none / expired, re-read for unread, ok when active or sessions off", () => {
+test("go-live key step (4b-3): set-up offered for none / expired, re-read for unread, ok only when active", () => {
   assert.equal(keyStepView(null).reading, true);
   assert.equal(keyStepView(null).ok, false);
   const none = keyStepView(keyRowView({ address: ADDR, status: { active: false }, now: NOW }));
@@ -200,7 +201,7 @@ test("go-live key step (4b-3): set-up offered for none / expired, re-read for un
   const soon = keyStepView(keyRowView({ address: ADDR, status: { active: true, expiresAt: NOW + DAY, orderlyKey: "ed25519:abcdefghij" }, now: NOW }));
   assert.equal(soon.ok, true, "an expiring key still goes live");
   assert.match(soon.line, /Rotate/);
-  assert.equal(keyStepView(keyRowView({ address: ADDR, status: null, now: NOW, off: true })).ok, true, "sessions off = the old path");
+  assert.equal(keyStepView(keyRowView({ address: ADDR, status: null, now: NOW, off: true })).ok, false, "sessions off = nothing goes live (4c: no old path left)");
   const sol = keyStepView(keyRowView({ address: "So1ana1111111111111111111111111111111111111", status: null, now: NOW }));
   assert.deepEqual([sol.ok, sol.register, sol.line], [false, false, SOLANA_LINE]);
   assert.equal(keyStepView(keyRowView({ address: null, status: null, now: NOW })).ok, false);
@@ -212,7 +213,7 @@ test("Remove refused while a live agent is on (4b-3), or when the server couldn'
 });
 
 test("confirmation: key actions + going live only; KILL is never confirmed", async () => {
-  assert.deepEqual([...CONFIRM_ACTIONS].sort(), ["agent.activate", "agent.config", "agent.mode", "key.register", "key.remove"]);
+  assert.deepEqual([...CONFIRM_ACTIONS].sort(), ["agent.activate", "agent.config", "agent.mode", "key.register", "key.remove", "key.retire-old"]);
   const asked = [];
   const deps = { address: ADDR, get: async (p) => { asked.push(p); return { ok: true, data: { challenge: "c", nonce: "n1" } }; }, signMessage: async () => "0xsig" };
   assert.deepEqual(await confirmAction({ ...deps, action: "agent.activate" }), { nonce: "n1", v2Sig: "0xsig" });
@@ -224,7 +225,7 @@ test("confirmation: key actions + going live only; KILL is never confirmed", asy
 });
 
 test("pins: key code asks only key actions, never window.ethereum; KILL needs no confirmation", () => {
-  assert.deepEqual(Object.values(KEY_ACTIONS).sort(), ["key.register", "key.remove"]);
+  assert.deepEqual(Object.values(KEY_ACTIONS).sort(), ["key.register", "key.remove", "key.retire-old"]);
   const lib = read("./tradingKey.mjs");
   assert.doesNotMatch(lib, /agent\.kill/);
   for (const f of ["./tradingKey.mjs", "../pages/lab/tradingKeyClient.ts", "../components/TradingKeyRow.tsx"]) {
@@ -242,4 +243,48 @@ test("pins: key code asks only key actions, never window.ethereum; KILL needs no
   const card = read("../components/TradingSessionsCard.tsx");
   assert.match(card, /lazy\(\(\) => import\("\.\/TradingKeyRow"\)\)/);
   assert.doesNotMatch(card, /from "\.\/TradingKeyRow"|tradingKeyClient/);
+});
+
+test("old signature row (4c): unread is never 'off'; a wallet with an old key is warned and needs a trading key", () => {
+  const act = { state: "active" }, none = { state: "none" };
+  for (const bad of [null, undefined, { off: null, keyOnRecord: false }, { off: false, keyOnRecord: null }]) {
+    const v = oldSignatureView(bad, act);
+    assert.match(v.line, /Couldn’t read/);
+    assert.equal(v.canRetire, false);
+  }
+  assert.deepEqual(oldSignatureView({ off: true, keyOnRecord: null }, none).canRetire, false);
+  assert.match(oldSignatureView({ off: true, keyOnRecord: true }, act).line, /Off for good/);
+  const plain = oldSignatureView({ off: false, keyOnRecord: false }, none);
+  assert.deepEqual([plain.canRetire, plain.warn], [true, null]);
+  const rec = oldSignatureView({ off: false, keyOnRecord: true }, act);
+  assert.deepEqual([rec.canRetire, rec.warn], [true, OLD_SIG_BANKR_LINE]);
+  const need = oldSignatureView({ off: false, keyOnRecord: true }, none);
+  assert.equal(need.canRetire, false);
+  assert.match(need.line, /Set up a trading key first/);
+  for (const state of ["disconnected", "solana", "off"]) assert.equal(oldSignatureView({ off: false, keyOnRecord: false }, { state }), null);
+});
+
+test("turning it off: one confirmation, the session, and never the old message", async () => {
+  const signed = [];
+  const run = (s) => retireOldSignature(ADDR, { provider: fakeProvider(), walletAddress: ADDR, ...s, session: async () => ({ s: 1 }), clear: () => {}, signMessage: async (m) => { signed.push(m); return "0xsig"; } });
+  const s = server({ "/v2/key/retire-old": () => ({ ok: true, status: 200, data: { ok: true, status: "no_old_key" } }) });
+  const r = await run(s);
+  assert.equal(r.ok, true);
+  assert.deepEqual(s.log.map((x) => x[1]), [`/auth/challenge?wallet=${ADDR}&action=key.retire-old`, "/v2/key/retire-old"]);
+  assert.deepEqual(Object.keys(s.log[1][2]).sort(), ["nonce", "session", "v2Sig", "wallet"]);
+  assert.ok(signed.every((m) => !/nexus-trading-key/.test(m)));
+  for (const e of ["v1_agent_live", "v1_agent_position_open", "v1_twap_active", "v1_use_unread", "unread", "key_required", "still_active", "lookup_failed"]) {
+    const f = await run(server({ "/v2/key/retire-old": () => ({ ok: false, status: 409, data: { error: e }, line: "RAW" }) }));
+    assert.equal(f.ok, false);
+    assert.doesNotMatch(f.line, /RAW|_/, e);
+  }
+  const lost = await run(server({ "/v2/key/retire-old": () => ({ ok: false, status: 0, unknown: true, line: "re-reading your agent now" }) }));
+  assert.match(lost.line, /may have gone through/);
+});
+
+test("registering says when the old signature went off with it, and only then", async () => {
+  const reg = async (oldSignature) => (await registerKey(ADDR, { provider: fakeProvider(), walletAddress: ADDR, session: async () => ({}), signMessage: async () => "0x1",
+    ...server({ "/v2/key/complete": () => ({ ok: true, status: 200, data: { expiresAt: NOW + 30 * DAY, oldSignature } }) }) })).line;
+  assert.match(await reg({ status: "no_old_key", off: true }), /old permanent signature is switched off/);
+  for (const o of [undefined, { status: "already_off", off: true }, { status: "has_old_key", off: false }, { status: "unread", off: false }]) assert.doesNotMatch(await reg(o), /old permanent/);
 });

@@ -38,6 +38,35 @@ export function openToRevoked(parts) {
   return parts.length === 1 && (a === "balance" || a === "positions");
 }
 
+/**
+ * Every v1 signature a body carries, under each name a route reads it by: `walletSig`, and `sig` on
+ * /balance and /positions (index.js takes either there).
+ * @param {string[]} parts
+ * @param {any} body
+ * @returns {unknown[]}
+ */
+export function presentedV1Sigs(parts, body) {
+  const out = body?.walletSig ? [body.walletSig] : [];
+  if (parts.length === 1 && (parts[0] === "balance" || parts[0] === "positions") && body?.sig) out.push(body.sig);
+  return out;
+}
+
+/**
+ * The wallet a body carrying a v1 signature names. The trading routes load THAT wallet's record and hash the
+ * signature's bytes into its key without recovering the signer, so a gate that only recovers can be walked past
+ * with a trailing character. `wallet` counts only where a route reads it (/balance, /positions): elsewhere
+ * (the Arena operator join) it sits beside a `walletSig` over another message.
+ * @param {string[]} parts
+ * @param {any} body
+ * @returns {string[]}
+ */
+export function namedV1Wallets(parts, body) {
+  if (presentedV1Sigs(parts, body).length === 0) return [];
+  const reads = parts.length === 1 && (parts[0] === "balance" || parts[0] === "positions");
+  return [body.walletAddress, reads ? body.wallet : null]
+    .map((w) => String(w || "").trim().toLowerCase()).filter((w) => ADDR.test(w));
+}
+
 /** Bankr flows that have Bankr sign the trading message for `walletAddress` server-side. */
 const BANKR_SIGNING = new Set(["bankr-register", "bankr-deposit"]);
 
@@ -54,6 +83,7 @@ export function revokedTradingRefusal({ method, parts, body, revoked, recover })
   if (typeof body.walletSig === "string" && body.walletSig) {
     try { wallet = String(recover(TRADING_MESSAGE, body.walletSig) || "").toLowerCase(); } catch { wallet = null; }
   }
+  if (!(wallet && revoked.has(wallet))) wallet = namedV1Wallets(parts, body).find((w) => revoked.has(w)) || wallet;
   if (!(wallet && revoked.has(wallet)) && parts[0] === "proxy" && BANKR_SIGNING.has(parts[1])) {
     wallet = String(body.walletAddress || "").toLowerCase();
   }

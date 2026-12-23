@@ -11,7 +11,7 @@ const TradingKeyRow = lazy(() => import("./TradingKeyRow"));
 // Settings → trading sessions (auth v2 PR 4a, rules app/lib/agentSession.mjs). The Lab's agent buttons sign
 // one 24h trading session a day per wallet and keep it on this device. "End all trading sessions" signs a
 // fresh one and ends every older one, wherever it is (a lost phone, a copied browser profile).
-// It does NOT switch off the older permanent agent signature: that switch waits for the Bankr skill (4c).
+// It does NOT switch off the older permanent agent signature: TradingKeyRow's "Old signature" does (4c).
 
 export default function TradingSessionsCard() {
   const wallet = useLabWallet();
@@ -52,8 +52,7 @@ export default function TradingSessionsCard() {
       {msg && <p style={{ ...body, margin: `${S.md}px 0 0` }} role="status">{msg}</p>}
       <p style={{ ...hint, margin: `${S.md}px 0 0` }}>
         Ends every session this wallet signed before, on any device, and signs a fresh one here. Going live uses the
-        session and your trading key below. If you ever signed the older permanent agent signature, this button doesn’t
-        switch that one off yet.
+        session and your trading key below. The older permanent signature has its own switch, under Old signature.
       </p>
       <Suspense fallback={<p style={{ ...body, margin: `${S.lg}px 0 0` }}>Reading your trading key…</p>}>
         <TradingKeyRow />

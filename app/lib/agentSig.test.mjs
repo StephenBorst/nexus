@@ -6,11 +6,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  signAgentMessage, AGENT_SIG_MESSAGE, CONNECT_LINE, EVM_ONLY_LINE, DECLINED_LINE, NO_ANSWER_LINE, NO_SIG_LINE, switchLine,
+  signAgentMessage as signMsg, CONNECT_LINE, EVM_ONLY_LINE, DECLINED_LINE, NO_ANSWER_LINE, NO_SIG_LINE, switchLine,
 } from "./agentSig.mjs";
 
 const ADDR = "0x34dF000000000000000000000000000000B45c00";
 const SIG = "0x" + "ab".repeat(65);
+const MSG = "nexus trading session (test)";
+const signAgentMessage = (address, wallet, opts = {}) => signMsg(address, wallet, { message: MSG, ...opts });
 const hex = (s) => "0x" + Buffer.from(s, "utf8").toString("hex");
 
 function provider({ accounts = [ADDR], sign = async () => SIG } = {}) {
@@ -26,14 +28,14 @@ function provider({ accounts = [ADDR], sign = async () => SIG } = {}) {
   };
 }
 
-test("signs the fixed message through the connected provider, as the matching account", async () => {
+test("signs the given message through the connected provider, as the matching account", async () => {
   const p = provider({ accounts: [ADDR.toLowerCase()] });
   let injectedUsed = false;
   const sig = await signAgentMessage(ADDR, { provider: p, address: ADDR }, { injected: async () => { injectedUsed = true; return SIG; } });
   assert.equal(sig, SIG);
   assert.equal(injectedUsed, false, "a connected provider always wins over window.ethereum");
   const ps = p.calls.find((c) => c.method === "personal_sign");
-  assert.deepEqual(ps.params, [hex(AGENT_SIG_MESSAGE), ADDR.toLowerCase()]);
+  assert.deepEqual(ps.params, [hex(MSG), ADDR.toLowerCase()]);
 });
 
 test("WalletConnect may report no eth_accounts: the connector's own address still signs", async () => {
@@ -48,7 +50,7 @@ test("a different connected account = switch line, nothing signed", async () => 
 });
 
 test("no provider: the extension wallet is the fallback; none at all = connect line", async () => {
-  assert.equal(await signAgentMessage(ADDR, null, { injected: async (a, m) => (a === ADDR && m === AGENT_SIG_MESSAGE ? SIG : "") }), SIG);
+  assert.equal(await signAgentMessage(ADDR, null, { injected: async (a, m) => (a === ADDR && m === MSG ? SIG : "") }), SIG);
   await assert.rejects(signAgentMessage(ADDR, { provider: undefined, address: null }), { message: CONNECT_LINE });
   await assert.rejects(signAgentMessage(null, null, { injected: async () => SIG }), { message: CONNECT_LINE });
 });
@@ -90,36 +92,42 @@ test("the lines are plain words: no snake_case, no 'No wallet found'", () => {
   }
 });
 
-// Pin (auth v2 PR 4b-3): no screen asks for the permanent signature any more. getAgentSig is called only inside
-// the two senders, as the fallback for a server with sessions switched off (agentKeys agentAuthed, agentLive), and no
+// Pin (4b-3, tightened by 4c): nothing in the app asks for the permanent signature, not even as a fallback, and no
 // agent screen reaches for window.ethereum itself (that is what broke phones). Arena keeps ONE extension fallback
 // for the address.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FALLBACK_ONLY = { "pages/lab/agentKeys.ts": 1, "pages/lab/agentLive.ts": 1 };
 const SCREENS = ["pages/lab/AgentView.tsx", "pages/arena/index.tsx", "pages/lab/Simulate.tsx", "pages/perp/TwapPanel.tsx",
   "pages/lab/SmartMoneyView.tsx", "pages/lab/CreatorEarnings.tsx", "pages/feed/index.tsx"];
 
-test("getAgentSig lives only in the sessions-off fallback; no screen calls it", () => {
-  for (const [file, n] of Object.entries(FALLBACK_ONLY)) {
-    const src = readFileSync(join(root, file), "utf8");
-    const calls = src.match(/walletSig: \(\) => getAgentSig\(address, wallet\)/g) || [];
-    assert.equal(calls.length, n, `${file}: the fallback is the only call`);
-  }
-  const others = [];
+test("the app never signs, sends or keeps the permanent signature", () => {
+  const hits = [];
   const walk = (d) => {
     for (const f of readdirSync(d, { withFileTypes: true })) {
       const p = join(d, f.name);
       if (f.isDirectory()) { if (f.name !== "node_modules") walk(p); continue; }
-      if (!/\.(tsx?|mjs)$/.test(f.name) || /\.test\./.test(f.name)) continue;
+      if (!/\.(tsx?|jsx?|mjs)$/.test(f.name) || /\.test\./.test(f.name)) continue;
       const rel = p.slice(root.length + 1);
-      if (rel in FALLBACK_ONLY) continue;
-      if (/getAgentSig\(/.test(readFileSync(p, "utf8"))) others.push(rel);
+      const code = readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+      // Arena prints its public API (which still documents the old way for bots); it signs nothing with it.
+      if (/nexus-trading-key-v1|walletSig/.test(code) && rel !== "pages/arena/index.tsx") hits.push(rel);
+      if (/getAgentSig\b/.test(code)) hits.push(`${rel} getAgentSig`);
+      if (/nexus_agent_sig_/.test(code) && rel !== "pages/lab/agentKeys.ts") hits.push(`${rel} cache`);
     }
   };
   walk(root);
-  assert.deepEqual(others, []);
-  // Nor does any screen read the old signature out of sessionStorage (Smart Money + the creator claim used to).
-  for (const file of SCREENS) assert.doesNotMatch(readFileSync(join(root, file), "utf8"), /nexus_agent_sig_/, file);
+  assert.deepEqual(hits, []);
+  const arena = readFileSync(join(root, "pages/arena/index.tsx"), "utf8").replace(/<CodeBlock text=\{`[\s\S]*?`\}/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+  assert.doesNotMatch(arena, /nexus-trading-key-v1|walletSig/);
+  // agentKeys names the old cache only to delete it.
+  const keys = readFileSync(join(root, "pages/lab/agentKeys.ts"), "utf8");
+  assert.match(keys, /k\.startsWith\("nexus_agent_sig_"\)[\s\S]{0,80}sessionStorage\.removeItem\(k\)/);
+  assert.doesNotMatch(keys, /sessionStorage\.(set|get)Item/);
+});
+
+test("signing with no message is refused before the wallet is asked", async () => {
+  const p = provider();
+  for (const message of [undefined, "", null]) await assert.rejects(signMsg(ADDR, { provider: p, address: ADDR }, { message }), { message: NO_SIG_LINE });
+  assert.equal(p.calls.length, 0);
 });
 
 test("no agent screen signs through window.ethereum directly", () => {
@@ -130,7 +138,7 @@ test("no agent screen signs through window.ethereum directly", () => {
     assert.doesNotMatch(src, /signWithInjected/, `${file} signs through the extension directly`);
   }
   const keys = readFileSync(join(root, "pages/lab/agentKeys.ts"), "utf8");
-  assert.match(keys, /signAgentMessage\(address, wallet,/, "getAgentSig signs through agentSig.mjs with the wallet");
+  assert.match(keys, /signAgentMessage\(address, wallet,/, "the session signs through agentSig.mjs with the wallet");
   const live = readFileSync(join(root, "pages/lab/agentLive.ts"), "utf8");
   assert.match(live, /signAgentMessage\(address, wallet, \{ injected: null, message \}\)/, "the confirmation signs through the connected wallet only");
   assert.doesNotMatch(live, /\.ethereum\b|signWithInjected|injectedWallet/);

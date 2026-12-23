@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Wallet } from "ethers";
 import {
   readStoredSession, getTradingSession, clearStoredSession, sessionStoreKey, SESSION_REUSE_MARGIN_MS,
-  sendAgentAuthed, sessionRefused, sessionsOff, activationIsLive, configIsLive, endAllSessions,
+  sendAgentAuthed, sessionRefused, sessionsOff, activationIsLive, configIsLive, endAllSessions, SESSIONS_OFF_LINE,
   sessionStatusLine, SESSION_ENDED_LINE, sendAgentLive, challengeAsked, keyMissing, LIVE_CONFIRM_ACTIONS,
 } from "./agentSession.mjs";
 import { verifyTradingSession, TRADING_SESSION_MAX_MS } from "./tradingSession.mjs";
@@ -73,37 +73,28 @@ test("storage that throws still signs (and just signs again next time)", async (
 });
 
 function harness(replies) {
-  const sent = []; let cleared = 0; let fresh = 0; let sigs = 0;
+  const sent = []; let cleared = 0; let fresh = 0;
   return {
-    sent, get cleared() { return cleared; }, get fresh() { return fresh; }, get sigs() { return sigs; },
-    o: (live) => ({
-      live,
+    sent, get cleared() { return cleared; }, get fresh() { return fresh; },
+    o: () => ({
       session: async (opts) => { if (opts?.fresh) fresh++; return { session: `s${fresh}` }; },
-      walletSig: async () => { sigs++; return "0xsig"; },
       clear: () => { cleared++; },
       send: async (auth) => { sent.push(auth); return replies.shift() || { ok: true, status: 200, data: {} }; },
     }),
   };
 }
 
-test("non-live actions send ONLY a session, never walletSig beside it", async () => {
+test("an action sends ONLY a session", async () => {
   const h = harness([]);
-  const r = await sendAgentAuthed(h.o(false));
+  const r = await sendAgentAuthed(h.o());
   assert.equal(r.ok, true);
   assert.deepEqual(h.sent, [{ session: { session: "s0" } }]);
-  assert.equal(h.sigs, 0, "the permanent signature isn't asked for");
-});
-
-test("live actions send ONLY walletSig", async () => {
-  const h = harness([]);
-  await sendAgentAuthed(h.o(true));
-  assert.deepEqual(h.sent, [{ walletSig: "0xsig" }]);
 });
 
 test("a refused session (expired / ended) is cleared and re-signed ONCE, never a loop", async () => {
   const refused = { ok: false, status: 401, data: { error: "session_required", reason: "ended" } };
   const h = harness([refused, refused]);
-  const r = await sendAgentAuthed(h.o(false));
+  const r = await sendAgentAuthed(h.o());
   assert.equal(h.sent.length, 2, "one retry only");
   assert.equal(h.cleared, 1);
   assert.equal(h.fresh, 1);
@@ -111,27 +102,30 @@ test("a refused session (expired / ended) is cleared and re-signed ONCE, never a
   assert.equal(sessionRefused(r), true, "the second refusal reaches the screen");
 });
 
-test("sessions switched off on the server (a rollback) = falls back to walletSig", async () => {
+test("sessions switched off on the server (a rollback) = a plain line, one request, no other proof", async () => {
   const off = { ok: false, status: 400, data: { error: "v2_keys_off" } };
   const h = harness([off]);
-  const r = await sendAgentAuthed(h.o(false));
-  assert.equal(r.ok, true);
-  assert.deepEqual(h.sent, [{ session: { session: "s0" } }, { walletSig: "0xsig" }]);
+  await assert.rejects(sendAgentAuthed(h.o()), { message: SESSIONS_OFF_LINE });
+  assert.deepEqual(h.sent, [{ session: { session: "s0" } }]);
   assert.equal(sessionsOff(off), true);
+  // the re-signed request can meet it too
+  const h2 = harness([{ ok: false, status: 401, data: { error: "session_required" } }, off]);
+  await assert.rejects(sendAgentAuthed(h2.o()), { message: SESSIONS_OFF_LINE });
+  assert.doesNotMatch(SESSIONS_OFF_LINE, /walletSig|_/);
 });
 
 test("any other refusal (a real 4xx, no answer) is returned as is, nothing re-sent", async () => {
   for (const reply of [{ ok: false, status: 409, data: { error: "kill_pending" } }, { ok: false, status: 0, unknown: true, data: null }]) {
     const h = harness([reply]);
-    const r = await sendAgentAuthed(h.o(false));
+    const r = await sendAgentAuthed(h.o());
     assert.equal(h.sent.length, 1);
     assert.equal(r, reply);
   }
 });
 
-test("which actions stay on walletSig in 4a", () => {
+test("which actions go through sendAgentLive", () => {
   assert.equal(activationIsLive({ mode: "PAPER" }), false);
-  assert.equal(activationIsLive({ mode: "ASSISTED" }), true, "v1 stores the browser's key for ASSISTED / AUTONOMOUS");
+  assert.equal(activationIsLive({ mode: "ASSISTED" }), true, "ASSISTED manages live trades on the trading key");
   assert.equal(activationIsLive({ mode: "AUTONOMOUS" }), true);
   assert.equal(configIsLive({ mode: "PAPER" }), false);
   assert.equal(configIsLive({ mode: "ASSISTED" }), false, "an assisted config save needs no key and no challenge");
@@ -226,7 +220,6 @@ function liveHarness(replies) {
       session: async (opts = {}) => { log.push(opts.fresh ? "fresh" : "session"); return { s: ++n }; },
       clear: () => log.push("clear"),
       confirm: async () => { log.push("confirm"); return { nonce: "n" + n, v2Sig: "0xc" }; },
-      walletSig: async () => { log.push("walletSig"); return "0xold"; },
       send: async (auth) => { sent.push(auth); return replies.shift() || { ok: true, status: 200, data: {} }; },
     },
   };
@@ -238,7 +231,7 @@ test("live: the session alone when the server asks nothing more", async () => {
   const r = await sendAgentLive(h.o);
   assert.equal(r.ok, true);
   assert.deepEqual(h.sent, [{ session: { s: 1 } }]);
-  assert.deepEqual(h.log, ["session"], "no confirmation asked, no walletSig");
+  assert.deepEqual(h.log, ["session"], "no confirmation asked");
 });
 
 test("live: challenge_required → ONE confirmation, sent beside the same session", async () => {
@@ -261,26 +254,26 @@ test("live: a refused session is re-signed once (and may then be asked to confir
   assert.deepEqual(h.sent.at(-1), { session: { s: 2 }, nonce: "n2", v2Sig: "0xc" });
 });
 
-test("live: sessions off on the server → the old walletSig path; no trading key = returned for the key step", async () => {
+test("live: sessions off on the server → stops with a plain line; no trading key = returned for the key step", async () => {
   const h = liveHarness([R(400, "v2_keys_off"), { ok: true, status: 200, data: {} }]);
-  await sendAgentLive(h.o);
-  assert.deepEqual(h.sent[1], { walletSig: "0xold" });
+  await assert.rejects(sendAgentLive(h.o), { message: SESSIONS_OFF_LINE });
+  assert.equal(h.sent.length, 1, "nothing else is sent");
   for (const e of ["key_required", "key_expired"]) {
     const k = liveHarness([R(409, e)]);
     const r = await sendAgentLive(k.o);
     assert.equal(keyMissing(r), true, e);
-    assert.equal(k.sent.length, 1, "nothing retried, no walletSig fallback for a missing key");
+    assert.equal(k.sent.length, 1, "nothing retried for a missing key");
     assert.deepEqual(k.log, ["session"]);
   }
   assert.equal(keyMissing(R(409, "agent_position_open")), false);
   assert.equal(challengeAsked(R(401, "session_required")), false);
 });
 
-test("live: never both proofs in one body", async () => {
+test("live: every body carries the session and never the permanent signature", async () => {
   for (const replies of [[R(401, "challenge_required")], [R(400, "v2_keys_off")], [R(401, "session_required"), R(401, "challenge_required")]]) {
     const h = liveHarness(replies);
-    await sendAgentLive(h.o);
-    for (const b of h.sent) assert.ok(!(b.session && b.walletSig), JSON.stringify(b));
+    await sendAgentLive(h.o).catch((e) => assert.equal(e.message, SESSIONS_OFF_LINE));
+    for (const b of h.sent) assert.ok(b.session && !("walletSig" in b), JSON.stringify(b));
   }
 });
 
