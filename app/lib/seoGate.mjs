@@ -29,7 +29,7 @@ export const LOOKUP_TIMEOUT_MS = 2500;
 export const ROOT_META = Object.freeze({
   title: "Nexus Trading Labs",
   headline: "Nexus Trading Labs",
-  description: "An onchain perps terminal. 30+ trading bots run here on paper, in public. Every published call is graded from public price.",
+  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price.",
   url: "https://trade.nexustradinglabs.com",
   image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-22",
   type: "website",

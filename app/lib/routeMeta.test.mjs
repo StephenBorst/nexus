@@ -33,7 +33,7 @@ test("copy: plain words, a real description, no claims the scoreboard hasn't mad
 
 test("meta shape: title with the site suffix, canonical url, card, website type; unknown routes get nothing", () => {
   const m = routeMetaFor("/proof/");
-  assert.equal(m.title, `Proof: every bot, on paper, in public | ${SITE_TITLE}`);
+  assert.equal(m.title, `Proof: every strategy, on paper, in public | ${SITE_TITLE}`);
   assert.equal(m.url, "https://trade.nexustradinglabs.com/proof");
   assert.equal(m.type, "website");
   assert.match(m.image, /og\/record\.png\?v=\d{4}-\d{2}-\d{2}$/, "the record card carries its day, so X never keeps last week's counts");

@@ -14,7 +14,7 @@ export const MANIFEST = Object.freeze({
   id: "/",
   name: "Nexus Trading Labs",
   short_name: "Nexus",
-  description: "An onchain perps terminal. 30+ trading bots run here on paper, in public.",
+  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public.",
   start_url: "/",
   scope: "/",
   display: "standalone",
@@ -31,7 +31,7 @@ export const MANIFEST = Object.freeze({
   ],
   categories: ["finance", "business"],
   shortcuts: [
-    shortcut("The Lab", "Lab", "Paper bots, theses and your agent", "/lab"),
+    shortcut("The Lab", "Lab", "Paper strategies, theses and your agent", "/lab"),
     shortcut("Trade", "Trade", "Perps on Orderly", "/perp"),
     shortcut("Feed", "Feed", "Graded calls, live", "/feed"),
     shortcut("Portfolio", "Portfolio", "Positions and balances", "/portfolio"),
