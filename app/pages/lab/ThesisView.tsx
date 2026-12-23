@@ -26,8 +26,6 @@ import { parseThesis } from "@/lib/thesisParse.mjs";
 import { h4Atr14Frac } from "@/lib/atr.mjs";
 import { fundingFlow } from "@/lib/funding.mjs";
 import { AGENT_API } from "./agentTypes";
-import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
-import { frozenLevelsFor } from "@/lib/frozenDraft";
 import { ThesisTimeline } from "./ThesisTimeline";
 import { ThesisAdvisor } from "./ThesisAdvisor";
 import { CallStarts, PrePostFacts } from "./CallStarts";
@@ -1550,61 +1548,6 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
     persist(updated);
   };
 
-  // ── The empty-state DOOR ──────────────────────────────────────────────────────
-  // With no coin picked the engine is a wall of blank inputs — a dead end for a guest who
-  // landed here from the 3-room nav. Offer the same one-tap frozen call the board does: pull
-  // the top FADE off /signals (the SAME read — server verdict + the shared funding floor) and
-  // draft it in place. Capped + fail-soft: if /signals is slow or has no clean fade, the door
-  // just points at Market Intel. No SIM (already gated on symbol), no splash, no connect wall.
-  const [topFade, setTopFade] = useState<{ sym: string; dir: "LONG" | "SHORT" } | null>(null);
-  const [doorBusy, setDoorBusy] = useState(false);
-  useEffect(() => {
-    if (form.symbol) return;             // only needed while the engine is empty
-    let alive = true;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 2000);
-    fetch(`${AGENT_API}/signals`, { signal: ctl.signal })
-      .then((r) => r.json())
-      .then((j) => {
-        if (!alive) return;
-        const rows: { symbol?: string; verdict?: string; fade_dir?: string; funding_annual_pct?: number }[] =
-          Array.isArray(j?.signals) ? j.signals : [];
-        const best = rows
-          .filter((s) => s?.verdict === "FADE" && (s.fade_dir === "LONG" || s.fade_dir === "SHORT")
-            && Math.abs(Number(s.funding_annual_pct ?? 0)) >= FADE_FUNDING_FLOOR_PCT_YR)
-          .sort((a, b) => Math.abs(Number(b.funding_annual_pct ?? 0)) - Math.abs(Number(a.funding_annual_pct ?? 0)))[0];
-        setTopFade(best ? { sym: String(best.symbol), dir: best.fade_dir as "LONG" | "SHORT" } : null);
-      })
-      .catch(() => { /* no top fade → the door falls back to Open Market Intel */ })
-      .finally(() => clearTimeout(timer));
-    return () => { alive = false; clearTimeout(timer); };
-  }, [form.symbol]);
-  const openBoard = () => {
-    try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "intel" } })); } catch { /* non-browser */ }
-  };
-  // Write the SAME frozen draft object the board writes and let the existing consumer fill the
-  // form + R knobs — one path, no second schema.
-  const draftTopFade = async () => {
-    if (!topFade || doorBusy) return;
-    setDoorBusy(true);
-    let lv = null as Awaited<ReturnType<typeof frozenLevelsFor>>;
-    try { lv = await frozenLevelsFor(`PERP_${topFade.sym}_USDC`, topFade.dir); } catch { /* fall through */ }
-    if (lv) {
-      const draft = {
-        symbol: topFade.sym, direction: topFade.dir,
-        entryPrice: String(lv.entryPrice), stopLoss: String(lv.stopLoss), takeProfit1: String(lv.takeProfit1),
-        targetWindow: `${lv.holdDays}d`,
-        catalyst: `FADE ${topFade.dir} · the board's funding read`,
-        notes: `FADE ${topFade.dir} from The Board. Frozen: entry at mark, stop 1.2× H4 ATR(14), TP +${lv.riskReward}R, ${lv.holdDays}-day time-stop. Graded first-touch vs the tape.`,
-      };
-      try { window.localStorage.setItem(THESIS_DRAFT_KEY, JSON.stringify(draft)); } catch { /* private mode */ }
-      try { window.dispatchEvent(new CustomEvent("nexus:thesis-draft")); } catch { /* non-browser */ }
-    } else {
-      openBoard();                        // couldn't fill the frozen object → send them to the board
-    }
-    setDoorBusy(false);
-  };
-
   return (
     <div>
       {/* Header */}
@@ -1666,11 +1609,11 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
               <div style={{ ...cardStyle, borderColor: "#33333a", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)` }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
                   <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 13, fontWeight: 700, color: "#ededf0", letterSpacing: "0.04em" }}>⚡ QUICK CALL</span>
-                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>on-chain · graded from public price · no manual marking</span>
+                  <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 9, color: "#71717a" }}>graded from public price</span>
                 </div>
                 {published && (
                   <div className="nx-fade-in" style={{ marginBottom: 10, padding: "8px 10px", borderRadius: 4, border: "1px solid #3ecf8e55", background: SIGNAL.posBg, fontFamily: "var(--nx-font-mono)", fontSize: 10.5, color: "#3ecf8e", lineHeight: 1.5 }}>
-                    ◆ Call posted on-chain. It is being graded against public price.
+                    ◆ Call posted. It is being graded against public price.
                   </div>
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 210px", gap: 8 }}>
@@ -1859,36 +1802,8 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             );
           })()}
 
-          {/* Quick Call leads (2026-11-14: an active trader came to post; it sat third under a door and a
-              recipe). The door (no coin picked) and the recipe follow it. */}
-          {/* Empty-state DOOR — with no coin picked, offer the way in instead of blank inputs. */}
-          {!form.symbol && (
-            <div style={{ ...cardStyle, display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", justifyContent: "space-between", gap: 12 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 14, color: "#f4f4f5", fontWeight: 600 }}>Pick a play on the board.</div>
-                <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: "#71717a", marginTop: 4, lineHeight: 1.5 }}>
-                  A call starts from a read. The board&apos;s fade lands here already filled — entry at mark, a 1.2× H4 ATR stop, 1.5R and a 7-day clock — then it grades itself from public price.
-                </div>
-              </div>
-              <button
-                onClick={topFade ? draftTopFade : openBoard}
-                disabled={doorBusy}
-                style={{ ...navBtnStyle, flexShrink: 0, color: "#ededf0", borderColor: "#33333a", background: "#1a1a1e", padding: "10px 16px", fontSize: 11, cursor: doorBusy ? "default" : "pointer", opacity: doorBusy ? 0.6 : 1, whiteSpace: "nowrap" }}
-              >
-                {doorBusy ? "drafting…" : topFade ? `DRAFT ${topFade.sym} FADE ${topFade.dir} →` : "OPEN MARKET INTEL →"}
-              </button>
-            </div>
-          )}
-          {/* What makes a Signal — the plain recipe (congruent with the Mispriced Board). */}
-          <div style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "11px 13px", border: "1px solid #232327", borderLeft: "2px solid #71717a", borderRadius: 6, background: "#0f0f11" }}>
-            <span style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 12, flexShrink: 0 }}>?</span>
-            <span style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 12.5, lineHeight: 1.55, color: "#a1a1aa" }}>
-              <b style={{ color: "#f4f4f5" }}>A good call is a Signal, not a guess</b>. It names three things: a <b style={{ color: "#f4f4f5" }}>read</b> (why
-              you think price goes your way — your levels + the funding read), a <b style={{ color: "#f4f4f5" }}>catalyst</b> (why it moves now), and a{" "}
-              <b style={{ color: "#f4f4f5" }}>defined exit</b> (target, stop, and when you’ll know). Fill those in and it grades itself against real price.
-            </span>
-          </div>
-
+          {/* Quick Call leads (2026-11-14). The second door under it ("Pick a play on the board", a one-tap draft of the board's
+              ungraded fade, side included) and the recipe card left 2026-12-23: Quick Call's own starting points do that job. */}
           {/* Paste-to-fill: import a TradingView analysis (or any thesis text) */}
           <div style={cardStyle}>
             <button

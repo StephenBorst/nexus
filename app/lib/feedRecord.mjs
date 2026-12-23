@@ -33,3 +33,22 @@ export function watchedFeed(feed, coins) {
   if (!set.size) return [];
   return (feed || []).filter((t) => set.has(marketCoin(t?.symbol)));
 }
+
+/**
+ * What a card would only be repeating, in the order the cards are drawn: `record` = an earlier card from this wallet
+ * already printed their record; `note` = an earlier card from this wallet carries this exact note (a bot posts the same
+ * paragraph on every call). The call's own page always shows both.
+ */
+export function repeatedOnFeed(calls) {
+  const wallets = new Set();
+  const notes = new Set();
+  return (calls || []).map((t) => {
+    const w = String(t?.wallet || "").toLowerCase();
+    const text = String(t?.notes || "").trim();
+    const key = JSON.stringify([w, text]);
+    const seen = { record: wallets.has(w), note: !!text && notes.has(key) };
+    wallets.add(w);
+    if (text) notes.add(key);
+    return seen;
+  });
+}

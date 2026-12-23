@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { slimJudgment, judgmentAxes, PEEKS_LINE, BAR_LINE } from "./wirePipeline.mjs";
+import { slimJudgment, judgmentAxes, PEEKS_LINE } from "./wirePipeline.mjs";
 import { pipelineStatus } from "./wireStatus.mjs";
 import { boardGroups } from "./signalCard.mjs";
 import { statusCounts } from "./proofLayout.mjs";
@@ -47,9 +47,8 @@ test("one verdict rule: the badge's reads and the slim shape are shared with use
 });
 
 // borst 2026-12-10: the Wire's paper peeks are gone (open runs live on the Hero Table); the coin card's line stays.
-test("the paper lines the coin card + the status bar still say", () => {
+test("the paper line the coin card still says", () => {
   assert.match(PEEKS_LINE, /Judged once, at 30 closed trades/);
-  assert.match(BAR_LINE, /Only CLEARED is a claim/);
 });
 
 test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
@@ -71,7 +70,7 @@ test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper
 });
 
 test("paper on one coin: this coin's open trades and closes in the last 24h, each with ITS last trade on this coin", async () => {
-  const { coinRuns, coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryLine, openCoinChips, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
+  const { coinRuns, coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryLine, RECENT_CLOSE_MS } = await import("./wirePipeline.mjs");
   const now = Date.parse("2026-11-29T12:00:00Z");
   const h = (n) => new Date(now - n * 3600_000).toISOString();
   const t = (coin, side, reason, r, closedH) => ({ coin, side, reason, r, closedAt: h(closedH) });
@@ -115,10 +114,6 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(coinView({ runs: [] }, "ARB").state, "unread", "a wire without `coins` is unread, never 'none'");
   assert.match(coinHeadline(coinView(null, "ARB")), /unread/);
   for (const s of [coinStripLine(arb), coinHeadline(arb), coinHeadline(pepe)]) assert.doesNotMatch(s, /\blong|\bshort|edge|proven|win rate/i, "counts, never a side tally or a claim");
-
-  const chips = openCoinChips([{ open: { coin: "BTC", openedAt: h(1) } }, { open: { coin: "ARB", openedAt: h(5) } }, { open: { coin: "PERP_ARB_USDC", openedAt: h(2) } }, { open: { coin: "SOL", openedAt: h(9) } }, { open: null }]);
-  assert.deepEqual(chips, [{ coin: "ARB", n: 2 }, { coin: "BTC", n: 1 }, { coin: "SOL", n: 1 }], "most reads first, then the newest open");
-  assert.deepEqual(openCoinChips(undefined), []);
 });
 
 test("the Wire's quiet state: the newest 3 paper opens and closes across every read, whatever their age", async () => {

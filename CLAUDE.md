@@ -297,7 +297,8 @@ product is what sits on top:
   Display only. Regime filters are labelled "not graded"; no inverted-read pitch.
 - **Before a wallet connects** (borst 2026-11-21, rules `app/lib/agentShowcase.mjs`, UI `AgentShowcase.tsx`): live proof
   leads, the six feature cards fold under "What it does". Every registered read's own paper agent from
-  `/signals/paper-counts` as n of 30 (a dot on a track with the 30 tick, never a filling bar), "TRADE OPEN" flags, each row
+  `/signals/paper-counts`, named as the board names it, as its trade count ("38 trades"; no n of 30, no track, since
+  2026-12-23), "TRADE OPEN" flags, each row
   → `/proof/paper/:axis`; live entries open / paused from `GET /ops/halt`; live agents publishing from `/agents/live`.
   Counts and states only, never an R, sum or dollar figure; unread says unread (test-pinned).
 - **Logged-out Holders Room** (2026-11-21; Quick Trade's guest panel left with Quick Trade, 2026-12-11, `app/components/GuestPanel.tsx`, `app/lib/guestPanels.test.mjs`):
@@ -309,11 +310,9 @@ product is what sits on top:
   "not PRO"). Every read row on the shelf links its public paper run (`paperCountLine`). Tests `proLock.test.mjs`.
 - **Strategy Shelf: the screen is gone, the open-paper rule stays** (borst 2026-11-22, "everything runs on paper, only the CLEARED
   badge is gated"; the Shelf screen left in #660 / #661, its win-rate card, sort and filter code left in the 2026-12-12 cleanup;
-  `app/lib/strategyShelf.mjs` now exports only `shelfConfig`, `shelfRows`, `etaAtPace`, `countNeeded` and `BASIS_CVD_GRADED_PAPER`,
-  test-pinned): any registered read loads into the agent ON PAPER whatever its stage (Testing, Lead, Failing), through Proof's
+  `app/lib/strategyShelf.mjs` exports only `shelfConfig`, test-pinned): any registered read loads into the agent ON PAPER whatever its stage (Testing, Lead, Failing), through Proof's
   `Paper →` (`paperHref`, `runReadOnPaper`). A registered read loads `readPaperConfig(read)` (housePaper.mjs; the house
-  run's config exactly: REGISTERED_READ + `read`, graded exit, 11 main coins); both Basis × CVD rows load
-  `BASIS_CVD_GRADED_PAPER` (BASIS_FADE + CVD on the graded exit). Load forces `mode: "PAPER"`, `invertSignal: false` +
+  run's config exactly: REGISTERED_READ + `read`, graded exit, 11 main coins). Load forces `mode: "PAPER"`, `invertSignal: false` +
   `EXPERIMENTAL_FILTERS_OFF`, and refuses over a live position. Safe by construction: the brain refuses REGISTERED_READ
   off paper, lab-api 409s the graded exit live. A user's run moves no stage and is never a read's `paperWallet`. Brain
   cost is per READ (shared), not per wallet; a user adding coins beyond the 11 adds series reads. Win rate, sort and the
@@ -512,7 +511,7 @@ product is what sits on top:
   `GET /signals/paper-counts` (routes-paperrun.mjs, 60 s KV cache `paper:counts:v3`, + `wins` and `exits` {target, stop, time, other} 2026-12-04; exits null when the
   50-row window cut older rows) = every read's run as a COUNT
   (wallet, house, count, target, open; unread, never 0); each board row prints `paperCountLine` ("Paper run: 3 of 30
-  trades · 1 open →", `usePaperCounts`), never an R, sum or dollar figure. **Paper-wallet registration (borst 2026-11-14, `app/lib/paperClaim.mjs`,
+  trades · 1 open →"), never an R, sum or dollar figure. **Paper-wallet registration (borst 2026-11-14, `app/lib/paperClaim.mjs`,
   `routes-paperclaim.mjs`):** no more hand-made PR per wallet. On `/ops/revenue` (Paper wallets box) the owner pastes a
   fresh wallet and signs `paperClaimMessage` (5 min; Safe owner / `OPS_WALLETS`). `POST /pipeline/paper-wallet` binds it
   only if the read is SERVED TRADEABLE (stored scoreboard, unread = 503), has a `PAPER_SETUPS` entry (brain mode + preset;
@@ -657,6 +656,12 @@ product is what sits on top:
   **Families don't overlap:** a new read's PR adds it to exactly one (test-pinned; a seventh family also moves `RADAR_ROWS`).
   **Agreement** (`independentFamilies`): 2+ distinct families open on one coin and side, never two reads that are an
   `OVERLAP_PAIRS` pair. A fact, never a signal; its own paper bot = step 3. Heights are held in labReserve.mjs.
+- **Lab clean-up** (borst 2026-12-23, "simplify and clean up the lab"; no new views or bots): each fact has one home. The story
+  bar shows on Runs and Proof only; Flow and every tool get the slim bar (`LabStatusBar slim`: the regime alone,
+  `SLIM_BAR_MIN_H`, test-pinned). Agreement prints in its card only, not in the bar. The Thesis Engine opens on Quick Call: the
+  "Pick a play" door (a one-tap draft of the ungraded fade, side included) and the recipe card are gone. The hidden
+  `?deploy=` links run through ONE effect (`setupForDeploy`). Code only tests imported was deleted, so a name an older line here
+  gives for the old board, Shelf, lead cards or tape strip may no longer exist: grep before relying on it.
 - **Paper record:** `state.paper_trades` keeps the last 50 rows (a window); the lifetime record is `state.paper_agg`,
   accrued once at close (`app/lib/paperStats.mjs`, shared by exec and the Lab). LIVE (Supabase) and PAPER never mix.
   `paper/reset` clears both and stamps `paper_reset_at`. **Paper P&L (`computePnl`) has NO fees and NO funding;**
@@ -1111,7 +1116,7 @@ product is what sits on top:
   TRADERS AGREE" (the 2× rule unchanged, each coin a `CoinLink` into its panel, no second Ask / Share / Draft / ⚡ per
   coin) + a link to Crowd vs top wallets (`/lab?lens=positioning`). Market snapshot lost its INTEL / NEWS toggle (News
   is its own pill). "graded on-chain" is gone from Smart Money's copy dialog (anchoring is off).
-- **Intel page + tape strip (2026-11-15, rules `app/lib/intelTape.mjs`, `app/lib/marketTape.mjs`, tested):** /intel (also the
+- **Intel page + tape strip (2026-11-15, rules `app/lib/intelTape.mjs`, tested):** /intel (also the
   Lab's Market Intel tab) shows each input with its source: Fear & Greed, BTC dominance, total mcap 24h, funding breadth;
   markets past a STATED line (funding > +0.08% / < −0.03% per 8h, OI > 1.5× / 0.9× 24h volume on > $100k) ordered by how
   far past; positions with computed uPnL (never `unsettled_pnl`) + funding paid/received. No regime score, no "CONF %", no
@@ -1123,8 +1128,7 @@ product is what sits on top:
   account bar kept) → your positions → the table (funding coloured only past its line, OI ÷ vol as a dot on 0 → 3× with
   both lines as ticks, the flag as a badge) → "More" (how to read, dominance + mcap, also active, movers, lines, sources).
   Colour = state only (`SIGNAL.watch` past a line / extreme, ink otherwise); green/red only on your own P&L. Marks are
-  dots and ticks, never a filling bar (test-pinned). The Thesis/Agent tape strip (`MarketTape`)
-  = up 24h · BTC · longs pay, no RISK-ON score or preset advice. /intel and /arena skip the connect-wallet wall
+  dots and ticks, never a filling bar (test-pinned). The Thesis tape strip left 2026-12-23. /intel and /arena skip the connect-wallet wall
   (`PUBLIC_ROUTES`, App.tsx).
 - **The Read / Briefing / FADE:** show inputs, never a tally or crown of ungraded reads; the Board's FADE is "a
   mechanical rule, not graded yet" with the nearest graded relative's live grade (`app/lib/fadeGrade.mjs`).
@@ -1179,14 +1183,11 @@ product is what sits on top:
   pulse's `signals` (landing, share card, boot snapshot, header) already gates on `headline.cleared`.
   Plain-words copy in `app/lib/proofCopy.mjs`; method in `HowWeGrade.tsx`.
   **Honesty pass (borst 2026-11-28, pinned by `app/lib/proofHonesty.test.mjs`):** every bar /proof states comes from ONE
-  source: the served gates / `pipeline.rules` (else `PIPELINE_RULES`), `PAPER_MIN_TRADES` and `BADGE_BAR` (`CLEARED_LINE`,
-  `paperGateLine`, `gateLine`, HowWeGrade's ladder now ends at Cleared + the side rule; the Lead line's holdout caveat
-  reads the served `holdout_*` gates, never re-derives them). "beat N%" = a share of random runs (`beatSentence`: "Did
-  better than N% of random runs"), never "of the time". Board tracks = a dot + ticks at `RANDOM_CUTOFFS`, ink. No
+  source: the served gates / `pipeline.rules` (else `PIPELINE_RULES`), `PAPER_MIN_TRADES` and `BADGE_BAR`
+  (`paperGateLine`, HowWeGrade's ladder now ends at Cleared + the side rule). "beat N%" = a share of random runs, never "of the time". Board tracks = a dot + ticks at `RANDOM_CUTOFFS`, ink. No
   composite score on caller / agent / desk rows (callerScore / agentScore are orderings): `ORDER_LINES` says the order.
   The carry sleeve is paper, ungraded, claims nothing (no "edge", no "proven"). The tide (what a random long / short earned) sits
-  in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21; `tideLine` stays in signalCard.mjs, and each
-  side in a tapped card shows its random entry's R (`sideBar.randomR`).
+  in the folded "The market these reads ran in" (`MarketStats`) since 2026-11-21.
   Registered/Lead rows themselves stay as pipeline-if-then.md "What we say" fixes them.
 - **Autopsy + shadow candidates** (borst 2026-12-10, `docs/research/autopsy-rules.md`, SIGNED in session 2026-12-10, pinned
   above Results by `app/lib/autopsy.test.mjs`; engine
@@ -1830,8 +1831,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   `CoinPaperHistory` = "Paper history on SOL · 20 closed trades across 9 reads", folded: every read's closed paper trades
   on the coin, newest `COIN_HISTORY_MAX` 12, each with its own R, never summed (`coinHistory` / `coinHistoryTitle` /
   `historyRowLine` in wirePipeline.mjs, served as `coinHistory` on the Wire v4, cache `intel:wire:v4`; unread = null).
-  **"PAPER OPEN" chips: REMOVED** (borst 2026-12-06, Lab synthesis pass; `openCoinChips` stays in wirePipeline.mjs,
-  unused by the Lab): open paper runs have ONE home, the Hero Table. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
+  **"PAPER OPEN" chips: REMOVED** (borst 2026-12-06, Lab synthesis pass): open paper runs have ONE home, the Hero Table. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
   "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
 - **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
@@ -1881,8 +1881,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   run (`readPaperRuns`, shared with the Wire). Columns: funding 8h, OI ÷ 24h vol, venue gap, smart (the 2× rule),
   forecasts leaning against funding, news 24h, reads holding a paper trade, OI. Default order = ENGINE-FIRST (borst
   2026-11-29, `DEFAULT_SORT` reads desc): coins a read holds a paper trade on first (most reads first), every other
-  market after by OI, nothing hidden; "Paper open (N)" (`paperOpenRows` / `paperOpenChip`, no chip when reads are unread)
-  is the strict view. Any header sorts
+  market after by OI, nothing hidden; `paperOpenRows` is the strict set (no chip on screen). Any header sorts
   (funding and gap by size, nulls last). A cell past the Intel tape's stated line is marked (`SIGNAL.watch`); no
   combined score (test-pinned). A failed source = its column "unread", never 0. A row opens the coin's drawer.
   **Your coins first** (borst 2026-11-20, `yourCoinsFirst`): coins on the device watchlist (`nx_watchlist_v1`, the drawer's
@@ -1988,7 +1987,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   feedSources (Wire `nx_wire_last_v1`; table `nx_table_last_v1`, shared by the Hero Table, raw table and Inspector;
   scoreboard `nx_proof_board_last_v1`, aged by its own `asOf` via `stamp`). On it: the Wire, Hero Table, status bar,
   regime line, paper toasts, the coin paper card + history, the drawer's Inspector, the raw market table, /proof (its
-  eight boards every 5 min, `PROOF_EVERY_MS`), the graveyard, the carry sleeve, `usePaperJudgments`, `usePaperCounts`. A
+  eight boards every 5 min, `PROOF_EVERY_MS`), the graveyard, the carry sleeve, `usePaperJudgments`. A
   moved file has no `sharedJson`, `setInterval` or lastCopy call of its own (test-pinned).
   **S3: `GET /lab/snapshot`** (borst 2026-12-11; rules `app/lib/labSnapshot.mjs`, route `workers/nexus-lab-api/routes-labsnapshot.mjs`,
   hook `app/hooks/useLabSnapshot.ts`, tests `labSnapshot.test.mjs` + `routes-labsnapshot.test.mjs`): the Strategy Shelf,
@@ -2762,7 +2761,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   CLS 0.61 (Pixel 5, Slow 4G, recorded og data): the status bar returned null until a read landed, then appeared 114 px
   tall, and the Hero Table's one-line "Reading every market…" became a 1,361 px table that pushed the Wire out of view.
   The status bar now renders while reading ("Regime · reading…" / "reading…") and holds its loaded height in EVERY
-  state, lines centred (`STATUS_BAR_MIN_H` 170 phone / 71 desktop; collapsing on unread jumped the page, CLS 0.73 with og
+  state, lines centred (`STATUS_BAR_MIN_H` 152 phone / 71 desktop; collapsing on unread jumped the page, CLS 0.73 with og
   down). The Hero Table's reading line holds `HERO_READING_MIN_H_MOBILE` 520 on a phone only while reading (its failure
   line stays compact). A board added above the Wire on a phone needs the same treatment.
   **Second pass** (borst 2026-12-22, all pinned by `labReserve.test.mjs`): the tape strip draws before its prices (it pushed the

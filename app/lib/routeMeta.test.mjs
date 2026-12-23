@@ -59,13 +59,13 @@ test("gateRoutePage writes the route's own head, once, and keeps the app body", 
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
   assert.equal(res.headers.get("ETag"), null);
   const html = await res.text();
-  assert.match(html, /<title>Feed: traders’ calls, graded \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<title>Feed: traders’ calls, on the record \| Nexus Trading Labs<\/title>/);
   assert.equal((html.match(/property="og:title"/g) || []).length, 1, "the site tag is replaced, not doubled");
   assert.match(html, /<meta property="og:type" content="website" \/>/);
   assert.doesNotMatch(html, /article:published_time/);
   assert.match(html, /<link rel="canonical" href="https:\/\/trade\.nexustradinglabs\.com\/feed" \/>/);
   assert.match(html, /<div id="root"><\/div>/);
-  assert.match(html, /<noscript><h1>Feed: traders’ calls, graded<\/h1>/);
+  assert.match(html, /<noscript><h1>Feed: traders’ calls, on the record<\/h1>/);
 });
 
 test("gateRoutePage fails open: an unnamed route, a non-200 app or HTML without a head comes back untouched", async () => {

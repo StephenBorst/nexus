@@ -1,6 +1,6 @@
 # Nexus Trading Labs
 
-> Perpetuals trading terminal on Orderly Network. 30+ trading bots run on paper, in public.
+> Perpetuals trading terminal on Orderly Network. 30+ trading strategies run on paper, in public.
 > Plan trades, run an agent, and keep a record graded from public price and hash-chained,
 > never self-reported. 140+ perp markets, USDC-settled.
 

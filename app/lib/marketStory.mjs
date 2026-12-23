@@ -205,8 +205,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     // How many paper bots there are, how many hold a trade now, how many couldn’t be read (the landing prints the count).
     bots: { total, open: open.length, unread: unreadBots.length },
     families,
-    consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE,
-      short: all.length ? `Agree: ${all[0].head} · ${all[0].count}` : "No two families agree right now" },
+    consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE },
     unread: unreadBots,
     board: { rows: board, yardsticks: yard },
   };

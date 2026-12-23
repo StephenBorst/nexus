@@ -48,8 +48,8 @@ test("PAPER_SETUPS carries it with the hidden deploy link, and the Lab loads tha
   assert.equal(s.configName, "BTC_LEAD_LAG_PAPER_CONFIG");
   assert.equal(s.deploy, BTC_LEAD_LAG_DEPLOY);
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.match(lab, /searchParams\.get\("deploy"\) !== BTC_LEAD_LAG_DEPLOY/);
-  assert.match(lab, /deployToAgent\(\{ \.\.\.BTC_LEAD_LAG_PAPER_CONFIG,[^]*?replaceFilters: true \}\)/);
+  assert.match(lab, /setupForDeploy\(searchParams\.get\("deploy"\)\)/);
+  assert.match(lab, /deployToAgent\(\{ \.\.\.s\.config, symbols: \[\.\.\.s\.config\.symbols\], takeProfits: \[\] \},[^]*?replaceFilters: true \}\)/);
 });
 
 test("recorded: the claim is in code now, so the read can't be claimed again by any wallet", () => {

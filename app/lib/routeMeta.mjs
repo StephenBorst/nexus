@@ -36,7 +36,7 @@ export const ROUTE_META = Object.freeze({
     image: BOARD_IMAGE,
   },
   "/feed": {
-    name: "Feed: traders’ calls, graded",
+    name: "Feed: traders’ calls, on the record",
     description: "Calls posted by traders on Nexus. Each one is graded first-touch against public Orderly candles. No self-reported results.",
   },
   "/arena": {

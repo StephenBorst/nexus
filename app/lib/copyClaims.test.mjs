@@ -52,13 +52,12 @@ test("the Lab's funding board section doesn't promise that fades paid", () => {
 });
 
 
-test("the Thesis Engine leads with Quick Call, and a call names a read, not an edge", () => {
+test("the Thesis Engine opens on Quick Call, and nothing on it picks a side", () => {
   const src = read("../pages/lab/ThesisView.tsx");
   const quick = src.indexOf("⚡ QUICK CALL");
-  assert.ok(quick > 0 && quick < src.indexOf("Pick a play on the board.") && quick < src.indexOf("A good call is a Signal"));
-  const recipe = visible(src.slice(src.indexOf("A good call is a Signal"), src.indexOf("A good call is a Signal") + 600));
-  assert.doesNotMatch(recipe, /\bedge\b/i);
-  assert.match(recipe, /read/);
+  assert.ok(quick > 0);
+  // The second door (a one-tap draft of the board's ungraded fade, with a side) and the recipe card left 2026-12-23.
+  assert.doesNotMatch(visible(src), /Pick a play on the board|A good call is a Signal/);
   assert.doesNotMatch(visible(src), /fill in entry, stop, tp1/);
 });
 
