@@ -129,6 +129,15 @@ test("the actual slot: pending from the release's minute on the clock alone, the
   assert.deepEqual(eventParts(pce), ["High impact", "forecast 0.2%", "previous 0.3%"]);
 });
 
+test("the Fed's rate never pends or polls (FRED posts it after the row has left), but a recorded figure still shows", () => {
+  const at = Date.parse("2026-12-09T19:00:00Z"), now = at + 60_000;
+  const fomc = { kind: "MACRO", at, title: "Federal Funds Rate", impact: "High", forecast: "3.75%", previous: "4.00%" };
+  for (const e of [fomc, { ...fomc, actualUnread: true }]) { assert.equal(actualSlot(e, now), null); assert.equal(anyPending([e], now), false); }
+  assert.deepEqual(actualMinutes([fomc], now), [at], "its record is still looked up");
+  const [e] = joinActuals([fomc], new Map([[at, { at, items: [{ title: "Federal Funds Rate", actual: "3.75%" }] }]]), now);
+  assert.deepEqual(actualSlot(e, now), { state: "read", value: "3.75%" });
+});
+
 test("the calendar page: re-reads only while a row pends, mono ink for the figure, no money colour", () => {
   const src = readFileSync(new URL("../pages/lab/EventsCalendar.tsx", import.meta.url), "utf8");
   assert.match(src, /if \(!pending\) return;[\s\S]*?\}, 60_000\);[\s\S]*?\}, \[pending\]\);/);

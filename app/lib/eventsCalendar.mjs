@@ -5,7 +5,7 @@
 // source is named, never shown as an empty week. No direction, no call, no grade. Pure, tested; the worker reads the
 // sources (lab-api routes-events.mjs, GET /intel/calendar).
 
-import { coveredTitle } from "./macroPrints.mjs";
+import { coveredTitle, FOMC_ACTUAL_TITLE } from "./macroPrints.mjs";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 export const MACRO_IMPACTS = Object.freeze(["High", "Medium"]);
@@ -97,10 +97,12 @@ export function joinActuals(events, records, now = Date.now()) {
 }
 
 /** The actual slot of a row: { state: "read" | "pending" | "unread", value }, or null (ahead, a market, or a title whose
- *  actual we don't read, which never says pending). Flips to pending on the clock alone, with no new read. */
+ *  actual we don't read, which never says pending). The Fed's rate has a slot only once its figure is recorded: FRED posts
+ *  it the next morning, after the row has left the calendar, so "pending" there would never resolve. Flips to pending on the clock alone, with no new read. */
 export function actualSlot(e, now = Date.now()) {
   if (e?.kind !== "MACRO" || e.at > now || !coveredTitle(e.title)) return null;
   if (e.actual != null) return { state: "read", value: String(e.actual) };
+  if (String(e.title).trim() === FOMC_ACTUAL_TITLE) return null;
   return e.actualUnread ? { state: "unread", value: "unread" } : { state: "pending", value: "pending" };
 }
 
