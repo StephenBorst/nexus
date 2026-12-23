@@ -15,7 +15,8 @@ import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { CLAIM_SIG_MAX_AGE_MS, CLAIM_SIG_SKEW_MS } from "../../app/lib/paperClaim.mjs";
 import { renderJudgmentPage, pageAboveResults, judgmentSignMessage } from "../../app/lib/paperJudgePage.mjs";
 import { judgmentsFor } from "../../app/lib/paperJudge.mjs";
-import { PAPER_MIN_TRADES } from "../../app/lib/readPipeline.mjs";
+import { PAPER_MIN_TRADES, registrationFor } from "../../app/lib/readPipeline.mjs";
+import { countedPaperTrades } from "../../app/lib/paperRun.mjs";
 
 export const JUDGMENT_SIGS_KEY = "pipeline:judgsigs:v1"; // LAB_STORE: { [axis]: signature record }
 
@@ -91,7 +92,7 @@ export async function handleJudgeSign(parts, request, env, { now = Date.now, fet
       const sigs = await readJudgmentSigs(env);
       if (sigs[axis]) return json({ error: "already_signed", signed: sigs[axis] }, request, 409);
       let trades = null;
-      try { trades = Number(JSON.parse((await env.NEXUS_AGENT.get(`agent:state:${d.claim.wallet}`)) || "{}")?.paper_agg?.trades) || 0; } catch { trades = null; }
+      try { trades = countedPaperTrades(JSON.parse((await env.NEXUS_AGENT.get(`agent:state:${d.claim.wallet}`)) || "{}"), registrationFor(axis)?.registeredAt); } catch { trades = null; }
       if (trades == null) return json({ error: "record_unread" }, request, 503);
       // Signing after the 30th trade would be signing a result: refused.
       if (trades >= PAPER_MIN_TRADES) return json({ error: "too_late", detail: `${trades} trades closed` }, request, 409);

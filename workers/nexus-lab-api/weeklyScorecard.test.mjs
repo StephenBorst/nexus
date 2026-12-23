@@ -19,7 +19,7 @@ const noLock = (_k, fn) => fn();
 function env() {
   return {
     LAB_STORE: kv({ [SC]: JSON.stringify(board), "lab:0x1111111111111111111111111111111111111111": JSON.stringify({ theses: [{ isPublic: true, gradedOutcome: "WIN", gradedR: 1.5, exitedAt: Date.parse("2026-11-12T00:00:00Z"), gradeV: 999 }] }) }),
-    NEXUS_AGENT: kv({ "agent:state:0x95e26e980e300c34360933b849457f42c6bd7622": JSON.stringify({ paper_agg: { trades: 8 }, paper_trades: [{ closed_at: "2026-11-14T00:00:00Z", reason: "SL" }] }) }),
+    NEXUS_AGENT: kv({ "agent:state:0x95e26e980e300c34360933b849457f42c6bd7622": JSON.stringify({ paper_agg: { trades: 8 }, paper_trades: [{ opened_at: "2026-11-13T00:00:00Z", closed_at: "2026-11-14T00:00:00Z", reason: "SL" }] }) }),
   };
 }
 
