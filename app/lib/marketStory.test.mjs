@@ -107,7 +107,7 @@ test("fixed heights: the skeleton is as tall as what replaces it", () => {
   const radar = readFileSync(new URL("../pages/proof/FamilyRadar.tsx", import.meta.url), "utf8");
   assert.match(radar, /height: h, boxSizing: "border-box"/);
   assert.match(radar, /height: h \* RADAR_ROWS/);
-  assert.match(radar, /height: AGREE_H/, "the agreement strip holds its height (pre-#919 radar)");
+  assert.match(readFileSync(new URL("../components/Agreements.tsx", import.meta.url), "utf8"), /height: AGREE_H/, "the agreement strip holds its height");
   assert.match(readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8"), /minHeight: isMobile \? PROOF_STORY_MIN_H\.mobile : PROOF_STORY_MIN_H\.desktop/);
 });
 
