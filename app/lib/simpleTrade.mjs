@@ -20,6 +20,12 @@ export function headerMark({ socket, socketAt, row, now }) {
   return r > 0 ? r : s > 0 ? s : null;
 }
 
+/** When the price on screen was last read, by the same choice headerMark makes; null = never. */
+export function markReadAt({ socket, socketAt, row, rowAt, now }) {
+  if (num(socket) > 0 && now - (num(socketAt) ?? 0) <= SOCKET_FRESH_MS) return num(socketAt);
+  return num(row?.mark_price) > 0 ? num(rowAt) : null;
+}
+
 /** Orderly's own 24h open → last trade, the number the rest of the app prints. */
 export function change24h(row) {
   const o = num(row?.["24h_open"]), c = num(row?.["24h_close"]);
@@ -42,6 +48,7 @@ export function marketRows(rows, { query = "", ticks = {} } = {}) {
 /** No step read for a market: the decimals Orderly sent the price with. */
 const stepOf = (p) => { const d = String(p).split(".")[1]?.length ?? 0; return d > 0 && d <= 10 ? Number(`1e-${d}`) : null; };
 
+export const positionKey = (row) => `${row.symbol}:${row.margin_mode ?? "CROSS"}`;
 /** One open position. P&L is worked out at the mark, before funding and fees, as Orderly's own positions table does. */
 export function positionCard(row, { tick = null, fundingRate = null, fundingPeriodH = null } = {}) {
   const p = positionRisk(row, { fundingRate, fundingPeriodH });
@@ -51,7 +58,7 @@ export function positionCard(row, { tick = null, fundingRate = null, fundingPeri
   const shown = pnl == null ? null : Math.round(pnl * 100) / 100;
   const pct = roi == null || shown == null || shown === 0 ? null : Math.abs(roi * 100);
   return {
-    key: `${row.symbol}:${row.margin_mode ?? "CROSS"}`, symbol: row.symbol, coin: coinLabel(row.symbol),
+    key: positionKey(row), symbol: row.symbol, coin: coinLabel(row.symbol),
     side: p.side === "LONG" ? "Long" : "Short",
     terms: [lev > 0 ? `${lev}×` : null, row.margin_mode === "ISOLATED" ? "isolated" : null].filter(Boolean).join(" · "),
     pnl: shown == null ? "—" : shown > 0 ? `+${usd(shown)}` : usd(shown), pnlTone: tone(shown),
@@ -81,14 +88,16 @@ export function positionCards(rows, { symbol, ticks = {}, funding = {}, periods 
 }
 
 const TRADING_ENABLED = 5; // Orderly's AccountStatusEnum.EnableTrading (test-pinned to bracketView's)
+const LINKED_DEVICE = -1;
 /** Why there are no cards, in words; null = show the cards. An unread book is never "no positions". */
+/** Orderly's account status: 5 and up = trading is on; −1 = a phone linked by QR, whose key trades with no wallet connected. */
+export const tradingOn = (status) => num(status) >= TRADING_ENABLED || num(status) === LINKED_DEVICE;
 export function positionsNote({ address, status, loading, rows, count }) {
   if (!address) return "Connect a wallet to see your positions here.";
-  if (!(num(status) >= TRADING_ENABLED)) return "Your positions show here once trading is enabled on this account.";
+  if (!tradingOn(status)) return "Your positions show here once trading is enabled on this account.";
   if (loading) return "Reading your positions…";
   if (!Array.isArray(rows)) return "Couldn’t read your positions. Pro and Portfolio have them.";
   return count ? null : "No open positions.";
 }
 /** The account's live connection dropped: the cards stay, and say so. */
 export const STALE_POSITIONS = "The live account connection is down, so these may be out of date.";
-export const READ_ONLY_LINE = "Read only for now. Orders and closing are in Pro.";

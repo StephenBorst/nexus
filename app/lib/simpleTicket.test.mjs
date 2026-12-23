@@ -1,0 +1,290 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as T from "./simpleTicket.mjs";
+import { answered } from "./orderReply.mjs";
+import { inputPrice } from "./tickPrice.mjs";
+
+const ETH = "PERP_ETH_USDC", SOL = "PERP_SOL_USDC";
+// Orderly's own rules for ETH (GET /v1/public/info/PERP_ETH_USDC, 2026-12-23)
+const infos = {
+  [ETH]: { quote_tick: 0.01, base_tick: 0.0001, base_min: 0.0001, base_max: 1100, min_notional: 10, price_range: 0.0094, price_scope: 0.6, base_imr: 0.01, base_mmr: 0.006, imr_factor: 0.0000001724 },
+  [SOL]: { quote_tick: 0.001, base_tick: 0.01, base_min: 0.01, base_max: 9000, min_notional: 10, price_range: 0.03, price_scope: 0.6, base_imr: 0.05, base_mmr: 0.025, imr_factor: 0.0000009 },
+};
+const accountInfo = { futures_taker_fee_rate: 5, futures_maker_fee_rate: 2, imr_factor: { [ETH]: 0.0000001724, [SOL]: 0.0000009 } };
+const base = {
+  symbol: ETH, side: "LONG", type: "MARKET", sizeText: "250", pct: null, priceText: "", tpText: "", slText: "", leverage: null, currentLeverage: 5, marginMode: "CROSS",
+  mark: 3000, infos, accountInfo, collateral: 500, positions: [], slippage: 1, waiting: null,
+};
+const tk = (o = {}) => T.simpleTicket({ ...base, ...o });
+const held = (qty, o = {}) => ({ symbol: ETH, position_qty: qty, mark_price: 3000, average_open_price: 3000, mmr: 0.006, leverage: 5, margin_mode: "CROSS", pending_long_qty: 0, pending_short_qty: 0, ...o });
+
+test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", () => {
+  const t = tk();
+  assert.equal(t.ready, true);
+  assert.equal(t.label, "Long ETH");
+  assert.equal(T.confirmLabel(t.plan), "Confirm Long ETH · $250");
+  assert.equal(t.plan.qty, 0.0833, "snapped DOWN to the market's step, never over what was typed");
+  assert.equal(t.qtyText, "0.0833 ETH");
+  assert.equal(t.marginText, "uses $49.98 margin at 5×");
+  assert.match(t.est, /^Est\. liquidation (none|\$[\d,.]+) · Fee \$0\.12$/);
+  assert.equal(t.how, "Fills now at the market price, up to 1% slippage.");
+  assert.deepEqual([t.plan.setLeverage, t.plan.slippagePct], [false, 1]);
+  assert.equal(T.confirmLabel(tk({ side: "SHORT", sizeText: "42.5" }).plan), "Confirm Short ETH · $42.30", "cents under $100, and always what will really be sent");
+});
+
+test("every read has to be in and fresh: the button names what is missing and there is no order behind it", () => {
+  const cases = [
+    [{ waiting: "Waiting for a live price…" }, /live price/], [{ infos: {} }, /order rules/], [{ mark: null }, /live price/], [{ positions: null }, /account/],
+    [{ collateral: null }, /account/], [{ accountInfo: null }, /account/], [{ currentLeverage: null }, /Pick your leverage/], [{ collateral: 0 }, /No collateral/],
+    [{ sizeText: "" }, /Enter a size/], [{ sizeText: "9.99" }, /Minimum is \$10/], [{ sizeText: "99999" }, /^Max is \$[\d,]+ at 5×$/], [{ type: "LIMIT" }, /Enter a price/],
+  ];
+  for (const [o, words] of cases) { const t = tk(o); assert.match(t.label, words); assert.equal(t.ready, false); assert.equal(t.plan, null, `${t.label} must leave nothing to send`); }
+});
+
+test("waitingFor: a stopped price, an unread account and a dead account socket are three different waits", () => {
+  const ok = { priceAt: 1_000_000, connected: true, accountLive: true, holdingsRead: true, positionsRead: true, marginRead: true, now: 1_005_000 };
+  assert.equal(T.waitingFor(ok), null);
+  assert.match(T.waitingFor({ ...ok, now: 1_000_000 + T.PRICE_STALE_MS + 1 }), /live price/);
+  assert.match(T.waitingFor({ ...ok, priceAt: null }), /live price/);
+  assert.match(T.waitingFor({ ...ok, holdingsRead: false }), /Reading your account/);
+  assert.match(T.waitingFor({ ...ok, positionsRead: false }), /Reading your account/);
+  assert.match(T.waitingFor({ ...ok, marginRead: false }), /Reading your account/, "cross or isolated is never assumed");
+  assert.match(T.waitingFor({ ...ok, accountLive: false }), /Reconnecting/);
+  assert.match(T.waitingFor({ ...ok, connected: false }), /Reconnecting/);
+  assert.match(T.waitingFor({ ...ok, accountLive: false, heard: false }), /^Connecting/, "the first seconds aren't a dropped connection");
+});
+
+test("a funded account is never told it has no collateral while Orderly's total is still being worked out", () => {
+  assert.equal(T.collateralRead(0, 500), false);
+  assert.equal(T.collateralRead(498, 500), true);
+  assert.equal(T.collateralRead(0, 0), true);
+  assert.equal(T.collateralRead(undefined, 0), false);
+});
+
+test("the maximum is Orderly's own formula at the leverage PICKED, with other positions and resting orders taken off", () => {
+  const max = (o = {}) => T.maxOrderQty({ side: "LONG", symbol: ETH, mark: 3000, leverage: 5, collateral: 500, positions: [], accountInfo, infos, ...o });
+  assert.ok(max() * 3000 < 2500 && max() * 3000 > 2450, "about $500 × 5, less fees and Orderly's half a percent");
+  assert.ok(Math.abs(max({ leverage: 10 }) / max() - 2) < 0.02);
+  const sol = { symbol: SOL, position_qty: 10, mark_price: 100, leverage: 5, margin_mode: "CROSS", pending_long_qty: 0, pending_short_qty: 0 };
+  assert.ok(max({ positions: [sol] }) < max() * 0.62, "a $1,000 SOL position at 5× holds $200 of the $500");
+  assert.ok(max({ positions: [{ ...sol, margin_mode: "ISOLATED" }] }) === max(), "an isolated one has its own margin");
+  assert.ok(max({ positions: [held(0, { pending_long_qty: 0.4 })] }) < max() * 0.55, "a market with only resting orders counts too");
+  assert.equal(max({ accountInfo: null }), null);
+  assert.equal(max({ positions: null }), null);
+  assert.equal(max({ collateral: 0 }), 0);
+});
+
+test("25 / 50 / 75 / Max follow the maximum, and Max is always an order Orderly's formula takes", () => {
+  const max = T.maxOrderQty({ side: "LONG", symbol: ETH, mark: 3000, leverage: 5, collateral: 500, positions: [], accountInfo, infos });
+  for (const pct of T.SIZE_PCTS) {
+    const t = tk({ pct, sizeText: "" });
+    assert.equal(t.ready, true, `${pct}%`);
+    assert.ok(t.plan.qty <= max * pct / 100 + 1e-9 && t.plan.qty > max * pct / 100 - 0.0002);
+    assert.equal(t.sizeShown, (t.plan.qty * 3000).toFixed(2));
+  }
+  assert.equal(tk().sizeShown, null, "a typed size is never rewritten");
+  assert.equal(tk({ pct: 50, positions: null }).sizeShown, "");
+});
+
+test("leverage: nothing changes until the order is placed, and an open position on the coin says so in one line", () => {
+  assert.equal(tk({ leverage: 10 }).leverageNote, null, "flat: hidden");
+  assert.equal(tk({ leverage: 10 }).plan.setLeverage, true);
+  const long = [held(0.1)];
+  assert.equal(tk({ positions: long }).leverageNote, null, "same leverage: hidden");
+  assert.equal(tk({ positions: long, leverage: 2 }).leverageNote, "Placing this also moves your open ETH long from 5× to 2×.");
+  assert.equal(tk({ positions: [{ ...held(1), symbol: SOL, mark_price: 100 }], leverage: 2 }).leverageNote, null, "another coin's position isn't touched");
+  assert.deepEqual(T.leverageChoices(5, 100), [1, 2, 5, 10]);
+  assert.deepEqual(T.leverageChoices(3, 100), [1, 2, 3, 5, 10], "the one the account is on is always there");
+  assert.deepEqual(T.leverageChoices(5, 5), [1, 2, 5], "never past the market's maximum");
+  assert.deepEqual(T.leverageChoices(null, null), [1, 2, 5, 10]);
+});
+
+test("an order against your position says it closes, not what margin it uses, and can't carry its own TP / SL", () => {
+  const p = [held(0.2)]; // $600 long
+  const part = tk({ side: "SHORT", positions: p });
+  assert.equal(part.marginText, "closes $250 of your ETH long");
+  assert.equal(part.plan.opposite, true);
+  assert.match(tk({ side: "SHORT", sizeText: "900", positions: p }).marginText, /^closes your ETH long, then uses \$[\d.]+ at 5×$/);
+  const exits = tk({ side: "SHORT", positions: p, slText: "3100" });
+  assert.equal(exits.plan, null);
+  assert.match(exits.why, /closes your ETH long/);
+});
+
+test("limit: snapped never worse than typed, held to Orderly's band, and it says whether it rests or fills", () => {
+  const buy = tk({ type: "LIMIT", priceText: "2950.129" });
+  assert.equal(buy.plan.price, 2950.12);
+  assert.equal(tk({ type: "LIMIT", side: "SHORT", priceText: "3050.121" }).plan.price, 3050.13);
+  assert.equal(buy.how, "Rests on Orderly until ETH trades at $2,950.12.");
+  assert.match(buy.est, /Fee \$0\.05$/, "a resting order pays the maker rate");
+  const now = tk({ type: "LIMIT", priceText: "3010" });
+  assert.equal(now.how, "Fills now: your price is above the market.");
+  assert.match(now.est, /Fee \$0\.12$/, "one that crosses pays the taker rate");
+  for (const px of ["3000", "3001", "2999"]) assert.equal(tk({ type: "LIMIT", priceText: px }).how, "Right at the market: it can fill now or rest.", px);
+  assert.match(tk({ type: "LIMIT", priceText: "3100" }).why, /up to \$3,028\.20 right now/);
+  assert.match(tk({ type: "LIMIT", side: "SHORT", priceText: "2900" }).why, /sell from \$2,971\.80 right now/);
+  assert.equal(tk({ type: "LIMIT", side: "SHORT", priceText: "4500" }).ready, true, "far away on the safe side is Orderly's wide band");
+});
+
+test("TP / SL: the right side of the entry, the money each would make or lose, and a stop past liquidation is refused", () => {
+  const t = tk({ tpText: "3300", slText: "2900" });
+  assert.deepEqual([t.tp, t.sl], [{ text: "+$24.99", tone: "up" }, { text: "−$8.33", tone: "down" }]);
+  assert.deepEqual([t.plan.tp, t.plan.sl], [3300, 2900]);
+  const s = tk({ side: "SHORT", tpText: "2900", slText: "3100" });
+  assert.deepEqual([s.tp.tone, s.sl.tone, s.ready], ["up", "down", true]);
+  assert.match(tk({ tpText: "2900" }).label, /Take profit is on the wrong side/);
+  assert.match(tk({ slText: "3100" }).label, /Stop loss is on the wrong side/);
+  assert.equal(tk({ type: "LIMIT", priceText: "2950", slText: "2960" }).ready, false, "measured from the limit price, not today's");
+  const big = { pct: 100, sizeText: "", leverage: 10 };
+  const liq = Number(tk(big).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  assert.ok(liq > 2600 && liq < 3000);
+  assert.match(tk({ ...big, slText: String(liq - 5) }).label, /past liquidation/);
+  assert.equal(tk({ ...big, slText: String(liq + 5) }).ready, true);
+  const bigS = { ...big, side: "SHORT" }, liqS = Number(tk(bigS).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
+  assert.match(tk({ ...bigS, slText: String(liqS + 5) }).label, /past liquidation/);
+});
+
+test("an isolated market is sent to Pro and never gets a cross order", () => {
+  const t = tk({ marginMode: "ISOLATED" });
+  assert.deepEqual([t.pro, t.ready, t.plan, t.label], [true, false, null, "Trade ETH in Pro"]);
+  assert.match(t.why, /isolated/);
+});
+
+test("typed numbers: a phone's comma is a decimal point, a pasted thousands comma is not", () => {
+  assert.equal(T.cleanNumber("1,"), "1.");
+  assert.equal(T.cleanNumber("0,5"), "0.5");
+  assert.equal(T.cleanNumber("1,000"), "1000");
+  assert.equal(T.cleanNumber("$12,500.50"), "12500.50");
+  assert.equal(T.cleanNumber("1.234", 2), "1.23");
+  assert.equal(T.cleanNumber("1.5", 0), "1");
+  assert.equal(T.cleanNumber("-1e5abc"), "15");
+  assert.equal(T.cleanNumber("1.2.3"), "1.23");
+  assert.equal(inputPrice(3000.1, 0.01), "3000.10");
+  assert.equal(inputPrice(null, 0.01), "");
+});
+
+test("the settings are Pro's own: confirm on unless switched off, slippage 1% unless changed, never uncapped", () => {
+  assert.deepEqual(["true", null, undefined, "", "x"].map(T.needsConfirm), [true, true, true, true, true]);
+  assert.equal(T.needsConfirm("false"), false);
+  assert.deepEqual(["1", '"1"', '"0.5"', "3", '""', null, "0", "-1", "x", "500"].map(T.slippagePct), [1, 1, 0.5, 3, 1, 1, 1, 1, 1, 1]);
+  const oe = readFileSync(new URL("../../node_modules/@orderly.network/ui-order-entry/dist/index.mjs", import.meta.url), "utf8");
+  assert.ok(oe.includes(`"${T.CONFIRM_KEY}"`) && oe.includes(`"${T.SLIPPAGE_KEY}", "1"`), "an SDK bump that renames a key must fail here");
+});
+
+test("two taps: the first arms, a double tap is one tap, a late second tap arms again", () => {
+  const at = 1_000_000;
+  assert.equal(T.tapResult({ confirm: true, armedAt: null, now: at }), "arm");
+  assert.equal(T.tapResult({ confirm: true, armedAt: at, now: at + 120 }), "ignore");
+  assert.equal(T.tapResult({ confirm: true, armedAt: at, now: at + 900 }), "send");
+  assert.equal(T.tapResult({ confirm: true, armedAt: at, now: at + T.CONFIRM_TTL_MS + 1 }), "arm");
+  assert.equal(T.tapResult({ confirm: false, armedAt: null, now: at }), "send");
+});
+
+test("an armed order lets go the moment anything but the size's drift changes", () => {
+  const a = tk().plan;
+  assert.equal(T.sameOrder(a, tk({ mark: 3003 }).plan), true, "the price moving a little is the same order");
+  for (const o of [{ side: "SHORT" }, { sizeText: "300" }, { leverage: 10 }, { slText: "2900" }, { type: "LIMIT", priceText: "2950" }, { waiting: "…" }, { mark: 3100 }]) assert.equal(T.sameOrder(a, tk(o).plan), false, JSON.stringify(o));
+});
+
+test("the bodies: a plain order on /v1/order, exits inside ONE bracket on /v1/algo/order, shaped as the SDK shapes them", () => {
+  const m = T.orderRequest(tk().plan, "nxs1");
+  assert.deepEqual(m, { path: "order", body: { symbol: ETH, order_type: "MARKET", side: "BUY", reduce_only: false, order_quantity: 0.0833, margin_mode: "CROSS", slippage: 0.01, order_tag: "nexus_simple", client_order_id: "nxs1" } });
+  const l = T.orderRequest(tk({ type: "LIMIT", side: "SHORT", priceText: "3050" }).plan, "nxs2").body;
+  assert.deepEqual([l.order_price, l.side, "slippage" in l], [3050, "SELL", false]);
+  const b = T.orderRequest(tk({ tpText: "3300", slText: "2900" }).plan, "nxs3");
+  assert.equal(b.path, "algo");
+  assert.deepEqual([b.body.algo_type, b.body.quantity, b.body.type, b.body.slippage], ["BRACKET", 0.0833, "MARKET", 0.01]);
+  assert.deepEqual(b.body.child_orders, [{ symbol: ETH, algo_type: "TP_SL", child_orders: [
+    { algo_type: "TAKE_PROFIT", side: "SELL", type: "MARKET", trigger_price: 3300, symbol: ETH, reduce_only: true },
+    { algo_type: "STOP_LOSS", side: "SELL", type: "MARKET", trigger_price: 2900, symbol: ETH, reduce_only: true },
+  ] }]);
+  assert.equal(T.orderRequest(tk({ slText: "2900" }).plan, "x").body.child_orders[0].child_orders.length, 1);
+  // pinned to the installed SDK: the names and units above are its own
+  const sdk = readFileSync(new URL("../../node_modules/@orderly.network/hooks/dist/index.mjs", import.meta.url), "utf8");
+  for (const s of ["order.slippage = new Decimal(data.slippage).div(100).toNumber()", "algo_type: AlgoOrderRootType.BRACKET,\n      child_orders: [bracketOrder]", "quantity: order.order_quantity,\n      type: order.order_type,\n      price: order.order_price", 'return isAlgoOrder ? "/v1/algo/order" : "/v1/order"', "data.position_type === PositionType.PARTIAL ? AlgoOrderRootType.TP_SL"]) assert.ok(sdk.includes(s), s);
+});
+
+test("Close: the whole position, at market, reduce only, in its own margin mode", () => {
+  assert.deepEqual(T.closeRequest(held(0.30000000000000004), infos[ETH]), { symbol: ETH, order_type: "MARKET", side: "SELL", order_quantity: 0.3, reduce_only: true, margin_mode: "CROSS", order_tag: "nexus_simple" });
+  const s = T.closeRequest(held(-1.5, { margin_mode: "ISOLATED" }), undefined);
+  assert.deepEqual([s.side, s.order_quantity, s.margin_mode, s.reduce_only], ["BUY", 1.5, "ISOLATED", true]);
+  assert.equal(T.closeRequest(held(0), infos[ETH]), null);
+});
+
+const ok = (data) => ({ success: true, data });
+function io(o = {}) {
+  const calls = [];
+  const say = (name, dflt) => async (arg) => { calls.push([name, arg]); const v = name in o ? o[name] : dflt; const r = typeof v === "function" ? v(arg) : v; if (r instanceof Error) throw r; return r; };
+  return { calls, id: "nxsT", setLeverage: say("setLeverage", ok({})), placeOrder: say("placeOrder", ok({ order_id: 7 })), placeAlgo: say("placeAlgo", ok({ rows: [{ order_id: 9 }] })),
+    readOrders: say("readOrders", ok({ rows: [{ order_id: 7, client_order_id: "nxsT", status: "FILLED", average_executed_price: 3001, total_executed_quantity: 0.0833 }] })),
+    readAlgo: say("readAlgo", ok({ rows: [{ client_order_id: "nxsT", algo_type: "BRACKET", algo_status: "FILLED", average_executed_price: 3001, total_executed_quantity: 0.0833 }] })), wait: async () => {} };
+}
+const http = (status, message = "") => Object.assign(new Error(message), { status });
+const line = async (plan, o) => { const f = io(o), r = await T.runOrder(plan, f); return { ...T.outcomeLine(r, 0.01), kind: r.kind, calls: f.calls }; };
+
+test("a run that works says the fill Orderly reports; leverage goes first and only when it differs", async () => {
+  const a = await line(tk().plan);
+  assert.deepEqual([a.tone, a.text], ["ok", "Opened long 0.0833 ETH at $3,001.00."]);
+  assert.deepEqual(a.calls.map((c) => c[0]), ["placeOrder", "readOrders"]);
+  const b = await line(tk({ leverage: 10, slText: "2900" }).plan);
+  assert.deepEqual(b.calls.map((c) => c[0]), ["setLeverage", "placeAlgo", "readAlgo"]);
+  assert.equal(b.text, "Opened long 0.0833 ETH at $3,001.00. SL is on it.");
+  const c = await line(tk({ side: "SHORT", positions: [held(0.2)] }).plan);
+  assert.equal(c.text, "Sold 0.0833 ETH at $3,001.00.", "closing part of a long is not opening a short");
+  const l = await line(tk({ type: "LIMIT", priceText: "2950" }).plan);
+  assert.deepEqual([l.kind, l.text, l.calls.length], ["placed", "Limit buy placed: $250 of ETH at $2,950.00.", 1]);
+});
+
+test("refused = nothing placed, in Orderly's words; refused leverage never sends the order", async () => {
+  const a = await line(tk({ leverage: 10 }).plan, { setLeverage: http(400, "leverage too high") });
+  assert.deepEqual(a.calls.map((c) => c[0]), ["setLeverage"]);
+  assert.match(a.text, /^Nothing was placed\. Orderly refused the leverage change: leverage too high/);
+  const b = await line(tk({ leverage: 10 }).plan, { placeOrder: { success: false, message: "margin insufficient" } });
+  assert.equal(b.text, "Nothing was placed. Orderly refused the order: margin insufficient. ETH leverage is now 10×.");
+  assert.equal(b.tone, "info");
+  const d = await line(tk().plan, { readOrders: ok({ rows: [{ order_id: 7, client_order_id: "nxsT", status: "CANCELLED", total_executed_quantity: 0 }] }) });
+  assert.match(d.text, /^Nothing filled\..*1% slippage cap/);
+  const part = await line(tk().plan, { readOrders: ok({ rows: [{ order_id: 7, status: "CANCELLED", total_executed_quantity: 0.04, average_executed_price: 3000 }] }) });
+  assert.match(part.text, /0\.04 ETH at \$3,000\.00\. The rest didn’t fill\./);
+});
+
+test("a lost reply is looked up by our own id, never sent twice and never called nothing placed", async () => {
+  for (const lost of [new TypeError("Failed to fetch"), http(502, "Bad Gateway"), http(504)]) {
+    const found = await line(tk().plan, { placeOrder: lost });
+    assert.equal(found.kind, "filled");
+    assert.equal(found.calls.filter((c) => c[0] === "placeOrder").length, 1);
+    for (const readOrders of [ok({ rows: [] }), new TypeError("Failed to fetch"), { success: false }]) {
+      const gone = await line(tk().plan, { placeOrder: lost, readOrders });
+      assert.equal(gone.tone, "alarm");
+      assert.match(gone.text, /may still have gone through/);
+      assert.equal(gone.calls.filter((c) => c[0] === "placeOrder").length, 1);
+      assert.doesNotMatch(gone.text, /Nothing was placed/);
+    }
+  }
+  const lim = await line(tk({ type: "LIMIT", priceText: "2950" }).plan, { placeOrder: http(502), readOrders: ok({ rows: [{ order_id: 7, client_order_id: "nxsT", status: "NEW" }] }) });
+  assert.equal(lim.kind, "placed");
+  const slow = await line(tk().plan, { readOrders: ok({ rows: [] }) });
+  assert.deepEqual([slow.kind, slow.tone], ["placed", "ok"], "Orderly took it; the fill just isn't listed yet");
+  assert.equal(answered(http(502)), false);
+  assert.equal(answered(http(400)), true);
+});
+
+test("Close and Cancel: Orderly's refusal in its words, a lost reply says to look first", () => {
+  assert.equal(T.actionError({ reply: { success: true }, error: null }, "close", "ETH"), null);
+  assert.equal(T.actionError({ reply: null, error: http(400, "order not found") }, "cancel", "ETH"), "Cancel didn’t go through: order not found");
+  assert.match(T.actionError({ reply: null, error: new TypeError("Failed to fetch") }, "close", "ETH"), /may have gone through/);
+  assert.match(T.actionError({ reply: undefined, error: null }, "close", "ETH"), /didn’t go through/);
+});
+
+test("the ticket formats nothing, signs through the one hook, and Simple loads none of the Bracket Ticket", () => {
+  const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  for (const f of ["pages/perp/SimpleTicket.tsx", "pages/perp/SimpleOpenOrders.tsx", "pages/perp/SimplePositions.tsx", "pages/perp/SimpleView.tsx"]) {
+    const s = src(f);
+    assert.doesNotMatch(s, /toFixed|toLocaleString|C\.pos|C\.neg|#[0-9a-f]{3,6}\b/i, f);
+    assert.doesNotMatch(s, /useMutation|\/v1\/|cancelAllOrders|cancelOrder\(/, `${f}: every order goes through useSimpleOrders`);
+    assert.doesNotMatch(s, /bracketTicket|bracketExec|bracketView|useOrderEntry/, f);
+  }
+  const hook = src("hooks/useSimpleOrders.ts");
+  assert.deepEqual([...hook.matchAll(/useMutation\("([^"]+)", "(\w+)"\)/g)].map((m) => `${m[2]} ${m[1]}`).sort(), ["DELETE /v1/algo/order", "DELETE /v1/order", "GET /v1/algo/orders", "GET /v1/orders", "POST /v1/algo/order", "POST /v1/order", "POST /v1/order"]);
+  assert.doesNotMatch(src("lib/simpleTicket.mjs"), /bracketTicket|bracketExec/);
+});

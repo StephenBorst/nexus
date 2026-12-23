@@ -30,8 +30,8 @@ export const CONTENT = {
   "/proof": ["#proof-reads-table [role=row][tabindex]"],
   "/lab": ['section[aria-label="Every market"] [role=button][aria-label^="Open "]'],
 };
-/** Simple Trade: the candles are drawn (not "Reading candles…"), the price is in, and the positions line is up. */
-export const SIMPLE_CONTENT = [".nx-candles svg path[d^=M]", ".nx-candles svg rect", '.nx-simple section[aria-label="Your positions"] [role=status]'];
+/** Simple Trade: the candles are drawn (not "Reading candles…"), the price is in, the ticket and the positions line are up. */
+export const SIMPLE_CONTENT = [".nx-candles svg path[d^=M]", ".nx-candles svg rect", ".nx-ticket input", '.nx-simple section[aria-label="Your positions"] [role=status]'];
 const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
 export function contentFor(route, size, simple = false) {
   if (simple) return SIMPLE_CONTENT;

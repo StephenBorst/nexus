@@ -19,6 +19,9 @@
 import { ticketOrders, ticketCall, TICKET_SOURCES, TICKET_TAG, TIME_STOP_H } from "./bracketTicket.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { accountFresh } from "./priceFeedWatch.mjs";
+import { answered, entryFrom, errWords, orderIdFrom } from "./orderReply.mjs";
+
+export { entryFrom, errWords, orderIdFrom };
 
 /** How old a read may be before the ticket stops trusting it (submit off, said in words). */
 export const STALE_MS = Object.freeze({ atr: 15 * 60_000, mark: 20_000, rules: 2 * 3_600_000 });
@@ -133,41 +136,6 @@ export function confirmLines(plan, est) {
 /** The reduce-only market order that closes the position this ticket opened (the one-tap close). */
 export function closeOrder({ symbol, side, qty }) {
   return { symbol, order_type: "MARKET", side: side === "LONG" ? "SELL" : "BUY", order_quantity: qty, reduce_only: true, order_tag: TICKET_TAG };
-}
-
-/** A failure's message in plain words (Orderly's own message when it gave one). */
-export function errWords(e) {
-  if (!e) return "no answer";
-  if (typeof e === "string") return e;
-  const m = e.message || e.msg;
-  return m ? String(m) : "no answer";
-}
-/** Did Orderly ANSWER and refuse (an HTTP error with a status / code), or did no answer come back at all? */
-const answered = (e) => !!e && (num(e.status) != null || num(e.code) != null);
-
-/** The order id from a POST /v1/order reply, or null. */
-export function orderIdFrom(reply) {
-  if (!reply || reply.success !== true) return null;
-  const id = num(reply.data?.order_id);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
-/**
- * Our entry, read back from a GET /v1/orders reply.
- * @returns {null | { state: "filled"|"partial"|"working"|"dead", price: number|null, qty: number }} null = unreadable
- */
-export function entryFrom(reply, orderId) {
-  if (!reply || reply.success !== true || !Array.isArray(reply.data?.rows)) return null;
-  const row = reply.data.rows.find((r) => r && num(r.order_id) === num(orderId));
-  if (!row) return { state: "working", price: null, qty: 0 };
-  const st = String(row.status || "").toUpperCase();
-  const qty = num(row.executed_quantity ?? row.executed ?? row.total_executed_quantity) ?? 0;
-  const px = num(row.average_executed_price);
-  const price = px > 0 ? px : null;
-  if (st === "FILLED" && price) return { state: "filled", price, qty: qty > 0 ? qty : num(row.quantity ?? row.order_quantity) ?? 0 };
-  if (st === "PARTIAL_FILLED") return { state: "partial", price, qty };
-  if (["CANCELLED", "REJECTED", "COMPLETED"].includes(st)) return qty > 0 && price ? { state: "filled", price, qty } : { state: "dead", price: null, qty: 0 };
-  return { state: "working", price, qty };
 }
 
 /**

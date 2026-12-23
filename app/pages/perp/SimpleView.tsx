@@ -1,24 +1,26 @@
-// SIMPLE TRADE (borst 2026-12-23, PR 1 of the /perp redesign): one header row, our own candle chart, your positions. No
-// order book, no tabs, no strips above the chart. It places nothing yet: the one button opens Pro. Every number and word
-// comes from app/lib/simpleTrade.mjs + candleChart.mjs. The sizes that hold the page still while it loads are CSS (.nx-simple).
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+// SIMPLE TRADE (borst 2026-12-23, the /perp redesign): one header row, our own candle chart, the ticket, your positions and
+// open orders. No order book, no tabs, no strips above the chart. Every number and word comes from app/lib/simpleTrade.mjs,
+// candleChart.mjs, simpleTicket.mjs + openOrders.mjs; every order goes through useSimpleOrders.ts. The sizes that hold the page still while it loads are CSS (.nx-simple).
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMarkPrice, useSymbolsInfoStore } from "@orderly.network/hooks";
 import { C, MONO, UI } from "@/config/theme";
-import { Button, Chevron } from "@/components/ui";
+import { Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
 import { CoinLogo } from "@/components/CoinLogo";
 import TimeStopReminder from "@/components/TimeStopReminder";
 import { useLiveRows } from "@/hooks/useLivePrices";
-import { setTradeMode } from "@/hooks/useTradeMode";
+import { useSimpleOrders } from "@/hooks/useSimpleOrders";
 import { updateSymbol } from "@/utils/storage";
 import { coinLabel } from "@/lib/ticker.mjs";
 import { tickPrice } from "@/lib/tickPrice.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
-import { change24h, headerMark, marketName, READ_ONLY_LINE } from "@/lib/simpleTrade.mjs";
+import { change24h, headerMark, marketName, markReadAt } from "@/lib/simpleTrade.mjs";
 import { TIMEFRAMES, TIMEFRAME_KEY, timeframeOf } from "@/lib/candleChart.mjs";
+import { SimpleOpenOrders } from "./SimpleOpenOrders";
 import { SimplePositions } from "./SimplePositions";
+import { SimpleTicket } from "./SimpleTicket";
 import { TradeModeSwitch } from "./TradeModeSwitch";
 import { MarketPicker } from "./views";
 import { TONE } from "./tone";
@@ -35,7 +37,12 @@ export default function SimpleView({ symbol }: { symbol: string }) {
   const infos = useSymbolsInfoStore();
   const ticks = useMemo(() => Object.fromEntries(Object.entries((infos ?? {}) as Record<string, { quote_tick?: number }>).map(([s, i]) => [s, Number(i?.quote_tick)])), [infos]);
   const row = live[symbol];
-  const mark = headerMark({ socket, socketAt: feedTicks.publicAt(), row, now: Date.now() });
+  // the 5 s public read hands over a new rows object each time it lands
+  const rowsAt = useRef<{ live: unknown; at: number | null }>({ live: null, at: null });
+  if (rowsAt.current.live !== live) rowsAt.current = { live, at: row ? Date.now() : null };
+  const source = { socket, socketAt: feedTicks.publicAt(), row, rowAt: rowsAt.current.at, now: Date.now() };
+  const mark = headerMark(source);
+  const orders = useSimpleOrders(symbol);
   const change = change24h(row);
   const coin = coinLabel(symbol), tick = ticks[symbol] || null;
 
@@ -71,13 +78,11 @@ export default function SimpleView({ symbol }: { symbol: string }) {
       </div>
       <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} />
 
-      <div className="nx-simple-act">
-        <Button variant="primary" size="lg" full onClick={() => setTradeMode("pro")}>Trade {coin} in Pro</Button>
-        <p style={{ margin: "8px 0 0", textAlign: "center", fontFamily: UI, fontSize: 12, lineHeight: 1.5, color: C.text.fog }}>{READ_ONLY_LINE}</p>
-      </div>
+      <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={infos as unknown as Record<string, object> | null} orders={orders} />
 
       <TimeStopReminder />
-      <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} />
+      <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} />
+      <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} />
       <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
         <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>

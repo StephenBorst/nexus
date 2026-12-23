@@ -1,12 +1,14 @@
-// Your open positions on Simple, read only (borst 2026-12-23; closing comes with the ticket). Orderly's own position
-// stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
+// Your open positions on Simple, each with a one-tap Close: the whole position, at market, reduce only (borst 2026-12-23).
+// Orderly's own position stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
 import { useAccount, useFundingRatesStore, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
-import { positionCards, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
+import { Button } from "@/components/ui";
+import type { SimpleOrders } from "@/hooks/useSimpleOrders";
+import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
 import { TONE } from "./tone";
 
-export function SimplePositions({ symbol, ticks, onPick }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void }) {
+export function SimplePositions({ symbol, ticks, onPick, orders }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void; orders: SimpleOrders }) {
   const { state } = useAccount();
   const { address, status } = state as { address?: string; status?: number };
   const [{ rows }, , { isLoading }] = usePositionStream();
@@ -19,6 +21,10 @@ export function SimplePositions({ symbol, ticks, onPick }: { symbol: string; tic
     periods[r.symbol] = Number(infos?.[r.symbol]?.funding_period);
   }
   const cards = positionCards(rows as object[] | null, { symbol, ticks, funding, periods });
+  const close = (key: string) => {
+    const row = ((rows ?? []) as unknown as Array<{ symbol: string; position_qty: number; margin_mode?: string }>).find((r) => positionKey(r) === key);
+    if (row) void orders.close(key, row, infos?.[row.symbol]);
+  };
   const note = positionsNote({ address, status, loading: isLoading, rows, count: cards.length });
   return (
     <section aria-label="Your positions" style={{ minHeight: 112 }}>
@@ -41,7 +47,8 @@ export function SimplePositions({ symbol, ticks, onPick }: { symbol: string; tic
                       {p.pnl}{p.pnlPct && <span style={{ fontSize: 12, fontWeight: 500 }}> {p.pnlPct}</span>}
                     </span>
                   </div>
-                  <dl style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "10px 0 0" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: 0 }}>
                     {p.facts.map((f) => (
                       <div key={f.label} style={{ minWidth: 0 }}>
                         <dt style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>{f.label}</dt>
@@ -50,6 +57,11 @@ export function SimplePositions({ symbol, ticks, onPick }: { symbol: string; tic
                       </div>
                     ))}
                   </dl>
+                  <Button size="sm" className="nx-hit" disabled={!!orders.acting[p.key]} aria-label={`Close the whole ${p.coin} ${p.side.toLowerCase()} at market`} onClick={() => close(p.key)}>
+                    {orders.acting[p.key] ? "Closing…" : "Close"}
+                  </Button>
+                  </div>
+                  {orders.errors[p.key] && <p role="alert" style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: SIGNAL.watch }}>{orders.errors[p.key]}</p>}
                   {p.flag && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: p.flag.level === "warn" ? C.warn : SIGNAL.watch }}>{p.flag.text}</p>}
                 </article>
               ))}
