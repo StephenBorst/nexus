@@ -1,8 +1,8 @@
 // On-chain anchoring is OFF (ONCHAIN_ANCHOR_LIVE="false" in nexus-ledger-anchor + lab-api wrangler.toml; borst
 // 2026-11-26 "keep it off, $0"). While it is off, no public copy may say the record is anchored on-chain: the ledger
-// is hash-chained and recomputable, and that is what we say. The Arbitrum links that render only on a VERIFIED anchor
-// (/proof footer, AgentView, Feed's call ledger) stay as they are. Turning anchoring back on = its own PR that
-// flips both flags and can then restore the words.
+// is hash-chained and recomputable, and that is what we say. The /proof footer no longer links the switched-off
+// Arbitrum anchor contract or its frozen Sep 12, 2026 tx. Turning anchoring back on = its own PR that flips both flags
+// and can then restore the words and link.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ test("anchoring off ⇒ no public copy claims the record is anchored on-chain", 
   for (const f of files) assert.doesNotMatch(read(f), /anchored on[- ]?(arbitrum|chain)|on-?chain-anchored/, f);
   const proof = read("app/pages/proof/index.tsx");
   assert.doesNotMatch(proof, /Verify on Arbitrum/, "no Arbitrum link to an anchor that posts nothing");
-  assert.match(proof, /onChain\?\.verified && \(/, "the Arbitrum link renders only on a verified anchor");
+  assert.doesNotMatch(proof, /On-chain record|onChain\?\.verified/, "the /proof footer omits the switched-off Arbitrum anchor link while anchoring is off");
 });
 
 // Registering a call on Arbitrum is a wallet step that not every published call takes (a failed one still publishes),
