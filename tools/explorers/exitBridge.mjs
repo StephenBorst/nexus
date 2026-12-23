@@ -42,7 +42,7 @@ export function oosEvents(coinSets, gen, fromMs) {
   for (const cs of coinSets || []) {
     const pmap = priceByHour(cs.oiHist);
     if (pmap.size < 2) continue;
-    const cbh = candlesByHour(cs.candleHist), fmap = fundingByHour(cs.oiHist);
+    const cbh = candlesByHour(cs.candleHist), fmap = fundingByHour(cs.oiHist, `PERP_${cs.coin}_USDC`);
     for (const e of gen(cs, pmap, ctx) || []) {
       if (!e || (e.side !== "LONG" && e.side !== "SHORT") || !(e.t >= fromMs)) continue;
       out.push({ t: e.t, side: e.side, coin: cs.coin, pmap, cbh, fmap });

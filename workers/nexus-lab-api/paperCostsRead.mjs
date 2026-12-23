@@ -34,6 +34,6 @@ export async function paperCostsRead(env, address) {
   return {
     ok: true, address, feeSource, ...paperCostReread(trades, { feeBps, oiHistBySymbol: Object.fromEntries(symbols.map((s, i) => [s, rows[i] || []])) }),
     lifetimeTrades: Number.isFinite(lifetime) ? lifetime : null, ledger,
-    note: "Every closed paper trade since the record started. Fees = taker rate on entry and exit notional. Funding = an estimate from the hourly recorded rates (each 8h rate spread over its hours).",
+    note: "Every closed paper trade since the record started. Fees = taker rate on entry and exit notional. Funding = an estimate from the hourly recorded rates (each rate spread over its market's own funding period: 8h, 4h or 1h).",
   };
 }

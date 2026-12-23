@@ -131,7 +131,7 @@ export function shadowBlock(input, { mainSets, pools, poolsOf = null, now = Date
   const inputs = contextInputs(btc?.candleHist);
   const fmaps = new Map();
   const fmapOf = (coin) => {
-    if (!fmaps.has(coin)) { const oi = sets.find((c) => c.coin === coin)?.oiHist; fmaps.set(coin, Array.isArray(oi) && oi.length ? fundingByHour(oi) : null); }
+    if (!fmaps.has(coin)) { const oi = sets.find((c) => c.coin === coin)?.oiHist; fmaps.set(coin, Array.isArray(oi) && oi.length ? fundingByHour(oi, `PERP_${coin}_USDC`) : null); }
     return fmaps.get(coin);
   };
   const ctxOf = (e) => contextAt(e.t, inputs, fmapOf(e.coin));

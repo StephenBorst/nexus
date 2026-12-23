@@ -16,6 +16,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import { orderlyGet } from "../nexus-lab-api/orderlyGet.mjs";
+import { periodsFromInfo } from "../../app/lib/funding.mjs";
 import { deriveSignal, computeRegime, atrPct, oiSnapshotDue, signalSourceT, prevSnapshotUsable, candleFetchDue, quietReason } from "./logic.mjs";
 import { basisFadeFromHistory, basisDeviationFromHistory } from "../../app/lib/basisFade.mjs";
 import { basisCvdConfirm, basisSmartConfirm, basisLiqConfirm } from "../../app/lib/basisStack.mjs";
@@ -60,6 +61,7 @@ const orderlyPublicGet = (url) => orderlyGet(url, { httpErrors: "return" });
 export default {
   async scheduled(event, env) {
     let completed = false; // the heartbeat is stamped only for a run that got through (no fatal error)
+    const periodsOf = fundingPeriodsOnce(); // one read per run, made only when a row is due
     try {
       // Core OI history is MARKET DATA, not a per-user artifact — record it every
       // tick BEFORE any early return, so the CONFLUENCE backtest series keeps
@@ -67,16 +69,16 @@ export default {
       // below used to strand it → history only grew while someone was trading).
       // Idempotent within a tick: recordOiSnapshot's 55-min gate no-ops the repeat
       // call for watchlist symbols further down.
-      await recordOiForSymbols(OI_CORE_SYMBOLS, env);
+      await recordOiForSymbols(OI_CORE_SYMBOLS, env, periodsOf);
       // The holdout coins (app/lib/recordedUniverse.mjs): hourly price + OI and candles so the
       // scoreboard's separate holdout line can grade the basis read on them. RECORDING ONLY — no
       // signal path reads these lists; nothing trades them unless a user picks one in the Lab.
-      await recordOiForSymbols(HOLDOUT_PERPS, env);
+      await recordOiForSymbols(HOLDOUT_PERPS, env, periodsOf);
       // The rest of the scorecard universe (2026-10-16). The scoreboard prices every graded event off
       // oi:hist, and only the six core markets were recorded unconditionally: DOGE/AVAX/HYPE/ARB/WLD/SUI
       // had history only while someone watchlisted them (ARB stopped Sept 20, WLD Oct 13, SUI began
       // Oct 4), so events there went ungraded. RECORDING ONLY — same rows, nothing reads them to trade.
-      await recordOiForSymbols(HARNESS_SYMBOLS.filter((s) => !OI_CORE_SYMBOLS.includes(s)), env);
+      await recordOiForSymbols(HARNESS_SYMBOLS.filter((s) => !OI_CORE_SYMBOLS.includes(s)), env, periodsOf);
       // Real OHLC+volume candles (from Orderly's own tv/history) — the SAME market-
       // data-not-per-user rationale as OI above, so it matures with zero active
       // agents. Unlocks true VWAP/ATR + rs_rank quartiles for the harness and the
@@ -110,7 +112,7 @@ export default {
       }
 
       // Accumulate OI + candle history independent of the (flat-only) signal path.
-      await recordOiForSymbols(oiSymbols, env);
+      await recordOiForSymbols(oiSymbols, env, periodsOf);
       await recordCandlesForSymbols(oiSymbols, env);
 
       // Evaluate each unique symbol exactly once this cycle → RAW market deltas.
@@ -478,7 +480,16 @@ async function evaluateSymbol(symbol, env, computeFundingPct = false, computeVol
 // only evaluates symbols for flat users). Orderly has no OI-history endpoint, so
 // this accumulates our OWN series → CONFLUENCE becomes backtestable in a few weeks.
 // Best-effort; never throws into the caller.
-async function recordOiForSymbols(symbols, env) {
+//
+// Each row also carries `fp`, the market's funding period in hours at that moment (borst 2026-12-23): paper funding
+// costs read it (app/lib/funding.mjs). One all-markets read per run that has a row due, about one an hour. If it fails
+// the row is written without `fp`, as before: a price is never lost to it.
+function fundingPeriodsOnce() {
+  let read = null;
+  return () => (read ??= orderlyPublicGet(`${ORDERLY_API}/v1/public/info`).then((d) => periodsFromInfo(d?.data?.rows))
+    .catch((e) => { console.error("[brain] funding periods unread:", e.message); return {}; }));
+}
+async function recordOiForSymbols(symbols, env, periodsOf) {
   for (const symbol of symbols) {
     try {
       // Skip the network call entirely when this hour's point is already recorded —
@@ -489,21 +500,22 @@ async function recordOiForSymbols(symbols, env) {
       const d = (await orderlyPublicGet(`${ORDERLY_API}/v1/public/futures/${symbol}`)).data;
       await recordOiSnapshot(symbol, env, {
         price: parseFloat(d.mark_price), oi: parseFloat(d.open_interest) || 0, funding: parseFloat(d.last_funding_rate) || 0,
+        fp: (await periodsOf())[symbol],
       });
     } catch (e) { console.error(`[brain] oi snapshot ${symbol}:`, e.message); }
   }
 }
 
-// Append an hourly {t, price, oi, funding} point to oi:hist:{symbol}. The brain
+// Append an hourly {t, price, oi, funding, fp?} point to oi:hist:{symbol}. The brain
 // runs every ~5 min; `oiSnapshotDue` allows one row per hour bucket. Capped to ~90 days.
-async function recordOiSnapshot(symbol, env, { price, oi, funding }) {
+async function recordOiSnapshot(symbol, env, { price, oi, funding, fp }) {
   try {
     const key = `oi:hist:${symbol}`;
     const raw = await env.NEXUS_AGENT.get(key);
     const hist = raw ? JSON.parse(raw) : [];
     const now = Date.now();
     if (!oiSnapshotDue(hist, now)) return; // one row per hour bucket (logic.mjs)
-    hist.push({ t: now, price, oi, funding });
+    hist.push({ t: now, price, oi, funding, ...(fp > 0 ? { fp } : {}) });
     if (hist.length > 2200) hist.splice(0, hist.length - 2200); // ~90d hourly
     await env.NEXUS_AGENT.put(key, JSON.stringify(hist));
   } catch (e) {

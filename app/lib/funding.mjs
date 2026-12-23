@@ -82,23 +82,47 @@ export function fundingFlow(direction, rate) {
 // ── Funding paid over a held position (the graded exit's "net of funding" line) ─────────────
 // The graded exit nets taker fees only, and its trades can stay open up to 168h. On a perp the
 // holder also pays (or collects) funding. These turn the hourly rates the brain already records
-// (oi:hist `funding` = Orderly's per-8h rate) into the funding a trade paid while it was open.
-// An ESTIMATE: Orderly settles every 8h, and this spreads each 8h rate over its hours (rate ÷ 8
-// per hour held) rather than counting settlement times. Informational: no grade reads it.
+// (oi:hist `funding` = the rate of the market's OWN funding period, 8h, 4h or 1h) into the funding a trade paid while
+// it was open. An ESTIMATE: it spreads each period's rate over that period's hours rather than counting settlement
+// times. Informational: no grade reads it.
+//
+// The period (borst 2026-12-23): the brain stamps each row it writes with the period in force (`fp`, hours), so a later
+// change by Orderly never reprices an older trade. Rows from before the stamp take RECORDED_PERIODS. Until then every
+// rate was read as 8h, which counted half of a 4h market's funding and an eighth of a 1h market's.
 
 /** Hours a per-8h rate may be carried forward to cover hours with no recorded row. */
 export const FUNDING_CARRY_H = 8;
 
+/** Orderly's /v1/public/info rows → { symbol: funding period in hours }. A row with no usable period is left out. */
+export const periodsFromInfo = (rows) => Object.fromEntries((Array.isArray(rows) ? rows : [])
+  .filter((r) => r?.symbol && Number(r.funding_period) > 0).map((r) => [r.symbol, Number(r.funding_period)]));
+
 /**
- * hour bucket (ms / 3,600,000, rounded, as basisStack.hourBucket) → per-8h rate. The LAST
- * readable row in an hour wins, matching how the grader reads same-hour rows.
- * @param {Array<{t:number, funding?:number}>} oiHist
+ * The period each market ran on for as long as we have rows with no `fp` stamp. FROZEN HISTORY, read 2026-12-23 from the
+ * spacing of Orderly's own settlement times since 2026-09-15 (funding_rate_history), never from today's period: every
+ * one held a single period throughout, except ORDER, hourly for 3.5 days from 2026-10-24 (read here as 4h). A new
+ * market or a changed period is never added: the stamps carry those.
+ */
+const EVERY = (h, coins) => coins.split(" ").map((c) => [`PERP_${c}_USDC`, h]);
+export const RECORDED_PERIODS = Object.freeze(Object.fromEntries([
+  ...EVERY(4, "1000BONK BIO CAKE CL ENA ETHFI HYPE JUP LIT M MERL MON ONDO ORDER PENGU POL PUMP RAY S SPX TAO TIA TRUMP USELESS WIF XAG XAU XPL ZRO"),
+  ...EVERY(8, "1000PEPE AAVE ARB AVAX BNB BTC DOGE DOT ETH FET GOOGL HBAR INJ LINK LTC MNT NAS100 NEAR NVDA PENDLE SEI SOL SPX500 SUI TRX TSLA UNI WLD WOO XMR XRP ZEC"),
+]));
+
+/**
+ * hour bucket (ms / 3,600,000, rounded, as basisStack.hourBucket) → the rate over 8 hours. The LAST
+ * readable row in an hour wins, matching how the grader reads same-hour rows. A row's period is its own `fp`; with none,
+ * the last one stamped before it, else RECORDED_PERIODS. A period nobody knows = the row is unread, never an assumed 8h.
+ * @param {Array<{t:number, funding?:number, fp?:number}>} oiHist oldest first
+ * @param {string} symbol the market, PERP_X_USDC
  * @returns {Map<number, number>}
  */
-export function fundingByHour(oiHist) {
+export function fundingByHour(oiHist, symbol) {
   const m = new Map();
+  let period = Object.hasOwn(RECORDED_PERIODS, symbol) ? RECORDED_PERIODS[symbol] : null;
   for (const p of oiHist || []) {
-    const r = finiteOrNull(p && p.funding);
+    if (Number(p?.fp) > 0) period = Number(p.fp);
+    const r = eightHourRate(p && p.funding, period);
     if (r == null || !Number.isFinite(Number(p.t))) continue;
     m.set(Math.round(Number(p.t) / 3600000), r);
   }

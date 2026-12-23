@@ -9,7 +9,7 @@ import { OVERLAP_PAIRS } from "./overlapPairs.mjs";
 import * as V from "./openBoardView.mjs";
 
 const NOW = Date.UTC(2026, 11, 22, 12), H = 3_600_000, SYM = "PERP_ETH_USDC";
-const funding = { [SYM]: fundingByHour(Array.from({ length: 24 * 130 }, (_, i) => ({ t: NOW - i * H, price: 100, funding: 0.0001 })).reverse()) };
+const funding = { [SYM]: fundingByHour(Array.from({ length: 24 * 130 }, (_, i) => ({ t: NOW - i * H, price: 100, funding: 0.0001 })).reverse(), SYM) };
 const row = (side, win, daysAgo, over = {}) => ({ symbol: SYM, direction: side, entry_price: 100, exit_price: (side === "LONG") === win ? 103 : 98, sl_percent: 2, opened_at: new Date(NOW - daysAgo * 24 * H - 4 * H).toISOString(), closed_at: new Date(NOW - daysAgo * 24 * H).toISOString(), ...over });
 const mk = (bots, yardsticks = []) => marketStory({ bots: REGISTERED_READS.map((r) => ({ axis: r.axis, name: `Name ${r.axis}`, direction: r.side, rows: [], open: null, ...bots[r.axis] })), fundingBySymbol: funding, feeBps: 2.5, pairs: OVERLAP_PAIRS, btc4h: "UP", now: NOW, yardsticks });
 const by = (s, axis) => s.board.rows.find((r) => r.axis === axis);

@@ -101,8 +101,8 @@ test("fundingFlow: unknown side → the payer is still known, pay-vs-earn isn't"
 
 // ── heldFundingBps: funding a graded-exit trade paid while open ──────────────────────────────
 import { fundingByHour, heldFundingBps, FUNDING_CARRY_H } from "./funding.mjs";
-const H = 3600000;
-const flat = (rate, from, to) => fundingByHour(Array.from({ length: to - from }, (_, i) => ({ t: (from + i) * H, funding: rate })));
+const H = 3600000, BTC = "PERP_BTC_USDC";
+const flat = (rate, from, to) => fundingByHour(Array.from({ length: to - from }, (_, i) => ({ t: (from + i) * H, funding: rate })), BTC);
 
 test("a long at +0.01%/8h for 8h pays 1 bp; a short collects it", () => {
   const f = flat(0.0001, 100, 200);
@@ -120,19 +120,19 @@ test("negative funding pays longs", () => {
 
 test("a gap shorter than the carry window is filled from the last rate; a longer one returns null", () => {
   const rows = [{ t: 10 * H, funding: 0.0001 }, { t: (10 + FUNDING_CARRY_H) * H, funding: 0.0001 }];
-  assert.ok(heldFundingBps(fundingByHour(rows), 10, FUNDING_CARRY_H + 1, "LONG") > 0);
+  assert.ok(heldFundingBps(fundingByHour(rows, BTC), 10, FUNDING_CARRY_H + 1, "LONG") > 0);
   const gappy = [{ t: 10 * H, funding: 0.0001 }, { t: (10 + FUNDING_CARRY_H + 5) * H, funding: 0.0001 }];
-  assert.equal(heldFundingBps(fundingByHour(gappy), 10, FUNDING_CARRY_H + 6, "LONG"), null);
+  assert.equal(heldFundingBps(fundingByHour(gappy, BTC), 10, FUNDING_CARRY_H + 6, "LONG"), null);
 });
 
 test("a rate recorded just before entry covers the first hour; none at all = null", () => {
-  assert.ok(heldFundingBps(fundingByHour([{ t: 5 * H, funding: 0.0001 }]), 8, 2, "LONG") > 0);
+  assert.ok(heldFundingBps(fundingByHour([{ t: 5 * H, funding: 0.0001 }], BTC), 8, 2, "LONG") > 0);
   assert.equal(heldFundingBps(new Map(), 8, 2, "LONG"), null);
   assert.equal(heldFundingBps(flat(0.0001, 0, 10), 5, 0, "LONG"), null);
 });
 
 test("unreadable funding rows are skipped, never read as 0", () => {
-  const f = fundingByHour([{ t: 1 * H, funding: null }, { t: 2 * H, funding: "" }, { t: 3 * H, funding: 0.0003 }]);
+  const f = fundingByHour([{ t: 1 * H, funding: null }, { t: 2 * H, funding: "" }, { t: 3 * H, funding: 0.0003 }], BTC);
   assert.deepEqual([...f.entries()], [[3, 0.0003]]);
 });
 
@@ -142,4 +142,53 @@ test("eightHourRate: a 4h market pays twice per 8h, a 1h market eight times; no 
   assert.equal(eightHourRate("-0.0001", 4), -0.0002);
   assert.equal(eightHourRate(0.0001, 1), 0.0008);
   for (const [r, h] of [[0.0001, null], [0.0001, undefined], [0.0001, 0], [null, 8], ["", 8]]) assert.equal(eightHourRate(r, h), null);
+});
+
+// ── Each market's own funding period (borst 2026-12-23) ─────────────────────────────────────────────────────────────
+import { RECORDED_PERIODS, periodsFromInfo } from "./funding.mjs";
+import { readFileSync } from "node:fs";
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+const hours = (n, row) => Array.from({ length: n }, (_, i) => ({ t: (100 + i) * H, funding: 0.0001, ...row(i) }));
+
+test("the same rate costs a 4h market twice, a 1h market eight times, what it costs an 8h one", () => {
+  const paid = (fp) => heldFundingBps(fundingByHour(hours(24, () => ({ fp })), BTC), 100, 24, "LONG");
+  near(paid(8), 3); near(paid(4), 6); near(paid(2), 12); near(paid(1), 24);
+  near(heldFundingBps(fundingByHour(hours(24, () => ({})), "PERP_HYPE_USDC"), 100, 24, "SHORT"), -6);
+});
+
+test("a change of period prices each hour by the period in force then: older trades never move", () => {
+  const rows = hours(48, (i) => (i < 8 ? {} : i < 24 ? { fp: 4 } : { fp: 1 })); // before the stamp · 4h · 1h
+  const f = fundingByHour(rows, "PERP_HYPE_USDC");
+  near(heldFundingBps(f, 100, 24, "LONG"), 6);   // all 4h, whatever came later
+  near(heldFundingBps(f, 124, 24, "LONG"), 24);  // all 1h
+  near(heldFundingBps(f, 120, 8, "LONG"), 1 + 4); // half each
+  assert.deepEqual([...fundingByHour(rows.slice(0, 24), "PERP_HYPE_USDC")], [...f].slice(0, 24));
+});
+
+test("a row written while the period couldn't be read keeps the last one stamped", () => {
+  const f = fundingByHour(hours(3, (i) => (i === 0 ? { fp: 1 } : {})), "PERP_HYPE_USDC");
+  for (const v of f.values()) near(v, 0.0008);
+});
+
+test("a market nobody knows the period of is unread, never an assumed 8h", () => {
+  assert.equal(fundingByHour(hours(24, () => ({})), "PERP_NEWCOIN_USDC").size, 0);
+  assert.equal(fundingByHour(hours(24, () => ({}))).size, 0);
+  assert.equal(fundingByHour(hours(24, () => ({})), "constructor").size, 0);
+  assert.equal(heldFundingBps(fundingByHour(hours(24, () => ({})), "PERP_NEWCOIN_USDC"), 100, 24, "LONG"), null);
+});
+
+test("the recorded periods: frozen, and every coin the scoreboard records is in them", async () => {
+  const { RECORDED_COINS, HOLDOUT_COINS } = await import("./recordedUniverse.mjs");
+  for (const c of [...RECORDED_COINS, ...HOLDOUT_COINS, "ARB", "WLD"]) assert.ok(RECORDED_PERIODS[`PERP_${c}_USDC`], c);
+  assert.deepEqual(["HYPE", "ENA", "ONDO", "PUMP", "ZRO", "BTC", "ARB"].map((c) => RECORDED_PERIODS[`PERP_${c}_USDC`]), [4, 4, 4, 4, 4, 8, 8]);
+  assert.ok(Object.isFrozen(RECORDED_PERIODS));
+  assert.deepEqual(periodsFromInfo([{ symbol: "A", funding_period: 2 }, { symbol: "B", funding_period: 0 }, { symbol: "C" }, null]), { A: 2 });
+  assert.deepEqual(periodsFromInfo(undefined), {});
+});
+
+test("every place that prices funding names the market", () => {
+  for (const f of ["app/lib/paperCosts.mjs", "workers/nexus-lab-api/routes-story.mjs", "workers/nexus-lab-api/shadowCount.mjs", "workers/nexus-lab-api/axisbt.mjs", "tools/explorers/exitBridge.mjs"]) {
+    const calls = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8").match(/fundingByHour\([^)\n]*\)/g) || [];
+    assert.ok(calls.length && calls.every((c) => c.includes(", ")), `${f}: ${calls}`);
+  }
 });
