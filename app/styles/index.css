@@ -700,6 +700,30 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
     display: none !important;
   }
 }
+/* /messages is one screen, not a scrolling page: what the shell leaves, so the thread scrolls inside itself and the compose box
+   is on screen. The page's own header takes its height first; the chat body fills the rest. --nx-msg-top / -footer: the page. */
+.nx-msg-page {
+  height: calc(100dvh - var(--nx-msg-top, 48px) - var(--nx-msg-footer, 0px)) !important;
+  min-height: 0 !important;
+  overflow-y: auto;
+}
+.nx-msg-body {
+  height: auto !important;
+  min-height: 0;
+}
+/* The floating launcher sits in the bottom-right corner (52px, 16px in; 44px, 12px in under the cut): SEND stops short of it. */
+.nx-msg-compose {
+  padding-right: 80px !important;
+}
+/* Under the dock cut: above the dock and Orderly's banner (both already padded by the scaffold root), and no footer. */
+@media (max-width: 1023.98px) {
+  .nx-msg-page {
+    height: calc(100dvh - var(--nx-msg-top, 44px) - var(--nx-nav-reserve, 0px) - var(--nx-banner-height, 0px)) !important;
+  }
+  .nx-msg-compose {
+    padding-right: 68px !important;
+  }
+}
 /* The dock: a floating full-radius capsule of mercury glass. It is its own box, so the page stays tappable in the gutters beside it.
    12px in from the sides on a phone, 480px at most and centred on anything wider. */
 .nx-bottom-nav {

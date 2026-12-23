@@ -448,7 +448,7 @@ function ThreadView({
           {sendError}
         </div>
       )}
-      <div style={S.compose}>
+      <div className="nx-msg-compose" style={S.compose}>
         <textarea
           style={S.input}
           placeholder="message... (enter to send)"
@@ -473,6 +473,19 @@ function ThreadView({
 
 export default function MessagesPage() {
   const { state: accountState } = useAccount();
+  // What the site shell takes above (top nav) and below (the desktop footer). index.css sizes the page to the rest (.nx-msg-page),
+  // so the thread scrolls inside itself and the compose box stays on screen.
+  const pageRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return undefined;
+    const measure = () => {
+      const footer = document.querySelector<HTMLElement>(".oui-scaffold-footer");
+      el.style.setProperty("--nx-msg-top", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
+      el.style.setProperty("--nx-msg-footer", `${footer?.offsetHeight ?? 0}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const walletAddress = (accountState as { address?: string })?.address ?? null;
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -576,7 +589,7 @@ export default function MessagesPage() {
 
   if (!walletAddress) {
     return (
-      <div style={S.page}>
+      <div className="nx-msg-page" ref={pageRef} style={S.page}>
         <div style={S.header}>
           <button onClick={goBack} style={S.backBtn} aria-label="Back" title="Back">‹</button>
           <span style={S.headerLabel}>■ MESSAGES</span>
@@ -590,7 +603,7 @@ export default function MessagesPage() {
 
   if (!ready) {
     return (
-      <div style={S.page}>
+      <div className="nx-msg-page" ref={pageRef} style={S.page}>
         <div style={S.header}>
           <button onClick={goBack} style={S.backBtn} aria-label="Back" title="Back">‹</button>
           <span style={S.headerLabel}>■ MESSAGES</span>
@@ -632,7 +645,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div style={S.page}>
+    <div className="nx-msg-page" ref={pageRef} style={S.page}>
       <div style={S.header}>
         <button onClick={goBack} style={S.backBtn} aria-label="Back" title="Back">‹</button>
         <span style={S.headerLabel}>■ MESSAGES</span>
@@ -641,7 +654,7 @@ export default function MessagesPage() {
         </span>
       </div>
 
-      <div style={S.body}>
+      <div className="nx-msg-body" style={S.body}>
         {/* Sidebar — conversation list (full-width on mobile, hidden when a thread is open) */}
         <div style={{ ...S.sidebar, ...(isMobile ? { width: "100%", borderRight: "none", display: activeConvo ? "none" : "flex" } : {}) }}>
           <div style={S.sidebarHeader}>CONVERSATIONS</div>
