@@ -2638,6 +2638,9 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, no wallet, not enabled and flat are five different lines, never "no positions".
+- **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
+  is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
+  is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).
 - `TradingPage`/`MarketsHomePage` are black boxes: only their props. `disableFeatures={["orderBook"]}` (string literal;
   `key` the page on toggle). Restyle scaffold regions via `classNames={{…}}` + CSS with `!important`.
 - **New-wallet setup, cold-phone audit fixes (2026-12-19):** (1) Orderly's connect dialog turns EVERY failed Create

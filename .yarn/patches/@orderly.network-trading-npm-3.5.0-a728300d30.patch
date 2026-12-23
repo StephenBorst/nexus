@@ -1,0 +1,62 @@
+diff --git a/dist/index.js b/dist/index.js
+index c1644e221ac630adde4b0e30f18d8caf581eb3df..49dfaad2ae10c5cd93f980c47662347125272e46 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -5638,7 +5638,7 @@ var orderbookMaxWidth = 732;
+ var orderbookMinHeight = 464;
+ var orderbookMaxHeight = 728;
+ var tradindviewMinHeight = 320;
+-var tradingViewMinWidth = 540;
++var tradingViewMinWidth = 440; // nexus: 540 pushed the order form past the window under 1500px
+ var dataListMaxHeight = 800;
+ var dataListInitialHeight = 350;
+ var ORDERLY_ORDER_ENTRY_SIDE_MARKETS_LAYOUT = "orderly_order_entry_side_markets_layout";
+@@ -6120,7 +6120,7 @@ var DesktopLayout = (props) => {
+       ),
+       style: {
+         bottom: 0,
+-        minWidth: (max2XL ? 1024 : 1440) - scrollBarWidth - containerPaddingX * 2
++        minWidth: max2XL ? 1024 - scrollBarWidth - containerPaddingX * 2 : 0
+       },
+       children: horizontalMarketsView
+     }
+@@ -6716,7 +6716,7 @@ var DesktopLayout = (props) => {
+               {
+                 style: {
+                   minHeight: minScreenHeight,
+-                  minWidth: max4XL ? Math.max(1440 - scrollBarWidth, mainContentMinWidth + space * 2) : 1440 - scrollBarWidth
++                  minWidth: max4XL ? mainContentMinWidth + space * 2 : 1440 - scrollBarWidth
+                 },
+                 className: ui.cn(
+                   props.className,
+diff --git a/dist/index.mjs b/dist/index.mjs
+index ec48c0ce5af11beb74159b96df3408c3835b1f8b..0d23225b6e8d8f10e79b575f559a18f0527ab7c8 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -5634,7 +5634,7 @@ var orderbookMaxWidth = 732;
+ var orderbookMinHeight = 464;
+ var orderbookMaxHeight = 728;
+ var tradindviewMinHeight = 320;
+-var tradingViewMinWidth = 540;
++var tradingViewMinWidth = 440; // nexus: 540 pushed the order form past the window under 1500px
+ var dataListMaxHeight = 800;
+ var dataListInitialHeight = 350;
+ var ORDERLY_ORDER_ENTRY_SIDE_MARKETS_LAYOUT = "orderly_order_entry_side_markets_layout";
+@@ -6116,7 +6116,7 @@ var DesktopLayout = (props) => {
+       ),
+       style: {
+         bottom: 0,
+-        minWidth: (max2XL ? 1024 : 1440) - scrollBarWidth - containerPaddingX * 2
++        minWidth: max2XL ? 1024 - scrollBarWidth - containerPaddingX * 2 : 0
+       },
+       children: horizontalMarketsView
+     }
+@@ -6712,7 +6712,7 @@ var DesktopLayout = (props) => {
+               {
+                 style: {
+                   minHeight: minScreenHeight,
+-                  minWidth: max4XL ? Math.max(1440 - scrollBarWidth, mainContentMinWidth + space * 2) : 1440 - scrollBarWidth
++                  minWidth: max4XL ? mainContentMinWidth + space * 2 : 1440 - scrollBarWidth
+                 },
+                 className: cn(
+                   props.className,

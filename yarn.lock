@@ -4220,7 +4220,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@orderly.network/trading@npm:^3.5.0":
+"@orderly.network/trading@npm:3.5.0":
   version: 3.5.0
   resolution: "@orderly.network/trading@npm:3.5.0"
   dependencies:
@@ -4253,6 +4253,42 @@ __metadata:
     react: ">=18"
     react-dom: ">=18"
   checksum: 10c0/ada05704ff40644934831652636ef24df0e98577d8c4a7fc8d2d7d7c1a0fb39bd328e0889ddf8b0d8cc1a784310fe3e180d3e8506d92da146bcfc2c1ce3e93a0
+  languageName: node
+  linkType: hard
+
+"@orderly.network/trading@patch:@orderly.network/trading@npm%3A3.5.0#~/.yarn/patches/@orderly.network-trading-npm-3.5.0-a728300d30.patch":
+  version: 3.5.0
+  resolution: "@orderly.network/trading@patch:@orderly.network/trading@npm%3A3.5.0#~/.yarn/patches/@orderly.network-trading-npm-3.5.0-a728300d30.patch::version=3.5.0&hash=2365ba"
+  dependencies:
+    "@dnd-kit/core": "npm:^6.3.1"
+    "@dnd-kit/modifiers": "npm:^9.0.0"
+    "@dnd-kit/sortable": "npm:^10.0.0"
+    "@dnd-kit/utilities": "npm:^3.2.2"
+    "@orderly.network/hooks": "npm:3.5.0"
+    "@orderly.network/i18n": "npm:3.5.0"
+    "@orderly.network/markets": "npm:3.5.0"
+    "@orderly.network/prediction": "npm:3.5.0"
+    "@orderly.network/react-app": "npm:3.5.0"
+    "@orderly.network/trading-shared": "npm:3.5.0"
+    "@orderly.network/types": "npm:3.5.0"
+    "@orderly.network/ui": "npm:3.5.0"
+    "@orderly.network/ui-assets": "npm:3.5.0"
+    "@orderly.network/ui-chain-selector": "npm:3.5.0"
+    "@orderly.network/ui-connector": "npm:3.5.0"
+    "@orderly.network/ui-leverage": "npm:3.5.0"
+    "@orderly.network/ui-order-entry": "npm:3.5.0"
+    "@orderly.network/ui-orders": "npm:3.5.0"
+    "@orderly.network/ui-positions": "npm:3.5.0"
+    "@orderly.network/ui-scaffold": "npm:3.5.0"
+    "@orderly.network/ui-share": "npm:3.5.0"
+    "@orderly.network/ui-tradingview": "npm:3.5.0"
+    "@orderly.network/ui-transfer": "npm:3.5.0"
+    "@orderly.network/utils": "npm:3.5.0"
+    "@uiw/react-split": "npm:5.9.3"
+  peerDependencies:
+    react: ">=18"
+    react-dom: ">=18"
+  checksum: 10c0/2d9a715babc05837badb14f52f0ebc300b9d9c53271e2aeab4ce2a962feaa5bae1c993f3ca83c10a9ea47a8106dc883eaf61bf98eb95c9b859602e7a69631443
   languageName: node
   linkType: hard
 
@@ -15324,7 +15360,7 @@ __metadata:
     "@orderly.network/perp": "npm:5.5.0"
     "@orderly.network/portfolio": "npm:^3.5.0"
     "@orderly.network/react-app": "npm:^3.5.0"
-    "@orderly.network/trading": "npm:^3.5.0"
+    "@orderly.network/trading": "patch:@orderly.network/trading@npm%3A3.5.0#~/.yarn/patches/@orderly.network-trading-npm-3.5.0-a728300d30.patch"
     "@orderly.network/trading-leaderboard": "npm:^3.5.0"
     "@orderly.network/trading-points": "npm:^2.0.2"
     "@orderly.network/types": "npm:^3.5.0"

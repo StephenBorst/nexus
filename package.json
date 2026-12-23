@@ -34,7 +34,7 @@
     "@orderly.network/perp": "5.5.0",
     "@orderly.network/portfolio": "^3.5.0",
     "@orderly.network/react-app": "^3.5.0",
-    "@orderly.network/trading": "^3.5.0",
+    "@orderly.network/trading": "patch:@orderly.network/trading@npm%3A3.5.0#~/.yarn/patches/@orderly.network-trading-npm-3.5.0-a728300d30.patch",
     "@orderly.network/trading-leaderboard": "^3.5.0",
     "@orderly.network/trading-points": "^2.0.2",
     "@orderly.network/types": "^3.5.0",

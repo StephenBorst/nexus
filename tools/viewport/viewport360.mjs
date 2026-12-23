@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, isPro, pathOf, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES } from "./viewportRules.mjs";
+import { ROUTES, VIEWPORT, isLocal, isPro, pathOf, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES, PRO_LAPTOPS, SCROLLBAR_PX, proDesktopVerdict } from "./viewportRules.mjs";
 
 import { TRADE_MODE_KEY } from "../../app/lib/tradeMode.mjs";
 
@@ -66,6 +66,7 @@ try {
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC pro"));
   barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
   barResults.push(...await Promise.all([[1024, 768], [1440, 900]].map(([w, h]) => checkSimpleDesktop("/perp/PERP_ETH_USDC", w, h))));
+  barResults.push(...await Promise.all(PRO_LAPTOPS.map((w) => checkProDesktop("/perp/PERP_ETH_USDC pro", w, 900))));
   for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/perp pro", "/proof"].map((route) => checkSwitch(w, route))));
 } finally {
   await browser.close();
@@ -407,6 +408,35 @@ async function checkSimpleDesktop(route, width, height) {
   }
   await ctx.close();
   return { route: `Simple Trade on a desktop ${width}×${height}`, ok: problems.length === 0, problems };
+}
+
+// Pro on a laptop: every column and every control of the order form inside the window, with a scrollbar's width taken off it.
+async function checkProDesktop(route, width, height) {
+  const ctx = await barContext(width, height);
+  const page = await ctx.newPage();
+  const problems = [];
+  try {
+    await openDrawn(page, route);
+    await page.waitForSelector(".oui-orderEntry button", { timeout: 20000 }).catch(() => {});
+    await page.addStyleTag({ content: `.oui-scaffold-root { padding-right: ${SCROLLBAR_PX}px !important; }` });
+    await page.waitForTimeout(500);
+    const parts = await page.evaluate(() => {
+      const out = [], add = (name, e) => { if (e) { const r = e.getBoundingClientRect(); out.push({ name, left: r.left, right: r.right }); } };
+      const q = (s) => document.querySelector(s), form = q(".oui-orderEntry");
+      add("markets list", q(".oui-trading-markets-container")); add("chart", q(".oui-trading-tradingview-container"));
+      add("order book", q(".oui-trading-orderBook-container")); add("positions", q(".oui-trading-dataList-container")); add("order form", form);
+      for (const c of form ? form.querySelectorAll("button, input") : []) {
+        if (c.getClientRects().length) add(c.textContent.trim() || c.id || c.type, c);
+      }
+      return out;
+    });
+    problems.push(...proDesktopVerdict({ right: width - SCROLLBAR_PX, parts }));
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `pro_desktop_${width}.png`) }); }
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `Pro Trade on a laptop ${width}×${height}`, ok: problems.length === 0, problems };
 }
 
 // Orderly's TradingView feed, in its own reply shapes: one market, a candle every step up to now.
