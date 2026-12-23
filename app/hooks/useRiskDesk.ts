@@ -2,6 +2,8 @@
 // estimated funding rates and each market's funding period. All in the browser; nothing about the book leaves it.
 import { useMemo } from "react";
 import { usePositionStream, useCollateral, useFundingRatesStore, useSymbolsInfoStore } from "@orderly.network/hooks";
+import type { FuturesRow } from "@/hooks/useLivePrices";
+import { liveFunding } from "@/lib/fundingLine.mjs";
 import { riskDesk } from "@/lib/riskDesk.mjs";
 
 export type RiskStop = { kind: "full" | "partial" | "several" | "none"; price?: number; pastLiq?: boolean; lockedIn?: boolean; distPct?: number; loss?: number };
@@ -16,7 +18,8 @@ export type RiskDesk = {
   flags: Array<{ level: "warn" | "watch"; text: string }>;
 };
 
-export function useRiskDesk(): { desk: RiskDesk; loading: boolean } {
+/** `live` = the 5 s public rows, where a screen prints funding (one number with Simple). Without them the SDK's rate, read once a page load. */
+export function useRiskDesk(live?: Record<string, FuturesRow>): { desk: RiskDesk; loading: boolean } {
   const [{ rows }, , { isLoading }] = usePositionStream();
   const { totalCollateral } = useCollateral();
   const rates = useFundingRatesStore();
@@ -25,12 +28,10 @@ export function useRiskDesk(): { desk: RiskDesk; loading: boolean } {
     const funding: Record<string, number> = {};
     const periods: Record<string, number> = {};
     for (const r of (rows ?? []) as Array<{ symbol: string }>) {
-      const f = Number(rates?.[r.symbol]?.est_funding_rate);
-      if (Number.isFinite(f)) funding[r.symbol] = f;
-      const p = Number(symbols?.[r.symbol]?.funding_period);
-      if (Number.isFinite(p) && p > 0) periods[r.symbol] = p;
+      const f = liveFunding(live?.[r.symbol] ?? rates?.[r.symbol], symbols?.[r.symbol], Date.now());
+      if (f) { funding[r.symbol] = f.rate; periods[r.symbol] = f.periodH; }
     }
     return riskDesk(rows as object[], { equity: Number(totalCollateral) || null, funding, periods }) as unknown as RiskDesk;
-  }, [rows, totalCollateral, rates, symbols]);
+  }, [rows, totalCollateral, live, rates, symbols]);
   return { desk, loading: isLoading };
 }

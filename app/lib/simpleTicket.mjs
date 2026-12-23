@@ -13,6 +13,7 @@
 import { account as orderly } from "@orderly.network/perp";
 import { bracketLiqEst, imrFactorOf } from "./bracketLiqEst.mjs";
 import { answered, entryFrom, errWords, orderIdFrom } from "./orderReply.mjs";
+import { fundingLine, FUNDING_UNREAD } from "./fundingLine.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { decimalsOf, tickPrice } from "./tickPrice.mjs";
@@ -53,12 +54,22 @@ export function cleanNumber(text, maxDp = 8) {
   return dp === 0 ? s.slice(0, i).slice(0, 12) : `${s.slice(0, i).slice(0, 12)}.${s.slice(i + 1).replace(/\./g, "").slice(0, dp)}`;
 }
 
-/** The leverage pills: 1 / 2 / 5 / 10 up to the market's maximum, plus the one the account is on when it's another. */
-export function leverageChoices(current, max) {
-  const m = num(max), c = num(current);
-  const out = LEVERAGES.filter((l) => m == null || l <= m);
-  if (c >= 1 && !out.includes(c)) out.push(c);
-  return out.sort((a, b) => a - b);
+/** The leverage pills: 1 / 2 / 5 / 10 up to the market's maximum. Any other one is typed, and the box shows it. */
+export const leverageChoices = (max) => LEVERAGES.filter((l) => num(max) == null || l <= num(max));
+/**
+ * The leverage box. `text` = what was typed or tapped, null = untouched: the account's own, or 1× (as Pro) on a coin Orderly has
+ * none for once its list is `read`; `current` stays null there, so the order sets it. Orderly takes whole numbers from 1 to
+ * the market's max: over it is set to the max and says so, a fraction rounds DOWN and says so (the dot stays in the box: dropping
+ * it would turn 7.5 into 75), blank or under 1 is no leverage at all, never the account's behind an empty box.
+ */
+export function leverageBox({ text, current, max, coin, read = false }) {
+  const m = num(max), lim = m == null ? { range: null, maxText: null } : { range: `1 to ${m}×`, maxText: `max ${m}×` };
+  if (text == null) { const own = num(current) ?? (read ? 1 : null); return { leverage: own, shown: own == null ? "" : String(own), ...lim, note: null }; }
+  const typed = num(text);
+  if (!(typed >= 1)) return { leverage: null, shown: String(text), ...lim, note: null };
+  if (m != null && typed > m) return { leverage: m, shown: String(m), ...lim, note: `${coin} goes up to ${m}×, so it’s set to ${m}×.` };
+  const whole = Math.floor(typed);
+  return { leverage: whole, shown: String(text), ...lim, note: whole === typed ? null : `Leverage is a whole number, so this uses ${whole}×.` };
 }
 
 const steps = (v, step, round) => parseFloat((round(v / step + (round === Math.floor ? 1e-9 : round === Math.ceil ? -1e-9 : 0)) * step).toFixed(decimalsOf(step)));
@@ -108,15 +119,15 @@ export function priceBand(side, mark, info) {
  * The whole ticket for this render.
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
- *   leverage?: number|null, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
- *   canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, waiting?: string|null }} o
+ *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
+ *   canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
   const { symbol, side, type } = o;
   const long = side === "LONG", dir = long ? 1 : -1, coin = coinLabel(symbol), limit = type === "LIMIT";
   const info = o.infos?.[symbol] ?? null, tick = num(info?.quote_tick), step = num(info?.base_tick), mark = num(o.mark);
   const max = num(info?.base_imr) > 0 ? Math.floor(1 / num(info.base_imr) + 1e-9) : null;
-  const current = num(o.currentLeverage), leverage = num(o.leverage) ?? current;
+  const current = num(o.currentLeverage), box = leverageBox({ text: o.leverageText ?? null, current, max, coin, read: o.leveragesRead }), leverage = box.leverage;
   const slippage = num(o.slippage) ?? DEFAULT_SLIPPAGE_PCT;
 
   // a buy limit is snapped down and a sell up: never worse than typed
@@ -163,7 +174,7 @@ export function simpleTicket(o) {
     if (!info || !(step > 0) || !(tick > 0)) return { label: `Reading ${coin}’s order rules…`, why: null };
     if (!(mark > 0)) return { label: "Waiting for a live price…", why: null };
     if (!rows || num(o.collateral) == null || !o.accountInfo) return { label: "Reading your account…", why: null };
-    if (!(leverage >= 1)) return { label: "Pick your leverage", why: null };
+    if (!(leverage >= 1)) return { label: "Enter your leverage", why: null };
     if (maxQ == null) return { label: "Reading your account…", why: null };
     if (maxQ === 0) return rows.some((p) => num(p?.position_qty) || num(p?.pending_long_qty) || num(p?.pending_short_qty))
       ? { label: `No collateral free at ${leverage}×`, why: "Your open positions and orders are using it." }
@@ -187,7 +198,7 @@ export function simpleTicket(o) {
   const tooBig = maxQ != null && qty > maxQ; // it can't be opened, so it has no liquidation price
   const sizeText = sizeUsd(notional);
   return {
-    coin, tick, max, leverage, qty, choices: leverageChoices(current, max),
+    coin, tick, max, leverage, qty, choices: leverageChoices(max), leverageBox: box,
     label: stop ? stop.label : `${verb} ${coin}`,
     ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
     maxText: maxQ && px > 0 ? `Max ${sizeUsd(maxQ * px)}` : null,
@@ -198,9 +209,11 @@ export function simpleTicket(o) {
       : closing === 0 ? `${tooBig ? "needs" : "uses"} ${usd(margin)} margin at ${leverage}×`
         : opening <= 0 ? `closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
           : `closes your ${coin} ${sideWord(held)}, then uses ${usd(margin)} at ${leverage}×`,
-    leverageNote: held !== 0 && current >= 1 && leverage !== current ? `Placing this also moves your open ${coin} ${sideWord(held)} from ${current}× to ${leverage}×.` : null,
+    leverageNote: held !== 0 && current >= 1 && leverage >= 1 && leverage !== current ? `Placing this also moves your open ${coin} ${sideWord(held)} from ${current}× to ${leverage}×.` : null,
     tp: legView(tp), sl: legView(sl),
     est: `Est. liquidation ${tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${fee == null ? "—" : feeUsd(fee)}`,
+    // this order's own: what it closes stops costing, and an open position's own line is on its card
+    funding: tooBig ? FUNDING_UNREAD : qty > 0 && opening <= 0 ? "Funding: none, this order only closes" : fundingLine({ side, notional: opening, funding: o.funding }),
     how: stop?.why || (o.waiting ? null : !limit ? `Fills now at the market price, up to ${slippage}% slippage.`
       : limitPx == null ? "Rests on Orderly until the market trades at your price."
         : Math.abs(limitPx / mark - 1) <= AT_MARKET ? "Right at the market: it can fill now or rest."

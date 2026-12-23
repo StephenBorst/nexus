@@ -9,7 +9,6 @@ import { nextPaperHead, verifyPaperLog, paperSeqKey, GENESIS_HEAD } from "../../
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS } from "../../app/lib/housePaper.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { handlePaperRun, buildPaperCounts } from "./routes-paperrun.mjs";
-import { liveJudgment } from "./paperJudge.mjs";
 
 const H = 3600000, T0 = Date.UTC(2026, 10, 20, 1);
 const READ = "session_fade", W = HOUSE_PAPER_IDS[READ], SK = `agent:state:${W}`;
@@ -114,7 +113,7 @@ test("a reset keeps what came before in the ledger and out of the new record", a
   assert.equal(needsLedger(s), false, "the new record fits the window");
 });
 
-test("readers: no extra read under 50; past it the run page, the counts and the judge see every trade", async () => {
+test("readers: no extra read under 50; past it the run page and the counts see every trade", async () => {
   const env = envOf();
   for (const n of [40, 80]) { setState(env, stateAt(n)); await runLedger(env, { lock }); }
   const small = stateAt(50); const reads = env.LAB_STORE.reads;
@@ -125,12 +124,9 @@ test("readers: no extra read under 50; past it the run page, the counts and the 
   assert.equal(body.tally.win + body.tally.loss, 80);
   const counts = await buildPaperCounts(env);
   assert.equal(counts[READ].exits.target + counts[READ].exits.stop, 80);
-  const j = await liveJudgment(env, READ, { eventsFor: async () => [], nowMs: T0 + 400 * H });
-  assert.notEqual(j.verdict, "LOST", "the first 30 are read from the ledger");
   env.LAB_STORE.fail = "pledger:v1:";
   const w = await (await handlePaperRun(["signals", "paper-run", READ], new Request("https://x/"), env)).json();
   assert.deepEqual([w.count, w.windowed, w.exits], [80, true, null], "unread: the window, marked partial");
-  await assert.rejects(liveJudgment(env, READ, { eventsFor: async () => [], nowMs: T0 + 400 * H }), /series_unread/);
 });
 
 test("the window's own copy of a row wins and nothing is doubled", () => {
@@ -140,7 +136,7 @@ test("the window's own copy of a row wins and nothing is doubled", () => {
   assert.equal(new Set(merged.paper_trades.map(ledgerRowKey)).size, 60);
 });
 
-test("every bot is kept: own wallets, claims, house and wide runs; the job runs before the judge", () => {
+test("every bot is kept: own wallets, claims, house and wide runs; the job stamps its beat", () => {
   const all = new Set(ledgerWallets({ x: { wallet: "0xABC" } }));
   for (const w of [...Object.values(HOUSE_PAPER_IDS), ...Object.values(HOUSE_PAPER_WIDE_IDS), ...REGISTERED_READS.map((r) => r.paperWallet).filter(Boolean), "0xabc"]) assert.ok(all.has(w.toLowerCase()));
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");

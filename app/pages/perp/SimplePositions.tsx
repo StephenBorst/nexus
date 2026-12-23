@@ -1,29 +1,26 @@
 // Your open positions on Simple, each with a one-tap Close: the whole position, at market, reduce only (borst 2026-12-23).
 // Orderly's own position stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
-import { useAccount, useFundingRatesStore, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
+import { useAccount, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
 import { Button } from "@/components/ui";
 import { setTradeMode } from "@/hooks/useTradeMode";
 import { useReportLines, type OnLines } from "@/hooks/useChartLines";
 import type { SimpleOrders } from "@/hooks/useSimpleOrders";
+import type { FuturesRow } from "@/hooks/useLivePrices";
 import { positionLines } from "@/lib/chartLines.mjs";
+import { liveFunding } from "@/lib/fundingLine.mjs";
 import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
 import { TONE } from "./tone";
 
-export function SimplePositions({ symbol, ticks, onPick, orders, onLines }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void; orders: SimpleOrders; onLines: OnLines }) {
+export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }: { symbol: string; ticks: Record<string, number>; live: Record<string, FuturesRow>; onPick: (symbol: string) => void; orders: SimpleOrders; onLines: OnLines }) {
   const { state } = useAccount();
   const { address, status } = state as { address?: string; status?: number };
   const [{ rows }, , { isLoading }] = usePositionStream();
-  const rates = useFundingRatesStore();
   const infos = useSymbolsInfoStore();
   const ws = String(useWsStatus());
-  const funding: Record<string, number> = {}, periods: Record<string, number> = {};
-  for (const r of (rows ?? []) as Array<{ symbol: string }>) {
-    funding[r.symbol] = Number(rates?.[r.symbol]?.est_funding_rate);
-    periods[r.symbol] = Number(infos?.[r.symbol]?.funding_period);
-  }
-  const cards = positionCards(rows as object[] | null, { symbol, ticks, funding, periods });
+  const funding = Object.fromEntries(((rows ?? []) as Array<{ symbol: string }>).map((r) => [r.symbol, liveFunding(live[r.symbol], infos?.[r.symbol], Date.now())]));
+  const cards = positionCards(rows as object[] | null, { symbol, ticks, funding });
   const close = (key: string) => {
     const row = ((rows ?? []) as unknown as Array<{ symbol: string; position_qty: number; margin_mode?: string }>).find((r) => positionKey(r) === key);
     if (row) void orders.close(key, row, infos?.[row.symbol]);
@@ -52,12 +49,12 @@ export function SimplePositions({ symbol, ticks, onPick, orders, onLines }: { sy
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
-                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: 0 }}>
+                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(min-content, 1fr))", gap: 8, margin: 0 }}>
                     {p.facts.map((f) => (
                       <div key={f.label} style={{ minWidth: 0 }}>
                         <dt style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>{f.label}</dt>
-                        <dd style={{ margin: "2px 0 0", fontFamily: MONO, fontSize: 12.5, color: C.text.bright, overflowWrap: "anywhere" }}>{f.value}</dd>
-                        {f.note && <dd style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, overflowWrap: "anywhere" }}>{f.note}</dd>}
+                        <dd style={{ margin: "2px 0 0", fontFamily: MONO, fontSize: 12.5, color: C.text.bright, whiteSpace: "nowrap" }}>{f.value}</dd>
+                        {f.note && <dd style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, color: C.text.fog }}>{f.note}</dd>}
                       </div>
                     ))}
                   </dl>
@@ -65,6 +62,7 @@ export function SimplePositions({ symbol, ticks, onPick, orders, onLines }: { sy
                     {orders.acting[p.key] ? "Closing…" : "Close"}
                   </Button>
                   </div>
+                  <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: C.text.fog }}>{p.funding}</p>
                   {orders.errors[p.key] && <p role="alert" style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: SIGNAL.watch }}>{orders.errors[p.key]}</p>}
                   {p.flag && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: p.flag.level === "warn" ? C.warn : SIGNAL.watch }}>{p.flag.text}</p>}
                   {/* a stop on a position that is already open is Pro's to place: its page, on this coin */}

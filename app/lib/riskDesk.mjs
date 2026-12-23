@@ -13,6 +13,9 @@ export const DEFAULT_FUNDING_PERIOD_H = 8;
 
 const coinOf = (s) => String(s ?? "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
+/** Dollars a day at this rate, a rate paid every `periodH` hours. Longs pay a positive one. Below zero = this side pays. */
+export const fundingADay = (side, notional, rate, periodH) => -(side === "LONG" ? 1 : -1) * rate * (24 / periodH) * notional;
+
 /**
  * One position's risk.
  * @param {object} row  SDK position row (position_qty, mark_price, est_liq_price, full_tp_sl, partial_tp_sl, symbol)
@@ -48,8 +51,7 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
 
   const rate = num(fundingRate);
   const period = num(fundingPeriodH) && fundingPeriodH > 0 ? fundingPeriodH : DEFAULT_FUNDING_PERIOD_H;
-  // Positive rate: longs pay shorts. Negative result = this position pays.
-  const fundingPerDay = rate == null ? null : r2(-(long ? 1 : -1) * rate * (24 / period) * notional);
+  const fundingPerDay = rate == null ? null : r2(fundingADay(long ? "LONG" : "SHORT", notional, rate, period));
 
   const eq = num(equity) && equity > 0 ? equity : null;
   return {
@@ -67,7 +69,7 @@ export function positionFlags(p) {
   if (p.stop.kind === "full" && p.stop.pastLiq) out.push({ level: "warn", text: `Your ${p.coin} stop sits past liquidation. Liquidation comes first, so the stop never fires.` });
   if (p.liqDistPct != null && p.liqDistPct <= LIQ_NEAR_PCT) out.push({ level: "warn", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
   else if (p.liqDistPct != null && p.liqDistPct <= LIQ_WATCH_PCT) out.push({ level: "watch", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
-  if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}. The loss is open until liquidation${p.lossToLiq != null ? ` (about ${usd(p.lossToLiq)})` : ""}.` });
+  if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}${p.lossToLiq != null ? `. The loss is open until liquidation (about ${usd(p.lossToLiq)}).` : ", so nothing limits the loss."}` });
   if (p.stop.kind === "partial") out.push({ level: "watch", text: `${p.coin} has a stop on part of the position only.` });
   if (p.stop.kind === "several") out.push({ level: "watch", text: `${p.coin} has more than one TP / SL order resting. Check that the stops cover the whole position.` });
   return out;

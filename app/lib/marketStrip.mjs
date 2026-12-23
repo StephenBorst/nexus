@@ -32,4 +32,4 @@ export function marketStrip(market) {
 }
 
 /** The title on the strip: what it is and isn't. */
-export const STRIP_TITLE = "Inputs on this market, not a verdict. Open the read for each lens with its grade.";
+export const STRIP_TITLE = "Inputs on this market. Open the read for each lens with its grade.";

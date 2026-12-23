@@ -5,8 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { regimeInputs, regimeAt } from "../../workers/nexus-lab-api/regime.mjs";
 import { volAtFrom } from "../../workers/nexus-lab-api/closeWrapVol.mjs";
-import { PIPELINE_RULES } from "../../app/lib/readPipeline.mjs";
-import { sliceEvents, labelFor, makeTrendAt, formatRead, candidateList, MIN_SLICE_EVENTS } from "./failingReadsDiagnostic.mjs";
+import { sliceEvents, labelFor, makeTrendAt, formatRead, candidateList, losing, MIN_SLICE_EVENTS } from "./failingReadsDiagnostic.mjs";
 
 const H = 3600e3;
 // Events are indexed by t = 0..n-1 so the injected label functions can key off t.
@@ -14,8 +13,10 @@ const mk = (n, r, from = 0) => Array.from({ length: n }, (_, i) => ({ t: from + 
 const find = (res, trend, vol) => res.slices.find((s) => s.trend === trend && s.vol === vol);
 const NORMAL = () => "NORMAL";
 
-test("the sample floor is the pipeline's own per-side floor", () => {
-  assert.equal(MIN_SLICE_EVENTS, PIPELINE_RULES.sideMinEvents);
+test("a slice needs 20 events; a read is losing at 100+ events and an average at or under zero", () => {
+  assert.equal(MIN_SLICE_EVENTS, 20);
+  const read = (events, meanR) => ({ numbers: { events, meanR } });
+  assert.deepEqual([read(100, 0), read(400, -0.1), read(99, -1), read(400, 0.01), read(400, null), {}].map(losing), [true, true, false, false, false, false]);
 });
 
 test("a read failing overall but positive in one slice is flagged as a candidate", () => {

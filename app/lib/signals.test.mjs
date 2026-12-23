@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildSignals, countUnseen, readRows, readStageLine, NOT_GRADED } from "./signals.mjs";
+import { buildSignals, countUnseen, readRows, readRecordLine, NOT_GRADED } from "./signals.mjs";
 
 const sig = (symbol, f) => ({ symbol, funding_rate_8h: f });
 const NOW = Date.UTC(2026, 10, 14, 21, 0, 0);
@@ -13,9 +13,9 @@ const scorecard = {
     { name: "level_reclaim", label: "Prior-day high/low swept and reclaimed", verdict: "PREDICTIVE" },
   ],
   pipeline: { reads: [
-    { axis: "oi_div_reversal_4h", stage: "PAPER", paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 } },
-    { axis: "level_reclaim", stage: "REGISTERED", paperWallet: "0x95", numbers: { events: 96, meanR: 0.12, beatsRandomPct: 99 } },
-    { axis: "session_momentum", stage: "RETIRED", paperWallet: "0x00", numbers: {} },
+    { axis: "oi_div_reversal_4h", status: "running", paperWallet: "0xd4", numbers: { events: 85, meanR: 0.31, beatsRandomPct: 99.2 } },
+    { axis: "level_reclaim", status: "running", paperWallet: "0x95", numbers: { events: 96, meanR: 0.12, beatsRandomPct: 99 } },
+    { axis: "session_momentum", status: "stopped", paperWallet: "0x00", numbers: {} },
   ] },
 };
 const FADE_LINE = /^Nearest graded rule: the plain funding fade grades NOISE, worse than random entries \(3,933 samples\)\./;
@@ -60,8 +60,8 @@ test("momentum: facts only, not graded", () => {
 
 test("a registered read's paper trade leads the bell with its paper count and out-of-sample numbers", () => {
   const runs = {
-    oi_div_reversal_4h: { ok: true, count: 3, target: 30, open: { coin: "ETH", side: "SHORT", openedAt: new Date(NOW - 2 * 3600e3).toISOString() }, trades: [] },
-    level_reclaim: { ok: true, count: 8, target: 30, open: null, trades: [{ n: 8, coin: "BTC", side: "LONG", closedAt: new Date(NOW - 6 * 3600e3).toISOString(), outcome: "LOSS", r: -1.02 }] },
+    oi_div_reversal_4h: { ok: true, count: 3, open: { coin: "ETH", side: "SHORT", openedAt: new Date(NOW - 2 * 3600e3).toISOString() }, trades: [] },
+    level_reclaim: { ok: true, count: 8, open: null, trades: [{ n: 8, coin: "BTC", side: "LONG", closedAt: new Date(NOW - 6 * 3600e3).toISOString(), outcome: "LOSS", r: -1.02 }] },
     session_momentum: { ok: true, count: 1, open: { coin: "X", side: "LONG", openedAt: new Date(NOW).toISOString() } },
   };
   const out = buildSignals({ signals: [sig("BTC", 0.0006)], scorecard, paperRuns: runs, now: NOW });
@@ -71,13 +71,13 @@ test("a registered read's paper trade leads the bell with its paper count and ou
   assert.equal(out[0].graded, "3 paper trades closed · all its signals since registration: 85 signals, mean +0.31R, beats random 99%.");
   assert.equal(out[0].path, "/proof/paper/oi_div_reversal_4h");
   assert.equal(out[1].title, "BTC: a registered read closed a paper long (loss, −1.02R)");
-  assert.ok(!out.some((r) => /session_momentum|X:/.test(r.id + r.title)), "a retired read never shows");
+  assert.ok(!out.some((r) => /session_momentum|X:/.test(r.id + r.title)), "a stopped read never shows");
 });
 
 test("a paper trade closed more than a day ago is no longer news", () => {
   const runs = { level_reclaim: { ok: true, count: 8, open: null, trades: [{ n: 8, coin: "BTC", side: "LONG", closedAt: new Date(NOW - 30 * 3600e3).toISOString(), outcome: "LOSS", r: -1 }] } };
   assert.deepEqual(readRows(scorecard, runs, NOW), []);
-  assert.equal(readStageLine({ stage: "REGISTERED", numbers: { events: 0 } }, null), "all its signals since registration: 0 signals.");
+  assert.equal(readRecordLine({ numbers: { events: 0 } }, null), "all its signals since registration: 0 signals.");
 });
 
 test("ignores funding below the stretch threshold; tier ids are stable per day", () => {

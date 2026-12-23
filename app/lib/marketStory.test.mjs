@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { marketStory, tradeUsd, tally, usdText, sidesPhrase, headlineOf, independentFamilies, consensusOf, STORY_MIN_TRADES } from "./marketStory.mjs";
 import { FAMILIES, familyOf } from "./engineFamilies.mjs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
-import { judgeTrade } from "./paperJudge.mjs";
 import { RADAR_ROWS } from "./labReserve.mjs";
 import { STORY_TOTAL, STORY_NOTE, RADAR_NOTE } from "./storyWords.mjs";
 import { OVERLAP_PAIRS } from "../../workers/nexus-lab-api/axisbt.mjs";
@@ -27,10 +26,12 @@ test("every registered read sits in exactly one family", () => {
   assert.equal(familyOf("nope"), null);
 });
 
-test("a trade in dollars per $100 risked is the judge's own net, fees and funding in", () => {
+test("a trade in dollars per $100 risked is its move less a taker fee on each leg less funding, over its own stop", () => {
   for (const r of [row("LONG", true, 1), row("LONG", false, 1), row("SHORT", true, 2), row("SHORT", false, 2, { exit_price: 101.234 })]) {
     const f = fmap(0.0004), usd = tradeUsd(r, { feeBps: 2.5, fmap: f });
-    assert.ok(Math.abs(usd - 100 * judgeTrade(r, { fmap: f, feeBps: 2.5 }).exactNetBps / (r.sl_percent * 100)) < 1e-9);
+    const s = r.direction === "SHORT" ? -1 : 1, move = (r.exit_price / r.entry_price - 1) * s * 10_000;
+    const fees = 2.5 * (1 + r.exit_price / r.entry_price), paid = s * 0.0004 * 10_000 * 5 / 8; // held 5 hours, the rate is per 8
+    assert.ok(Math.abs(usd - 100 * (move - fees - paid) / (r.sl_percent * 100)) < 1e-9);
   }
   assert.ok(tradeUsd(row("LONG", true, 1), { feeBps: 2.5, fmap: fmap(0.001) }) < tradeUsd(row("LONG", true, 1), { feeBps: 2.5, fmap: fmap() }), "a long pays positive funding");
 });

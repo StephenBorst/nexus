@@ -604,7 +604,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_signal_scoreboard",
     description:
-      "Get the SIGNAL SCOREBOARD: our OWN reads graded like traders (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Verdict vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the same events re-entered at random hours (same window, market, side, contract): whether the read picks good moments or the window did the work. A read is only an edge if it BEATS_RANDOM on its side; PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. BELOW_RANDOM means the read's timing on that side is reliably WORSE than random entries — say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been graded. Never call a read an edge, proven or validated unless vs_random says BEATS_RANDOM. `registered_reads` = the reads under test on NEW data: stage, what each still needs, and each side against a random entry on that side. Judge a side against its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
+      "Get the SIGNAL SCOREBOARD: our OWN reads graded like traders (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Verdict vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the same events re-entered at random hours (same window, market, side, contract): whether the read picks good moments or the window did the work. A read is only an edge if it BEATS_RANDOM on its side; PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. BELOW_RANDOM means the read's timing on that side is reliably WORSE than random entries — say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been graded. Never call a read an edge, proven or validated unless vs_random says BEATS_RANDOM. `registered_reads` = the reads under test on NEW data: running or stopped, live or paper only, and each side against a random entry on that side. Judge a side against its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const sc = await fetch(`${AGENT_API}/intel/axis-backtest`).then((r) => r.json()).catch(() => null);
@@ -624,7 +624,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_paper_run",
     description:
-      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, its served stage and its record since registration (signals, mean R, % of random runs beaten), the paper run as n of 30 and its recorded 30-trade verdict when judged, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run is furthest along'. Why a trade opened = the read's rule fired; never invent more. Never sum or average R before the 30-trade judgment. The paper run and the record since registration are two samples: name them apart.",
+      "One registered read's own PAPER RUN, trade by trade: the read's rule in words + its rule page, whether it is running and live, its record since registration (signals, mean R, % of random runs beaten), the paper run's closed-trade count, the open trade, the last closed trades (entry, exit, exit reason, hold, each trade's own R) and, when tagged, the regime at each entry. Without a read: every run as a count. Use for 'how is btc_lead_lag's paper run doing', 'why did <read> just short HYPE', 'which paper run has the most trades'. Why a trade opened = the read's rule fired; never invent more. Never sum or average the paper run's R: it leaves costs out, and the /proof table has the net after fees and funding. The paper run and the record since registration are two samples: name them apart.",
     input_schema: { type: "object", properties: { read: { type: "string", description: "A read id (btc_lead_lag) or words from its name (\"BTC impulse\"). Omit for every run." } } },
     run: async (args) => {
       const sc = await sharedJson(`${AGENT_API}/intel/axis-backtest`).catch(() => null) as { axes?: { name: string; label?: string }[]; pipeline?: { reads?: { axis: string }[] } } | null;
@@ -637,14 +637,12 @@ export const TOOLS: ToolDef[] = [
       const axis = resolveRead(String(args.read), axes as never);
       if (!axis) return JSON.stringify({ error: "no registered read by that name", reads: axes.map((a) => ({ read: a.name, label: a.label })) });
       const month = new Date().toISOString().slice(0, 7);
-      const [run, reg, pv] = await Promise.all([
+      const [run, reg] = await Promise.all([
         fetch(`${AGENT_API}/signals/paper-run/${encodeURIComponent(axis)}`).then((r) => r.json()).catch(() => null),
         sharedJson(`${AGENT_API}/intel/regime?month=${month}`).catch(() => null) as Promise<{ stamps?: unknown[] } | null>,
-        sharedJson(`${AGENT_API}/signals/paper-verdicts`).catch(() => null) as Promise<{ ok?: boolean; verdicts?: Record<string, unknown> } | null>,
       ]);
       const row = (sc?.pipeline?.reads || []).find((r) => r.axis === axis) || null;
-      const verdict = pv?.ok ? (pv.verdicts?.[axis] ?? null) : undefined;
-      return JSON.stringify(paperRunForCopilot(run, { axis, label: labels[axis] || null, pipelineRow: row as never, stamps: (reg?.stamps as never) ?? null, verdict: verdict as never }));
+      return JSON.stringify(paperRunForCopilot(run, { axis, label: labels[axis] || null, pipelineRow: row as never, stamps: (reg?.stamps as never) ?? null }));
     },
   },
   {

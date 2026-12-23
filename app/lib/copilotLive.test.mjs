@@ -33,7 +33,7 @@ test("regime: the live line with its age and rules; zero tags said plainly; unre
   assert.deepEqual(r.next_high_impact_release, { title: "Federal Funds Rate", at: "2026-12-09T19:00:00.000Z" });
   assert.equal(r.tags.this_month, 0);
   assert.match(r.tags.say, /no tagged sample/);
-  assert.match(r.note, /not a signal/);
+  assert.match(r.note, /Not graded/);
   assert.equal(regimeForCopilot(null).unread, true);
   assert.equal(regimeForCopilot({ ok: false, error: "regime_unread" }).unread, true);
   assert.equal(regimeContextLine(REGIME, NOW), "Regime · BTC 4h DOWN · Vol EXTREME · Macro CLEAR (read 3 min ago; a label, not graded)");
@@ -44,29 +44,29 @@ test("regime: the live line with its age and rules; zero tags said plainly; unre
 });
 
 const RUN = {
-  ok: true, asOf: "2026-12-05T03:59:00Z", axis: "btc_lead_lag", wallet: "0x1f74", house: false, target: 30,
+  ok: true, asOf: "2026-12-05T03:59:00Z", axis: "btc_lead_lag", wallet: "0x1f74", house: false,
   doc: "docs/research/btc-lead-lag-prereg.md", startedAt: "2026-11-27T00:00:00Z", count: 12, wins: 6,
   exits: { target: 6, stop: 6, time: 0, other: 0 },
   open: { n: 13, coin: "HYPE", side: "SHORT", openedAt: "2026-12-04T23:05:43.220Z", entry: 59.985 },
   trades: [{ n: 12, coin: "XRP", side: "SHORT", openedAt: "2026-12-04T22:40:48.080Z", closedAt: "2026-12-04T22:49:42.614Z", holdH: 0.15, entry: 0.7559, exit: 0.6993, reason: "TP", outcome: "WIN", r: 1.53 }],
   quiet: null,
 };
-const ROW = { axis: "btc_lead_lag", stage: "PAPER", numbers: { events: 206, meanR: 0.34, beatsRandomPct: 97 } };
+const ROW = { axis: "btc_lead_lag", status: "running", live: false, numbers: { events: 206, meanR: 0.34, beatsRandomPct: 97 } };
 
 test("a paper run: the rule in words, each trade on its own, the regime at entry when tagged, two samples apart", () => {
   const stamps = [{ id: `p:btc_lead_lag:HYPE:SHORT:${Date.parse("2026-12-04T23:05:43.220Z")}`, trend: "DOWN", vol: "EXTREME", macro: "CLEAR" }];
   const v = paperRunForCopilot(RUN, { axis: "btc_lead_lag", label: "BTC impulse, lagging alt follows", pipelineRow: ROW, stamps, now: NOW });
   assert.equal(v.rule_in_words, "BTC impulse, lagging alt follows");
   assert.equal(v.rule_page, "https://github.com/StephenBorst/nexus/blob/main/docs/research/btc-lead-lag-prereg.md");
-  assert.equal(v.stage, "PAPER");
+  assert.equal(v.status, "running");
+  assert.equal(v.live, false);
   assert.deepEqual(v.record_since_registration, { signals: 206, mean_r: 0.34, beat_pct_of_random_runs: 97 });
   assert.equal(v.paper_run.trades, 12);
-  assert.equal(v.paper_run.of, 30);
   assert.deepEqual(v.paper_run.open_trade, { coin: "HYPE", side: "SHORT", entry: 59.985, opened_at: "2026-12-04T23:05:43.220Z", regime_at_entry: { trend: "DOWN", vol: "EXTREME", macro: "CLEAR" } });
   assert.equal(v.paper_run.last_closed[0].r, 1.53);
   assert.equal(v.paper_run.last_closed[0].exit_reason !== null, true);
   assert.equal(v.regime_tags, "read");
-  assert.doesNotMatch(words(v), /"(total_r|sum_r|mean_paper_r|avg_r)"/, "no R sum or average before the judgment");
+  assert.doesNotMatch(words(v), /"(total_r|sum_r|mean_paper_r|avg_r)"/, "no R sum or average: these rows carry no costs");
   assert.match(v.note, /two samples/);
   assert.match(v.note, /don't invent a reason/);
   // No stamps read: said, never "untagged".
@@ -74,7 +74,7 @@ test("a paper run: the rule in words, each trade on its own, the regime at entry
   // The read with no run of its own, and an unread run, each said plainly.
   assert.match(paperRunForCopilot({ ok: false, error: "no_paper_wallet" }, { axis: "session_momentum", label: "NY open drive (13–15 UTC), followed" }).say, /has no paper run of its own/);
   assert.equal(paperRunForCopilot(null, { axis: "x" }).unread, true);
-  assert.equal(paperRunForCopilot(RUN, { axis: "btc_lead_lag" }).stage, "unread", "no scoreboard row = stage unread, never a guess");
+  assert.equal(paperRunForCopilot(RUN, { axis: "btc_lead_lag" }).status, "unread", "no scoreboard row = status unread, never a guess");
 });
 
 test("reads are found by id or by words from their public name; an ambiguous name finds nothing", () => {
@@ -84,8 +84,8 @@ test("reads are found by id or by words from their public name; an ambiguous nam
   assert.equal(resolveRead("BTC impulse", axes), "btc_lead_lag");
   assert.equal(resolveRead("NY open drive", axes), null, "two reads match: ask, don't pick");
   assert.equal(resolveRead("nope", axes), null);
-  const counts = paperCountsForCopilot({ runs: { btc_lead_lag: { count: 12, target: 30, wins: 6, open: true }, rsi_reset_deep: { unread: true } } }, { btc_lead_lag: "BTC impulse" });
-  assert.deepEqual(counts.runs[0], { read: "btc_lead_lag", label: "BTC impulse", trades: 12, of: 30, wins: 6, trade_open: true });
+  const counts = paperCountsForCopilot({ runs: { btc_lead_lag: { count: 12, wins: 6, open: true }, rsi_reset_deep: { unread: true } } }, { btc_lead_lag: "BTC impulse" });
+  assert.deepEqual(counts.runs[0], { read: "btc_lead_lag", label: "BTC impulse", trades: 12, wins: 6, trade_open: true });
   assert.equal(counts.runs[1].unread, true);
   assert.equal(paperCountsForCopilot(null).unread, true);
 });
@@ -166,7 +166,7 @@ test("wiring: the tools exist, the prompt grounds every number, the context carr
   const asst = read("../config/assistant.ts");
   assert.match(asst, /- GROUNDING: every number you state comes from a tool reply or the context below, with when it was read/);
   assert.match(asst, /A source a tool marks unread: say it wasn't read, never guess or treat it as 0\./);
-  assert.match(asst, /A read has no edge unless the scoreboard says CLEARED/);
+  assert.match(asst, /Never call a read an edge: "running" says it trades on paper, and "live" is a switch the owner flips by hand, not a result\./);
   assert.match(asst, /get_regime \(a label on the market, not a signal\)/);
   const ui = read("../components/NexusAssistant.tsx");
   assert.match(ui, /regime: regimeContextLine\(regimeReply as never\),/);

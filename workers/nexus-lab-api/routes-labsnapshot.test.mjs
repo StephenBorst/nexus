@@ -12,17 +12,15 @@ const BOARD = {
   asOf: "2026-12-11T11:53:00Z",
   axes: [{ name: "btc_lead_lag", label: "BTC leads", big: Array(50).fill(1) }],
   pipeline: { reads: [
-    { axis: "btc_lead_lag", stage: "PAPER", registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 198 } },
-    { axis: "level_reclaim", stage: "REGISTERED", registeredAt: "2026-10-17T00:00:00Z", numbers: { events: 40 } },
+    { axis: "btc_lead_lag", status: "running", live: false, registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 198 } },
+    { axis: "level_reclaim", status: "running", live: false, registeredAt: "2026-10-17T00:00:00Z", numbers: { events: 40 } },
   ] },
 };
 const SOURCES = () => ({
   "/intel/axis-backtest": () => reply(200, BOARD),
-  "/signals/paper-counts": () => reply(200, { ok: true, asOf: new Date().toISOString(), runs: { btc_lead_lag: { count: 14, target: 30 }, level_reclaim: { count: 31, target: 30 } } }),
+  "/signals/paper-counts": () => reply(200, { ok: true, asOf: new Date().toISOString(), runs: { btc_lead_lag: { count: 14 }, level_reclaim: { count: 31 } } }),
   "/ops/halt": () => reply(200, { halted: false }),
   "/agents/live": () => reply(200, { count: 1, positions: [{ mark_price: Math.random() }] }),
-  "/signals/paper-judge/btc_lead_lag": () => reply(200, { ok: true, asOf: new Date().toISOString(), recorded: false, verdict: "PENDING", count: 14 }),
-  "/signals/paper-judge/level_reclaim": () => reply(404, { ok: false, error: "no_judgment", axis: "level_reclaim" }),
 });
 function setup(over = {}) {
   const src = { ...SOURCES(), ...over };
@@ -45,7 +43,7 @@ test("not our route → null; only GET", async () => {
   assert.equal(post.status, 405);
 });
 
-test("first read: every part whole, each with its etag; judgments only for reads whose block needs one", async () => {
+test("first read: every part whole, each with its etag, each source asked once", async () => {
   const { dispatch, asked } = setup();
   const r = await get({ dispatch });
   assert.equal(r.status, 200);
@@ -53,13 +51,11 @@ test("first read: every part whole, each with its etag; judgments only for reads
   assert.equal(r.headers.get("Cache-Control"), "no-store");
   assert.match(r.headers.get("ETag"), /^"[0-9a-f]{16}"$/);
   const body = await r.json();
-  assert.deepEqual(Object.keys(body.parts).sort(), ["board", "counts", "halt", "judge.btc_lead_lag", "judge.level_reclaim", "live"]);
+  assert.deepEqual(Object.keys(body.parts).sort(), ["board", "counts", "halt", "live"]);
   for (const p of Object.values(body.parts)) assert.match(p.etag, /^[0-9a-f]{16}$/);
   assert.deepEqual(body.parts.live.data, { count: 1 });
   assert.equal(body.parts.board.data.axes[0].big, undefined, "the board is slimmed");
-  assert.deepEqual(body.parts["judge.level_reclaim"].data, { ok: false, error: "no_judgment", axis: "level_reclaim" }, "no judgment page is a read, not a failure");
-  assert.equal(body.parts["judge.btc_lead_lag"].data.asOf, undefined);
-  assert.deepEqual(asked.filter((p) => !p.startsWith("/signals/paper-judge")).sort(), Object.values(SNAPSHOT_SOURCES).sort());
+  assert.deepEqual(asked.sort(), Object.values(SNAPSHOT_SOURCES).sort());
 });
 
 test("nothing changed: 304, no body, CORS + ETag kept (asOf and live marks moving doesn't count as a change)", async () => {
@@ -78,7 +74,7 @@ test("one part moved: 200 with only that part's body; the rest come back { uncha
   const s2 = setup({ "/ops/halt": () => reply(200, { halted: true, since: 5, reason: "drill" }) });
   const body = await (await get({ dispatch: s2.dispatch }, haveOf(first))).json();
   assert.deepEqual(body.parts.halt.data, { halted: true, since: 5, reason: "drill" });
-  for (const n of ["board", "counts", "live", "judge.btc_lead_lag", "judge.level_reclaim"]) assert.equal(body.parts[n].unchanged, true, n);
+  for (const n of ["board", "counts", "live"]) assert.equal(body.parts[n].unchanged, true, n);
   assert.equal(body.parts.board.data, undefined, "no body for what the client holds");
   const merged = mergeSnapshot(mergeSnapshot(null, 200, first), 200, body);
   assert.deepEqual(partData(merged, "board"), first.parts.board.data);
@@ -98,7 +94,6 @@ test("a slice whose store read fails is named unread — never an empty list, ne
   assert.deepEqual(body.parts.halt, { unread: true, reason: "didn’t answer" });
   assert.deepEqual(body.parts.live, { unread: true, reason: "answered with something unexpected" }, "a list it couldn't read = the part is unread, never a 0");
   assert.ok(body.parts.board.data, "the board still serves");
-  assert.deepEqual(Object.keys(body.parts).filter((n) => n.startsWith("judge.")), ["judge.btc_lead_lag"], "counts unread: judged by stage alone");
   for (const p of Object.values(body.parts)) assert.ok(p.data != null || p.unread, "every part is data or unread");
 });
 
@@ -115,29 +110,19 @@ test("a part that goes unread after a good read: 200 (never a 304), and the clie
   assert.equal(next.parts.board, held.parts.board, "unchanged parts keep the same object");
 });
 
-test("the board unread: the judgments this device holds are still read and said, never dropped with the board", async () => {
-  const s1 = setup();
-  const first = await (await get({ dispatch: s1.dispatch })).json();
-  const s2 = setup({ "/intel/axis-backtest": () => reply(503, { error: "scoreboard_unavailable" }) });
-  const body = await (await get({ dispatch: s2.dispatch }, haveOf(first))).json();
-  assert.deepEqual(body.parts.board, { unread: true, reason: "answered 503" });
-  assert.equal(body.parts["judge.btc_lead_lag"].unchanged, true);
-  assert.equal(body.parts["judge.level_reclaim"].unchanged, true);
-});
-
 test("a slow source: the part says 'too slow' now, and its good read lands in the cache for the next request", async () => {
   const cache = memCache();
   let release;
   const gate = new Promise((r) => { release = r; });
   const waits = [];
-  const { dispatch } = setup({ "/signals/paper-judge/btc_lead_lag": async () => { await gate; return reply(200, { ok: true, verdict: "PENDING" }); } });
+  const { dispatch } = setup({ "/ops/halt": async () => { await gate; return reply(200, { halted: false }); } });
   const r = await handleLabSnapshot(["lab", "snapshot"], req("/lab/snapshot"), {}, { dispatch, cache, timeoutMs: 20, waitUntil: (p) => waits.push(p) });
   const body = await r.json();
-  assert.deepEqual(body.parts["judge.btc_lead_lag"], { unread: true, reason: "too slow this time" });
+  assert.deepEqual(body.parts.halt, { unread: true, reason: "too slow this time" });
   release();
   await Promise.all(waits);
   const again = await (await handleLabSnapshot(["lab", "snapshot"], req("/lab/snapshot"), {}, { dispatch: async () => { throw new Error("should read the cache"); }, cache, timeoutMs: 20 })).json();
-  assert.deepEqual(again.parts["judge.btc_lead_lag"].data, { ok: true, verdict: "PENDING" });
+  assert.deepEqual(again.parts.halt.data, { halted: false });
   assert.ok(again.parts.board.data, "every good part was shared from the cache");
 });
 
@@ -154,6 +139,6 @@ test("a failed read is never cached: the next request reads the source again", a
 });
 
 test("have is bounded and malformed pairs are ignored", () => {
-  const many = Array.from({ length: 200 }, (_, i) => `judge.r${i}:0123456789abcdef`).join(",");
+  const many = Array.from({ length: 200 }, (_, i) => `part.r${i}:0123456789abcdef`).join(",");
   assert.equal(parseHave(many).size, 64);
 });

@@ -19,10 +19,10 @@ test("each job stamps its own key; a failed stamp never throws", async () => {
 
 test("late jobs by their own limit; never-stamped ones aren't an outage", () => {
   const now = 10_000 * MIN;
-  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, judge: null, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN, histarc: now - 60 * MIN, okxoi: now - 60 * MIN, basis: now - 60 * MIN, xraysweep: now - 60 * MIN };
+  const beats = { m1: now - 20 * MIN, regwatch: now - 5 * MIN, tape: now - 200 * MIN, scoreboard: now - 30 * MIN, macrolog: now - 10 * MIN, histarc: now - 60 * MIN, okxoi: now - 60 * MIN, basis: now - 60 * MIN, xraysweep: now - 60 * MIN };
   assert.deepEqual(staleJobs(beats, now).map((j) => j.id), ["m1", "tape"]);
   beats.ledger = now - 60 * MIN;
-  assert.equal(jobsLine(beats, now), "Late: minute grader (last ran 20 min ago), paper tape check (last ran 3h ago). Check the lab-api logs. No stamp yet: paper judge.");
+  assert.equal(jobsLine(beats, now), "Late: minute grader (last ran 20 min ago), paper tape check (last ran 3h ago). Check the lab-api logs.");
   const fresh = Object.fromEntries(JOBS.map((j) => [j.id, now - MIN]));
   assert.equal(jobsLine(fresh, now), "All ran on time.");
   assert.equal(jobsLine(null), "Job stamps unread right now.");
@@ -30,7 +30,7 @@ test("late jobs by their own limit; never-stamped ones aren't an outage", () => 
 
 test("stamps sit after each job's work, inside its try; the digest and the ops monitor read them", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  for (const [job, after] of [["macrolog", "await runMacroLog(env, { dispatch })"], ["tape", "await runPaperTape(env)"], ["judge", "await runPaperJudge(env)"], ["scoreboard", "await rebuildScoreboard("], ["regwatch", "await runRegWatch(env, {"], ["m1", "await runMinuteGrades(env)"]]) {
+  for (const [job, after] of [["macrolog", "await runMacroLog(env, { dispatch })"], ["tape", "await runPaperTape(env)"], ["scoreboard", "await rebuildScoreboard("], ["regwatch", "await runRegWatch(env, {"], ["m1", "await runMinuteGrades(env)"]]) {
     const i = src.indexOf(after), j = src.indexOf(`await stampJob(env, "${job}")`, i);
     assert.ok(i > 0 && j > i && src.slice(i, j).indexOf("catch") === -1, `${job}: stamped only when its run finished`);
   }

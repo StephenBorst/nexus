@@ -158,7 +158,7 @@ export function callsForCopilot(reply, { max = 8 } = {}) {
 
 // ── The signal scoreboard in chat, with the tide (2026-11-16, borst: "copilot knows the tide") ──────────────────────
 // GET /intel/axis-backtest → the copilot's answer. Every axis on recorded history (in-sample) as before, plus each
-// REGISTERED read's served stage and its OUT-OF-SAMPLE split per side against a random entry on that side, so the model
+// REGISTERED read's status and its OUT-OF-SAMPLE split per side against a random entry on that side, so the model
 // can say "its shorts made +0.5R but a random short made +0.7R" instead of praising a side that rode the market.
 const sideVsRandom = (sides, random, side) => {
   const s = sides?.[side], rb = random?.bySide?.[side];
@@ -183,7 +183,7 @@ export function scoreboardForCopilot(sc) {
     registered_reads: reads.map((r) => {
       const o = byName.get(r.axis)?.oos;
       return {
-        read: r.axis, label: byName.get(r.axis)?.label ?? null, trades: r.side ?? "BOTH", stage: r.stage, next: r.next ?? null,
+        read: r.axis, label: byName.get(r.axis)?.label ?? null, trades: r.side ?? "BOTH", status: r.status ?? "running", live: r.live === true,
         new_data_since: r.registeredAt ?? null, events: r.numbers?.events ?? 0, mean_r: r.numbers?.events ? r.numbers.meanR : null,
         long: o ? sideVsRandom(o.sides, o.random, "LONG") : null,
         short: o ? sideVsRandom(o.sides, o.random, "SHORT") : null,
@@ -196,7 +196,7 @@ export function scoreboardForCopilot(sc) {
         : "accruing — not yet rated",
       vs_random: a.random?.bySide ? { long: vsRandom(a.random.bySide.LONG), short: vsRandom(a.random.bySide.SHORT) } : null,
     })),
-    note: "registered_reads = the reads under test, graded on NEW data only (events since new_data_since); stage is the served one. axes = every read on all recorded history (old data, in-sample). " +
+    note: "registered_reads = the reads under test, graded on NEW data only (events since new_data_since); status = running or stopped; live = switched to real money by hand (none is unless it says true). axes = every read on all recorded history (old data, in-sample). " +
       "Judge each side against its random entry, never against zero: a side that made money while trailing its random entry rode the market; a side that lost less than its random entry still lost. " +
       "PREDICTIVE is graded against zero. A read is not an edge until it BEATS_RANDOM on its side. We publish the misses too.",
   };

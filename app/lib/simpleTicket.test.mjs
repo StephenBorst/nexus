@@ -13,7 +13,7 @@ const infos = {
 };
 const accountInfo = { futures_taker_fee_rate: 5, futures_maker_fee_rate: 2, imr_factor: { [ETH]: 0.0000001724, [SOL]: 0.0000009 } };
 const base = {
-  symbol: ETH, side: "LONG", type: "MARKET", sizeText: "250", pct: null, priceText: "", tpText: "", slText: "", leverage: null, currentLeverage: 5, marginMode: "CROSS",
+  symbol: ETH, side: "LONG", type: "MARKET", sizeText: "250", pct: null, priceText: "", tpText: "", slText: "", leverageText: null, currentLeverage: 5, marginMode: "CROSS",
   mark: 3000, infos, accountInfo, collateral: 500, positions: [], slippage: 1, waiting: null,
 };
 const tk = (o = {}) => T.simpleTicket({ ...base, ...o });
@@ -36,7 +36,7 @@ test("$250 of ETH at 5×: value, coins, margin, fee and the two button texts", (
 test("every read has to be in and fresh: the button names what is missing and there is no order behind it", () => {
   const cases = [
     [{ waiting: "Waiting for a live price…" }, /live price/], [{ infos: {} }, /order rules/], [{ mark: null }, /live price/], [{ positions: null }, /account/],
-    [{ collateral: null }, /account/], [{ accountInfo: null }, /account/], [{ currentLeverage: null }, /Pick your leverage/], [{ collateral: 0 }, /No USDC/], [{ unlisted: true }, /^ETH isn’t listed here$/],
+    [{ collateral: null }, /account/], [{ accountInfo: null }, /account/], [{ currentLeverage: null }, /Enter your leverage/], [{ collateral: 0 }, /No USDC/], [{ unlisted: true }, /^ETH isn’t listed here$/],
     [{ sizeText: "" }, /Enter a size/], [{ sizeText: "9.99" }, /Minimum is \$10/], [{ sizeText: "99999" }, /^Max is \$[\d,]+ at 5×$/], [{ type: "LIMIT" }, /Enter a price/],
   ];
   for (const [o, words] of cases) { const t = tk(o); assert.match(t.label, words); assert.equal(t.ready, false); assert.equal(t.plan, null, `${t.label} must leave nothing to send`); }
@@ -102,16 +102,61 @@ test("25 / 50 / 75 / Max follow the maximum, and Max is always an order Orderly'
 });
 
 test("leverage: nothing changes until the order is placed, and an open position on the coin says so in one line", () => {
-  assert.equal(tk({ leverage: 10 }).leverageNote, null, "flat: hidden");
-  assert.equal(tk({ leverage: 10 }).plan.setLeverage, true);
+  assert.equal(tk({ leverageText: "10" }).leverageNote, null, "flat: hidden");
+  assert.equal(tk({ leverageText: "10" }).plan.setLeverage, true);
   const long = [held(0.1)];
   assert.equal(tk({ positions: long }).leverageNote, null, "same leverage: hidden");
-  assert.equal(tk({ positions: long, leverage: 2 }).leverageNote, "Placing this also moves your open ETH long from 5× to 2×.");
-  assert.equal(tk({ positions: [{ ...held(1), symbol: SOL, mark_price: 100 }], leverage: 2 }).leverageNote, null, "another coin's position isn't touched");
-  assert.deepEqual(T.leverageChoices(5, 100), [1, 2, 5, 10]);
-  assert.deepEqual(T.leverageChoices(3, 100), [1, 2, 3, 5, 10], "the one the account is on is always there");
-  assert.deepEqual(T.leverageChoices(5, 5), [1, 2, 5], "never past the market's maximum");
-  assert.deepEqual(T.leverageChoices(null, null), [1, 2, 5, 10]);
+  assert.equal(tk({ positions: long, leverageText: "2" }).leverageNote, "Placing this also moves your open ETH long from 5× to 2×.");
+  assert.equal(tk({ positions: [{ ...held(1), symbol: SOL, mark_price: 100 }], leverageText: "2" }).leverageNote, null, "another coin's position isn't touched");
+  assert.deepEqual(T.leverageChoices(100), [1, 2, 5, 10]);
+  assert.deepEqual(T.leverageChoices(5), [1, 2, 5], "never past the market's maximum");
+  assert.deepEqual(T.leverageChoices(null), [1, 2, 5, 10]);
+});
+
+test("typed leverage: any whole number the market takes, its range beside the box, over the max is set to the max and says so", () => {
+  const at = (leverageText, o = {}) => { const t = tk({ leverageText, ...o }); return { box: t.leverageBox, lev: t.plan?.leverage ?? null, t }; };
+  const own = at(null);
+  assert.deepEqual([own.box.shown, own.box.maxText, own.box.range, own.box.note, own.lev], ["5", "max 100×", "1 to 100×", null, 5], "untouched: the account's own");
+  assert.equal(at(null, { currentLeverage: 25 }).box.shown, "25", "one that has no pill still shows");
+  assert.deepEqual([at("37").box.shown, at("37").box.note, at("37").lev, at("37").t.plan.setLeverage], ["37", null, 37, true]);
+  assert.equal(at("37").t.marginText.endsWith("at 37×"), true);
+  const over = at("250");
+  assert.deepEqual([over.box.shown, over.lev, over.box.note], ["100", 100, "ETH goes up to 100×, so it’s set to 100×."]);
+  assert.equal(at("1005").lev, 100, "a digit added to a full box changes nothing");
+  assert.deepEqual([at("100").lev, at("100").box.note], [100, null], "the max itself is not over it");
+  const sol = at("50", { symbol: SOL, mark: 100 });
+  assert.deepEqual([sol.box.maxText, sol.lev, sol.box.note], ["max 20×", 20, "SOL goes up to 20×, so it’s set to 20×."], "each market has its own");
+  assert.deepEqual([at("7.5").box.shown, at("7.5").lev, at("7.5").box.note], ["7.5", 7, "Leverage is a whole number, so this uses 7×."], "never 75");
+  for (const blank of ["", "0", "0.9", "."]) { const b = at(blank); assert.deepEqual([b.lev, b.t.label, b.t.leverageNote, b.box.shown], [null, "Enter your leverage", null, blank], `"${blank}" is no leverage, never the account's behind an empty box`); }
+  assert.equal(at("", { positions: [held(0.1)] }).t.leverageNote, null);
+  assert.deepEqual([T.leverageBox({ text: "50", current: 5, max: null, coin: "ETH" }).range, at("50", { infos: {} }).t.plan], [null, null], "the market's rules unread: no range, and no order");
+});
+
+test("a coin Orderly has no leverage for starts at 1×, as in Pro, and the order sets it", () => {
+  const none = tk({ currentLeverage: null, leveragesRead: true });
+  assert.deepEqual([none.leverageBox.shown, none.leverage, none.plan.leverage, none.plan.setLeverage], ["1", 1, 1, true]);
+  assert.equal(none.leverageNote, null);
+  assert.deepEqual([tk({ currentLeverage: null, leveragesRead: false }).label, tk({ currentLeverage: 5, leveragesRead: true }).leverage], ["Enter your leverage", 5], "an unread list is never 1×");
+  assert.equal(tk({ currentLeverage: null, leveragesRead: true, leverageText: "" }).plan, null);
+});
+
+test("the leverage box is never rewritten while it is being typed in: 25 after a clamped 100 must not read 10025", () => {
+  const ui = readFileSync(new URL("../pages/perp/SimpleTicket.tsx", import.meta.url), "utf8");
+  assert.match(ui, /value=\{levOpen \? levText \?\? t\.leverageBox\.shown : t\.leverageBox\.shown\}/);
+  assert.match(ui, /onClick=\{\(e\) => e\.currentTarget\.select\(\)\} onFocus=\{\(e\) => \{ if \(levText != null\) setLev\(t\.leverageBox\.shown\);/, "coming back starts from what is on screen, selected");
+  assert.match(ui, /onBlur=\{\(\) => \{ setLevOpen\(false\);/);
+});
+
+test("funding: this order's own, a day, with the side that pays; what it can't work out is a dash", () => {
+  const funding = { rate: 0.0001, periodH: 8 }; // 3 × 0.01% of $249.90 = 7 cents
+  assert.equal(tk({ funding }).funding, "Funding: you pay about $0.07 a day");
+  assert.equal(tk({ funding, side: "SHORT" }).funding, "Funding: you earn about $0.07 a day");
+  assert.equal(tk({ funding: null }).funding, "Funding —");
+  assert.equal(tk({ funding, sizeText: "" }).funding, "Funding —");
+  assert.equal(tk({ funding, sizeText: "99999" }).funding, "Funding —", "it can't be opened");
+  const p = [held(0.2)];
+  assert.equal(tk({ funding, side: "SHORT", positions: p }).funding, "Funding: none, this order only closes");
+  assert.equal(tk({ funding, side: "SHORT", sizeText: "900", positions: p }).funding, "Funding: you earn about $0.09 a day", "only the $300 it opens the other way");
 });
 
 test("an order against your position says it closes, not what margin it uses, and can't carry its own TP / SL", () => {
@@ -149,7 +194,7 @@ test("TP / SL: the right side of the entry, the money each would make or lose, a
   assert.match(tk({ tpText: "2900" }).label, /Take profit is on the wrong side/);
   assert.match(tk({ slText: "3100" }).label, /Stop loss is on the wrong side/);
   assert.equal(tk({ type: "LIMIT", priceText: "2950", slText: "2960" }).ready, false, "measured from the limit price, not today's");
-  const big = { pct: 100, sizeText: "", leverage: 10 };
+  const big = { pct: 100, sizeText: "", leverageText: "10" };
   const liq = Number(tk(big).est.match(/\$([\d,.]+) ·/)[1].replace(/,/g, ""));
   assert.ok(liq > 2600 && liq < 3000);
   assert.match(tk({ ...big, slText: String(liq - 5) }).label, /past liquidation/);
@@ -197,7 +242,7 @@ test("two taps: the first arms, a double tap is one tap, a late second tap arms 
 test("an armed order lets go the moment anything but the size's drift changes", () => {
   const a = tk().plan;
   assert.equal(T.sameOrder(a, tk({ mark: 3003 }).plan), true, "the price moving a little is the same order");
-  for (const o of [{ side: "SHORT" }, { sizeText: "300" }, { leverage: 10 }, { slText: "2900" }, { type: "LIMIT", priceText: "2950" }, { waiting: "…" }, { mark: 3100 }]) assert.equal(T.sameOrder(a, tk(o).plan), false, JSON.stringify(o));
+  for (const o of [{ side: "SHORT" }, { sizeText: "300" }, { leverageText: "10" }, { slText: "2900" }, { type: "LIMIT", priceText: "2950" }, { waiting: "…" }, { mark: 3100 }]) assert.equal(T.sameOrder(a, tk(o).plan), false, JSON.stringify(o));
 });
 
 test("the bodies: a plain order on /v1/order, exits inside ONE bracket on /v1/algo/order, shaped as the SDK shapes them", () => {
@@ -240,7 +285,7 @@ test("a run that works says the fill Orderly reports; leverage goes first and on
   const a = await line(tk().plan);
   assert.deepEqual([a.tone, a.text], ["ok", "Opened long 0.0833 ETH at $3,001.00."]);
   assert.deepEqual(a.calls.map((c) => c[0]), ["placeOrder", "readOrders"]);
-  const b = await line(tk({ leverage: 10, slText: "2900" }).plan);
+  const b = await line(tk({ leverageText: "10", slText: "2900" }).plan);
   assert.deepEqual(b.calls.map((c) => c[0]), ["setLeverage", "placeAlgo", "readAlgo"]);
   assert.equal(b.text, "Opened long 0.0833 ETH at $3,001.00. SL is on it.");
   const c = await line(tk({ side: "SHORT", positions: [held(0.2)] }).plan);
@@ -250,10 +295,10 @@ test("a run that works says the fill Orderly reports; leverage goes first and on
 });
 
 test("refused = nothing placed, in Orderly's words; refused leverage never sends the order", async () => {
-  const a = await line(tk({ leverage: 10 }).plan, { setLeverage: http(400, "leverage too high") });
+  const a = await line(tk({ leverageText: "10" }).plan, { setLeverage: http(400, "leverage too high") });
   assert.deepEqual(a.calls.map((c) => c[0]), ["setLeverage"]);
   assert.match(a.text, /^Nothing was placed\. Orderly refused the leverage change: leverage too high/);
-  const b = await line(tk({ leverage: 10 }).plan, { placeOrder: { success: false, message: "margin insufficient" } });
+  const b = await line(tk({ leverageText: "10" }).plan, { placeOrder: { success: false, message: "margin insufficient" } });
   assert.equal(b.text, "Nothing was placed. Orderly refused the order: margin insufficient. ETH leverage is now 10×.");
   assert.equal(b.tone, "info");
   const d = await line(tk().plan, { readOrders: ok({ rows: [{ order_id: 7, client_order_id: "nxsT", status: "CANCELLED", total_executed_quantity: 0 }] }) });

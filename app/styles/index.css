@@ -1281,6 +1281,13 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
 .nx-ticket-row { display: flex; justify-content: space-between; gap: 8px; }
+.nx-ticket-top { align-items: center; }
+.nx-ticket-top .nx-ticket-sides { flex: 1; }
+.nx-ticket-lev { align-items: center; }
+.nx-ticket-lev .nx-ticket-field { flex-shrink: 0; height: 36px; padding: 0 10px; }
+.nx-ticket-lev .nx-ticket-field input { flex: none; width: 3.5ch; text-align: right; }
+.nx-ticket-lev .nx-ticket-pills { margin-left: auto; }
+.nx-ticket-lev .nx-ticket-pills button { padding: 0 7px; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
 .nx-ticket-pills button, .nx-ticket-pcts button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
 .nx-ticket-pcts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1294,16 +1301,19 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-field input::placeholder { color: var(--nx-fog); opacity: 0.6; }
 .nx-ticket-link { height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; }
 .nx-ticket-split { display: flex; justify-content: space-between; gap: 10px; min-height: 18px; }
-.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
+.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
 .nx-ticket-how { min-height: 18px; }
+/* two lines always: what happened swaps in here, and the button under it must not move */
+.nx-ticket-said { display: grid; align-content: center; min-height: 36px; }
 .nx-ticket-alarm { padding: 10px 12px; border: 1px solid var(--nx-border-strong); border-radius: 12px; }
 /* the second tap is on this button: it scrolls clear of the bottom bar when the first one lands */
 .nx-ticket-cta { scroll-margin-bottom: calc(var(--nx-nav-reserve, 0px) + 12px); }
 .nx-ticket .nx-ticket-auth { height: 48px; font-size: 14px; }
 .nx-order-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--nx-border); }
 .nx-position-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 10px; margin-top: 10px; }
+.nx-order-row:last-child { border-bottom: none; }
 .nx-simple-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; min-height: 44px; margin-top: 14px; padding: 12px 0 0; background: none; border: none; border-top: 1px solid var(--nx-border); text-align: left; cursor: pointer; }
 .nx-market-sheet { position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; height: min(78dvh, 640px); padding-bottom: var(--nx-safe-bottom, 0px); border-radius: 14px 14px 0 0; box-sizing: border-box; }
 .nx-market-sheet input::placeholder { color: var(--nx-fog); }

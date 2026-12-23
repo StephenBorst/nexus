@@ -59,7 +59,7 @@ test("registered as signed: scoreboard, brain (paper) and house run", () => {
   assert.deepEqual([...DRAFT_READS_12], []);
   assert.equal(AXES.find((a) => a.name === AXIS)?.gen, rangeZFadeEvents);
   assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-23T00:00:00Z",
-    doc: "docs/research/batch12-range-z-fade-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+    doc: "docs/research/batch12-range-z-fade-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
   assert.ok(BRAIN_READS.includes(AXIS) && HOUSE_RUNS_OPEN.includes(AXIS));
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
   assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);

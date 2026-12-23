@@ -90,8 +90,8 @@ function exactLine(axisName, scorecard) {
   const day = since.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const k = Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
   return k >= 30
-    ? `The 2× rule itself is registered from ${day}: ${k} out-of-sample events, its stage is on /proof.`
-    : `The 2× rule itself is registered from ${day}: ${k} of 30 out-of-sample events, not graded yet.`;
+    ? `The 2× rule itself is registered from ${day}: ${k} out-of-sample events, its record is on /proof.`
+    : `The 2× rule itself is registered from ${day}: ${k} out-of-sample events, too few to say much.`;
 }
 export const UNGRADED_LENSES = Object.freeze(["forecast", "catalysts", "venues"]);
 

@@ -2,24 +2,24 @@
   "note": "Baseline for tools/perf/bundleBudget.mjs. Rewrite on purpose with --write.",
   "routes": {
     "/lab": {
-      "raw": 3537343,
-      "gzip": 1069807
+      "raw": 3514872,
+      "gzip": 1062844
     },
     "/proof": {
-      "raw": 3554509,
-      "gzip": 1069056
+      "raw": 3433887,
+      "gzip": 1028499
     },
     "/intel": {
-      "raw": 3424466,
-      "gzip": 1025633
+      "raw": 3409125,
+      "gzip": 1018765
     },
     "/perp": {
-      "raw": 3445038,
-      "gzip": 1038888
+      "raw": 3441902,
+      "gzip": 1038675
     },
     "/perp pro": {
-      "raw": 4662074,
-      "gzip": 1382618
+      "raw": 4654356,
+      "gzip": 1380658
     }
   }
 }

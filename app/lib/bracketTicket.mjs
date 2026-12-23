@@ -10,8 +10,8 @@
 //     that doesn't fit = a refusal that says the smallest risk that works, never a quiet bump;
 //   • the book after: the risk desk's own math (riskDesk.mjs) run with and without the new position;
 //   • readiness: every source named; one unread = submit off, the source said in words, never a guess;
-//   • words: a read is NAMED only when it is CLEARED; otherwise the ticket is the house contract and the read's stage is
-//     a plain fact beside it, unnamed (borst: "only name a read on the ticket if that read is CLEARED");
+//   • words: a read is NAMED only while it is switched live; otherwise the ticket is the house contract and the read is a
+//     plain fact beside it, unnamed;
 //   • the Orderly bodies, built as the SDK builds them (backstop.mjs's shape, + a take-profit child), and the call.
 // Orderly has no time-stop order: the 168h close is the grader's (the call declares `timeStopH: 168`) and a reminder.
 
@@ -220,14 +220,14 @@ export function unreadLine(unread) {
 }
 
 /**
- * The ticket's heading. A read is named only when CLEARED; otherwise the trade is the house contract and the read's
- * stage is a fact beside it, unnamed. `read` = { label, stageWord, cleared } of the read that flagged this coin, or null.
+ * The ticket's heading. A read is named only while it is switched live; otherwise the trade is the house contract and
+ * the read is a fact beside it, unnamed. `read` = { label, live } of the read that flagged this coin, or null.
  */
 export function ticketFrame(read) {
-  if (read && read.cleared === true && read.label) {
-    return { title: read.label, chip: "CLEARED", line: `${read.label} passed its bar on /proof. The trade uses its graded exit: ${CONTRACT_LINE.replace(/^House contract: /, "")}` };
+  if (read && read.live === true && read.label) {
+    return { title: read.label, chip: "LIVE", line: `${read.label} is switched live on /proof. The trade uses the house exit: ${CONTRACT_LINE.replace(/^House contract: /, "")}` };
   }
-  const fact = read && read.stageWord ? `A registered read is on this coin. Its stage: ${read.stageWord}. It hasn’t cleared its bar, so the ticket doesn’t name it.` : null;
+  const fact = read && read.label ? "A registered read is on this coin. It trades on paper only, so the ticket doesn’t name it." : null;
   return { title: "House contract", chip: null, line: fact ? `${CONTRACT_LINE} ${fact}` : CONTRACT_LINE };
 }
 

@@ -142,7 +142,7 @@ test("stamped at the later of the coin's row and the basket's latest row (nothin
 // ── Registration ────────────────────────────────────────────────────────────────────────────────────────────────────
 test("registered: on the scoreboard with this very body, counted from 2026-12-19, holdout line included, house run pending", () => {
   const reg = REGISTERED_READS.find((r) => r.axis === "relative_reversal");
-  assert.deepEqual({ ...reg }, { axis: "relative_reversal", side: "BOTH", registeredAt: "2026-12-19T00:00:00Z", doc: "docs/research/batch10-relative-reversal-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+  assert.deepEqual({ ...reg }, { axis: "relative_reversal", side: "BOTH", registeredAt: "2026-12-19T00:00:00Z", doc: "docs/research/batch10-relative-reversal-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
   assert.equal(AXES.find((a) => a.name === "relative_reversal")?.gen, relativeReversalEvents);
   assert.equal(EXPLORER_GENS.relative_reversal, relativeReversalEvents);
   assert.ok(BRAIN_READS.includes("relative_reversal"), "the brain can run it on paper (REGISTERED_READ)");

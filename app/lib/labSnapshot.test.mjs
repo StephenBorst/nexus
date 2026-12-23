@@ -3,17 +3,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  slimBoard, PICK, pickJudge, judgeReads, parseHave, etagOf, snapshotReply, snapshotRequest, mergeSnapshot, snapshotOk,
-  partData, partStale, SNAPSHOT_VERSION, JUDGE_PREFIX,
+  slimBoard, PICK, SNAPSHOT_PARTS, parseHave, etagOf, snapshotReply, snapshotRequest, mergeSnapshot, snapshotOk,
+  partData, partStale, SNAPSHOT_VERSION, GRADED_EXIT_AXIS,
 } from "./labSnapshot.mjs";
 import { readLabels, paperRows } from "./agentShowcase.mjs";
 import { readBlock } from "./readBlock.mjs";
 import { createLabFeed } from "./labFeed.mjs";
-import { GRADED_EXIT_AXIS as WATCHED_EXIT_AXIS } from "./pipelineWatch.mjs";
-import { GRADED_EXIT_AXIS } from "./labSnapshot.mjs";
 
-test("the graded-exit axis the slim board keeps whole is the watcher's own", () => {
-  assert.equal(GRADED_EXIT_AXIS, WATCHED_EXIT_AXIS);
+test("the parts it serves, and the axis the slim board keeps whole", () => {
+  assert.deepEqual([...SNAPSHOT_PARTS], ["board", "counts", "halt", "live"]);
+  assert.equal(GRADED_EXIT_AXIS, "basis_x_cvd");
 });
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
@@ -30,22 +29,21 @@ const BOARD = {
   holdout: { axes: [{ name: "basis_x_cvd", regimeWindow: { trades: 2 } }, { name: "btc_lead_lag", huge: Array(100).fill(1) }] },
   pipeline: {
     reads: [
-      { axis: "btc_lead_lag", stage: "PAPER", next: "30 closed paper trades", registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 198, meanR: 0.3 }, paperWallet: "0x1f74" },
-      { axis: "level_reclaim", stage: "REGISTERED", next: "5 more out-of-sample events", registeredAt: "2026-10-17T00:00:00Z", numbers: { events: 40 } },
-      { axis: "funding_basis_split", stage: "REGISTERED", next: "mean R > 0", registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 60 } },
+      { axis: "btc_lead_lag", status: "running", live: false, registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 198, meanR: 0.3 }, paperWallet: "0x1f74" },
+      { axis: "level_reclaim", status: "running", live: false, registeredAt: "2026-10-17T00:00:00Z", numbers: { events: 40 } },
+      { axis: "funding_basis_split", status: "running", live: false, registeredAt: "2026-11-08T00:00:00Z", numbers: { events: 60 } },
     ],
-    rules: { leadMinEvents: 30 },
   },
 };
-const COUNTS = { runs: { btc_lead_lag: { count: 14, target: 30, wins: 6 }, level_reclaim: { count: 28, target: 30 }, funding_basis_split: { count: 30, target: 30 } } };
+const COUNTS = { runs: { btc_lead_lag: { count: 14, wins: 6 }, level_reclaim: { count: 28 }, funding_basis_split: { count: 30 } } };
 
 test("the slim board: a tenth of the bytes, the same names and read blocks", () => {
   const slim = slimBoard(BOARD);
   assert.ok(JSON.stringify(slim).length < JSON.stringify(BOARD).length / 2);
   assert.deepEqual(readLabels(slim), readLabels(BOARD));
   for (const r of BOARD.pipeline.reads) {
-    assert.deepEqual(readBlock({ read: r.axis, reads: slim.pipeline.reads, paper: COUNTS.runs[r.axis] }),
-      readBlock({ read: r.axis, reads: BOARD.pipeline.reads, paper: COUNTS.runs[r.axis] }));
+    assert.deepEqual(readBlock({ read: r.axis, reads: slim.pipeline.reads }),
+      readBlock({ read: r.axis, reads: BOARD.pipeline.reads }));
   }
   assert.deepEqual(slim.axes.find((a) => a.name === "basis_x_cvd"), BOARD.axes[2], "the graded-exit axis is kept whole");
   assert.deepEqual(slim.axes.find((a) => a.name === "btc_lead_lag"), { name: "btc_lead_lag", label: "BTC leads, alts follow" });
@@ -66,23 +64,9 @@ test("each part's pick: a failed or odd reply is unread (null), never an empty l
   assert.equal(PICK.board(503, { error: "scoreboard_unavailable" }), null);
 });
 
-test("a judgment part: the 404 'no judgment page' body is a read, anything else that failed is not; asOf left out", () => {
-  assert.deepEqual(pickJudge(404, { ok: false, error: "no_judgment", axis: "x" }), { ok: false, error: "no_judgment", axis: "x" });
-  assert.equal(pickJudge(404, { error: "other" }), null);
-  assert.equal(pickJudge(500, { ok: true }), null);
-  assert.deepEqual(pickJudge(200, { ok: true, asOf: "t", verdict: "PENDING", count: 30 }), { ok: true, verdict: "PENDING", count: 30 });
-});
-
-test("the judged reads: the Shelf's own rule (Tradeable / Paper, or 30+ paper trades); counts unread = stage only", () => {
-  const slim = slimBoard(BOARD);
-  assert.deepEqual(judgeReads(slim, COUNTS), ["btc_lead_lag", "funding_basis_split"]);
-  assert.deepEqual(judgeReads(slim, null), ["btc_lead_lag"]);
-  assert.deepEqual(judgeReads(null, COUNTS), []);
-});
-
 test("have: name:etag pairs; anything malformed is ignored (that part is then sent whole)", () => {
-  const h = parseHave("board:0123456789abcdef,counts:zz,judge.btc_lead_lag:abcdef0123456789,:aa,bad");
-  assert.deepEqual([...h], [["board", "0123456789abcdef"], ["judge.btc_lead_lag", "abcdef0123456789"]]);
+  const h = parseHave("board:0123456789abcdef,counts:zz,halt:abcdef0123456789,:aa,bad");
+  assert.deepEqual([...h], [["board", "0123456789abcdef"], ["halt", "abcdef0123456789"]]);
   assert.equal(parseHave("").size, 0);
   assert.equal(parseHave(null).size, 0);
 });
@@ -144,7 +128,7 @@ test("the client: asks with what it holds, keeps a held part on 'unchanged', kee
   assert.equal(mergeSnapshot(s1, 500, null), null);
   assert.equal(partData(undefined, "board"), undefined, "still reading");
   assert.equal(partData(null, "board"), null, "the whole snapshot unread");
-  assert.equal(partData(s1, `${JUDGE_PREFIX}nope`), null);
+  assert.equal(partData(s1, "nope"), null);
 });
 
 test("the preview's lines from snapshot parts: unread says unread, never a count of 0", () => {

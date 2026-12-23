@@ -20,7 +20,7 @@ export const REGIME_RULES = Object.freeze({
   staleBarH: 3,            // BTC's newest recorded hourly bar older than this = the trend / vol are unread
 });
 
-export const REGIME_NOTE = "A label on the market, not a signal. Not graded.";
+export const REGIME_NOTE = "A label on the market. Not graded.";
 
 /** "Regime · BTC 4h DOWN · Vol NORMAL · Macro CLEAR"; an unread part says "unread". */
 export function regimeLine(r) {

@@ -54,7 +54,7 @@ export function tradeUsd(row, { feeBps, fmap }) {
   const opened = ms(row?.opened_at), closed = ms(row?.closed_at);
   const side = row?.direction === "LONG" || row?.direction === "SHORT" ? row.direction : null;
   if (!(entry > 0) || !(exit > 0) || !(stopPct > 0) || opened == null || closed == null || !side) return null;
-  // the 30-trade judge's own cost arithmetic (paperJudge.mjs judgeTrade)
+  // move − taker fee on both legs − funding paid while held (marketStory.test.mjs pins the arithmetic)
   const funding = heldFundingBps(fmap, Math.round(opened / 3_600_000), Math.max(1, Math.round((closed - opened) / 3_600_000)), side);
   if (funding == null) return null;
   const moveBps = (exit / entry - 1) * (side === "LONG" ? 1 : -1) * 10_000;
@@ -159,7 +159,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   for (const f of FAMILIES) for (const axis of f.reads) {
     const b = byAxis.get(axis);
     const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
-    board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
+    board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null, status: b?.status, live: b?.live }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
     if (!b || b.unread) continue;
     leftOut += p.leftOut.filter((t) => t > since).length;
     trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));

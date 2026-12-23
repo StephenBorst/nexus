@@ -6,12 +6,10 @@
 //   - says "unread" when a source wasn't read and "none yet" when it was read and is empty, never a guess or a 0;
 //   - carries its own `as_of` so the answer can cite when each number was read.
 // The tools run in the browser, so BYOK and hosted PRO answer from the same shapers.
-import { verdictWords } from "./paperVerdicts.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { regimeLine, REGIME_NOTE, REGIME_RULES } from "./regimeLine.mjs";
 import { dayWindowText, EXIT_WORDS, agoText } from "./agentStory.mjs";
 import { quietLine } from "./quietLine.mjs";
-import { PAPER_MIN_TRADES } from "./readPipeline.mjs";
 
 const iso = (ms) => (Number.isFinite(Number(ms)) && Number(ms) > 0 ? new Date(Number(ms)).toISOString() : null);
 const ms = (x) => { if (x == null) return null; const n = typeof x === "number" ? x : Date.parse(x); return Number.isFinite(n) ? n : null; };
@@ -74,11 +72,11 @@ function tradeRow(t, stampsById, axis) {
 
 /**
  * GET /signals/paper-run/:axis (+ the read's scoreboard row, + this month's regime stamps when read) → the copilot's view.
- * Each trade's R stands alone: no sum or average before the 30-trade judgment (the paper run page's rule).
+ * Each trade's R stands alone: never a sum or average (these rows have no fees or funding).
  * @param {any} run
- * @param {{ axis?: string, label?: string|null, pipelineRow?: any, stamps?: any[]|null, verdict?: any, now?: number }} [opts]
+ * @param {{ axis?: string, label?: string|null, pipelineRow?: any, stamps?: any[]|null, now?: number }} [opts]
  */
-export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, verdict = undefined, now: _now } = {}) {
+export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null, stamps = null, now: _now } = {}) {
   if (!run || run.ok === false) {
     return { read: axis, label, unread: run?.error === "no_paper_wallet" ? false : true,
       say: run?.error === "no_paper_wallet" ? `${label || axis} has no paper run of its own. Say so.` : "This paper run couldn't be read right now. Say so; don't guess its trades." };
@@ -88,19 +86,17 @@ export function paperRunForCopilot(run, { axis, label = null, pipelineRow = null
   return {
     read: axis, label, as_of: run.asOf || null,
     rule_in_words: label, rule_page: run.doc ? `https://github.com/StephenBorst/nexus/blob/main/${run.doc}` : null,
-    stage: pipelineRow?.stage ?? "unread",
+    status: pipelineRow?.status ?? "unread", live: pipelineRow ? pipelineRow.live === true : "unread",
     record_since_registration: pipelineRow?.numbers ? { signals: pipelineRow.numbers.events ?? 0, mean_r: num(pipelineRow.numbers.meanR), beat_pct_of_random_runs: num(pipelineRow.numbers.beatsRandomPct) } : "unread",
     paper_run: {
-      trades: run.count ?? 0, of: run.target ?? PAPER_MIN_TRADES, wins: run.wins ?? null,
+      trades: run.count ?? 0, wins: run.wins ?? null,
       exits: run.exits || null, started: run.startedAt || null, house_run: !!run.house,
       open_trade: run.open ? tradeRow(run.open, byId, axis) : null,
       last_closed: closed.map((t) => tradeRow(t, byId, axis)),
       sitting_out: !run.open && run.quiet?.text ? { reason: run.quiet.text, checked_min_ago: run.quiet.ageMin ?? null } : null,
     },
     regime_tags: byId ? "read" : "unread",
-    // The recorded 30-trade verdict (FAIL-day drill 2026-12-05): its words from paperVerdicts.mjs, else "not judged yet".
-    judgment: verdict === undefined ? "unread" : verdict?.recorded ? { verdict: verdict.verdict, judged_at: verdict.judgedAt ?? null, in_words: verdictWords(verdict) } : "not judged yet",
-    note: `Why a trade opened: the read's rule fired on that coin (rule_in_words; the full rule is on rule_page). The run records no more than that: don't invent a reason. Each trade's R stands alone; never sum or average R before the ${PAPER_MIN_TRADES}-trade judgment. The paper run and the record since registration are two samples: name them apart.`,
+    note: `Why a trade opened: the read's rule fired on that coin (rule_in_words; the full rule is on rule_page). The run records no more than that: don't invent a reason. Each trade's R stands alone; never sum or average it: these rows carry no fees or funding. The paper run and the record since registration are two samples: name them apart.`,
   };
 }
 
@@ -109,9 +105,9 @@ export function paperCountsForCopilot(reply, labels = {}) {
   if (!reply || !reply.runs) return { unread: true, say: "The paper runs couldn't be read right now. Say so." };
   const rows = Object.entries(reply.runs).map(([axis, r]) => (r?.unread
     ? { read: axis, label: labels[axis] || null, unread: true }
-    : { read: axis, label: labels[axis] || null, trades: r?.count ?? 0, of: r?.target ?? PAPER_MIN_TRADES, wins: r?.wins ?? null, trade_open: !!r?.open }))
+    : { read: axis, label: labels[axis] || null, trades: r?.count ?? 0, wins: r?.wins ?? null, trade_open: !!r?.open }))
     .sort((a, b) => (b.trades ?? -1) - (a.trades ?? -1));
-  return { runs: rows, note: `Counts only: a run is judged at ${PAPER_MIN_TRADES} trades, after fees. Ask get_paper_run for one read's trades.` };
+  return { runs: rows, note: "Counts of closed paper trades. Ask get_paper_run for one read's trades." };
 }
 
 // ── The connected user's agent ──────────────────────────────────────────────────────────────────────────────────────

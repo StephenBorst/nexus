@@ -1,6 +1,6 @@
 // lab-api's scheduled jobs leave a heartbeat (2026-11-16, borst: "a call missed the Lab and nobody was told"). The
 // brain and exec already stamp ops:brain:heartbeat / ops:exec:heartbeat for the ops monitor; lab-api's own jobs (the
-// minute grader, the on-chain watchdog, the paper tape check, the paper judge, the scoreboard rebuild) stamped nothing,
+// minute grader, the on-chain watchdog, the paper tape check, the scoreboard rebuild) stamped nothing,
 // so a job that kept throwing left only a log line. Each now stamps its own key after a run that finished; the daily
 // digest names any that are late, and the ops monitor (nexus-ledger-anchor) alerts when the minute grader's stamp goes
 // stale, which also means lab-api's scheduler itself stopped (the digest can't say that: it runs on the same cron).
@@ -11,7 +11,6 @@ export const JOBS = Object.freeze([
   { id: "m1", label: "minute grader", maxMin: 15 },          // stamped on every 5th minute's successful run
   { id: "regwatch", label: "on-chain watchdog", maxMin: 20 },
   { id: "tape", label: "paper tape check", maxMin: 150 },
-  { id: "judge", label: "paper judge", maxMin: 150 },
   { id: "scoreboard", label: "scoreboard rebuild", maxMin: 150 },
   // The calendar-windows study's release log (macroLog.mjs, */5): stamped only after a run that READ the macro calendar.
   // /intel/calendar forgets a release 6h after it is out, so a stall past ~5h50m loses releases for good (their hours

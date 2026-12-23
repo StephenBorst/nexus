@@ -55,11 +55,24 @@ test("a position card: P&L at the mark, signed both ways, and a side is a word",
   assert.equal(positionCard(pos({ position_qty: 0 })), null);
 });
 
+test("the card says what the position costs to hold", () => {
+  const funding = { rate: 0.0001, periodH: 8 };
+  assert.equal(positionCard(pos(), { funding }).funding, "Funding: you pay about $0.90 a day");
+  assert.equal(positionCard(pos({ position_qty: -2 }), { funding }).funding, "Funding: you earn about $0.90 a day");
+  assert.equal(positionCard(pos()).funding, "Funding —");
+  assert.equal(positionCards([pos()], { funding: { [pos().symbol]: funding } })[0].funding, "Funding: you pay about $0.90 a day");
+});
+
 test("close to liquidation is said on the card, the most serious line only", () => {
   assert.equal(positionCard(pos({ est_liq_price: 1450 })).flag.level, "warn");
   assert.equal(positionCard(pos({ est_liq_price: 1380 })).flag.level, "watch");
   assert.equal(positionCard(pos({ est_liq_price: 1450 })).noStop, true, "the button to set one shows whatever the line says");
   assert.equal(positionCard(pos({ full_tp_sl: { sl_trigger_price: 1300 } })).noStop, false);
+});
+
+test("no stop: until liquidation when there is one, and nothing at all when there isn't", () => {
+  assert.match(positionCard(pos({ est_liq_price: 1000 })).flag.text, /^No stop resting on ETH\. The loss is open until liquidation \(about \$[\d,.]+\)\.$/);
+  assert.equal(positionCard(pos({ est_liq_price: null })).flag.text, "No stop resting on ETH, so nothing limits the loss.");
 });
 
 test("the market on screen comes first, then the biggest; closed rows drop out", () => {

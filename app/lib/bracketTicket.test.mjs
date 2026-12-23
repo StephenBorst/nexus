@@ -109,19 +109,19 @@ test("readiness: an open position here, a venue market or a refused size blocks,
     "an unread position is said as unread, never guessed as held");
 });
 
-test("the frame: a read is named only when CLEARED; otherwise the house contract + its stage, unnamed", () => {
-  const cleared = ticketFrame({ label: "BTC leads, alts follow", stageWord: "Cleared", cleared: true });
-  assert.equal(cleared.title, "BTC leads, alts follow");
-  assert.equal(cleared.chip, "CLEARED");
-  const testing = ticketFrame({ label: "BTC leads, alts follow", stageWord: "Still testing", cleared: false });
+test("the frame: a read is named only when switched live; otherwise the house contract, unnamed", () => {
+  const live = ticketFrame({ label: "BTC leads, alts follow", live: true });
+  assert.equal(live.title, "BTC leads, alts follow");
+  assert.equal(live.chip, "LIVE");
+  const testing = ticketFrame({ label: "BTC leads, alts follow", live: false });
   assert.equal(testing.title, "House contract");
   assert.equal(testing.chip, null);
-  assert.doesNotMatch(JSON.stringify(testing), /BTC leads/, "never named before it clears");
-  assert.match(testing.line, /Its stage: Still testing\. It hasn’t cleared its bar/);
-  const lead = ticketFrame({ label: "X", stageWord: "Lead", cleared: undefined });
-  assert.equal(lead.title, "House contract", "only cleared === true names it");
+  assert.doesNotMatch(JSON.stringify(testing), /BTC leads/, "never named while it is paper only");
+  assert.match(testing.line, /It trades on paper only, so the ticket doesn’t name it\./);
+  const odd = ticketFrame({ label: "X", live: undefined });
+  assert.equal(odd.title, "House contract", "only live === true names it");
   assert.equal(ticketFrame(null).line, CONTRACT_LINE);
-  for (const f of [cleared, testing, lead, ticketFrame(null)]) {
+  for (const f of [live, testing, odd, ticketFrame(null)]) {
     assert.doesNotMatch(`${f.title} ${f.line}`, /\b(edge|proven|guaranteed|should|buy now|sell now|crowded|alpha)\b/i);
   }
 });

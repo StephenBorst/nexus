@@ -6,6 +6,7 @@ import { useParams } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { C, UI, SIGNAL } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { useLiveRows } from "@/hooks/useLivePrices";
 import { useRiskDesk } from "@/hooks/useRiskDesk";
 import { riskLine, LIQ_NEAR_PCT, LIQ_WATCH_PCT } from "@/lib/riskDesk.mjs";
 
@@ -18,7 +19,7 @@ export default function PositionRiskLine() {
 function Inner() {
   const { symbol } = useParams();
   const isMobile = useIsMobile();
-  const { desk } = useRiskDesk();
+  const { desk } = useRiskDesk(useLiveRows());
   const p = desk.positions.find((x) => x.symbol === symbol);
   if (!p) return null;
   const danger = (p.stop.kind === "full" && p.stop.pastLiq) || (p.liqDistPct != null && p.liqDistPct <= LIQ_NEAR_PCT);

@@ -1,6 +1,6 @@
 // ── The Lab snapshot (borst 2026-12-11, Live Spine S3, $0): one request for the Lab's slow boards ──────────────────────
 // Before: the Strategy Shelf, each read block and the logged-out agent preview each made their own one-shot reads (the
-// 382 KB scoreboard, the paper counts, one /signals/paper-judge per read, the live-entry switch, the live agents), never
+// 382 KB scoreboard, the paper counts, the live-entry switch, the live agents), never
 // refreshed, with no age and no "unread" for most of them. Now one endpoint, GET /lab/snapshot
 // (workers/nexus-lab-api/routes-labsnapshot.mjs), serves them as named PARTS, each with its own etag:
 //   • the client sends the etags it holds (`?have=board:3f…,counts:9a…`, a query parameter so no CORS preflight);
@@ -10,15 +10,12 @@
 // Rules here are shared by the worker and the browser; tested (labSnapshot.test.mjs). Reads only; nothing is graded here.
 
 import { REGIME_WINDOW } from "./regimeWindow.mjs";
-import { judgmentNeeded, judgmentFromReply } from "./readBlock.mjs";
 
 export const SNAPSHOT_PATH = "/lab/snapshot";
-export const SNAPSHOT_VERSION = 1;
-/** Parts the snapshot always serves; `judge.<read>` parts are added for each read whose block needs its judgment. */
+export const SNAPSHOT_VERSION = 2; // 2 (2026-12-23): no judge.<read> parts
+/** The parts the snapshot serves. */
 export const SNAPSHOT_PARTS = Object.freeze(["board", "counts", "halt", "live"]);
-export const JUDGE_PREFIX = "judge.";
-/** The Basis × CVD graded exit's axis (pipelineWatch.mjs GRADED_EXIT_AXIS, test-pinned equal): kept whole by slimBoard.
- *  Copied, not imported, so the read block's bundle doesn't carry the watcher. */
+/** The Basis × CVD graded exit's axis: kept whole by slimBoard. */
 export const GRADED_EXIT_AXIS = "basis_x_cvd";
 const PART_NAME = /^[a-z0-9_.]{1,80}$/;
 const ETAG = /^[0-9a-f]{8,64}$/;
@@ -54,22 +51,6 @@ export const PICK = Object.freeze({
   // The live agents: a count only (the preview prints one line). A reply that names a list it couldn't read is unread.
   live: (status, b) => (status === 200 && b && Number.isFinite(b.count) && !(Array.isArray(b.unread) && b.unread.length) ? { count: b.count } : null),
 });
-
-/** A /signals/paper-judge/:read reply as the read block reads it (the 404 "no judgment page" body counts), minus `asOf`. */
-export function pickJudge(status, b) {
-  const j = judgmentFromReply(status, b);
-  if (!j) return null;
-  const { asOf, ...rest } = j;
-  return rest;
-}
-
-/** The reads whose block needs its judgment: the Shelf's rule (judgmentNeeded), from the board and the counts. */
-export function judgeReads(board, counts) {
-  const reads = Array.isArray(board?.pipeline?.reads) ? board.pipeline.reads : [];
-  const runs = counts?.runs || null;
-  return reads.filter((r) => r && typeof r.axis === "string" && PART_NAME.test(r.axis) && judgmentNeeded(r, runs ? runs[r.axis] || null : null))
-    .map((r) => r.axis);
-}
 
 /** The query's `have`: name:etag pairs, comma separated. Malformed pairs are ignored (then that part is sent whole). */
 export function parseHave(raw) {

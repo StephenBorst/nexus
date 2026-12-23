@@ -100,38 +100,29 @@ test("engines counted apart and named; both house wallets left out; the wrangler
   assert.ok(!m[1].toLowerCase().includes("0xd9f7b3273b504e1473c3faba6341299d0ec9b449"));
 });
 
-test("signals: the cleared read with its paper count; last good board reused ≤6h after the scoreboard cache expires, then no claim", async () => {
+test("signals: only a read switched live, with its paper count; the last good board serves ≤6h, then no claim", async () => {
   const { registrationFor } = await import("../../app/lib/readPipeline.mjs");
-  const wallet = registrationFor("level_reclaim").paperWallet.toLowerCase();
-  const T0 = Date.parse("2026-11-05T12:00:00Z");
-  const board = { asOf: new Date(T0).toISOString(), pipeline: { reads: [{ axis: "level_reclaim", stage: "PAPER", numbers: { exitTrades: 42, exitNetBps: 25.2 } }] } };
-  const LAB_STORE = fakeKv({ "axisbt:v21:min20": JSON.stringify(board) });
+  const wallet = registrationFor("level_reclaim").paperWallet.toLowerCase(), scorecardKey = "axisbt:v21:min20";
+  const T0 = Date.parse("2026-11-05T12:00:00Z"), live = (axis) => axis === "level_reclaim";
+  const board = { asOf: new Date(T0).toISOString(), pipeline: { reads: [{ axis: "level_reclaim", live: true, numbers: { exitTrades: 42, exitNetBps: 25.2 } }] } };
+  const LAB_STORE = fakeKv({ [scorecardKey]: JSON.stringify(board), "pjudge:level_reclaim": JSON.stringify({ verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 99, usable: 300 } }) });
   const NEXUS_AGENT = fakeKv({ [`agent:state:${wallet}`]: JSON.stringify({ paper_agg: { trades: 3, net: 999 } }) });
   const env = { LAB_STORE, NEXUS_AGENT };
-  // Since 2026-11-17 a claim needs the recorded paper PASS too (and no promotion lock: none given here).
-  const unjudged = await buildPulse(env, { now: T0 + 60000, scorecardKey: "axisbt:v21:min20", locks: {} });
-  assert.equal(unjudged.headline.cleared, false, "served Paper with a positive exit net, no recorded PASS: no claim");
-  await LAB_STORE.put("pjudge:level_reclaim", JSON.stringify({ verdict: "PASS", count: 30, randomCheck: { verdict: "BEAT", pctBeaten: 93, usable: 300 } }) /* badge bar v2 */);
-  const locked = await buildPulse(env, { now: T0 + 60000, scorecardKey: "axisbt:v21:min20" });
-  assert.equal(locked.headline.cleared, false, "the real promotion locks hold level_reclaim back (locked 2026-11-15)");
-  const p = await buildPulse(env, { now: T0 + 60000, scorecardKey: "axisbt:v21:min20", locks: {} });
+  const today = await buildPulse(env, { now: T0 + 60000, scorecardKey });
+  assert.deepEqual([today.headline.cleared, today.signals], [false, []], "the registry says no: a served flag, a good number or an old recorded PASS claims nothing");
+  const p = await buildPulse(env, { now: T0 + 60000, scorecardKey, live });
   assert.equal(p.headline.cleared, true);
-  assert.deepEqual(p.signals.map((x) => [x.axis, x.stage, x.trades, x.paper.trades, x.paper.target]), [["level_reclaim", "PAPER", 42, 3, 30]]);
+  assert.deepEqual(p.signals.map((x) => [x.axis, x.trades, x.paper.trades]), [["level_reclaim", 42, 3]]);
   assert.equal(JSON.stringify(p.signals).includes("999"), false, "no paper P&L leaves the record");
   assert.ok(LAB_STORE.puts.some((x) => x.k === PULSE_BOARD_KEY));
   // the scoreboard cache expires: the last good board still serves (paper count re-read), within 6h of its asOf
-  await LAB_STORE.put("axisbt:v21:min20", undefined); LAB_STORE.get = ((orig) => async (k) => (k === "axisbt:v21:min20" ? null : orig(k)))(LAB_STORE.get);
+  LAB_STORE.get = ((orig) => async (k) => (k === scorecardKey ? null : orig(k)))(LAB_STORE.get);
   await NEXUS_AGENT.put(`agent:state:${wallet}`, JSON.stringify({ paper_agg: { trades: 4 } }));
-  const later = await buildPulse(env, { now: T0 + 5 * 3600e3, scorecardKey: "axisbt:v21:min20", locks: {} });
+  const later = await buildPulse(env, { now: T0 + 5 * 3600e3, scorecardKey, live });
   assert.equal(later.headline.cleared, true);
   assert.equal(later.signals[0].paper.trades, 4);
-  const stale = await buildPulse(env, { now: T0 + 7 * 3600e3, scorecardKey: "axisbt:v21:min20", locks: {} });
+  await NEXUS_AGENT.put(`agent:state:${wallet}`, null);
+  assert.equal((await buildPulse(env, { now: T0 + 5 * 3600e3, scorecardKey, live })).signals[0].paper.trades, null, "no state = unread, never 0");
+  const stale = await buildPulse(env, { now: T0 + 7 * 3600e3, scorecardKey, live });
   assert.deepEqual([stale.headline, stale.signals], [null, []]);
-});
-
-test("paper count: a wallet with no state yet is unread (null), never 0", async () => {
-  const board = { asOf: new Date(NOW).toISOString(), pipeline: { reads: [{ axis: "level_reclaim", stage: "PAPER", numbers: { exitTrades: 42, exitNetBps: 25.2 } }] } };
-  const env = { LAB_STORE: fakeKv({ "axisbt:v21:min20": JSON.stringify(board) }), NEXUS_AGENT: fakeKv({}) };
-  const p = await buildPulse(env, { now: NOW, scorecardKey: "axisbt:v21:min20" });
-  assert.equal(p.signals[0].paper.trades, null);
 });

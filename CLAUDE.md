@@ -15,7 +15,27 @@ product is what sits on top:
   cap, max trades/day, kill switch, order-only keys (cannot withdraw).
 - **Social**: Feed, trader profiles, copy trades, XMTP DMs (`app/pages/messages`, envelope `MessagesNavButton.tsx`,
   deep link `/messages?dm=0x…`).
-- **/proof**: the public scoreboard of our own reads, graded the way we grade callers.
+- **/proof**: the public record of every strategy we run, on paper, wins and losses.
+
+## Open testing (borst 2026-12-23) — wins over every older line in this file about reads
+Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipeline-bars-freeze, the stage rules).
+- **Retired for good, don't rebuild under another name:** stages (REGISTERED → PAPER), `failing` labels, promotion locks, the
+  30-trade judge + verdicts, the badge bar / CLEARED, the daily stage watcher, new autopsies. Where a line below names one of
+  these, or a file of theirs (`pipelineWatch`, `promotionLock(s)`, `badgeBar`, `paperVerdicts`, `pipelineHistory`, worker `paperJudge` /
+  `badgeReplays`, Graveyard, Timeline, LeadCards, HowWeGrade, VerdictShare, SignalBoard), it is history: the code is gone.
+- **Instead:** every strategy runs on paper in public and shows its whole record (trades, win rate beside the rate it needed, net,
+  drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
+  `readTable.mjs`; the page works nothing out).
+- **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
+  (false for all 34, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
+  signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
+  empty). `status` is display + gate only: a PR that stops a read must also take its bot off the run list.
+- The wire field `cleared: true` stays on the paid feed + the pulse headline: deployed readers check that name. It means live.
+- **Frozen history** (`signedPages.test.mjs`): `pipeline-stages.json` (a new read is NOT added), the signed pages. KV `pjudge:*` is
+  dormant, nothing reads it. `app/lib/paperJudge.mjs` is only the table of signed judgment pages `records.mjs` needs.
+- The daily job is records-only (`docs/routines/pipeline-watch.md`: `records.mjs` + broken-plumbing alerts). The study judges
+  (stress, trend, calendar) still serve on `/proof/studies`; nothing records their verdicts into git by itself.
+- Unchanged: `registeredAt`, fingerprints, prereg pages, the trade ledger, parity, tape checks, every live-money guard.
 
 ## Money map + revenue
 - Broker fees → `borst.eth` `0x34dF…B45c` (Orderly-registered, don't churn). Subs/AI revenue → EOA
@@ -2636,12 +2656,19 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
   position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
   Two taps place (one if Pro's "Order confirmation" is off; the slippage cap is Pro's setting too, 1% default). The second tap sends
-  exactly the order the button names and lapses after 8 s or on any change. Any unread or stale source = no order (`waitingFor`). A leverage
-  pill changes nothing until an order is placed. Cross margin only: an isolated market goes to Pro. TP / SL rides inside the entry as one
+  exactly the order the button names and lapses after 8 s or on any change. Any unread or stale source = no order (`waitingFor`). Leverage
+  changes nothing until an order is placed. Cross margin only: an isolated market goes to Pro. TP / SL rides inside the entry as one
   Orderly BRACKET, never a second call. **A lost reply is looked up by our own `client_order_id`, never re-sent and never called "nothing
   placed"**; a 5xx is a lost reply (`orderReply.mjs`, shared with the Bracket Ticket). The result prints ABOVE the button (under it, the
   phone's bottom bar covers it). Close = 1 tap, whole position, market, reduce only, no slippage cap, as Pro. Cancel = 1 tap; an exit is
   named "TP / SL", never as an entry. Account status −1 (a phone linked by QR) can trade (`tradingOn`).
+  **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
+  beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
+  clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
+  A coin Orderly has no leverage for starts at 1× (as Pro), and the order sets it.
+  **Funding** (`app/lib/fundingLine.mjs`, tested) = one line on the ticket and the position card, "Funding: you pay about $0.40 a day": the rate from
+  the 5 s `/futures` rows (the SDK's store is read once a page load), the period the market's own (8, 4 or 1 h). Unread = "Funding —".
+  The Lab's risk panel and Pro's risk line read the same rows (`useRiskDesk(useLiveRows())`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
   daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders

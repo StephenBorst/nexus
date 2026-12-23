@@ -10,7 +10,7 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 import { readPaperConfig, housePaperPlan, yardstickConfig } from "./housePaper.mjs";
 import { tally } from "./marketStory.mjs";
 import { paperRun } from "./paperRun.mjs";
-import { readTableRows, TABLE_NOTE } from "./readTable.mjs";
+import { readRows } from "./readTable.mjs";
 import { formatAgentBlueprint } from "./agentBlueprint.mjs";
 import { strategyLabel, backtestGateSupport } from "./strategyLabel.mjs";
 
@@ -63,11 +63,10 @@ test("the screens say its payoff: break-even, table row, paper run, agent words"
   const wins = [{ usd: 70 }, { usd: 70 }];
   assert.equal(Math.round(tally(wins).needPct), 40);
   assert.equal(Math.round(tally(wins, R_CONTRACT_SNAP).needPct), 57);
-  const reads = [{ axis: "oi_flush_snap", stage: "REGISTERED", numbers: { events: 0 } }, { axis: "range_z_fade", stage: "REGISTERED", numbers: { events: 0 } }];
-  const rows = readTableRows({ axes: [], pipeline: { reads } });
-  assert.match(rows.find((r) => r.axis === "oi_flush_snap").exitLine, /0\.75R, time stop 24h/);
-  assert.equal(rows.find((r) => r.axis === "range_z_fade").exitLine, null);
-  assert.match(TABLE_NOTE, /own exit says so in its row/);
+  const story = { board: { rows: [{ axis: "oi_flush_snap", name: "Snap" }, { axis: "range_z_fade", name: "Range" }] } };
+  const rows = readRows(story, null);
+  assert.match(rows.find((r) => r.axis === "oi_flush_snap").notes[0], /0\.75R, time stop 24h/);
+  assert.deepEqual(rows.find((r) => r.axis === "range_z_fade").notes, []);
   assert.deepEqual(paperRun("oi_flush_snap", null).contract, R_CONTRACT_SNAP);
   assert.equal("contract" in paperRun("range_z_fade", null), false);
   assert.equal(formatAgentBlueprint(SNAP).lines[1], "Exit: snap contract, stop 1.2× H4 ATR-14, target 0.75R, 24h hold. Paper only.");

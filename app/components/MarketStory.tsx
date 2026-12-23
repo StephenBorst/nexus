@@ -16,6 +16,7 @@ export type BoardRow = {
   axis: string; name: string; what?: string; family: string | null; style: string | null; direction: "LONG" | "SHORT" | "BOTH"; unread: boolean;
   d7: { usd: string; tone: Tone } | null; d30: { usd: string; tone: Tone } | null; all: { usd: string; tone: Tone } | null;
   closed: number | null; rate: string | null; perTrade: string | null; sort: Record<string, number | null> | null;
+  drawdown: { usd: string; tone: Tone } | null; days: string | null; status: "running" | "stopped"; live: boolean;
   open: string | null; openCoin: string | null; openSide?: string | null; sides: string[]; since: string | null; leftOut: string | null;
 };
 export type Story = {

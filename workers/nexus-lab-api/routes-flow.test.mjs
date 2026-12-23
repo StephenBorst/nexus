@@ -84,7 +84,7 @@ test("?window= serves that window from its own slot; the default slot never hold
   const h1 = await serve(env, "?window=1h");
   const h24 = await serve(env, "?window=24h");
   assert.ok(!("window" in d) && !("replay" in d), "no params = the 4h payload, no new keys");
-  assert.equal(d.head, "4h price vs. OI · A description, not a signal.");
+  assert.equal(d.head, "4h price vs. OI");
   assert.equal(d.axes.x, "Price, 4h");
   assert.equal(h1.window, "1h");
   assert.equal(h1.axes.x, "Price, 1h");
