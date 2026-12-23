@@ -2835,7 +2835,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
 - Type: IBM Plex Mono, Manrope. Atmosphere = silk light (gradients only, transform/opacity motion,
   reduced-motion still, text off the hairline).
 - **No slogan** (borst 2026-12-22): the old three-part one is gone from code, metadata, store text and images, and nothing
-  replaced it; `tools/noSlogan.test.mjs` fails if it returns. Say what the thing does: "30+ trading bots, on paper, in public."
+  replaced it; `tools/noSlogan.test.mjs` fails if it returns. Say what the thing does: "30+ trading strategies, on paper, in public."
 - Voice: a terminal that speaks. Short end-stopped lines, fact → rule → action, numbers over adjectives, no hype, no
   emoji in brand copy. Verifiability stated calmly, once. Never "proven" unless the scoreboard says so.
 - Share previews render from `tools/brand/previews.html`; bump the image `?v=` after a change (X caches by URL).

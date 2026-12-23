@@ -13,12 +13,12 @@
 ### Hero headline (swap the current one)
 Primary:
 ```
-30+ trading bots, on paper, in public.
+30+ trading strategies, on paper, in public.
 ```
 Alt (bolder, moat-forward):
 ```
 Every track record in crypto asks you to trust it.
-Ours is graded from public price and anchored on-chain.
+Ours is graded from public price and kept in a hash-chained ledger.
 ```
 
 Sub-hero line:
@@ -38,14 +38,14 @@ JUST SHIPPED
 → Telegram Alerts — your agent DMs you on every open + close. Non-custodial.
 → Guided Thesis — anchor entry to live price, snap stop + target in two taps.
 → Trustless Grading — human calls graded from public price, agent trades carry
-  Orderly order IDs, the whole ledger anchored to Arbitrum hourly.
+  Orderly order IDs, the whole ledger hash-chained and recomputable.
 ```
 
 ### Three-pillar section (if the landing has a features grid, use these)
 ```
 PLANNING
 Build the trade before you take it — size, R:R, funding cost, live P&L. Publish it
-on-chain, timestamped, un-backdateable.
+and it's time-stamped, locked, and graded from public price.
 
 RUNNING
 An autonomous agent with order-only keys that physically can't touch your funds.
@@ -53,7 +53,7 @@ Hard risk caps, one-tap kill, paper mode. Or hand it YOUR exact directional trad
 
 THE RECORD
 No self-reported P&L. Calls graded from public price, trades auditable against
-Orderly, the ledger anchored to Arbitrum. Recompute it yourself.
+Orderly, the ledger hash-chained. Recompute it yourself.
 ```
 
 ### Keep as-is (already live + correct)

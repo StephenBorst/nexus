@@ -21,7 +21,7 @@ Nexus Trading Labs is built on one conviction — the edge was never in the venu
 
 Most people enter on a feeling and exit on a worse one. The Lab makes you build the trade before you take it: size, risk-to-reward, funding cost, live P&L — structured in the Thesis Engine before a dollar moves.
 
-Publish that thesis and it's registered **on-chain.** Timestamped. Un-backdateable. You don't get to quietly bury the losers later. That friction *is* the feature — a track record only means something when you can't edit it after the candle prints.
+Publish that thesis and it's **locked.** Time-stamped by our server. No backdating, no edits. You don't get to quietly bury the losers later. That friction *is* the feature — a track record only means something when you can't edit it after the candle prints.
 
 #### Running it
 
@@ -46,7 +46,7 @@ Every "track record" you've ever scrolled past is a number in someone's database
 
 → **Human calls graded from public price.** Did it hit take-profit or stop first? That's a *fact about the market,* not a self-report. No fake P&L. You rank on accuracy anyone can recompute.
 → **Agent trades grounded on the exchange.** Every close carries its Orderly order IDs — auditable against Orderly itself.
-→ **The whole ledger anchored to Arbitrum.** It hashes to one SHA-256 root, committed on-chain hourly. Recompute it from public data, check it against the contract.
+→ **The whole ledger is hash-chained.** It hashes to one SHA-256 root, and each entry builds on the one before. Recompute it from public data and check it against the one we publish.
 
 **We literally cannot fake a number.** Read that again. Then go find another platform that can say it.
 
@@ -69,12 +69,12 @@ Every transaction is on-chain.
 
 ---
 
-The DEX is a commodity. The Lab is the moat. The proof is on-chain.
+The DEX is a commodity. The Lab is the moat. The proof is public.
 
 Stop trusting screenshots. Start verifying.
 
 **Launch The Lab →** trade.nexustradinglabs.com
-Built on @OrderlyNetwork. Proven by you.
+Built on @OrderlyNetwork. Graded in public.
 
 *— @nexustradinglab*
 
@@ -97,7 +97,7 @@ Why Nexus is different 👇
 ```
 Every "track record" in crypto is a number in someone's database. You're asked to trust it.
 
-Ours is graded from public price and anchored to Arbitrum hourly.
+Ours is graded from public price and kept in a hash-chained ledger.
 
 We literally cannot fake a number.
 
@@ -106,7 +106,7 @@ Here's how The Lab works 👇
 
 **Variant C — the agent angle (standalone-strong, agent push):**
 ```
-An autonomous agent that runs YOUR strategy 24/7 — and grades every close on-chain.
+An autonomous agent that runs YOUR strategy 24/7 — and every close goes on a public, hash-chained record.
 
 Order-only keys — it can't touch your funds.
 Encrypted at rest. Hard risk caps. One-tap kill switch.
@@ -132,8 +132,8 @@ Meet the Nexus Agent 👇
 - End of "Planning a trade": **A track record only means something when you can't edit it after the candle prints.**
 - Inside "Running it": **Order-only keys. The agent can open and close — it physically cannot move your funds.**
 - Centerpiece of "Keeping the record" (give it whitespace — most-screenshotted): **We literally cannot fake a number.**
-- End of "Keeping the record": **Every track record in crypto is a number in someone's database. Ours is anchored to Arbitrum hourly.**
-- Closer above CTA: **The DEX is a commodity. The Lab is the moat. The proof is on-chain.**
+- End of "Keeping the record": **Every track record in crypto is a number in someone's database. Ours is a hash-chained ledger you can recompute.**
+- Closer above CTA: **The DEX is a commodity. The Lab is the moat. The proof is public.**
 
 ### Editor formatting notes
 - H2 the section headers (Planning a trade / Running it / Keeping the record / $NEXUS.) for rhythm + clickable outline.

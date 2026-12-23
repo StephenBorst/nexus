@@ -15,19 +15,19 @@ Ticket) and submitted for Google review that day. The PNGs in this folder are th
 refresh them from the submitted captures before reusing. A screenshot is a dated snapshot of a computed
 claim: re-render when the /proof headline changes.
 
-## Short description (49 / 80)
+## Short description (55 / 80)
 
-Trade perps onchain. Watch 30+ bots run on paper.
+Trade perps onchain. Watch 30+ strategies run on paper.
 
 ## Full description
 
 Nexus is a non-custodial perpetuals trading terminal built on Orderly Network. Connect your wallet and trade BTC, ETH, SOL and 140+ markets. Your keys never leave your wallet.
 
-30+ trading bots run here on paper, in public. The losing ones stay up.
+30+ trading strategies run here on paper, in public. The losing ones stay up.
 
 • Write a trade thesis with entry, stop and target, and publish it to the feed. Or paste an X call and grade it.
 • Every published call is graded against public price. The record is hash-chained: anyone can recompute it.
-• The Lab: every bot shows what it made and lost after fees, this week, over 30 days and all time.
+• The Lab: every strategy shows what it made and lost after fees, this week, over 30 days and all time.
 • Hand an agent your rules. It runs on paper first, and trades live only when you say so, with a daily loss cap and a kill switch.
 • Spot swaps on Solana and EVM chains, plus live marks, funding rates and open positions in one terminal.
 • No signup, no KYC. Connect a wallet and trade.

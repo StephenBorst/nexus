@@ -53,7 +53,7 @@ Also avoid:
 
 ### Words that belong
 
-Live. Graded. Public. Record. Thesis. Tape. Venue. Rails. Order-only. Non-custodial. Anchored. Named. No fake Buy. On-chain. Verifiable.
+Live. Graded. Public. Record. Thesis. Tape. Venue. Rails. Order-only. Non-custodial. Hash-chained. Named. No fake Buy. On-chain. Verifiable.
 
 Numbers beat adjectives.
 Named venues beat "best execution."
@@ -124,7 +124,7 @@ If it sounds like the product speaking, keep it.
 ### Gold examples (canonical)
 
 ```
-30+ trading bots.
+30+ trading strategies.
 On paper, in public.
 
 The losing ones stay up.

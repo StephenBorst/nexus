@@ -48,7 +48,7 @@ Smart Money indexes them live across Orderly and Hyperliquid:
 → where independent top traders AGREE (consensus beats any single whale)
 → where YOU are positioned against the crowd
 
-See a move you believe in? ⚡ copies it into a risk-managed trade your agent runs — and grades on-chain.
+See a move you believe in? ⚡ copies it into a risk-managed trade your agent runs — and the result goes on a public record.
 
 Not a signal group. Public settlement data, read properly.
 ```
@@ -73,16 +73,16 @@ The Thesis Engine makes you BUILD the trade first:
 → snap your stop (−1/2/5%) and target (1R/2R/3R) with one chip each
 → position size, R:R, funding cost, live P&L — computed as you type
 
-Then publish it on-chain. Timestamped. Un-backdateable.
+Then publish it. Time-stamped. Locked. No backdating.
 ```
-*Reply:* `A track record only means something when you can't edit it after the candle prints. Every published thesis is registered on-chain — you don't get to quietly bury the losers. → trade.nexustradinglabs.com/lab?tab=thesis`
+*Reply:* `A track record only means something when you can't edit it after the candle prints. Every published thesis is time-stamped and locked — you don't get to quietly bury the losers. → trade.nexustradinglabs.com/lab?tab=thesis`
 
 **DEMO (35s)**
 - 0:00 — Empty thesis form. Caption: `// BUILD THE TRADE BEFORE YOU TAKE IT`
 - 0:05 — Type "BTC", tap `⟳ ENTRY = MARK` → entry fills. Caption: `anchored to live price`
 - 0:12 — Tap `−2%` (stop snaps), tap `2R` (target snaps). Caption: `stop + target in two taps`
 - 0:20 — Output panel updates live: size, 1:2 R:R, funding cost. Caption: `sized + graded before a dollar moves`
-- 0:28 — Cycle visibility to PUBLIC → on-chain register toast. Caption: `published on-chain. can't backdate it.`
+- 0:28 — Cycle visibility to PUBLIC → published toast. Caption: `published and locked. can't backdate it.`
 - 0:33 — End card + URL.
 
 ---
@@ -122,12 +122,12 @@ Copy the exact strategy in one click — pre-filled with YOUR risk limits, not t
 
 It's not blind mirroring. You get the config, you set your own caps, you own the trade.
 
-Copy what's proven. Bound it to what you can lose.
+Copy a graded record. Bound it to what you can lose.
 ```
-*Reply:* `The record you're copying is graded from public price + anchored on-chain — so you're copying a proven edge, not a screenshot. → trade.nexustradinglabs.com/lab?tab=copies`
+*Reply:* `The record you're copying is graded from public price + hash-chained — so you're copying a record you can check, not a screenshot. → trade.nexustradinglabs.com/lab?tab=copies`
 
 **DEMO (25s)**
-- 0:00 — A trader profile with a graded record + merit rank. Caption: `// COPY WHAT'S PROVEN`
+- 0:00 — A trader profile with a graded record + merit rank. Caption: `// COPY A GRADED RECORD`
 - 0:08 — Tap COPY on a saved strategy. Cut to Agent editor pre-filled. Caption: `their strategy, your risk caps`
 - 0:18 — Adjust capital/leverage down. Caption: `you set what you can lose` + end card/URL.
 
@@ -212,7 +212,7 @@ Wallet X-Ray reads BOTH:
 
 It works on wallets that have never touched us.
 
-Then copy any live position straight into your agent — which manages the exit and grades the result on-chain.
+Then copy any live position straight into your agent — which manages the exit and puts the result on a public record.
 ```
 *Reply:* `Every "track record" you scroll past is a screenshot. This one you can recompute yourself from public data — including ours. Verify, don't trust. → trade.nexustradinglabs.com/analyze`
 
@@ -220,7 +220,7 @@ Then copy any live position straight into your agent — which manages the exit 
 - 0:00 — Empty X-Ray input. Caption: `// PASTE ANY WALLET`
 - 0:07 — Paste an address → full breakdown renders. Caption: `no login. no connect.`
 - 0:16 — Scroll to ORDERLY NETWORK RECORD, market by market. Caption: `both venues. public data.`
-- 0:24 — Tap ⚡ COPY on a live position → agent tab. Caption: `copy it → graded on-chain` + URL.
+- 0:24 — Tap ⚡ COPY on a live position → agent tab. Caption: `copy it → on the public record` + URL.
 
 ---
 
@@ -236,7 +236,7 @@ scale-outs, trailing stop, breakeven, timeout.
 
 MARKET now, or a resting LIMIT at your price. One-shot. Then it stops.
 ```
-*Reply:* `Your conviction + our execution rigor + a graded, on-chain record. Signal mode watches funding/OI; this one runs YOUR exact call, direction honored. PAPER-first, of course. → trade.nexustradinglabs.com/lab?tab=agent`
+*Reply:* `Your conviction + our execution rigor + a graded, hash-chained record. Signal mode watches funding/OI; this one runs YOUR exact call, direction honored. PAPER-first, of course. → trade.nexustradinglabs.com/lab?tab=agent`
 
 **DEMO (35s)**
 - 0:00 — A thesis card. Caption: `// RUN YOUR EXACT THESIS`
@@ -305,7 +305,7 @@ That's the loop a real trading desk runs — scout, plan, run, prove, copy, revi
 
 We put it in one non-custodial terminal on deep on-chain liquidity.
 
-The DEX is a commodity. The Lab is the moat. The proof is on-chain.
+The DEX is a commodity. The Lab is the moat. The proof is public.
 
 → trade.nexustradinglabs.com
 ```
