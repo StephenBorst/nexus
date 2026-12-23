@@ -188,4 +188,6 @@ test("the copy lock's progress bar reads its day count from the gate's own words
   assert.ok(m, "XrayPanels still parses the reasons");
   const gate = edgeGate({ watched: { building: false, netRealized: 50, netWatched: 50, gradedWindows: 13, daysTracked: 13 } });
   assert.equal(gate.reasons.join(" ").match(new RegExp(m[1]))?.[1], "13");
+  assert.doesNotMatch(src, /parseInt\(daysMatch\[1\], 10\)\) : 5\b/, "never fabricate 5 watched days");
+  assert.match(src, /currentDays == null \? "unread"/, "show unread when no watched day count is present");
 });
