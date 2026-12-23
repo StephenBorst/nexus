@@ -10,7 +10,7 @@ import { encodeApprove, FLASH_ALLOWANCE } from "@/lib/flashGuards.mjs";
 import { FLASH_CHANGED, fetchRecentOrders, cancelOrder, erc20Allowance, human, type Eip1193 } from "./flashApi";
 
 const MONO = "var(--nx-font-mono)", UI = "var(--nx-font-ui, sans-serif)";
-const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", POS = "#3ecf8e", NEG = "#f7525f";
+const BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUT = "#71717a", FAINT = "#52525b", BORD = "#232327", NEG = "#f7525f";
 const CLOSED_SHOWN = 4;
 const MAX_UINT = 2n ** 256n - 1n;
 
@@ -101,7 +101,7 @@ export function FlashOrders({ chainId, tokenAddress, symbol, walletAddress, prov
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 0", borderTop: `1px solid ${BORD}` }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, color: d.open ? BRIGHT : FOG, letterSpacing: "0.03em" }}>
-            {d.title} <span style={{ fontWeight: 400, color: d.status === "Rejected" ? NEG : d.status === "Filled" ? POS : FAINT }}>· {d.status}</span>
+            {d.title} <span style={{ fontWeight: 400, color: d.status === "Rejected" ? NEG : d.status === "Filled" ? BRIGHT : FAINT }}>· {d.status}</span>
           </div>
           <div style={{ fontFamily: MONO, fontSize: 10, color: FOG, marginTop: 2 }}>{d.size}{d.expires ? <span style={{ color: FAINT }}> · {d.expires}</span> : null}</div>
           {d.detail && <div style={{ fontFamily: UI, fontSize: 11.5, color: MUT, marginTop: 2, lineHeight: 1.4 }}>{d.detail}</div>}

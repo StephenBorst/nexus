@@ -473,7 +473,7 @@ export function FlashSpotButton({ chainId, tokenAddress, symbol, side, defaultAm
                 <div style={{ flex: 1 }}><label style={{ display: "block", fontSize: 8.5, letterSpacing: "0.08em", color: MUT, marginBottom: 4 }} htmlFor={`${fid}-sl`}>STOP $ (opt)</label>
                   <input id={`${fid}-sl`} value={sl} onChange={(e) => setSl(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={() => fetchPreview(size)} inputMode="decimal" placeholder="—" style={{ ...inStyle, color: NEG, border: `1px solid ${BORD}`, fontSize: 12, padding: "7px 9px" }} /></div>
                 <div style={{ flex: 1 }}><label style={{ display: "block", fontSize: 8.5, letterSpacing: "0.08em", color: MUT, marginBottom: 4 }} htmlFor={`${fid}-tp`}>TP $ (opt)</label>
-                  <input id={`${fid}-tp`} value={tp} onChange={(e) => setTp(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={() => fetchPreview(size)} inputMode="decimal" placeholder="—" style={{ ...inStyle, color: POS, border: `1px solid ${BORD}`, fontSize: 12, padding: "7px 9px" }} /></div>
+                  <input id={`${fid}-tp`} value={tp} onChange={(e) => setTp(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={() => fetchPreview(size)} inputMode="decimal" placeholder="—" style={{ ...inStyle, color: BRIGHT, border: `1px solid ${BORD}`, fontSize: 12, padding: "7px 9px" }} /></div>
               </div>
             )}
             {halfBracket && <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.45, marginTop: -4, marginBottom: 12 }}>Flash attaches the stop and the take-profit as a pair. Set both, or clear both to buy without them.</div>}
@@ -487,7 +487,7 @@ export function FlashSpotButton({ chainId, tokenAddress, symbol, side, defaultAm
                 {ft === "limit" && <div style={{ display: "flex", justifyContent: "space-between" }}><span>Receive at your price</span><span style={{ color: BRIGHT }}>≈ {preview.est ? Number(preview.est).toLocaleString("en-US", { maximumFractionDigits: 6 }) : "—"} {outSym}</span></div>}
                 {ft === "twap" && <div style={{ display: "flex", justifyContent: "space-between" }}><span>At today’s price</span><span style={{ color: BRIGHT }}>≈ {preview.est ? Number(preview.est).toLocaleString("en-US", { maximumFractionDigits: 6 }) : "—"} {outSym}</span></div>}
                 <div style={{ display: "flex", justifyContent: "space-between" }}><span>Fee</span><span style={{ color: FAINT }}>${preview.fee}</span></div>
-                {wantsBracket && !halfBracket && <div style={{ display: "flex", justifyContent: "space-between" }}><span>SL/TP</span><span style={{ color: preview.bracket ? POS : FAINT }}>{preview.bracket ? "attached ✓" : "not offered, market only"}</span></div>}
+                {wantsBracket && !halfBracket && <div style={{ display: "flex", justifyContent: "space-between" }}><span>SL/TP</span><span style={{ color: preview.bracket ? BRIGHT : FAINT }}>{preview.bracket ? "attached ✓" : "not offered, market only"}</span></div>}
               </div>
             )}
 
@@ -517,7 +517,7 @@ export function FlashSpotButton({ chainId, tokenAddress, symbol, side, defaultAm
                 : done.state === "resting" ? `${tabName(otype)} order resting ✓`
                 : done.state === "slow" ? "Submitted. Still settling"
                 : "Submitted. Waiting for the fill…";
-              const color = done.state === "failed" ? NEG : done.state === "filled" || done.state === "resting" ? POS : FOG;
+              const color = done.state === "failed" ? NEG : done.state === "filled" || done.state === "resting" ? BRIGHT : FOG;
               return (
                 <div style={{ background: BG, border: `1px solid ${BORD}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12 }}>
                   <div style={{ fontSize: 9.5, letterSpacing: "0.08em", color: FAINT, marginBottom: 3 }}>{symbol} · FLASH{dollar ? ` · ${dollar}` : ""}</div>
@@ -527,7 +527,7 @@ export function FlashSpotButton({ chainId, tokenAddress, symbol, side, defaultAm
                   {done.state === "resting" && <div style={{ fontFamily: UI, fontSize: 12, color: FOG, marginBottom: 6 }}>It shows under Flash orders below. Cancel it there any time; cancelling is a gasless signature.</div>}
                   {done.state === "slow" && <div style={{ fontFamily: UI, fontSize: 12, color: FOG, marginBottom: 6 }}>Flash hasn’t reported the fill yet. Check Flash orders below.</div>}
                   <div style={{ fontSize: 9, color: FAINT, marginBottom: 9, wordBreak: "break-all" }}>order {done.id || "—"}</div>
-                  <button onClick={copyShare} style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: shareCopied ? POS : BRIGHT, background: "none", border: `1px solid ${shareCopied ? "#3ecf8e88" : BORD}`, borderRadius: 7, padding: "9px 0", cursor: "pointer" }}>{shareCopied ? "✓ Link copied" : `Copy ${symbol} link ↗`}</button>
+                  <button onClick={copyShare} style={{ width: "100%", fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, background: "none", border: `1px solid ${shareCopied ? "#ededf066" : BORD}`, borderRadius: 7, padding: "9px 0", cursor: "pointer" }}>{shareCopied ? "✓ Link copied" : `Copy ${symbol} link ↗`}</button>
                 </div>
               );
             })()}

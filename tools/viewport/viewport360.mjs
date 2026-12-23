@@ -157,12 +157,12 @@ function findOffenders() {
 }
 
 // ── Phone bottom nav checks. Their own contexts, so the checks above see exactly what they always saw. The app shows the Service
-// Disclaimer on a fresh browser, and the bar hides under a dialog by design, so these contexts mark the disclaimer accepted (and
-// ntl_onboarded for /lab's LabWelcome fallback): the layout checks read the screen a returning visitor sees.
+// Disclaimer on a fresh browser, and the bar hides under a dialog by design, so these contexts mark the disclaimer accepted:
+// the layout checks read the screen a returning visitor sees.
 async function barContext(width, height, { accepted = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: "block" });
   await ctx.addInitScript((ok) => {
-    try { localStorage.setItem("ntl_onboarded", "true"); if (ok) localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* storage blocked */ }
+    try { if (ok) localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* storage blocked */ }
   }, accepted);
   await ctx.route("**/*", (r) => (isLocal(r.request().url(), origin) ? r.continue() : r.abort("internetdisconnected")));
   await ctx.routeWebSocket(/.*/, (ws) => ws.close());

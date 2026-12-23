@@ -54,7 +54,7 @@ test("the paper line the coin card still says", () => {
 test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
   // borst 2026-12-06: the strategies' line moved INTO the status bar (LabStatusBar), so Runs starts on the Wire + table.
-  assert.match(lab, /return <>{runs}\{showSplash && <LabWelcome \/>\}/, "Runs lead; no story block (2026-12-22)");
+  assert.match(lab, /return <>\{runs\}<WatchlistPanel \/>/, "Runs lead; no story block (2026-12-22)");
   assert.doesNotMatch(lab, /FamilyStrip/);
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);

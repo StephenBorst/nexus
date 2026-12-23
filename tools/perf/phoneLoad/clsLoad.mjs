@@ -24,7 +24,7 @@ export async function measure({ base, route, size, pro = false, answer, fresh = 
         window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
       }
       if (modeKey) try { localStorage.setItem(modeKey, "pro"); } catch { /* blocked */ }
-      if (!isFresh) try { localStorage.setItem("ntl_onboarded", "true"); localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* blocked */ }
+      if (!isFresh) try { localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* blocked */ }
       const name = (n) => { if (!n) return "?"; const e = n.nodeType === 1 ? n : n.parentElement; if (!e) return "?"; const c = typeof e.className === "string" ? e.className.trim().split(/\s+/).slice(0, 3).join(".") : ""; return `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}${c ? "." + c : ""} "${(e.textContent || "").trim().slice(0, 32)}"`; };
       const box = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join(",");
       window.__shifts = [];
