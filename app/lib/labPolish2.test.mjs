@@ -7,10 +7,9 @@ import { REGISTERED_READS } from "./readPipeline.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
-test("Run this on paper: the Shelf's exact paper config, started in one tap, never judged", () => {
+test("Run this on paper: the Shelf's exact paper config, started in one tap, never in the record", () => {
   const prefill = read("../utils/agentPrefill.ts");
   assert.match(prefill, /export function runReadOnPaper[\s\S]*shelfConfig\(\{ kind: "read", id: axis \}\)[\s\S]*\{ replaceFilters: true, start: true \}/);
-  assert.match(prefill, /never judged/);
   for (const r of REGISTERED_READS) {
     const cfg = shelfConfig({ kind: "read", id: r.axis });
     if (!cfg) continue;

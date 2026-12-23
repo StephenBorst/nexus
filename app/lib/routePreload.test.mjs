@@ -17,8 +17,6 @@ test("cold landings preload the route's own chunks", () => {
   assert.deepEqual(routeChunksFor("/proof"), ["proofLayout", "proof"]);
   assert.deepEqual(routeChunksFor("/proof/paper/btc_lead_lag"), ["proofLayout", "paperRun"]);
   assert.deepEqual(routeChunksFor("/proof/paper/btc_lead_lag/autopsy"), ["proofLayout", "autopsy"]);
-  assert.deepEqual(routeChunksFor("/proof/timeline"), ["proofLayout", "timeline"]);
-  assert.deepEqual(routeChunksFor("/proof/graveyard"), ["proofLayout", "graveyard"]);
   assert.deepEqual(routeChunksFor("/proof/studies"), ["proofLayout", "studies"]);
   assert.deepEqual(routeChunksFor("/token"), ["tokenLayout", "token"]);
   assert.deepEqual(routeChunksFor("/token/pepe"), ["tokenLayout", "token"]);

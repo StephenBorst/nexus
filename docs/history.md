@@ -2956,3 +2956,14 @@ borst: "lets continue to polish the trade section". About 20 states of the page 
 - /perp/PERP_NOPE_USDC said "Couldn't read the candles. Trying again." forever, and was remembered as the last market. It says the coin isn't
   listed, with a Pick a market button; /perp/PERP_NATGAS_USDC goes to its real market.
 - TradingView's oversized price labels in our 2x screenshots are the test browser's (emulated 2x gives its canvases 1x pixels), not the page's.
+
+## 2026-12-23 · Funding and typed leverage in Simple
+
+borst: funding as "one quiet line on the ticket and position card, like 'Funding: you pay about $0.40 a day'. Raw number, no extra panel", and "let me
+type in whatever leverage I want, and show what leverage is available on that asset … If I type over max, clamp it with a plain note."
+- Read live that day: 80 markets pay funding every 8h, 55 every 4h, 3 hourly. Max leverage: 10× on 103 markets, 20× on 26, 50× on 3, 100× on 4, 5× on 2.
+- The rate comes from the 5 s public read. Orderly's SDK reads its own once a page load and blanks it after a payout; the card used to turn that
+  blank into 0. The Lab's risk panel and Pro's risk line still use the SDK's (seen, not changed).
+- The dot stays in the leverage box: stripping it as typed would turn 7.5 into 75.
+- Caught by running the order: with the box clamped while typing, 250 → 100, then 25 read as 10025 and 100× was sent. It clamps on leaving the box.
+- The box needed a row, which put the main button under a phone's bottom bar, so Market / Limit moved up beside Long / Short.

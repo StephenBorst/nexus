@@ -229,7 +229,7 @@ function usePaperCosts(address?: string | null, refreshKey?: string | number): {
 }
 
 /**
- * The paper record against the house bar (app/lib/paperGraduation.mjs): n of 30, then after fees and funding. It
+ * The user's own paper record (app/lib/paperGraduation.mjs): n of 30, then after fees and funding. It
  * replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 trades of fee-free paper P&L. It never offers
  * AUTONOMOUS; past the bar with a positive net it offers ASSISTED (signals only).
  */

@@ -11,18 +11,13 @@ const part1 = (over = {}) => ({
   wide: { n: 14, meanR: 0.05, meanNetBps: 3.1, exits: { TP: 5, SL: 5, TIMEOUT: 4 }, random: { runs: 300, beatPct: 56.5, minEvents: 5 } },
   paired: { n: 14, meanDiffBps: 11.5, meanDiffR: 0.17 }, ...over,
 });
-const reply = (over = {}) => ({ ok: true, read: "btc_lead_lag", part1: part1(), run: { verdict: "ACCRUING", count: 4, target: 30, recorded: false }, ...over });
+const reply = (over = {}) => ({ ok: true, read: "btc_lead_lag", part1: part1(), run: { wallet: "0x1", count: 4 }, ...over });
 
-test("the run: a count before 30, the judge's own words after, unread said as unread", () => {
-  assert.equal(wideRunLine(reply()), "Wide-stop paper run: 4 of 30 trades. Judged at 30, by the house runs' rules.");
-  assert.match(wideRunLine(reply({ run: { verdict: "UNREAD" } })), /not started yet/);
-  assert.equal(wideRunLine(reply({ run: null, runError: "unread" })), "Wide-stop paper run: unread right now.");
-  assert.equal(wideRunLine(null), "Wide-stop paper run: unread.");
-  const fail = reply({ run: { verdict: "FAIL", recorded: true, line: "Failed at 30 trades: -12.3 bps a trade after fees and funding, parity clean." } });
-  assert.equal(wideRunLine(fail), "Wide-stop paper run, judged: Failed at 30 trades: -12.3 bps a trade after fees and funding, parity clean.");
-  const pass = reply({ run: { verdict: "PASS", recorded: true, line: "Passed at 30 trades: +4 bps …", badgeLine: "Beat 92% of 300 random entries …" } });
-  assert.equal(wideView(pass).badge, "Beat 92% of 300 random entries …");
-  assert.equal(wideView(reply()).badge, null);
+test("the run: a count of closed trades, not started said as not started, unread said as unread", () => {
+  assert.equal(wideRunLine(reply()), "Wide-stop paper run: 4 closed trades.");
+  assert.equal(wideRunLine(reply({ run: { count: 1 } })), "Wide-stop paper run: 1 closed trade.");
+  assert.match(wideRunLine(reply({ run: { count: null } })), /not started yet/);
+  for (const r of [reply({ run: null, runError: "unread" }), null]) assert.equal(wideRunLine(r), "Wide-stop paper run: unread right now.");
 });
 
 test("Part 1: the same events on both stops, side by side, then the paired line, then rule 4", () => {
@@ -72,5 +67,5 @@ test("the section formats nothing, reads through the feed, wears ink only, and s
   assert.match(page, /\{WIDE_STOP_READS\.includes\(axis\) && <WideStopSection read=\{axis\} \/>\}/);
   assert.ok(page.indexOf("<VerdictShare") < page.indexOf("<WideStopSection"), "after the house verdict");
   const table = readFileSync(new URL("../components/OpenBoardDetail.tsx", import.meta.url), "utf8");
-  assert.match(table, /\{WIDE_STOP_READS\.includes\(r\.axis\) && <WideStopSection read=\{r\.axis\} compact \/>\}/);
+  assert.match(table, /WIDE_STOP_READS\.includes\(r\.axis\) && \([\s\S]{0,260}<WideStopSection read=\{r\.axis\} compact \/>/);
 });

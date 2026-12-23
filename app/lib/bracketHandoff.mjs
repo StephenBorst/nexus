@@ -16,7 +16,7 @@ const READ_PATH = /^\/proof\/paper\/([a-z][a-z0-9_]{1,63})$/;
 
 /**
  * The offer for one market, or null. `read` is pinned first in the panel (as a Hero Table row's read is) and named on the
- * ticket only when CLEARED (ticketFrame): passing it never claims anything.
+ * ticket only when it is live (ticketFrame): passing it never claims anything.
  * @param {unknown} coin a bare ticker
  * @param {string | null} [read]
  * @returns {{ coin: string, read: string | null, label: string, aria: string } | null}

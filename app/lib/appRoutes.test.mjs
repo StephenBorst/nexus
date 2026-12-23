@@ -39,6 +39,8 @@ const PERMANENT = [
   ["/predict", "/perp"], ["/predict/", "/perp"], ["/prediction", "/perp"], ["/prediction/", "/perp"],
   // Spot is served at /token; /spot is the name people type (cold-phone audit 2026-12-19).
   ["/spot", "/token"], ["/spot/", "/token"],
+  // The timeline and the graveyard went with the stage ladder (open-testing-2026-12-23.md); old links land on /proof.
+  ["/proof/timeline", "/proof"], ["/proof/timeline/", "/proof"], ["/proof/graveyard", "/proof"], ["/proof/graveyard/", "/proof"],
 ];
 const isPermanent = (r) => r[2] === "301";
 function redirectRules() {

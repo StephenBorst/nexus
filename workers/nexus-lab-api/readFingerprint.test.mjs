@@ -2,11 +2,9 @@
 // registered read's events on the fixed tapes hash to its recorded line. Run: node --test workers/nexus-lab-api/readFingerprint.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { readFingerprint, tapeSha256, tape2Sha256, tape3Sha256, tape4Sha256, fingerprintTapes } from "./readFingerprint.mjs";
 import { READ_FINGERPRINTS, TAPES_SHA256, TAPES2_SHA256, TAPES3_SHA256, TAPES4_SHA256 } from "../../app/lib/readFingerprints.mjs";
-import { REGISTERED_READS, ARCHIVED_READS } from "../../app/lib/readPipeline.mjs";
+import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 
 test("the tapes are the recorded tapes", () => {
   assert.equal(tapeSha256(), TAPES_SHA256, "the fingerprint tapes changed: add a second tape set beside them, never edit these");
@@ -44,23 +42,4 @@ test("the fingerprint sees a rule change: a shifted, a dropped or a flipped even
   assert.ok(t.length >= 3 && t.every((x) => x.cs.candleHist.length >= 3000), "wide tapes");
   assert.notEqual(readFingerprint("level_reclaim_tight").sha256, base, "a filtered read (a subset of the parent's events) hashes apart");
   assert.notEqual(readFingerprint("session_fade").sha256, readFingerprint("session_momentum").sha256, "the same event traded the other way hashes apart");
-});
-
-test("an archive is by hand only: nothing but the record itself names ARCHIVED_READS, and nothing is archived yet", () => {
-  assert.deepEqual(Object.keys(ARCHIVED_READS), []);
-  const root = new URL("../../", import.meta.url).pathname;
-  const hits = [];
-  const walk = (dir) => {
-    for (const f of readdirSync(dir)) {
-      if (f === "node_modules" || f.startsWith(".")) continue;
-      const p = join(dir, f);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (/\.(mjs|js|ts|tsx)$/.test(f) && readFileSync(p, "utf8").includes("ARCHIVED_READS")) hits.push(p.slice(root.length));
-    }
-  };
-  for (const d of ["app", "workers", "tools", "functions"]) walk(join(root, d));
-  assert.deepEqual(hits.sort(), [
-    "app/lib/proofCopy.mjs", "app/lib/readPipeline.mjs", "app/lib/signalCard.mjs", "app/pages/proof/SignalBoard.tsx",
-    "workers/nexus-lab-api/readFingerprint.test.mjs",
-  ], "a worker, job or the watcher may never write or read the archive list");
 });

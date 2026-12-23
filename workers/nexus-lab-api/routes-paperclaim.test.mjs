@@ -1,5 +1,5 @@
 // Paper-wallet registration (app/lib/paperClaim.mjs + routes-paperclaim.mjs): the owner binds a FRESH paper wallet on
-// the read's exact preset to a TRADEABLE read; first registration wins, forever. Run: node --test routes-paperclaim.test.mjs
+// the read's exact preset to a read that has none; first registration wins, forever. Run: node --test routes-paperclaim.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import { privateKeyToAccount } from "viem/accounts";
@@ -19,7 +19,6 @@ const mallory = privateKeyToAccount("0x" + "b2".repeat(32));
 const O = owner.address.toLowerCase();
 const PW = "0x" + "7".repeat(40);           // the fresh paper wallet
 const PW2 = "0x" + "8".repeat(40);
-const KEY = "axisbt:test:min20";
 
 // The two live paper wallets' configs as stored (GET /agent/:a, 2026-11-14): what the hidden setup links produce.
 const LIVE_LR = { symbols: ["PERP_BTC_USDC", "PERP_ETH_USDC", "PERP_SOL_USDC", "PERP_XRP_USDC", "PERP_DOGE_USDC", "PERP_BNB_USDC", "PERP_ARB_USDC", "PERP_AVAX_USDC", "PERP_LINK_USDC", "PERP_HYPE_USDC", "PERP_WLD_USDC"], leverage: 3, capitalPerTrade: 50, tpPercent: 2.5, slPercent: 2, maxHoldHours: 168, maxTradesPerDay: 24, maxDailyLossUsdc: 1000, fundingThreshold: 0.01, fundingPercentileMin: 95, volTargetPct: 0, signalMode: "LEVEL_RECLAIM", oiChangeThreshold: 1, priceChangeThreshold: 0.5, mode: "PAPER", respectRegime: false, respectSmartMoney: false, invertSignal: false, maxSignalAgeSec: 0, volScaledStops: false, exitContract: "R_CONTRACT", dcaEnabled: false, breakevenTriggerPct: 0, takeProfits: [], trailingStopPct: 0 };
@@ -34,16 +33,15 @@ function kv(init = {}) {
   const m = new Map(Object.entries(init).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
   return { m, async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); } };
 }
-const board = (stages) => ({ pipeline: { reads: Object.entries(stages).map(([axis, stage]) => ({ axis, stage })) } });
-const envWith = ({ stages = { session_fade: "TRADEABLE" }, agent = {}, lab = {} } = {}) => ({
-  LAB_STORE: kv({ "ops:safe:owners": [O], [KEY]: board(stages), ...lab }),
+const envWith = ({ agent = {}, lab = {} } = {}) => ({
+  LAB_STORE: kv({ "ops:safe:owners": [O], ...lab }),
   NEXUS_AGENT: kv(agent),
 });
 const noFetch = async () => { throw new Error("network touched"); };
 const directLock = async (_env, _key, fn) => fn();
 const post = (env, body, { at = T0, lock = directLock } = {}) => handlePaperClaim(["pipeline", "paper-wallet"], new Request("https://og.test/pipeline/paper-wallet", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-}), env, { scorecardKey: KEY, now: () => at, fetchImpl: noFetch, lock, setups: TEST_SETUPS });
+}), env, { now: () => at, fetchImpl: noFetch, lock, setups: TEST_SETUPS });
 const signed = async (account, axis, wallet, ts = T0) => ({ address: account.address, axis, wallet, ts, sig: await account.signMessage({ message: paperClaimMessage(account.address, axis, wallet, ts) }) });
 
 test("the message names the read and the wallet, says permanent, and moves nothing", () => {
@@ -105,15 +103,12 @@ test("fresh = activation stamped, no trade, no open position, never reset", () =
   assert.equal(freshnessRefusal({ ...FRESH, current_position: { symbol: "PERP_BTC_USDC" } }), "has_open_position", "no looking at an open trade first");
 });
 
-test("refusal order: setup, already bound, stage, wallet in use, config, freshness", () => {
-  const base = { axis: "session_fade", wallet: PW, stage: "TRADEABLE", claims: {}, config: TEST_CFG, state: FRESH, setups: TEST_SETUPS };
+test("refusal order: setup, already bound, wallet in use, config, freshness", () => {
+  const base = { axis: "session_fade", wallet: PW, claims: {}, config: TEST_CFG, state: FRESH, setups: TEST_SETUPS };
   assert.equal(claimRefusal(base), null);
   assert.equal(claimRefusal({ ...base, setups: {} }).error, "no_paper_setup", "no brain setup: refused first");
   assert.equal(claimRefusal({ ...base, axis: "level_reclaim" }).error, "already_registered", "code registration wins");
   assert.equal(claimRefusal({ ...base, claims: { session_fade: { axis: "session_fade", wallet: PW2 } } }).error, "already_registered");
-  assert.equal(claimRefusal({ ...base, stage: "LEAD" }).error, "not_tradeable");
-  assert.equal(claimRefusal({ ...base, stage: "PAPER" }).error, "not_tradeable");
-  assert.equal(claimRefusal({ ...base, stage: null }).error, "stage_unread", "an unread board refuses, never guesses");
   assert.equal(claimRefusal({ ...base, wallet: "0x95e26E980e300C34360933b849457F42c6Bd7622" }).error, "wallet_in_use", "one wallet, one read");
   assert.equal(claimRefusal({ ...base, config: null }).error, "no_agent_config");
   assert.equal(claimRefusal({ ...base, config: { ...TEST_CFG, mode: "AUTONOMOUS" } }).error, "not_paper");
@@ -157,29 +152,18 @@ test("route: only a Safe owner / OPS wallet; a busy lock refuses; nothing writte
   assert.equal(r.status, 403);
   const busy = await post(env, await signed(owner, "session_fade", PW), { lock: async () => { throw new LockBusy("x"); } });
   assert.equal(busy.status, 409);
-  const stale = await post(envWith({ stages: { session_fade: "LEAD" }, agent: { [`agent:config:${PW}`]: TEST_CFG, [`agent:state:${PW}`]: FRESH } }), await signed(owner, "session_fade", PW));
-  assert.equal((await stale.json()).error, "not_tradeable");
   assert.equal(env.LAB_STORE.m.has(PAPER_CLAIMS_KEY), false);
 });
 
-test("route: the stage comes from the stored board, else its last-good copy; none = 503", async () => {
-  const agent = { [`agent:config:${PW}`]: TEST_CFG, [`agent:state:${PW}`]: FRESH };
-  const lastGoodOnly = { LAB_STORE: kv({ "ops:safe:owners": [O], [`${KEY}:lastgood`]: board({ session_fade: "TRADEABLE" }) }), NEXUS_AGENT: kv(agent) };
-  assert.equal((await post(lastGoodOnly, await signed(owner, "session_fade", PW))).status, 200);
-  const none = { LAB_STORE: kv({ "ops:safe:owners": [O] }), NEXUS_AGENT: kv(agent) };
-  const r = await post(none, await signed(owner, "session_fade", PW));
-  assert.equal(r.status, 503);
-});
-
-test("GET lists each read the brain can paper, with stage, wallet and where it's recorded", async () => {
-  const env = envWith({ stages: { level_reclaim: "PAPER", oi_div_reversal_4h: "PAPER" } });
-  const r = await handlePaperClaim(["pipeline", "paper-wallets"], new Request("https://og.test/pipeline/paper-wallets"), env, { scorecardKey: KEY });
+test("GET lists each read the brain can paper, with its wallet and where it's recorded", async () => {
+  const env = envWith();
+  const r = await handlePaperClaim(["pipeline", "paper-wallets"], new Request("https://og.test/pipeline/paper-wallets"), env);
   const j = await r.json();
   const lr = j.reads.find((x) => x.axis === "level_reclaim");
-  assert.equal(lr.stage, "PAPER");
+  assert.equal("stage" in lr, false);
   assert.equal(lr.source, "code");
   assert.equal(lr.deploy, "/lab?tab=agent&deploy=level-reclaim-paper");
-  assert.deepEqual(paperSetupRows({}, {}).map((x) => x.axis).sort(), Object.keys(PAPER_SETUPS).sort());
+  assert.deepEqual(paperSetupRows({}).map((x) => x.axis).sort(), Object.keys(PAPER_SETUPS).sort());
 });
 
 test("the paper run page and the pulse read a claimed wallet; the code still wins", async () => {
@@ -191,9 +175,9 @@ test("the paper run page and the pulse read a claimed wallet; the code still win
   assert.equal(paperRun("session_momentum", null).house, true, "runs since 2026-12-22 (open-observatory.md)");
   assert.equal(paperRun("level_reclaim", null, null, { wallet: PW }).wallet, "0x95e26E980e300C34360933b849457F42c6Bd7622");
   assert.equal(paperRun("not_a_read", null, null, { wallet: PW }), null, "a claim can't invent a read");
-  const sc = { pipeline: { reads: [{ axis: "session_fade", stage: "PAPER", paperWallet: PW, numbers: { exitTrades: 40, exitNetBps: 12 } }] } };
-  assert.equal(signalProgress(sc, { [PW]: 0 })[0].paper.wallet, PW);
-  assert.equal(signalProgress(sc, { [PW]: 0 })[0].paper.trades, 0);
+  const sc = { pipeline: { reads: [{ axis: "session_fade", status: "running", paperWallet: PW, numbers: { exitTrades: 40, exitNetBps: 12 } }] } };
+  assert.equal(signalProgress(sc, { [PW]: 0 }, () => true)[0].paper.wallet, PW);
+  assert.equal(signalProgress(sc, { [PW]: 0 }, () => true)[0].paper.trades, 0);
 });
 
 test("every read with a house run has a paper setup the brain trades (2026-12-04, one-tap paper)", async () => {
@@ -218,8 +202,7 @@ test("every read with a house run has a paper setup the brain trades (2026-12-04
 });
 
 // Silent-error sweep (2026-12-06): readPaperClaims used to read a failed get as {} — the register route then wrote
-// {new claim} over every stored claim, and the scoreboard built with no claims (a claimed read served TRADEABLE,
-// which the watcher would record as a backwards move).
+// {new claim} over every stored claim.
 const flaky = (store, key) => ({ ...store, get: async (k) => { if (k === key) throw new Error("kv 429"); return store.get(k); } });
 test("route: claims that can't be read = 503, and the stored claims are never overwritten", async () => {
   const OTHER = { level_reclaim: { wallet: "0x" + "9".repeat(40), at: "2026-11-01T00:00:00Z" } };
@@ -231,7 +214,7 @@ test("route: claims that can't be read = 503, and the stored claims are never ov
   assert.equal((await r.json()).error, "store_unread");
   assert.equal(env.LAB_STORE.m.get(PAPER_CLAIMS_KEY), before, "untouched");
   await assert.rejects(readPaperClaims(down), /series_unread/);
-  const list = await handlePaperClaim(["pipeline", "paper-wallets"], new Request("https://og.test/pipeline/paper-wallets"), down, { scorecardKey: KEY });
+  const list = await handlePaperClaim(["pipeline", "paper-wallets"], new Request("https://og.test/pipeline/paper-wallets"), down);
   assert.equal(list.status, 503);
   // a corrupt map is refused the same way, never replaced
   env.LAB_STORE.m.set(PAPER_CLAIMS_KEY, "{oops");

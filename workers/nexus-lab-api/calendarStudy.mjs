@@ -16,7 +16,7 @@ const H = 3_600_000;
  * The release log's health, from the index the build already read (no KV): when it started and last read, the releases
  * in the study, and every stretch since the study start (up to the last read) that it never covered (`gaps`, with their
  * hours). A gap is permanent: those hours' events stay UNLABELLED. The open tail since `lastRead` is not a gap yet; the
- * daily watcher judges its age (pipelineWatch.mjs). Before the study starts there is nothing to report.
+ * reader judges its age. Before the study starts there is nothing to report.
  */
 export function macroLogHealth(macroIdx, studyStart, now) {
   const end = Math.min(now, macroIdx.lastRead ?? studyStart);

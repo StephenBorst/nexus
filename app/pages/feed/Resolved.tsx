@@ -35,7 +35,7 @@ export default function Resolved({ events }: { events: ResolutionEvent[] }) {
   const shown = events.slice(0, 8);
 
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div style={{ marginTop: 18, marginBottom: 14 }}>
       <StripHead title="Just resolved" sub="graded from public price, not self-reported" />
 
       <div style={{ display: "flex", flexDirection: "column", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>

@@ -1,31 +1,18 @@
-// One market-count claim, everywhere we state it (borst 2026-12-16): the store listings, the marketing copy,
-// and public/llms.txt must all say the SAME number. The landing repo
-// (StephenBorst/nexus-landing) pins the same string in its own tests/marketCount.test.mjs; tests never touch the
-// network, so a bump = change MARKET_COUNT_CLAIM in BOTH repos in the same sitting.
-// `#stat-mkts` on the landing stays live from Orderly: this is only the hardcoded "N+" marketing figure.
+// Guard against hardcoded market-count claims ("140+ markets", "140+ perp markets", "140+ perps")
+// on live product & store surfaces. Counts come from Orderly dynamically; static copy says
+// "Perp markets, USDC-settled." (synced with StephenBorst/nexus-landing).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-export const MARKET_COUNT_CLAIM = "140+";
-
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
-
-// Files that MUST carry the claim (the surfaces a visitor or a store reviewer reads).
-const MUST_STATE = [
-  "public/llms.txt",
-  "marketing/play-store/listing.md",
-  "marketing/solana-dapp-store/listing.md",
-  "marketing/distribution-kit.md",
-  "marketing/assets/nexus-onepager.html",
-];
 
 // "N+ markets" / "N+ perp markets" / "N+ perps", also across tags ("140+</div><div>perp markets").
 const CLAIM = /\b(\d{2,3}\+)\s*(?:perp\s+)?(?:markets|perps)\b/gi;
 const plain = (s) => s.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&middot;/g, " ").replace(/\s+/g, " ");
-const claimsIn = (text) => [...plain(text).matchAll(CLAIM)].map((m) => m[1]);
+const claimsIn = (text) => [...plain(text).matchAll(CLAIM)].map((m) => m[0]);
 
 function walk(dir, exts, out = []) {
   for (const name of readdirSync(dir)) {
@@ -36,31 +23,27 @@ function walk(dir, exts, out = []) {
   return out;
 }
 
-const SWEEP = [
-  ...walk(join(ROOT, "marketing"), [".md", ".html", ".txt"]),
-  ...walk(join(ROOT, "app"), [".jsx", ".tsx", ".ts"]).filter((p) => !/\.test\./.test(p)),
-  join(ROOT, "public/llms.txt"),
-  join(ROOT, "tools/brand/previews.html"),
+const GUARDED = [
+  "public/llms.txt",
+  "marketing/play-store/listing.md",
 ];
 
-test("every surface that must state the market count states exactly one claim, and it is the pinned one", () => {
-  for (const rel of MUST_STATE) {
+const APP_FILES = walk(join(ROOT, "app"), [".jsx", ".tsx", ".ts"]).filter((p) => !/\.test\./.test(p));
+
+test("llms.txt and Play Store listing carry no hardcoded market-count claim", () => {
+  for (const rel of GUARDED) {
     const found = claimsIn(read(rel));
-    assert.ok(found.length > 0, `${rel} no longer states the market count (${MARKET_COUNT_CLAIM})`);
-    assert.deepEqual([...new Set(found)], [MARKET_COUNT_CLAIM], `${rel} says ${[...new Set(found)].join(", ")}, expected ${MARKET_COUNT_CLAIM}`);
+    assert.deepEqual(found, [], `${rel} still contains hardcoded market count: ${found.join(", ")}`);
   }
+  assert.match(read("public/llms.txt"), /Perp markets, USDC-settled\./);
+  assert.match(read("marketing/play-store/listing.md"), /perp markets, USDC-settled\./);
 });
 
-test("no file under marketing/, app/, public/llms.txt or the brand previews states a different 'N+ markets'", () => {
-  const wrong = [];
-  for (const p of SWEEP) {
-    for (const c of claimsIn(readFileSync(p, "utf8"))) {
-      if (c !== MARKET_COUNT_CLAIM) wrong.push(`${relative(ROOT, p)}: ${c}`);
-    }
+test("no app source file under app/ hardcodes an 'N+ markets' / 'N+ perps' count", () => {
+  const hits = [];
+  for (const p of APP_FILES) {
+    const found = claimsIn(readFileSync(p, "utf8"));
+    if (found.length) hits.push(`${relative(ROOT, p)}: ${found.join(", ")}`);
   }
-  assert.deepEqual(wrong, [], `stale market-count claims (expected ${MARKET_COUNT_CLAIM}):\n${wrong.join("\n")}`);
-});
-
-test("the claim is written the way the landing writes it (digits + plus)", () => {
-  assert.match(MARKET_COUNT_CLAIM, /^\d{2,3}\+$/);
+  assert.deepEqual(hits, [], `hardcoded market-count claims found:\n${hits.join("\n")}`);
 });

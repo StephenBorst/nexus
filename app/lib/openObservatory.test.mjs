@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 import { REGISTERED_READS } from "./readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { HOUSE_RUNS_OPEN, OPEN_OBSERVATORY_DOC, PAPER_JUDGMENTS } from "./paperJudge.mjs";
-import { isCleared } from "./signalCard.mjs";
 
 const page = readFileSync(new URL(`../../${OPEN_OBSERVATORY_DOC}`, import.meta.url), "utf8");
 
@@ -33,8 +32,3 @@ test("the four recorded results are kept, with their numbers and the recorded wo
   }
 });
 
-test("the money gate is untouched: a PASS alone is still not CLEARED", () => {
-  const read = { axis: "x", stage: "PAPER", failing: null };
-  const pass = { verdict: "PASS", recorded: true };
-  assert.equal(isCleared(read, pass, null), false, "no random check");
-});

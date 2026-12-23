@@ -204,7 +204,7 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
           {showAll ? "Show fewer fills" : `Show ${otherCount} more fill${otherCount === 1 ? "" : "s"} from other reads`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Never summed: each read is judged once, at 30 trades.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Price move only, before costs. Totals after fees are on Proof.</div>
     </section>
   );
 }

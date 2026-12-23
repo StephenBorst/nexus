@@ -37,11 +37,12 @@ test("tradeR: R from the fill when the row carries its stop; by the contract whe
 test("paperRun: count, tally, numbering, the open trade without its P&L", () => {
   const run = paperRun("level_reclaim", state());
   assert.equal(run.wallet, WALLET);
-  assert.deepEqual([run.count, run.target, run.remaining, run.complete], [3, 30, 27, false]);
+  assert.equal(run.count, 3);
+  for (const k of ["target", "remaining", "complete"]) assert.equal(k in run, false, `no finish line on a run: ${k}`);
   assert.deepEqual(run.tally, { win: 1, loss: 2, time: 0, other: 0 });
   assert.deepEqual(run.trades.map((t) => [t.n, t.coin, t.reason, t.r]), [[1, "ARB", "TP", 1.5], [2, "XRP", "SL", -1], [3, "LINK", "SL", -1]], "oldest first");
   assert.deepEqual(run.open, { n: 4, coin: "WLD", side: "LONG", openedAt: "2026-11-12T14:01:42.603Z", entry: 0.2994 }, "numbered after the closed trades, its entry, no P&L");
-  assert.equal(paperRunLine(run), "level_reclaim on paper: 3 of 30 trades. 1 TP · 2 SL.");
+  assert.equal(paperRunLine(run), "level_reclaim on paper: 3 trades. 1 TP · 2 SL.");
 });
 
 test("no dollar figure and no total of R anywhere in the payload", () => {
@@ -61,7 +62,6 @@ test("the record starts where exec's does: rows before a reset are left out; a r
   const rolled = paperRun("level_reclaim", state({ paper_agg: { trades: 55 } }));
   assert.equal(rolled.windowed, true);
   assert.deepEqual(rolled.trades.map((t) => t.n), [53, 54, 55]);
-  assert.equal(paperRun("level_reclaim", state({ paper_agg: { trades: 30 } })).complete, true);
 });
 
 test("no paper wallet = null; an unread state = unread, never zeros", () => {
@@ -99,8 +99,8 @@ test("the run page's head: the live count; a read with no paper wallet = a real 
   const run = { ok: true, ...paperRun("level_reclaim", state()) };
   const res = await gatePaperRunPage({ axis: "level_reclaim", loadApp, fetchImpl: api(200, run) });
   const html = await res.text();
-  assert.match(html, /<title>level_reclaim on paper: 3 of 30 trades \| Nexus Trading Labs<\/title>/);
-  assert.match(html, /<meta name="description" content="level_reclaim on paper: 3 of 30 trades\. 1 TP · 2 SL\. Every trade in R/);
+  assert.match(html, /<title>level_reclaim on paper: 3 trades \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<meta name="description" content="level_reclaim on paper: 3 trades\. 1 TP · 2 SL\. Every trade in R/);
   assert.match(html, /<link rel="canonical" href="https:\/\/trade\.nexustradinglabs\.com\/proof\/paper\/level_reclaim" \/>/);
   const missing = await gatePaperRunPage({ axis: "not_registered", loadApp, fetchImpl: api(404, { ok: false }) });
   assert.equal(missing.status, 404);
@@ -168,7 +168,7 @@ test("the open trade is a row on the page: entry, tape and Open, never a P&L or 
 test("the server snapshot: the run in the HTML in place of the boot screen, no dollars, fails open", () => {
   const run = { ok: true, ...paperRun("level_reclaim", state()) };
   const snap = paperRunSnapshotHtml(run);
-  assert.match(snap, /level_reclaim on paper\.<span[^>]*>3 of 30 trades\.<\/span>/);
+  assert.match(snap, /level_reclaim on paper\.<span[^>]*>3 trades\.<\/span>/);
   assert.match(snap, /<td[^>]*>4<\/td><td[^>]*>WLD<\/td><td[^>]*>LONG<\/td><td[^>]*>Open<\/td><td[^>]*>—<\/td>/, "the open trade first, no R");
   assert.match(snap, /<td[^>]*>ARB<\/td><td[^>]*>LONG<\/td><td[^>]*>Target<\/td><td[^>]*>\+1\.50R \*<\/td>/);
   assert.doesNotMatch(snap.replace(/No dollar P&amp;L/, ""), /\$|pnl|P&amp;L/i, "no dollar figure");
@@ -195,12 +195,11 @@ test("the page's Function writes the snapshot and asks lab-api through the edge 
   const html = await res.text();
   assert.deepEqual(asked.cf, { cacheTtl: 60, cacheEverything: true });
   assert.match(html, /class="nx-paper-snapshot"/);
-  assert.match(html, /<title>level_reclaim on paper: 3 of 30 trades/);
+  assert.match(html, /<title>level_reclaim on paper: 3 trades/);
 });
 
 // ── House paper runs (app/lib/housePaper.mjs): a read with no paper wallet of its own runs its keyless house id ─────
 import { HOUSE_PAPER_IDS as HOUSE_IDS } from "./housePaper.mjs";
-import { paperCountLine } from "./paperRun.mjs";
 
 test("a read without its own paper wallet shows its house run; its own wallet always wins", async () => {
   const { paperRun: run } = await import("./paperRun.mjs");
@@ -213,24 +212,6 @@ test("a read without its own paper wallet shows its house run; its own wallet al
   assert.equal(own.house, false);
   assert.equal(run("session_momentum", null).wallet, HOUSE_IDS.session_momentum, "runs since 2026-12-22 (open-observatory.md)");
   assert.equal(run("not_a_read", null), null);
-});
-
-test("the board line is a count only: never an R, a sum, a percent or a dollar figure", () => {
-  assert.equal(paperCountLine({ count: 3, target: 30, open: true }), "Paper run (separate, judged at 30): 3 of 30 · 1 open");
-  assert.equal(paperCountLine({ count: 0, target: 30, open: false }), "Paper run (separate, judged at 30): 0 of 30");
-  assert.equal(paperCountLine({ unread: true }), "Paper run (separate, judged at 30): record unread right now");
-  // borst 2026-12-04: how the run's trades ended, in counts, never an R total before 30
-  assert.equal(paperCountLine({ count: 11, target: 30, open: true, exits: { target: 4, stop: 7, time: 0, other: 0 } }),
-    "Paper run (separate, judged at 30): 11 of 30 · 4 target · 7 stop · 1 open");
-  assert.equal(paperCountLine({ count: 3, target: 30, exits: { target: 1, stop: 1, time: 1, other: 0 } }),
-    "Paper run (separate, judged at 30): 3 of 30 · 1 target · 1 stop · 1 time stop");
-  assert.equal(paperCountLine({ count: 55, target: 30, exits: null }), "Paper run (separate, judged at 30): 55 trades (the first 30 judged)", "a windowed run names no partial breakdown");
-  assert.equal(paperCountLine(null), null);
-  assert.equal(paperCountLine({ count: "x" }), null);
-  for (const line of [paperCountLine({ count: 12, target: 30, open: true }), paperCountLine({ count: 30, target: 30 }), paperCountLine({ count: 11, target: 30, exits: { target: 4, stop: 7 } })]) {
-    assert.doesNotMatch(line, /\$|\dR\b|%/);
-    assert.doesNotMatch(line, /pnl|profit|\bwin|loss|net/i);
-  }
 });
 
 test("a run's exits cover the whole record, or nothing (a windowed ledger would read partial)", () => {

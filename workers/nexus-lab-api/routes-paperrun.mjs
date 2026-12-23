@@ -21,9 +21,9 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {
   },
 });
 
-export const PAPER_COUNTS_KEY = "paper:counts:v4"; // v2 (2026-12-04): + wins · v3: + exits (counts) · v4 (2026-12-11): + openCoin / openSide
+export const PAPER_COUNTS_KEY = "paper:counts:v5"; // v2 (2026-12-04): + wins · v3: + exits (counts) · v4 (2026-12-11): + openCoin / openSide
 
-/** Every registered read's paper run as a count: {axis: {wallet, house, count, wins, target, open, openCoin, openSide} | {wallet, house, unread}}.
+/** Every registered read's paper run as a count: {axis: {wallet, house, count, wins, open, openCoin, openSide} | {wallet, house, unread}}.
  *  `openCoin` / `openSide` = where the open paper trade is (null when flat): /proof's Call / Bracket start there.
  *  `wins` = those closed trades that closed in profit (null when it can't be counted), for the shelf card's win rate. */
 export async function buildPaperCounts(env) {
@@ -41,7 +41,7 @@ export async function buildPaperCounts(env) {
     const run = paperRun(r.axis, state, null, { wallet: claims[r.axis]?.wallet || null });
     out[r.axis] = run.unread
       ? { wallet: run.wallet, house: run.house, unread: true }
-      : { wallet: run.wallet, house: run.house, count: run.count, wins: run.wins, exits: run.exits, target: run.target, open: !!run.open,
+      : { wallet: run.wallet, house: run.house, count: run.count, wins: run.wins, exits: run.exits, open: !!run.open,
           openCoin: run.open?.coin ?? null, openSide: run.open?.side ?? null };
   }
   return out;

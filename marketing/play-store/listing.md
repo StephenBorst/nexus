@@ -21,7 +21,7 @@ Trade perps onchain. Watch 30+ strategies run on paper.
 
 ## Full description
 
-Nexus is a non-custodial perpetuals trading terminal built on Orderly Network. Connect your wallet and trade BTC, ETH, SOL and 140+ markets. Your keys never leave your wallet.
+Nexus is a non-custodial perpetuals trading terminal built on Orderly Network. Connect your wallet and trade BTC, ETH, SOL and perp markets, USDC-settled. Your keys never leave your wallet.
 
 30+ trading strategies run here on paper, in public. The losing ones stay up.
 

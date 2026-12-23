@@ -1,47 +1,37 @@
-// ── The read block: stage + what it still needs + your run vs the read's own run, in one place (borst 2026-11-28) ──────
-// One block on every surface that talks about a registered read: its Shelf card (compact), its /proof/paper page (full)
-// and the Agent tab (full). Built only from what the board already reads, so it can't disagree with it:
-//   - the LIVE stage = the served `pipeline.reads[]` row (/intel/axis-backtest), never the watcher's recorded snapshot;
-//   - its group (cleared / lead / testing) = boardGroupOf (signalCard.mjs), the same rule the board sorts by, so CLEARED
-//     here means the board's CLEARED (a promotion lock or the failing label holds it back, as on the board);
-//   - what it still needs = readChecklist (the served gates → PIPELINE_RULES → the CLEARED stretch);
+// ── The read block: is it running, is it live, its record so far, and your run vs its own (borst 2026-11-28 / 12-23) ────
+// One block on every surface that talks about a registered read: /proof's row, its /proof/paper page and the Agent tab.
+//   - running / stopped and live = the registry's two hand-set switches, as served on `pipeline.reads[]`;
+//   - its record = the same row's plain numbers on new data (readPipeline.mjs readStats): facts, no verdict;
 //   - your run vs the read's own run = GET /agent/:a/gap (executionGap.mjs), only with a connected wallet whose paper run
 //     IS this read, never on the read's own wallet.
-// Numbers only, no comparative words. The block's output is plain data so a one-line summary can later be a pure
-// function of it (no second computation). Pure; tested in readBlock.test.mjs.
+// Pure; tested in readBlock.test.mjs.
 
-import { readChecklist, STAGE_NAME } from "./readChecklist.mjs";
-import { boardGroupOf } from "./signalCard.mjs";
-import { PAPER_MIN_TRADES, STAGES, stageWordOf, hasFailingLabel } from "./readPipeline.mjs";
-import { NO_STAGE_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
-import { BADGE_BAR } from "./badgeBar.mjs";
+import { OWN_RUN_LINE, GAP_SIGN_LINE } from "./executionGap.mjs";
 
-export const NOT_REGISTERED_LINE = "Not a registered read: no stage, no bars.";
+export const NOT_REGISTERED_LINE = "Not a registered strategy, so it has no public record.";
 export const BLOCK_UNREAD_LINE = "The scoreboard couldn’t be read right now. Nothing is shown rather than a guess.";
 export const MINE_UNREAD_LINE = "Your run couldn’t be read right now.";
-/** Compact (Shelf card): the head line + this many open rows, the rest behind "Show all". */
-export const COMPACT_ROWS = 2;
+export const LIVE_LINE = "Switched live by hand.";
+export const PAPER_ONLY_LINE = "Paper only: it isn’t switched live.";
 /** Full: at most this many paired trades listed. */
 export const PAIRS_SHOWN = 5;
 
-/** The stage word the block (and the Shelf chip) prints: CLEARED, else the board's stage name; a failing label says so. */
-export function blockStageWord(reg, cleared) {
-  return stageWordOf(reg, cleared);
-}
+const num = (x) => typeof x === "number" && Number.isFinite(x);
+const fmtR = (r) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}R`;
+const day = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : null; };
 
-/** Whether the block needs the read's recorded judgment: the Shelf's rule (30+ paper trades, or at Tradeable / Paper). */
-export function judgmentNeeded(reg, paper) {
-  if (!reg) return false;
-  if (reg.stage === "PAPER" || reg.stage === "TRADEABLE") return true;
-  return Number(paper?.count) >= PAPER_MIN_TRADES;
-}
+/** "Running" / "Stopped", + " · Live" only when the registry switched it live. One copy of the words. */
+export const statusWordOf = (reg) => (!reg ? null : reg.status === "stopped" ? "Stopped" : reg.live === true ? "Running · Live" : "Running");
 
-/** A /signals/paper-judge/:axis reply as the checklist reads it: the body, the 404 "no_judgment" body, else null (unread). */
-export function judgmentFromReply(status, body) {
-  if (!body || typeof body !== "object") return null;
-  if (status >= 200 && status < 300) return body;
-  if (status === 404 && body.error === "no_judgment") return body;
-  return null;
+/** Its record on new data in one line: "85 signals since Nov 8 · average +0.31R · beat 99% of random entries". */
+export function recordLine(reg) {
+  const n = reg?.numbers;
+  if (!n) return "Its record is unread right now.";
+  const since = day(reg.registeredAt);
+  const parts = [`${n.events || 0} ${n.events === 1 ? "signal" : "signals"}${since ? ` since ${since}` : ""}`];
+  if (n.events > 0 && num(n.meanR)) parts.push(`average ${fmtR(n.meanR)}`);
+  if (num(n.beatsRandomPct)) parts.push(`beat ${Math.round(n.beatsRandomPct)}% of random entries`);
+  return parts.join(" · ");
 }
 
 // The connected wallet's run of this read: only its own read, never the read's own wallet, hidden without a wallet.
@@ -56,90 +46,28 @@ function mineFor(read, wallet, gap) {
 }
 
 /**
- * @param {{ read: string|null, reads: object[]|null|undefined, judgment?: object|null, paper?: object|null,
- *           locks?: Record<string, object>, wallet?: string|null, gap?: object|"failed"|null }} o
+ * @param {{ read: string|null, reads: object[]|null|undefined, wallet?: string|null, gap?: object|"failed"|null }} o
  *   `reads` = the served pipeline.reads (null/undefined = the scoreboard is unread).
  * @returns {{ kind: "unread", read: string|null } | { kind: "none", read: string|null, line: string } |
- *   { kind: "read", read: string, stage: string, stageWord: string, group: "cleared"|"lead"|"testing", cleared: boolean,
- *     failing: boolean, head: string, rows: object[], mine: object|null }}
+ *   { kind: "read", read: string, live: boolean, stopped: boolean, statusWord: string|null, record: string, mine: object|null }}
  */
-export function readBlock({ read, reads, judgment = undefined, paper = null, locks = {}, wallet = null, gap = null } = {}) {
+export function readBlock({ read, reads, wallet = null, gap = null } = {}) {
   if (!read) return { kind: "none", read: null, line: NOT_REGISTERED_LINE };
   if (!Array.isArray(reads)) return { kind: "unread", read };
   const reg = reads.find((r) => r && r.axis === read) || null;
-  if (!reg || !STAGES.includes(reg.stage)) return { kind: "none", read, line: NOT_REGISTERED_LINE };
-  const list = readChecklist({ reg, judgment, paper, locks });
-  const group = boardGroupOf(reg, slimJudgment(judgment), locks);
-  const cleared = group === "cleared";
-  return {
-    kind: "read", read, stage: reg.stage, stageWord: blockStageWord(reg, cleared), group, cleared,
-    failing: hasFailingLabel(reg),
-    head: list.head, rows: list.rows, mine: mineFor(read, wallet, gap),
-  };
+  if (!reg) return { kind: "none", read, line: NOT_REGISTERED_LINE };
+  const stopped = reg.status === "stopped";
+  return { kind: "read", read, live: !stopped && reg.live === true, stopped, statusWord: statusWordOf(reg), record: recordLine(reg), mine: mineFor(read, wallet, gap) };
 }
 
-// The judgment as isCleared reads it (usePaperJudgments' slim shape), from the raw reply.
-function slimJudgment(j) {
-  if (!j || j.ok === false) return null;
-  return {
-    recorded: j.recorded === true, verdict: j.verdict,
-    random: j.randomCheck?.verdict ?? j.random, randomPct: j.randomCheck?.pctBeaten ?? j.randomPct ?? null,
-  };
-}
-
-/**
- * What one size shows. Compact = the head + the next COMPACT_ROWS open rows (no group headers) + your run as counts and
- * its line; full = every row in its group + your run with its pairs. `allRows` = compact's "Show all" (rows in full,
- * your run still compact).
- */
-export function blockView(block, size = "full", { allRows = false } = {}) {
+/** What one size shows. Compact leaves out the paired trades. */
+export function blockView(block, size = "full") {
   if (!block || block.kind === "unread") return { kind: "unread", line: BLOCK_UNREAD_LINE };
   if (block.kind === "none") return { kind: "none", line: NOT_REGISTERED_LINE };
-  const compact = size === "compact";
-  const open = block.rows.filter((r) => r.state === "open" || r.state === "unread");
-  const rows = compact && !allRows ? open.slice(0, COMPACT_ROWS) : block.rows;
-  const groups = [];
-  if (!compact || allRows) {
-    for (const r of rows) {
-      const g = groups.find((x) => x.name === r.group);
-      if (g) g.rows.push(r); else groups.push({ name: r.group, rows: [r] });
-    }
-  }
   const m = block.mine;
   const mine = !m ? null : m.unread ? { unread: true, line: MINE_UNREAD_LINE } : {
-    runs: m.runs, line: m.line, noStage: NO_STAGE_LINE, house: m.house,
-    ...(compact ? {} : { pairs: m.pairs, note: m.note, sign: GAP_SIGN_LINE }),
+    runs: m.runs, line: m.line, own: OWN_RUN_LINE, house: m.house,
+    ...(size === "compact" ? {} : { pairs: m.pairs, note: m.note, sign: GAP_SIGN_LINE }),
   };
-  return {
-    kind: "read", read: block.read, stage: block.stage, stageWord: block.stageWord, group: block.group, cleared: block.cleared,
-    head: block.head, line: blockLine(block), rows, groups, hidden: block.rows.length - rows.length, total: block.rows.length, mine,
-  };
-}
-
-// ── The one-liner (borst 2026-11-28): the block in one plain sentence, a pure function of the block's own rows ──────────
-// Where the read stands, the next thing it needs (the first row not yet met, in the block's order, with that row's own
-// numbers) and how many requirements are left before CLEARED. A failing label or a promotion lock is said first, from
-// their own rows. CLEARED reads back its recorded numbers. Nothing here is computed twice: every number comes from a row.
-const firstClause = (s) => String(s || "").split(" · ")[0];
-
-/**
- * @param {ReturnType<typeof readBlock>} block
- * @returns {string}
- */
-export function blockLine(block) {
-  if (!block || block.kind === "unread") return BLOCK_UNREAD_LINE;
-  if (block.kind === "none") return NOT_REGISTERED_LINE;
-  const rows = Array.isArray(block.rows) ? block.rows : [];
-  const row = (k) => rows.find((r) => r.key === k);
-  if (block.cleared) {
-    const n = row("paper:count"), fees = row("paper:afterfees"), rnd = row("paper:random");
-    const parts = [n && `${firstClause(n.line)} paper trades judged`, fees && fees.line, rnd && rnd.now != null && `beat ${rnd.now}% of ${BADGE_BAR.runs} random runs`].filter(Boolean);
-    return `CLEARED. ${parts.join("; ")}.`;
-  }
-  const holds = [row("hold:failing") && "failing the 100-event check", row("hold:lock") && "locked after falling back a stage"].filter(Boolean);
-  const stage = holds.length ? `${STAGE_NAME[block.stage]}, ${holds.join(" and ")}.` : `${STAGE_NAME[block.stage]}.`;
-  const next = rows.find((r) => r.state !== "met" && !r.key.startsWith("hold:")) || rows.find((r) => r.state !== "met");
-  const left = rows.filter((r) => r.state !== "met").length;
-  if (!next) return `${stage} Nothing left to measure right now.`;
-  return `${stage} Next: ${next.title} (${next.line}). ${left} requirement${left === 1 ? "" : "s"} left before CLEARED.`;
+  return { kind: "read", read: block.read, statusWord: block.statusWord, live: block.live, line: block.record, money: block.live ? LIVE_LINE : PAPER_ONLY_LINE, mine };
 }

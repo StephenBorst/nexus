@@ -1,77 +1,36 @@
-// The read block (borst 2026-11-28): a registered read's live stage, what it still needs, and your run vs the read's own
-// run, in ONE component with ONE data hook (rules app/lib/readBlock.mjs). Two sizes: compact on each Shelf card, full on
-// the read's /proof/paper page and on the Agent tab. Reads only what the board reads (the served scoreboard, the paper
-// counts, the recorded judgment, the gap route) through shared requests, so a card, a page and the board agree.
-// Ink only: marks are shapes (✓ ○ … ?), never a colour or a filling bar. CLEARED is the only passed state.
+// The read block (borst 2026-11-28, simplified 2026-12-23): is a registered read running, is it live, its record so far,
+// and your run vs the read's own run, in ONE component with ONE data hook (rules app/lib/readBlock.mjs). Two sizes:
+// compact in a /proof row, full on the read's /proof/paper page and on the Agent tab. Ink only.
 import { ArrowRight as LxArrowRight } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { C } from "@/config/theme";
-import { PROMOTION_LOCKS } from "@/lib/promotionLocks.mjs";
-import { ROW_MARK } from "@/lib/readChecklist.mjs";
-import { readBlock, blockView, judgmentNeeded } from "@/lib/readBlock.mjs";
-import { JUDGE_PREFIX } from "@/lib/labSnapshot.mjs";
+import { readBlock, blockView } from "@/lib/readBlock.mjs";
 import { useLabSnapshot } from "@/hooks/useLabSnapshot";
 import { useExecutionGap, type Gap } from "@/hooks/useExecutionGap";
 
 const UI = "var(--nx-font-ui)";
 const MONO = "var(--nx-font-mono)";
 
-type Row = { key: string; title: string; state: "met" | "open" | "later" | "unread"; line: string; group: string };
 type Pair = { coin: string; side: string; refOpenedAt: string; lagMin: number; entryBps: number | null; refR: number | null; myR: number | null };
-type Run = { count: number; target: number };
-type Paper = { count?: number; target?: number; unread?: boolean } | null;
-type ReadRow = { axis: string; stage: string } & Record<string, unknown>;
+type Run = { count: number };
+type ReadRow = { axis: string } & Record<string, unknown>;
 export type Block = ReturnType<typeof readBlock>;
 type View = {
-  kind: "read" | "none" | "unread"; line?: string; head?: string; stageWord?: string | null; cleared?: boolean; read?: string;
-  rows?: Row[]; groups?: { name: string; rows: Row[] }[]; hidden?: number; total?: number;
-  mine?: { unread?: boolean; line?: string | null; runs?: { mine: Run; ref: Run } | null; noStage?: string; house?: boolean; pairs?: Pair[]; note?: string | null; sign?: string } | null;
+  kind: "read" | "none" | "unread"; line?: string; money?: string; statusWord?: string | null; read?: string;
+  mine?: { unread?: boolean; line?: string | null; runs?: { mine: Run; ref: Run } | null; own?: string; house?: boolean; pairs?: Pair[]; note?: string | null; sign?: string } | null;
 };
 
-/**
- * One block for one read. `paper` / `judgment` / `gap` may be handed in by a page that already holds them (so it prints
- * one number, not two); otherwise the hook reads them. undefined = still reading.
- */
-export function useReadBlock({ read, wallet = null, gap: givenGap, paper: givenPaper, judgment: givenJudgment }: {
-  read: string | null; wallet?: string | null; gap?: Gap | null | "failed"; paper?: Paper; judgment?: unknown;
-}): Block | undefined {
-  // Live Spine S3: the board, the paper counts and the read's judgment all come from ONE snapshot (GET /lab/snapshot), the
-  // same one every other block on the page reads; it refreshes on its own and says a part unread instead of guessing.
-  const { snap, part } = useLabSnapshot();
+/** One block for one read. `gap` may be handed in by a page that already holds it. undefined = still reading. */
+export function useReadBlock({ read, wallet = null, gap: givenGap }: { read: string | null; wallet?: string | null; gap?: Gap | null | "failed" }): Block | undefined {
+  // The board comes from the Lab's ONE snapshot (GET /lab/snapshot), the same one every other block on the page reads.
+  const { part } = useLabSnapshot();
   const board = part<{ pipeline?: { reads?: ReadRow[] } }>("board");
-  const countsPart = part<{ runs?: Record<string, Paper> }>("counts");
   const reads: ReadRow[] | null | undefined = board === undefined ? undefined : Array.isArray(board?.pipeline?.reads) ? board.pipeline.reads : null;
-  const counts: Record<string, Paper> | null | undefined = countsPart === undefined ? undefined : countsPart?.runs || null;
   const fetchedGap = useExecutionGap(wallet, givenGap === undefined && !!wallet && !!read);
   const gap = givenGap !== undefined ? givenGap : fetchedGap;
-
-  const reg = Array.isArray(reads) && read ? reads.find((r) => r.axis === read) || null : null;
-  const paper: Paper = givenPaper !== undefined ? givenPaper : (read && counts ? counts[read] || null : null);
-  const needJudgment = givenJudgment === undefined && !!reg && judgmentNeeded(reg, paper);
-  // The snapshot serves a judgment part for each read whose block needs it; one it doesn't carry (or that didn't read) is
-  // unread here (the checklist says "the judgment couldn’t be read right now"), never a made-up "no judgment".
-  const judgment: unknown = !needJudgment || !read ? undefined : snap === undefined ? undefined : part(JUDGE_PREFIX + read) ?? null;
-
   if (!read) return readBlock({ read: null, reads: [] });
   if (reads === undefined) return undefined;
-  return readBlock({
-    read, reads, paper, locks: PROMOTION_LOCKS, wallet, gap: gap === undefined ? null : gap,
-    judgment: givenJudgment !== undefined ? givenJudgment as object | null : judgment as object | null | undefined,
-  });
-}
-
-function RowLine({ r }: { r: Row }) {
-  const ink = r.state === "open" ? C.text.bright : r.state === "met" ? C.text.muted : C.text.fog;
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "16px 1fr", gap: 6, padding: "4px 0", alignItems: "baseline" }}>
-      <span aria-label={r.state} style={{ fontFamily: MONO, fontSize: 11, color: ink, textAlign: "center" }}>{ROW_MARK[r.state]}</span>
-      <span style={{ minWidth: 0 }}>
-        <span style={{ fontFamily: UI, fontSize: 12, color: ink }}>{r.title}</span>
-        <span style={{ display: "block", fontFamily: MONO, fontSize: 10.5, lineHeight: 1.5, color: C.text.fog, overflowWrap: "anywhere" }}>{r.line}</span>
-      </span>
-    </div>
-  );
+  return readBlock({ read, reads, wallet, gap: gap === undefined ? null : gap });
 }
 
 const signed = (x: number, unit: string) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}${unit}`;
@@ -87,8 +46,8 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
         <>
           {mine.runs && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>
-              <span>Your run <span style={{ color: C.text.bright }}>{mine.runs.mine.count}</span> of {mine.runs.mine.target}</span>
-              <span>Its own run <span style={{ color: C.text.bright }}>{mine.runs.ref.count}</span> of {mine.runs.ref.target}</span>
+              <span>Your run <span style={{ color: C.text.bright }}>{mine.runs.mine.count}</span> closed</span>
+              <span>Its own run <span style={{ color: C.text.bright }}>{mine.runs.ref.count}</span> closed</span>
             </div>
           )}
           {mine.line && <span style={{ fontFamily: UI, fontSize: compact ? 11.5 : 13, lineHeight: 1.5, color: compact ? C.text.fog : C.text.bright }}>{mine.line}</span>}
@@ -99,7 +58,7 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
             </div>
           ))}
           <span style={{ fontFamily: UI, fontSize: 11, lineHeight: 1.5, color: C.text.muted }}>
-            {mine.noStage}{!compact && mine.note ? ` ${mine.note}` : ""}{!compact && mine.sign ? ` ${mine.sign}` : ""}{" "}
+            {mine.own}{!compact && mine.note ? ` ${mine.note}` : ""}{!compact && mine.sign ? ` ${mine.sign}` : ""}{" "}
             {!compact && <Link to={`/proof/paper/${encodeURIComponent(read)}`} style={{ color: C.text.fog }}>{mine.house ? "The read’s house run" : "The read’s own run"} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></Link>}
           </span>
         </>
@@ -108,60 +67,35 @@ function Mine({ mine, read, compact }: { mine: NonNullable<View["mine"]>; read: 
   );
 }
 
-/** Renders a block at one size. `showNone` = print the "not a registered read" line (the Agent tab). */
+/** Renders a block at one size. `showNone` = print the "not registered" line (the Agent tab). */
 export function ReadBlockView({ block, size = "full", showNone = false, title }: { block: Block | undefined; size?: "compact" | "full"; showNone?: boolean; title?: string }) {
-  const [all, setAll] = useState(false);
   const compact = size === "compact";
   if (block === undefined) {
     return compact ? null : <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, color: C.text.muted }}>Reading the scoreboard…</p>;
   }
-  const v = blockView(block, size, { allRows: all }) as View;
+  const v = blockView(block, size) as View;
   const frame = compact
     ? { borderTop: `1px solid ${C.border}`, paddingTop: 8 }
     : { border: `1px solid ${C.border}`, borderRadius: 8, padding: "12px 14px", background: C.surface };
-  if (v.kind === "none") {
-    if (!showNone) return null;
+  if (v.kind !== "read") {
+    if (compact || (v.kind === "none" && !showNone)) return null;
     return <div style={frame}><span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{v.line}</span></div>;
   }
-  if (v.kind === "unread") return compact ? null : <div style={frame}><span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog }}>{v.line}</span></div>;
-
   return (
-    <section aria-label="Where this read stands" style={{ ...frame, display: "grid", gap: 4, minWidth: 0 }}>
+    <section aria-label="Where this strategy stands" style={{ ...frame, display: "grid", gap: 4, minWidth: 0 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: v.cleared ? C.text.bright : C.text.muted }}>
-          {v.cleared ? "CLEARED" : compact ? "WHAT IT STILL NEEDS" : (title || "WHERE THIS READ STANDS")}
-        </span>
-        {!compact && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.bright }}>{v.stageWord}</span>}
+        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", color: C.text.muted }}>{title || "EVERY SIGNAL SO FAR"}</span>
+        {!compact && <span style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.bright }}>{v.statusWord}</span>}
       </div>
-      {/* The one-liner (readBlock.mjs blockLine): the block in one plain sentence, from its own rows. */}
-      {v.line && <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}>{v.line}</span>}
-      {v.groups && v.groups.length > 0
-        ? v.groups.map((g) => (
-          <div key={g.name} style={{ marginTop: 4 }}>
-            <div style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, color: C.text.fog }}>{g.name}</div>
-            {g.rows.map((r) => <RowLine key={r.key} r={r} />)}
-          </div>
-        ))
-        : (v.rows || []).map((r) => <RowLine key={r.key} r={r} />)}
-      {compact && !all && (v.hidden || 0) > 0 && (
-        <button type="button" onClick={() => setAll(true)} aria-expanded={false}
-          style={{ justifySelf: "start", background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>
-          Show all {v.total}
-        </button>
-      )}
-      {compact && all && (
-        <button type="button" onClick={() => setAll(false)} aria-expanded
-          style={{ justifySelf: "start", background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>
-          Show less
-        </button>
-      )}
+      <span style={{ fontFamily: UI, fontSize: compact ? 12 : 13, lineHeight: 1.5, color: C.text.bright }}>{v.line}</span>
+      <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: 1.5, color: C.text.muted }}>{v.money}</span>
       {v.mine && v.read && <Mine mine={v.mine} read={v.read} compact={compact} />}
     </section>
   );
 }
 
 /** The block: one hook, one view. */
-export function ReadBlock(props: { read: string | null; wallet?: string | null; gap?: Gap | null | "failed"; paper?: Paper; judgment?: unknown; size?: "compact" | "full"; showNone?: boolean; title?: string }) {
+export function ReadBlock(props: { read: string | null; wallet?: string | null; gap?: Gap | null | "failed"; size?: "compact" | "full"; showNone?: boolean; title?: string }) {
   const { size = "full", showNone = false, title, ...q } = props;
   const block = useReadBlock(q);
   return <ReadBlockView block={block} size={size} showNone={showNone} title={title} />;

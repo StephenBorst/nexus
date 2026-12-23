@@ -71,7 +71,7 @@ function byDefinition(sets, main) {
 test("registered for paper: scoreboard, brain and house run, with no way to trade it live", () => {
   assert.equal(AXES.find((a) => a.name === AXIS)?.gen, xsRegimeMomoEvents);
   assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-24T00:00:00Z",
-    doc: "docs/research/batch14-xs-regime-momo-prereg.md", holdout: true, gradedExit: true, paperWallet: null });
+    doc: "docs/research/batch14-xs-regime-momo-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
   assert.ok(BRAIN_READS.includes(AXIS) && HOUSE_RUNS_OPEN.includes(AXIS));
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
   assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);

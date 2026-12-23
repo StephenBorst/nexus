@@ -1,9 +1,7 @@
-// ── The house caller for a CLEARED registered read (borst 2026-11-27) ─────────────────────────────────────────────────
-// pipeline-if-then.md: at Tradeable "the house caller may publish this read only, as its own PR on borst's go, from a new
-// house wallet so its record is its own", and (signed 2026-11-17) "Only a CLEARED read may be marketed or promoted: … the
-// house caller". So this caller is wired for btc_lead_lag and stays OFF by construction until the read is CLEARED: every
-// run re-reads the same gate the paid feed reads (soldRead.mjs `soldReadGate` → isCleared). Not cleared = posts nothing,
-// previews nothing.
+// ── The house caller for a registered read the owner switched live (borst 2026-11-27) ───────────────────────────────────
+// A read's calls post from its own house wallet, so its record is its own. Wired for btc_lead_lag and OFF until the
+// registry says `live: true` for it (readPipeline.mjs `isLive`, set by hand): every run asks the same gate the paid feed
+// asks (soldRead.mjs `soldReadGate`). Not live = posts nothing, previews nothing.
 //
 // Its wallet is its own (worker var HOUSE_READ_CALLER_ADDRESS, 0x65eC…C0C8). The old house caller (HOUSE_CALLER_ADDRESS)
 // and house-1's sealed poster (0x76A2…B17B, nexus-house-signal) are untouched. Calls are written server-side through the
@@ -73,7 +71,7 @@ export function readHouseCall({ axis, coin, side, eventT, markPx, atrFrac, now }
     source: "house-read",
     houseRead: axis,
     catalyst: `${label} (${axis})`,
-    notes: `House call for the registered read ${axis}, which cleared on /proof. `
+    notes: `House call for the registered read ${axis}. Its whole record is on /proof. `
       + "Entry at the mark, stop 1.2x H4 ATR, target 1.5R, 168h. Graded from public price. Not advice.",
   };
 }

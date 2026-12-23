@@ -1,5 +1,5 @@
 // ── The graded events a paper config's parity is checked against ────────────────────────────────────
-// One copy for GET /agent/:a/parity and the 30-trade judge (paperJudge.mjs): the same KV series the scoreboard
+// One copy for GET /agent/:a/parity and the owner digest: the same KV series the scoreboard
 // reads, the same axis generator (axisbt AXES), per coin in the config. Read-only.
 import { AXES, priceByHour, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
 import { READ_SERIES, seriesFor, REGISTERED_READ_MODE, GROUP_READS } from "./registeredReadLive.mjs";

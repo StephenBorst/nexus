@@ -393,7 +393,7 @@ function AgentPanel() {
       return;
     }
     if (await activateAgent(cfg)) {
-      setSuccess(`"${name}" is running on paper. This is your own paper run: the read’s judged record is its own run.`);
+      setSuccess(`"${name}" is running on paper. This is your own paper run: the read’s public record is its own run.`);
       setTimeout(() => setSuccess(null), 8000);
     }
   }
@@ -795,7 +795,7 @@ function AgentPanel() {
             Connect a wallet to configure it
           </div>
         </div>
-        {/* Live proof first (2026-11-21): our reads' own paper agents, counts of 30, live-entry state. */}
+        {/* Live proof first (2026-11-21): our reads' own paper agents, trade counts, live-entry state. */}
         <AgentShowcase />
         <button type="button" onClick={() => setFeaturesOpen((v) => !v)} aria-expanded={featuresOpen}
           style={{ display: "block", margin: "10px 0 0", background: "none", border: "none", padding: "8px 0", minHeight: 36, cursor: "pointer", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>
@@ -969,14 +969,11 @@ function AgentPanel() {
         );
       })()}
 
-      {/* ── The read block (app/components/ReadBlock.tsx, full): the agent's read, its live stage, what it still needs, and
+      {/* ── The read block (app/components/ReadBlock.tsx, full): the agent's read, running or live, its record, and
           (on paper) this run vs the read's own run. A strategy that isn't a registered read says so in one line. ── */}
       <div style={{ marginBottom: 12 }}>
-        <details>
-          <summary style={{ cursor: "pointer", padding: "8px 0", fontFamily: "var(--nx-font-ui)", fontSize: 13, color: C.text.fog }}>What real money would take, and your run beside its own</summary>
         <ReadBlock read={axisForConfig(config as unknown as Record<string, unknown>)} wallet={walletAddress}
           gap={config.mode === "PAPER" ? (gapRead ?? null) : null} size="full" showNone title="YOUR AGENT’S READ" />
-        </details>
       </div>
 
       {/* ── Telegram trade alerts — passive updates without opening the app ── */}
@@ -1287,7 +1284,7 @@ function AgentPanel() {
           {/* Live execution cost: shows once a live order has filled (nothing on paper to measure). */}
           <LiveSlippageLine slip={(agentState as { live_slip?: unknown } | null)?.live_slip} />
 
-          {/* The paper record against the house bar (paperGraduation.mjs): 30 trades, judged after fees and funding.
+          {/* The user's own paper record (paperGraduation.mjs): from 30 trades it reads after fees and funding.
               It replaced READY TO GO LIVE?, which offered "Go autonomous" after 5 fee-free paper trades. */}
           {config.mode === "PAPER" && (
             <PaperRecordCard
@@ -1416,7 +1413,7 @@ function AgentPanel() {
                 MOMENTUM: "Trades with a price move once it clears your threshold. Noisy on small moves. PAPER it first.",
                 MEAN_REVERSION: "Fades a sharp move once it clears your threshold. Bets it snaps back. PAPER it first.",
                 LEVEL_RECLAIM: "The registered level_reclaim read: price sweeps the prior UTC day’s high or low by 0.4× the H4 ATR and closes back inside within 6h; it fades the sweep. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
-                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its stage and grade are on the shelf. Pick another mode above to leave it.",
+                REGISTERED_READ: "A registered read from the Proof tab, traded at its exact rule by the scoreboard’s own code, on its graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h, unless the strategy has its own). PAPER only: it never trades live. Its record is on the Proof tab. Pick another mode above to leave it.",
                 OI_DIV_4H: "The registered oi_div_reversal_4h read: a 4h move at or above its own 90th percentile of the last 30 days while open interest fell at least 2% over the same 4h; it fades the move. 12h cooldown per coin. Traded on the graded exit only (stop 1.2× H4 ATR, target 1.5×, 168h). PAPER only. Pick another mode above to leave it.",
                 BASIS_FADE: "Fades an extreme spot-perp basis: a perp trading far above spot is froth (short it), far below is capitulation (long it). Extreme is measured against this market's own last week, not a fixed number. The scoreboard grades the read PREDICTIVE. That rates the read, not a strategy. Entries, exits and fees are unproven. EXPERIMENTAL. PAPER only.",
               } as Record<string, string>)[config.signalMode ?? "FUNDING_ONLY"]}

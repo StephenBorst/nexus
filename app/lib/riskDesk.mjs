@@ -13,6 +13,9 @@ export const DEFAULT_FUNDING_PERIOD_H = 8;
 
 const coinOf = (s) => String(s ?? "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
 
+/** Dollars a day at this rate, a rate paid every `periodH` hours. Longs pay a positive one. Below zero = this side pays. */
+export const fundingADay = (side, notional, rate, periodH) => -(side === "LONG" ? 1 : -1) * rate * (24 / periodH) * notional;
+
 /**
  * One position's risk.
  * @param {object} row  SDK position row (position_qty, mark_price, est_liq_price, full_tp_sl, partial_tp_sl, symbol)
@@ -48,8 +51,7 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
 
   const rate = num(fundingRate);
   const period = num(fundingPeriodH) && fundingPeriodH > 0 ? fundingPeriodH : DEFAULT_FUNDING_PERIOD_H;
-  // Positive rate: longs pay shorts. Negative result = this position pays.
-  const fundingPerDay = rate == null ? null : r2(-(long ? 1 : -1) * rate * (24 / period) * notional);
+  const fundingPerDay = rate == null ? null : r2(fundingADay(long ? "LONG" : "SHORT", notional, rate, period));
 
   const eq = num(equity) && equity > 0 ? equity : null;
   return {

@@ -76,7 +76,7 @@ test("(b) a row tap opens the Inspector with its read pinned; Advanced starts co
 test("(c) the Wire is on Runs at first paint, never folded; no coin dock; no PAPER OPEN chips; no column pills", () => {
   const lab = src("pages/lab/index.tsx");
   assert.match(lab, /tabFromParams\(searchParams\)/, "Runs by default");
-  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{runs}{showSplash && <LabWelcome />}"));
+  const runs = lab.slice(lab.indexOf("const runs = wide ?"), lab.indexOf("return <>{runs}<WatchlistPanel />"));
   // Wide: the Wire's rail left, the Hero Table right. Phone (borst 2026-12-10): the Hero Table first, then the Wire.
   const [wideLayout, phoneLayout] = runs.split(") : ");
   assert.ok(phoneLayout, "both layouts present");

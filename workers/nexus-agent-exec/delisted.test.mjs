@@ -7,9 +7,8 @@ import { pid } from "node:process";
 import { fileURLToPath } from "node:url";
 import { answersWithoutMarket, absentFromList, delistedNow, nextDelist, delistConfirmed, DELIST_CONFIRM_MS, DELIST_MIN_CHECKS } from "./delisted.mjs";
 import { housePaperConfig, HOUSE_PAPER_IDS } from "../../app/lib/housePaper.mjs";
-import { judgeTrade, judgePaperRun, PAPER_JUDGMENTS } from "../../app/lib/paperJudge.mjs";
+import { tradeUsd } from "../../app/lib/marketStory.mjs";
 import { fundingByHour } from "../../app/lib/funding.mjs";
-import { entryKey, exitKeyOf } from "../../app/lib/paperTape.mjs";
 import { paperRun } from "../../app/lib/paperRun.mjs";
 
 const MIN = 60_000, H = 60 * MIN;
@@ -174,35 +173,20 @@ test("worker: a LIVE position is never closed by this rule", async () => {
   assert.deepEqual(r.orders, []);
 });
 
-// ── What the 30-trade judge does with it ───────────────────────────────────────────────────────────────────
-test("the judge counts a DELISTED trade like any other: price move, fees, funding, one of the 30", async () => {
+// ── What the record does with it ───────────────────────────────────────────────────────────────────────────
+test("a DELISTED trade counts like any other: price move, fees, funding, one of the closed trades", async () => {
   const { state } = await drive({ minutes: 30, answer: gone });
   const row = state.paper_trades[0];
-  const hourly = (sym, until) => { const out = []; for (let t = T0 - 60 * 24 * H; t <= until; t += H) out.push({ t: t + MIN, price: 1, oi: 1, funding: 0.0001, sym }); return out; };
-  const wldRows = hourly(WLD, T0 - H); // the last row the brain could write: 07:01
-  const fmap = fundingByHour(wldRows);
-  const j = judgeTrade(row, { fmap, feeBps: 2.5 });
-  assert.equal(j.reason, "DELISTED");
-  assert.ok(Number.isFinite(j.fundingBps), "closed within minutes: its funding reads");
-  assert.ok(Math.abs(j.moveBps - (0.2407 / 0.24 - 1) * 10_000) < 0.1);
-  // Left to the 168h time stop, as before this change, the same trade's funding is unreadable: that read HELD.
-  assert.equal(judgeTrade({ ...row, closed_at: new Date(OPENED + 168 * H).toISOString() }, { fmap, feeBps: 2.5 }).fundingBps, null);
-
-  const axis = Object.keys(PAPER_JUDGMENTS).find((a) => String(PAPER_JUDGMENTS[a].wallet).toLowerCase() === ADDR);
-  const start = Math.max(Date.parse(PAPER_JUDGMENTS[axis].signedAt), T0 - 10 * 24 * H);
-  const others = Array.from({ length: 29 }, (_, i) => ({ id: `p${i}`, symbol: "PERP_BTC_USDC", direction: "LONG", entry_price: 100, exit_price: 101, reason: "TP",
-    opened_at: new Date(start + i * 3 * H).toISOString(), closed_at: new Date(start + (i * 3 + 2) * H).toISOString() }));
-  const full = { ...state, started_at: start - H, paper_trades: [row, ...others], paper_agg: { trades: 30 } };
-  // The tape as the checker leaves it: no 1-minute bar exists after a delisting, so that exit is NO_DATA (final after 3 days).
-  const checks = Object.fromEntries(full.paper_trades.flatMap((t) => [[entryKey(t.symbol, Date.parse(t.opened_at)), { verdict: "ON_TAPE" }], [exitKeyOf(t), { verdict: t === row ? "NO_DATA" : "ON_TAPE" }]]));
-  const v = judgePaperRun(axis, { state: full, tape: { checks }, oiHistBySymbol: { [WLD]: wldRows, PERP_BTC_USDC: hourly("PERP_BTC_USDC", T0 + H) }, parity: { verdict: "CLEAN" }, nowMs: T0 + 10 * 24 * H });
-  assert.equal(v.count, 30);
-  assert.equal(v.trades.length, 30);
-  assert.equal(v.trades[29].reason, "DELISTED", "it is the 30th trade, not skipped");
-  assert.equal(v.trades[29].judged.exit, 0.2407, "no bar to check against: judged at the last mark, counted as unchecked");
-  assert.equal(v.fills.unchecked, 1);
-  assert.equal(v.fundingMissing, 0);
-  assert.equal(v.verdict, "PASS", "a verdict, not HELD");
-  const pub = paperRun(READ, full);
-  assert.deepEqual(pub.exits, { target: 29, stop: 0, time: 0, other: 1 }, "the public run counts it under other");
+  const rows = []; // hourly funding until the last row the brain could write: 07:01
+  for (let t = T0 - 60 * 24 * H; t <= T0 - H; t += H) rows.push({ t: t + MIN, price: 1, oi: 1, funding: 0.0001 });
+  const fmap = fundingByHour(rows);
+  assert.equal(row.reason, "DELISTED");
+  const usd = tradeUsd(row, { feeBps: 2.5, fmap });
+  assert.ok(Number.isFinite(usd), "closed within minutes: its funding reads");
+  const move = (0.2407 / 0.24 - 1) * 10_000;
+  assert.ok(Math.abs(usd - 100 * (move - 2.5 * (1 + 0.2407 / 0.24)) / (row.sl_percent * 100)) < 1, "the last mark, less fees and a few minutes of funding");
+  // Left to the 168h time stop, as before this change, the same trade's funding is unreadable: it would be left out.
+  assert.equal(tradeUsd({ ...row, closed_at: new Date(OPENED + 168 * H).toISOString() }, { feeBps: 2.5, fmap }), null);
+  const pub = paperRun(READ, { ...state, started_at: T0 - 10 * 24 * H, paper_agg: { trades: 1 } });
+  assert.deepEqual([pub.count, pub.exits], [1, { target: 0, stop: 0, time: 0, other: 1 }], "the public run counts it under other");
 });

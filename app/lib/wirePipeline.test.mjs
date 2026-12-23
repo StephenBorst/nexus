@@ -1,60 +1,30 @@
-// The Lab's pipeline bar + the Wire's paper peeks (app/lib/wirePipeline.mjs): the same counts /proof prints, the same
-// verdict reading as the badge, one trade's R per peek, never a sum.
+// The strategies' status line (wireStatus.mjs) + the Wire's paper lines (app/lib/wirePipeline.mjs): one trade's R per
+// line, never a sum.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { slimJudgment, judgmentAxes, PEEKS_LINE } from "./wirePipeline.mjs";
-import { pipelineStatus } from "./wireStatus.mjs";
-import { boardGroups } from "./signalCard.mjs";
-import { statusCounts } from "./proofLayout.mjs";
-import { statusLine } from "./wireStatus.mjs";
-import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
+import { PEEKS_LINE } from "./wirePipeline.mjs";
+import { pipelineStatus, statusLine } from "./wireStatus.mjs";
 
 const root = (p) => new URL(`../../${p}`, import.meta.url);
-const houseAxis = Object.keys(HOUSE_PAPER_IDS)[0];
-const reads = [
-  { axis: "own", stage: "PAPER", paperWallet: "0x1", numbers: { events: 152 } },
-  { axis: houseAxis, stage: "TRADEABLE", paperWallet: null, numbers: { events: 60 } },
-  { axis: "no_run", stage: "TRADEABLE", paperWallet: null, numbers: { events: 60 } },
-  { axis: "lead", stage: "LEAD", numbers: { events: 80 } },
-  { axis: "testing", stage: "REGISTERED", numbers: { events: 9 } },
-];
-const sc = { axes: reads.map((r) => ({ name: r.axis, label: `${r.axis} label (aside)` })), pipeline: { reads } };
 
-test("the Lab's line is /proof's line: statusCounts(boardGroups(...)) through the same judgments and locks", () => {
-  const judgments = { own: slimJudgment({ recorded: true, verdict: "PASS", randomCheck: { verdict: "BEAT", pctBeaten: 92, usable: 300 }, target: 30 }) };
-  for (const [j, locks] of [[{}, {}], [judgments, {}], [judgments, { own: { lostStage: "PAPER" } }]]) {
-    const proof = statusLine(statusCounts(boardGroups(sc.axes, reads, [], { judgments: j, locks }), j));
-    assert.equal(pipelineStatus(sc, { judgments: j, locks }).line, proof);
-  }
-  assert.equal(pipelineStatus(sc, { judgments }).line, "1 cleared · 3 leads · 1 still testing");
-  assert.equal(pipelineStatus(sc, { judgments, locks: { own: { lostStage: "PAPER" } } }).line, "0 cleared · 4 leads · 1 still testing", "a lock holds the badge back");
-  // A recorded FAIL is counted apart on the Lab's line too, and the line still sums to the board.
-  const failed = { own: slimJudgment({ recorded: true, verdict: "FAIL", target: 30 }) };
-  assert.equal(pipelineStatus(sc, { judgments: failed }).line, "0 cleared · 3 leads · 1 still testing · 1 judged FAIL");
-  assert.equal(pipelineStatus(sc, { judgments: failed }).counts.failed, 1);
+test("the strategies' line: running, live, stopped, from the two hand-set switches; unread says so", () => {
+  const sc = (reads) => ({ pipeline: { reads } });
+  assert.equal(pipelineStatus(sc([{ status: "running", live: false }, { status: "running" }, {}])).line, "3 running · 0 live");
+  assert.equal(pipelineStatus(sc([{ status: "running", live: true }, { status: "stopped", live: true }])).line, "1 running · 1 live · 1 stopped", "a stopped read is never live");
   assert.equal(pipelineStatus({}), null);
-});
-
-test("one verdict rule: the badge's reads and the slim shape are shared with usePaperJudgments", () => {
-  assert.deepEqual(judgmentAxes(reads), ["own", houseAxis], "Tradeable / Paper with a wallet or a house run");
-  assert.deepEqual(judgmentAxes(reads, { anyStage: true }), ["own", houseAxis]);
-  assert.deepEqual(slimJudgment({ recorded: true, verdict: "FAIL", target: 30 }), { recorded: true, verdict: "FAIL", random: undefined, randomPct: null, randomUsable: null, target: 30, judgedAt: null, meanNetBps: null });
-  assert.equal(slimJudgment(null), null);
-  const hook = readFileSync(root("app/hooks/usePaperJudgments.ts"), "utf8");
-  assert.match(hook, /slimJudgment\(j\)/, "the hook slims through the one copy");
-  assert.match(hook, /\/signals\/paper-verdicts/, "and reads every recorded verdict in one request, any stage (FAIL-day drill)");
+  assert.match(statusLine(null), /unread/);
 });
 
 // borst 2026-12-10: the Wire's paper peeks are gone (open runs live on the Hero Table); the coin card's line stays.
 test("the paper line the coin card still says", () => {
-  assert.match(PEEKS_LINE, /Judged once, at 30 closed trades/);
+  assert.match(PEEKS_LINE, /Paper only: no real money/);
 });
 
 test("the Lab: Runs = the Wire + the Hero Table, the Wire opens on reads + paper + calls, the tape is thin and dismissible", () => {
   const lab = readFileSync(root("app/pages/lab/index.tsx"), "utf8");
   // borst 2026-12-06: the strategies' line moved INTO the status bar (LabStatusBar), so Runs starts on the Wire + table.
-  assert.match(lab, /return <>{runs}\{showSplash && <LabWelcome \/>\}/, "Runs lead; no story block (2026-12-22)");
+  assert.match(lab, /return <>\{runs\}<WatchlistPanel \/>/, "Runs lead; no story block (2026-12-22)");
   assert.doesNotMatch(lab, /FamilyStrip/);
   assert.ok(lab.indexOf("<NexusTicker thin onDismiss=") < lab.indexOf("<header"), "the tape sits directly under the site nav, above the Lab header (2026-12-06)");
   assert.match(lab, /Show the market tape/);
@@ -77,11 +47,11 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   const sc = { axes: [{ name: "a", label: "Read A" }, { name: "b", label: "Read B (range)" }, { name: "c", label: "Read C" }, { name: "d", label: "Read D" }] };
   const runs = {
     // open on ARB; its last trade anywhere is BTC, its last ARB trade was 3 days ago
-    a: { count: 17, target: 30, open: { coin: "ARB", side: "LONG", openedAt: h(1) }, trades: [t("ARB", "SHORT", "TP", 1.69, 72), t("BTC", "LONG", "SL", -1.02, 2)] },
+    a: { count: 17, open: { coin: "ARB", side: "LONG", openedAt: h(1) }, trades: [t("ARB", "SHORT", "TP", 1.69, 72), t("BTC", "LONG", "SL", -1.02, 2)] },
     // not open; closed an ARB trade 5h ago
-    b: { count: 9, target: 30, open: { coin: "ETH", side: "SHORT", openedAt: h(3) }, trades: [t("PERP_ARB_USDC", "LONG", "TP", 1.52, 5)] },
+    b: { count: 9, open: { coin: "ETH", side: "SHORT", openedAt: h(3) }, trades: [t("PERP_ARB_USDC", "LONG", "TP", 1.52, 5)] },
     // closed on ARB 30h ago and nothing open here: not shown on ARB
-    c: { count: 4, target: 30, open: null, trades: [t("ARB", "LONG", "SL", -1, 30)] },
+    c: { count: 4, open: null, trades: [t("ARB", "LONG", "SL", -1, 30)] },
     d: { ok: false },
   };
   const coins = coinRuns(sc, runs, now);
@@ -89,8 +59,8 @@ test("paper on one coin: this coin's open trades and closes in the last 24h, eac
   assert.equal(RECENT_CLOSE_MS, 24 * 3600_000);
   const a = coins.ARB[0];
   assert.deepEqual(a.lastHere, { side: "SHORT", exit: "target", r: 1.69, closedAt: h(72) }, "the last trade ON THIS COIN, not the BTC one");
-  assert.equal(coinEntryLine(a, now), "17 of 30 · open long · last here: short, target +1.69R, 3d ago");
-  assert.equal(coinEntryLine(coins.ARB[1], now), "9 of 30 · closed long, target +1.52R, 5h ago");
+  assert.equal(coinEntryLine(a, now), "17 trades · open long · last here: short, target +1.69R, 3d ago");
+  assert.equal(coinEntryLine(coins.ARB[1], now), "9 trades · closed long, target +1.52R, 5h ago");
   assert.equal(coins.ARB[1].name, "Read B");
   assert.deepEqual(coins.ETH.map((e) => e.axis), ["b"]);
   assert.deepEqual(coins.BTC.map((e) => [e.axis, e.open, e.lastHere.exit]), [["a", null, "stop"]], "a close on BTC 2h ago shows on BTC, though the read is open on ARB now");

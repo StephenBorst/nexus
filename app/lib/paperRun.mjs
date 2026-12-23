@@ -1,14 +1,10 @@
-// ── A cleared read's paper run, trade by trade, in R ──────────────────────────────────────────────
-// borst, 2026-11-12: "no running dollar pnl. paper dollars without fees or funding look like cheap marketing
-// flexes. show the trade count (n of 30), win/loss/be breakdown, and individual trade r. keep it purely about
-// mathematical discipline and execution until the 30-trade sample is complete."
-//
+// ── A read's paper run, trade by trade, in R ──────────────────────────────────────────────────────────────
 // Pure. Reads the paper wallet the read's registration names (readPipeline.mjs `paperWallet`) and its state
 // as exec wrote it. Serves for GET /signals/paper-run/:axis, the /proof/paper/:axis page and its link card.
 //
-// What it never carries: a dollar figure (no pnl, no size, no qty, no leverage) and no sum or average of R.
-// Paper has no fees and no funding, so totals would overstate; the 30-trade judgment is made after fees by
-// the live plan, in its own PR.
+// What it never carries: a dollar figure (no pnl, no size, no qty, no leverage) and no sum or average of R. These rows
+// have no fees and no funding, so a total of them would overstate; the totals after fees and funding are the ledger's
+// (/signals/story, marketStory.mjs).
 //
 // R per trade:
 //   - "fill": the trade's own stop distance as exec used it (`sl_percent`, stamped on paper rows from
@@ -19,7 +15,7 @@
 //   - null: neither (e.g. a 168h time exit on a row without its stop). Shown as unread, never as 0.
 // This contract has no breakeven stop: a trade that touches neither level closes at its 168h time stop.
 
-import { registrationFor, PAPER_MIN_TRADES } from "./readPipeline.mjs";
+import { registrationFor } from "./readPipeline.mjs";
 import { HOUSE_PAPER_IDS } from "./housePaper.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 import { contractOfRead, hasOwnExit } from "./readExit.mjs";
@@ -61,7 +57,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const wallet = reg?.paperWallet || (reg ? claimed : null) || (reg ? HOUSE_PAPER_IDS[axis] : null) || null;
   if (!wallet) return null;
   const house = String(wallet).toLowerCase() === HOUSE_PAPER_IDS[axis];
-  const base = { axis, wallet, house, target: PAPER_MIN_TRADES, registeredAt: reg.registeredAt || null, doc: reg.doc || null,
+  const base = { axis, wallet, house, registeredAt: reg.registeredAt || null, doc: reg.doc || null,
     // only on a read with an exit of its own (readExit.mjs): the page states the house contract otherwise
     ...(hasOwnExit(axis) ? { contract: contractOfRead(axis) } : {}) };
   if (!state || typeof state !== "object") return { ...base, unread: true };
@@ -128,7 +124,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   return {
     ...base,
     startedAt: recordSince > 0 ? new Date(recordSince).toISOString() : null, preStart,
-    count, wins, remaining: Math.max(0, PAPER_MIN_TRADES - count), complete: count >= PAPER_MIN_TRADES,
+    count, wins,
     // How each closed trade ended, over the whole record (counts only; borst 2026-12-04, "4 target · 7 stop"). null when
     // the 50-row window has dropped older rows: a partial breakdown would read as the whole run.
     exits: offset > 0 ? null : { target: tally.win, stop: tally.loss, time: tally.time, other: tally.other },
@@ -147,7 +143,7 @@ export function paperRunLine(run) {
   if (run.unread) return `${run.axis} on paper: record unread right now.`;
   const t = run.tally;
   const parts = [`${t.win} TP`, `${t.loss} SL`, ...(t.time ? [`${t.time} at the time stop`] : []), ...(t.other ? [`${t.other} other`] : [])];
-  return `${run.axis} on paper: ${ofTarget(run.count, run.target)}${run.count > run.target ? "" : " trades"}. ${parts.join(" · ")}.`;
+  return `${run.axis} on paper: ${tradesText(run.count)}. ${parts.join(" · ")}.`;
 }
 
 // ── The run, written into the HTML by the page's Function (functions/proof/paper/[axis].js) ──────────
@@ -169,50 +165,18 @@ export function paperRunSnapshotHtml(run) {
   return `<div class="nx-paper-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`
     + `<div style="font:500 10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:${B.fog};margin-bottom:12px">The proof · On paper</div>`
-    + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(ofTarget(run.count, run.target))}${run.count > run.target ? "" : " trades"}.</span></h1>`
+    + `<h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15">${escH(run.axis)} on paper.<span style="display:block;color:${B.fog}">${escH(tradesText(run.count))}.</span></h1>`
     + `<p style="margin:14px 0 18px;font-size:15px;line-height:1.6">${escH(run.tally.win)} hit the target · ${escH(run.tally.loss)} hit the stop · ${escH(run.tally.time)} closed at the time stop${run.open ? ` <span style="color:${B.fog}">· 1 open: ${escH(run.open.coin)} ${escH(run.open.side)}</span>` : ""}</p>`
     + (rows ? `<div style="overflow-x:auto"><table style="width:100%;min-width:320px;border-collapse:collapse;font:12.5px ui-monospace,Menlo,monospace"><thead><tr>${th("#")}${th("Market")}${th("Side")}${th("Exit")}${th("R", "right")}</tr></thead><tbody>${rows}</tbody></table></div>` : "")
-    + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">No dollar P&amp;L until the ${escH(run.target)}-trade sample is complete. Loading the full page…</p>`
+    + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">Each trade in R, before fees and funding. Loading the full page…</p>`
     + `</main></div>`;
 }
 
 /** Every read with a paper wallet (for the sitemap). */
 export { REGISTERED_READS } from "./readPipeline.mjs";
 
-// ── One line per board row (/proof): the run's trade COUNT, never an R, a sum or a dollar figure ─────────────────────
-/** @param {{count?:number, target?:number, open?:boolean, unread?:boolean}|null} c one row of GET /signals/paper-counts */
-// borst 2026-12-04: the /proof row printed the read's record since registration (198 signals, +63.36R) beside the paper
-// count (11 of 30), and the two read as one number. The paper line now names itself: "Paper run (separate, judged at
-// 30): 11 of 30 · 4 target · 7 stop". Counts only: never an R, a sum or a dollar figure before the 30-trade judgment.
-export const PAPER_RUN_LABEL = `Paper run (separate, judged at ${PAPER_MIN_TRADES})`;
-/** How a run's closed trades ended, in counts: "4 target · 7 stop · 1 time stop". "" when unread or none closed. */
-export function paperExitsText(exits) {
-  if (!exits || typeof exits !== "object") return "";
-  const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  const parts = [];
-  if (n(exits.target)) parts.push(`${n(exits.target)} target`);
-  if (n(exits.stop)) parts.push(`${n(exits.stop)} stop`);
-  if (n(exits.time)) parts.push(`${n(exits.time)} time stop`);
-  if (n(exits.other)) parts.push(`${n(exits.other)} other`);
-  return parts.join(" · ");
-}
-/**
- * "17 of 30" while the run is counting; past its target the run keeps trading as data, so it never reads "34 of 30":
- * "34 trades (the first 30 judged)" (FAIL-day drill, borst 2026-12-05).
- */
-export function ofTarget(n, target = PAPER_MIN_TRADES) {
-  const t = Number.isFinite(Number(target)) ? Number(target) : PAPER_MIN_TRADES;
-  return n > t ? `${n} trades (the first ${t} judged)` : `${n} of ${t}`;
-}
-export function paperCountLine(c) {
-  if (!c) return null;
-  if (c.unread) return `${PAPER_RUN_LABEL}: record unread right now`;
-  const n = Number(c.count);
-  if (!Number.isFinite(n)) return null;
-  const ex = paperExitsText(c.exits);
-  return `${PAPER_RUN_LABEL}: ${ofTarget(n, c.target ?? PAPER_MIN_TRADES)}${ex ? ` · ${ex}` : ""}${c.open ? " · 1 open" : ""}`;
-}
-
+/** "17 trades" / "1 trade". */
+export const tradesText = (n) => `${n} ${Number(n) === 1 ? "trade" : "trades"}`;
 /** Counted closed trades for a state: lifetime paper_agg minus pre-start rows still shown. */
 export function countedPaperTrades(state, registeredAt) {
   const recordSince = Math.max(ms(state?.started_at) ?? 0, ms(state?.paper_reset_at) ?? 0);

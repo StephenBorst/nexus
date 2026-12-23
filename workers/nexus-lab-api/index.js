@@ -77,7 +77,7 @@ import { deactivatedMessage } from "../../app/lib/agentControls.mjs";
 import { okxJson } from "./okx.mjs";
 import { rankUniverse, RECORDED_COINS, HOLDOUT_COINS, UNIVERSE_RULES } from "./universe.mjs";
 import { FLOW_COINS, HOLDOUT_AXES, HOLDOUT_SIGNED_OFF, isHoldoutCoin } from "../../app/lib/recordedUniverse.mjs";
-import { REGISTERED_READS, PIPELINE_RULES, pipelineStage, registeredMs } from "../../app/lib/readPipeline.mjs";
+import { REGISTERED_READS, readStats, registeredMs } from "../../app/lib/readPipeline.mjs";
 import { REGIME_WINDOW, regimeFromMs, btcDailyRegimes, regimeConditionMet, regimeLabel } from "../../app/lib/regimeWindow.mjs";
 import { runStressStudy, STRESS_DOC } from "./stressStudy.mjs";
 import { runTrendStudy, studyEventsFor, TREND_DOC } from "./trendStudy.mjs";
@@ -101,7 +101,6 @@ import { handleFunnel } from "./routes-funnel.mjs";
 import { opsTriggerRefusal } from "./opsTriggers.mjs";
 import { handlePaperClaim, readPaperClaims } from "./routes-paperclaim.mjs";
 import { handleSealed } from "./routes-sealed.mjs";
-import { handleJudgeSign } from "./routes-judgesign.mjs";
 import { handlePlanSign } from "./routes-plansign.mjs";
 import { runOpsDigest, sendOwner } from "./opsDigest.mjs";
 import { DIGEST_RUN_MINUTE } from "../../app/lib/opsDigest.mjs";
@@ -153,8 +152,7 @@ import { handlePaperRun } from "./routes-paperrun.mjs";
 import { handleStory } from "./routes-story.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
-import { runPaperJudge, handlePaperJudge, handlePaperJudgeWide, handlePaperVerdicts } from "./paperJudge.mjs";
-import { runAutopsies, handleAutopsy, AUTOPSY_RUN_MINUTE } from "./autopsyJob.mjs";
+import { handleAutopsy } from "./autopsyJob.mjs";
 import { readShadowInputs, shadowBlock, freezeClosed } from "./shadowCount.mjs";
 import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
@@ -169,7 +167,6 @@ import { handleReadSignals } from "./routes-readsignals.mjs";
 import { runReadHouseCallers, handleReadHouse, READ_HOUSE_RUN_MINUTES } from "./readHouseCaller.mjs";
 import { runWeekly, handleWeekly, WEEKLY_RUN_MINUTE } from "./weeklyScorecard.mjs";
 import { handleRecordShare } from "./routes-recordshare.mjs";
-import { handleVerdictShare } from "./routes-verdictshare.mjs";
 import { handleAlertShare } from "./routes-alertshare.mjs";
 import { handlePriceAlerts } from "./routes-pricealerts.mjs";
 import { runPriceWatch } from "./priceWatch.mjs";
@@ -226,7 +223,7 @@ import { advanceIndex, onchainResponse, ONCHAIN_INDEX_KEY } from "./onchainWalle
 
 // The scoreboard's cache key, one place: GET /intel/axis-backtest writes it and /calls/pulse reads the
 // headline from it. Bump the version here when the scoreboard payload changes (see that route's notes).
-const axisbtCacheKey = (min) => `axisbt:v46:min${min}`; // v46 = + oi_flush_snap (batch 15, counts from 2026-12-24, on its own exit: `contract` on its row) + its three overlap pairs · v45 = + xs_regime_momo (batch 14, counts from 2026-12-24) + its overlap pair · v44 = + range_z_fade (batch 12, counts from 2026-12-23) + its overlap pair · v43 = + oi_coil_break_okx (batch 13, counts from 2026-12-23) + its five overlap pairs · v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
+const axisbtCacheKey = (min) => `axisbt:v47:min${min}`; // v47 = open testing (2026-12-23): `pipeline.reads[]` = status, live and plain numbers; no stage, gates, failing label or rules · v46 = + oi_flush_snap (batch 15, counts from 2026-12-24, on its own exit: `contract` on its row) + its three overlap pairs · v45 = + xs_regime_momo (batch 14, counts from 2026-12-24) + its overlap pair · v44 = + range_z_fade (batch 12, counts from 2026-12-23) + its overlap pair · v43 = + oi_coil_break_okx (batch 13, counts from 2026-12-23) + its five overlap pairs · v42 = + `history` (archive status + settled events that changed between builds, retention fix 2026-12-22) · v41 = + basis_relative_fade (batch 11, registered 2026-12-19, no overlap pair) · v40 = + relative_reversal (batch 10, registered 2026-12-18) + its two overlap pairs · v39 = + `calendarStudy.macroLog.gaps` / `uncoveredHours` (the release log's permanent holes, for the daily watcher) · v38 = + `calendarStudy` (macro print window + weekend hours, macro-weekend-prereg.md, DRAFT) · v37 = + oi_coil_break_v2 (oi-coil-break-v2-prereg.md) + its overlap pairs · v36 = + `wideStop` (the wide stop's Part 1, exit-wide-stop-prereg.md, 2026-12-11) · v35 = + `shadow` (shadow candidates counted forward, autopsy-rules.md §4, 2026-12-10) · v34 = + sfp_oi_trap (Wave 1, registered 2026-12-09) · v33 = + holdout/gradedExit on pipeline.reads (liquidation_flush_absorb has no holdout line, 2026-12-08) · v32 = + oi_trend_confirm, or_squeeze_break (registered 2026-11-30, batch 6) + their overlap pairs · v31 = + `pipeline.reads[].gates` (the `next` bars as data, readPipeline.mjs); v30 = + `trendGate`
 
 // Orderly sits behind Cloudflare bot-management, which intermittently serves an HTML
 // 403 challenge to header-light Worker fetches — which would break the mini-app money
@@ -875,8 +872,7 @@ async function buildAxisScorecard(env, min, timing = {}) {
     regime = { ...r, met: regimeConditionMet(r.counts), label: regimeLabel(r.counts) };
   } catch (e) { regime = { error: whyFailed(e) }; }
   // Unreadable claims THROW (silent-error sweep, 2026-12-06): the build fails and the last good board keeps serving.
-  // It used to read {}: a claimed read served TRADEABLE instead of PAPER, and the watcher would record that as a
-  // backwards move (a promotion lock, 7+ days to clear).
+  // It used to read {}: a claimed read was then served without its paper wallet.
   const paperClaims = await readPaperClaims(env);
   const out = {
     asOf: new Date().toISOString(),
@@ -891,14 +887,14 @@ async function buildAxisScorecard(env, min, timing = {}) {
     shadow,
     wideStop,
     pipeline: {
-      rules: PIPELINE_RULES,
-      // A signed paper-wallet claim (routes-paperclaim.mjs) fills `paperWallet` until the watcher writes it into the code.
+      // A signed paper-wallet claim (routes-paperclaim.mjs) fills `paperWallet` until the record writer puts it into the code.
       reads: readsWithClaims(paperClaims).map((reg) => {
         const main = scorecard.axes.find((a) => a.name === reg.axis);
         const hold = (holdout.axes || []).find((a) => a.name === reg.axis);
-        return { axis: reg.axis, side: reg.side, registeredAt: reg.registeredAt, doc: reg.doc, paperWallet: reg.paperWallet || null, holdout: reg.holdout, gradedExit: reg.gradedExit, ...pipelineStage(reg, main?.oos || null, hold?.oos || null) };
+        return { axis: reg.axis, side: reg.side, registeredAt: reg.registeredAt, doc: reg.doc, paperWallet: reg.paperWallet || null, holdout: reg.holdout, gradedExit: reg.gradedExit,
+          status: reg.status, live: reg.live, numbers: readStats(reg, main?.oos || null, hold?.oos || null) };
       }),
-      note: "Stages count out-of-sample events only (after each read's registration). The axis rows above are the whole recorded history = in-sample. docs/research/read-pipeline.md.",
+      note: "`numbers` counts new data only (events after each read's registration): a plain record, no verdict. `status` and `live` are set by hand. The axis rows above are the whole recorded history = in-sample. docs/research/open-testing-2026-12-23.md.",
     },
     note: "Walk-forward event study on self-logged history — forward returns, no lookahead, first/second-half stability. Axes read INSUFFICIENT until the series matures. A read is not an edge until it's PREDICTIVE here. `exit` (on reads a preset trades) grades the read through that preset's own TP/SL/max-hold along the logged candles, one position per market, net of a 3 bps/side taker fee; `exit24h` is the same exit with a 24h hold on the same entry window; `oos` counts only trades entered after 2026-09-25 04:00 UTC. Informational — they do not change the read's verdict. `random` replays every R-graded event at a random hour — same market, same side, same frozen R contract, drawn only from the window the read fired in — 300 seeded runs, pooled and per side; BEATS_RANDOM (≥95% of replays beaten) / LEANS_ABOVE (≥80%) / NOT_DISTINGUISHABLE / BELOW_RANDOM (≤5% — reliably worse than random; not a licence to invert) / TOO_FEW (<5 events), the same ladder as the Lab backtest. It separates 'the signal picked good moments' from 'the window did the work'. `tide` is what a random long vs a random short earned under the same R contract across every recorded market-hour — what a read's side has to beat. (Distinct from each horizon's `drift`, which subtracts the coin's average h-hour move over its whole recorded history, in bps.) Informational — neither changes any verdict.",
   };
@@ -949,7 +945,7 @@ const worker = {
           catch (e) { console.error("[tape] run failed:", String(e?.message || e)); }
         })());
       }
-      // Hourly at :44, before the judge: closed paper trades into the permanent ledger (runLedger.mjs). Reads agent state,
+      // Hourly at :44: closed paper trades into the permanent ledger (runLedger.mjs). Reads agent state,
       // writes only its own pledger:* keys.
       if (minute === LEDGER_RUN_MINUTE) {
         ctx.waitUntil((async () => {
@@ -960,26 +956,6 @@ const worker = {
           } catch (e) { console.error("[ledger] run failed:", String(e?.message || e)); }
         })());
       }
-      // Once an hour, after the tape check: the 30-trade paper judgment (paperJudge.mjs; rules locked in
-      // docs/research/paper-judgment-level-reclaim.md). Reads only; writes a FINAL verdict once to pjudge:*.
-      if (minute === 47) {
-        ctx.waitUntil((async () => {
-          try { const r = await runPaperJudge(env); console.log(`[judge] ${JSON.stringify(r)}`); await stampJob(env, "judge"); }
-          catch (e) { console.error("[judge] run failed:", String(e?.message || e)); }
-          // The wide-stop runs (exit-wide-stop-prereg.md Part 2): the same rules, their own entries and keys (pjudgewide:*).
-          try { const r = await runPaperJudge(env, { wide: true }); console.log(`[judge-wide] ${JSON.stringify(r)}`); }
-          catch (e) { console.error("[judge-wide] run failed:", String(e?.message || e)); }
-        })());
-      }
-      // Once an hour, after the judge and the digest: the autopsy of each newly judged paper run (autopsyJob.mjs, rules
-      // docs/research/autopsy-rules.md). Writes nothing while that page is unsigned; then each autopsy once to autopsy:*
-      // and its shadow candidates to shadow:candidates:v1 (forward-only; never traded, never a stage).
-      if (minute === AUTOPSY_RUN_MINUTE) {
-        ctx.waitUntil((async () => {
-          try { const r = await runAutopsies(env, { scorecardKey: axisbtCacheKey(20) }); if (r.skipped !== "unsigned") console.log(`[autopsy] ${JSON.stringify(r)}`); }
-          catch (e) { console.error("[autopsy] run failed:", String(e?.message || e)); }
-        })());
-      }
       // Once an hour: the weekly scorecard for /proof (weeklyScorecard.mjs). Builds the last complete week once, if it
       // isn't stored yet; a written week is never rewritten. Reads only, writes proof:weekly:* in LAB_STORE.
       if (minute === WEEKLY_RUN_MINUTE) {
@@ -988,7 +964,7 @@ const worker = {
           catch (e) { console.error("[weekly] run failed:", String(e?.message || e)); }
         })());
       }
-      // Once an hour, after the judge: the owner's Telegram alerts (what changed and needs attention) and, once a
+      // Once an hour: the owner's Telegram alerts (what changed and needs attention) and, once a
       // day, the digest (opsDigest.mjs; rules app/lib/opsDigest.mjs). Reads only; sends to OPS_TELEGRAM_CHAT_ID.
       if (minute === DIGEST_RUN_MINUTE) {
         ctx.waitUntil((async () => {
@@ -996,8 +972,8 @@ const worker = {
           catch (e) { console.error("[digest] run failed:", String(e?.message || e)); }
         })());
       }
-      // The house caller for a CLEARED read (readHouseCaller.mjs, rules app/lib/readHouseCall.mjs; borst 2026-11-27): OFF
-      // until the read is CLEARED (the paid feed's gate, re-read each run) and HOUSE_READ_CALLER_ADDRESS is set.
+      // The house caller for a read switched live (readHouseCaller.mjs, rules app/lib/readHouseCall.mjs; borst 2026-11-27): OFF
+      // until the registry says `live: true` (the paid feed's gate, asked each run) and HOUSE_READ_CALLER_ADDRESS is set.
       if (READ_HOUSE_RUN_MINUTES.includes(minute)) {
         ctx.waitUntil((async () => {
           try { const r = await runReadHouseCallers(env, { scorecardKey: axisbtCacheKey(20) }); if (Object.values(r).some((x) => !x.skipped)) console.log(`[read-house] ${JSON.stringify(r)}`); }
@@ -1358,11 +1334,9 @@ const worker = {
     {
       const revenueRes = await handleRevenue(parts, request, env, { nexusPrice: getNexusPriceUsd });
       if (revenueRes) return revenueRes;
-      const claimRes = await handlePaperClaim(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
+      const claimRes = await handlePaperClaim(parts, request, env);
       if (claimRes) return claimRes;
-      const judgeSignRes = await handleJudgeSign(parts, request, env);
-      if (judgeSignRes) return judgeSignRes;
-      const planSignRes = await handlePlanSign(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
+      const planSignRes = await handlePlanSign(parts, request, env);
       if (planSignRes) return planSignRes;
       const haltRes = await handleHalt(parts, request, env);
       if (haltRes) return haltRes;
@@ -1672,7 +1646,7 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       const ruleRes = await handleRuleCheck(parts, request, env);
       if (ruleRes) return ruleRes;
     }
-    // ── /signals/paper-run/:axis → a cleared read's paper run, trade by trade, in R (routes-paperrun.mjs) ─
+    // ── /signals/paper-run/:axis → a read's paper run, trade by trade, in R (routes-paperrun.mjs) ─
     {
       const runRes = await handlePaperRun(parts, request, env);
       if (runRes) return runRes;
@@ -1682,22 +1656,12 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
       const storyRes = await handleStory(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
       if (storyRes) return storyRes;
     }
-    // ── /signals/paper-judge/:axis → the 30-trade paper judgment, rules locked before trade 30 (paperJudge.mjs) ─
+    // ── /signals/wide-stop/:read → its Part 1 row + its wide-stop run's count, in one read (routes-widestop.mjs) ─
     {
-      const judgeRes = await handlePaperJudge(parts, request, env);
-      if (judgeRes) return judgeRes;
-      const judgeWideRes = await handlePaperJudgeWide(parts, request, env);
-      if (judgeWideRes) return judgeWideRes;
-      // /signals/wide-stop/:read → its Part 1 row + its wide-stop run, in one read (routes-widestop.mjs)
       const wideRes = await handleWideStop(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
       if (wideRes) return wideRes;
     }
-    // ── /signals/paper-verdicts → every recorded 30-trade verdict, any stage (paperJudge.mjs, FAIL-day drill) ─
-    {
-      const verdictsRes = await handlePaperVerdicts(parts, request, env);
-      if (verdictsRes) return verdictsRes;
-    }
-    // ── /autopsy/:read + /shadow/candidates → a judged run's autopsy and the shadow candidates (autopsyJob.mjs) ─
+    // ── /autopsy/:read + /shadow/candidates → the recorded autopsies and the shadow candidates (autopsyJob.mjs) ─
     {
       const autopsyRes = await handleAutopsy(parts, request, env);
       if (autopsyRes) return autopsyRes;
@@ -1706,11 +1670,6 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
     {
       const recordRes = await handleRecordShare(parts, request, env, { renderPng: renderMonoPng, scorecardKey: axisbtCacheKey(20) });
       if (recordRes) return recordRes;
-    }
-    // ── /share/verdict/:read + /og/verdict/:read(.png) → a recorded 30-trade paper verdict as a card (routes-verdictshare.mjs) ─
-    {
-      const verdictRes = await handleVerdictShare(parts, request, env, { renderPng: renderMonoPng });
-      if (verdictRes) return verdictRes;
     }
     // ── /share/alert + /og/alert(.png) → a fired price alert, re-checked on Orderly's bars (routes-alertshare.mjs) ─
     {
@@ -5333,7 +5292,7 @@ document.getElementById("btn").addEventListener("click",go);
         const until = Math.min(when(q.get("until")) ?? now, now);
         if (!Number.isFinite(since) || !Number.isFinite(until) || since >= until) return json({ ok: false, error: "bad_window" }, request, 400);
         let events;
-        try { events = await parityEvents(AGENT_KV, config, axis); } // parityEvents.mjs (shared with the 30-trade judge)
+        try { events = await parityEvents(AGENT_KV, config, axis); } // parityEvents.mjs 
         catch (e) { logError("events-unread", e); return json({ ok: false, error: "events_unread" }, request, 503); } // never a DRIFT on unread events
         // The position the agent is in right now isn't in the (closed-only) ledger yet — pass it,
         // or the event it's trading reads as an unexplained miss.
@@ -6038,13 +5997,13 @@ document.getElementById("btn").addEventListener("click",go);
     }
     // Ops/verify: what WOULD the Telegram push send right now, and why did/didn't it fire?
     // Dry-run by default (no send, no throttle write); `?send=1` actually delivers.
-    // ── GET /signals/read-house — the CLEARED-read house caller's status (readHouseCaller.mjs); never its signals.
+    // ── GET /signals/read-house — the live-read house caller's status (readHouseCaller.mjs); never its signals.
     {
       const rhRes = await handleReadHouse(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
       if (rhRes) return rhRes;
     }
-    // ── GET /signals/read/:axis — a registered read for the paid x402 feed, refused (403 not_cleared) until it is
-    // CLEARED (routes-readsignals.mjs, rules app/lib/soldRead.mjs; borst 2026-11-27).
+    // ── GET /signals/read/:axis — a registered read for the paid x402 feed, refused (403 not_live) until the registry
+    // switches it live (routes-readsignals.mjs, rules app/lib/soldRead.mjs; borst 2026-11-27).
     {
       const soldRes = await handleReadSignals(parts, request, env, { scorecardKey: axisbtCacheKey(20) });
       if (soldRes) return soldRes;

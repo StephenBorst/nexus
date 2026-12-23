@@ -1,22 +1,19 @@
-// The Lab's status line, server side (moved out of wirePipeline.mjs 2026-12-20, unchanged). routes-wire.mjs serves it as
-// `pipeline` on /intel/wire. Kept apart from wirePipeline.mjs, which the Lab's startup chunks import: these imports
-// (proofLayout) let Rollup fold /proof's helpers into that chunk and onto /lab's first load (+7 KB gzip).
-// Pure, tested (wirePipeline.test.mjs).
+// The strategies' status line, server side: routes-wire.mjs serves it as `pipeline` on /intel/wire. Two facts per read,
+// both set by hand in the registry (readPipeline.mjs): is it running, is it live. Pure, tested (wirePipeline.test.mjs).
 
-import { boardGroups, archivedAxes } from "./signalCard.mjs";
-import { statusCounts } from "./proofLayout.mjs";
-
-/** "0 cleared · 2 leads · 15 still testing". A recorded FAIL is counted apart, so the numbers sum to every read. */
+/** "34 running · 0 live" (+ " · 1 stopped" only when there is one). */
 export function statusLine(counts) {
-  if (!counts) return "Where the reads stand is unread right now.";
-  const leads = counts.lead === 1 ? "lead" : "leads";
-  const failed = counts.failed > 0 ? ` · ${counts.failed} judged FAIL` : "";
-  return `${counts.cleared} cleared · ${counts.lead} ${leads} · ${counts.testing} still testing${failed}`;
+  if (!counts) return "The strategies’ status is unread right now.";
+  return `${counts.running} running · ${counts.live} live${counts.stopped ? ` · ${counts.stopped} stopped` : ""}`;
 }
 
-/** The board's own counts and their line. null = the scoreboard is unread. */
-export function pipelineStatus(sc, { judgments = {}, locks = {}, archived = archivedAxes() } = {}) {
+/** The counts and their line. null = the scoreboard is unread. */
+export function pipelineStatus(sc) {
   if (!Array.isArray(sc?.pipeline?.reads)) return null;
-  const counts = statusCounts(boardGroups(sc.axes, sc.pipeline.reads, archived, { judgments, locks }), judgments);
+  const counts = { running: 0, stopped: 0, live: 0 };
+  for (const r of sc.pipeline.reads) {
+    if (r?.status === "stopped") counts.stopped++; else counts.running++;
+    if (r?.status !== "stopped" && r?.live === true) counts.live++;
+  }
   return { counts, line: statusLine(counts) };
 }

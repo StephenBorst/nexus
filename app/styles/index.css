@@ -725,6 +725,83 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   color: var(--nx-bright);
 }
 
+/* Ranks (/feed → Ranks) caller cards: aligned metric columns on desktop, crisp 2-tier layout at 360px. */
+.nx-ranks-row {
+  padding: 14px 16px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 26px 36px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rank avatar identity trail"
+    "stats stats stats stats";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 10px;
+}
+.nx-ranks-rank { grid-area: rank; text-align: center; font-variant-numeric: tabular-nums; }
+.nx-ranks-avatar { grid-area: avatar; flex-shrink: 0; border-radius: 50%; }
+.nx-ranks-identity { grid-area: identity; min-width: 0; }
+.nx-ranks-trail { grid-area: trail; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.nx-ranks-stats {
+  grid-area: stats;
+  display: grid;
+  grid-template-columns: minmax(60px, 1.15fr) minmax(56px, 1.1fr) repeat(3, minmax(0, 0.9fr));
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+}
+.nx-ranks-stat { text-align: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.nx-ranks-stat-curve { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.nx-ranks-stat-label {
+  font-family: var(--nx-font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nx-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+}
+.nx-ranks-emerging-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: var(--nx-fog);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--nx-font-ui);
+  font-size: 13px;
+  transition: color var(--nx-dur) var(--nx-ease);
+}
+.nx-ranks-emerging-btn:hover { color: var(--nx-bright); }
+@media (min-width: 768px) {
+  .nx-ranks-row {
+    padding: 15px 18px;
+    grid-template-columns: 32px 40px minmax(0, 1fr) auto auto;
+    grid-template-areas: "rank avatar identity stats trail";
+    column-gap: 14px;
+    row-gap: 0;
+  }
+  .nx-ranks-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+  .nx-ranks-stat-curve { width: 78px; }
+  .nx-ranks-stat-win { width: 62px; }
+  .nx-ranks-stat-wl { width: 52px; }
+  .nx-ranks-stat-rr { width: 48px; }
+  .nx-ranks-stat-act { width: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nx-obsidian, .nx-obsidian-card, .nx-pill-silver, .nx-pill-dark, .nx-seg-item, .nx-btn-primary, .nx-nav-wallet button, .nx-labtab::before, .nx-labtab::after { transition: none; }
 }
@@ -1071,6 +1148,13 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--nx-border); border-radius: 9999px; }
 .nx-ticket-sides button { height: 40px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; }
 .nx-ticket-row { display: flex; justify-content: space-between; gap: 8px; }
+.nx-ticket-top { align-items: center; }
+.nx-ticket-top .nx-ticket-sides { flex: 1; }
+.nx-ticket-lev { align-items: center; }
+.nx-ticket-lev .nx-ticket-field { flex-shrink: 0; height: 36px; padding: 0 10px; }
+.nx-ticket-lev .nx-ticket-field input { flex: none; width: 3.5ch; text-align: right; }
+.nx-ticket-lev .nx-ticket-pills { margin-left: auto; }
+.nx-ticket-lev .nx-ticket-pills button { padding: 0 7px; }
 .nx-ticket-pills { display: flex; gap: 2px; min-width: 0; }
 .nx-ticket-pills button, .nx-ticket-pcts button { height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 9999px; background: none; cursor: pointer; white-space: nowrap; }
 .nx-ticket-pcts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1084,7 +1168,7 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-field input::placeholder { color: var(--nx-fog); opacity: 0.6; }
 .nx-ticket-link { height: 32px; padding: 0 4px; border: none; background: none; cursor: pointer; }
 .nx-ticket-split { display: flex; justify-content: space-between; gap: 10px; min-height: 18px; }
-.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
+.nx-ticket-fold { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0; border: none; border-top: 1px solid var(--nx-border); border-bottom: 1px solid var(--nx-border); background: none; cursor: pointer; }
 .nx-ticket-exits { display: flex; flex-direction: column; gap: 8px; }
 .nx-ticket-exits label { min-width: 74px; }
 .nx-ticket-how { min-height: 18px; }

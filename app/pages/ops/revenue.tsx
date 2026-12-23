@@ -12,7 +12,6 @@ import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { Button } from "@/components/ui";
 import { signLiveHalt } from "@/lib/liveHalt.mjs";
 import { signPaperClaim } from "@/lib/paperClaim.mjs";
-import { signJudgment } from "@/lib/paperJudgePage.mjs";
 import { signLivePlan, LIVE_PLANS } from "@/lib/livePlanSign.mjs";
 
 const API = "https://og.nexustradinglabs.com";
@@ -129,61 +128,9 @@ function HaltBox({ address, wallet, box, label }: { address: string; wallet: Ret
   );
 }
 
-type JudgeSig = { by: string; at: string; tradesAtSigning: number; pageSha256: string };
-type JudgeDraft = { page: string; sha256: string; signed: JudgeSig | null };
+type PlanState = { axis: string; doc: string; text: string; sha256: string; live: boolean; signed: { by: string; at: string } | null };
 
-// The read's drafted 30-trade judgment page (app/lib/paperJudgePage.mjs): read it, then sign its sha256 once.
-function JudgmentSign({ axis, address, wallet }: { axis: string; address: string; wallet: ReturnType<typeof useLabWallet> }) {
-  const [draft, setDraft] = useState<JudgeDraft | null | "none">(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  useEffect(() => {
-    let live = true;
-    fetch(`${API}/pipeline/judgment/${axis}`).then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (live) setDraft(j && typeof j.page === "string" ? (j as JudgeDraft) : "none"); })
-      .catch(() => { if (live) setDraft("none"); });
-    return () => { live = false; };
-  }, [axis]);
-  if (draft == null || draft === "none") return null;
-  const sign = async () => {
-    setBusy(true);
-    setMsg("");
-    try {
-      const signed = await signJudgment(address, wallet, axis, draft.sha256);
-      const r = await fetch(`${API}/pipeline/judgment/${axis}/sign`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(signed) });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j.signed) setDraft({ ...draft, signed: j.signed as JudgeSig });
-      else setMsg(`${j.error || `HTTP ${r.status}`}${j.detail ? `: ${j.detail}` : ""}`);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div style={{ marginTop: S.sm }}>
-      <details>
-        <summary style={{ fontSize: 12, color: C.text.bright, cursor: "pointer" }}>30-trade judgment rules{draft.signed ? " · signed" : " · signature pending"}</summary>
-        <pre style={{ whiteSpace: "pre-wrap", fontFamily: MONO, fontSize: 11, color: C.text.fog, lineHeight: 1.55, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: S.sm, marginTop: S.xs, maxHeight: 360, overflowY: "auto" }}>{draft.page}</pre>
-      </details>
-      {draft.signed ? (
-        <div style={{ fontSize: 12, color: C.text.fog, marginTop: S.xs }}>
-          Signed by <span style={{ fontFamily: MONO }}>{short(draft.signed.by)}</span> at {draft.signed.tradesAtSigning} trades. The watcher writes it into the code.
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm, marginTop: S.xs, alignItems: "center" }}>
-          <span style={{ fontSize: 11, color: C.text.muted, fontFamily: MONO }}>sha256 {draft.sha256.slice(0, 12)}…</span>
-          <Button variant="secondary" disabled={busy} onClick={sign}>{busy ? "Signing…" : "Sign these rules"}</Button>
-        </div>
-      )}
-      {msg && <div style={{ marginTop: S.xs, fontSize: 12, color: C.warn }}>{msg}</div>}
-    </div>
-  );
-}
-
-type PlanState = { axis: string; doc: string; text: string; sha256: string; verdict: string | null; licensed: boolean; stage?: string | null; blocked?: string; blockedDetail?: string; signed: { by: string; at: string } | null };
-
-// Live plans (app/lib/livePlanSign.mjs): read the page, sign its sha256 once the 30-trade verdict is PASS. Arms nothing.
+// Live plans (app/lib/livePlanSign.mjs): read the page, sign its sha256 once the read is switched live. Arms nothing.
 function LivePlansBox({ address, wallet, box, label }: { address: string; wallet: ReturnType<typeof useLabWallet>; box: React.CSSProperties; label: React.CSSProperties }) {
   const [plans, setPlans] = useState<PlanState[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -213,13 +160,13 @@ function LivePlansBox({ address, wallet, box, label }: { address: string; wallet
     <div style={{ ...box, marginBottom: S.lg }}>
       <div style={label}>Live plans</div>
       <div style={{ fontSize: 12, color: C.text.fog, marginTop: S.xs, lineHeight: 1.5 }}>
-        A plan can be signed only after its read’s 30-trade verdict is PASS. Signing arms nothing: arming is its own PR, in person.
+        A plan can be signed only once its strategy is switched live in the code. Signing arms nothing: arming is its own PR, in person.
       </div>
       {plans.map((p) => (
         <div key={p.axis} style={{ borderTop: `1px solid ${C.border}`, marginTop: S.md, paddingTop: S.md }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm, alignItems: "baseline" }}>
             <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright }}>{p.axis}</span>
-            <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{p.verdict ? `verdict ${p.verdict}` : "no 30-trade verdict yet"}{p.stage ? ` · served ${p.stage}` : ""}</span>
+            <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{p.live ? "live" : "paper only"}</span>
           </div>
           <details style={{ marginTop: S.xs }}>
             <summary style={{ fontSize: 12, color: C.text.bright, cursor: "pointer" }}>Read the plan</summary>
@@ -227,18 +174,15 @@ function LivePlansBox({ address, wallet, box, label }: { address: string; wallet
           </details>
           {p.signed ? (
             <div style={{ fontSize: 12, color: C.text.fog, marginTop: S.xs }}>
-              Signed by <span style={{ fontFamily: MONO }}>{short(p.signed.by)}</span> on {p.signed.at.slice(0, 10)}. The watcher writes it under the page’s Sign-off.
+              Signed by <span style={{ fontFamily: MONO }}>{short(p.signed.by)}</span> on {p.signed.at.slice(0, 10)}. The daily record job writes it under the page’s Sign-off.
             </div>
           ) : (
             <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm, marginTop: S.xs, alignItems: "center" }}>
               <span style={{ fontSize: 11, color: C.text.muted, fontFamily: MONO }}>sha256 {p.sha256.slice(0, 12)}…</span>
-              <Button variant="secondary" disabled={!p.licensed || busy === p.axis} onClick={() => sign(p)}>
-                {busy === p.axis ? "Signing…" : p.licensed ? "Sign this plan" : p.verdict === "PASS" && p.blocked ? "Locked: see below" : "Locked until a PASS"}
+              <Button variant="secondary" disabled={!p.live || busy === p.axis} onClick={() => sign(p)}>
+                {busy === p.axis ? "Signing…" : p.live ? "Sign this plan" : "Off: not switched live"}
               </Button>
             </div>
-          )}
-          {!p.signed && p.verdict === "PASS" && p.blockedDetail && (
-            <div style={{ marginTop: S.xs, fontSize: 12, color: C.text.fog }}>Not signable: {p.blockedDetail}.</div>
           )}
           {msg[p.axis] && <div style={{ marginTop: S.xs, fontSize: 12, color: C.warn }}>{msg[p.axis]}</div>}
         </div>
@@ -247,9 +191,9 @@ function LivePlansBox({ address, wallet, box, label }: { address: string; wallet
   );
 }
 
-type PaperRow = { axis: string; stage: string | null; deploy: string; wallet: string | null; source: "code" | "claim" | null; registeredAt: string | null };
+type PaperRow = { axis: string; deploy: string; wallet: string | null; source: "code" | "claim" | null; registeredAt: string | null };
 
-// Paper wallets (app/lib/paperClaim.mjs): bind a fresh paper wallet to a TRADEABLE read with one signature. The
+// Paper wallets (app/lib/paperClaim.mjs): bind a fresh paper wallet to a read with one signature. The
 // server checks the preset and that the record is a zero start; the first registration is permanent.
 function PaperWalletsBox({ address, wallet, box, label }: { address: string; wallet: ReturnType<typeof useLabWallet>; box: React.CSSProperties; label: React.CSSProperties }) {
   const [rows, setRows] = useState<PaperRow[] | null>(null);
@@ -284,7 +228,7 @@ function PaperWalletsBox({ address, wallet, box, label }: { address: string; wal
     <div style={{ ...box, marginBottom: S.lg }}>
       <div style={label}>Paper wallets</div>
       <div style={{ fontSize: 12, color: C.text.fog, marginTop: S.xs, lineHeight: 1.5 }}>
-        A read that reaches TRADEABLE gets one paper wallet. Open its setup link in a FRESH wallet, activate the agent, then paste that wallet here and sign. Register before its first trade: a wallet with a trade, an open position or a reset is refused. Permanent once registered.
+        Every strategy already runs on its own keyless paper record. To give one a wallet of yours instead, open its setup link in a FRESH wallet, activate the agent, then paste that wallet here and sign. Register before its first trade: a wallet with a trade, an open position or a reset is refused. Permanent once registered.
       </div>
       {rows == null && !msg._ && <div style={{ fontSize: 12, color: C.text.muted, marginTop: S.sm }}>Reading…</div>}
       {msg._ && <div style={{ marginTop: S.sm, fontSize: 12, color: C.warn }}>{msg._}</div>}
@@ -292,16 +236,12 @@ function PaperWalletsBox({ address, wallet, box, label }: { address: string; wal
         <div key={r.axis} style={{ borderTop: `1px solid ${C.border}`, marginTop: S.md, paddingTop: S.md }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm, alignItems: "baseline" }}>
             <span style={{ fontFamily: MONO, fontSize: 13, color: C.text.bright }}>{r.axis}</span>
-            <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted }}>{r.stage ?? "stage unread"}</span>
           </div>
           {r.wallet ? (
             <div style={{ fontSize: 12, color: C.text.fog, marginTop: S.xs }}>
               Paper wallet <span style={{ fontFamily: MONO, color: C.text.bright }}>{short(r.wallet)}</span>
-              {r.source === "claim" ? " · registered here, the watcher writes it into the code" : " · recorded in the code"}
-              {r.source === "claim" && <JudgmentSign axis={r.axis} address={address} wallet={wallet} />}
+              {r.source === "claim" ? " · registered here, the daily record job writes it into the code" : " · recorded in the code"}
             </div>
-          ) : r.stage !== "TRADEABLE" ? (
-            <div style={{ fontSize: 12, color: C.text.muted, marginTop: S.xs }}>Not TRADEABLE: nothing to register yet.</div>
           ) : (
             <div style={{ display: "flex", flexWrap: "wrap", gap: S.sm, marginTop: S.sm, alignItems: "center" }}>
               <a href={r.deploy} style={{ fontSize: 12, color: C.text.bright, textDecoration: "underline", textUnderlineOffset: 3 }}>Setup link</a>

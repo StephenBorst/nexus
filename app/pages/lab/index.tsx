@@ -33,7 +33,7 @@ import { normTab as normLabTab, tabFromParams, TOOL_TABS, toolTabs } from "@/lib
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { Collapsible } from "./Collapsible";
-import { LabWelcome, OnboardingChecklist } from "./Onboarding";
+import { OnboardingChecklist } from "./Onboarding";
 import { WatchlistPanel } from "./WatchlistPanel";
 import { RiskDeskPanel } from "./RiskDeskPanel";
 import { LabTitleBar, LabStats, LabTabs, type LabTab } from "./LabHeader";
@@ -209,20 +209,6 @@ export default function TheLabPage() {
     const b = parseBracketLink(bracketKey);
     if (b) openBracket(b.market, b.read, window, b.side);
   }, [bracketKey]);
-  // ── Guest Lab ───────────────────────────────────────────────────────────────
-  // Once a visitor is past the funnel — ?guest=1 (documented read-only preview), a
-  // prior visit's ntl_onboarded, or a Skip that set it — the Market Intel first paint
-  // is THE BOARD, not the six-tile marketing splash. Read at render (uncached) so a
-  // Skip that flips ntl_onboarded reveals the board on the very next paint; the URL
-  // param still counts when storage is blocked. Guest is READ-ONLY — COPY / PUBLISH /
-  // ARM LIVE stay wallet-gated in their own surfaces (untouched here).
-  const guestPreview = (() => {
-    try {
-      if (searchParams.get("guest") === "1") return true;
-      return localStorage.getItem("ntl_onboarded") === "true";
-    } catch { return false; }
-  })();
-
   // Lab-only: hide the scaffold's native scrollbar while this page is open (see index.css).
   useEffect(() => {
     document.documentElement.classList.add("nx-lab-route");
@@ -357,12 +343,6 @@ export default function TheLabPage() {
           // Watching → the briefing → the board.
           // THE DEEP BOARDS live under Tools · Market boards (borst 2026-12-06); a board link from the Wire opens one there.
           const openBoard = (id: string) => { setDeepBoard(id); setActiveTab("boards"); };
-          // The splash only greets a brand-new DISCONNECTED visitor who hasn't cleared
-          // onboarding yet (in practice the full-screen modal covers this — it's a
-          // defensive fallback). Everyone else — connected, or a guest/onboarded preview
-          // — lands straight on the Briefing → Board → lenses read. No wallet needed to
-          // scan the whole book; only COPY / PUBLISH / ARM LIVE ask for a connect.
-          const showSplash = !connected && !guestPreview;
           // WATCHING (2026-11-14): the coins this device watches, what changed since the last look. Above the briefing.
           // borst 2026-11-20: Wire → table → positions. The Wire (what changed), every market as one table, then YOUR OPEN RISK.
           // Runs folded into Proof (borst 2026-12-22): the runs board + Wire lead, the Proof record under them.
@@ -378,7 +358,7 @@ export default function TheLabPage() {
           ) : <><RunsBoard isMobile={isMobile} /><div style={{ marginTop: 14 }}><TheWire onOpenBoard={openBoard} /></div></>;
           // borst 2026-12-04 / 2026-12-07: the briefing and the board sit under ONE fold at the bottom (kept, never deleted).
           // ONE tap opens BOTH, the briefing on top and every coin at a glance below, with no accordion inside.
-          return <>{runs}{showSplash && <LabWelcome />}<WatchlistPanel />
+          return <>{runs}<WatchlistPanel />
             <Collapsible title="Briefing & all coins" subtitle="what matters now, and every coin at a glance" shortTitle="Briefing & all coins" shortSub="what matters now" storageKey="nx_lab_more_open"><Suspense fallback={<TabLoading />}>{briefing}{board}</Suspense></Collapsible></>;
         })()}
         {/* FLOW (borst 2026-12-11): the Flow Map on its own tab, one tap from anywhere: 4h price vs 4h open interest. */}

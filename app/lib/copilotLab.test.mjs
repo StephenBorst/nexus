@@ -138,12 +138,14 @@ test("scoreboard: the tide, each registered read's sides against random on new d
       random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 107, pctBeaten: 98.3, realMeanR: 0.04, randomMedianR: -0.2 } } },
       oos: { sides: { LONG: { events: 48, r: { meanR: -0.04 } }, SHORT: { events: 42, r: { meanR: 0.52 } } },
         random: { bySide: { LONG: { verdict: "BEATS_RANDOM", n: 48, pctBeaten: 100, randomMedianR: -0.51 }, SHORT: { verdict: "NOT_DISTINGUISHABLE", n: 42, pctBeaten: 23.7, randomMedianR: 0.68 } } } } }],
-    pipeline: { reads: [{ axis: "oi_div_reversal_4h", side: "BOTH", stage: "REGISTERED", next: "mean R > 0 with both halves agreeing", registeredAt: "2026-10-28T00:00:00Z", numbers: { events: 90, meanR: 0.22 } }] },
+    pipeline: { reads: [{ axis: "oi_div_reversal_4h", side: "BOTH", status: "running", live: false, registeredAt: "2026-10-28T00:00:00Z", numbers: { events: 90, meanR: 0.22 } }] },
   };
   const out = scoreboardForCopilot(sc);
   assert.deepEqual(out.tide, { random_long_mean_r: -0.18, random_short_mean_r: 0.2, from: sc.tide.from, to: sc.tide.to });
   const r = out.registered_reads[0];
-  assert.equal(r.stage, "REGISTERED");
+  assert.equal(r.status, "running");
+  assert.equal(r.live, false);
+  assert.equal(scoreboardForCopilot({ ...sc, pipeline: { reads: [{ axis: "x" }] } }).registered_reads[0].live, false, "a missing switch is never live");
   assert.deepEqual(r.short, { events: 42, read_mean_r: 0.52, random_entry_mean_r: 0.68, beat_pct_of_random: 23.7, verdict: "NOT_DISTINGUISHABLE" });
   assert.equal(r.long.random_entry_mean_r, -0.51);
   assert.equal(out.axes[0].vs_random.long.read_mean_r, 0.04, "old data stays in axes, labelled in the note");

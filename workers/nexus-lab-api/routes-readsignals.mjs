@@ -1,15 +1,13 @@
-// ── GET /signals/read/:axis — a registered read's live signals for the paid x402 feed, ONLY once it is CLEARED ────────
-// Rules: app/lib/soldRead.mjs (borst 2026-11-27; pipeline-if-then.md "Only a CLEARED read may be marketed or promoted:
-// … the paid feed"). Every request re-reads the gate: the stored scoreboard (or its last-good copy), the recorded paper
-// judgment `pjudge:{axis}` and the promotion locks. Not cleared = 403 `not_cleared` with no signals at all (the read is
-// never given away through this route either); anything unread = 503. Cleared = per main coin the brain's own live read
-// (registeredReadLive.mjs, the scoreboard's generator on the series the brain records, BTC as context), with the live
-// grade attached. The computed rows are kept 5 min (`signals:read:{axis}:v1`), served only behind a fresh gate.
+// ── GET /signals/read/:axis — a registered read's live signals for the paid x402 feed, ONLY once switched live ─────────
+// Rules: app/lib/soldRead.mjs. Every request asks the gate again: the registry's hand-set `live` switch, then the stored
+// scoreboard (or its last-good copy) for the record. Not live = 403 `not_live` with no signals at all (the read is never
+// given away through this route either); board unread = 503. Live = per main coin the brain's own live read
+// (registeredReadLive.mjs, the scoreboard's generator on the series the brain records, BTC as context), with the record
+// attached. The computed rows are kept 5 min (`signals:read:{axis}:v1`), served only behind a fresh gate.
 // Read-only: writes only that cache key. bankr-x402/nexus-signals.ts falls back to the funding-fade feed on anything
-// but a cleared 200.
-import { soldReadGate, soldGrade, soldRows, judgmentFromRecord, SOLD_COINS } from "../../app/lib/soldRead.mjs";
-import { PROMOTION_LOCKS } from "../../app/lib/promotionLocks.mjs";
-import { PJUDGE_KEY } from "./paperJudge.mjs";
+// but a 200 marked live.
+import { soldReadGate, soldGrade, soldRows, SOLD_COINS } from "../../app/lib/soldRead.mjs";
+import { isLive } from "../../app/lib/readPipeline.mjs";
 import { registeredReadLive, READ_SERIES, seriesFor } from "./registeredReadLive.mjs";
 
 export const SOLD_CACHE_KEY = (axis) => `signals:read:${axis}:v1`;
@@ -45,29 +43,28 @@ export async function liveRead(env, axis, now) {
   return soldRows(byCoin, blind);
 }
 
-export async function handleReadSignals(parts, request, env, { scorecardKey, now = Date.now, locks = PROMOTION_LOCKS, read = liveRead } = {}) {
+export async function handleReadSignals(parts, request, env, { scorecardKey, now = Date.now, live = isLive, read = liveRead } = {}) {
   if (!(parts[0] === "signals" && parts[1] === "read" && parts.length === 3)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return reply({ error: "method not allowed" }, 405);
   const axis = String(parts[2] || "").slice(0, 64);
   if (!env.LAB_STORE || !env.NEXUS_AGENT) return reply({ error: "store_unbound" }, 503);
 
   const scoreboard = await storedScoreboard(env, scorecardKey);
-  let judgment = null;
-  try { judgment = judgmentFromRecord(await readJson(env.LAB_STORE, PJUDGE_KEY(axis))); } catch { judgment = null; }
-  const gate = soldReadGate({ axis, scoreboard, judgment, locks });
-  if (!gate.ok) return reply({ ok: false, cleared: false, axis, error: gate.error, stage: gate.stage ?? null, line: gate.line }, gate.status);
+  const gate = soldReadGate({ axis, scoreboard, live });
+  if (!gate.ok) return reply({ ok: false, live: false, axis, error: gate.error, line: gate.line }, gate.status);
 
   const t = now();
-  const grade = soldGrade(axis, gate.reg, judgment, scoreboard.asOf);
+  const grade = soldGrade(axis, gate.reg, scoreboard.asOf);
   let rows = null, at = null;
   try {
     const c = await readJson(env.LAB_STORE, SOLD_CACHE_KEY(axis));
     if (c && Array.isArray(c.signals) && t - Date.parse(c.at) < SOLD_CACHE_MS) { rows = c.signals; at = c.at; }
   } catch { /* rebuild */ }
   if (!rows) {
-    try { rows = await read(env, axis, t); } catch (e) { return reply({ ok: false, cleared: true, axis, error: "read_failed", detail: String(e?.message || e).slice(0, 120) }, 503); }
+    try { rows = await read(env, axis, t); } catch (e) { return reply({ ok: false, live: true, axis, error: "read_failed", detail: String(e?.message || e).slice(0, 120) }, 503); }
     at = new Date(t).toISOString();
     try { await env.LAB_STORE.put(SOLD_CACHE_KEY(axis), JSON.stringify({ at, signals: rows }), { expirationTtl: 600 }); } catch { /* serve anyway */ }
   }
-  return reply({ ok: true, cleared: true, axis, grade, generated_at: at, signals: rows });
+  // `cleared` = the name the deployed Bankr handler checks (soldRead.mjs soldGrade); it says the same thing as `live`.
+  return reply({ ok: true, live: true, cleared: true, axis, grade, generated_at: at, signals: rows });
 }
