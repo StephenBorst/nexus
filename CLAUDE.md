@@ -2152,7 +2152,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   adds fred / bls / bea when in use; row + top-level shape unchanged (test-pinned).
 - **Actuals on the Lab Calendar** (borst 2026-12-23, rules macroPrints.mjs + eventsCalendar.mjs, tested): a covered release
   (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q) says "actual pending" from its minute, then
-  the figure (ink, never green / red); any other title never pends. `/intel/calendar` joins `macro:release:{at}` per request,
+  the figure (ink, never green / red); any other title never pends. The Fed rate never pends or polls either
+  (FRED posts it the next morning, after the row's 6h): its slot shows only a recorded figure; the Wire resolves it as before. `/intel/calendar` joins `macro:release:{at}` per request,
   outside its 5-min board cache; an unreadable record = "actual unread". The page re-reads every 60 s only while a row waits.
   Core PCE + ADVANCE GDP come from BEA (`macro:bea:obs:v1`, 5 min, never a copy read before the release; never the calendar's
   `intel:events:bea:v1`). **Prelim / Final GDP come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
