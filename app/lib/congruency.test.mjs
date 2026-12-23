@@ -1,14 +1,16 @@
-// The congruency test (borst 2026-11-29): the same served board through every surface that says where a registered read
-// stands: the board's groups (boardGroups, boardReadOrder) and the read block (readBlock, on paper pages, /proof's rows and
-// the Agent tab) with its one-liner (blockLine). They must agree on the stage word, the group, "failing" (the served
-// 100-event label, nothing else) and the order. One hand-built board with every case, then 300 seeded random boards.
+// The congruency test (borst 2026-11-29): the same served board through every surface that talks about a registered
+// read: /proof's board (boardGroups + its row line pipelineLine), /proof's lead cards (leadCards), the read block
+// (readBlock, on paper pages, /proof's rows and the Agent tab) and its one-liner (blockLine). They must agree on the stage word, the group, "failing" (the served 100-event label, nothing else) and
+// the order. One hand-built board with every case, then 300 seeded random boards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { boardGroups, boardReadOrder } from "./signalCard.mjs";
+import { pipelineLine } from "./proofCopy.mjs";
+import { leadCards } from "./proofLayout.mjs";
 import { readBlock, blockLine } from "./readBlock.mjs";
-import { STAGE_NAME, STAGES, hasFailingLabel } from "./readPipeline.mjs";
+import { STAGE_NAME, STAGES, hasFailingLabel, stageWordOf } from "./readPipeline.mjs";
 
 const WORDS = new Set([...Object.values(STAGE_NAME), ...Object.values(STAGE_NAME).map((w) => `${w} · failing`), "CLEARED"]);
 const FAIL = /fail/i;
@@ -33,12 +35,13 @@ function surfaces({ reads, judgments = {}, locks = {}, counts = {} }) {
   const groupOf = {};
   for (const g of groups) for (const { a } of g.rows) groupOf[a.name] = g.key;
   const boardOrder = groups.filter((g) => ["cleared", "lead", "testing"].includes(g.key)).flatMap((g) => g.rows.map(({ a }) => a.name));
+  const leads = leadCards(groups, counts);
   const per = {};
   for (const r of reads) {
     const block = readBlock({ read: r.axis, reads, judgment: judgments[r.axis] ?? { ok: false, error: "no_judgment" }, paper: counts[r.axis] ?? null, locks });
-    per[r.axis] = { reg: r, group: groupOf[r.axis], block, oneLiner: blockLine(block) };
+    per[r.axis] = { reg: r, group: groupOf[r.axis], line: pipelineLine(r, 30), block, oneLiner: blockLine(block), lead: leads.find((c) => c.axis === r.axis) || null };
   }
-  return { boardOrder, per };
+  return { groups, boardOrder, leads, per };
 }
 
 function assertCongruent(board, label = "") {
@@ -52,17 +55,35 @@ function assertCongruent(board, label = "") {
     assert.equal(x.block.stage, x.reg.stage, `${at}: the served stage`);
     assert.ok(WORDS.has(x.block.stageWord), `${at}: "${x.block.stageWord}" is a shared stage word`);
     assert.equal(x.block.cleared, x.group === "cleared", `${at}: CLEARED = the board's Cleared group`);
+    if (x.lead) assert.equal(x.lead.stageWord, x.block.stageWord, `${at}: lead card chip = block word`);
+    assert.equal(!!x.lead, x.group === "lead", `${at}: a lead card iff the board's Leads group`);
+    // The board line names the stage word (a CLEARED read's row sits under the Cleared header and names its stage).
+    const rowWord = x.block.cleared ? stageWordOf(x.reg) : x.block.stageWord;
+    if (!x.line.text.endsWith("needs 30")) assert.ok(x.line.text.endsWith(` · ${rowWord}`), `${at}: board line "${x.line.text}" names "${rowWord}"`);
+    else assert.equal(x.reg.stage, "REGISTERED", `${at}: "needs 30" only while still testing`);
     const head = x.block.cleared ? "CLEARED." : `${STAGE_NAME[x.reg.stage]}`;
     assert.ok(x.oneLiner.startsWith(head), `${at}: one-liner "${x.oneLiner}" starts with the stage`);
     // failing = the served label, on every surface, and nowhere else
     assert.equal(x.block.failing, labelled, `${at}: block failing`);
-    for (const [name, text] of [["block word", x.block.stageWord], ["one-liner", x.oneLiner]]) {
-      if (labelled) assert.match(text, FAIL, `${at}: ${name} says failing`);
-      else assert.doesNotMatch(text, FAIL, `${at}: ${name} never says failing without the label`);
+    assert.equal(x.line.state === "failing", labelled, `${at}: board row state`);
+    for (const [name, text] of [
+      ["board line", x.line.text], ["block word", x.block.stageWord],
+      ["one-liner", x.oneLiner], ["lead chip", x.lead?.stageWord ?? ""],
+    ]) {
+      if (labelled && (name !== "lead chip" || x.lead)) assert.match(text, FAIL, `${at}: ${name} says failing`);
+      if (!labelled) assert.doesNotMatch(text, FAIL, `${at}: ${name} never says failing without the label`);
     }
-    assert.equal(x.block.rows.some((r) => r.key === "hold:failing"), labelled, `${at}: the block's failing row`);
+    if (!labelled) {
+      assert.doesNotMatch(x.line.sub, FAIL, `${at}: no "failing" in the row's other lines`);
+      assert.ok(!x.block.rows.some((r) => r.key === "hold:failing"), `${at}: no failing row in the block`);
+    } else {
+      assert.ok(x.block.rows.some((r) => r.key === "hold:failing"), `${at}: the block's failing row`);
+      assert.match(x.line.sub, /Failing the 100-event check/, `${at}: the label's own line on /proof`);
+    }
   }
+  // order: the lead cards are the Leads group in order
   assert.deepEqual(boardReadOrder(board.reads, { judgments: Object.fromEntries(Object.entries(board.judgments || {}).map(([k, j]) => [k, slim(j)])), locks: board.locks || {} }).map((r) => r.axis), s.boardOrder, `${label}one ordering rule`);
+  assert.deepEqual(s.leads.map((c) => c.axis), s.groups.find((g) => g.key === "lead")?.rows.map(({ a }) => a.name) ?? [], `${label}lead cards = Leads in order`);
   return s;
 }
 
@@ -86,6 +107,9 @@ test("every case on one board: cleared, locked, labelled, past the count without
   assert.deepEqual(s.boardOrder, ["cleared_paper", "paper_no_verdict", "tradeable_locked", "lead", "lead_labelled", "past_count_no_label", "counting", "labelled"]);
   assert.equal(s.per.cleared_paper.block.stageWord, "CLEARED");
   assert.equal(s.per.tradeable_locked.block.stageWord, "Tradeable", "a lock holds the badge back on every surface");
+  assert.equal(s.per.past_count_no_label.line.text, "114 events · Still testing");
+  assert.equal(s.per.past_count_no_label.line.sub, "Hasn't passed its first bar. Needs mean R > 0 with both halves agreeing.");
+  assert.equal(s.per.labelled.line.text, "140 events · Still testing · failing");
   assert.equal(s.per.lead_labelled.block.stageWord, "Lead · failing");
 });
 

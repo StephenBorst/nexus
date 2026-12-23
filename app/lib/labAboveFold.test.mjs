@@ -16,7 +16,7 @@ test("the Lab's ticker is the first thing under the site nav, before the header"
 test("no story block: Runs, Flow and Tools open the Lab (borst 2026-12-22)", () => {
   const s = src("app/pages/lab/index.tsx");
   assert.doesNotMatch(s, /LabStatusBar|FamilyStrip|<RegimeLine \/>|<PaperCoinChips|<LabPipelineBar/);
-  assert.match(s, />Definitions<\/a>/, "definitions are a quiet footer link to /proof");
+  assert.match(s, />Definitions<\/Link>/, "definitions are a quiet footer link to /proof");
 });
 
 test("onboarding is one compact line by default, expandable, skippable", () => {

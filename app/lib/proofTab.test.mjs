@@ -26,5 +26,5 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
 test("no story bar over the Lab; definitions are a quiet link to /proof (2026-12-22)", () => {
   const lab = code("pages/lab/index.tsx");
   assert.doesNotMatch(lab, /LabStatusBar/);
-  assert.match(lab, /href="\/proof"[^>]*>Definitions<\/a>/);
+  assert.match(lab, /<Link to="\/proof"[^>]*>Definitions<\/Link>/);
 });

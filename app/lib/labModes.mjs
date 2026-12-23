@@ -29,6 +29,9 @@ const KNOWN = new Set(["proof", ...TOOL_TABS.map((t) => t.id)]);
 // Older names that still arrive by link. Runs folded into Proof (2026-12-22); Shelf was Proof before that.
 const ALIAS = Object.freeze({ mispriced: "smart", gaps: "smart", runs: "proof", home: "proof", intel: "proof", tools: "boards", shelf: "proof", quicktrade: "boards" });
 
+/** The names Runs went by. */
+const RUNS_NAMES = new Set(["intel", "runs", "home"]);
+
 /** A tab id from any value a link or an event carries; null = not one of ours. */
 export function normTab(t) {
   if (!t || typeof t !== "string") return null;
@@ -45,11 +48,15 @@ export function modeOfTab(tab) {
 
 /**
  * The tab a Lab URL opens on: ?tab= wins (aliases folded), then ?mode=, then ?lens= (a deep board → Boards),
- * else Boards. ?paper= arrives with ?tab=agent.
+ * else Boards. An old Runs link that names a coin stays on Boards. ?paper= arrives with ?tab=agent.
  * @param {{ get(k: string): string | null }} params
  */
 export function tabFromParams(params) {
-  const t = normTab(params?.get?.("tab"));
+  const raw = params?.get?.("tab");
+  // An alert or a shared board link names a coin on the old Runs tab (/lab?tab=intel&market=ETH, &play=ETH): it stays in the
+  // Lab, on Boards, where the coin's panel opens. On Proof a phone would leave the Lab and drop the coin.
+  if (raw && normTab(raw) === "proof" && RUNS_NAMES.has(raw.toLowerCase()) && (params.get("market") || params.get("play"))) return "boards";
+  const t = normTab(raw);
   if (t) return t;
   const m = params?.get?.("mode");
   if (m === "proof" || m === "shelf" || m === "runs") return "proof";

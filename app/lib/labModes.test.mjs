@@ -22,6 +22,10 @@ test("every old link still lands; Runs folded into Proof", () => {
   for (const t of ["boards", "flow", "smart", "thesis", "agent", "copies", "holders", "tradelog", "analytics", "proof"]) assert.equal(tabFromParams(q(`tab=${t}`)), t, t);
   for (const t of ["intel", "runs", "home", "shelf"]) assert.equal(tabFromParams(q(`tab=${t}`)), "proof", `${t} folds into Proof`);
   assert.equal(tabFromParams(q("tab=quicktrade")), "boards");
+  // Phone alerts and shared links carry a coin: Proof would drop it on a phone (the redirect to /proof).
+  for (const t of ["intel", "runs", "home"]) assert.equal(tabFromParams(q(`tab=${t}&market=ETH`)), "boards", `${t} with a coin stays in the Lab`);
+  assert.equal(tabFromParams(q("tab=intel&guest=1&play=BTC")), "boards");
+  assert.equal(tabFromParams(q("tab=proof&market=ETH")), "proof", "a Proof link is still a Proof link");
   assert.equal(tabFromParams(q("tab=mispriced")), "smart");
   assert.equal(tabFromParams(q("lens=funding")), "boards");
   assert.equal(tabFromParams(q("paper=btc_lead_lag")), "agent");

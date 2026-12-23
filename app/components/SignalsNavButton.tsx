@@ -136,8 +136,9 @@ export default function SignalsNavButton() {
   const go = (s: Signal) => {
     setOpen(false);
     if (s.path) { navigate(s.path); return; }
-    try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: s.tab } })); } catch { /* ignore */ }
-    navigate(`/lab?tab=${s.tab}`);
+    const tab = s.tab === "intel" ? "boards" : s.tab; // market rows (funding, movers): the board, not Proof
+    try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab } })); } catch { /* ignore */ }
+    navigate(`/lab?tab=${tab}`);
   };
 
   return (

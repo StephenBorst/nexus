@@ -44,10 +44,10 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
       id: `tab:${id}`, label, hint: "tab", keywords, run: () => onSelectTab(id),
     });
     return [
-      tab("intel", "Market Intel", "scan funding oi movers"),
+      tab("boards", "Boards", "market intel scan funding oi movers table"),
       tab("smart", "Smart Money", "top traders hyperliquid whales copy signal mispriced funding edge fade crowd overpaying gaps"),
       { id: "nav:conviction", label: "Stretched Funding", hint: "board", keywords: "stretched funding conviction scanner crowded fade smart money callers where to look", run: () => navigate("/lab?lens=funding") },
-      tab("thesis", "Nexus Thesis Engine", "plan position size r:r"),
+      tab("thesis", "Call", "post a call thesis engine plan position size r:r"),
       tab("agent", "Trading Agent", "autonomous bot automate"),
       tab("copies", "Copy Trades", "follow mirror"),
       tab("tradelog", "Trading Log", "journal calendar history"),
@@ -73,7 +73,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
       else if (i.kind === "xray" && i.address) navigate(`/analyze?address=${i.address}`);
       else if (i.kind === "xray" && i.name) navigate(`/analyze?name=${encodeURIComponent(i.name)}`);
       else if (i.kind === "news") navigate("/lab?lens=news");
-      else if (i.kind === "wire") { onSelectTab("intel"); window.scrollTo({ top: 0 }); }
+      else if (i.kind === "wire") { onSelectTab("proof"); window.scrollTo({ top: 0 }); }
     };
     const { lead, tail } = terminalCommands(query) as { lead: Array<{ id: string; label: string; hint: string; intent: Intent }>; tail: Array<{ id: string; label: string; hint: string; intent: Intent }> };
     const toCmd = (c: { id: string; label: string; hint: string; intent: Intent }): Command => ({ id: c.id, label: c.label, hint: c.hint, run: act(c.intent) });

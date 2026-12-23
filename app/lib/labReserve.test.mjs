@@ -10,7 +10,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 test("no story block on the Lab (borst 2026-12-22): Runs open it, the story lives on /proof", () => {
   const lab = read("../pages/lab/index.tsx");
   assert.doesNotMatch(lab, /LabStatusBar|FamilyStrip/);
-  assert.match(lab, />Definitions<\/a>/, "a quiet definitions link in the footer");
+  assert.match(lab, />Definitions<\/Link>/, "a quiet definitions link in the footer");
   assert.equal(HERO_READING_MIN_H_MOBILE, 520);
   assert.deepEqual([heroReadingMinHeight(true, true), heroReadingMinHeight(false, true), heroReadingMinHeight(false, false)], [520, "100vh", undefined], "stacked on a tablet or small laptop holds a screen (0.42 before)");
 });

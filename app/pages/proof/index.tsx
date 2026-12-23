@@ -12,7 +12,7 @@ import { ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "luci
 import { riskBrief, RISK_MIN_CALLS } from "@/lib/recordRisk.mjs";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dismissBootLayer } from "@/lib/bootLayer.mjs";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { readingShellClearLauncher } from "@/lib/pageShell.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import CarrySleeve from "./CarrySleeve";
@@ -233,7 +233,6 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const [jumpToWords, setJumpToWords] = useState(0);
   useEffect(() => { if (jumpToWords) wordsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [jumpToWords]);
   const openWords = () => { setWordsOpen(true); setJumpToWords((n) => n + 1); };
-
 
   // The reads half: the board's own groups (SignalBoard's useBoardGroups), so the strip and the cards match it.
   const { groups: boardRows, paperCounts, judgments } = useBoardGroups(scorecard);
@@ -476,10 +475,10 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
       {/* 6 · HOW WE GRADE — the method, the tide and the Oct 15 receipts, one tap away. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 22, fontFamily: UI, fontSize: 13 }}>
-        {([["/proof/timeline", "Every dated change"], ["/proof/graveyard", "What didn’t work"], ["/proof/studies", "Studies"]] as const).map(([to, label]) => <a key={to} href={to} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG, textDecoration: "none" }}>{label}</a>)}
+        {([["/proof/timeline", "Every dated change"], ["/proof/graveyard", "What didn’t work"], ["/proof/studies", "Studies"]] as const).map(([to, label]) => <Link key={to} to={to} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG, textDecoration: "none" }}>{label}</Link>)}
       </div>
       <div id="proof-how" ref={howRef} style={{ marginTop: 22, borderBottom: `1px solid ${BORDER}`, scrollMarginTop: 120 }}>
-        <Fold title="How it's measured" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
+        <Fold title="How it’s measured" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
           <HowWeGrade scorecard={scorecard} isMobile={isMobile} />
         </Fold>
       </div>
