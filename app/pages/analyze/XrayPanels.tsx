@@ -6,7 +6,7 @@ import { ArrowDown as LxArrowDown, ArrowRight as LxArrowRight, ArrowUp as LxArro
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
-import { XRAY_WINDOWS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
+import { copyGateProgress, XRAY_WINDOWS, fmtPf, liqDistancePct } from "@/lib/xrayGrade.mjs";
 
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
@@ -31,7 +31,7 @@ export type WindowGrade = {
 };
 export type WatchedWin = { key: WindowKey; covered: boolean; coveredDays: number; net?: number; stale?: boolean };
 export type DecayCell = { key: string; status: "GRADED" | "ACCRUING"; pf: number | null; trades: number; need?: number };
-export type Gate = { pass: boolean; evidence: { source: string; label: string }[]; reasons: string[] };
+export type Gate = { pass: boolean; evidence: { source: string; label: string }[]; reasons: string[]; watchedDays?: number | null };
 
 export const usd = (n: number) => {
   const a = Math.abs(n);
@@ -218,13 +218,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
           {gate.evidence.map((e) => e.label).join(" · ")}
         </div>
       ) : (() => {
-        // Extract graded days or trades from reasons or evidence if present
-        const reasonText = gate.reasons.join(" ");
-        const daysMatch = reasonText.match(/(\d+)\s+watched day/);
-        const currentDays = daysMatch ? Math.min(20, parseInt(daysMatch[1], 10)) : 5;
-        const targetDays = 20;
-        const pct = Math.min(100, Math.round((currentDays / targetDays) * 100));
-
+        const progress = copyGateProgress(gate);
         return (
           <>
             <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontFamily: MONO, fontSize: 11, color: FOG, lineHeight: 1.7 }}>
@@ -233,11 +227,13 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
             <div style={{ margin: "8px 0 12px", maxWidth: 480 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: 10, color: MUTED, marginBottom: 4 }}>
                 <span>PROGRESS TO COPY GATE</span>
-                <span>{currentDays} / {targetDays} WATCHED DAYS ({pct}%)</span>
+                <span>{progress.text}</span>
               </div>
-              <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
-              </div>
+              {progress.pct != null && (
+                <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
+                  <div style={{ width: `${progress.pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
+                </div>
+              )}
               <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
                 Requires 20 closed trades / watched days, net positive PnL, and profit factor &gt; 1.0.
               </div>

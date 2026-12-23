@@ -35,7 +35,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   API notes and in the assistant, a call **settles** from public price ("closed calls", "result"), a read is **measured** ("not measured"), the exit is the
   **house exit**, a wallet has a **record**. No grade, verdict, judged, trustless, bots, CLEARED, TRADEABLE. Code names, wire fields and enums
   (`gradeCall`, `gradedOutcome`, `"GRADED"`, `fade_grade`) are unchanged. What must keep an old word (signed text, live-money refusals, the
-  judgment records) is listed in that file with an exact count: it only shrinks. Some code reads copy back (`briefingHero.mjs`, `XrayPanels.tsx`): grep before rewording.
+  judgment records) is listed in that file with an exact count: it only shrinks. Some code reads copy back (`briefingHero.mjs`): grep before rewording.
 - **Frozen history** (`signedPages.test.mjs`): `pipeline-stages.json` (a new read is NOT added), the signed pages. KV `pjudge:*` is
   dormant, nothing reads it. `app/lib/paperJudge.mjs` is only the table of signed judgment pages `records.mjs` needs.
 - The daily job is records-only (`docs/routines/pipeline-watch.md`: `records.mjs` + broken-plumbing alerts). The study judges
