@@ -10,10 +10,10 @@ export const PROMOTION_LOCKS = Object.freeze({
   },
   "btc_lead_lag": {
     "lostStage": "PAPER",
-    "demotedAt": "2026-12-20T13:53:54.845Z",
-    "eventsAtDemotion": 306,
-    "cleanPasses": 1,
-    "lastPassAt": "2026-12-21T14:18:38.458Z"
+    "demotedAt": "2026-12-23T13:54:05.106Z",
+    "eventsAtDemotion": 318,
+    "cleanPasses": 0,
+    "lastPassAt": null
   },
   "level_reclaim": {
     "lostStage": "PAPER",
@@ -52,10 +52,10 @@ export const PROMOTION_LOCKS = Object.freeze({
   },
   "smart_consensus_2x": {
     "lostStage": "LEAD",
-    "demotedAt": "2026-12-20T13:53:54.845Z",
-    "eventsAtDemotion": 350,
-    "cleanPasses": 1,
-    "lastPassAt": "2026-12-21T14:18:38.458Z"
+    "demotedAt": "2026-12-23T13:54:05.106Z",
+    "eventsAtDemotion": 381,
+    "cleanPasses": 0,
+    "lastPassAt": null
   },
   "spot_lead_basis": {
     "lostStage": "LEAD",

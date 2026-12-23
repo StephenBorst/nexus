@@ -1084,6 +1084,15 @@ export const PIPELINE_HISTORY = Object.freeze([
     "events": 0
   },
   {
+    "at": "2026-12-22T21:47:36.683Z",
+    "read": "bb_rsi_momentum",
+    "kind": "judged",
+    "to": "FAIL",
+    "trades": 30,
+    "bps": -3.8,
+    "pct": null
+  },
+  {
     "at": "2026-12-23T05:49:25.918Z",
     "read": "xs_regime_momo",
     "kind": "first",
@@ -1096,5 +1105,55 @@ export const PIPELINE_HISTORY = Object.freeze([
     "kind": "first",
     "to": "REGISTERED",
     "events": 0
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "btc_lead_lag",
+    "kind": "lock",
+    "from": "PAPER",
+    "events": 318
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "btc_lead_lag",
+    "kind": "stage",
+    "from": "PAPER",
+    "to": "LEAD",
+    "events": 318
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "level_reclaim",
+    "kind": "stage",
+    "from": "REGISTERED",
+    "to": "LEAD",
+    "events": 203
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "oi_div_reversal_4h",
+    "kind": "failing",
+    "note": "main card: 218 events, mean R 0"
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "smart_consensus_2x",
+    "kind": "lock",
+    "from": "LEAD",
+    "events": 381
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "smart_consensus_2x",
+    "kind": "stage",
+    "from": "LEAD",
+    "to": "REGISTERED",
+    "events": 381
+  },
+  {
+    "at": "2026-12-23T13:54:05.106Z",
+    "read": "spot_lead_basis",
+    "kind": "failing",
+    "note": "holdout: 105 events, mean R -0.15"
   }
 ]);
