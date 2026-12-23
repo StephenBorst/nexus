@@ -55,8 +55,8 @@ const normTab = (t: string | null | undefined): TabId | null => normLabTab(t) as
 const TAPE_HIDDEN_KEY = "nx_lab_tape_hidden_v1";
 
 /** While a tab's chunk is still on its way (only before the idle prefetch has fetched it). */
-function TabLoading() {
-  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0" }}>Loading…</div>;
+function TabLoading({ hold = false }: { hold?: boolean }) {
+  return <div role="status" style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13, color: C.text.muted, padding: "14px 0", minHeight: hold ? "100vh" : undefined }}>Loading…</div>;
 }
 
 export default function TheLabPage() {
@@ -290,7 +290,8 @@ export default function TheLabPage() {
         {/* key={activeTab} re-mounts the content on tab switch → the .nx-fade-in
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">
-        <Suspense fallback={<TabLoading />}>
+        {/* The tab's code is still on its way: hold a screen, so the footer under it never shows and then jumps (CLS). */}
+        <Suspense fallback={<TabLoading hold />}>
         {activeTab === "analytics" && (
           <AnalyticsView orders={processedTrades} totalPnl={headerNums.lockedIn} winRate={headerNums.winRate} collateral={availableBalance ?? 0} theses={theses} wallet={rootWalletAddress} />
         )}
