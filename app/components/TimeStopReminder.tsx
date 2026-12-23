@@ -13,7 +13,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { statusUrl, statusOk } from "@/lib/feedSources.mjs";
 import { timeStopReminders, hideUntil, HIDE_KEY } from "@/lib/timeStopReminder.mjs";
 import { closeOrder, closeResult } from "@/lib/bracketExec.mjs";
-import { TRADING_ENABLED } from "@/lib/bracketView.mjs";
+import { tradingOn } from "@/lib/simpleTrade.mjs";
 
 type Reply = { success?: boolean; message?: string };
 type Reminder = { id: string; coin: string; side: string; symbol: string; phase: string; title: string; lines: string[]; qty: number; closeLabel: string; confirmLabel: string; tradeHref: string };
@@ -27,7 +27,7 @@ function readHidden(): Record<string, number> {
 export function TimeStopReminder() {
   const { state } = useAccount();
   const wallet = (state as { address?: string })?.address ?? null;
-  const canTrade = Number((state as { status?: number })?.status) >= TRADING_ENABLED;
+  const canTrade = tradingOn((state as { status?: number })?.status);
   const status = useFeed<unknown>(statusUrl(wallet), { everyMs: EVERY_MS, valid: statusOk }).data;
   const [{ rows }, , { isLoading }] = usePositionStream();
   const ws = String(useWsStatus());

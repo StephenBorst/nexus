@@ -9,7 +9,7 @@ import { C, MONO, UI } from "@/config/theme";
 import { Button, Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
 import { CoinLogo } from "@/components/CoinLogo";
-import TimeStopReminder from "@/components/TimeStopReminder";
+import { TimeStopSlot } from "./TimeStopSlot";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useChartLines } from "@/hooks/useChartLines";
 import { useSimpleOrders } from "@/hooks/useSimpleOrders";
@@ -95,7 +95,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
       <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={rules} orders={orders} unlisted={unlisted} funding={liveFunding(row, rules?.[symbol], Date.now())} onLines={onDraft} />
 
       <div className="nx-simple-book">
-        <TimeStopReminder />
+        <TimeStopSlot />
         <SimplePositions symbol={symbol} ticks={ticks} live={live} onPick={pick} orders={orders} onLines={onPosition} />
         <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} onLines={onOrders} />
         <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">

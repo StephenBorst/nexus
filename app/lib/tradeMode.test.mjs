@@ -26,7 +26,7 @@ test("both views carry the switch, and Simple has no strip above its chart", () 
   for (const v of ["ProView", "SimpleView"]) assert.match(src(`pages/perp/${v}.tsx`), /<TradeModeSwitch \/>/, v);
   const s = src("pages/perp/SimpleView.tsx");
   assert.doesNotMatch(s, /LabPulseChip|MarketStripBar|PositionRiskLine|TwapPanel/);
-  assert.ok(s.indexOf("<CandleChart") < s.indexOf("<TimeStopReminder"), "a reminder never pushes the chart down");
+  assert.ok(s.indexOf("<CandleChart") < s.indexOf("<TimeStopSlot"), "a reminder never pushes the chart down");
 });
 
 test("Simple's orders all go through one hook; its screens hold no order call of their own", () => {

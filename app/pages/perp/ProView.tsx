@@ -12,7 +12,7 @@ import PositionCallButton from "@/components/PositionCallButton";
 import MarketStripBar from "@/components/MarketStripBar";
 import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
-import TimeStopReminder from "@/components/TimeStopReminder";
+import { TimeStopSlot } from "./TimeStopSlot";
 import { TradeModeSwitch } from "./TradeModeSwitch";
 import { TwapPanel } from "./TwapPanel";
 
@@ -56,7 +56,7 @@ export default function ProView() {
       <MarketStripBar />
       {/* Your risk on this market, only while you hold it: liquidation, stop, funding a day. */}
       <PositionRiskLine />
-      <TimeStopReminder />
+      <TimeStopSlot />
       <div className="nx-trade-hold" style={{ "--nx-chart-h": `${chartHeight}px` } as React.CSSProperties}>
         <TradingPage
           symbol={symbol}

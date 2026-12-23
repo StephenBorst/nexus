@@ -2658,7 +2658,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   there for one job, never remembered). `Symbol.tsx` picks `ProView` (Orderly's page
   + the LAB / read / risk strips, which left Layout.tsx) or `SimpleView`; each is its own chunk (`pages/perp/views.ts`, one loader for
   lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
-  `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). In every gate `/perp` = Simple and
+  `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). The time-stop reminder brings the whole Bracket Ticket with it, so both views load it through `TimeStopSlot`, only once an account is
+  connected. "Can this account trade" = `tradingOn` (simpleTrade.mjs), never `status >= 5`: a QR-linked phone is −1. In every gate `/perp` = Simple and
   `/perp pro` = Pro: the bundle budget, the CLS targets, viewport360 (`checkSimplePhone`, `checkSimpleDesktop`).
   Simple = one header row (coin, mark, 24h, switch) · 5m / 15m / 1h / 4h / 1D (opens on 15m) · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
   is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,

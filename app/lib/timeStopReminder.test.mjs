@@ -129,6 +129,15 @@ test("wiring: one component, on the Lab and the Trade page; it formats nothing, 
   assert.match(ui, /closeOrder\(/, "the close is bracketExec's reduce-only body");
   assert.match(ui, /armed === r\.id/, "the first tap only arms the close");
   assert.match(ui, /useWsStatus\(\)/, "no live connection = positions unread");
+  for (const f of ["TimeStopReminder", "PortfolioCalendar"]) {
+    assert.match(src(`components/${f}.tsx`), /canTrade = tradingOn\(/, `${f}: a phone linked by QR (status −1) trades and reads its account too`);
+    assert.doesNotMatch(src(`components/${f}.tsx`), /TRADING_ENABLED/, f);
+  }
   assert.match(src("pages/lab/index.tsx"), /<TimeStopReminder \/>/);
-  for (const view of ["ProView", "SimpleView"]) assert.match(src(`pages/perp/${view}.tsx`), /<TimeStopReminder \/>/, `both Trade views carry it: ${view}`);
+  for (const view of ["ProView", "SimpleView"]) {
+    assert.match(src(`pages/perp/${view}.tsx`), /<TimeStopSlot \/>/, `both Trade views carry it: ${view}`);
+    assert.doesNotMatch(src(`pages/perp/${view}.tsx`), /components\/TimeStopReminder/, "it loads on its own: it brings the whole Bracket Ticket with it");
+  }
+  assert.match(src("pages/perp/TimeStopSlot.tsx"), /address \? <Suspense[^>]*><TimeStopReminder \/>/, "Trade loads it as soon as a wallet is connected");
+  assert.match(src("pages/perp/views.ts"), /TimeStopReminder = lazy\(\(\) => import\("@\/components\/TimeStopReminder"\)\)/);
 });

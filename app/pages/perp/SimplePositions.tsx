@@ -58,7 +58,7 @@ export function SimplePositions({ symbol, ticks, live, onPick, orders, onLines }
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
-                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(min-content, 1fr))", gap: 8, margin: 0 }}>
+                  <dl style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(min-content, 1fr))", gap: 12, margin: 0 }}>
                     {p.facts.map((f) => (
                       <div key={f.label} style={{ minWidth: 0 }}>
                         <dt style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>{f.label}</dt>

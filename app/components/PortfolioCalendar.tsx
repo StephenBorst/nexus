@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAccount, usePrivateQuery } from "@orderly.network/hooks";
-import { TRADING_ENABLED } from "@/lib/bracketView.mjs";
+import { tradingOn } from "@/lib/simpleTrade.mjs";
 import { processTrades, dayGroupsOf } from "@/lib/pnlCalendar.mjs";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
 import { TradeLogView } from "@/pages/lab/TradeLog";
@@ -16,7 +16,7 @@ import { PnlCalendarView, type YearMonth } from "./PnlCalendar";
 export default function PortfolioCalendar() {
   const isMobile = useIsMobile();
   const { state } = useAccount();
-  const canTrade = Number((state as { status?: number })?.status) >= TRADING_ENABLED;
+  const canTrade = tradingOn((state as { status?: number })?.status);
   const { data, error, isLoading } = usePrivateQuery(canTrade ? "/v1/position_history?limit=500" : (null as unknown as string));
   const rows = Array.isArray(data) ? (data as unknown[]) : (data as { rows?: unknown[] } | undefined)?.rows;
 
