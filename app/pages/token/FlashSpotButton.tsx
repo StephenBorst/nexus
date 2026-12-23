@@ -424,9 +424,10 @@ export function FlashSpotButton({ chainId, tokenAddress, symbol, side, defaultAm
 
   return (
     <>
-      <button onClick={() => openModal()}
-        style={{ display: "block", width: "100%", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, background: "none", border: "1px solid #33333a", borderRadius: 10, padding: "10px 0", cursor: "pointer" }}>
-        ◇ {side === "sell" ? "Sell" : "Buy"} {tickerLabel(symbol)} via Flash <span style={{ color: MUT, fontWeight: 400 }}>· limit · TWAP · stop</span>
+      <button type="button" onClick={() => openModal()} className="nx-pill-dark"
+        style={{ display: "flex", width: "100%", minHeight: 44, alignItems: "center", justifyContent: "center", textAlign: "center", marginTop: 8, fontFamily: UI, fontSize: 13, fontWeight: 600, color: BRIGHT, padding: "0 14px", gap: 4, overflow: "hidden", textOverflow: "ellipsis", boxSizing: "border-box" }}>
+        <span>◇ {side === "sell" ? "Sell" : "Buy"} {tickerLabel(symbol)} via Flash</span>
+        <span style={{ color: MUT, fontWeight: 400 }}>· limit · TWAP · stop</span>
       </button>
       {open && (
         <div role="presentation" onClick={(e) => { if (e.target === e.currentTarget) !busy && setOpen(false); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
