@@ -23,8 +23,11 @@ import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
 import { submitGate, staleLine, STALE_WORDS } from "./bracketExec.mjs";
 import { macroLine } from "./ticketMacro.mjs";
+import { tickPrice } from "./tickPrice.mjs";
 import { bracketNetRR, feeLine } from "./bracketNetRR.mjs";
 import { bracketLiqCheck } from "./bracketLiqCheck.mjs";
+
+export { tickPrice };
 
 export const ORDERLY_API = "https://api-evm.orderly.org";
 export const ATR_LOOKBACK_H = 120; // the ruler uses the last 81 hourly bars; 120 leaves room for a quiet market's gaps
@@ -38,12 +41,6 @@ export const LIVE_LINE = "Real orders on your Orderly account. Nothing is sent u
 export const SIDE_PROMPT = "Pick a side. The ticket never picks one for you.";
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const decimalsOf = (step) => {
-  const s = String(step);
-  if (/e-/i.test(s)) return Number(s.split(/e-/i)[1]) || 0;
-  const i = s.indexOf(".");
-  return i < 0 ? 0 : s.length - i - 1;
-};
 
 export const atrUrl = (symbol, nowSec) =>
   `${ORDERLY_API}/tv/history?symbol=${encodeURIComponent(symbol)}&resolution=60&from=${Math.floor(nowSec) - ATR_LOOKBACK_H * 3600}&to=${Math.floor(nowSec)}`;
@@ -115,13 +112,6 @@ export function positionQty(rows, symbol) {
   return num(row?.position_qty) ?? 0;
 }
 
-/** A price at the market's own step, so a snapped level prints exactly as it will be sent. */
-export function tickPrice(p, tick) {
-  const v = num(p);
-  if (v == null || !(v > 0)) return "—";
-  const dp = num(tick) > 0 ? decimalsOf(tick) : v >= 1 ? 2 : 6;
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
-}
 const pctAway = (a, b) => `${(Math.abs(a - b) / a * 100).toFixed(2)}%`;
 
 /**

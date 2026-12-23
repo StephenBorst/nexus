@@ -17,6 +17,8 @@ import '@fontsource/ibm-plex-mono/600.css';
 import './styles/index.css';
 import { PUSH_SW_SCOPE, listenForPushTaps } from './lib/pushTaps';
 import { routeChunksFor, shareLoad } from './lib/routePreload.mjs';
+import { readTradeMode } from './lib/tradeMode.mjs';
+import { TRADE_VIEW_LOADERS } from './pages/perp/views';
 import { installPublicTicker24h } from './lib/publicTicker24h.mjs';
 
 // Perp header 24h% while disconnected: the hooks yarn patch calls this (app/lib/publicTicker24h.mjs).
@@ -30,6 +32,7 @@ const ROUTE_LOADERS = {
   perpLayout: shareLoad(() => import('./pages/perp/Layout')),
   perpIndex: shareLoad(() => import('./pages/perp/Index')),
   perpSymbol: shareLoad(() => import('./pages/perp/Symbol')),
+  ...TRADE_VIEW_LOADERS, // Simple and Pro (pages/perp/views.ts): only the one this device opens on is preloaded
   tokenLayout: shareLoad(() => import('./pages/token/Layout')),
   token: shareLoad(() => import('./pages/token/Index')),
   lab: shareLoad(() => import('./pages/lab')),
@@ -336,7 +339,7 @@ const router = createBrowserRouter([
 loadRuntimeConfig().then(() => {
   // Start the landing route's chunks now (after config.js, so no page module evaluates before the runtime config is
   // in): they download beside the wallet connector's chunk. A failed preload is dropped; the route's lazy() retries.
-  for (const key of routeChunksFor(window.location.pathname, basePath)) {
+  for (const key of routeChunksFor(window.location.pathname, basePath, readTradeMode())) {
     ROUTE_LOADERS[key as keyof typeof ROUTE_LOADERS]?.().catch(() => { /* the route's own lazy() load reports it */ });
   }
   loadAnalytics();

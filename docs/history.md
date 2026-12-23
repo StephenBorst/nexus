@@ -2894,3 +2894,17 @@ form prices a market order from the best ask / bid it hears on a page-wide event
 
 Now: `bracketLiqEst.mjs`. An unread estimate blocks (it used to pass). The advice "Lower the leverage" left the block's words:
 on cross margin, leverage doesn't move the liquidation price; size and collateral do.
+
+## 2026-12-23 · Trade gets Simple | Pro (PR 1 of the /perp redesign: Pro still the default)
+borst approved the plan the same day: Simple as the default in the end, Pro (Orderly's full page) one tap away. This step ships the
+switch, Simple's header, our own candle chart and read-only positions. The ticket, one-tap Close and open orders are the next PR.
+
+- First load of /perp at writing: Pro 1,348 KB gzip, Simple 1,003 KB. TradingView's own files (about 930 KB more, outside the budget)
+  load in Pro only.
+- The strips above the chart (LAB / PAPER, the read line, the risk line) moved from Layout.tsx into ProView.tsx. Pro gained one 44px
+  row on a phone, for the switch; on a desktop it shares the "← Markets" row.
+- Found while building: the newest candle was first carried between reads with /futures' `24h_close`. That number lags: BTC read
+  47,000 there while Orderly's own bar and mark were at 47,215, so the chart drew a drop that never happened. Taken out before
+  shipping; the candles are Orderly's bars as sent.
+- Seen, not changed: at 1440px Pro's order entry column runs about 40px past the right edge with no wallet and no live data (1224 to
+  1480), the same before and after this change.

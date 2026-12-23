@@ -92,8 +92,10 @@ test("moduleOwner + shapeGraph: packages by name (scoped too), our files relativ
   assert.deepEqual(g.chunks["a.js"], { entry: true, imports: ["b.js"], dynamicImports: [], src: ["app/main.tsx"], pkgs: { "(app)": 10, react: 20 } });
 });
 
-test("lazy boundary: every budgeted route module exists and is lazy() in app/main.tsx, never a static import", () => {
-  const main = readFileSync(new URL("../../app/main.tsx", import.meta.url), "utf8");
+test("lazy boundary: every budgeted route module exists and is loaded with import() in app/main.tsx or the Trade views, never statically", () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  // the Trade views are named from their own folder ("./ProView"); main.tsx spreads their loaders into its own
+  const main = read("app/main.tsx") + read("app/pages/perp/views.ts").replaceAll('import("./', 'import("./pages/perp/') + read("app/pages/perp/Symbol.tsx").replaceAll('from "./', 'from "./pages/perp/');
   for (const [route, mods] of Object.entries(ROUTES)) {
     for (const m of mods) {
       assert.ok(existsSync(new URL(`../../${m}`, import.meta.url)), `${route}: ${m} exists`);

@@ -62,6 +62,7 @@ try {
   barResults.push(await checkBarUnderDisclaimer("/lab"));
   barResults.push(await checkMenuDrawer("/lab"));
   barResults.push(await checkTradePhone("/perp/PERP_ETH_USDC"));
+  barResults.push(await checkSimplePhone("/perp/PERP_ETH_USDC"));
   for (const w of [767, 768, 820, 1023, 1024, 1025]) barResults.push(...await Promise.all(["/perp", "/proof"].map((route) => checkSwitch(w, route))));
 } finally {
   await browser.close();
@@ -298,6 +299,51 @@ async function checkTradePhone(route) {
   }
   await ctx.close();
   return { route: label, ok: problems.length === 0, problems };
+}
+
+// Simple Trade (2026-12-23) on a phone: our own chart, nothing of Pro's on the page, the same thumb drag, and the switch both ways.
+// A short screen, so the page is taller than it and there is something to scroll.
+async function checkSimplePhone(route) {
+  const ctx = await barContext(VIEWPORT.width, 480);
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`the app threw: ${(e && e.message) || e}`));
+  try {
+    await ctx.route(/\/tv\/history\b/, (r) => r.fulfill({ status: 200, body: JSON.stringify(chartReply(new URL(r.request().url()))),
+      headers: { "content-type": "application/json", "access-control-allow-origin": "*" } }));
+    await openDrawn(page, route);
+    const tap = (name) => page.getByRole("group", { name: "Trade view" }).getByRole("button", { name }).tap();
+    await page.waitForSelector(".nx-trade-hold", { timeout: 20000 }); // Pro is what a new device opens on
+    await tap("Simple");
+    await page.waitForSelector('.nx-candles svg path[d^="M"]', { timeout: 20000 });
+    for (const [q, what] of [["iframe", "TradingView"], [".oui-orderBook", "the order book"], [".nx-trade-hold", "Pro's page"], [".nx-pro-top", "Pro's top row"]]) {
+      if (await page.locator(`#root ${q}`).count()) problems.push(`${what} is still on the page in Simple`);
+    }
+    const head = await page.locator(".nx-simple-head").boundingBox(), chart = page.locator(".nx-candles"), b = await chart.boundingBox();
+    if (!(b.height >= 220 && b.height <= 240)) problems.push(`the chart is ${b.height}px tall (220 to 240)`);
+    if (b.y - head.y > 90) problems.push(`the chart starts ${b.y - head.y}px under the header row: something is stacked above it`);
+    const x = b.x + b.width * 0.4, y = b.y + b.height * 0.8;
+    if (!(await page.evaluate(([a, c]) => !!document.elementFromPoint(a, c)?.closest(".nx-candles"), [x, y]))) problems.push("something covers the chart, so the drag proves nothing");
+    const from = await page.evaluate(() => window.scrollY), cdp = await ctx.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 10 * i }] }); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(500);
+    const moved = (await page.evaluate(() => window.scrollY)) - from;
+    if (moved < 60) problems.push(`a 120px thumb drag up the Simple chart scrolled the page ${Math.round(moved)}px: the chart traps it`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (wide > 0) problems.push(`Simple scrolls ${wide}px sideways`);
+    if (shots) await page.screenshot({ path: path.join(shots, "simple_phone_after_drag.png") });
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector(".nx-simple", { timeout: 20000 }); // remembered on this device
+    await tap("Pro");
+    await page.waitForSelector(".nx-trade-hold", { timeout: 20000 });
+    if (await page.locator(".nx-simple").count()) problems.push("Simple is still on the page in Pro");
+  } catch (e) {
+    problems.push(`${(e && e.message) || e}`);
+  }
+  await ctx.close();
+  return { route: `Simple Trade on a phone ${route}`, ok: problems.length === 0, problems };
 }
 
 // Orderly's TradingView feed, in its own reply shapes: one market, a candle every step up to now.

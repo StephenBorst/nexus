@@ -1,0 +1,61 @@
+// Your open positions on Simple, read only (borst 2026-12-23; closing comes with the ticket). Orderly's own position
+// stream, in this browser only. Words and numbers: app/lib/simpleTrade.mjs. Green / red is the P&L and nothing else.
+import { useAccount, useFundingRatesStore, usePositionStream, useSymbolsInfoStore, useWsStatus } from "@orderly.network/hooks";
+import { C, MONO, SIGNAL, UI } from "@/config/theme";
+import { CoinLogo } from "@/components/CoinLogo";
+import { positionCards, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
+import { TONE } from "./tone";
+
+export function SimplePositions({ symbol, ticks, onPick }: { symbol: string; ticks: Record<string, number>; onPick: (symbol: string) => void }) {
+  const { state } = useAccount();
+  const { address, status } = state as { address?: string; status?: number };
+  const [{ rows }, , { isLoading }] = usePositionStream();
+  const rates = useFundingRatesStore();
+  const infos = useSymbolsInfoStore();
+  const ws = String(useWsStatus());
+  const funding: Record<string, number> = {}, periods: Record<string, number> = {};
+  for (const r of (rows ?? []) as Array<{ symbol: string }>) {
+    funding[r.symbol] = Number(rates?.[r.symbol]?.est_funding_rate);
+    periods[r.symbol] = Number(infos?.[r.symbol]?.funding_period);
+  }
+  const cards = positionCards(rows as object[] | null, { symbol, ticks, funding, periods });
+  const note = positionsNote({ address, status, loading: isLoading, rows, count: cards.length });
+  return (
+    <section aria-label="Your positions" style={{ minHeight: 112 }}>
+      <h2 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>Positions{!note && cards.length > 0 ? <span style={{ color: C.text.fog, fontWeight: 500 }}> · {cards.length}</span> : null}</h2>
+      {note
+        ? <p role="status" style={{ margin: "8px 0 0", fontFamily: UI, fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>{note}</p>
+        : (
+          <>
+            {ws !== "connected" && <p role="status" style={{ margin: "8px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: SIGNAL.watch }}>{STALE_POSITIONS}</p>}
+            <div className="nx-position-cards">
+              {cards.map((p) => (
+                <article key={p.key} aria-label={`${p.coin} ${p.side}`} className="nx-obsidian" style={{ padding: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button type="button" onClick={() => onPick(p.symbol)} aria-label={`Show the ${p.coin} chart`} className="nx-hit"
+                      style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>
+                      <CoinLogo coin={p.coin} size={18} />{p.coin}
+                    </button>
+                    <span style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, whiteSpace: "nowrap" }}>{p.side} {p.terms}</span>
+                    <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", color: TONE[p.pnlTone] }}>
+                      {p.pnl}{p.pnlPct && <span style={{ fontSize: 12, fontWeight: 500 }}> {p.pnlPct}</span>}
+                    </span>
+                  </div>
+                  <dl style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "10px 0 0" }}>
+                    {p.facts.map((f) => (
+                      <div key={f.label} style={{ minWidth: 0 }}>
+                        <dt style={{ fontFamily: UI, fontSize: 11.5, color: C.text.fog }}>{f.label}</dt>
+                        <dd style={{ margin: "2px 0 0", fontFamily: MONO, fontSize: 12.5, color: C.text.bright, overflowWrap: "anywhere" }}>{f.value}</dd>
+                        {f.note && <dd style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, overflowWrap: "anywhere" }}>{f.note}</dd>}
+                      </div>
+                    ))}
+                  </dl>
+                  {p.flag && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: p.flag.level === "warn" ? C.warn : SIGNAL.watch }}>{p.flag.text}</p>}
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+    </section>
+  );
+}
