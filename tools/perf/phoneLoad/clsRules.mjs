@@ -24,8 +24,8 @@ export const isDesktop = (size) => Number(String(size || "").split("x")[0]) >= 1
  *  Trade is two different pages: DESKTOP_CONTENT names what only the wide one has. */
 export const CONTENT = {
   "/perp": [".oui-orderEntry", ".oui-trading-topTab .oui-tab-trigger", ".oui-orderBook"],
-  "/proof": ["#open-board [role=row][tabindex]"],
-  "/lab": ["#open-board [role=row][tabindex]", 'section[aria-label="What changed today"] article'],
+  "/proof": ["#proof-reads-table [role=row][tabindex]"],
+  "/lab": ['section[aria-label="Every market"] tr[role=button]'],
 };
 const DESKTOP_CONTENT = { "/perp": [".oui-orderEntry", ".oui-orderBook", ".oui-riskRate", ".oui-assetView"] };
 export function contentFor(route, size) {
