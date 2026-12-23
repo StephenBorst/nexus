@@ -17,6 +17,7 @@ import { sessionOrV1Caller } from "./sessionCaller.mjs";
 import { validateArenaRegistration, arenaAgentConfig, aggregateAgentTrades, agentScore, agentStanding, ARENA } from "./logic.mjs";
 import { verifyPaperLog, paperRoot, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
 import { operatorJoinMessage, operatorOf, groupWallets, planJoin, JOIN_ERRORS } from "../../app/lib/arenaOperator.mjs";
+import { compareArenaAgents } from "../../app/lib/arenaEligibility.mjs";
 import { withLock, LockBusy, LOCK_KEYS } from "./lock.mjs";
 import { readJsonStrict, SeriesUnread } from "./strictRead.mjs";
 
@@ -456,13 +457,8 @@ export async function handleArena(parts, request, env) {
     // One slot per operator: a declared group's wallets are summed into the operator's row.
     const agents = foldOperators(rows, groups);
 
-    // Live records outrank paper; within a tier, engine score decides.
-    agents.sort((a, b) =>
-      (b.live ? 1 : 0) - (a.live ? 1 : 0) ||
-      (b.live?.score ?? 0) - (a.live?.score ?? 0) ||
-      (b.paper?.score ?? 0) - (a.paper?.score ?? 0) ||
-      b.createdAt - a.createdAt
-    );
+    // Live outranks paper; within paper, board-eligible and higher graded netPnL rank first (shared with UI).
+    agents.sort(compareArenaAgents);
     const payload = { agents, count: agents.length };
     await AGENT_KV.put("arena:cache:board", JSON.stringify({ ts: Date.now(), payload }), { expirationTtl: 120 });
     return json(payload, request);
