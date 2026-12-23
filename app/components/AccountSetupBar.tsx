@@ -53,10 +53,10 @@ function Bar({ step, isMobile, status }: { step: ReturnType<typeof setupStep>; i
         borderBottom: `1px solid ${C.border}`, background: C.surface, color: C.text.bright,
       }}>
       <span style={{ flex: "1 1 220px", minWidth: 0, overflowWrap: "anywhere" }}>{step.line}</span>
-      <button type="button" className="nx-tap" onClick={open}
+      <button type="button" className="nx-tap nx-pill-silver" onClick={open}
         style={{
-          flexShrink: 0, minHeight: 36, padding: "6px 14px", borderRadius: 6, border: "none",
-          background: C.accent, color: C.canvas, fontFamily: UI, fontSize: 12.5, fontWeight: 600, cursor: "pointer",
+          flexShrink: 0, minHeight: isMobile ? 44 : 36, padding: "6px 16px", borderRadius: 9999,
+          color: C.text.bright, fontFamily: UI, fontSize: 12.5, fontWeight: 600, cursor: "pointer",
         }}>
         {step.action}
       </button>

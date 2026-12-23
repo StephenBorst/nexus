@@ -21,9 +21,9 @@ function OtherChainsTab({ close }: { close?: () => void }) {
         <br />
         Delivery is checked on-chain. Then deposit here.
       </div>
-      <button type="button"
+      <button type="button" className="nx-pill-silver"
         onClick={() => { close?.(); navigate("/token", { state: { xcFund: true } }); }}
-        style={{ alignSelf: "flex-start", background: C.accent, color: C.canvas, border: `1px solid ${C.accent}`, borderRadius: 10, fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, fontWeight: 600, padding: "10px 16px", cursor: "pointer" }}>
+        style={{ alignSelf: "flex-start", color: C.text.bright, borderRadius: 9999, minHeight: 44, fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 13.5, fontWeight: 600, padding: "10px 18px", cursor: "pointer" }}>
         Move funds in
       </button>
       <div style={{ fontFamily: "var(--nx-font-ui, sans-serif)", fontSize: 11.5, color: C.text.muted }}>Via NEAR Intents. One transfer, no approval. Refunds go to your own wallet.</div>

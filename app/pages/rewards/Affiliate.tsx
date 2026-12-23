@@ -62,7 +62,7 @@ export default function RewardsAffiliate() {
         <title>{generatePageTitle("Affiliate")}</title>
       </Helmet>
       {bindStatus === "success" && (
-        <div className="oui-bg-green-900/30 oui-border oui-border-green-600 oui-text-green-400 oui-text-sm oui-px-4 oui-py-2 oui-text-center" style={{ overflowWrap: "anywhere" }}>
+        <div className="oui-text-sm oui-px-4 oui-py-2 oui-text-center" style={{ overflowWrap: "anywhere", background: "var(--nx-surface)", borderBottom: "1px solid var(--nx-border-strong)", color: "var(--nx-bright)" }}>
           {bindMessage}
         </div>
       )}

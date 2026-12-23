@@ -236,7 +236,7 @@ export function EdgeGateCard({ gate, children }: { gate: Gate; children?: ReactN
                 <span>{currentDays} / {targetDays} GRADED DAYS ({pct}%)</span>
               </div>
               <div style={{ width: "100%", height: 6, background: "rgba(255, 255, 255, 0.08)", borderRadius: 3, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: C.pos, borderRadius: 3 }} />
+                <div style={{ width: `${pct}%`, height: "100%", background: C.accent, borderRadius: 3 }} />
               </div>
               <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
                 Requires 20 closed trades / graded days, net positive PnL, and profit factor &gt; 1.0.
