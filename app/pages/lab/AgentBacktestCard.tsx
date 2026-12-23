@@ -258,7 +258,7 @@ export function AgentBacktestCard({
                       const p = validation.portfolio;
                       return (
                         <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#0f0f11" }}
-                          title="The robustness check runs per market (does the edge exist on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
+                          title="Each read is measured per market (whether the result holds on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
                           <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
                             AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}
                           </div>
@@ -274,7 +274,7 @@ export function AgentBacktestCard({
                       );
                     })()}
                     <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
-                      The honest test: an edge that only works on one market in one window is NOT robust. We hold our own presets to this — none of them is called robust until it passes. Past performance ≠ future results.
+                      The honest test: a result that only works on one market in one window is NOT robust. We hold our own presets to this — nothing is claimed as an edge until it passes. Past performance ≠ future results.
                     </div>
                   </>
                 )}

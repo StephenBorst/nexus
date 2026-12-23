@@ -664,13 +664,13 @@ export default function TraderPage() {
 
     return () => {
       setMeta("og:title", "Nexus Trading Labs");
-      setMeta("og:description", "Non-custodial Perpetual DEX on Arbitrum");
-      setMeta("og:image", "https://trade.nexustradinglabs.com/embed-mini.png");
-      setMeta("og:url", "https://trade.nexustradinglabs.com");
+      setMeta("og:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
+      setMeta("og:image", "https://trade.nexustradinglabs.com/og-v2.png");
+      setMeta("og:url", "https://trade.nexustradinglabs.com/");
       setMeta("twitter:card", "summary_large_image");
       setMeta("twitter:title", "Nexus Trading Labs");
-      setMeta("twitter:description", "Non-custodial Perpetual DEX on Arbitrum");
-      setMeta("twitter:image", "https://trade.nexustradinglabs.com/embed-mini.png");
+      setMeta("twitter:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
+      setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-v2.png");
       document.title = "Nexus Trading Labs";
     };
   }, [wallet, loading, displayName, shortAddr, tiles.calls, tiles.avgR, tiles.winRate]);

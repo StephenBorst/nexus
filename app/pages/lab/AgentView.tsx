@@ -1862,7 +1862,7 @@ function AgentPanel() {
             </div>
             {!isPro ? (
               <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-ui)", fontSize: 11, marginTop: 10, lineHeight: 1.5 }}>
-                Route TradingView (or any external) alerts straight to your agent — it executes them through the same guardrails and public record. A Nexus PRO feature: hold ARCHITECT-tier $NEXUS or subscribe.
+                Route TradingView (or any external) alerts straight to your agent — it executes them through the same guardrails and public-price tracking. A Nexus PRO feature: hold ARCHITECT-tier $NEXUS or subscribe.
               </div>
             ) : !webhookEnabled ? (
               <div style={{ marginTop: 10 }}>

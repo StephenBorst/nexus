@@ -30,7 +30,7 @@ export const ROOT_META = Object.freeze({
   title: "Nexus Trading Labs",
   headline: "Nexus Trading Labs",
   description: "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",
-  url: "https://trade.nexustradinglabs.com",
+  url: "https://trade.nexustradinglabs.com/",
   image: "https://trade.nexustradinglabs.com/og-v2.png",
   type: "website",
   publishedAt: null,
@@ -44,7 +44,8 @@ export function is1200x630Png(imageUrl) {
     return false;
   }
   return (
-    clean.includes("embed-mini.png") || clean.includes("og-v2.png") ||
+    clean.includes("og-v2.png") ||
+    clean.includes("embed-mini.png") ||
     clean.includes("/og/") ||
     imageUrl.includes("og.nexustradinglabs.com")
   );

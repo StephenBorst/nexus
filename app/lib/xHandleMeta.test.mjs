@@ -158,7 +158,7 @@ test("feed gate: ?board=x gets the board card; plain /feed keeps the route's own
   let asked = false;
   html = await (await gateFeedPage({ pathname: "/feed", search: "", loadApp: appRes(), fetchImpl: async () => { asked = true; } })).text();
   assert.equal(asked, false, "plain /feed asks nothing");
-  assert.match(unesc(tag(html, "property", "og:title")), /^Feed: traders’ calls, on the record/);
+  assert.match(unesc(tag(html, "property", "og:title")), /^Feed — Nexus Trading Labs$/);
 });
 
 test("the Functions are wired: /feed passes its search, /feed/x/[handle] calls the handle gate", () => {

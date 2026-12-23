@@ -78,7 +78,7 @@ function PosterSVG({ data, svgRef }: { data: PosterData; svgRef: React.Ref<SVGSV
   } else {
     headline = data.rr != null ? `${data.rr.toFixed(2)}R` : "THESIS";
     headlineColor = ACCENT; // R:R is PLANNED, not realized profit → bone, not green
-    subline = data.rr != null ? "R:R planned · settles from public price" : "trade thesis";
+    subline = data.rr != null ? "R:R planned · public record" : "trade thesis";
     if (data.entry != null) rows.push({ label: "ENTRY", value: `$${data.entry.toLocaleString()}` });
     if (data.stop != null) rows.push({ label: "STOP", value: `$${data.stop.toLocaleString()}`, color: RED });
     if (data.target != null) rows.push({ label: "TARGET", value: `$${data.target.toLocaleString()}`, color: ACCENT });

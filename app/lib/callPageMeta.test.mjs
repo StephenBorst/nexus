@@ -10,7 +10,7 @@ const base = { id: "c1", symbol: "PERP_BTC_USDC", direction: "LONG", entryPrice:
 
 test("graded call: title and description carry the grade; R:R from the levels, not the stored field", () => {
   const m = callPageMeta(base, { wallet: W, id: "c1", displayName: "mfer", graded: { outcome: "WIN", r: 1.5 } });
-  assert.equal(m.title, "BTC LONG call by mfer · settled WIN +1.50R | Nexus Trading Labs");
+  assert.equal(m.title, "BTC LONG call by mfer · settled WIN +1.50R — Nexus Trading Labs");
   assert.match(m.description, /^Posted Oct 12, 2026\. Entry \$64,100 · stop \$63,200 · target \$65,450 \(1:1\.50\)\. Settled WIN \+1\.50R\./);
   assert.doesNotMatch(m.description, /1:9/);
   assert.equal(m.url, `https://trade.nexustradinglabs.com/feed/thesis/${W}/c1`);
@@ -39,7 +39,7 @@ test("a loss reads with a real minus sign", () => {
 
 test("no current stamp → never a grade, even if the stored call carries an old one", () => {
   const m = callPageMeta({ ...base, gradedOutcome: "WIN", gradedR: 1.5, status: "HIT_TP", fillState: "OPEN" }, { wallet: W, id: "c1", graded: null });
-  assert.match(m.title, /· open, not settled yet \|/);
+  assert.match(m.title, /· open, not settled yet —/);
   assert.doesNotMatch(m.title + m.description, /WIN/);
 });
 

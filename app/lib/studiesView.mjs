@@ -19,16 +19,16 @@ const fmtR = (r) => (Number.isFinite(r) ? `${r > 0 ? "+" : r < 0 ? "−" : ""}${
 const fmtP = (p) => (Number.isFinite(p) ? (p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`) : "—");
 const unreadBlock = (b) => !b || typeof b !== "object" || !!b.error;
 
-export const STUDIES_LINE = "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent. The rules were written before the data came in. The result is worked out once, when enough data is in, and recorded on the study’s page.";
-export const NOT_ACTIVE_LINE = "Neither window is a filter in the agent. A switch can only be proposed, in its own reviewed change, after a signed study finds a window worse.";
-export const MEANS_LATER = "Mean R and p are shown once a group has its result.";
+export const STUDIES_LINE = "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent. The rules were written before the data came in. A result is recorded once on the study’s page.";
+export const NOT_ACTIVE_LINE = "Neither window is a filter in the agent. A switch can only be proposed, in its own reviewed change, after a signed study records a window as worse.";
+export const MEANS_LATER = "Mean R and p are shown once a population is evaluated.";
 
 const STATUS_WORDS = Object.freeze({
   ACCRUING: "Collecting",
   RIPENING: "Sample reached · waiting 168h for its trades to finish",
   WAITING_ON_PENDING: "Waiting on trades still open",
   HELD_UNSIGNED: "Sample reached · held until the page is signed",
-  JUDGED: "Result in",
+  JUDGED: "Evaluated",
   REFUSED: "Couldn’t be computed",
   UNREAD: "Unread",
   NOT_ENOUGH: "Not enough events",

@@ -33,14 +33,14 @@ test("copy: plain words, a real description, no claims the scoreboard hasn't mad
 
 test("meta shape: title with the site suffix, canonical url, card, website type; unknown routes get nothing", () => {
   const m = routeMetaFor("/proof/");
-  assert.equal(m.title, `Proof: every strategy, on paper, in public | ${SITE_TITLE}`);
+  assert.equal(m.title, `Proof — ${SITE_TITLE}`);
   assert.equal(m.url, "https://trade.nexustradinglabs.com/proof");
   assert.equal(m.type, "website");
   assert.match(m.image, /og\/record\.png\?v=\d{4}-\d{2}-\d{2}$/, "the record card carries its day, so X never keeps last week's counts");
   assert.equal(routeMetaFor("/lab?tab=agent").url, "https://trade.nexustradinglabs.com/lab");
   assert.match(routeMetaFor("/lab").image, /og\/board\.png$/);
   assert.equal(routeMetaFor("/feed").image, DEFAULT_IMAGE);
-  assert.match(routeMetaFor("/perp/PERP_BTC_USDC").title, /^BTC perpetual/);
+  assert.equal(routeMetaFor("/perp/PERP_BTC_USDC").title, `Trade — ${SITE_TITLE}`);
   assert.equal(routeTitle("/portfolio"), SITE_TITLE);
 });
 
@@ -59,13 +59,16 @@ test("gateRoutePage writes the route's own head, once, and keeps the app body", 
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
   assert.equal(res.headers.get("ETag"), null);
   const html = await res.text();
-  assert.match(html, /<title>Feed: traders’ calls, on the record \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<title>Feed — Nexus Trading Labs<\/title>/);
   assert.equal((html.match(/property="og:title"/g) || []).length, 1, "the site tag is replaced, not doubled");
+  assert.match(html, /<meta property="og:site_name" content="Nexus Trading Labs" \/>/);
+  assert.match(html, /<meta name="twitter:site" content="@nexustradinglab" \/>/);
+  assert.match(html, /<meta property="og:image:alt" content="Feed" \/>/);
   assert.match(html, /<meta property="og:type" content="website" \/>/);
   assert.doesNotMatch(html, /article:published_time/);
   assert.match(html, /<link rel="canonical" href="https:\/\/trade\.nexustradinglabs\.com\/feed" \/>/);
   assert.match(html, /<div id="root"><\/div>/);
-  assert.match(html, /<noscript><h1>Feed: traders’ calls, on the record<\/h1>/);
+  assert.match(html, /<noscript><h1>Feed<\/h1>/);
 });
 
 test("gateRoutePage fails open: an unnamed route, a non-200 app or HTML without a head comes back untouched", async () => {

@@ -223,14 +223,14 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
           <span aria-hidden style={{ fontFamily: MONO, fontSize: 10, color: FOG, width: 10 }}>{open ? <LxChevronDown size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} /> : <LxChevronRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 0, flexShrink: 0 }} />}</span>
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
           <span style={{ marginLeft: "auto", fontFamily: UI, fontSize: 11, color: MUTED, whiteSpace: "nowrap" }}>
-            {open ? "inputs, not a call" : loading ? "reading…" : failed ? "couldn’t read it now" : nothing ? "nothing on it now" : `${reads.length} ${reads.length === 1 ? "input" : "inputs"} · open before you post`}
+            {open ? "raw inputs only" : loading ? "reading…" : failed ? "couldn’t read it now" : nothing ? "nothing on it now" : `${reads.length} ${reads.length === 1 ? "input" : "inputs"} · open before you post`}
           </span>
         </button>
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: FAINT }} />
           <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: BONE }}>THE READ · {coin}</span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>live · inputs, not a call</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, color: MUTED }}>live · raw inputs only</span>
         </div>
       )}
 
@@ -344,7 +344,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               regime it's posted into, your record there, and any plan defect. */}
           {advice && (advice.regime || (advice.warnings && advice.warnings.length > 0)) && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${BORDER}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.12em", color: MUTED, marginBottom: 6 }}>SETTLEMENT PREVIEW · how this call will settle</div>
+              <div style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.12em", color: MUTED, marginBottom: 6 }}>RECORD PREVIEW · how this call will be tracked</div>
               {advice.regime && coinRegimeLine(coin, advice.regime) && (
                 <div style={{ fontFamily: UI, fontSize: 12, color: FOG, lineHeight: 1.5 }}>
                   {coinRegimeLine(coin, advice.regime)}
@@ -380,7 +380,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
               // your own P&L (the record input has no side, so it can't reach this text).
               const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
               const lines = marketReads.slice(0, 4).map((r) => `${cap(r.label)}: ${r.val}, ${r.side}.`);
-              const text = [`The read on ${coin}.`, "", ...lines, "", "Inputs, not a call. Not advice."].join("\n");
+              const text = [`The read on ${coin}.`, "", ...lines, "", "Raw inputs only. Not advice."].join("\n");
               const xUrl = xShareHref(text, "https://trade.nexustradinglabs.com/lab");
               return (
                 <a href={xUrl} target="_blank" rel="noopener noreferrer" title="Share this read on X" className="nx-press"
@@ -391,7 +391,7 @@ export function LiveRead({ symbol, direction, trades, levels, wallet, onWeakEdge
 
           {unreadLine && <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>{unreadLine}</div>}
           <div style={{ fontFamily: MONO, fontSize: 8, color: MUTED, marginTop: 8, lineHeight: 1.5 }}>
-            Inputs, not a call. None is a measured strategy in this form. Strategy records live on{" "}
+            Raw inputs only. None is tracked as an edge in this form. Public records live on{" "}
             <Link to="/proof" style={{ fontFamily: UI, color: FOG }}>Proof</Link>.
           </div>
         </>

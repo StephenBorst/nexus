@@ -59,7 +59,7 @@ test("the Function: meta + the frame over the real index.html's boot screen, the
   assert.match(html, /<div id="root"><div class="nx-xray-snapshot"/, "inside #root, so createRoot clears it on mount");
   assert.doesNotMatch(html, /class="nx-boot-sub"/);
   assert.ok(html.includes(`--wallet ${W.toLowerCase()}`));
-  assert.match(html, /<title>Wallet X-Ray: any trader’s record \| Nexus Trading Labs<\/title>/);
+  assert.match(html, /<title>Wallet X-Ray — Nexus Trading Labs<\/title>/);
   assert.equal(res.headers.get("Cache-Control"), "no-cache");
 });
 

@@ -193,7 +193,7 @@ export function autopsy(j, ctxOf, { name, recordedAt, rules = AUTOPSY_RULES }) {
     money.moveBps == null ? null : `Price move ${bps(money.moveBps)} a trade`,
     money.feesBps == null ? null : `fees ${bps(-money.feesBps)}`,
     money.fundingBps == null ? "funding unread on some trades" : `funding ${bps(-money.fundingBps)}`,
-    money.netBps == null ? null : `${bps(money.netBps)} after costs`,
+    money.netBps == null ? null : `${bps(money.netBps)} after costs, the recorded run's number`,
   ].filter(Boolean).join(" · ") + ".";
 
   // 3. the path (excursions)

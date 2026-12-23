@@ -69,7 +69,7 @@
     {
       "name": "Feed",
       "short_name": "Feed",
-      "description": "Public calls, live",
+      "description": "Published calls, live",
       "url": "/feed",
       "icons": [
         {
