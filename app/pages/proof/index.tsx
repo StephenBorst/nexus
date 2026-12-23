@@ -36,6 +36,7 @@ import { pressKey } from "@/utils/a11y";
 import { useFeed } from "@/hooks/useLabFeed";
 import { BOARD_URL, BOARD_COPY, boardOk, boardStamp, PROOF_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
+import ProofAvatar from "./ProofAvatar";
 
 // Runs folded into Proof (borst 2026-12-22): the runs board and the Wire, one tap away, lazily loaded.
 const RunsBoard = lazy(() => import("@/pages/lab/RunsBoard").then((m) => ({ default: m.RunsBoard })));
@@ -46,9 +47,9 @@ const SHEEN: import("react").CSSProperties = { position: "absolute", inset: 0, b
 const API = "https://og.nexustradinglabs.com";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a", FAINT = "#52525b";
+const BONE = "#ededf0", BRIGHT = "#f4f4f5", FOG = "#a1a1aa", MUTED = "#71717a";
 const POS = "#3ecf8e", NEG = "#f7525f";
-const BORDER = "#232327", SURFACE_ALT = "#0f0f11", INSET = "#08080a";
+const BORDER = "#232327", SURFACE_ALT = "#0f0f11";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const usd = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(1)}K` : Math.abs(n).toFixed(2)}`;
@@ -73,8 +74,8 @@ function EngineRuleCheck({ wallet }: { wallet: string }) {
 }
 type Caller = { wallet: string; displayName?: string; pfp?: string; hitRate: number; avgR: number; calls: number; score: number; meritRank?: { glyph: string; title: string } | null; risk?: Parameters<typeof riskBrief>[0] };
 type Agent = { rank: number; wallet: string; displayName?: string; pfp?: string; trades: number; winRate: number; netPnl: number; profitFactor: number; score: number };
-type ArenaAgent = { wallet: string; name: string; builder?: string; currentPosition?: { symbol: string; direction: string } | null; paper?: { trades: number; winRate: number; netPnl: number } | null; live?: { trades: number; winRate: number; netPnl: number } | null };
-type Desk = { id: string; name: string; rank: number; members: number; calls: number; hitRate: number; totalR: number; score: number };
+type ArenaAgent = { wallet: string; name: string; builder?: string; pfp?: string; avatar?: string; currentPosition?: { symbol: string; direction: string } | null; paper?: { trades: number; winRate: number; netPnl: number } | null; live?: { trades: number; winRate: number; netPnl: number } | null };
+type Desk = { id: string; name: string; pfp?: string; avatar?: string; rank: number; members: number; calls: number; hitRate: number; totalR: number; score: number };
 type Ledger = { ledgerHash?: string; count?: number; onChain?: { txHash?: string; explorer?: string; verified?: boolean } | null };
 type ProofCard = {
   wallet: string; displayName?: string | null; pfp?: string | null;
@@ -85,22 +86,21 @@ type ProofCard = {
 };
 type ProofOfEdge = { cards: ProofCard[]; summary?: { resolved: number; wins: number; hitRate: number; avgR: number } };
 
-// The anchor contract ON ARBITRUM — public, no login, always resolves (the fallback when the
-// ledger read fails or its on-chain proof isn't verified yet).
-const ANCHOR_EXPLORER = "https://arbiscan.io/address/0x57a698df84a44F3dA3dac3E08CA455a55A4eff84";
-
 function SectionTitle({ title }: { title: string }) {
   return <h2 style={{ margin: "0 0 12px", fontFamily: UI, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{title}</h2>;
 }
 
-const rowStyle = (clickable: boolean): React.CSSProperties => ({
-  display: "flex", alignItems: "center", gap: 10, background: INSET, border: `1px solid ${BORDER}`,
-  borderRadius: 5, padding: "8px 10px", overflowX: "auto", cursor: clickable ? "pointer" : "default",
+const rowStyle = (clickable: boolean, isMobile: boolean): React.CSSProperties => ({
+  display: "flex", alignItems: "center", gap: isMobile ? 10 : 12,
+  borderRadius: 10, padding: isMobile ? "10px 12px" : "10px 14px",
+  overflow: "hidden", minWidth: 0, boxSizing: "border-box",
+  cursor: clickable ? "pointer" : "default",
 });
-const rankCell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, color: MUTED, flexShrink: 0, width: 22 };
-const nameCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12, fontWeight: 700, color: "#fff", flexShrink: 0, whiteSpace: "nowrap" };
-const statCell: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, color: FOG, flexShrink: 0 };
-const scoreCell: React.CSSProperties = { marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 700, flexShrink: 0 };
+const rankCell: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 600, color: FOG, flexShrink: 0, width: 18, textAlign: "center", fontVariantNumeric: "tabular-nums" };
+const nameWrap: React.CSSProperties = { display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", minWidth: 0, flex: "1 1 0%" };
+const nameCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12, fontWeight: 700, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" };
+const statCell: React.CSSProperties = { fontFamily: MONO, fontSize: 10.5, lineHeight: 1.45, color: FOG, flexShrink: 0, fontVariantNumeric: "tabular-nums", minWidth: 0 };
+const scoreCell: React.CSSProperties = { marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, lineHeight: 1.45, fontWeight: 600, flexShrink: 0, fontVariantNumeric: "tabular-nums", minWidth: 0 };
 const UNREAD_LINE = "Couldn’t read this right now. It retries every 5 minutes and when you come back to this tab.";
 /** A served list, or undefined while reading, null when the board couldn't be read. */
 function listFrom<T>(body: Record<string, unknown> | null | undefined, key: string): T[] | null | undefined {
@@ -115,12 +115,6 @@ function hasList(key: string) {
   return listChecks.get(key)!;
 }
 const empty = (t: string) => <div style={{ fontFamily: MONO, fontSize: 11, color: MUTED, padding: "6px 2px" }}>{t}</div>;
-
-function Pfp({ src }: { src?: string }) {
-  return src
-    ? <img src={src} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
-    : <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#1a1a1e", border: `1px solid ${BORDER}`, flexShrink: 0 }} />;
-}
 
 const fmtDate = (ms?: number | null) => ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
 
@@ -139,7 +133,7 @@ function ProofEdgeCard({ c, onClick }: { c: ProofCard; onClick: () => void }) {
     }}>
       {/* Author + outcome */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Pfp src={c.pfp || undefined} />
+        <ProofAvatar src={c.pfp} name={c.displayName || short(c.wallet)} seed={c.wallet} size={22} />
         <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.displayName || short(c.wallet)}</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, fontWeight: 700, color: tone, whiteSpace: "nowrap" }}>
           {win ? "✓ WIN" : "✗ LOSS"} {c.r >= 0 ? "+" : ""}{c.r}R
@@ -185,8 +179,9 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   // Phone: a ranks row wraps instead of scrolling sideways — rank · name stay on line 1, the stats drop to line 2.
   // No composite score is printed (callerScore / agentScore are 0–100 blends, not grades): the rows show the record's
   // own numbers, and the order line under each title says what the order is.
-  const rowM: React.CSSProperties = isMobile ? { flexWrap: "wrap", rowGap: 4, overflowX: "visible" } : {};
-  const statM: React.CSSProperties = isMobile ? { order: 10, flexBasis: "100%", paddingLeft: 32, marginLeft: 0 } : {};
+  const rowM: React.CSSProperties = isMobile ? { flexWrap: "wrap", rowGap: 6 } : {};
+  const statM: React.CSSProperties = isMobile ? { order: 10, flexBasis: "100%", maxWidth: "100%", boxSizing: "border-box", paddingLeft: 70, marginLeft: 0, flexShrink: 1, whiteSpace: "normal" } : {};
+  const engineStatM: React.CSSProperties = isMobile ? { order: 10, flexBasis: "100%", maxWidth: "100%", boxSizing: "border-box", paddingLeft: 42, marginLeft: 0, flexShrink: 1, whiteSpace: "normal" } : { order: 10, flexBasis: "100%", maxWidth: "100%", boxSizing: "border-box", paddingLeft: 48, marginLeft: 0, flexShrink: 1, whiteSpace: "normal" };
   const navigate = useNavigate();
   // Spine S2 (borst 2026-12-11): every board on this page reads through the Lab feed, one request per URL shared with
   // the header, the table and the board below; the saved scoreboard draws at once; nothing is read in a hidden tab; the
@@ -340,13 +335,16 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
             <>
               <div style={{ marginTop: -4, marginBottom: 12, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{callersLine(callers.length, minCalls)} {callers.length > 1 ? ORDER_LINES.callers : ""}</div>
               {callers.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {callers.slice(0, 15).map((c, i) => (
-                    <div role="link" tabIndex={0} key={c.wallet} onClick={() => navigate(`/feed/trader/${c.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${c.wallet}`))} style={{ ...rowStyle(true), ...rowM }}>
+                    <div role="link" tabIndex={0} key={c.wallet} onClick={() => navigate(`/feed/trader/${c.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${c.wallet}`))} className="nx-obsidian nx-obsidian-interactive" style={{ ...rowStyle(true, isMobile), ...rowM }}>
+                      <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
                       <span style={rankCell}>{i + 1}</span>
-                      <Pfp src={c.pfp} />
-                      <span style={nameCell}>{c.displayName || short(c.wallet)}</span>
-                      {c.meritRank?.glyph && <span title={c.meritRank.title} style={{ fontFamily: MONO, fontSize: 10, color: BONE, flexShrink: 0 }}>{c.meritRank.glyph}</span>}
+                      <ProofAvatar src={c.pfp} name={c.displayName || short(c.wallet)} seed={c.wallet} isMobile={isMobile} />
+                      <span style={nameWrap}>
+                        <span style={nameCell}>{c.displayName || short(c.wallet)}</span>
+                        {c.meritRank?.glyph && <span title={c.meritRank.title} style={{ fontFamily: MONO, fontSize: 10, color: BONE, flexShrink: 0 }}>{c.meritRank.glyph}</span>}
+                      </span>
                       <span style={{ ...statCell, ...statM }} title={riskBrief(c.risk) ?? `Risk in R shows from ${RISK_MIN_CALLS} graded calls`}>{c.calls} calls · {c.hitRate}% · {c.avgR >= 0 ? "+" : ""}{c.avgR}R{riskBrief(c.risk) ? ` · ${riskBrief(c.risk)}` : ""}</span>
                     </div>
                   ))}
@@ -368,25 +366,27 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
               <div style={{ marginTop: -2, marginBottom: 10, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>
                 Our own strategies post calls from their own wallets. Same grader, same public price, counted apart from people. An experiment in the open, losses included. Not a signal service.
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {engineRecs.map((e) => {
                   const winPct = e.graded > 0 ? Math.round((e.wins / e.graded) * 100) : 0;
                   const note = engineNote(e.wallet);
                   return (
-                    <div role="link" tabIndex={0} key={e.wallet} onClick={() => navigate(`/feed/trader/${e.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${e.wallet}`))} style={{ ...rowStyle(true), ...rowM, flexWrap: "wrap", rowGap: 4, overflowX: "visible" }}>
-                      <span style={{ ...nameCell, display: "flex", alignItems: "center", gap: 8 }}>
-                        {e.caller || short(e.wallet)}
-                        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FOG, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "0 4px", flexShrink: 0 }}>ENGINE</span>
+                    <div role="link" tabIndex={0} key={e.wallet} onClick={() => navigate(`/feed/trader/${e.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${e.wallet}`))} className="nx-obsidian nx-obsidian-interactive" style={{ ...rowStyle(true, isMobile), ...rowM, flexWrap: "wrap", rowGap: 6 }}>
+                      <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
+                      <ProofAvatar variant="engine" name={e.caller || short(e.wallet)} seed={e.wallet} isMobile={isMobile} />
+                      <span style={nameWrap}>
+                        <span style={nameCell}>{e.caller || short(e.wallet)}</span>
+                        <span className="nx-proof-pill nx-proof-pill-caps">ENGINE</span>
                       </span>
-                      <span style={{ ...statCell, ...statM }}>
+                      <span style={{ ...statCell, ...engineStatM }}>
                         {e.graded > 0 ? (
                           <>{e.graded} graded · {winPct}% wins · <span style={{ color: e.netR >= 0 ? POS : NEG, whiteSpace: "nowrap" }}>{e.netR >= 0 ? "+" : "−"}{Math.abs(e.netR).toFixed(1)}R net</span></>
                         ) : <>No graded call yet{Number.isFinite(e.posted) ? ` · ${e.posted} posted` : ""}</>}
                         {/* Freshness: a quiet engine reads as quiet, not alive (lastAt = its newest graded call). */}
-                        {e.lastAt ? <span style={{ whiteSpace: "nowrap" }}> · last graded {agoShort(e.lastAt, Date.now())} ago</span> : null}
-                        {e.lastPostedAt ? <span style={{ whiteSpace: "nowrap" }}> · last call {agoShort(e.lastPostedAt, Date.now())} ago</span> : null}
+                        {e.lastAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last graded {agoShort(e.lastAt, Date.now())} ago</span></> : null}
+                        {e.lastPostedAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last call {agoShort(e.lastPostedAt, Date.now())} ago</span></> : null}
                         {/* Heartbeat (engineBeat.mjs): a stopped engine reads as stopped. */}
-                        {engineBeat(e, Date.now()).state === "QUIET" ? <span style={{ whiteSpace: "nowrap", color: BONE }}> · quiet: no call in {ENGINE_QUIET_H}h+</span> : null}
+                        {engineBeat(e, Date.now()).state === "QUIET" ? <>{" · "}<span style={{ whiteSpace: "nowrap", color: BONE }}>quiet: no call in {ENGINE_QUIET_H}h+</span></> : null}
                       </span>
                       {/* What it trades, in plain words (ENGINE_NOTES, proofCopy.mjs). */}
                       {note && <span style={{ order: 20, flexBasis: "100%", fontFamily: UI, fontSize: 12.5, color: FOG, lineHeight: 1.45, whiteSpace: "normal" }}>{note}</span>}
@@ -401,13 +401,16 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
         <Fold title="Autonomous agents" count={agents?.length}>
           {agents === undefined ? empty("loading…") : agents === null ? empty(UNREAD_LINE) : agents.length === 0 ? empty("No ranked agents yet: 10 live trades over 3+ days to qualify.") : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ marginBottom: 4, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{ORDER_LINES.agents}</div>
               {agents.slice(0, 15).map((a) => (
-                <div role="link" tabIndex={0} key={a.wallet} onClick={() => navigate(`/feed/trader/${a.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${a.wallet}`))} style={{ ...rowStyle(true), ...rowM }}>
+                <div role="link" tabIndex={0} key={a.wallet} onClick={() => navigate(`/feed/trader/${a.wallet}`)} onKeyDown={pressKey(() => navigate(`/feed/trader/${a.wallet}`))} className="nx-obsidian nx-obsidian-interactive" style={{ ...rowStyle(true, isMobile), ...rowM }}>
+                  <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
                   <span style={rankCell}>{a.rank}</span>
-                  <Pfp src={a.pfp} />
-                  <span style={nameCell}>{a.displayName || short(a.wallet)}</span>
+                  <ProofAvatar src={a.pfp} name={a.displayName || short(a.wallet)} seed={a.wallet} isMobile={isMobile} />
+                  <span style={nameWrap}>
+                    <span style={nameCell}>{a.displayName || short(a.wallet)}</span>
+                  </span>
                   <span style={{ ...statCell, ...statM }}>{a.trades}T · {a.winRate}% · PF {a.profitFactor} · <span style={{ color: a.netPnl >= 0 ? POS : NEG }}>{usd(a.netPnl)}</span></span>
                 </div>
               ))}
@@ -421,17 +424,21 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
               No agents registered yet. <span role="link" tabIndex={0} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} style={{ color: BONE, cursor: "pointer" }}>Enter the Arena <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {arena.slice(0, 15).map((a, i) => {
                 const s = a.live || a.paper;
                 return (
-                  <div role="link" tabIndex={0} key={a.wallet} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} style={{ ...rowStyle(true), ...rowM }}>
+                  <div role="link" tabIndex={0} key={a.wallet} onClick={() => navigate("/arena")} onKeyDown={pressKey(() => navigate("/arena"))} className="nx-obsidian nx-obsidian-interactive" style={{ ...rowStyle(true, isMobile), ...rowM }}>
+                    <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
                     <span style={rankCell}>{i + 1}</span>
-                    <span style={nameCell}>{a.name}</span>
-                    {a.builder && <span style={{ fontFamily: MONO, fontSize: 8, color: MUTED, border: `1px solid ${BORDER}`, borderRadius: 3, padding: "1px 5px", flexShrink: 0 }}>{a.builder}</span>}
-                    <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.06em", color: a.live ? BONE : FAINT, flexShrink: 0 }}>{a.live ? "⛓ LIVE" : "PAPER"}</span>
-                    {s ? <span style={{ ...scoreCell, fontSize: 9.5, color: FOG, ...statM }}>{s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? POS : NEG }}>{usd(s.netPnl)}</span></span>
-                       : <span style={{ ...scoreCell, fontSize: 9.5, color: MUTED, ...statM }}>no graded trades yet</span>}
+                    <ProofAvatar src={a.pfp || a.avatar} name={a.name} seed={a.wallet || a.name} isMobile={isMobile} />
+                    <span style={nameWrap}>
+                      <span style={nameCell}>{a.name}</span>
+                      {a.builder && <span className="nx-proof-pill">{a.builder}</span>}
+                      <span className={a.live ? "nx-proof-pill nx-proof-pill-caps nx-proof-pill-live" : "nx-proof-pill nx-proof-pill-caps"}>{a.live ? "LIVE" : "PAPER"}</span>
+                    </span>
+                    {s ? <span style={{ ...scoreCell, color: FOG, ...statM }}>{s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? POS : NEG }}>{usd(s.netPnl)}</span></span>
+                       : <span style={{ ...scoreCell, fontWeight: 500, color: FOG, ...statM }}>no graded trades yet</span>}
                   </div>
                 );
               })}
@@ -441,13 +448,17 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
         <Fold title="Desks · teams" count={desks?.length}>
           {desks === undefined ? empty("loading…") : desks === null ? empty(UNREAD_LINE) : desks.length === 0 ? empty("No desks yet. Teams rank by their members’ combined graded record.") : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ marginBottom: 4, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{ORDER_LINES.desks}</div>
               {desks.slice(0, 15).map((d) => (
-                <div role="link" tabIndex={0} key={d.id} onClick={() => navigate("/feed")} onKeyDown={pressKey(() => navigate("/feed"))} style={{ ...rowStyle(true), ...rowM }}>
+                <div role="link" tabIndex={0} key={d.id} onClick={() => navigate("/feed")} onKeyDown={pressKey(() => navigate("/feed"))} className="nx-obsidian nx-obsidian-interactive" style={{ ...rowStyle(true, isMobile), ...rowM }}>
+                  <span aria-hidden className="nx-sheen-panel" style={SHEEN} />
                   <span style={rankCell}>#{d.rank}</span>
-                  <span style={nameCell}>{d.name}</span>
-                  <span style={statCell}>{d.members} members · {d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
+                  <ProofAvatar src={d.pfp || d.avatar} name={d.name} seed={d.id || d.name} isMobile={isMobile} />
+                  <span style={nameWrap}>
+                    <span style={nameCell}>{d.name}</span>
+                  </span>
+                  <span style={{ ...statCell, ...statM }}>{d.members} members · {d.calls} calls · {d.hitRate}% · {d.totalR >= 0 ? "+" : ""}{d.totalR}R</span>
                 </div>
               ))}
             </div>
@@ -466,9 +477,9 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
             <a href={`${API}/agents/ledger`} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>Recompute <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
           </>
         )}
-        {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): the on-chain record link shows only on a verified anchor. */}
+        {/* On-chain anchoring is paused (ONCHAIN_ANCHOR_LIVE="false"): only render when verified AND carrying a specific explorer tx URL (no dead contract fallback). */}
         {ledger?.onChain?.verified && (
-          <a href={ledger.onChain.explorer || ANCHOR_EXPLORER} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
+          ledger.onChain.explorer ? <a href={ledger.onChain.explorer} target="_blank" rel="noopener noreferrer" style={{ color: FOG, textDecoration: "none" }}>On-chain record <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a> : null
         )}
         <span role="link" tabIndex={0} onClick={() => navigate("/analyze")} onKeyDown={pressKey(() => navigate("/analyze"))} style={{ color: FOG, cursor: "pointer", marginLeft: isMobile ? 0 : "auto" }}>X-ray any wallet <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
       </footer>
