@@ -135,7 +135,7 @@ for (const [name, world] of Object.entries(NOT_CLEARED)) {
   test(`${name}: nothing flips anywhere`, async () => {
     const s = await surfaces(world);
     assert.equal(s.headline.cleared, false);
-    assert.equal(s.headline.title, "No bot has cleared for real money yet.");
+    assert.equal(s.headline.title, "");
     assert.match(s.status, /^0 cleared/);
     assert.notEqual(s.tableWord[CLEAR], "CLEARED");
     assert.equal(s.pulse.headline?.cleared ?? false, false);
