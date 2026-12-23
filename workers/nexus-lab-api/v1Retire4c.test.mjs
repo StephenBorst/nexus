@@ -241,15 +241,27 @@ test("an old key Orderly already dropped needs no trading key to retire", async 
 });
 
 // ── KILL / DEACTIVATE with sessions switched off ─────────────────────────────────────────────────────
-test("sessions off: KILL and DEACTIVATE still take a VALID session; nothing else does", async () => {
+test("sessions off: KILL, DEACTIVATE and TWAP cancel still take a VALID session; nothing else does", async () => {
   const env = envOf(kv(), kv(), { AUTH_V2_KEYS: "false" });
   const ask = async (method, parts, s) => agentOwnerRefusal(env, A, { session: s }, { recover: recoverEthAddress, now: T0, stop: isStopRequest(method, parts) });
   const good = await session();
   assert.equal(await ask("POST", ["agent", A, "kill"], good), null);
   assert.equal(await ask("DELETE", ["agent", A], good), null);
-  for (const [m, p] of [["PUT", ["agent", A]], ["PUT", ["agent", A, "config"]], ["DELETE", ["agent", A, "strategies", "1"]], ["POST", ["agent", A, "bankr", "mode"]], ["POST", ["twap", A, "kill"]]]) {
+  assert.equal(await ask("POST", ["twap", A, "cancel"], good), null);
+  for (const [m, p] of [["PUT", ["agent", A]], ["PUT", ["agent", A, "config"]], ["DELETE", ["agent", A, "strategies", "1"]], ["POST", ["agent", A, "bankr", "mode"]], ["POST", ["twap", A, "kill"]], ["POST", ["twap", A, "start"]], ["GET", ["twap", A, "cancel"]], ["POST", ["twap", A, "cancel", "x"]]]) {
     assert.equal((await ask(m, p, good))?.body.error, "v2_keys_off", `${m} ${p.join("/")}`);
   }
   assert.equal((await ask("POST", ["agent", A, "kill"], await session(mallory))).status, 401, "another wallet's session");
+  assert.equal((await ask("POST", ["twap", A, "cancel"], await session(mallory))).status, 401);
   assert.equal((await ask("POST", ["agent", A, "kill"], { ...good, expires: T0 - 1 })).status, 401, "a tampered session");
+});
+
+test("both owner checks in index.js ask isStopRequest (the agent block and the TWAP block)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+  const calls = src.match(/await agentOwnerRefusal\([^\n]*/g) || [];
+  assert.equal(calls.length, 2);
+  for (const c of calls) assert.match(c, /stop: isStopRequest\(request\.method, parts\)/);
+  const at = src.indexOf('parts[2] === "cancel"', src.indexOf('if (parts[0] === "twap" && parts[1])'));
+  assert.match(src.slice(at, at + 400), /const denied = await twapRefusal\(body\); if \(denied\) return denied; \}\s+await TWAP_KV\.put\(`twap:cancel:/, "the owner is checked before the flag is written");
 });

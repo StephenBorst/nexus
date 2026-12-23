@@ -129,10 +129,10 @@ test("gateLabPage fails open: dead, slow, odd or empty = the page as gateRoutePa
   assert.equal(notFound.status, 404);
 });
 
-test("wiring: /lab's Function uses gateLabPage; the Lab, the crash screen and onboarding remove the layer; /proof untouched", () => {
+test("wiring: /lab's Function uses gateLabPage; the Lab and the crash screen remove the layer; /proof untouched", () => {
   assert.match(read("../../functions/lab/index.js"), /gateLabPage\(/);
   assert.match(read("../../functions/proof/index.js"), /gateProofPage\(/);
-  for (const f of ["../pages/lab/index.tsx", "../components/ErrorBoundary.tsx", "../components/OnboardingModal.jsx"]) {
+  for (const f of ["../pages/lab/index.tsx", "../components/ErrorBoundary.tsx"]) {
     assert.match(read(f), /useLayoutEffect\(\(\) => \{ dismissBootLayer\(\); \}, \[\]\)/, f);
   }
   for (const f of ["../main.tsx", "../App.tsx"]) assert.doesNotMatch(read(f), /bootLayer/, `${f}: the layer needs nothing from the app shell`);

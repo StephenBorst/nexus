@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
 (async () => { const base = process.argv[2];
 for (const which of ["market", "ask", "open"]) {
 const b = await chromium.launch(); const ctx = await b.newContext({ ...devices["Pixel 5"], ignoreHTTPSErrors: true });
-await ctx.addInitScript(() => { try { localStorage.setItem("ntl_onboarded", "true"); localStorage.setItem("orderly_service_disclaimer_accepted", "true"); localStorage.setItem("nexus_ai_seen", "1"); } catch {} });
+await ctx.addInitScript(() => { try { localStorage.setItem("orderly_service_disclaimer_accepted", "true"); localStorage.setItem("nexus_ai_seen", "1"); } catch {} });
 const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 }); await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 562.5, downloadThroughput: 180000, uploadThroughput: 84375 });
 await page.route("**/*", (r) => new URL(r.request().url()).origin === new URL(base).origin ? r.continue() : r.abort());

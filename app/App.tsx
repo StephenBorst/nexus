@@ -9,7 +9,6 @@ import { PRICE_PILL_TEXT, PRICE_PILL_LABEL, PRICE_PILL_TOP } from "@/lib/pricePi
 import { C, SIGNAL, UI } from "@/config/theme";
 import { HttpsRequiredWarning } from "@/components/HttpsRequiredWarning";
 import BannerHeightProbe from "@/components/BannerHeightProbe";
-import { useOverlayLock } from "@/hooks/useOverlayLock";
 import FunnelTracker from "@/components/FunnelTracker";
 import AmbientTexture from "@/components/AmbientTexture";
 import { withBasePath } from "./utils/base-path";
@@ -18,28 +17,26 @@ import { getSEOConfig, getUserLanguage } from "./utils/seo";
 
 // ── Guest Lab ──────────────────────────────────────────────────────────────
 // The map is the product; the marketing funnel must not stand in front of it.
-// `?guest=1` (a documented read-only preview flag) — or a prior visit that already
-// set `ntl_onboarded` — lets an agent or a first-time visitor land straight on The
-// Board: no Connect-Wallet funnel, and no Orderly service disclaimer blocking the
+// `?guest=1` (a documented read-only preview flag) lets an agent or a first-time
+// visitor land straight on The Board with no Orderly service disclaimer blocking the
 // read. Guest is READ-ONLY — COPY / TRADE / PUBLISH / ARM LIVE still require a wallet
 // (those gates live in their own components and are untouched here).
 //
-// Runs at MODULE LOAD, before React renders, so the flags are set before the
-// OrderlyProvider subtree — and its disclaimer dialog's mount effect — read them.
+// Runs at MODULE LOAD, before React renders, so the flag is set before the
+// OrderlyProvider subtree — and its disclaimer dialog's mount effect — read it.
 // A parent effect would fire too late (child effects run first).
 const guestParam = (() => {
   try { return new URLSearchParams(window.location.search).get("guest") === "1"; }
   catch { return false; }
 })();
 // ── Public read surfaces ─────────────────────────────────────────────────────
-// The storefront. A shared /token or /feed link IS the traffic, so the onboarding
-// funnel must never stand in front of it — and requiring ?guest=1 on a link someone
+// The storefront. A shared /token or /feed link IS the traffic, so the Orderly service
+// disclaimer must never stand in front of it — and requiring ?guest=1 on a link someone
 // posts to X would put it right back. These routes are public BY ROUTE, the same
 // suppression ?guest=1 performs, applied without needing the param. Still READ-ONLY:
 // Buy / Copy / Publish / ARM LIVE gate on a wallet in their own components, untouched.
-// /proof too: it's the page people link to prove the grades — on a phone the modal covered it whole.
+// /proof too: it's the page people link to prove the grades.
 // /analyze too: every X-Ray share link (og.…/share/xray/:a) forwards to /analyze?address=.
-// Read-only pages people share or find by search open without the connect-wallet wall
 // (/intel and /arena are indexed in routeMeta.mjs and shared like the rest).
 const PUBLIC_ROUTES = ["/token", "/feed", "/proof", "/analyze", "/intel", "/arena", "/leaderboard", "/vaults", "/points"];
 const isPublicRoute = (() => {
@@ -48,17 +45,13 @@ const isPublicRoute = (() => {
 })();
 if (guestParam || isPublicRoute) {
   try {
-    // Persist so internal SPA navs (e.g. /lab?tab=intel) that drop the param stay clean.
-    localStorage.setItem("ntl_onboarded", "true");
     // Read-only preview shouldn't be blocked by the informational service disclaimer
     // either. Real (non-guest) visitors still see it once, unchanged.
     localStorage.setItem("orderly_service_disclaimer_accepted", "true");
-  } catch { /* private mode / storage disabled — the modal is still one-tap skippable */ }
+  } catch { /* private mode / storage disabled */ }
 }
-// Page weight: the copilot (~150 KB of app code plus its tool libraries) and the
-// first-visit onboarding modal used to ship in the entry bundle, so every page paid for
-// them before its first paint. Both now load as their own chunks.
-const OnboardingModal = lazy(() => import("@/components/OnboardingModal"));
+// Page weight: the copilot (~150 KB of app code plus its tool libraries) used to ship
+// in the entry bundle, so every page paid for it before its first paint. It loads as its own chunk.
 const NexusAssistant = lazy(() => import("@/components/NexusAssistant"));
 // Its own chunk: the entry bundle is at its budget. The bar's room is reserved in CSS, so nothing shifts when it arrives.
 const PhoneBottomNav = lazy(() => import("@/components/PhoneBottomNav"));
@@ -78,11 +71,6 @@ function useDeferredOverlays(): boolean {
   useEffect(() => scheduleDeferredMount(window, () => setReady(true)), []);
   return ready;
 }
-
-const isOnboarded = () => {
-  try { return localStorage.getItem("ntl_onboarded") === "true"; }
-  catch { return false; }
-};
 
 // ── WS resume / reconnect (Android TWA) ─────────────────────────────────────
 // useAppResumeReconnect() calls Orderly's useWS(), which reads configStore from
@@ -147,18 +135,12 @@ function AppResumeReconnect() {
 export default function App() {
   const seoConfig = getSEOConfig();
   const defaultLanguage = getUserLanguage();
-  // Honor the guest/onboarded flags BEFORE the onboarding modal mounts.
-  const [showOnboarding, setShowOnboarding] = useState(() => !(guestParam || isPublicRoute || isOnboarded()));
-  useEffect(() => {
-    if (isOnboarded()) setShowOnboarding(false);
-  }, []);
 
   // Reset scroll to the top on every route change. SPA navigations otherwise carry
   // the previous page's scroll onto the new route — clicking a trader from a
   // scrolled-down feed dropped you into the MIDDLE of the profile instead of its top.
   const { pathname } = useLocation();
   const overlays = useDeferredOverlays();
-  useOverlayLock(showOnboarding);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
@@ -181,22 +163,6 @@ export default function App() {
           behind all content, reduced-motion honored (see .nx-ambient in index.css). */}
       <AmbientTexture />
       <HttpsRequiredWarning />
-      {showOnboarding && (
-        <Suspense fallback={null}>
-        <OnboardingModal
-          onComplete={() => {
-            localStorage.setItem('ntl_onboarded', 'true');
-            setShowOnboarding(false);
-          }}
-          onSkip={() => {
-            // Skip must PERSIST — this only set state before, so the wallet modal
-            // returned on every page load for anyone who skipped it (hit on prod).
-            localStorage.setItem('ntl_onboarded', 'true');
-            setShowOnboarding(false);
-          }}
-        />
-        </Suspense>
-      )}
       <OrderlyProvider>
         <AppResumeReconnect />
         <FunnelTracker />

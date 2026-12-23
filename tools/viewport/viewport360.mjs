@@ -150,9 +150,9 @@ function findOffenders() {
     .slice(0, 8);
 }
 
-// ── Phone bottom nav checks. Their own contexts, so the checks above see exactly what they always saw. The app shows an onboarding
-// modal and the Service Disclaimer on a fresh browser, and the bar hides under a dialog by design, so these contexts are marked
-// onboarded and the disclaimer accepted: the layout checks read the screen a returning visitor sees.
+// ── Phone bottom nav checks. Their own contexts, so the checks above see exactly what they always saw. The app shows the Service
+// Disclaimer on a fresh browser, and the bar hides under a dialog by design, so these contexts mark the disclaimer accepted (and
+// ntl_onboarded for /lab's LabWelcome fallback): the layout checks read the screen a returning visitor sees.
 async function barContext(width, height, { accepted = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: width < 768, hasTouch: width < 768, serviceWorkers: "block" });
   await ctx.addInitScript((ok) => {
