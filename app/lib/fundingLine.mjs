@@ -29,3 +29,12 @@ export function fundingLine({ side, notional, funding }) {
   const a = Math.abs(day);
   return `Funding: you ${day < 0 ? "pay" : "earn"} ${a < 0.01 ? "under $0.01" : `about ${usd(a)}`} a day`;
 }
+
+/** Before a wallet connects: the market's rate a day, with the dollars once there is a size. */
+export function fundingPreview({ side, notional, funding }) {
+  if (!funding) return FUNDING_UNREAD;
+  const day = (funding.rate * 100 * 24) / funding.periodH, a = Math.abs(day), size = num(notional) > 0;
+  const rate = a < 0.001 ? "under 0.001%/d" : `${Number(a.toFixed(3))}%/d`;
+  if (day === 0) return "Funding: nothing at the current rate";
+  return size ? `${fundingLine({ side, notional, funding })} (${rate})` : `Funding: ${day > 0 === (side === "LONG") ? "you pay" : "you earn"} ${rate} right now`;
+}

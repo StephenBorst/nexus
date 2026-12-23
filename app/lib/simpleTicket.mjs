@@ -13,19 +13,29 @@
 import { account as orderly } from "@orderly.network/perp";
 import { bracketLiqEst, imrFactorOf } from "./bracketLiqEst.mjs";
 import { answered, entryFrom, errWords, orderIdFrom } from "./orderReply.mjs";
-import { fundingLine, FUNDING_UNREAD } from "./fundingLine.mjs";
+import { fundingLine, fundingPreview, FUNDING_UNREAD } from "./fundingLine.mjs";
+import { ASSUMED_TAKER_BPS } from "./paperCosts.mjs";
 import { usd } from "./riskDesk.mjs";
 import { coinLabel } from "./ticker.mjs";
-import { decimalsOf, tickPrice } from "./tickPrice.mjs";
+import { decimalsOf, inputPrice, tickPrice } from "./tickPrice.mjs";
 
 /** @typedef {"LONG"|"SHORT"} Side */
 /** @typedef {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", qty: number, price: number|null, tp: number|null, sl: number|null, leverage: number, setLeverage: boolean, slippagePct: number, usd: string, opposite: boolean }} Plan */
+/** @typedef {{ bid: number, ask: number, at: number }} BestPrices */
 
 const num = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
 export const LEVERAGES = Object.freeze([1, 2, 5, 10]);
 export const SIZE_PCTS = Object.freeze([25, 50, 75, 100]);
+/** The one-tap exits: how far the PRICE moves from the entry, not what the margin makes. */
+export const TP_PCTS = Object.freeze([2, 5, 10]);
+export const SL_PCTS = Object.freeze([1, 2, 5]);
 export const ORDER_TAG = "nexus_simple";
+
+// ── Before a wallet connects: the same maths on an account that holds just this trade's margin. Nothing here can be sent. ──
+export const PREVIEW_LEVERAGE = 2;
+const PREVIEW_ACCOUNT = Object.freeze({ futures_taker_fee_rate: ASSUMED_TAKER_BPS, futures_maker_fee_rate: ASSUMED_TAKER_BPS });
+const PREVIEW_LINE = `Preview: ${ASSUMED_TAKER_BPS / 100}% fee, only this margin in the account.`;
 
 // ── The two settings Simple shares with Pro (Orderly's own keys, so changing one there changes it here) ──
 export const CONFIRM_KEY = "orderly_order_confirm";
@@ -116,19 +126,34 @@ export function priceBand(side, mark, info) {
   return side === "LONG" ? { min: m * (1 - scope), max: m * (1 + range) } : { min: m * (1 - range), max: m * (1 + scope) };
 }
 
+/** Older than this, a best bid and ask is not one to price from. */
+export const BEST_STALE_MS = 30_000;
+/**
+ * The one-tap limit price: halfway between the best bid and ask, snapped so a buy never rounds up into the ask nor a sell down into the bid.
+ * No fresh pair = the mark, and the button says "Mark".
+ * @param {{ best: BestPrices|null, side: Side, mark: number|null, tick: number|null, now: number }} o
+ */
+export function midPrice({ best, side, mark, tick, now }) {
+  const ok = best && best.bid > 0 && best.ask > best.bid && now - best.at <= BEST_STALE_MS;
+  return ok ? { label: "Mid", text: inputPrice(snap((best.bid + best.ask) / 2, tick, side === "LONG" ? Math.floor : Math.ceil), tick) } : { label: "Mark", text: inputPrice(mark, tick) };
+}
+
 /**
  * The whole ticket for this render.
+ * `preview` = no wallet that can trade: the numbers of an account holding only this trade's margin, and never an order.
+ * `tpPct` / `slPct` = a tapped exit, which follows the price until the order is `armed`, then stays where it was armed.
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
  *   leverageText?: string|null, leveragesRead?: boolean, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
- *   canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
+ *   preview?: boolean, tpPct?: number|null, slPct?: number|null, armed?: Plan|null, free?: number|null, canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, funding?: { rate: number, periodH: number }|null, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
-  const { symbol, side, type } = o;
+  const { symbol, side, type, preview = false } = o;
   const long = side === "LONG", dir = long ? 1 : -1, coin = coinLabel(symbol), limit = type === "LIMIT";
   const info = o.infos?.[symbol] ?? null, tick = num(info?.quote_tick), step = num(info?.base_tick), mark = num(o.mark);
   const max = num(info?.base_imr) > 0 ? Math.floor(1 / num(info.base_imr) + 1e-9) : null;
-  const current = num(o.currentLeverage), box = leverageBox({ text: o.leverageText ?? null, current, max, coin, read: o.leveragesRead }), leverage = box.leverage;
+  const accountInfo = preview ? PREVIEW_ACCOUNT : o.accountInfo;
+  const current = preview ? Math.min(PREVIEW_LEVERAGE, max ?? PREVIEW_LEVERAGE) : num(o.currentLeverage), box = leverageBox({ text: o.leverageText ?? null, current, max, coin, read: o.leveragesRead }), leverage = box.leverage;
   const slippage = num(o.slippage) ?? DEFAULT_SLIPPAGE_PCT;
 
   // a buy limit is snapped down and a sell up: never worse than typed
@@ -137,9 +162,9 @@ export function simpleTicket(o) {
   const crosses = limit && limitPx != null && mark > 0 && (long ? limitPx >= mark : limitPx <= mark);
   const fillPx = limit && !crosses ? limitPx : mark;
 
-  const rows = Array.isArray(o.positions) ? o.positions : null;
+  const rows = preview ? [] : Array.isArray(o.positions) ? o.positions : null;
   const held = rows ? rows.filter((p) => p?.symbol === symbol && p.margin_mode !== "ISOLATED").reduce((a, p) => a + (num(p.position_qty) ?? 0), 0) : 0;
-  const maxQ = rows ? maxOrderQty({ side, symbol, mark, leverage, collateral: o.collateral, positions: rows, accountInfo: o.accountInfo, infos: o.infos }) : null;
+  const maxQ = rows && !preview ? maxOrderQty({ side, symbol, mark, leverage, collateral: o.collateral, positions: rows, accountInfo, infos: o.infos }) : null;
   const pct = num(o.pct);
   const typed = num(o.sizeText);
   const qty = pct != null ? (maxQ ? snap((maxQ * pct) / 100, step, Math.floor) : 0) : px > 0 && typed > 0 ? snap(typed / px, step, Math.floor) : 0;
@@ -147,20 +172,22 @@ export function simpleTicket(o) {
 
   const against = held !== 0 && Math.sign(held) !== dir;
   const closing = against ? Math.min(Math.abs(held), qty) : 0;
-  const factor = imrFactorOf(o.accountInfo, info, symbol);
+  const factor = imrFactorOf(accountInfo, info, symbol);
   const opening = (qty - closing) * (px ?? 0);
   const margin = leverage >= 1 && opening > 0 ? opening * marginRate(opening, leverage, info, factor) : 0;
 
-  const tp = snap(o.tpText, tick, Math.round) || null, sl = snap(o.slText, tick, Math.round) || null;
-  const leg = (p) => (p == null || !(fillPx > 0) || !(qty > 0) ? null : (p - fillPx) * dir * qty);
+  const taker = num(accountInfo?.futures_taker_fee_rate);
+  const feeBps = limit && !crosses ? num(accountInfo?.futures_maker_fee_rate) : taker;
+  const exitAt = (away, text, held) => (num(away) == null ? snap(text, tick, Math.round) : num(held) ?? snap(fillPx * (1 + (dir * away) / 100), tick, Math.round)) || null;
+  const tp = exitAt(o.tpPct, o.tpText, o.armed?.tp), sl = exitAt(o.slPct == null ? null : -o.slPct, o.slText, o.armed?.sl);
+  // what it leaves once the fee in and the taker fee out are paid
+  const leg = (p) => (p == null || !(fillPx > 0) || !(qty > 0) || feeBps == null || taker == null ? null : qty * ((p - fillPx) * dir - (fillPx * feeBps + p * taker) / 10_000));
   const legView = (p) => { const v = leg(p); return v == null ? null : { text: signedUsd(v), tone: Math.round(v * 100) === 0 ? "flat" : v > 0 ? "up" : "down" }; };
 
-  const collateralAt = num(o.collateral) == null || !(fillPx > 0) || !(mark > 0) ? num(o.collateral) : num(o.collateral) + held * (fillPx - mark);
+  const collateralAt = preview ? margin : num(o.collateral) == null || !(fillPx > 0) || !(mark > 0) ? num(o.collateral) : num(o.collateral) + held * (fillPx - mark);
   const liq = bracketLiqEst({
-    symbol, plan: { symbol, side, qty }, mark: fillPx, rules: info, accountInfo: o.accountInfo, totalCollateral: collateralAt, rows,
-    takerFeeBps: num(o.accountInfo?.futures_taker_fee_rate),
+    symbol, plan: { symbol, side, qty }, mark: fillPx, rules: info, accountInfo, totalCollateral: collateralAt, rows, takerFeeBps: taker,
   });
-  const feeBps = num(limit && !crosses ? o.accountInfo?.futures_maker_fee_rate : o.accountInfo?.futures_taker_fee_rate);
   const fee = feeBps != null && notional > 0 ? (notional * feeBps) / 10_000 : null;
 
   const minUsd = info && px > 0 ? Math.max(num(info.min_notional) ?? 0, (num(info.base_min) ?? 0) * px) : 0;
@@ -174,9 +201,9 @@ export function simpleTicket(o) {
     if (o.waiting) return { label: o.waiting, why: null };
     if (!info || !(step > 0) || !(tick > 0)) return { label: `Reading ${coin}’s order rules…`, why: null };
     if (!(mark > 0)) return { label: "Waiting for a live price…", why: null };
-    if (!rows || num(o.collateral) == null || !o.accountInfo) return { label: "Reading your account…", why: null };
+    if (!preview && (!rows || num(o.collateral) == null || !accountInfo)) return { label: "Reading your account…", why: null };
     if (!(leverage >= 1)) return { label: "Enter your leverage", why: null };
-    if (maxQ == null) return { label: "Reading your account…", why: null };
+    if (!preview && maxQ == null) return { label: "Reading your account…", why: null };
     if (maxQ === 0) return rows.some((p) => num(p?.position_qty) || num(p?.pending_long_qty) || num(p?.pending_short_qty))
       ? { label: `No collateral free at ${leverage}×`, why: "Your open positions and orders are using it." }
       : o.canDeposit ? { deposit: true, label: "Deposit USDC to trade", why: "Your trading account has nothing to trade with yet." }
@@ -186,13 +213,13 @@ export function simpleTicket(o) {
     if (band && limitPx < band.min) return { label: "Price is too low", why: `Orderly takes a ${long ? "buy" : "sell"} from ${pxText(snap(band.min, tick, Math.ceil))} right now.` };
     if (pct == null && !(typed > 0)) return { label: "Enter a size", why: null };
     if (notional < minUsd || !(qty > 0)) return { label: `Minimum is ${usd(minUsd)}`, why: null };
-    if (qty > maxQ) return { label: `Max is ${sizeUsd(maxQ * px)} at ${leverage}×`, why: null };
+    if (maxQ != null && qty > maxQ) return { label: `Max is ${sizeUsd(maxQ * px)} at ${leverage}×`, why: null };
     if ((tp || sl) && against) return { label: "Remove TP / SL to close", why: `This order closes your ${coin} ${sideWord(held)}, so it can’t carry its own exits.` };
     if (tp && (tp - fillPx) * dir <= 0) return { label: "Take profit is on the wrong side", why: `A ${long ? "long" : "short"} takes profit ${long ? "above" : "below"} ${pxText(fillPx)}.` };
     if (sl && (sl - fillPx) * dir >= 0) return { label: "Stop loss is on the wrong side", why: `A ${long ? "long" : "short"} stops out ${long ? "below" : "above"} ${pxText(fillPx)}.` };
     if (sl && liq.state === "unread") return { label: "Reading your liquidation price…", why: null };
     if (sl && liq.state === "price" && (sl - liq.price) * dir <= 0) return { label: "Stop loss is past liquidation", why: `Liquidation comes first, at about ${pxText(liq.price)}. Move the stop closer, or lower the size.` };
-    return null;
+    return preview ? { idle: true, label: "Connect a wallet to trade", why: null } : null;
   })();
 
   const verb = long ? "Long" : "Short";
@@ -202,6 +229,9 @@ export function simpleTicket(o) {
     coin, tick, max, leverage, qty, choices: leverageChoices(max), leverageBox: box,
     label: stop ? stop.label : `${verb} ${coin}`,
     ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
+    // the button is the wallet's own before one connects, so what is wrong with the preview is said under it
+    freeText: preview || num(o.free) == null ? null : `Free ${sizeUsd(Math.max(0, num(o.free)))}`,
+    tpShown: o.tpPct == null ? null : inputPrice(tp, tick), slShown: o.slPct == null ? null : inputPrice(sl, tick),
     maxText: maxQ && px > 0 ? `Max ${sizeUsd(maxQ * px)}` : null,
     // the box follows a % chip as the price moves; what was typed is never rewritten
     sizeShown: pct != null ? (notional > 0 ? notional.toFixed(2) : "") : null,
@@ -212,10 +242,10 @@ export function simpleTicket(o) {
           : `closes your ${coin} ${sideWord(held)}, then uses ${usd(margin)} at ${leverage}×`,
     leverageNote: held !== 0 && current >= 1 && leverage >= 1 && leverage !== current ? `Placing this also moves your open ${coin} ${sideWord(held)} from ${current}× to ${leverage}×.` : null,
     tp: legView(tp), sl: legView(sl),
-    est: `Est. liquidation ${tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${fee == null ? "—" : feeUsd(fee)}`,
+    est: preview && !(typed > 0) ? "Type a size to see margin, liquidation and fee." : `Est. liquidation ${tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${preview && fee >= 0.01 ? "about " : ""}${fee == null ? "—" : feeUsd(fee)}`,
     // this order's own: what it closes stops costing, and an open position's own line is on its card
-    funding: tooBig ? FUNDING_UNREAD : qty > 0 && opening <= 0 ? "Funding: none, this order only closes" : fundingLine({ side, notional: opening, funding: o.funding }),
-    how: stop?.why || (o.waiting ? null : !limit ? `Fills now at the market price, up to ${slippage}% slippage.`
+    funding: preview ? fundingPreview({ side, notional: opening, funding: o.funding }) : tooBig ? FUNDING_UNREAD : qty > 0 && opening <= 0 ? "Funding: none, this order only closes" : fundingLine({ side, notional: opening, funding: o.funding }),
+    how: preview ? typed > 0 && !stop.idle ? stop.why || stop.label : PREVIEW_LINE : stop?.why || (o.waiting ? null : !limit ? `Fills now at the market price, up to ${slippage}% slippage.`
       : limitPx == null ? "Rests on Orderly until the market trades at your price."
         : Math.abs(limitPx / mark - 1) <= AT_MARKET ? "Right at the market: it can fill now or rest."
         : crosses ? `Fills now: your price is ${long ? "above" : "below"} the market.` : `Rests on Orderly until ${coin} trades at ${pxText(limitPx)}.`),

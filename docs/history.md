@@ -2986,3 +2986,14 @@ borst: "build the stop box next … we should add breakeven". Before, every unpr
 - Breakeven counts the taker fee in and out. At the entry price a stop still loses both (about 0.1% of size at 5 bps).
 - Found on the way: a stop leg switched off keeps its trigger price, and the risk desk read that price as a resting stop. Fixed for the Lab too.
 - Run against a fake Orderly account only: set, breakeven over an existing stop with a TP, wrong side, refused, lost reply, TP only, isolated short.
+
+## 2026-12-23 · Simple: % exits, Free, Mid, and a preview before a wallet
+
+borst: "highest-leverage quick & simple speed upgrades". Four things, one PR.
+- A % chip first wrote its price once. The price then moved on while the chip still read "−2%", so a tapped exit follows the price like the size
+  chips do, and freezes when the order is armed (else each tick would have cancelled the confirm step).
+- Limit already opened on the mark, but only the first time: Market and back showed the old price. The button read the mark, so calling it "Mid"
+  would have been untrue; it now listens to Orderly's public best bid and ask while Limit is open. With none it still says Mark.
+- TP / SL dollars were before fees; now after the fee in and the taker fee out. $250 of ETH, 3,000 → 3,300 at 5 bps: +$24.99 → +$24.73.
+- The preview's liquidation is for an account holding only that margin: more USDC in a real cross account moves it further away.
+- Run against a fake Orderly account only (its bid and ask are made up too).
