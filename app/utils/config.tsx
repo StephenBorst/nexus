@@ -422,7 +422,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           discordUrl: getRuntimeConfig("VITE_DISCORD_URL") || undefined,
           twitterUrl: getRuntimeConfig("VITE_TWITTER_URL") || undefined,
           trailing: (
-            <span className="oui-text-2xs oui-text-base-contrast-54">
+            <span className="nx-tv-credit oui-text-2xs oui-text-base-contrast-54">
               Charts powered by{" "}
               <a
                 href="https://tradingview.com"

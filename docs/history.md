@@ -2921,3 +2921,16 @@ locally); no real order was placed in testing. What that run caught, all fixed b
 - The bottom bar hides while a box has focus and came back one frame after it lost it, before the tap that took the focus had become
   a click: a button sitting where the bar returns lost its tap to the bar. App-wide, on every form. `TAP_DONE_MS` 300 now waits it out.
 - A 502 / 504 on a placed order read as "refused, nothing placed". The Bracket Ticket shared that rule and got the same fix.
+
+## 2026-12-23 · Simple is what Trade opens on (PR 3 of the /perp redesign, the last one)
+borst passed the ticket on his phone with real money (open with TP / SL, Close, a limit and Cancel, airplane mode) and approved: the leverage
+pill staying local until an order, Close with no slippage cap, isolated coins going to Pro, and the ticket's 11 KB.
+
+- A device that never picked opens on Simple; one that picked Pro with the switch keeps Pro. Being sent to Pro for one job isn't a pick.
+- Desktop from 1024px: chart and ticket side by side as two panels, positions under the chart. Phones and tablets keep one column.
+- First load of /perp: 1,349 → 1,014 KB gzip. The budget's `/perp` line is Simple's now, Pro's has its own (`/perp pro`).
+- Found while making it the default: a card could warn "No stop resting" with no way to set one in Simple (now "Set a stop in Pro →");
+  the Bracket Ticket's alarms sent people to "the Trade page" for a stop only Pro can place (now "in Pro"); Pro copied the coin
+  once at mount, so a hand-off or a link to another coin while Pro was open could keep the old one; Pro opened mid-page after a switch.
+- Seen, not changed (older than this redesign): Pro's columns don't fit under about 1,500px. With the market list open its order column is cut
+  by 40px at 1440, 48px at 1366 and 134px at 1280.

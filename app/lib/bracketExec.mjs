@@ -279,7 +279,7 @@ export function outcomeView(o, fmt = (p) => `$${p}`) {
         lines: [
           `Your ${pos} is OPEN on Orderly with NO stop and NO target.`,
           `What failed: the stop/target order (stop ${fmt(o.stop)}, target ${fmt(o.target)}) ${o.bracket?.why ? `was not placed: ${o.bracket.why}` : "was not placed"}.`,
-          "Act now: close it below, or set a stop on the Trade page.",
+          "Act now: close it below, or set a stop on the Trade page (in Pro).",
           callLine(o.call),
         ],
         close: { qty: o.fill.qty, label: `Close ${o.fill.qty} ${o.coin} now (market, reduce-only)` },
@@ -290,7 +290,7 @@ export function outcomeView(o, fmt = (p) => `$${p}`) {
         tone: "alarm", title: `CHECK YOUR ${o.coin} POSITION NOW: IT MAY HAVE NO STOP.`,
         lines: [
           `Orderly took the ${sideWord} entry for ${o.qty} ${o.coin}, but the fill couldn’t be read back, and the stop/target order (stop ${fmt(o.stop)}, target ${fmt(o.target)}) was not placed: ${o.bracket?.why || "no answer"}.`,
-          "If the position is open it has NO stop. Close it below, or set a stop on the Trade page.",
+          "If the position is open it has NO stop. Close it below, or set a stop on the Trade page (in Pro).",
           callLine(o.call),
         ],
         close: { qty: o.qty, label: `Close ${o.qty} ${o.coin} now (market, reduce-only)` },

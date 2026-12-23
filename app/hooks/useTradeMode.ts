@@ -8,10 +8,11 @@ let mode: TradeMode | null = null;
 const listeners = new Set<() => void>();
 const get = (): TradeMode => (mode ??= readTradeMode());
 
-export function setTradeMode(next: TradeMode) {
+/** `remember` false = we sent them (a job only Pro does): this visit only, the device still opens on what they picked. */
+export function setTradeMode(next: TradeMode, remember = true) {
+  if (remember) try { localStorage.setItem(TRADE_MODE_KEY, next); } catch { /* storage blocked: the pick lasts for this visit */ }
   if (next === get()) return;
   mode = next;
-  try { localStorage.setItem(TRADE_MODE_KEY, next); } catch { /* storage blocked: the pick lasts for this visit */ }
   for (const l of listeners) l();
 }
 

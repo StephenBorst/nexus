@@ -1093,7 +1093,7 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
 .nx-ticket-cta { scroll-margin-bottom: calc(var(--nx-nav-reserve, 0px) + 12px); }
 .nx-ticket .nx-ticket-auth { height: 48px; font-size: 14px; }
 .nx-order-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--nx-border); }
-.nx-position-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px; margin-top: 10px; }
+.nx-position-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 10px; margin-top: 10px; }
 .nx-simple-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; min-height: 44px; margin-top: 14px; padding: 12px 0 0; background: none; border: none; border-top: 1px solid var(--nx-border); text-align: left; cursor: pointer; }
 .nx-market-sheet { position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; height: min(78dvh, 640px); padding-bottom: var(--nx-safe-bottom, 0px); border-radius: 14px 14px 0 0; box-sizing: border-box; }
 .nx-market-sheet input::placeholder { color: var(--nx-fog); }
@@ -1108,7 +1108,25 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   .nx-candles { height: 320px; }
   .nx-market-sheet { left: 50%; right: auto; bottom: auto; top: 12vh; width: 420px; height: min(70vh, 560px); transform: translateX(-50%); border-radius: 14px; }
 }
-@media (min-width: 1024px) { .nx-candles { height: 400px; } }
+/* From 1024px: the chart and the ticket are two panels side by side, positions under the chart. The last row takes whatever height
+   the ticket has over the chart, so a tall ticket never stretches the chart's row. The chart's height follows the window only. */
+@media (min-width: 1024px) {
+  .nx-simple { display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-content: start; max-width: 1400px; padding: 0 24px 28px; }
+  .nx-simple-head { grid-column: 1 / -1; }
+  .nx-simple-chart, .nx-ticket { border: 1px solid var(--nx-border); border-radius: var(--nx-r-lg); background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 38%), var(--nx-surface-alt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+  .nx-simple-chart { padding: 8px 6px 8px 14px; }
+  .nx-candles { height: clamp(320px, calc(100dvh - 420px), 640px); margin-top: 6px; }
+  .nx-ticket { grid-column: 2; grid-row: 2 / span 2; align-self: start; max-width: none; margin: 0; padding: 14px; box-sizing: border-box; }
+  .nx-simple-book { grid-column: 1; margin-top: 22px; }
+}
+/* It stays in view while the positions scroll, but only in a window tall enough to show all of it. */
+@media (min-width: 1024px) and (min-height: 800px) { .nx-ticket { position: sticky; top: 16px; } }
+@media (hover: hover) {
+  .nx-mode-switch button:hover, .nx-simple-tfs button:hover, .nx-ticket-sides button:hover, .nx-ticket-pills button:hover, .nx-ticket-pcts button:not(:disabled):hover { background-color: rgba(255, 255, 255, 0.05); }
+  .nx-candles { cursor: crosshair; }
+}
+/* Simple draws its own candles: TradingView's credit belongs to the pages that show its chart. */
+html:has(.nx-simple) .nx-tv-credit, html:has(.nx-simple) div:has(+ .nx-tv-credit) { display: none; }
 /* Trade's "← Markets" row: the phone dock carries Markets, so the row's height goes to the chart. In CSS, so it never draws first. */
 @media (max-width: 767px) { .nx-perp-back { display: none; } }
 /* The header's unread mark on phones: a 7px dot ringed in the canvas. Bone = something of yours; graphite = general signals. */

@@ -1,5 +1,6 @@
 // SIMPLE TRADE (borst 2026-12-23, the /perp redesign): one header row, our own candle chart, the ticket, your positions and
-// open orders. No order book, no tabs, no strips above the chart. Every number and word comes from app/lib/simpleTrade.mjs,
+// open orders. No order book, no tabs, no strips above the chart.
+// One column on a phone and a tablet; from 1024px the ticket is a panel beside the chart that stays in view (.nx-simple). Every number and word comes from app/lib/simpleTrade.mjs,
 // candleChart.mjs, simpleTicket.mjs + openOrders.mjs; every order goes through useSimpleOrders.ts. The sizes that hold the page still while it loads are CSS (.nx-simple).
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -70,23 +71,27 @@ export default function SimpleView({ symbol }: { symbol: string }) {
         <TradeModeSwitch />
       </header>
 
-      <div role="group" aria-label="Candle size" className="nx-simple-tfs">
-        {TIMEFRAMES.map((t) => (
-          <button key={t.id} type="button" aria-pressed={t.id === tf} className="nx-hit" onClick={() => pickTf(t.id)}
-            style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
-        ))}
+      <div className="nx-simple-chart">
+        <div role="group" aria-label="Candle size" className="nx-simple-tfs">
+          {TIMEFRAMES.map((t) => (
+            <button key={t.id} type="button" aria-pressed={t.id === tf} className="nx-hit" onClick={() => pickTf(t.id)}
+              style={{ fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: t.id === tf ? C.text.bright : C.text.fog }}>{t.label}</button>
+          ))}
+        </div>
+        <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} />
       </div>
-      <CandleChart symbol={symbol} market={marketName(symbol)} tfId={tf} mark={mark} tick={tick} />
 
       <SimpleTicket key={symbol} symbol={symbol} mark={mark} priceAt={markReadAt(source)} infos={infos as unknown as Record<string, object> | null} orders={orders} />
 
-      <TimeStopReminder />
-      <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} />
-      <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} />
-      <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
-        <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>
-      </button>
+      <div className="nx-simple-book">
+        <TimeStopReminder />
+        <SimplePositions symbol={symbol} ticks={ticks} onPick={pick} orders={orders} />
+        <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} />
+        <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
+          <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
+          <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>
+        </button>
+      </div>
       {picking && <Suspense fallback={null}><MarketPicker symbol={symbol} ticks={ticks} onPick={pick} onClose={() => setPicking(false)} /></Suspense>}
     </div>
   );

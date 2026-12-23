@@ -11,7 +11,7 @@ const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const LATENCY_MS = 562.5, BYTES_PER_MS = 180;
 
 /** answer(url) → { status, type, body } or throws (= that request fails). `now` = the clock the page starts at. */
-export async function measure({ base, route, size, simple = false, answer, fresh = false, down = false, minWait = 0, now = null, linger = 0, shot = null }) {
+export async function measure({ base, route, size, pro = false, answer, fresh = false, down = false, minWait = 0, now = null, linger = 0, shot = null }) {
   const browser = await chromium.launch();
   try {
     const [width, height] = (size || "").split("x").map(Number);
@@ -23,13 +23,13 @@ export async function measure({ base, route, size, simple = false, answer, fresh
         const Real = Date, shift = startAt - Real.now();
         window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
       }
-      if (modeKey) try { localStorage.setItem(modeKey, "simple"); } catch { /* blocked */ }
+      if (modeKey) try { localStorage.setItem(modeKey, "pro"); } catch { /* blocked */ }
       if (!isFresh) try { localStorage.setItem("ntl_onboarded", "true"); localStorage.setItem("orderly_service_disclaimer_accepted", "true"); } catch { /* blocked */ }
       const name = (n) => { if (!n) return "?"; const e = n.nodeType === 1 ? n : n.parentElement; if (!e) return "?"; const c = typeof e.className === "string" ? e.className.trim().split(/\s+/).slice(0, 3).join(".") : ""; return `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}${c ? "." + c : ""} "${(e.textContent || "").trim().slice(0, 32)}"`; };
       const box = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join(",");
       window.__shifts = [];
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__shifts.push({ at: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput, src: (e.sources || []).map((s) => `${name(s.node)} [${box(s.previousRect)}] -> [${box(s.currentRect)}]`) }); }).observe({ type: "layout-shift", buffered: true });
-    }, { isFresh: fresh, startAt: now, modeKey: simple ? TRADE_MODE_KEY : null });
+    }, { isFresh: fresh, startAt: now, modeKey: pro ? TRADE_MODE_KEY : null });
     await ctx.route("**/*", async (r) => {
       const q = r.request(), u = new URL(q.url());
       if (u.origin === new URL(base).origin || u.protocol === "data:" || u.protocol === "blob:") return r.continue();
@@ -48,7 +48,7 @@ export async function measure({ base, route, size, simple = false, answer, fresh
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.goto(base + route, { waitUntil: "load", timeout: 120000 });
     await page.waitForFunction(() => !document.querySelector("#root .nx-loading, #root .nx-boot") && document.querySelector("#root")?.childElementCount, null, { timeout: 90000 }).catch(() => {});
-    if (!down) for (const sel of contentFor(route, size, simple)) await page.waitForSelector(sel, { state: "attached", timeout: 60000 }).catch(() => { throw new Error(`${sel} never drew: a page that isn't there can't be measured`); });
+    if (!down) for (const sel of contentFor(route, size, pro)) await page.waitForSelector(sel, { state: "attached", timeout: 60000 }).catch(() => { throw new Error(`${sel} never drew: a page that isn't there can't be measured`); });
     // Settled = no shift for 6 s after the route is drawn (capped: a page that never settles still reports).
     const drawn = Date.now();
     for (let last = -1, same = 0; same < 6 && Date.now() - drawn < 30000;) { await page.waitForTimeout(1000); const n = await page.evaluate(() => window.__shifts.length); same = n === last ? same + 1 : 0; last = n; }

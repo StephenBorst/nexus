@@ -2613,14 +2613,18 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   fee (builder keeps user rate − tier base), US block is the front end's job, settlement can be recorded by hand, likely
   conflicts with Google Play's binary-options rule (our Android app is the live site). After any SDK bump re-check the
   `Transfer.DepositAndWithdraw` injectable (Other chains tab), the build's amplitude/trim guards, and `features` defaults.
-- **Simple | Pro** (borst 2026-12-23, PR 2 of 3 of the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`, `simpleTicket`, `openOrders`): the
-  device's pick is `nx_trade_mode_v1`, **Pro is the default until borst says otherwise**. `Symbol.tsx` picks `ProView` (Orderly's page
+- **Simple | Pro** (borst 2026-12-23, the /perp redesign; tests `tradeMode`, `candleChart`, `simpleTrade`, `simpleTicket`, `openOrders`): the
+  device's pick is `nx_trade_mode_v1`, **Simple is what a device opens on until it taps Pro on the switch** (`setTradeMode(…, false)` = sent
+  there for one job, never remembered). `Symbol.tsx` picks `ProView` (Orderly's page
   + the LAB / read / risk strips, which left Layout.tsx) or `SimpleView`; each is its own chunk (`pages/perp/views.ts`, one loader for
   lazy() and the boot preload), so Simple never downloads Orderly's trading page: nothing under Simple may import
-  `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). Budgeted apart (`/perp`, `/perp simple`), measured apart (three
-  `/perp simple` CLS targets), thumb-dragged apart (viewport360 `checkSimplePhone`).
+  `@orderly.network/trading`, `ui-*` (but `ui-connector`, the connect button) or `markets` (test-pinned). In every gate `/perp` = Simple and
+  `/perp pro` = Pro: the bundle budget, the CLS targets, viewport360 (`checkSimplePhone`, `checkSimpleDesktop`).
   Simple = one header row (coin, mark, 24h, switch) · 15m / 1h / 4h / 1D · our SVG candles · ticket · positions · open orders · `Read ETH →`. Nothing
-  is stacked above the chart.
+  is stacked above the chart. **From 1024px** (`.nx-simple` grid, index.css): chart and ticket are two panels side by side, positions under the chart,
+  the ticket stays in view while they scroll; the window alone sets the chart's height, so nothing the ticket does moves it. Below 1024px, one column.
+  TradingView's footer credit is hidden there (`nx-tv-credit`): these candles are ours. **What only Pro can do:** a stop on a position already open
+  (the card says "Set a stop in Pro →" and opens Pro on that coin), isolated margin, TWAP, share cards. Copy that sends people to one of those says "in Pro".
   **The ticket** (rules `app/lib/simpleTicket.mjs`; `useSimpleOrders.ts` is the only file that sends): Market | Limit, size = the
   position's VALUE, 25 / 50 / 75 / Max from Orderly's own max-size maths at the leverage picked, one TP / SL row, est. liquidation + fee.
   Two taps place (one if Pro's "Order confirmation" is off; the slippage cap is Pro's setting too, 1% default). The second tap sends
@@ -2708,7 +2712,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   `node tools/routes/routeInventory.mjs --write` on purpose.
 - **360px viewport gate** (borst 2026-12-18, locks in the #734–#756 mobile sweep; own workflow `.github/workflows/viewport-360.yml`,
   rules `tools/viewport/viewportRules.mjs`, tested): the BUILT app at 360×800 in headless Chromium on /lab /proof /intel
-  /perp /token (Spot; /spot is not a route) /portfolio /feed fails on `scrollWidth > clientWidth` (after load and scrolled
+  /perp (Simple; `/perp pro` = the same page with Pro picked) /token (Spot; /spot is not a route) /portfolio /feed fails on `scrollWidth > clientWidth` (after load and scrolled
   to the bottom; the widest offenders are named), any `pageerror`, or any console error not in `BENIGN_CONSOLE`. OFFLINE:
   every non-local request + WebSocket is aborted, so the pages render their unread states and CI never depends on Orderly
   / og. Allowlist = abort noise + TradingView's ignored `unload` listener; a new entry needs a stated reason. Playwright is
@@ -2795,10 +2799,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   still swaps inside #root (proofSnapshot.mjs): moving it to the layer is its own PR.
 - **Per-route bundle budget** (borst 2026-12-18, `tools/perf/bundleBudget.mjs`, tested; PR check "Bundle budget"): the build
   writes `build/bundle-graph.json` (`bundleGraphPlugin`, `tools/perf/bundleGraph.mjs`; beside build/client, never
-  deployed); per route (/lab /proof /intel /perp, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
+  deployed); per route (/lab /proof /intel /perp and `/perp pro`, `ROUTES` = the lazy() layout + page in main.tsx, test-pinned) the JS a
   cold load downloads before drawing = entry + route chunks + their static imports, raw + gzip 9. Fails past
   `tools/perf/bundleBudget.json` + max(0.6%, 4 KB gz / 16 KB raw) (6 to 8 KB gz of room a route; 1.5% until 2026-12-22); intended growth = `--write` on purpose; `--breakdown
-  /lab` = by package (estimate). At writing /lab 1,118 KB gz, /perp 1,375; ~865 KB of every route is the shared vendor
+  /lab` = by package (estimate). At writing /lab 1,118 KB gz, Pro 1,375 (since 2026-12-23 /perp opens on Simple: 1,014); ~865 KB of every route is the shared vendor
   chunk (Orderly hooks/ui/scaffold, ethers, Solana + LayerZero via the default Solana adapter, Amplitude, markdown-it via
   ui-notification). No Trade-only widget (trading, order entry, positions, TradingView, prediction, transfer) reaches /lab.
   **jsqr trim** (same day, `app/lib/jsqrLazy.mjs`, `JSQR_LAZY_IMPORTERS`): ui-scaffold's link-device QR decoder loads on the
@@ -2832,8 +2836,8 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   reading, never after a failure. Measure with `tools/perf/phoneLoad/cls.mjs` (target ≤ 0.1). A small control on a phone gets `nx-hit`
   (an invisible tap area, no layout change); Orderly's chart arrow gets 52×36 and Trade's
   checkboxes 24×30 the same way (the most that overlaps no neighbour); a sideways-scrolling strip gets `nx-fade-edge`.
-  **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp
-  and /lab phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
+  **CI gate** (borst 2026-12-22, `tools/perf/phoneLoad/clsGate.mjs`, rules `clsRules.mjs`, tested; a step of the 360px workflow): /perp,
+  `/perp pro` and /lab phone + tablet (820×1180) + desktop, /proof phone + desktop, median CLS < 0.05, offline on `clsFixtures.json.gz`. A new endpoint on those pages = `--record`; a
   real jump = hold the space, never a higher budget.
   **Trade's LAB / PAPER strip on a phone** (2026-12-22, `LAB_STRIP_ROW_H` in labReserve.mjs, pinned by wirePipeline.test.mjs): two rows
   of exactly 26 px, LAB then PAPER (+ the call button), data or no data; a row never wraps. The PAPER row always says something

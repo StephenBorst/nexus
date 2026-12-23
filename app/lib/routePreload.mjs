@@ -6,6 +6,8 @@
 // Pure: a path in, the loader keys main.tsx should start out. main.tsx owns the loaders (the SAME functions lazy() uses,
 // memoised, so a chunk downloads once). A path with no entry here preloads nothing: the router still loads it as before.
 
+import { DEFAULT_TRADE_MODE } from "./tradeMode.mjs";
+
 /** The loader keys main.tsx defines (each one = one lazy() route component). */
 export const PRELOAD_KEYS = Object.freeze([
   "index", "perpLayout", "perpIndex", "perpSymbol", "perpPro", "perpSimple",
@@ -33,10 +35,10 @@ function segmentsOf(pathname, base = "/") {
  * @param {"simple" | "pro"} [tradeMode] the Trade view this device opens on (tradeMode.mjs): only that one is preloaded
  * @returns {string[]} keys from PRELOAD_KEYS
  */
-export function routeChunksFor(pathname, base = "/", tradeMode = "pro") {
+export function routeChunksFor(pathname, base = "/", tradeMode = DEFAULT_TRADE_MODE) {
   const s = segmentsOf(pathname, base);
   const [top, a, b, c] = s;
-  const view = tradeMode === "simple" ? "perpSimple" : "perpPro";
+  const view = tradeMode === "pro" ? "perpPro" : "perpSimple";
   // "/" redirects to /perp/<default symbol> (pages/Index.tsx), so Trade's chunks are what it paints.
   if (!top) return ["index", "perpLayout", "perpSymbol", view];
   if (top === "perp") return a ? ["perpLayout", "perpSymbol", view] : ["perpLayout", "perpIndex"];

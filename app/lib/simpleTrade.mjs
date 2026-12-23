@@ -70,6 +70,7 @@ export function positionCard(row, { tick = null, fundingRate = null, fundingPeri
     ],
     // the most serious one only; the drawer and the Lab's risk panel carry the rest
     flag: positionFlags(p)[0] ?? null,
+    noStop: p.stop.kind === "none",
   };
 }
 
@@ -89,9 +90,9 @@ export function positionCards(rows, { symbol, ticks = {}, funding = {}, periods 
 
 const TRADING_ENABLED = 5; // Orderly's AccountStatusEnum.EnableTrading (test-pinned to bracketView's)
 const LINKED_DEVICE = -1;
-/** Why there are no cards, in words; null = show the cards. An unread book is never "no positions". */
 /** Orderly's account status: 5 and up = trading is on; −1 = a phone linked by QR, whose key trades with no wallet connected. */
 export const tradingOn = (status) => num(status) >= TRADING_ENABLED || num(status) === LINKED_DEVICE;
+/** Why there are no cards, in words; null = show the cards. An unread book is never "no positions". */
 export function positionsNote({ address, status, loading, rows, count }) {
   if (!address) return "Connect a wallet to see your positions here.";
   if (!tradingOn(status)) return "Your positions show here once trading is enabled on this account.";

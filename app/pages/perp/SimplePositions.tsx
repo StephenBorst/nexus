@@ -4,6 +4,7 @@ import { useAccount, useFundingRatesStore, usePositionStream, useSymbolsInfoStor
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { CoinLogo } from "@/components/CoinLogo";
 import { Button } from "@/components/ui";
+import { setTradeMode } from "@/hooks/useTradeMode";
 import type { SimpleOrders } from "@/hooks/useSimpleOrders";
 import { positionCards, positionKey, positionsNote, STALE_POSITIONS } from "@/lib/simpleTrade.mjs";
 import { TONE } from "./tone";
@@ -63,6 +64,11 @@ export function SimplePositions({ symbol, ticks, onPick, orders }: { symbol: str
                   </div>
                   {orders.errors[p.key] && <p role="alert" style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12.5, lineHeight: 1.45, color: SIGNAL.watch }}>{orders.errors[p.key]}</p>}
                   {p.flag && <p style={{ margin: "10px 0 0", fontFamily: UI, fontSize: 12, lineHeight: 1.45, color: p.flag.level === "warn" ? C.warn : SIGNAL.watch }}>{p.flag.text}</p>}
+                  {/* a stop on a position that is already open is Pro's to place: its page, on this coin */}
+                  {p.noStop && (
+                    <button type="button" className="nx-hit nx-ticket-link" onClick={() => { onPick(p.symbol); setTradeMode("pro", false); }}
+                      style={{ marginTop: 4, padding: 0, fontFamily: UI, fontSize: 12.5, fontWeight: 600, color: C.text.bright }}>Set a stop in Pro →</button>
+                  )}
                 </article>
               ))}
             </div>

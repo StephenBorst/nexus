@@ -6,12 +6,12 @@ import { routeChunksFor, shareLoad, PRELOAD_KEYS } from "./routePreload.mjs";
 const main = readFileSync(new URL("../main.tsx", import.meta.url), "utf8");
 
 test("cold landings preload the route's own chunks", () => {
-  assert.deepEqual(routeChunksFor("/"), ["index", "perpLayout", "perpSymbol", "perpPro"]);
+  assert.deepEqual(routeChunksFor("/"), ["index", "perpLayout", "perpSymbol", "perpSimple"]);
   assert.deepEqual(routeChunksFor("/perp"), ["perpLayout", "perpIndex"]);
-  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC"), ["perpLayout", "perpSymbol", "perpPro"]);
+  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC"), ["perpLayout", "perpSymbol", "perpSimple"]);
   // a device that picked Simple never downloads Orderly's trading page, and the other way round
-  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC", "/", "simple"), ["perpLayout", "perpSymbol", "perpSimple"]);
-  assert.deepEqual(routeChunksFor("/", "/", "simple"), ["index", "perpLayout", "perpSymbol", "perpSimple"]);
+  assert.deepEqual(routeChunksFor("/perp/PERP_BTC_USDC", "/", "pro"), ["perpLayout", "perpSymbol", "perpPro"]);
+  assert.deepEqual(routeChunksFor("/", "/", "pro"), ["index", "perpLayout", "perpSymbol", "perpPro"]);
   assert.deepEqual(routeChunksFor("/lab"), ["labLayout", "lab"]);
   assert.deepEqual(routeChunksFor("/lab/"), ["labLayout", "lab"]);
   assert.deepEqual(routeChunksFor("/proof"), ["proofLayout", "proof"]);
@@ -32,7 +32,7 @@ test("paths the router doesn't render from these routes preload nothing", () => 
 
 test("the base path is stripped", () => {
   assert.deepEqual(routeChunksFor("/app/lab", "/app/"), ["labLayout", "lab"]);
-  assert.deepEqual(routeChunksFor("/app", "/app/"), ["index", "perpLayout", "perpSymbol", "perpPro"]);
+  assert.deepEqual(routeChunksFor("/app", "/app/"), ["index", "perpLayout", "perpSymbol", "perpSimple"]);
   assert.deepEqual(routeChunksFor("/application/lab", "/app/"), []);
 });
 

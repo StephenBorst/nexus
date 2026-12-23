@@ -157,7 +157,7 @@ export function keyRefusalLine(res) {
     case "agent_position_open": return "Your agent has a live position that trades with this key. Close it (or KILL the agent) first; the key stays until then.";
     case "agent_live": return "Your live agent is on and trades with this key. Switch it to paper or deactivate it first; the key stays until then.";
     case "key_use_unread": return "Couldn’t check whether your agent or a TWAP still uses this key. Nothing was removed: try again.";
-    case "twap_active": return "A TWAP order is running with this key. Let it finish or cancel it first; the key stays until then.";
+    case "twap_active": return "A TWAP order is running with this key. Let it finish or cancel it first (Trade, in Pro); the key stays until then.";
     case "in_flight": return "Another key change for this wallet is still running. Try again in a moment.";
     case "pending_unknown": case "pending_invalid": return "That key request timed out (they last 10 minutes). Nothing was registered: start again.";
     case "eip712_wrong_signer": return "Orderly’s key request was signed by a different account. Switch your wallet to this address and try again. Nothing was registered.";
@@ -169,7 +169,7 @@ export function keyRefusalLine(res) {
     case "v2_keys_off": return "Trading keys are switched off on our side right now. Nothing changed.";
     case "v1_agent_position_open": return "Your agent has a live position that trades with the old key. Close it (or KILL the agent) first, then turn the old signature off.";
     case "v1_agent_live": return "Your live agent still trades with its old key. Deactivate it, turn the old signature off, then go live again on the new trading key.";
-    case "v1_twap_active": return "A TWAP order is running with the old key. Let it finish or cancel it first, then turn the old signature off.";
+    case "v1_twap_active": return "A TWAP order is running with the old key. Let it finish or cancel it first (Trade, in Pro), then turn the old signature off.";
     case "v1_use_unread": case "unread": return "Couldn’t check whether the old key is still in use. The old signature is still on: try again.";
     case "key_required": return "Set up a trading key first: it signs the removal of the old one. The old signature is still on.";
     case "still_active": case "lookup_failed": return "Orderly didn’t confirm the old key is gone. The old signature is still on: try again.";

@@ -1,10 +1,10 @@
-// ── Simple | Pro on the Trade page (borst 2026-12-23, PR 1 of the /perp redesign) ───────────────────────────────────
-// Pro = Orderly's whole trading page, exactly as it was. Simple = one header row, our own candle chart, your positions.
-// This PR: Pro stays what everyone opens on; Simple is a tap, remembered on this device. Pure, tested (tradeMode.test.mjs).
+// ── Simple | Pro on the Trade page (borst 2026-12-23) ───────────────────────────────────
+// Simple = one header row, our own candle chart, the ticket, your positions and open orders. Pro = Orderly's whole trading page.
+// Simple is what a device opens on until it picks Pro with the switch; the pick is remembered. Pure, tested (tradeMode.test.mjs).
 
 export const TRADE_MODE_KEY = "nx_trade_mode_v1";
 export const TRADE_MODES = Object.freeze([{ id: "simple", label: "Simple" }, { id: "pro", label: "Pro" }]);
-export const DEFAULT_TRADE_MODE = "pro";
+export const DEFAULT_TRADE_MODE = "simple";
 
 /** @returns {"simple" | "pro"} what this device last picked; anything else = the default. */
 export const tradeModeOf = (stored) => (stored === "simple" || stored === "pro" ? stored : DEFAULT_TRADE_MODE);

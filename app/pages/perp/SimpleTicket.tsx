@@ -89,7 +89,7 @@ export function SimpleTicket({ symbol, mark, priceAt, infos, orders }: {
   const edit = (fn: () => void) => { setArmed(null); clearLine(); fn(); };
   const pickType = (next: OrderType) => edit(() => { setType(next); if (next === "LIMIT" && !priceText) setPrice(inputPrice(mark, t.tick)); });
   const go = async (button: HTMLElement) => {
-    if (t.pro) { setTradeMode("pro"); return; }
+    if (t.pro) { setTradeMode("pro", false); return; }
     if (!plan || orders.placing) return;
     const tap = tapResult({ confirm: needsConfirm(confirmRaw), armedAt: asking?.at ?? null, now: Date.now() });
     if (tap === "ignore") return;
