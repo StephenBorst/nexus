@@ -249,4 +249,7 @@ test("a fill opened before the signed start stays in the ledger, uncounted (2026
   const day1 = { ...pre, opened_at: "2026-12-23T01:00:00.000Z", closed_at: "2026-12-23T02:00:00.000Z" };
   const run2 = paperRun("oi_coil_break_okx", { started_at: "2026-12-22T20:17:21.420Z", paper_trades: [pre, day1], paper_agg: { trades: 2, wins: 2 } });
   assert.deepEqual([run2.count, run2.wins, run2.preStart, run2.trades[0].n], [1, 1, 1, 1]);
+  const openPre = paperRun("range_z_fade", { started_at: "2026-12-22T22:17:21Z", paper_trades: [], paper_agg: { trades: 0, wins: 0 },
+    current_position: { symbol: "PERP_BTC_USDC", direction: "SHORT", paper: true, opened_at: "2026-12-22T22:20:51Z", entry_price: 90000 } });
+  assert.equal(openPre.open, null, "a pre-start open position is not a counted trade");
 });

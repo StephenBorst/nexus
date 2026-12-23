@@ -112,7 +112,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
   const p = state.current_position;
   // The open trade: its number, market, side, entry and tape check. No P&L and no R until it closes.
   const pOpened = p ? ms(p.opened_at) : null;
-  const open = p && p.paper && p.symbol
+  const open = p && p.paper && p.symbol && (pOpened ?? 0) >= since
     ? {
       n: count + 1, coin: coinOf(p.symbol), side: p.direction === "SHORT" ? "SHORT" : "LONG",
       openedAt: pOpened != null ? new Date(pOpened).toISOString() : null, entry: Number(p.entry_price) || null,
@@ -208,4 +208,16 @@ export function paperCountLine(c) {
   if (!Number.isFinite(n)) return null;
   const ex = paperExitsText(c.exits);
   return `${PAPER_RUN_LABEL}: ${ofTarget(n, c.target ?? PAPER_MIN_TRADES)}${ex ? ` · ${ex}` : ""}${c.open ? " · 1 open" : ""}`;
+}
+
+/** Counted closed trades for a state: lifetime paper_agg minus pre-start rows still shown. */
+export function countedPaperTrades(state, registeredAt) {
+  const recordSince = Math.max(ms(state?.started_at) ?? 0, ms(state?.paper_reset_at) ?? 0);
+  const since = Math.max(recordSince, ms(registeredAt) ?? 0);
+  const all = (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
+    .filter((t) => t && ms(t.closed_at) != null && (ms(t.opened_at) ?? 0) >= recordSince);
+  const rows = all.filter((t) => (ms(t.opened_at) ?? 0) >= since);
+  const lifetime = Number(state?.paper_agg?.trades);
+  const counted = Number.isFinite(lifetime) ? lifetime - (all.length - rows.length) : NaN;
+  return Number.isFinite(counted) && counted >= rows.length ? counted : rows.length;
 }

@@ -32,8 +32,8 @@ test("calls: people and engines apart, only this week's grades, MAE/MFE medians 
 
 test("paper: counts only, never a sum or average of R before the judgment", () => {
   const state = { paper_agg: { trades: 8 }, paper_trades: [
-    { closed_at: "2026-11-12T00:00:00Z", reason: "SL", pnl: -30 }, { closed_at: "2026-11-14T00:00:00Z", reason: "TP", pnl: 45 },
-    { closed_at: "2026-11-02T00:00:00Z", reason: "TP", pnl: 45 } ] };
+    { opened_at: "2026-11-11T00:00:00Z", closed_at: "2026-11-12T00:00:00Z", reason: "SL", pnl: -30 }, { opened_at: "2026-11-13T00:00:00Z", closed_at: "2026-11-14T00:00:00Z", reason: "TP", pnl: 45 },
+    { opened_at: "2026-11-01T00:00:00Z", closed_at: "2026-11-02T00:00:00Z", reason: "TP", pnl: 45 } ] };
   const [p] = weeklyPaper({ level_reclaim: { wallet: "0x95e2", state, verdict: "ACCRUING" } }, W);
   assert.deepEqual(p, { axis: "level_reclaim", wallet: "0x95e2", closedWeek: 2, targets: 1, stops: 1, timeStops: 0, other: 0, trades: 8, of: 30, verdict: "ACCRUING" });
   assert.doesNotMatch(JSON.stringify(p), /pnl|meanR|sumR|"r"/, "no R or dollars leave the paper block");
