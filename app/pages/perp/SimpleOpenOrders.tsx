@@ -4,20 +4,22 @@ import { useAccount, useOrderStream } from "@orderly.network/hooks";
 import { OrderStatus } from "@orderly.network/types";
 import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { Button } from "@/components/ui";
+import { useReportLines, type OnLines } from "@/hooks/useChartLines";
 import type { SimpleOrders } from "@/hooks/useSimpleOrders";
-import { orderCards, ordersNote } from "@/lib/openOrders.mjs";
+import { orderCards, orderLines, ordersNote } from "@/lib/openOrders.mjs";
 import { tradingOn } from "@/lib/simpleTrade.mjs";
 
-type Props = { symbol: string; ticks: Record<string, number>; orders: SimpleOrders };
+type Props = { symbol: string; ticks: Record<string, number>; orders: SimpleOrders; onLines: OnLines };
 export function SimpleOpenOrders(props: Props) {
   const { state } = useAccount();
   return tradingOn((state as { status?: number }).status) ? <List {...props} /> : null;
 }
 
-function List({ symbol, ticks, orders }: Props) {
+function List({ symbol, ticks, orders, onLines }: Props) {
   const [rows, { isLoading, error, refresh }] = useOrderStream({ status: OrderStatus.INCOMPLETE, size: 100 });
   const cards = orderCards(rows as object[] | null, { symbol, ticks });
   const note = ordersNote({ loading: isLoading, failed: !!error, rows, count: cards.length });
+  useReportLines(note ? [] : orderLines(rows as object[] | null, symbol), onLines);
   return (
     <section aria-label="Your open orders" style={{ marginTop: 18 }}>
       <h2 style={{ margin: 0, fontFamily: UI, fontSize: 14, fontWeight: 600, color: C.text.bright }}>Open orders{!note && <span style={{ color: C.text.fog, fontWeight: 500 }}> · {cards.length}</span>}</h2>

@@ -6,6 +6,7 @@ import { useAppContext } from "@orderly.network/react-app";
 import { modal } from "@orderly.network/ui";
 import { C, UI } from "@/config/theme";
 import { useIsMobile } from "@/pages/lab/useIsMobile";
+import { openDeposit } from "@/utils/openDeposit";
 import { setupStep, dialogIdFor, STATUS } from "@/lib/accountSetupBar.mjs";
 
 export default function AccountSetupBar() {
@@ -37,12 +38,9 @@ function WithHolding({ address, status, wrongNetwork, isMobile }: { address: str
 function Bar({ step, isMobile, status }: { step: ReturnType<typeof setupStep>; isMobile: boolean; status?: number }) {
   if (!step) return null;
   const open = () => {
+    if (step.dialog === "deposit") { openDeposit(isMobile); return; }
     const id = dialogIdFor(step, isMobile);
-    if (!id) return;
-    const props = step.dialog === "deposit" ? { activeTab: "deposit" } : { initAccountState: status };
-    void Promise.resolve(modal.show(id, props)).catch(() => {
-      if (step.dialog === "deposit") window.location.assign("/portfolio");
-    });
+    if (id) void Promise.resolve(modal.show(id, { initAccountState: status })).catch(() => undefined);
   };
   return (
     <div role="status" aria-label="Trading account setup"

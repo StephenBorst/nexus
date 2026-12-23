@@ -2636,7 +2636,12 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   named "TP / SL", never as an entry. Account status −1 (a phone linked by QR) can trade (`tradingOn`).
   **The candles are Orderly's bars exactly as sent**, re-read every 15 s; the dashed line is the live mark. Never carry the newest bar
   with `/futures` `24h_close`: it lags (47,000 vs a 47,215 bar) and draws a move that never happened. Hours = the viewer's zone, 4h and
-  daily = UTC days. The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
+  daily = UTC days. **Your levels are drawn on them** (borst 2026-12-23, `app/lib/chartLines.mjs`, tested): entry, liquidation (amber), resting orders
+  and their TP / SL, and the ticket's own limit / TP / SL while typed (dotted). Labels sit left on their line; one that would flatten the candles
+  (`LINE_STRETCH` 1.8) waits at the edge with an arrow. Only levels that already exist on the page, never a suggested one. Nothing to trade with =
+  the button is Deposit; a size over the max prints no liquidation price; an unlisted link goes to the coin's real market or says so.
+  **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
+  as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, no wallet, not enabled and flat are five different lines, never "no positions".
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up

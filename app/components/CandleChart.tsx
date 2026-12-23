@@ -1,14 +1,23 @@
 // Simple Trade's candles (borst 2026-12-23): a few SVG paths, no iframe, no chart library. Every coordinate and string comes
 // from app/lib/candleChart.mjs; this file only draws them. The box's height is CSS (.nx-candles), so nothing moves when the
 // bars land. A finger moving up or down scrolls the page (touch-action: pan-y); sideways, or a tap, reads a candle.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { C, MONO, UI } from "@/config/theme";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { C, MONO, SIGNAL, UI } from "@/config/theme";
 import { useFeed, useNow } from "@/hooks/useLabFeed";
 import { CANDLES_EVERY_MS, barAt, barsFrom, candleUrl, candlesOk, chartLayout, chartName, chartNote, readout, timeframeOf } from "@/lib/candleChart.mjs";
+import type { Line } from "@/lib/chartLines.mjs";
+
+// your levels: ink, liquidation amber; a level still being typed is dimmer and dotted (app/lib/chartLines.mjs)
+const LINE = {
+  entry: { ink: C.text.bright, dash: undefined }, order: { ink: C.text.bright, dash: "7 4" },
+  liq: { ink: SIGNAL.watch, dash: "7 4" }, draft: { ink: C.text.fog, dash: "1 4" },
+} as const;
 
 const PICK_MS = 4_000; // a candle read by touch lets go by itself
 
-export function CandleChart({ symbol, market, tfId, mark, tick }: { symbol: string; market: string; tfId: string; mark: number | null; tick: number | null }) {
+export function CandleChart({ symbol, market, tfId, mark, tick, lines, instead }: {
+  symbol: string; market: string; tfId: string; mark: number | null; tick: number | null; lines: Line[]; instead?: ReactNode;
+}) {
   const box = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [pick, setPick] = useState<number | null>(null);
@@ -31,8 +40,8 @@ export function CandleChart({ symbol, market, tfId, mark, tick }: { symbol: stri
     return () => window.clearTimeout(id);
   }, [pick]);
 
-  const v = useMemo(() => chartLayout({ bars: read, ...size, mark, tick, tf }), [read, tf, size, mark, tick]);
-  const note = chartNote(read, data);
+  const v = useMemo(() => chartLayout({ bars: read, ...size, mark, tick, tf, lines }), [read, tf, size, mark, tick, lines]);
+  const note = instead || chartNote(read, data);
   const bar = v && pick != null ? v.bars.find((b) => b.t === pick) ?? null : null;
   const r = readout(bar, tick, tf);
   const at = (e: React.PointerEvent) => {
@@ -48,11 +57,20 @@ export function CandleChart({ symbol, market, tfId, mark, tick }: { symbol: stri
           {v.prices.map((p) => <line key={p.y} x1={0} x2={v.plotW} y1={p.y} y2={p.y} stroke={C.border} strokeWidth={1} opacity={0.6} shapeRendering="crispEdges" />)}
           <path d={v.up} fill={C.pos} stroke={C.pos} strokeWidth={1} />
           <path d={v.down} fill={C.neg} stroke={C.neg} strokeWidth={1} />
+          {v.lines.map((l, i) => l.y != null && <line key={i} x1={0} x2={v.plotW} y1={l.y} y2={l.y} stroke={LINE[l.kind].ink} strokeWidth={1} strokeDasharray={LINE[l.kind].dash} opacity={0.75} />)}
           {bar && <line x1={bar.x} x2={bar.x} y1={0} y2={v.plotH} stroke={C.text.muted} strokeWidth={1} strokeDasharray="2 3" />}
           {v.mark && <line x1={0} x2={v.plotW} y1={v.mark.y} y2={v.mark.y} stroke={C.text.fog} strokeWidth={1} strokeDasharray="3 4" />}
           <g fontFamily={MONO} fontSize={10} fill={C.text.fog}>
             {v.prices.map((p) => p.label && <text key={p.y} x={v.width - 4} y={p.y} dy="0.35em" textAnchor="end">{p.label}</text>)}
             {v.times.map((t) => <text key={t.x} x={t.x} y={v.height - 4} textAnchor="middle">{t.label}</text>)}
+          </g>
+          <g fontFamily={MONO} fontSize={10}>
+            {v.lines.map((l, i) => (
+              <g key={i} transform={`translate(0 ${l.at})`}>
+                <rect y={-7} width={l.w} height={14} rx={3} fill={C.canvas} stroke={C.border} />
+                <text x={5} dy="0.35em" fill={LINE[l.kind].ink}>{l.label}</text>
+              </g>
+            ))}
           </g>
           {v.mark && (
             <g fontFamily={MONO} fontSize={10}>
@@ -64,7 +82,7 @@ export function CandleChart({ symbol, market, tfId, mark, tick }: { symbol: stri
       )}
       {note && <div role="status" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: UI, fontSize: 13, color: C.text.fog }}>{note}</div>}
       {r && (
-        <div style={{ position: "absolute", left: 0, top: 0, padding: "3px 8px", background: C.canvas, border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: MONO, fontSize: 10, lineHeight: 1.5, color: C.text.bright, whiteSpace: "pre", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", top: 0, ...(v && bar && bar.x < v.plotW / 2 ? { right: v.width - v.plotW } : { left: 0 }), padding: "3px 8px", background: C.canvas, border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: MONO, fontSize: 10, lineHeight: 1.5, color: C.text.bright, whiteSpace: "pre", pointerEvents: "none" }}>
           {r.when}{"  "}<span style={{ color: r.up == null ? C.text.fog : r.up ? C.pos : C.neg }}>{r.change}</span>{"\n"}<span style={{ color: C.text.fog }}>{r.prices}</span>
         </div>
       )}

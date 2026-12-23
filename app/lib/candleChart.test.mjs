@@ -88,10 +88,31 @@ test("round steps, the nearest candle, and what a tapped candle says", () => {
   const v = chartLayout({ bars: barsFrom(reply(50, HOUR), tf("1h")), width: 340, height: 224, tf: tf("1h") });
   assert.equal(barAt(v, -50), 0); assert.equal(barAt(v, 9999), v.bars.length - 1); assert.equal(barAt(v, v.bars[20].x + 1), 20); assert.equal(barAt(null, 3), null);
   const r = readout({ t: T0, o: 100, h: 104, l: 99, c: 102 }, 0.01, tf("1h"), "UTC");
-  assert.deepEqual([r.when, r.change, r.up, r.prices], ["Dec 20, 00:00", "+2.00%", true, "O 100.00  H 104.00  L 99.00  C 102.00"]);
+  assert.deepEqual([r.when, r.change, r.up, r.prices], ["Dec 20, 00:00", "+2.00%", true, "O 100.00  H 104.00\nL 99.00  C 102.00"]);
   assert.equal(readout({ t: T0, o: 100, h: 104, l: 99, c: 98 }, 0.01, tf("1h"), "UTC").change, "−2.00%");
   assert.equal(readout({ t: T0, o: 5, h: 5, l: 5, c: 5 }, 0.01, tf("1h"), "UTC").up, null);
   assert.equal(readout(null, 0.01, tf("1h")), null);
+});
+
+test("your levels: near ones come into view, a far one waits at the edge with an arrow, labels never overlap or leave the plot", () => {
+  const bars = barsFrom(reply(60, HOUR), tf("1h")), box = { bars, width: 340, height: 224, tick: 0.01, tf: tf("1h"), zone: "UTC" };
+  const lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h)), mid = (lo + hi) / 2, mark = mid;
+  const line = (label, price, kind = "order") => ({ kind, label, price });
+  const near = chartLayout({ ...box, mark, lines: [line("Entry", mid, "entry"), line("TP", hi + (hi - lo) * 0.3)] });
+  assert.ok(near.lines.every((l) => l.y > 0 && l.y < near.plotH), "a level just outside the candles is brought into view");
+  const bare = chartLayout({ ...box, mark }), tall = (v) => { const ys = [...(v.up + v.down).matchAll(/M[\d.-]+ ([\d.-]+)/g)].map((m) => +m[1]); return Math.max(...ys) - Math.min(...ys); }, far = chartLayout({ ...box, mark, lines: [line("Liq.", lo / 3, "liq"), line("TP", hi * 3)] });
+  assert.ok(tall(far) > tall(bare) * 0.8, "a liquidation far away never flattens the candles: it takes one label's height");
+  const both = chartLayout({ ...box, mark, lines: [line("Liq.", hi * 3, "liq"), line("TP", hi)] });
+  assert.equal(both.lines[1].at, both.lines[1].y, "a label at the edge never pushes another off its own line");
+  assert.deepEqual(far.lines.map((l) => [l.y, l.label.slice(-1)]), [[null, "↑"], [null, "↓"]]);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 200; k++) {
+    const lines = Array.from({ length: 1 + (k % 8) }, (_, i) => line(`L${i}`, mid * (0.9 + rnd() * 0.2)));
+    const v = chartLayout({ ...box, mark, lines });
+    assert.equal(v.lines.length, lines.length);
+    v.lines.forEach((l, i) => { assert.ok(l.at >= 7 && l.at <= v.plotH - 7); if (i) assert.ok(l.at - v.lines[i - 1].at >= 14.8, "labels stay apart"); if (l.y != null) assert.ok(l.y >= 0 && l.y <= v.plotH); });
+    assert.ok(v.mark.y >= 0 && v.mark.y <= v.plotH);
+  }
 });
 
 test("the component draws, it doesn't compute; the page scrolls under a thumb; its height is fixed in CSS", () => {

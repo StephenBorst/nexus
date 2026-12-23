@@ -109,7 +109,7 @@ export function priceBand(side, mark, info) {
  * `waiting` = what it is still waiting for (waitingFor), in the button's words; null = every read is in and fresh.
  * @param {{ symbol: string, side: Side, type: "MARKET"|"LIMIT", sizeText?: string, pct?: number|null, priceText?: string, tpText?: string, slText?: string,
  *   leverage?: number|null, currentLeverage?: number|null, marginMode?: string, mark?: number|null, infos?: Record<string, any>|null, accountInfo?: any,
- *   collateral?: number|null, positions?: any[]|null, slippage?: number, waiting?: string|null }} o
+ *   canDeposit?: boolean, unlisted?: boolean, collateral?: number|null, positions?: any[]|null, slippage?: number, waiting?: string|null }} o
  */
 export function simpleTicket(o) {
   const { symbol, side, type } = o;
@@ -157,6 +157,7 @@ export function simpleTicket(o) {
 
   // the first thing in the way: `label` on the button, `why` under it when the button can't hold it
   const stop = (() => {
+    if (o.unlisted) return { label: `${coin} isn’t listed here`, why: null };
     if (o.marginMode === "ISOLATED") return { pro: true, label: `Trade ${coin} in Pro`, why: `${coin} is on isolated margin. Simple trades cross margin only.` };
     if (o.waiting) return { label: o.waiting, why: null };
     if (!info || !(step > 0) || !(tick > 0)) return { label: `Reading ${coin}’s order rules…`, why: null };
@@ -164,7 +165,10 @@ export function simpleTicket(o) {
     if (!rows || num(o.collateral) == null || !o.accountInfo) return { label: "Reading your account…", why: null };
     if (!(leverage >= 1)) return { label: "Pick your leverage", why: null };
     if (maxQ == null) return { label: "Reading your account…", why: null };
-    if (maxQ === 0) return { label: `No collateral free at ${leverage}×`, why: null };
+    if (maxQ === 0) return rows.some((p) => num(p?.position_qty) || num(p?.pending_long_qty) || num(p?.pending_short_qty))
+      ? { label: `No collateral free at ${leverage}×`, why: "Your open positions and orders are using it." }
+      : o.canDeposit ? { deposit: true, label: "Deposit USDC to trade", why: "Your trading account has nothing to trade with yet." }
+        : { label: "No USDC to trade with", why: "Deposit from the wallet this phone is linked to." };
     if (limit && limitPx == null) return { label: "Enter a price", why: null };
     if (band && limitPx > band.max) return { label: "Price is too high", why: `Orderly takes a ${long ? "buy" : "sell"} up to ${pxText(snap(band.max, tick, Math.floor))} right now.` };
     if (band && limitPx < band.min) return { label: "Price is too low", why: `Orderly takes a ${long ? "buy" : "sell"} from ${pxText(snap(band.min, tick, Math.ceil))} right now.` };
@@ -180,22 +184,23 @@ export function simpleTicket(o) {
   })();
 
   const verb = long ? "Long" : "Short";
+  const tooBig = maxQ != null && qty > maxQ; // it can't be opened, so it has no liquidation price
   const sizeText = sizeUsd(notional);
   return {
     coin, tick, max, leverage, qty, choices: leverageChoices(current, max),
     label: stop ? stop.label : `${verb} ${coin}`,
-    ready: !stop, pro: !!stop?.pro, why: stop?.why ?? null,
+    ready: !stop, pro: !!stop?.pro, deposit: !!stop?.deposit, draft: { limit: limitPx, tp, sl }, why: stop?.why ?? null,
     maxText: maxQ && px > 0 ? `Max ${sizeUsd(maxQ * px)}` : null,
     // the box follows a % chip as the price moves; what was typed is never rewritten
     sizeShown: pct != null ? (notional > 0 ? notional.toFixed(2) : "") : null,
     qtyText: qty > 0 ? `${qty.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${coin}` : null,
     marginText: !(qty > 0) || !(leverage >= 1) ? null
-      : closing === 0 ? `uses ${usd(margin)} margin at ${leverage}×`
+      : closing === 0 ? `${tooBig ? "needs" : "uses"} ${usd(margin)} margin at ${leverage}×`
         : opening <= 0 ? `closes ${sizeUsd(closing * px)} of your ${coin} ${sideWord(held)}`
           : `closes your ${coin} ${sideWord(held)}, then uses ${usd(margin)} at ${leverage}×`,
     leverageNote: held !== 0 && current >= 1 && leverage !== current ? `Placing this also moves your open ${coin} ${sideWord(held)} from ${current}× to ${leverage}×.` : null,
     tp: legView(tp), sl: legView(sl),
-    est: `Est. liquidation ${liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${fee == null ? "—" : feeUsd(fee)}`,
+    est: `Est. liquidation ${tooBig ? "—" : liq.state === "price" ? pxText(liq.price) : liq.state === "none" ? "none" : "—"} · Fee ${fee == null ? "—" : feeUsd(fee)}`,
     how: stop?.why || (o.waiting ? null : !limit ? `Fills now at the market price, up to ${slippage}% slippage.`
       : limitPx == null ? "Rests on Orderly until the market trades at your price."
         : Math.abs(limitPx / mark - 1) <= AT_MARKET ? "Right at the market: it can fill now or rest."

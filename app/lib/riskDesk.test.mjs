@@ -36,6 +36,14 @@ test("a stop past liquidation never fires; a stop above the mark locks in profit
   assert.match(riskLine(locked), /stop locks in profit/);
   const partial = positionRisk({ ...ethLong, full_tp_sl: undefined, partial_tp_sl: { sl_trigger_price: 2800 } });
   assert.equal(partial.stop.kind, "partial");
+  // an order's own TP / SL carries a size: covering the whole position it IS the stop, however Orderly files it
+  const sized = (quantity, o = {}) => positionRisk({ ...ethLong, full_tp_sl: undefined, partial_tp_sl: { order_num: 1, sl_trigger_price: 2800, algo_order: { quantity }, ...o } });
+  const whole = sized(Math.abs(ethLong.position_qty));
+  assert.deepEqual([whole.stop.kind, whole.stop.price], ["full", 2800]);
+  assert.ok(!positionFlags(whole).some((f) => /part of the position|No stop/.test(f.text)));
+  assert.equal(sized(Math.abs(ethLong.position_qty) / 2).stop.kind, "partial");
+  assert.equal(sized(0.0001, { order_num: 2 }).stop.kind, "several", "the SDK hands over one of them: what the rest cover isn't known here");
+  assert.match(positionFlags(sized(0.0001, { order_num: 2, sl_trigger_price: undefined }))[0].text, /more than one TP \/ SL order/, "never \"no stop\" when one of them may be it");
 });
 
 test("the book: leverage, net, at stops, unstopped, same-side bunching; warnings first", () => {

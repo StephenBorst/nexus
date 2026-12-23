@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { usePositionStream, useCollateral, useFundingRatesStore, useSymbolsInfoStore } from "@orderly.network/hooks";
 import { riskDesk } from "@/lib/riskDesk.mjs";
 
-export type RiskStop = { kind: "full" | "partial" | "none"; price?: number; pastLiq?: boolean; lockedIn?: boolean; distPct?: number; loss?: number };
+export type RiskStop = { kind: "full" | "partial" | "several" | "none"; price?: number; pastLiq?: boolean; lockedIn?: boolean; distPct?: number; loss?: number };
 export type RiskPosition = {
   coin: string; symbol: string; side: "LONG" | "SHORT"; size: number; mark: number; notional: number;
   liq: number | null; liqDistPct: number | null; lossToLiq: number | null; stop: RiskStop; fundingPerDay: number | null;
