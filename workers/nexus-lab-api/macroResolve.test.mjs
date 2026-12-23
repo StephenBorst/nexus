@@ -1,7 +1,7 @@
 // Macro releases, recorded (macroResolve.mjs). Run: node --test workers/nexus-lab-api/macroResolve.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runMacroResolve, readReleases, MACRO_RECORD_KEY, MACRO_INDEX_KEY, MACRO_BLS_DAY_KEY, MACRO_FED_KEY, BLS_DAY_CAP_KEYLESS } from "./macroResolve.mjs";
+import { runMacroResolve, readReleases, MACRO_RECORD_KEY, MACRO_INDEX_KEY, MACRO_BLS_DAY_KEY, MACRO_FED_KEY, MACRO_BEA_KEY, MACRO_GDP_KEY, BLS_DAY_CAP_KEYLESS } from "./macroResolve.mjs";
 
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
 const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
@@ -177,4 +177,71 @@ test("the brief is cached on the record and no key reaches any stored value, eve
   assert.match(rec.brief.text, /^Actual not read yet from the publisher: CPI m\/m \(forecast 0\.2%, previous 0\.4%\); Core CPI m\/m/);
   for (const [k, v] of env.LAB_STORE.m) assert.ok(!String(v).includes(KEY) && !k.includes(KEY), `no key in ${k}`);
   assert.ok(!JSON.stringify(r).includes(KEY));
+});
+
+test("BEA day: core PCE from BEA, the final GDP only once FRED dates a new vintage; its own cache, never a pre-print copy, no key stored", async () => {
+  const KEYS = { BEA_API_KEY: "bea-test-key-0123456789", FRED_API_KEY: "fred-test-key-0123456789" };
+  const env = { LAB_STORE: kv(), ...KEYS };
+  const T = Date.parse("2026-12-23T13:30:00Z");
+  const cal = { events: ["Final GDP q/q", "Core PCE Price Index m/m"].map((t) => ({ ...ev(t, T), forecast: t.startsWith("Core") ? "0.2%" : "4.3%" })) };
+  const pce = (m, v) => ({ LineDescription: "PCE excluding food and energy", TimePeriod: `2026M${m}`, DataValue: v });
+  let table = [pce("09", "125.600"), pce("10", "126.000")];
+  let gdp = [["2026-04-01", "24000", "2026-12-22", "9999-12-31"], ["2026-07-01", "24241.2", "2026-12-22", "9999-12-31"]];
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(String(url));
+    if (url.startsWith("https://apps.bea.gov/")) return ok({ BEAAPI: { Results: { Data: table } } });
+    if (url.startsWith("https://api.stlouisfed.org/fred/series/observations")) return ok({ observations: gdp.map(([date, value, realtime_start, realtime_end]) => ({ date, value, realtime_start, realtime_end })) });
+    throw new Error(`unexpected: ${url}`);
+  };
+  const run = (now) => runMacroResolve(env, { dispatch: dispatch(cal), fetchImpl, bars: async () => [], now });
+  const actuals = () => JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(T))).items.map((i) => i.actual);
+
+  // The calendar's hourly BEA copy and a print copy both read a minute BEFORE the release: neither may answer for it.
+  const poison = JSON.stringify({ at: T - M, rows: { corePce: { "2026-10": 1, "2026-11": 2 } } });
+  env.LAB_STORE.m.set("intel:events:bea:v1", poison);
+  env.LAB_STORE.m.set(MACRO_BEA_KEY, JSON.stringify({ at: T - M, want: ["corePce"], data: { corePce: { "2026-10": 1, "2026-11": 2 } } }));
+
+  const r1 = await run(T + 5_000);
+  assert.deepEqual(r1, { created: 1, actuals: 0, btc: 0, bls: null, bea: "read", gdp: "read" });
+  assert.deepEqual(actuals(), [null, null], "BEA hasn't posted; FRED still holds the second estimate");
+  assert.equal(calls.length, 2, "one table, one vintage read: T10101 isn't asked for a final estimate");
+  assert.match(calls.find((u) => u.includes("bea.gov")), /TableName=T20804/);
+  const fred = new URL(calls.find((u) => u.includes("stlouisfed"))).searchParams;
+  assert.deepEqual([fred.get("series_id"), fred.get("realtime_start"), fred.get("observation_start")], ["GDPC1", "2026-12-22", "2026-04-01"]);
+
+  await run(T + 2 * M);
+  assert.equal(calls.length, 2, "inside 5 minutes the copies serve");
+
+  // The next cron run: BEA has posted, FRED hasn't. Core PCE lands; the final GDP stays blank.
+  table = [...table, pce("11", "126.250")];
+  const r2 = await run(T + 5 * M);
+  assert.equal(r2.actuals, 1);
+  assert.deepEqual(actuals(), [null, "0.2%"]);
+
+  gdp = [gdp[0], [...gdp[1].slice(0, 3), "2026-12-22"], ["2026-07-01", "24254.3", "2026-12-23", "9999-12-31"]];
+  const before = calls.length;
+  await run(T + 10 * M);
+  assert.deepEqual(actuals(), ["4.3%", "0.2%"]);
+  assert.deepEqual(calls.slice(before).map((u) => new URL(u).hostname), ["api.stlouisfed.org"], "nothing left to ask BEA");
+  await run(T + 15 * M);
+  assert.equal(calls.length, before + 1, "all in: no more reads");
+
+  assert.equal(env.LAB_STORE.m.get("intel:events:bea:v1"), poison, "the calendar's own copy is never touched");
+  assert.ok(env.LAB_STORE.m.has(MACRO_GDP_KEY));
+  for (const [k, v] of env.LAB_STORE.m) for (const s of Object.values(KEYS)) assert.ok(!String(v).includes(s), `no key in ${k}`);
+});
+
+test("advance GDP comes from BEA's own table; a refusal or a missing key leaves the blank, redacted and named", async () => {
+  const T = Date.parse("2026-10-29T12:30:00Z"), KEY = "bea-test-key-0123456789";
+  const cal = { events: [ev("Advance GDP q/q", T)] };
+  const go = (env, fetchImpl, now = T + M) => runMacroResolve(env, { dispatch: dispatch(cal), fetchImpl, bars: async () => [], now });
+  const env = { LAB_STORE: kv(), BEA_API_KEY: KEY };
+  const bad = await go(env, async (url) => { throw new Error(`${"x".repeat(60)} ${url}`); });
+  assert.doesNotMatch(JSON.stringify([bad, ...env.LAB_STORE.m.values()]), /bea-test/);
+  const q = (p, v) => ({ LineNumber: "1", LineDescription: "Gross domestic product", TimePeriod: p, DataValue: v });
+  const good = await go(env, async (url) => { assert.match(url, /TableName=T10101/); return ok({ BEAAPI: { Results: { Data: [q("2026Q2", "3.8"), q("2026Q3", "4.1")] } } }); }, T + 6 * M);
+  assert.equal(good.actuals, 1);
+  assert.equal(JSON.parse(env.LAB_STORE.m.get(MACRO_RECORD_KEY(T))).items[0].actual, "4.1%");
+  assert.equal((await go({ LAB_STORE: kv() }, async () => { throw new Error("no call"); })).bea, "no key");
 });

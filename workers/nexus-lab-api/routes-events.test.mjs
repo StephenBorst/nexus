@@ -303,3 +303,18 @@ test("a catalyst board that couldn't read Polymarket makes its markets unread, n
   assert.ok(p.unread.includes("markets"), "missing pages are named");
   assert.ok(p.events.some((e) => e.title === "Fed hike in December?"), "the pages that read still show");
 });
+
+test("the route joins the resolver's actual onto a cached board at once; a store that won't answer = unread, never pending", async () => {
+  const { MACRO_RECORD_KEY } = await import("./macroResolve.mjs");
+  const at = NOW - 60_000;
+  const store = kv();
+  const row = { kind: "MACRO", at, title: "Core PCE Price Index m/m", impact: "High", forecast: "0.2%", previous: "0.3%" };
+  store.m.set(EVENTS_CACHE_KEY, JSON.stringify({ v: 1, builtAt: NOW - 60_000, events: [row], unread: [] }));
+  const get = async (LAB_STORE = store) => (await (await handleEvents(["intel", "calendar"], new Request("https://x/intel/calendar"), { LAB_STORE }, { now: NOW })).json()).events[0];
+  assert.deepEqual(await get(), row, "no record yet: the row as it was");
+  store.m.set(MACRO_RECORD_KEY(at), JSON.stringify({ at, items: [{ title: row.title, actual: "0.2%" }] }));
+  assert.deepEqual(await get(), { ...row, actual: "0.2%" }, "inside the board's own 5 minutes");
+  assert.equal(JSON.parse(store.m.get(EVENTS_CACHE_KEY)).events[0].actual, undefined, "joined per request, not stored in the board");
+  const down = { ...store, get: async (k) => { if (k.startsWith("macro:release:")) throw new Error("kv"); return store.get(k); } };
+  assert.deepEqual(await get(down), { ...row, actualUnread: true });
+});

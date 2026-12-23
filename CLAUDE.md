@@ -2150,6 +2150,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   never doubled; the rest pass through. Keys from env only (`FRED_API_KEY`, `BLS_API_KEY`, `BEA_API_KEY`; unset = that
   source unused): never logged, every stored / served error `redact`ed BEFORE it is cut (a cut key slips past). `sources`
   adds fred / bls / bea when in use; row + top-level shape unchanged (test-pinned).
+- **Actuals on the Lab Calendar** (borst 2026-12-23, rules macroPrints.mjs + eventsCalendar.mjs, tested): a covered release
+  (`coveredTitle`: the 7 BLS prints, Federal Funds Rate, Core PCE m/m, GDP q/q) says "actual pending" from its minute, then
+  the figure (ink, never green / red); any other title never pends. `/intel/calendar` joins `macro:release:{at}` per request,
+  outside its 5-min board cache; an unreadable record = "actual unread". The page re-reads every 60 s only while a row waits.
+  Core PCE + ADVANCE GDP come from BEA (`macro:bea:obs:v1`, 5 min, never a copy read before the release; never the calendar's
+  `intel:events:bea:v1`). **Prelim / Final GDP come only from FRED's GDPC1 vintages** (`gdpVintageActual`: the quarter's value
+  must first appear on the release day or within 2 days): their quarter is already in BEA's table, so presence proves nothing.
 - **Macro prints, released (borst 2026-12-04, PR 1 of 2; rules `app/lib/macroPrints.mjs`, resolver
   `workers/nexus-lab-api/macroResolve.mjs`, tested):** a US release stays 18h after its time (`RELEASED_WINDOW_MS`) as
   "RELEASED · LAST 18 HOURS" on the Lab Wire + one MACRO row a minute in the stream (id `macro-<at>`, updates in place;

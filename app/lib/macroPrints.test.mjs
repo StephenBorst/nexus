@@ -377,3 +377,58 @@ test("the Lab card: a name + tone header, one table of prints, one BTC line, one
   assert.deepEqual(["BLS Employment Situation", "BEA", "Federal Reserve", "US Department of Labor", "ForexFactory calendar"].map(sourceShort), ["BLS", "BEA", "Fed", "DOL", "ForexFactory"]);
   assert.equal(releaseCard({ ...served, sources: [{ name: "x", url: "javascript:alert(1)" }] }, NOW).sources.length, 0, "only http(s) links");
 });
+
+// ── BEA: core PCE and GDP (borst 2026-12-23) ─────────────────────────────────────────────────────────────────────
+const { beaKind, coveredTitle, gdpQuarters, gdpAdvanceActual, gdpVintageActual, pendingBea, fillBeaActuals } = await import("./macroPrints.mjs");
+const { fredVintages } = await import("./officialCalendar.mjs");
+const FINAL_AT = Date.parse("2026-12-23T13:30:00Z"); // third estimate of Q3
+const vint = (rows) => fredVintages({ observations: rows.map(([date, value, realtime_start, realtime_end = "9999-12-31"]) => ({ date, value, realtime_start, realtime_end })) });
+// Q2 24,000.000 → Q3 24,241.2 is 4.08% annualized (the second estimate); 24,254.3 is 4.3% (the third).
+const STALE = [["2026-04-01", "24000.000", "2026-12-22"], ["2026-07-01", "24241.200", "2026-12-22"]];
+const LANDED = [["2026-04-01", "24000.000", "2026-12-22"], ["2026-07-01", "24241.200", "2026-12-22", "2026-12-22"], ["2026-07-01", "24254.300", "2026-12-23"]];
+
+test("covered titles: the seven BLS prints, the fed rate, core PCE and every GDP estimate; nothing else ever pends", () => {
+  for (const t of [...Object.keys(MACRO_SERIES), "Federal Funds Rate", "Core PCE Price Index m/m", "Advance GDP q/q", "Prelim GDP q/q", "Final GDP q/q", "GDP q/q"]) assert.ok(coveredTitle(t), t);
+  for (const t of ["ISM Services PMI", "Personal Income m/m", "Final GDP Price Index q/q", "PCE Price Index y/y", "constructor", "", null]) assert.equal(coveredTitle(t), false, String(t));
+  assert.equal(beaKind("Advance GDP q/q"), "gdpAdvance");
+  assert.equal(beaKind("GDP q/q"), "gdpVintage", "an unnamed estimate takes the gate");
+});
+
+test("GDP: the quarter before the release's own; January is about Q4 of the year before", () => {
+  assert.deepEqual(gdpQuarters(FINAL_AT), { quarter: { key: "2026Q3", start: "2026-07-01" }, before: { key: "2026Q2", start: "2026-04-01" } });
+  assert.deepEqual(gdpQuarters(Date.parse("2027-01-28T13:30:00Z")), { quarter: { key: "2026Q4", start: "2026-10-01" }, before: { key: "2026Q3", start: "2026-07-01" } });
+  const adv = Date.parse("2026-10-29T12:30:00Z");
+  assert.equal(gdpAdvanceActual({ "2026Q2": 3.8 }, adv), null, "the quarter isn't out yet");
+  assert.deepEqual(gdpAdvanceActual({ "2026Q2": 3.8, "2026Q3": 4 }, adv), { actual: "4.0%", value: 4, period: "2026Q3", prior: null });
+});
+
+test("GDP vintage gate: the prior estimate is refused until a value new on the release day exists", () => {
+  assert.equal(gdpVintageActual(vint(STALE), FINAL_AT), null, "the second estimate is not the final print");
+  assert.deepEqual(gdpVintageActual(vint(LANDED), FINAL_AT), { actual: "4.3%", value: 4.3, period: "2026Q3", prior: null });
+  assert.equal(gdpVintageActual(vint([LANDED[2]]), FINAL_AT), null, "no base quarter = no figure");
+  assert.equal(gdpVintageActual(vint([["2026-04-01", "24010", "2026-12-23"], STALE[1]]), FINAL_AT), null, "another quarter's revision proves nothing");
+  assert.equal(gdpVintageActual(vint([LANDED[0], ["2026-07-01", "24254.300", "2027-01-05"]]), FINAL_AT), null, "a value from long after the release isn't it");
+  assert.equal(gdpVintageActual(null, FINAL_AT), null);
+  // An annual update moves the base quarter in the same vintage: the growth uses the base as of that vintage.
+  const annual = vint([["2026-04-01", "24000", "2026-12-22", "2026-12-22"], ["2026-04-01", "24100", "2026-12-23"], LANDED[1], ["2026-07-01", "24340.850", "2026-12-23"]]);
+  assert.equal(gdpVintageActual(annual, FINAL_AT).actual, "4.1%");
+  assert.equal(fredVintages({ error_message: "x" }), null);
+});
+
+test("BEA fills: write-once, each title from its own source only; the brief waits for them, then goes without", () => {
+  const item = (title) => ({ title, impact: "High", forecast: "4.3%", previous: "4.1%", series: null, actual: null });
+  const rec = { at: FINAL_AT, btc: { pct: 0.1, from: 1, to: 2 }, items: [item("Final GDP q/q"), item("Core PCE Price Index m/m")] };
+  const now = FINAL_AT + 20 * 60_000;
+  assert.deepEqual(pendingBea(rec, now), ["gdpVintage", "corePce"]);
+  assert.deepEqual(pendingBea(rec, FINAL_AT - 1), []);
+  assert.deepEqual(pendingBea(rec, FINAL_AT + 49 * 3_600_000), []);
+  // BEA's table already shows Q3: that alone never fills the final estimate.
+  assert.equal(fillBeaActuals(rec, { gdp: { "2026Q3": 4.1 }, corePce: { "2026-10": 126 }, vintages: vint(STALE) }, now), rec, "nothing landed = the same record");
+  assert.equal(briefReady(rec, now), false);
+  assert.equal(briefReady(rec, FINAL_AT + 3 * 3_600_000), true);
+  const full = fillBeaActuals(rec, { corePce: { "2026-09": 125.6, "2026-10": 126, "2026-11": 126.25 }, vintages: vint(LANDED) }, now);
+  assert.deepEqual(full.items.map((i) => i.actual), ["4.3%", "0.2%"]);
+  assert.equal(full.items[1].prior, "0.3%");
+  assert.equal(briefReady(full, now), true);
+  assert.equal(fillBeaActuals(full, { corePce: { "2026-10": 1, "2026-11": 9 } }, now), full, "filled = never rewritten");
+});

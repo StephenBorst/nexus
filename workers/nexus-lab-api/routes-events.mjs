@@ -10,13 +10,14 @@
 // error (every error string is redacted). A key that isn't set = that source isn't used.
 // (Not /intel/events: that path is the older Polymarket events corner, index.js, and stays as it is.)
 
-import { macroEvents, marketEvents, calendar, CALENDAR_SOURCES } from "../../app/lib/eventsCalendar.mjs";
+import { macroEvents, marketEvents, calendar, actualMinutes, joinActuals, CALENDAR_SOURCES } from "../../app/lib/eventsCalendar.mjs";
 import {
   OFFICIAL_SOURCES, fredReleaseDates, fredObservations, beaData, beaGdp, beaCorePce,
   officialRows, mergeOfficial, redact, fomcMeetingDates, fomcRows,
 } from "../../app/lib/officialCalendar.mjs";
 import { MACRO_SERIES } from "../../app/lib/macroPrints.mjs";
-import { readBls, MACRO_BLS_DAY_KEY, BLS_DAY_CAP_KEYED } from "./macroResolve.mjs";
+import { readBls, beaUrl, MACRO_BLS_DAY_KEY, MACRO_RECORD_KEY, BLS_DAY_CAP_KEYED } from "./macroResolve.mjs";
+import { readJsonStrict } from "./strictRead.mjs";
 import { json } from "./shared.mjs";
 
 export const EVENTS_CACHE_KEY = "intel:events:v1";
@@ -36,7 +37,6 @@ export const KEYED_CACHE_KEY = (src) => `intel:events:${src}:v1`;
 export const KEYED_FAIL_KEY = (src) => `intel:events:${src}:fail:v1`;
 const FRED_DATES = "https://api.stlouisfed.org/fred/releases/dates";
 const FRED_OBS = "https://api.stlouisfed.org/fred/series/observations";
-const BEA_DATA = "https://apps.bea.gov/api/data/";
 const BLS_IDS = Object.freeze([...new Set(Object.values(MACRO_SERIES).map((s) => s.id))]);
 export const FED_FOMC_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm";
 const FRED_MAX_PAGES = 3;
@@ -134,11 +134,8 @@ export async function readBlsCalendar(env, fetchImpl, key, now) {
 
 /** BEA: GDP (T10101, quarterly) + the PCE price index (T20804, monthly), this year and last. */
 export async function readBea(fetchImpl, key, now) {
-  const y = new Date(now).getUTCFullYear();
   const get = async (table, freq) => {
-    const q = new URLSearchParams({ UserID: key, method: "GetData", DataSetName: "NIPA", TableName: table, Frequency: freq,
-      Year: `${y - 1},${y}`, ResultFormat: "JSON" });
-    const { data, err } = await readJson(fetchImpl, `${BEA_DATA}?${q}`);
+    const { data, err } = await readJson(fetchImpl, beaUrl(table, freq, key, now));
     return data ? beaData(data) : { err };
   };
   const [g, p] = await Promise.all([get("T10101", "Q"), get("T20804", "M")]);
@@ -195,16 +192,24 @@ export async function composeEvents(env, { dispatch, fetchImpl = globalThis.fetc
   };
 }
 
+/** What printed, joined on every request from the resolver's records, so an actual never waits out the board's 5 minutes. */
+export async function withActuals(env, board, now) {
+  const records = new Map(await Promise.all(actualMinutes(board.events, now).map(async (at) => {
+    try { return [at, await readJsonStrict(env.LAB_STORE, MACRO_RECORD_KEY(at))]; } catch { return [at, undefined]; }
+  })));
+  return { ...board, events: joinActuals(board.events, records, now) };
+}
+
 export async function handleEvents(parts, request, env, deps = {}) {
   if (!(parts[0] === "intel" && parts[1] === "calendar" && !parts[2] && request.method === "GET")) return null;
   const now = deps.now ?? Date.now();
   try {
     const hit = JSON.parse((await env.LAB_STORE.get(EVENTS_CACHE_KEY)) || "null");
-    if (hit && now - hit.builtAt < EVENTS_TTL_MS) return json(hit, request);
+    if (hit && now - hit.builtAt < EVENTS_TTL_MS) return json(await withActuals(env, hit, now), request);
   } catch { /* best-effort */ }
   const out = await composeEvents(env, { ...deps, now });
   if (!(out.unread.includes("macro") && out.unread.includes("markets"))) {
     try { await env.LAB_STORE.put(EVENTS_CACHE_KEY, JSON.stringify(out), { expirationTtl: 900 }); } catch { /* best-effort */ }
   }
-  return json(out, request);
+  return json(await withActuals(env, out, now), request);
 }
