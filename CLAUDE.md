@@ -2563,8 +2563,8 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   apart); reads use `orderlyGet` (retries 429 + HTML challenge with backoff, logs, throws `OrderlyError`). Brain and exec
   use the same helper. Never a bare `Promise.all` over markets.
 - **No 4H candles** (`/tv/history` 240 = `no_data`): build them from 1H with `app/lib/fourHourBars.mjs`.
-- **Funding periods differ** (borst 2026-12-23): most markets charge every 8h, HYPE and ~58 more every 4h or 1h. The Crowd fee board and
-  `/signals` scale each rate by its OWN period (`eightHourRate`, funding.mjs; `fundingPeriods`, marketFunding.mjs) before the 12%/yr line; an unknown
+- **Funding periods differ** (borst 2026-12-23): most markets charge every 8h, HYPE and ~58 more every 4h or 1h. The Crowd fee board,
+  `/signals` and the market table (so the Hero Table's flags and the Flow Map too; a "4h" / "1h" tag says it) scale each rate by its OWN period (`eightHourRate`, funding.mjs; `fundingPeriods`, marketFunding.mjs) before the 12%/yr line; an unknown
   period = left out / null, never 8h.
 - Challenge bursts: `/intel/mispriced` serves its last good board ≤2h old as `stale:true` from its own key
   (`intel:mispriced:lastgood`); don't lengthen `intel:mispriced:v1` (house calls use it as the entry).

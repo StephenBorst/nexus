@@ -19,7 +19,7 @@ import { FLOW_DEFAULT_WINDOW, flowWindowId } from "./flowWindow.mjs";
 export const FLOW_FILTERS = Object.freeze([
   Object.freeze({ id: "all", label: "All" }),
   Object.freeze({ id: "watch", label: "Watchlist" }),
-  Object.freeze({ id: "paper", label: "Paper reads" }),
+  Object.freeze({ id: "paper", label: "Strategies" }),
   Object.freeze({ id: "stretched", label: "Stretched funding" }),
 ]);
 

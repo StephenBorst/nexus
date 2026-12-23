@@ -14,7 +14,7 @@
 import { FAMILIES } from "./engineFamilies.mjs";
 import { AXIS_BLURB, splitLabel } from "./signalCard.mjs";
 import { coinRuns, coinEntryLine, RECENT_CLOSE_MS } from "./wirePipeline.mjs";
-import { fundingCell, oiVolCell, gapCell, smartCell, forecastCell, newsCell, usdShort, fundingWord } from "./marketTable.mjs";
+import { fundingCell, oiVolCell, gapCell, smartCell, forecastCell, newsCell, usdShort, fundingWord, fundingEvery } from "./marketTable.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 import { ownExitLine } from "./readExit.mjs";
 import { excursionLine } from "./excursion.mjs";
@@ -233,7 +233,7 @@ export function rawLines(r, unread = []) {
   const fw = fundingWord(r);
   const u = new Set(Array.isArray(unread) ? unread : []);
   return [
-    { label: "Crowd fee (8h)", value: fundingCell(r) + (fw ? ` · ${fw}` : ""), past: !!r.fundingPast },
+    { label: "Crowd fee (8h)", value: u.has("funding") ? "unread" : fundingCell(r) + (fundingEvery(r) ? ` · charged every ${fundingEvery(r)}` : "") + (fw ? ` · ${fw}` : ""), past: !!r.fundingPast },
     { label: "Open bets vs traded", value: oiVolCell(r), past: !!r.oiVolPast },
     { label: "Exchange gap", value: u.has("venues") ? "unread" : gapCell(r), past: false },
     { label: "Top wallets", value: u.has("smart") ? "unread" : smartCell(r) + (r.smart?.side && r.smart.side !== "NONE" ? ` · ${side(r.smart.side)} at 2×` : ""), past: false },

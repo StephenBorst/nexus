@@ -37,7 +37,7 @@ import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
   TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
   newsCell, readsCell, yourCoinsFirst, yourMarks, openCallCoins, sinceLook, sinceLookCell,
-  TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, INLINE_COLUMNS,
+  TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, fundingEvery, INLINE_COLUMNS,
 } from "@/lib/marketTable.mjs";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_EVENT, WATCH_MAX } from "@/lib/watchlist.mjs";
@@ -55,11 +55,11 @@ const REFRESH_MS = 60_000;
 const FIRST = 15;
 // Below this box width the full desktop table (760px minimum, roomy cells) would scroll sideways and cut its last headers.
 const TIGHT_BELOW = 900;
-const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper trades" };
+const UNREAD_WORDS: Record<string, string> = { markets: "Orderly markets", funding: "funding", venues: "other venues' funding", smart: "smart money", forecasts: "forecasts", news: "news", reads: "paper trades" };
 
 type Row = {
   coin: string; price: number; change24hPct: number | null; oiUsd: number; volUsd: number | null;
-  funding8hPct: number | null; fundingPast: "LONGS" | "SHORTS" | null; oiVol: number | null; oiVolPast: boolean;
+  funding8hPct: number | null; fundingPeriodH: number | null; fundingPast: "LONGS" | "SHORTS" | null; oiVol: number | null; oiVolPast: boolean;
   gap: number | null; smart: { long: number; short: number; side: string } | null;
   forecast: { divergent: number; total: number } | null; news: number | null; reads: Array<{ axis: string; side: string }> | null;
   pinned?: boolean; thin?: boolean;
@@ -81,6 +81,12 @@ function PastPill({ on, word, children }: { on: boolean; word?: string | null; c
       {word && <span style={{ fontFamily: MONO, fontSize: 9.5, color: SIGNAL.watch, marginTop: 2 }}>{word}</span>}
     </span>
   );
+}
+
+/** How often a market charges, when it isn't every 8h. Sits left of the number, so the digits stay lined up. */
+function EveryTag({ every }: { every: string | null }) {
+  if (!every) return null;
+  return <span title={`This market charges every ${every}. The rate shown is scaled to 8h, so rows compare.`} style={{ fontFamily: MONO, fontSize: 9.5, fontWeight: 400, color: C.text.muted, marginRight: 5 }}>{every}</span>;
 }
 
 /** Top wallets' lean as a dot on a short track: short end left, long end right, a tick at even. Ink, never green/red. */
@@ -244,7 +250,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.surface, border: `1px solid ${C.border}`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", padding: "6px 10px", borderRadius: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
-              <PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>
+              <span style={{ whiteSpace: "nowrap" }}><PastPill on={!!r.fundingPast} word={fundingWord(r)}><EveryTag every={fundingEvery(r)} />{fundingCell(r)}</PastPill></span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "center" }}>
               <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>OI/Vol</span>
@@ -340,7 +346,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
           </div>
         </td>
-        {shows("funding") && td(<PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>)}
+        {shows("funding") && td(<PastPill on={!!r.fundingPast} word={fundingWord(r)}><EveryTag every={fundingEvery(r)} />{fundingCell(r)}</PastPill>)}
         {shows("oiVol") && td(<PastPill on={r.oiVolPast}>{oiVolCell(r)}</PastPill>)}
         {shows("gap") && td(gapCell(r), { dim: r.gap == null })}
         {shows("smart") && td(<>{smartCell(r)}<LeanMark p={leanPoint(r.smart)} /></>, { dim: !r.smart || r.smart.side === "NONE" })}

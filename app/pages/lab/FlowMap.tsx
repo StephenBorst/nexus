@@ -305,7 +305,7 @@ export function FlowMap() {
               <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.text.bright, display: "inline-block" }} /> Market
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 5, height: 5, border: `1px solid ${C.text.bright}`, transform: "rotate(45deg)", display: "inline-block" }} /> Paper read
+              <span style={{ width: 5, height: 5, border: `1px solid ${C.text.bright}`, transform: "rotate(45deg)", display: "inline-block" }} /> Strategy on paper
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", border: `1px solid ${SIGNAL.watch}`, display: "inline-block" }} /> Stretched funding
