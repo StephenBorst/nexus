@@ -567,7 +567,8 @@ async function generateHouseCalls(env, { dryRun = false, max = 1, liveAttempts =
   // to take the cache at any age and give up silently when the cache was cold.
   let cachedRaw = null;
   try { cachedRaw = await env.LAB_STORE.get("intel:mispriced:v1"); } catch { /* treat as cold */ }
-  const pick = await pickHouseBoard({ cachedRaw, fetchDetailed: fetchAllFuturesDetailed, buildBoard: mispricedBoard, attempts: liveAttempts });
+  const periods = await fundingPeriods(env.LAB_STORE);
+  const pick = await pickHouseBoard({ cachedRaw, fetchDetailed: fetchAllFuturesDetailed, buildBoard: (rows) => mispricedBoard(rows, periods), attempts: liveAttempts });
   if (pick.error) return { error: pick.error };
   const boardSource = pick.source === "cache" ? `cache, ${Math.round(pick.ageMs / 60000)} min old` : "live";
   const fades = (pick.markets || []).filter((m) => m.status === "MISPRICED" && m.direction !== "NONE").sort((a, b) => b.edge - a.edge);
@@ -1441,7 +1442,7 @@ const worker = {
         let markets = null;
         const cached = await env.LAB_STORE.get("intel:mispriced:v1");
         if (cached) { const c = JSON.parse(cached); if (Array.isArray(c?.markets)) markets = c.markets; }
-        if (!markets) markets = mispricedBoard(await fetchAllFutures()).markets; // proxy-first, [] on failure → NONE card
+        if (!markets) markets = mispricedBoard(await fetchAllFutures(), await fundingPeriods(env.LAB_STORE)).markets; // proxy-first, [] on failure → NONE card
         row = (markets || []).find((m) => String(m.coin).toUpperCase() === coin) || null;
       } catch { /* row stays null → NONE card */ }
       // 2) the pierce test on recorded funding (oi:hist) → the frozen verdict.
@@ -3070,10 +3071,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         // Both paths fail together in bursts (Sept 27: ~30 min of empty boards, past the 10-min cache).
         // `why` names the cause (rate_limited 429 / challenge 403 / …) so a curl of this route says it.
         if (!rows.length) return lastGoodOr({ asOf: new Date().toISOString(), scanned: 0, mispricedCount: 0, markets: [], error: `futures unavailable (${why})` });
-        const board = mispricedBoard(rows);
+        const periods = await fundingPeriods(env.LAB_STORE);
+        if (!periods) return lastGoodOr({ asOf: new Date().toISOString(), scanned: 0, mispricedCount: 0, markets: [], error: "funding periods unread" });
+        const board = mispricedBoard(rows, periods);
         // Every listed market's price + funding from the same snapshot, for the readers of ONE coin (marketQuotes.mjs):
         // the board below keeps its $50k floor.
-        board.quotes = marketQuotes(rows, await fundingPeriods(env.LAB_STORE));
+        board.quotes = marketQuotes(rows, periods);
 
         // Self-awareness: enrich each FLAGGED market with whether fading it has
         // HISTORICALLY paid, then rank proven-edge first and traps last. Reversion is
@@ -3133,7 +3136,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
 
         const payload = {
           asOf: new Date().toISOString(), asOfMs: Date.now(), ...board,
-          criteria: { note: "Funding annualized (per-8h × 1095) = the crowd's mispricing. Positive funding ⇒ book lopsided LONG ⇒ fade edge is SHORT (and vice-versa). |edge| ≥ 12%/yr on ≥ $50k OI ⇒ MISPRICED · WATCHING. Flagged markets carry an edgeQuality from whether fading them has HISTORICALLY reverted (PROVEN = ≥55% AND a coin flip can't explain it, one-sided p ≤ 0.05 / TRAP ≤42% / MIXED / UNPROVEN=no recorded history); ranked proven-first, traps last. Not advice — a mean-reversion lens that says when the fade has paid and when it hasn't." },
+          criteria: { note: "Funding scaled to 8h by each market's own period, then annualized (× 1095) = the crowd's mispricing. Positive funding ⇒ book lopsided LONG ⇒ fade edge is SHORT (and vice-versa). |edge| ≥ 12%/yr on ≥ $50k OI ⇒ MISPRICED · WATCHING. Flagged markets carry an edgeQuality from whether fading them has HISTORICALLY reverted (PROVEN = ≥55% AND a coin flip can't explain it, one-sided p ≤ 0.05 / TRAP ≤42% / MIXED / UNPROVEN=no recorded history); ranked proven-first, traps last. Not advice — a mean-reversion lens that says when the fade has paid and when it hasn't." },
         };
         try { await env.LAB_STORE.put(CACHE_KEY, JSON.stringify(payload), { expirationTtl: 600 }); } catch { /* cache write best-effort */ }
         try { await env.LAB_STORE.put(LAST_GOOD_KEY, JSON.stringify(payload), { expirationTtl: 7200 }); } catch { /* best-effort */ }

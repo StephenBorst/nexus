@@ -8,7 +8,7 @@ import { R_CONTRACT } from "../../app/lib/rContract.mjs";
 import { oddsKind, daysLeft, historyOdds, crowdVsHistory } from "../../app/lib/forecastOdds.mjs";
 // The ×1095 funding cadence — ONE literal, shared with the Lab so an annualized figure
 // can never mean two different things on the two sides of the wire.
-import { FUNDING_PERIODS_PER_YEAR, annualFundingPct } from "../../app/lib/funding.mjs";
+import { annualFundingPct, eightHourRate } from "../../app/lib/funding.mjs";
 
 // ═══════════════════════════════════════════════════════════
 // Pure, testable logic for nexus-lab-api.
@@ -795,8 +795,9 @@ export function contestedBoard(entries, cfg = CONTESTED) {
 //
 // rows: Orderly /v1/public/futures rows (symbol, mark_price, last_funding_rate,
 //       open_interest, 24h_open). Pure + tested — the route just feeds it live rows.
+// periods: symbol → funding period in hours (marketFunding.mjs fundingPeriods). Each rate is scaled by its OWN period; a
+//       market whose period isn't known is left out, never ranked on an assumed 8h.
 export const MISPRICED = {
-  fundingPeriodsPerYear: FUNDING_PERIODS_PER_YEAR, // Orderly funds every 8h → 1095 periods/yr
   minEdgePct: 12,    // |annualized funding| ≥ this ⇒ flagged MISPRICED · WATCHING. 12%/yr
                      // (~0.011%/8h) is the noise floor on this venue — below it "mispriced"
                      // means nothing; scarcity is the point (few, genuine, over many, mild).
@@ -804,7 +805,7 @@ export const MISPRICED = {
   maxMarkets: 40,    // board cap (returned already ranked by edge)
 };
 
-export function mispricedBoard(rows, cfg = MISPRICED) {
+export function mispricedBoard(rows, periods, cfg = MISPRICED) {
   const bare = (s) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
   const markets = [];
   let scanned = 0;
@@ -817,14 +818,16 @@ export function mispricedBoard(rows, cfg = MISPRICED) {
     // open_interest is in BASE units → price it in USD for a comparable liquidity floor.
     const oiUsd = (Number(r.open_interest) || 0) * mark;
     if (oiUsd < cfg.minOiUsd) continue;
+    const rate8h = eightHourRate(r.last_funding_rate, periods?.[symbol]);
+    if (rate8h == null) continue;
     scanned++;
     const open24 = Number(r["24h_open"]);
     const change24hPct = (Number.isFinite(open24) && open24 > 0) ? round(((mark - open24) / open24) * 100, 2) : null;
-    const fundingAnnualPct = round(funding * cfg.fundingPeriodsPerYear * 100, 2);
+    const fundingAnnualPct = round(annualFundingPct(rate8h), 2);
     markets.push({
       symbol, coin: bare(symbol),
       markPrice: mark,
-      funding8hPct: round(funding * 100, 5),  // % per 8h period (the raw crowd cost)
+      funding8hPct: round(rate8h * 100, 5),  // % over 8 hours, whatever the market's own period
       fundingAnnualPct,
       oiUsd: Math.round(oiUsd),
       change24hPct,

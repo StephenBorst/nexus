@@ -53,5 +53,5 @@ test("the coin panel and the Watching list price a coin the board skipped", asyn
 });
 
 test("index.js puts the quotes on the board's reply from the same snapshot", () => {
-  assert.match(readFileSync(new URL("./index.js", import.meta.url), "utf8"), /const board = mispricedBoard\(rows\);[\s\S]{0,300}board\.quotes = marketQuotes\(rows, await fundingPeriods\(env\.LAB_STORE\)\);/);
+  assert.match(readFileSync(new URL("./index.js", import.meta.url), "utf8"), /const board = mispricedBoard\(rows, periods\);[\s\S]{0,300}board\.quotes = marketQuotes\(rows, periods\);/);
 });

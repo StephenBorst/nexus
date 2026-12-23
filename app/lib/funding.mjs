@@ -1,5 +1,6 @@
 // ── Funding periodicity — the ONE place the ×1095 lives ──────────────────────
-// Orderly funds every 8h, so an annualized funding figure is the period rate × 1095
+// Most Orderly markets fund every 8h (HYPE and dozens more every 4h, some every 1h: eightHourRate below turns those
+// into an 8h rate first, 2026-12-23), so an annualized funding figure is the period rate × 1095
 // (3 × 365). That multiplier was written out by hand in eight places across the worker
 // and the Lab — `* 1095 * 100`, `* 3 * 365 * 100`, and a `fundingPeriodsPerYear` config
 // field — which is exactly the kind of literal that drifts silently: change the venue's
@@ -46,6 +47,16 @@ export function finiteOrNull(v) {
 export function annualFundingPct(rate8h) {
   const v = finiteOrNull(rate8h);
   return v == null ? null : v * FUNDING_PERIODS_PER_YEAR * 100;
+}
+
+/**
+ * A market's own funding rate → the same money as a rate per 8 hours, given its funding period in hours.
+ * No rate or no known period = null: an assumed 8h halves what a 4h market really charges.
+ * @param {number|string|null|undefined} rate  @param {number|null|undefined} periodH  @returns {number|null}
+ */
+export function eightHourRate(rate, periodH) {
+  const v = finiteOrNull(rate), h = finiteOrNull(periodH);
+  return v == null || h == null || h <= 0 ? null : (v * 8) / h;
 }
 
 // ── Who pays — a property of the RATE, never of your trade ───────────────────
