@@ -173,7 +173,7 @@ async function runMonitor(env) {
     const hb = await env.NEXUS_AGENT.get("ops:labapi:beat:m1");
     if (hb) {
       const ageMin = (Date.now() - Number(hb)) / 60000;
-      if (ageMin > 15) issues.push({ key: "labapi", msg: `🕒 lab-api scheduler down: the minute grader last finished <b>${ageMin.toFixed(0)} min</b> ago (every minute). Calls aren't being graded and the owner digest is silent.` });
+      if (ageMin > 15) issues.push({ key: "labapi", msg: `🕒 lab-api scheduler down: the minute call check last finished <b>${ageMin.toFixed(0)} min</b> ago (every minute). Calls aren't being settled and the owner digest is silent.` });
     }
   } catch (e) { console.error("[monitor] labapi:", e.message); }
 

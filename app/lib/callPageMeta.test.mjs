@@ -10,8 +10,8 @@ const base = { id: "c1", symbol: "PERP_BTC_USDC", direction: "LONG", entryPrice:
 
 test("graded call: title and description carry the grade; R:R from the levels, not the stored field", () => {
   const m = callPageMeta(base, { wallet: W, id: "c1", displayName: "mfer", graded: { outcome: "WIN", r: 1.5 } });
-  assert.equal(m.title, "BTC LONG call by mfer · graded WIN +1.50R | Nexus Trading Labs");
-  assert.match(m.description, /^Posted Oct 12, 2026\. Entry \$64,100 · stop \$63,200 · target \$65,450 \(1:1\.50\)\. Graded WIN \+1\.50R\./);
+  assert.equal(m.title, "BTC LONG call by mfer · settled WIN +1.50R | Nexus Trading Labs");
+  assert.match(m.description, /^Posted Oct 12, 2026\. Entry \$64,100 · stop \$63,200 · target \$65,450 \(1:1\.50\)\. Settled WIN \+1\.50R\./);
   assert.doesNotMatch(m.description, /1:9/);
   assert.equal(m.url, `https://trade.nexustradinglabs.com/feed/thesis/${W}/c1`);
   assert.equal(m.image, `https://og.nexustradinglabs.com/og/thesis/${W}/c1.png?v=ACTIVE-WIN-1.5`);
@@ -33,13 +33,13 @@ test("thesis card version: changes when the grade or status does, stable otherwi
 
 test("a loss reads with a real minus sign", () => {
   const m = callPageMeta(base, { wallet: W, id: "c1", graded: { outcome: "LOSS", r: -1 } });
-  assert.match(m.title, /graded LOSS −1\.00R/);
+  assert.match(m.title, /settled LOSS −1\.00R/);
   assert.match(m.title, /by 0x9a30…cb28/);
 });
 
 test("no current stamp → never a grade, even if the stored call carries an old one", () => {
   const m = callPageMeta({ ...base, gradedOutcome: "WIN", gradedR: 1.5, status: "HIT_TP", fillState: "OPEN" }, { wallet: W, id: "c1", graded: null });
-  assert.match(m.title, /· open, not graded yet \|/);
+  assert.match(m.title, /· open, not settled yet \|/);
   assert.doesNotMatch(m.title + m.description, /WIN/);
 });
 
@@ -47,13 +47,13 @@ test("lifecycle states: awaiting fill, fill not checked, not graded + why", () =
   assert.match(callPageMeta({ ...base, fillState: "WORKING" }, { wallet: W, id: "c1" }).title, /awaiting fill at \$64,100/);
   assert.match(callPageMeta(base, { wallet: W, id: "c1" }).title, /fill not checked yet/);
   const bad = callPageMeta({ ...base, stopLoss: 65000 }, { wallet: W, id: "c1" });
-  assert.match(bad.title, /not graded: stop or target on the wrong side of entry/);
+  assert.match(bad.title, /can’t be settled: stop or target on the wrong side of entry/);
 });
 
 test("a split whose runner was stopped says so", () => {
   const split = { ...base, exitPlan: "SPLIT_50", takeProfit2: 66800 }; // R1 = 1.5 → stopped runner = 0.25R
   const m = callPageMeta(split, { wallet: W, id: "c1", graded: { outcome: "WIN", r: 0.25 } });
-  assert.match(m.title, /graded: TP1 hit, runner stopped \+0\.25R/);
+  assert.match(m.title, /settled: TP1 hit, runner stopped \+0\.25R/);
 });
 
 test("prices keep the digits that matter", () => {

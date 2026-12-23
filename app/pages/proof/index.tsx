@@ -252,7 +252,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       {/* 5 · REFERENCE, folded: the words, the market the reads ran in, the frozen week (sha256). */}
       <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
         <div id="proof-words" ref={wordsRef} style={{ scrollMarginTop: 120 }}>
-          <Fold title="What the words mean" note="R, bps, random entries, the holdout, how calls are graded." open={wordsOpen} onToggle={() => setWordsOpen((v) => !v)}>
+          <Fold title="What the words mean" note="R, bps, random entries, the holdout, how calls are settled." open={wordsOpen} onToggle={() => setWordsOpen((v) => !v)}>
             <PlainWords isMobile={isMobile} />
           </Fold>
         </div>
@@ -267,7 +267,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
 
       {/* 3 · GRADED CALLS + VERIFIED CALLERS — the human record, traced call by call. */}
       <section style={{ marginTop: 44 }}>
-        <SectionTitle title="Graded calls" />
+        <SectionTitle title="Closed calls" />
         {/* The cards are the TOP calls by graded R, so they read as wins. The full record leads, so the
             typical call is stated before the best ones. */}
         {record && (
@@ -311,7 +311,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
                         <span style={nameCell}>{c.displayName || short(c.wallet)}</span>
                         {c.meritRank?.glyph && <span title={c.meritRank.title} style={{ fontFamily: MONO, fontSize: 10, color: BONE, flexShrink: 0 }}>{c.meritRank.glyph}</span>}
                       </span>
-                      <span style={{ ...statCell, ...statM }} title={riskBrief(c.risk) ?? `Risk in R shows from ${RISK_MIN_CALLS} graded calls`}>{c.calls} calls · {c.hitRate}% · {c.avgR >= 0 ? "+" : ""}{c.avgR}R{riskBrief(c.risk) ? ` · ${riskBrief(c.risk)}` : ""}</span>
+                      <span style={{ ...statCell, ...statM }} title={riskBrief(c.risk) ?? `Risk in R shows from ${RISK_MIN_CALLS} closed calls`}>{c.calls} calls · {c.hitRate}% · {c.avgR >= 0 ? "+" : ""}{c.avgR}R{riskBrief(c.risk) ? ` · ${riskBrief(c.risk)}` : ""}</span>
                     </div>
                   ))}
                 </div>
@@ -330,7 +330,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
           {engineRecs === undefined ? empty("loading…") : engineRecs === null ? empty(UNREAD_LINE) : engineRecs.length === 0 ? empty("No engine call posted yet.") : (
             <>
               <div style={{ marginTop: -2, marginBottom: 10, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>
-                Our own strategies post calls from their own wallets. Same grader, same public price, counted apart from people. An experiment in the open, losses included.
+                Our own strategies post calls from their own wallets. Same price check, same public price, counted apart from people. An experiment in the open, losses included.
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {engineRecs.map((e) => {
@@ -346,10 +346,10 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
                       </span>
                       <span style={{ ...statCell, ...engineStatM }}>
                         {e.graded > 0 ? (
-                          <>{e.graded} graded · {winPct}% wins · <span style={{ color: e.netR >= 0 ? POS : NEG, whiteSpace: "nowrap" }}>{e.netR >= 0 ? "+" : "−"}{Math.abs(e.netR).toFixed(1)}R net</span></>
-                        ) : <>No graded call yet{Number.isFinite(e.posted) ? ` · ${e.posted} posted` : ""}</>}
+                          <>{e.graded} settled · {winPct}% wins · <span style={{ color: e.netR >= 0 ? POS : NEG, whiteSpace: "nowrap" }}>{e.netR >= 0 ? "+" : "−"}{Math.abs(e.netR).toFixed(1)}R net</span></>
+                        ) : <>No closed call yet{Number.isFinite(e.posted) ? ` · ${e.posted} posted` : ""}</>}
                         {/* Freshness: a quiet engine reads as quiet, not alive (lastAt = its newest graded call). */}
-                        {e.lastAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last graded {agoShort(e.lastAt, Date.now())} ago</span></> : null}
+                        {e.lastAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last settled {agoShort(e.lastAt, Date.now())} ago</span></> : null}
                         {e.lastPostedAt ? <>{" · "}<span style={{ whiteSpace: "nowrap" }}>last call {agoShort(e.lastPostedAt, Date.now())} ago</span></> : null}
                         {/* Heartbeat (engineBeat.mjs): a stopped engine reads as stopped. */}
                         {engineBeat(e, Date.now()).state === "QUIET" ? <>{" · "}<span style={{ whiteSpace: "nowrap", color: BONE }}>quiet: no call in {ENGINE_QUIET_H}h+</span></> : null}
@@ -404,7 +404,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
                       <span className={a.live ? "nx-proof-pill nx-proof-pill-caps nx-proof-pill-live" : "nx-proof-pill nx-proof-pill-caps"}>{a.live ? "LIVE" : "PAPER"}</span>
                     </span>
                     {s ? <span style={{ ...scoreCell, color: FOG, ...statM }}>{s.trades}T · {s.winRate}% · <span style={{ color: s.netPnl >= 0 ? POS : NEG }}>{usd(s.netPnl)}</span></span>
-                       : <span style={{ ...scoreCell, fontWeight: 500, color: FOG, ...statM }}>no graded trades yet</span>}
+                       : <span style={{ ...scoreCell, fontWeight: 500, color: FOG, ...statM }}>no closed trades yet</span>}
                   </div>
                 );
               })}
@@ -413,7 +413,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
         </Fold>
 
         <Fold title="Desks · teams" count={desks?.length}>
-          {desks === undefined ? empty("loading…") : desks === null ? empty(UNREAD_LINE) : desks.length === 0 ? empty("No desks yet. Teams rank by their members’ combined graded record.") : (
+          {desks === undefined ? empty("loading…") : desks === null ? empty(UNREAD_LINE) : desks.length === 0 ? empty("No desks yet. Teams rank by their members’ combined public record.") : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ marginBottom: 4, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.5 }}>{ORDER_LINES.desks}</div>
               {desks.slice(0, 15).map((d) => (

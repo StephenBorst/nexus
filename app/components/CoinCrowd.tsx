@@ -46,7 +46,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
         <Link key={r.wallet} to={`/feed/trader/${r.wallet}`} style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "6px 0", textDecoration: "none", borderTop: `1px solid ${C.border}` }}>
           <span style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: C.text.bright, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 120 }}>{r.who}</span>
           {r.glyph && <span title={`${r.title} caller`} style={{ ...label, color: C.text.fog, fontWeight: 700 }}>{r.glyph}</span>}
-          <span title="Graded from public price: closed public calls, win rate, average R" style={{ ...label, whiteSpace: "nowrap" }}>{r.record}</span>
+          <span title="Settled from public price: closed public calls, win rate, average R" style={{ ...label, whiteSpace: "nowrap" }}>{r.record}</span>
           <span style={{ ...label, marginLeft: "auto", color: C.text.fog, fontWeight: 700 }}>{r.side}</span>
         </Link>
       ))}
@@ -58,7 +58,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
       )}
       {takes && takes.length > 0 && (
         <div style={{ marginTop: 10 }}>
-          <div style={{ ...label, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 2 }}>Takes · ungraded discussion</div>
+          <div style={{ ...label, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 2 }}>Takes · discussion only</div>
           {takes.slice(0, 3).map((t) => (
             <div key={t.id} style={{ padding: "6px 0", borderTop: `1px solid ${C.border}` }}>
               <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
@@ -72,7 +72,7 @@ export function CoinCrowd({ coin }: { coin: string }) {
         </div>
       )}
       <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, marginTop: 6, lineHeight: 1.45 }}>
-        Open positions and active public calls, each caller’s record graded from public price. Takes are ungraded. No crowd side is added up.
+        Open positions and active public calls, each caller’s record settled from public price. Takes are opinions and count toward no record. No crowd side is added up.
       </div>
     </div>
   );

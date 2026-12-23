@@ -11,16 +11,16 @@ A non-custodial perpetuals trading terminal built on [Orderly Network](https://o
 Most apps just let you trade. Nexus turns every position into a process:
 
 - **🧪 The Lab (`/lab`)** — the flagship cockpit. Market intel, the live Wire, a macro calendar, a thesis engine, an autonomous agent, copy trades, an analytics + trade journal, and a holders room, in one terminal.
-- **📰 The Wire** — one stream of what changed: news, the bell (paper trades, funding, momentum), every strategy's paper run, tracked wallets' moves, graded calls and what is scheduled in the next 12 hours. Read-only, 60 s cache (`app/pages/lab/TheWire.tsx`, `app/lib/wire.mjs`, `workers/nexus-lab-api/routes-wire.mjs`).
+- **📰 The Wire** — one stream of what changed: news, the bell (paper trades, funding, momentum), every strategy's paper run, tracked wallets' moves, closed calls and what is scheduled in the next 12 hours. Read-only, 60 s cache (`app/pages/lab/TheWire.tsx`, `app/lib/wire.mjs`, `workers/nexus-lab-api/routes-wire.mjs`).
 - **🗓 Macro calendar** — US macro releases (CPI, jobs, FOMC, GDP) and dated world-event markets, each a dated fact from a named source, plus the prints once they are out (`app/pages/lab/EventsCalendar.tsx`, `app/lib/eventsCalendar.mjs`, `app/lib/macroPrints.mjs`, `app/lib/officialCalendar.mjs`).
-- **◎ Thesis Engine** — size every trade like a desk (position sizing, R:R, funding cost, live P&L) and publish it as a server-timestamped call, graded from public price.
+- **◎ Thesis Engine** — size every trade like a desk (position sizing, R:R, funding cost, live P&L) and publish it as a server-timestamped call, settled from public price.
 - **⬡ Autonomous Agent** — an agent that trades your rules 24/7 within hard guardrails. Risk-free **PAPER** mode → **ASSISTED** signals → **AUTONOMOUS** execution. Order-only keys that **cannot withdraw**, daily-loss cap, max-trades/day, one-tap kill switch, keys encrypted at rest.
 - **🗂 Paper runs** — start any registered strategy on paper as your own run, in one tap, from its row on /proof (**Paper →**). It never trades live. Code: `app/pages/proof/ReadTable.tsx`, `app/utils/agentPrefill.ts`.
 - **◆ // NEXUS AI** — a copilot wired into the live terminal (market regime, your positions, your track record, the leaderboards). Free with your own key (client-side, never touches our servers) or hosted for PRO with selectable model tiers.
-- **⛓ Verifiable track records** — human "calls" are graded against **public price** (first-touch TP vs SL, on 1-minute bars where available), agent trades against settled exchange orders. Every call page has a *Verify outcome* button that re-grades it from scratch on public Orderly candles. The ledgers are hash-chained, so anyone can recompute the roots. A Merkle-root anchor on Arbitrum is **optional tamper-evidence**: hourly anchoring is not funded and is currently paused (`ONCHAIN_ANCHOR_LIVE = "false"`), and the hash-chained ledger works without it.
+- **⛓ Verifiable track records** — human "calls" are settled against **public price** (first-touch TP vs SL, on 1-minute bars where available), agent trades against settled exchange orders. Every call page has a *Verify outcome* button that re-checks it from scratch on public Orderly candles. The ledgers are hash-chained, so anyone can recompute the roots. A Merkle-root anchor on Arbitrum is **optional tamper-evidence**: hourly anchoring is not funded and is currently paused (`ONCHAIN_ANCHOR_LIVE = "false"`), and the hash-chained ledger works without it.
 - **✅ /proof** — the public record of every strategy: running or stopped, live or not, with its trades, win rate beside the rate it needed, net after fees and funding, drawdown and days running. Two switches per strategy, `status` and `live`, are set by hand in `app/lib/readPipeline.mjs`; none is live. Rules: `docs/research/open-testing-2026-12-23.md`. It also carries per-strategy paper runs (`/proof/paper/:axis`), the studies, the weekly scorecard and the carry sleeve.
 - **✉ Social** — a live feed of public calls, one-click copy trades, and encrypted wallet-to-wallet DMs (XMTP).
-- **🏦 Transparent treasury** — a public multisig you can watch on-chain; fees accumulate into a held $NEXUS war chest that funds retroactive, merit-graded Seasons.
+- **🏦 Transparent treasury** — a public multisig you can watch on-chain; fees accumulate into a held $NEXUS war chest that funds retroactive, merit-based Seasons.
 
 **Nexus PRO** is a plain software subscription (USDC, or $NEXUS at a discount, or unlocked by holding) — no yield, no revenue share. **$NEXUS** is a community token: cosmetic perks and access only. Nothing in the app is financial advice.
 
@@ -34,7 +34,7 @@ React + Vite + TypeScript (Cloudflare Pages + Pages Functions)
         ▼
 Cloudflare Workers (5)
   ├─ nexus-lab-api        lab storage, agent control, payments, hash-chained ledgers,
-  │                       call grading (1-minute grader), scoreboard, wire, events
+  │                       call settlement (1-minute bars), scoreboard, wire, events
   ├─ nexus-agent-brain    funding + OI confluence signals (cron)
   ├─ nexus-agent-exec     non-custodial position execution + monitoring (cron)
   ├─ nexus-carry-engine   sector-neutral funding-carry sleeve (paper only; live executor ships disarmed)

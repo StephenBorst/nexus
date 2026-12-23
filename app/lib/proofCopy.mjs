@@ -25,7 +25,7 @@ export function callsRecordLine(summary) {
 // Callers aren't tested against random entries, so the line says that too.
 export function callersLine(count, minCalls = 5) {
   const n = Math.max(0, Number(count) || 0);
-  const rule = `${minCalls}+ graded calls and a positive record`;
+  const rule = `${minCalls}+ closed calls and a positive record`;
   if (!n) return `No caller qualifies for the board yet: ${rule}.`;
   return `${n} ${n === 1 ? "caller qualifies" : "callers qualify"} for the board: ${rule}. Not tested against chance.`;
 }
@@ -36,8 +36,8 @@ export function callersLine(count, minCalls = 5) {
 // numbers and this line instead of the blend.
 export const ORDER_LINES = Object.freeze({
   callers: "Ordered by average R, pulled toward zero for short records, then profit factor.",
-  agents: "Live trades as booked at the fill, not a graded record. Ordered by win rate and profit factor, pulled toward zero for few trades.",
-  desks: "Ordered by the members’ graded calls combined: hit rate and average R, pulled toward zero under 30 calls.",
+  agents: "Live trades as booked at the fill, not a call record. Ordered by win rate and profit factor, pulled toward zero for few trades.",
+  desks: "Ordered by the members’ closed calls combined: hit rate and average R, pulled toward zero under 30 calls.",
 });
 
 // Graded-exit variants retired under their own pre-registered bar (graded-exit-prereg.md "Fails"),

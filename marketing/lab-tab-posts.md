@@ -58,7 +58,7 @@ Not a signal group. Public settlement data, read properly.
 - 0:00 — Smart Money board loading top traders. Caption: `// THEY CAN'T HIDE THEIR POSITIONS`
 - 0:08 — Consensus card: independent traders, same side. Caption: `where independent traders agree`
 - 0:16 — YOU vs SMART MONEY row showing a clash. Caption: `and where you're fighting them`
-- 0:24 — Tap ⚡ TRADE → agent directive pre-filled. Caption: `copy it. the agent grades it.` + URL.
+- 0:24 — Tap ⚡ TRADE → agent directive pre-filled. Caption: `copy it. the agent records it.` + URL.
 
 ---
 
@@ -81,7 +81,7 @@ Then publish it. Time-stamped. Locked. No backdating.
 - 0:00 — Empty thesis form. Caption: `// BUILD THE TRADE BEFORE YOU TAKE IT`
 - 0:05 — Type "BTC", tap `⟳ ENTRY = MARK` → entry fills. Caption: `anchored to live price`
 - 0:12 — Tap `−2%` (stop snaps), tap `2R` (target snaps). Caption: `stop + target in two taps`
-- 0:20 — Output panel updates live: size, 1:2 R:R, funding cost. Caption: `sized + graded before a dollar moves`
+- 0:20 — Output panel updates live: size, 1:2 R:R, funding cost. Caption: `sized before a dollar moves`
 - 0:28 — Cycle visibility to PUBLIC → published toast. Caption: `published and locked. can't backdate it.`
 - 0:33 — End card + URL.
 
@@ -98,10 +98,10 @@ An autonomous agent that runs YOUR strategy 24/7 — without your keys.
 → one-tap kill switch
 → PAPER mode to prove it at zero risk first
 
-Every call posts to the public feed and gets graded like everyone else's.
+Every call posts to the public feed and gets settled like everyone else's.
 The edge is yours. The accountability is built in.
 ```
-*Reply:* `"Trading bot" usually means give a stranger your keys and pray. This is the inverse — non-custodial autonomy, enforced at the exchange, not promised in a ToS. → trade.nexustradinglabs.com/lab?tab=agent`
+*Reply:* `"Automated trading" usually means give a stranger your keys and pray. This is the inverse — non-custodial autonomy, enforced at the exchange, not promised in a ToS. → trade.nexustradinglabs.com/lab?tab=agent`
 
 **DEMO (40s)**
 - 0:00 — Agent Config tab. Caption: `// AUTONOMOUS. NON-CUSTODIAL.`
@@ -116,18 +116,18 @@ The edge is yours. The accountability is built in.
 
 **MAIN POST**
 ```
-Found a caller with a real, graded record? Or an agent that's printing?
+Found a caller with a real, public record? Or an agent that's printing?
 
 Copy the exact strategy in one click — pre-filled with YOUR risk limits, not theirs.
 
 It's not blind mirroring. You get the config, you set your own caps, you own the trade.
 
-Copy a graded record. Bound it to what you can lose.
+Copy a public record. Bound it to what you can lose.
 ```
-*Reply:* `The record you're copying is graded from public price + hash-chained — so you're copying a record you can check, not a screenshot. → trade.nexustradinglabs.com/lab?tab=copies`
+*Reply:* `The record you're copying is settled from public price + hash-chained — so you're copying a record you can check, not a screenshot. → trade.nexustradinglabs.com/lab?tab=copies`
 
 **DEMO (25s)**
-- 0:00 — A trader profile with a graded record + merit rank. Caption: `// COPY A GRADED RECORD`
+- 0:00 — A trader profile with a public record + merit rank. Caption: `// COPY A PUBLIC RECORD`
 - 0:08 — Tap COPY on a saved strategy. Cut to Agent editor pre-filled. Caption: `their strategy, your risk caps`
 - 0:18 — Adjust capital/leverage down. Caption: `you set what you can lose` + end card/URL.
 
@@ -200,7 +200,7 @@ Built from what happened, not what you remember.
 
 # NEW-FEATURE FLEXES (freshest ships — post as standalones)
 
-## 🔍 WALLET X-RAY — grade any trader, free, no login
+## 🔍 WALLET X-RAY — read any trader, free, no login
 
 **MAIN POST**
 ```
@@ -236,36 +236,13 @@ scale-outs, trailing stop, breakeven, timeout.
 
 MARKET now, or a resting LIMIT at your price. One-shot. Then it stops.
 ```
-*Reply:* `Your conviction + our execution rigor + a graded, hash-chained record. Signal mode watches funding/OI; this one runs YOUR exact call, direction honored. PAPER-first, of course. → trade.nexustradinglabs.com/lab?tab=agent`
+*Reply:* `Your conviction + our execution rigor + a public, hash-chained record. Signal mode watches funding/OI; this one runs YOUR exact call, direction honored. PAPER-first, of course. → trade.nexustradinglabs.com/lab?tab=agent`
 
 **DEMO (35s)**
 - 0:00 — A thesis card. Caption: `// RUN YOUR EXACT THESIS`
 - 0:06 — Tap `▶ TRADE` → Agent tab review panel (direction, entry, stop, targets). Caption: `it enters YOUR direction`
 - 0:16 — Toggle MARKET / LIMIT; set a trigger price. Caption: `fill now, or wait for your price`
 - 0:26 — Show mode = PAPER + ARM. Caption: `one-shot. managed to your levels.` + URL.
-
----
-
-## 📲 TELEGRAM ALERTS — watch nothing, miss nothing
-
-**MAIN POST**
-```
-Your agent now DMs you on Telegram the moment it trades.
-
-🟢 OPEN LONG BTC @ 95,000 · TP 3% / SL 2%
-✅ CLOSE +$42 · TP
-
-No app-watching. No custody trade-off — linking a chat can't touch your keys or
-funds. Opt-in, one tap, unlink anytime.
-
-Autonomy you can actually walk away from.
-```
-*Reply:* `The whole point of an autonomous agent is that you don't have to babysit it. Now you get the receipts in your pocket. → trade.nexustradinglabs.com/lab?tab=agent`
-
-**DEMO (20s)**
-- 0:00 — Agent tab, tap LINK TELEGRAM. Caption: `// WATCH NOTHING. MISS NOTHING.`
-- 0:07 — Telegram: "✅ Linked" reply. Caption: `one tap, non-custodial`
-- 0:12 — A live OPEN/CLOSE DM landing. Caption: `it pings you when it trades` + URL.
 
 ---
 
@@ -297,7 +274,7 @@ Post the Agent (Tab 4) main post as the pinned lead, then reply-chain one tab/da
 in lifecycle order so the thread reads as the whole loop:
 
 `Scout (Intel) → Follow (Smart Money) → Plan (Thesis) → Run (Agent) → Copy →
-Record (Trade Log) → Room (Holders) → Grade (Analytics)`
+Record (Trade Log) → Room (Holders) → Review (Analytics)`
 
 Closer post for the thread:
 ```

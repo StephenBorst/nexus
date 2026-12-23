@@ -17,7 +17,7 @@ export const DAY_HEADS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const WEEK_NOTE = "A week counts only its days in this month.";
 export const SOURCE_LINE = "Realized P&L on closed positions, as Orderly reports it. Days in your local time.";
-export const SHARE_NOTE = "Self-reported from my Orderly account. Not graded.";
+export const SHARE_NOTE = "Self-reported from my Orderly account. Not my public call record.";
 export const HIDE_MONEY_LABEL = "Hide $";
 export const HIDE_MONEY_HINT = "The card shows win rate and green / red days, no dollar amounts.";
 

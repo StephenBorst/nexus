@@ -94,13 +94,13 @@ export function CopiesView() {
           Copy Trades <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 400, color: C.text.muted, letterSpacing: "0.06em" }}>· {copiedTheses.length} copied</span>
         </div>
         <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>
-          Each caller with their whole graded record, losses included, beside your copies of them. A copy is private, so it
-          is never graded on its own: each one shows how the original did, and what you changed from it.
+          Each caller with their whole public record, losses included, beside your copies of them. A copy is private, so it
+          is never settled on its own: each one shows how the original did, and what you changed from it.
         </div>
       </div>
 
       {copiedTheses.length === 0 ? (
-        <EmptyState message="no copied calls yet" unlock="Hit COPY on any public call in the Feed and it lands here, beside the caller's whole graded record." />
+        <EmptyState message="no copied calls yet" unlock="Hit COPY on any public call in the Feed and it lands here, beside the caller's whole public record." />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {leaders.map((l) => (

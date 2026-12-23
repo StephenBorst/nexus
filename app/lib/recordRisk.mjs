@@ -45,8 +45,8 @@ const sgn = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}
 
 /** The lines a card prints. Below the minimum: one line saying how many more graded calls. */
 export function riskLines(risk) {
-  if (!risk) return ["No graded calls yet."];
-  if (!risk.ready) return [`Risk stats show from ${RISK_MIN_CALLS} graded calls · ${risk.calls} so far, ${risk.needed} to go.`];
+  if (!risk) return ["No closed calls yet."];
+  if (!risk.ready) return [`Risk stats show from ${RISK_MIN_CALLS} closed calls · ${risk.calls} so far, ${risk.needed} to go.`];
   const lines = [
     risk.profitFactor == null ? "Profit factor: no losing call yet." : `Profit factor ${risk.profitFactor.toFixed(2)} · R won per R lost.`,
     `Max drawdown −${risk.maxDrawdownR.toFixed(2)}R · the deepest fall of the running total, in close order.`,

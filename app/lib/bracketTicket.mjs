@@ -203,7 +203,7 @@ export function ticketReadiness({ reads = {}, symbol, position = 0, size = null,
   const unread = Object.keys(TICKET_SOURCES).filter((k) => reads[k] !== true).map((k) => TICKET_SOURCES[k]);
   const blockers = [];
   if (!/^PERP_[A-Z0-9]+_USDC$/.test(String(symbol || ""))) {
-    blockers.push("Calls are graded on plain USDC perps only; this market can’t be posted as a call yet.");
+    blockers.push("Calls are settled on plain USDC perps only; this market can’t be posted as a call yet.");
   }
   if (reads.positions === true && num(position) && num(position) !== 0) {
     blockers.push("You already hold a position in this market. Orderly keeps one stop/target per market, so a bracket would cover both. Close it first.");
@@ -262,5 +262,5 @@ export function ticketCall({ symbol, side, entry, stop, target, qty, leverage, n
 export function timeStopLine(postedAt) {
   const at = new Date(Math.floor(Number(postedAt) / 3_600_000) * 3_600_000 + (TIME_STOP_H + 1) * 3_600_000);
   const when = at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
-  return `Orderly has no time stop. If neither level trades, the call is graded at ${when} UTC (hour ${TIME_STOP_H}’s close); the position stays open until you close it.`;
+  return `Orderly has no time stop. If neither level trades, the call is settled at ${when} UTC (hour ${TIME_STOP_H}’s close); the position stays open until you close it.`;
 }

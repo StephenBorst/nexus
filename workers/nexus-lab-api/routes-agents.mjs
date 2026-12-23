@@ -285,7 +285,7 @@ export async function handleAgents(parts, request, env, ctx) {
     if (parts[2] === "chain") {
       const chainRaw = await AGENT_KV.get("agent:ledger:chain");
       const chain = chainRaw ? JSON.parse(chainRaw) : [];
-      return json({ chain, length: chain.length, note: "Append-only, prev-linked SHA-256 checkpoints. Anchor the latest hash on-chain for full trustlessness." }, request);
+      return json({ chain, length: chain.length, note: "Append-only, prev-linked SHA-256 checkpoints. Anyone can recompute it." }, request);
     }
 
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {

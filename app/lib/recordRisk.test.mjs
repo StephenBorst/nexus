@@ -25,7 +25,7 @@ test("no losses = no profit factor (not infinite); the 95% range; shown only fro
   const few = recordRisk(rows([1, -1, 1]));
   assert.equal(few.ready, false);
   assert.equal(few.needed, RISK_MIN_CALLS - 3);
-  assert.deepEqual(riskLines(few), [`Risk stats show from ${RISK_MIN_CALLS} graded calls · 3 so far, ${RISK_MIN_CALLS - 3} to go.`]);
+  assert.deepEqual(riskLines(few), [`Risk stats show from ${RISK_MIN_CALLS} closed calls · 3 so far, ${RISK_MIN_CALLS - 3} to go.`]);
   assert.equal(riskBrief(few), null);
   const many = recordRisk(rows(Array.from({ length: 20 }, (_, i) => (i % 2 ? -1 : 1.5))));
   assert.equal(many.ready, true);

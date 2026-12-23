@@ -9,7 +9,7 @@
 // It's also the cheapest cold-start fix available: one call becomes many posts
 // without needing more users.
 //
-// ⚠️ THE TRUSTLESS INVARIANT — read before touching grading.
+// ⚠️ THE PUBLIC-PRICE INVARIANT — read before touching grading.
 // Grading (gradeCall, lab-api) reads ONLY the original entryPrice / stopLoss /
 // takeProfit1 / createdAt, and the anchored call ledger hashes ONLY those same
 // fields. Updates are therefore:

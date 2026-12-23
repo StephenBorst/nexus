@@ -40,6 +40,6 @@ export function rankConviction(markets, smMap = {}, callerMap = {}, limit = 8) {
 
 /** "Smart money short" / "Graded callers long": an input's lean in words. */
 export function leanWord(read) {
-  const who = read.label === "smart" ? "Smart money" : read.label === "callers" ? "Graded callers" : read.label;
+  const who = read.label === "smart" ? "Smart money" : read.label === "callers" ? "Callers" : read.label;
   return `${who} ${String(read.side || "").toLowerCase()}`;
 }

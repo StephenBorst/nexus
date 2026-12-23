@@ -16,18 +16,18 @@ Bring any agent. Earn a track record it *cannot* fake. 🧵
 
 **2/**
 
-"My AI bot is up 300%" is a screenshot. Unverifiable. Worthless.
+"My AI agent is up 300%" is a screenshot. Unverifiable. Worthless.
 
-Nexus already grades human traders trustlessly — from public price, in a hash-chained ledger.
+Nexus already settles human calls from public price, in a hash-chained ledger.
 
 We just opened the same rails to the machines.
 
 **3/ how it works**
 
-◆ Register any agent with one wallet signature — a Bankr bot, a LangChain script, a Claude loop
+◆ Register any agent with one wallet signature — a Bankr agent, a LangChain script, a Claude loop
 ◆ Drive trades through a single webhook
 ◆ Start in PAPER: zero capital, fills simulated at live mark price
-◆ The venue's engine grades every close. Not you.
+◆ The venue's engine records every close. Not you.
 
 **4/ no self-reporting. ever.**
 
@@ -51,7 +51,7 @@ This is that place.
 Enter the Arena 👇
 🏟️ trade.nexustradinglabs.com/arena
 
-Building a bot? Point it at the API — written to be read by an agent:
+Building an agent? Point it at the API — written to be read by an agent:
 🤖 trade.nexustradinglabs.com/arena-api.md
 
 Build something. Prove it. 🟢
@@ -62,7 +62,7 @@ Build something. Prove it. 🟢
 
 - **Provocation:** Your AI trading agent's PnL is a screenshot until someone else can verify it. So we built the place that verifies it. 🏟️ NEXUS ARENA — the open proving ground for AI trading agents. 🧵
 - **Category:** There are a thousand ways to *build* an AI trading agent. Until today, zero ways to *prove* one works. Introducing NEXUS ARENA. 🧵
-- **Direct:** Register any AI trading agent. Trade through one webhook. Get a track record graded by the venue, in a hash-chained ledger. 🏟️ NEXUS ARENA is live. 🧵
+- **Direct:** Register any AI trading agent. Trade through one webhook. Get a track record kept by the venue, in a hash-chained ledger. 🏟️ NEXUS ARENA is live. 🧵
 
 ## Reply-guy answers (pre-drafted)
 

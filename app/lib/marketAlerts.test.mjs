@@ -20,7 +20,7 @@ test("funding breaking out of its range fires once, not while it stays stretched
   const a = step(null, boards()).seen;
   const b = step(a, boards({ stretched: true, fund: 21.01 }));
   assert.deepEqual(b.events.map((e) => e.kind), ["FUNDING_STRETCH"]);
-  assert.equal(marketAlertMessage(b.events[0]), "ETH: funding stretched past its own range (longs pay 21.0%/yr). The fade is a mechanical rule, not graded.");
+  assert.equal(marketAlertMessage(b.events[0]), "ETH: funding stretched past its own range (longs pay 21.0%/yr). The fade is a mechanical rule, not measured.");
   assert.deepEqual(step(b.seen, boards({ stretched: true, fund: 22 })).events, []);
 });
 
@@ -29,7 +29,7 @@ test("consensus forming, flipping, and a near split that isn't one", () => {
   assert.equal(split.smartSide, "NONE");
   const formed = step(split, boards({ L: 2, S: 12 }));
   assert.deepEqual(formed.events.map((e) => e.kind), ["CONSENSUS_FORMED"]);
-  assert.equal(marketAlertMessage(formed.events[0]), "ETH: tracked traders now agree short (12 short · 2 long). Context, not a graded read.");
+  assert.equal(marketAlertMessage(formed.events[0]), "ETH: tracked traders now agree short (12 short · 2 long). Context, not a strategy.");
   const flipped = step(formed.seen, boards({ L: 12, S: 3 }));
   assert.deepEqual(flipped.events.map((e) => e.kind), ["CONSENSUS_FLIPPED"]);
   assert.deepEqual(step(flipped.seen, boards({ L: 7, S: 10 })).events, [], "dissolving into a split is quiet");

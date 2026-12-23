@@ -113,10 +113,10 @@ export default async function handler(_req: Request, fetchImpl: typeof fetch = f
     });
 
     return new Response(JSON.stringify({
-      source: "Nexus Trading Labs. The board's funding read, per market. Same verdict as THE PLAY on trade.nexustradinglabs.com.",
+      source: "Nexus Trading Labs. The board's funding read, per market. Same read as THE PLAY on trade.nexustradinglabs.com.",
       read: "funding_fade",
       grade,
-      note: "Our scoreboard grades this read in public. `grade` is its live verdict; a read is not an edge until it grades PREDICTIVE. Verify at /proof.",
+      note: "Our scoreboard measures this read in public. `grade` is its live reading, a record and not an edge. Verify at /proof.",
       generated_at: sig.generated_at || new Date().toISOString(),
       signals,
     }), { headers: hdr });

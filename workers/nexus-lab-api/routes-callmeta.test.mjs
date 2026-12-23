@@ -24,9 +24,9 @@ test("public call → 200 with the model; profile name used", async () => {
 
 test("current stamp → graded; old stamp → not graded", async () => {
   const cur = await (await get(`/thesis/${W}/c1/meta`, env([call({ gradedOutcome: "WIN", gradedR: 2, gradeV: GRADE_V })]))).json();
-  assert.match(cur.meta.title, /graded WIN \+2\.00R/);
+  assert.match(cur.meta.title, /settled WIN \+2\.00R/);
   const old = await (await get(`/thesis/${W}/c1/meta`, env([call({ gradedOutcome: "WIN", gradedR: 2, gradeV: GRADE_V - 1 })]))).json();
-  assert.doesNotMatch(old.meta.title, /graded/);
+  assert.doesNotMatch(old.meta.title, /graded|settled (WIN|LOSS)|settled:/);
 });
 
 test("private, holders-only, duplicate copy, unknown id, unknown wallet → 404", async () => {

@@ -3,7 +3,7 @@
 // as a Thesis Engine call (appendToLab → PUT /lab → prepareSeal). So it is graded by the same grader, the same way.
 //
 // What "imported from X" does NOT mean (the honest part, said on screen):
-//   • The grade starts when the call is posted ON NEXUS, at the server's own clock and live mark, never at the post's time.
+//   • The record starts when the call is posted ON NEXUS, at the server's own clock and live mark, never at the post's time.
 //     The grader can't be asked to grade a time before the call existed here: otherwise anyone could import only the posts
 //     that already won. The post's own time is shown beside it as a fact, from the post's id (X ids carry their time).
 //   • Nexus can't tell who wrote the post. The link is the source, not proof of authorship; the call is on the importer's
@@ -235,7 +235,7 @@ export function importProblems(f, { listed = null, source = null } = {}) {
   if (!source) out.push("Paste a link to a post on x.com.");
   const coin = String(f?.coin || "").trim().toUpperCase();
   if (!/^[A-Z][A-Z0-9]{0,11}$/.test(coin)) out.push("Pick the coin.");
-  else if (listed && listed(coin) === false) out.push(`${coin} isn’t a market on Nexus, so it can’t be graded.`);
+  else if (listed && listed(coin) === false) out.push(`${coin} isn’t a market on Nexus, so it can’t be settled.`);
   if (f?.side !== "LONG" && f?.side !== "SHORT") out.push("Pick long or short.");
   const e = pos(f?.entry), s = pos(f?.stop), t = pos(f?.target);
   if (e == null) out.push("Entry must be a price above zero.");
@@ -257,7 +257,7 @@ export function entryVsMarkLine(entry, mark, atMarkPct = 0.3) {
   if (e == null || !(m > 0)) return null;
   const pct = ((e - m) / m) * 100;
   if (Math.abs(pct) <= atMarkPct) return `Entry is at the live price (${fmt(m)}): the call fills when you post.`;
-  return `Entry is ${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 2 : 1)}% ${pct > 0 ? "above" : "below"} the live price (${fmt(m)}). The call waits until price trades at your entry, and is graded from then.`;
+  return `Entry is ${Math.abs(pct).toFixed(pct > -10 && pct < 10 ? 2 : 1)}% ${pct > 0 ? "above" : "below"} the live price (${fmt(m)}). The call waits until price trades at your entry, and is settled from then.`;
 }
 
 /** The post's own time vs now, in words. */
@@ -267,7 +267,7 @@ export function postTimeLine(postedAt, now = Date.now()) {
   const when = new Date(p).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
   const ageH = (now - p) / 3_600_000;
   const age = ageH < 1 ? "under an hour ago" : ageH < 48 ? `${Math.floor(ageH)}h ago` : `${Math.floor(ageH / 24)} days ago`;
-  return `Posted on X ${when} UTC (${age}). The grade starts when you post it here, not then.`;
+  return `Posted on X ${when} UTC (${age}). The record starts when you post it here, not then.`;
 }
 
 /** The call as the Lab stores it. Published (isPublic), graded like any Thesis Engine call. */

@@ -239,10 +239,10 @@ test("a split whose TP2 isn't beyond TP1 is refused at publish and stays private
 test("levels missing or on the wrong side of entry are refused at publish and stay private (2026-10-23)", () => {
   const empty = { v: 1, calls: {}, order: [] };
   const cases = [
-    [{ stopLoss: 105 }, "the levels can't be graded: stop or target on the wrong side of entry"],
-    [{ takeProfit1: 95 }, "the levels can't be graded: stop or target on the wrong side of entry"],
-    [{ takeProfit1: 0 }, "the levels can't be graded: entry, stop or target missing"],
-    [{ stopLoss: undefined }, "the levels can't be graded: entry, stop or target missing"],
+    [{ stopLoss: 105 }, "the levels can't be settled: stop or target on the wrong side of entry"],
+    [{ takeProfit1: 95 }, "the levels can't be settled: stop or target on the wrong side of entry"],
+    [{ takeProfit1: 0 }, "the levels can't be settled: entry, stop or target missing"],
+    [{ stopLoss: undefined }, "the levels can't be settled: entry, stop or target missing"],
   ];
   for (const [bad, reason] of cases) {
     const r = save([], [call({ isPublic: true, ...bad })], empty);

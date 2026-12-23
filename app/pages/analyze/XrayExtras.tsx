@@ -81,10 +81,10 @@ function Box({ title, note, children }: { title: string; note?: string; children
 }
 
 const READS = [
-  { t: "The grade, by window", d: "24H · 7D · 30D · ALL from the Hyperliquid tape. A window grades only once it has enough closed trades (5 / 10 / 20 / 20)." },
+  { t: "The record, by window", d: "24H · 7D · 30D · ALL from the Hyperliquid tape. A window counts only once it has enough closed trades (5 / 10 / 20 / 20)." },
   { t: "The watched record", d: "Realized P&L snapshotted daily from the day we start watching. Lifetime totals flatter; this can’t be back-filled." },
   { t: "Open positions", d: "Both venues. Leverage and liquidation as Hyperliquid reports them; Orderly’s indexer has neither, so they stay blank." },
-  { t: "The copy gate", d: "Copy opens only when the 30D record or a 20-day watched record is net positive, and nothing graded says otherwise." },
+  { t: "The copy gate", d: "Copy opens only when the 30D record or a 20-day watched record is net positive, and nothing on record says otherwise." },
 ];
 
 function HowGradesAccordion() {
@@ -101,7 +101,7 @@ function HowGradesAccordion() {
           padding: "10px 12px", background: "none", border: "none", cursor: "pointer", color: BRIGHT,
           fontFamily: UI, fontSize: 13, fontWeight: 600, textAlign: "left" }}
       >
-        <span>How X-Ray grades <span style={{ color: FOG, fontSize: 11 }}>{open ? "▴" : "▾"}</span></span>
+        <span>How X-Ray works <span style={{ color: FOG, fontSize: 11 }}>{open ? "▴" : "▾"}</span></span>
         <span style={{ fontFamily: MONO, fontSize: 10, color: FOG, letterSpacing: "0.1em" }}>4 CRITERIA</span>
       </button>
       {open && (
@@ -123,10 +123,10 @@ function HowGradesAccordion() {
 
 function HowGradesStrip() {
   return (
-    <section className="nx-obsidian" aria-label="How X-Ray grades" style={{ overflow: "hidden" }}>
+    <section className="nx-obsidian" aria-label="How X-Ray works" style={{ overflow: "hidden" }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "11px 16px", borderBottom: `1px solid ${C.border}` }}>
-        <span style={eyebrow}>How X-Ray grades</span>
+        <span style={eyebrow}>How X-Ray works</span>
         <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>4 criteria · Public data only — nothing to connect, nothing signed.</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
@@ -230,7 +230,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
           </div>
           <div style={{ fontFamily: UI, fontSize: 12, color: FOG, marginTop: 3 }}>
             {daysTracked != null ? `${daysTracked}d watched` : buildingLine(merged)}
-            {gDays > 0 ? ` · ${gDays} graded ${gDays === 1 ? "day" : "days"}` : ""}
+            {gDays > 0 ? ` · ${gDays} watched ${gDays === 1 ? "day" : "days"}` : ""}
           </div>
         </div>
         <span style={{
@@ -305,7 +305,7 @@ function XrayPreviewCard({ address, source, tk, hist, histLoading, onOpen, empty
             {winRate != null ? `${winRate}%` : "—"}
           </div>
           <div style={{ fontFamily: UI, fontSize: 11, color: MUTED, marginTop: 3 }}>
-            {gDays > 0 ? `${wDays} of ${gDays} graded` : "unscored"}
+            {gDays > 0 ? `${wDays} of ${gDays} watched` : "unscored"}
           </div>
         </div>
         <div>
@@ -603,7 +603,7 @@ export function XrayCompare({ a, aLabel, b, bLabel, onClose, onOpen }: {
     <div className="nx-obsidian nx-fade-in" style={{ padding: isMobile ? "14px 14px 12px" : "16px 18px 14px", marginBottom: 22 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-        <div style={eyebrow}>Side by side · same grade, same windows</div>
+        <div style={eyebrow}>Side by side · same measures, same windows</div>
         <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: MUTED, fontFamily: UI, fontSize: 12.5, cursor: "pointer", padding: "6px 0", minHeight: 32 }}>Close compare <LxX size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "160px minmax(0,1fr) minmax(0,1fr)", gap: "0 14px" }}>

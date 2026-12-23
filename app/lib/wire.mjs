@@ -56,7 +56,7 @@ export const WIRE_DEFAULT_FILTER = "pipeline";
 export const WIRE_FILTER_KEY = "nx_wire_filter_v1";
 
 export const HEADLINE_LINE = "A headline, not a read.";
-export const CALL_LINE = "Graded from public price, first touch.";
+export const CALL_LINE = "Settled from public price, first touch.";
 export const WALLET_LINE = "A tracked wallet's own move: not a read, and not a reason to follow it.";
 
 const bare = (s) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "") || null;
@@ -175,7 +175,7 @@ export function callRows(pulse, now = Date.now()) {
     const r = Number(c.r);
     rows.push({
       id: `call-${c.path || `${c.wallet}-${c.at}`}`, kind: "CALL", t: Number(c.at), coin: bare(c.symbol),
-      title: `${bare(c.symbol)} ${side(c.direction)} by ${c.caller || "a caller"} graded ${String(c.outcome || "").toUpperCase()}${Number.isFinite(r) ? ` ${signedR(r)}` : ""}`,
+      title: `${bare(c.symbol)} ${side(c.direction)} by ${c.caller || "a caller"} settled ${String(c.outcome || "").toUpperCase()}${Number.isFinite(r) ? ` ${signedR(r)}` : ""}`,
       detail: callDetail(c), source: engine ? "Engine caller" : "Caller", graded: CALL_LINE, path: c.path || null,
     });
   };
@@ -203,7 +203,7 @@ export function myCallRows(status, now = Date.now()) {
     const base = { coin, source: "Your call", graded: CALL_LINE, path };
     const filled = Number(c.filledAt), posted = Number(c.postedAt);
     if (fresh(filled) && Number.isFinite(posted) && filled > posted + 60_000) {
-      rows.push({ ...base, id: `mine-${c.id}-fill`, kind: "MINE", t: filled, title: `Your ${coin} ${dir} filled at ${c.entryPrice}`, detail: `Live and graded from here · stop ${c.stopLoss}, TP1 ${c.takeProfit1}` });
+      rows.push({ ...base, id: `mine-${c.id}-fill`, kind: "MINE", t: filled, title: `Your ${coin} ${dir} filled at ${c.entryPrice}`, detail: `Live and settled from here · stop ${c.stopLoss}, TP1 ${c.takeProfit1}` });
     }
     const tp1 = Number(c.tp1HitAt), r1 = Number(c.plannedR?.tp1);
     if (fresh(tp1)) {
@@ -212,12 +212,12 @@ export function myCallRows(status, now = Date.now()) {
     const half = Number(c.halfRAt), entry = Number(c.entryPrice), stop = Number(c.stopLoss);
     if (fresh(half) && entry > 0 && stop > 0) {
       const lvl = round6(entry + (entry > stop ? 0.5 : -0.5) * Math.abs(entry - stop));
-      rows.push({ ...base, id: `mine-${c.id}-halfr`, kind: "MINE", t: half, title: `Your ${coin} ${dir} reached +0.5R (${lvl})`, detail: `Still open: graded at TP1 ${c.takeProfit1} or the stop ${c.stopLoss}` });
+      rows.push({ ...base, id: `mine-${c.id}-halfr`, kind: "MINE", t: half, title: `Your ${coin} ${dir} reached +0.5R (${lvl})`, detail: `Still open: settled at TP1 ${c.takeProfit1} or the stop ${c.stopLoss}` });
     }
     const g = c.graded, gt = Number(g?.at ?? g?.exitedAt), r = Number(g?.r);
     if (g && (g.outcome === "WIN" || g.outcome === "LOSS") && fresh(gt)) {
       const how = { TIME: "time stop", TRAIL: "trail", BE: "stop at entry" }[c.exitReason] || null;
-      rows.push({ ...base, id: `mine-${c.id}-graded`, kind: "MINE", t: gt, title: `Your ${coin} ${dir} graded ${g.outcome}${Number.isFinite(r) ? ` ${signedR(r)}` : ""}`, detail: how ? `Closed on the ${how}` : null });
+      rows.push({ ...base, id: `mine-${c.id}-graded`, kind: "MINE", t: gt, title: `Your ${coin} ${dir} settled ${g.outcome}${Number.isFinite(r) ? ` ${signedR(r)}` : ""}`, detail: how ? `Closed on the ${how}` : null });
     }
   }
   // Orders that expired unfilled: not a win, not a loss (plans v2; callStatus.mjs fillEventMessage words).
@@ -283,7 +283,7 @@ export function wireSummary(rows, lastSeenAt, now = Date.now()) {
   const wallets = count(["WALLET", "TIER"]);
   if (wallets) parts.push(plural(wallets, "wallet move", "wallet moves"));
   const calls = count(["CALL"]);
-  if (calls) parts.push(plural(calls, "call graded", "calls graded"));
+  if (calls) parts.push(plural(calls, "call settled", "calls settled"));
   const mine = count(["MINE"]);
   if (mine) parts.push(plural(mine, "update on your calls", "updates on your calls"));
   const lead = looked ? `since your last look ${wireWhen(seen, now)}${wireWhen(seen, now) === "now" ? "" : " ago"}` : "in the last day";

@@ -11,7 +11,7 @@ import { OG_HOST } from "./xHandleCard.mjs";
 import { xShareHref } from "./xShare.mjs";
 
 export const XBOARD_TOP = 5;
-export const XBOARD_FOOTER = "Verified X handles only · Graded from Nexus post time";
+export const XBOARD_FOOTER = "Verified X handles only · Settled from Nexus post time";
 export const XBOARD_EMPTY_NOTE = "No verified author has enough closed calls to rank yet.";
 export const XBOARD_UNREAD_NOTE = "The board couldn’t be read right now.";
 export const XBOARD_PATH = "trade.nexustradinglabs.com/feed?board=x";
@@ -72,7 +72,7 @@ export function xBoardImageUrl(reply) {
 // X caches a link's card per URL, so the shared link carries the card's own version (?v=, the same fingerprint as
 // /og/xboard.png?v=) while at least one author ranks: when the top 5 changes the URL changes and X reads the new card.
 // The gate only looks at `board`, so the extra param changes nothing about the page. Nothing ranked = the plain link.
-export const XBOARD_SHARE_TEXT = "Verified X Leaderboard on Nexus — graded from Nexus post time, never the X post’s time.";
+export const XBOARD_SHARE_TEXT = "Verified X Leaderboard on Nexus — settled from Nexus post time, never the X post’s time.";
 const SHARE_ORIGIN_FALLBACK = "https://trade.nexustradinglabs.com";
 
 /** The board's shareable link: <origin>/feed?board=x, plus &v=<card version> while someone ranks. `reply` = GET /x/leaderboard's JSON. */

@@ -52,7 +52,7 @@ test("topics: calls + agent on, social + following off, by default", () => {
 
 test("payload: a graded call opens the call, an agent alert opens the agent", () => {
   const p = notifPayload({ id: "n1", type: "call_resolved", message: "BTC LONG hit target — +1.5R", thesisId: "t9" }, W.toUpperCase());
-  assert.deepEqual(p, { title: "Call graded", body: "BTC LONG hit target — +1.5R", url: `/feed/thesis/${W}/t9`, tag: "n1" });
+  assert.deepEqual(p, { title: "Call settled", body: "BTC LONG hit target — +1.5R", url: `/feed/thesis/${W}/t9`, tag: "n1" });
   assert.equal(notifPayload({ type: "agent_trade", message: "m", url: "/lab?tab=agent" }, W).url, "/lab?tab=agent");
   assert.equal(notifPayload({ type: "agent_trade", message: "m", url: "https://evil.com" }, W).url, "/");
 });

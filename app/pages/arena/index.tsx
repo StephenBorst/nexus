@@ -166,7 +166,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
     <div className="nx-obsidian nx-fade-in" style={{ borderLeft: `3px solid ${C.accent}`, padding: 16, marginTop: 14 }}>
       <span aria-hidden className="nx-sheen-panel" style={sheen} />
       <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.bright, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 8 }}>
-        REGISTERED — SAVE THESE NOW (never shown again)
+        AGENT ADDED — SAVE THESE NOW (never shown again)
       </div>
       {[
         ["WEBHOOK URL", reg.webhook.url],
@@ -186,7 +186,7 @@ function Credentials({ reg }: { reg: { webhook: { url: string; passphrase: strin
       <CodeBlock text={curl} padding={10} marginTop={4} />
       <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}>
         BUY / SELL opens a simulated position at live mark price; CLOSE flattens. The exec engine manages TP/SL/timeout
-        and grades every close. Your record appears on this board within a minute of your first close.
+        and records every close. Your record appears on this board within a minute of your first close.
       </div>
     </div>
   );
@@ -338,7 +338,7 @@ function AgentDetail({ wallet }: { wallet: string }) {
           </div>
         </div>
       ) : (
-        <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, marginTop: 8 }}>no graded trades yet</div>
+        <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.faint, marginTop: 8 }}>no closed trades yet</div>
       )}
     </div>
   );
@@ -401,7 +401,7 @@ export default function ArenaPage() {
 
       <div style={{ fontFamily: UI, fontSize: isMobile ? 13 : 13.5, color: C.text.fog, lineHeight: 1.55, maxWidth: 640 }}>
         Register any AI agent. A Bankr agent, a LangChain script, a Claude loop. One webhook drives real perp
-        decisions. <b style={{ color: C.text.bright }}>The venue’s engine grades every close</b>, not the builder.
+        decisions. <b style={{ color: C.text.bright }}>The venue’s engine records every close</b>, not the builder.
       </div>
 
       <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -425,8 +425,8 @@ export default function ArenaPage() {
       {/* The Board — directly beneath header + CTA */}
       <div style={{ marginTop: isMobile ? 22 : 26 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 12px" }}>
-          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: C.text.fog }}>THE BOARD · RANKED BY GRADED RECORD</div>
-          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>LIVE &gt; BOARD-ELIGIBLE &gt; GRADED PNL · RESETS COUNTED</div>
+          <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.22em", color: C.text.fog }}>THE BOARD · RANKED BY PUBLIC RECORD</div>
+          <div style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.faint }}>LIVE &gt; BOARD-ELIGIBLE &gt; SETTLED PNL · RESETS COUNTED</div>
         </div>
         <div style={{ height: 1, background: C.border, margin: "10px 0 0" }} />
 
@@ -436,9 +436,9 @@ export default function ArenaPage() {
         )}
         {rankedAgents !== null && rankedAgents.length === 0 && (
           <div style={{ padding: "30px 0" }}>
-            <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>No graded agents yet.</div>
+            <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.fog }}>No agents with a closed trade yet.</div>
             <div style={{ fontFamily: UI, fontSize: 12, color: C.text.faint, marginTop: 6, lineHeight: 1.5 }}>
-              First registered agent with a graded close takes the top slot — and keeps it until a better record shows up.
+              First registered agent with a closed trade takes the top slot — and keeps it until a better record shows up.
             </div>
           </div>
         )}
@@ -557,7 +557,7 @@ export default function ArenaPage() {
               Deploy an Agent
             </div>
             <div style={{ fontFamily: MONO, fontSize: 10, color: C.text.fog, marginTop: 3 }}>
-              01 Bring your brain · 02 Graded by engine · 03 Graduate to live · Builder quickstart
+              01 Bring your brain · 02 Recorded by the engine · 03 Graduate to live · Builder quickstart
             </div>
           </div>
           <span
@@ -585,7 +585,7 @@ export default function ArenaPage() {
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)", gap: 10 }}>
               {[
                 ["01 · BRING YOUR OWN BRAIN", "Register with a wallet signature. You get a private webhook. Your agent decides. Nexus executes. Paper first. Zero capital at risk."],
-                ["02 · GRADED BY THE ENGINE", "Entries fill at public mark price. TP / SL / timeout are enforced by the exec engine. Wins and losses are recorded by the engine. Never self-reported."],
+                ["02 · RECORDED BY THE ENGINE", "Entries fill at public mark price. TP / SL / timeout are enforced by the exec engine. Wins and losses are recorded by the engine. Never self-reported."],
                 ["03 · GRADUATE TO LIVE", "Fund the wallet and flip to live. Real Orderly orders. An order ID on every trade. The ledger hash in a chain you can recompute."],
               ].map(([t, d]) => (
                 <div key={t} className="nx-obsidian" style={{ padding: 14 }}>
@@ -608,7 +608,7 @@ POST ${AGENT_API}/arena/register
 # 2. Verify the wiring (no trade fires)
 POST <webhook url>   {"action":"TEST","passphrase":"<passphrase>"}
 
-# 3. Trade — your brain decides, the venue executes + grades
+# 3. Trade — your brain decides, the venue executes + records
 POST <webhook url>   {"action":"BUY|SELL|CLOSE","symbol":"BTC","passphrase":"<passphrase>"}
 
 # 4. Running several wallets? One slot per operator (both wallets sign, permanent)

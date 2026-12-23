@@ -62,10 +62,10 @@ const ALERT_DAYS = 7;
 /** The owner digest's items: one per change for a week, or one when the check itself couldn't run. */
 export function historyItems(history, now = Date.now()) {
   if (!history) return [];
-  if (history.error) return [{ key: "history:unread", text: `The scoreboard couldn't check its settled events against the last build (${history.error}). Grades are served, unchecked.` }];
+  if (history.error) return [{ key: "history:unread", text: `The scoreboard couldn't check its settled events against the last build (${history.error}). Records are served, unchecked.` }];
   return (history.changes || []).filter((c) => now - Date.parse(c.at) < ALERT_DAYS * 86400_000).map((c) => {
     const [axis, line] = c.id.split(":");
-    return { key: `history:${c.id}:${c.at}`, text: `${axis} (${line} coins): events already settled by ${c.until.slice(0, 10)} changed between two scoreboard builds, ${c.was} → ${c.now}${c.was === c.now ? " (same count, different events or results)" : ""}. Expected only after a logged measurement change; otherwise history was lost or rewritten. Check before trusting its stage.` };
+    return { key: `history:${c.id}:${c.at}`, text: `${axis} (${line} coins): events already settled by ${c.until.slice(0, 10)} changed between two scoreboard builds, ${c.was} → ${c.now}${c.was === c.now ? " (same count, different events or results)" : ""}. Expected only after a logged measurement change; otherwise history was lost or rewritten. Check before trusting its record.` };
   });
 }
 
@@ -80,6 +80,6 @@ export function slowBuildItems(took) {
   const { ms, loadMs } = took && typeof took === "object" ? took : { ms: took };
   if (!(Number(ms) >= SLOW_BUILD_MS)) return [];
   const s = (x) => Math.round(x / 1000);
-  const split = Number.isFinite(loadMs) ? ` (${s(loadMs)} s reading history, ${s(ms - loadMs)} s grading and storing)` : "";
+  const split = Number.isFinite(loadMs) ? ` (${s(loadMs)} s reading history, ${s(ms - loadMs)} s measuring and storing)` : "";
   return [{ key: "scoreboard:slow", text: `The scoreboard rebuild took ${s(ms)} s on the clock${split}. The hourly run has 15 min of CPU, so the board keeps updating, but a rebuild started by a visitor stops at 30 s of CPU. It grows as history is kept: make the build cheaper.` }];
 }

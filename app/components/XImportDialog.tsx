@@ -142,7 +142,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
     source ? postTimeLine(source.postedAt) : null,
     entryVsMarkLine(fields.entry, mark),
     read?.targetDefaulted ? "The post has no target: we set one at 1.5R (1.5× the stop distance). Change it if the post meant another." : null,
-    read && read.extraTargets > 0 ? `The post lists ${read.extraTargets + 1} targets. A call is graded on one: we used the first. Change it if you like.` : null,
+    read && read.extraTargets > 0 ? `The post lists ${read.extraTargets + 1} targets. A call is settled on one: we used the first. Change it if you like.` : null,
     ...(read?.notes ?? []),
     read && read.missing.length ? `Couldn’t read the ${read.missing.join(", ")} from the post. Fill ${read.missing.length > 1 ? "them" : "it"} in.` : null,
   ].filter(Boolean) as string[];
@@ -179,7 +179,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: MONO, fontSize: 15, fontWeight: 600, color: C.text.bright }}>Import a call from X</div>
             <div style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, marginTop: 4, lineHeight: 1.5 }}>
-              Turn a setup you posted on X into a graded call here.
+              Turn a setup you posted on X into a public call here.
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="nx-press"
@@ -188,7 +188,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
         {posted ? (
           <div style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, lineHeight: 1.6 }}>
-            <div style={{ marginBottom: 6 }}>Posted. Your {coin} {fields.side?.toLowerCase()} is live and graded from now.</div>
+            <div style={{ marginBottom: 6 }}>Posted. Your {coin} {fields.side?.toLowerCase()} is live and counts from now.</div>
             <div style={{ fontSize: 12.5, color: C.text.muted, marginBottom: recordLine ? 6 : 14 }}>It shows on the feed with a “From X” link to the post.</div>
             {recordLine && source && (
               <div style={{ fontSize: 13, color: recordLine.verified ? C.text.bright : C.text.fog, marginBottom: 14 }}>
@@ -279,7 +279,7 @@ export function XImportDialog({ walletAddress, onClose, initialLink }: {
 
             {/* 3. What posting means */}
             <div style={{ marginTop: 14, padding: 12, border: `1px solid ${C.border}`, borderRadius: 4, background: C.surfaceAlt, fontFamily: UI, fontSize: 12.5, color: C.text.muted, lineHeight: 1.55 }}>
-              Graded like every call here: from public price, the first touch of target or stop. The grade starts when you post, not at the post’s time on X.
+              Settled like every call here: from public price, the first touch of target or stop. The record starts when you post, not at the post’s time on X.
               Nexus can’t confirm who wrote the post, so the call goes on your record with a link back to it. A posted call can’t be edited or deleted.
             </div>
 

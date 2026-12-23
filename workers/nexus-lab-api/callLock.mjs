@@ -193,7 +193,7 @@ export function sealTheses({ prev, incoming, registry, now, ownedElsewhere = new
         : splitPlan(t)?.invalid ? "a split exit needs TP2 beyond TP1"
         // validated as of the server's publish time (the time stop is read from calls published from
         // TIME_STOP_FROM_MS, and createdAt becomes `now` below): an old client createdAt can't skip it
-        : callInvalidReason({ ...t, createdAt: now }) ? `the levels can't be graded: ${callInvalidReason({ ...t, createdAt: now })}`
+        : callInvalidReason({ ...t, createdAt: now }) ? `the levels can't be settled: ${callInvalidReason({ ...t, createdAt: now })}`
         : null;
       if (why) {
         refused.push({ id, reason: why });

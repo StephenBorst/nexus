@@ -1,7 +1,7 @@
 // ── Binding a paper wallet to a registered read, signed by the owner (borst, 2026-11-13) ─────────────
 // The owner pastes a fresh wallet on /ops and signs once; lab-api (routes-paperclaim.mjs) checks it and stores it, and
 // that wallet's record is the read's own from then on. The record writer (tools/pipeline/records.mjs) copies it into
-// pipelineRecords.mjs, so git keeps it too. Any registered read can have one (borst 2026-12-23: the TRADEABLE condition is
+// pipelineRecords.mjs, so git keeps it too. Any registered read can have one (borst 2026-12-23: the old stage condition is
 // gone with the stages).
 //
 // The point of the checks: the wallet is bound BEFORE it has a trade. Nobody can run three wallets and keep the best

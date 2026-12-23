@@ -107,7 +107,7 @@ export function watchlistForCopilot(watch, reply) {
         changed_since: r.first ? "first look: watching from now" : r.changes,
       };
     }),
-    note: "The Watching panel on Lab home, read as is. 'changed_since' = the same changes the market alerts fire on (funding stretched, 2× smart-money consensus formed or flipped, forecast ±15 pts). Inputs, not a grade.",
+    note: "The Watching panel on Lab home, read as is. 'changed_since' = the same changes the market alerts fire on (funding stretched, 2× smart-money consensus formed or flipped, forecast ±15 pts). Inputs, not a call.",
   };
 }
 
@@ -118,8 +118,8 @@ export const CALL_STATE_WORDS = Object.freeze({
   WORKING: "waiting for the entry to trade",
   OPEN: "live (the entry traded)",
   RUNNER: "split call, first target hit, second half running",
-  UNCHECKED: "posted, not checked by the grader yet",
-  INVALID: "can never be graded (levels on the wrong side); stays published, counts nowhere",
+  UNCHECKED: "posted, not checked against price yet",
+  INVALID: "can never be settled (levels on the wrong side); stays published, counts nowhere",
 });
 
 // How a graded call closed, when it wasn't a plain TP / stop (declared time stop; plans v2's breakeven runner).
@@ -152,7 +152,7 @@ export function callsForCopilot(reply, { max = 8 } = {}) {
     open_calls: open, more_open: Math.max(0, reply.calls.length - max),
     recent_graded: recent,
     ...(reply.marksAvailable === false ? { marks: "unread right now: no live distances" } : reply.marksStale ? { marks: `stale (${reply.markAgeSec}s old)` } : {}),
-    note: "state = the grader's stamp. mark / move_r / *_away_r are live distances in units of the call's risk, not a grade: a mark through the entry is a fill only once the grader stamps it. Public calls only.",
+    note: "state = the last stamp from public price. mark / move_r / *_away_r are live distances in units of the call's risk, not a result: a mark through the entry is a fill only once that check stamps it. Public calls only.",
   };
 }
 
@@ -196,9 +196,9 @@ export function scoreboardForCopilot(sc) {
         : "accruing — not yet rated",
       vs_random: a.random?.bySide ? { long: vsRandom(a.random.bySide.LONG), short: vsRandom(a.random.bySide.SHORT) } : null,
     })),
-    note: "registered_reads = the reads under test, graded on NEW data only (events since new_data_since); status = running or stopped; live = switched to real money by hand (none is unless it says true). axes = every read on all recorded history (old data, in-sample). " +
-      "Judge each side against its random entry, never against zero: a side that made money while trailing its random entry rode the market; a side that lost less than its random entry still lost. " +
-      "PREDICTIVE is graded against zero. A read is not an edge until it BEATS_RANDOM on its side. We publish the misses too.",
+    note: "registered_reads = the reads under test, measured on NEW data only (events since new_data_since); status = running or stopped; live = switched to real money by hand (none is unless it says true). axes = every read on all recorded history (old data, in-sample). " +
+      "Compare each side with its random entry, never with zero: a side that made money while trailing its random entry rode the market; a side that lost less than its random entry still lost. " +
+      "PREDICTIVE is measured against zero. A read is not an edge until it BEATS_RANDOM on its side. We publish the misses too.",
   };
 }
 
@@ -239,6 +239,6 @@ export function wireForCopilot(wire, mine, { coin = null, filter = null, lastLoo
     coming_up_12h: soon,
     ...(released.length ? { released_18h: released } : {}),
     ...(unread.length ? { unread } : {}),
-    note: "The Wire on Lab home, read as is: what changed in the last day, newest first, each row with its own source and grade line (a headline is not a read; a tracked wallet's move is not a reason to follow it; 'Your call' rows are the user's own calls as the grader stamped them). Never add rows up into a direction or a call. `released_18h` = US releases with the actual read from the publisher ('actual not read yet' = not read; never fill one in) and BTC's own 15-minute move after: state both, never say the print moved the price. A source in `unread` was not read: say so, never 'nothing happened'.",
+    note: "The Wire on Lab home, read as is: what changed in the last day, newest first, each row with its own source line (a headline is not a read; a tracked wallet's move is not a reason to follow it; 'Your call' rows are the user's own calls as they were stamped from public price). Never add rows up into a direction or a call. `released_18h` = US releases with the actual read from the publisher ('actual not read yet' = not read; never fill one in) and BTC's own 15-minute move after: state both, never say the print moved the price. A source in `unread` was not read: say so, never 'nothing happened'.",
   };
 }

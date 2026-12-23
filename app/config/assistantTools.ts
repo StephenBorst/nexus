@@ -100,7 +100,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "q_signals",
     description:
-      "Read the trader's most recent Quotient Q-Signals pull (a prediction-market model FAIR VALUE vs the live venue price), focused on the PERP-tradeable slice — crypto price-target markets mapped to an Orderly perp with a LONG/SHORT lean. This reads their LAST PAID pull cached in the browser; Q-Signals is pay-per-pull, so this does NOT spend anything. If nothing is cached, tell them to open The Lab → Market Intel → Q Signals and hit Load first. Use for 'what is Quotient flagging', 'any Q signal on BTC', 'perp reads from Q'. Each row is a PROMPT to investigate + stake a graded call, never advice — the spread means Q's model and the venue disagree. Offer to draft a thesis (draft_thesis) or open the perp.",
+      "Read the trader's most recent Quotient Q-Signals pull (a prediction-market model FAIR VALUE vs the live venue price), focused on the PERP-tradeable slice — crypto price-target markets mapped to an Orderly perp with a LONG/SHORT lean. This reads their LAST PAID pull cached in the browser; Q-Signals is pay-per-pull, so this does NOT spend anything. If nothing is cached, tell them to open The Lab → Market Intel → Q Signals and hit Load first. Use for 'what is Quotient flagging', 'any Q signal on BTC', 'perp reads from Q'. Each row is a PROMPT to investigate + post a public call, never advice — the spread means Q's model and the venue disagree. Offer to draft a thesis (draft_thesis) or open the perp.",
     input_schema: {
       type: "object",
       properties: { perpsOnly: { type: "boolean", description: "Only the perp-mapped (tradeable) signals. Default true." } },
@@ -127,7 +127,7 @@ export const TOOLS: ToolDef[] = [
         available: true, loadedMinutesAgo: ageMin, paidUsd: cache.usd ?? null,
         perpCount: cache.board?.perpCount ?? sigs.filter((x) => x.perp).length, count: sigs.length,
         signals: sigs,
-        note: "Q's fair value vs the live venue. A prompt to investigate + stake a graded call, not advice.",
+        note: "Q's fair value vs the live venue. A prompt to investigate + post a public call, not advice.",
       });
     },
   },
@@ -236,7 +236,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_operator_profile",
     description:
-      "Get the OPERATOR PROFILE — the Lab's single synthesized read of a trader, and the RIGHT starting point for any 'how am I doing', 'what kind of trader am I', 'what should I work on' question. Composes the graded-call record into: an archetype (e.g. 'Fat-tail trend-follower'), expectancy + profit factor, WHICH MARKET REGIME their edge lives and dies in, plan quality (were the calls well-formed when posted), and conviction calibration (do they size up on their best ideas). FOR THE CONNECTED USER it ALSO includes the BEHAVIORAL/EMOTIONAL reads from their own fills — TILT (trading worse right after a loss), OVERTRADING (the extra trades after your first couple each day bleeding), SIZING (betting bigger after a loss = revenge, or after a win = pressing), and SESSION (which UTC hours pay) — the private half competitors can't grade, and usually where the real money leaks are. These are the SAME reads the Lab's Operator Profile and Briefing show, so your coaching stays congruent with the app. Omit `wallet` for the connected user (full read); pass a wallet to read any public profile (graded-only). PREFER THIS OVER get_my_edge for overall assessment. Graded reads are verifiable from public price; behavioral reads are private and for coaching only — never state them about anyone but the connected user. Respect the `tier` field: FORMING means small sample — say so rather than stating conclusions.",
+      "Get the OPERATOR PROFILE — the Lab's single synthesized read of a trader, and the RIGHT starting point for any 'how am I doing', 'what kind of trader am I', 'what should I work on' question. Composes the closed-call record into: an archetype (e.g. 'Fat-tail trend-follower'), expectancy + profit factor, WHICH MARKET REGIME their edge lives and dies in, plan quality (were the calls well-formed when posted), and conviction calibration (do they size up on their best ideas). FOR THE CONNECTED USER it ALSO includes the BEHAVIORAL/EMOTIONAL reads from their own fills — TILT (trading worse right after a loss), OVERTRADING (the extra trades after your first couple each day bleeding), SIZING (betting bigger after a loss = revenge, or after a win = pressing), and SESSION (which UTC hours pay) — the private half competitors can't see, and usually where the real money leaks are. These are the SAME reads the Lab's Operator Profile and Briefing show, so your coaching stays congruent with the app. Omit `wallet` for the connected user (full read); pass a wallet to read any public profile (public record only). PREFER THIS OVER get_my_edge for overall assessment. Public reads are verifiable from public price; behavioral reads are private and for coaching only — never state them about anyone but the connected user. Respect the `tier` field: FORMING means small sample — say so rather than stating conclusions.",
     input_schema: { type: "object", properties: { wallet: { type: "string", description: "Optional wallet address; defaults to the connected user." } } },
     run: async (args, ctx) => {
       const addr = String(args.wallet || ctx.wallet || "").trim();
@@ -247,7 +247,7 @@ export const TOOLS: ToolDef[] = [
       if (!process?.calls) {
         return JSON.stringify({
           calls: 0,
-          note: "No resolved public calls yet, so there is no graded record to read. A profile needs calls posted PUBLIC that have since resolved against real price. Say this plainly instead of inferring a profile from nothing.",
+          note: "No resolved public calls yet, so there is no public record to read. A profile needs calls posted PUBLIC that have since resolved against real price. Say this plainly instead of inferring a profile from nothing.",
         });
       }
       // Connected user (no explicit wallet): compose the FULL private profile — graded reads
@@ -301,7 +301,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_call_advice",
     description:
-      "Sanity-check a SPECIFIC trade idea BEFORE it is posted or taken. Given a symbol (and optionally direction + entry/stop/target), returns: the market regime that symbol is in RIGHT NOW (trending up/down or chopping, and its volatility), the user's own graded record IN THAT REGIME, and any defects in the proposed plan — entry the market has already run past, a stop inside the noise, a stop too wide to be risk control, or an R:R that doesn't match the levels. Use whenever the user is considering a trade, asks 'should I take this', or drafts a thesis. This runs the SAME functions that will grade the call later, so the warnings match how it will actually be judged. Report what it returns; do not turn it into an instruction to trade.",
+      "Sanity-check a SPECIFIC trade idea BEFORE it is posted or taken. Given a symbol (and optionally direction + entry/stop/target), returns: the market regime that symbol is in RIGHT NOW (trending up/down or chopping, and its volatility), the user's own public record IN THAT REGIME, and any defects in the proposed plan — entry the market has already run past, a stop inside the noise, a stop too wide to be risk control, or an R:R that doesn't match the levels. Use whenever the user is considering a trade, asks 'should I take this', or drafts a thesis. This runs the SAME functions that will settle the call later, so the warnings match how it will actually settle. Report what it returns; do not turn it into an instruction to trade.",
     input_schema: {
       type: "object",
       properties: {
@@ -325,7 +325,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_top_agents",
     description:
-      "Get the public TRUSTLESS autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real hash-chained trade ledger (not anchored on-chain). Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
+      "Get the public autonomous-agent leaderboard: agents ranked by risk-adjusted score over their real hash-chained trade ledger (not anchored on-chain). Use to compare agent strategies or answer 'who are the top agents'. The user can ⚡ Autocopy any of these — their own agent mirrors the leader's trades at their own risk (see open_autocopy).",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/agents/leaderboard`);
@@ -338,7 +338,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_carry_sleeve",
     description:
-      "Get the HOUSE CARRY SLEEVE: Nexus's OWN market-neutral funding-carry strategy, run transparently in PAPER with a live equity curve on /proof. It longs the most-negative-funding perp and shorts the most-positive WITHIN each sector, so market moves cancel and funding income is what's left. It is the strategy the team kept after backtesting its own in public (directional prediction backtested as a dead end; the receipts are on /proof), and it is still a PAPER record, not a graded edge: say so. Use for 'what is the carry sleeve', 'how is the house strategy doing', 'is funding carry working', or to tell the transparency story. Key field: carry share % = how much of the P&L is funding vs price — high means it's real carry, not price luck.",
+      "Get the HOUSE CARRY SLEEVE: Nexus's OWN market-neutral funding-carry strategy, run transparently in PAPER with a live equity curve on /proof. It longs the most-negative-funding perp and shorts the most-positive WITHIN each sector, so market moves cancel and funding income is what's left. It is the strategy the team kept after backtesting its own in public (directional prediction backtested as a dead end; the receipts are on /proof), and it is still a PAPER record, not a measured edge: say so. Use for 'what is the carry sleeve', 'how is the house strategy doing', 'is funding carry working', or to tell the transparency story. Key field: carry share % = how much of the P&L is funding vs price — high means it's real carry, not price luck.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${CARRY_API}/carry/status`);
@@ -359,7 +359,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_arena",
     description:
-      "Get the NEXUS ARENA board: external AI trading agents (built by anyone — Bankr bots, LangChain scripts, LLM loops) that registered a wallet and trade through the venue's webhook rail. Records are graded by the venue engine (paper = simulated at public mark price, live = real Orderly orders on the hash-chained ledger; anchoring paused) — never self-reported. Use for 'what is the arena', 'which AI agents are competing', or when the user asks how to plug their own bot in (point them to /arena and trade.nexustradinglabs.com/arena-api.md).",
+      "Get the NEXUS ARENA board: external AI trading agents (built by anyone — Bankr agents, LangChain scripts, LLM loops) that registered a wallet and trade through the venue's webhook rail. Records are settled by the venue engine (paper = simulated at public mark price, live = real Orderly orders on the hash-chained ledger; anchoring paused) — never self-reported. Use for 'what is the arena', 'which AI agents are competing', or when the user asks how to plug their own agent in (point them to /arena and trade.nexustradinglabs.com/arena-api.md).",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/arena/agents`);
@@ -399,7 +399,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_funding_venues",
     description:
-      "Funding for the same coin on Orderly, Hyperliquid and OKX, each annualized from its own period (%/yr; positive = longs pay), and the gap = Orderly minus the others' average. With a coin: that coin's row. Without: the widest gaps. Use for 'is funding high here vs elsewhere', 'where is funding cheaper'. An input, not graded. Never call a gap arbitrage, free money or an edge: fees on two venues, funding resets every period and the price legs move (the note says so; pass it on). A venue in `unread` was not read: say so, never treat it as 0.",
+      "Funding for the same coin on Orderly, Hyperliquid and OKX, each annualized from its own period (%/yr; positive = longs pay), and the gap = Orderly minus the others' average. With a coin: that coin's row. Without: the widest gaps. Use for 'is funding high here vs elsewhere', 'where is funding cheaper'. An input, not measured. Never call a gap arbitrage, free money or an edge: fees on two venues, funding resets every period and the price legs move (the note says so; pass it on). A venue in `unread` was not read: say so, never treat it as 0.",
     input_schema: { type: "object", properties: { coin: { type: "string", description: "Optional ticker, e.g. ETH" } } },
     run: async (args) => {
       const coin = args.coin ? shortTicker(String(args.coin)) : "";
@@ -412,7 +412,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_my_calls",
     description:
-      "The user's PUBLISHED calls (the graded theses), live: each open call's state from the grader (waiting for the entry, live, split runner, not checked yet, can't be graded), its levels and planned R, and the mark's distance to the stop and target in R; plus the last few graded results. Use for 'did my BTC call fill', 'how are my calls doing', 'how close is my stop'. Pass a wallet to read anyone's public calls. Distances are not a grade: a fill or a result counts only once the grader stamps it. Not trades on the exchange (get_open_positions has those).",
+      "The user's PUBLISHED calls (theses posted publicly), live: each open call's state from the price check (waiting for the entry, live, split runner, not checked yet, can't be settled), its levels and planned R, and the mark's distance to the stop and target in R; plus the last few settled results. Use for 'did my BTC call fill', 'how are my calls doing', 'how close is my stop'. Pass a wallet to read anyone's public calls. Distances are not a rating: a fill or a result counts only once the price check stamps it. Not trades on the exchange (get_open_positions has those).",
     input_schema: { type: "object", properties: { wallet: { type: "string", description: "Optional 0x… wallet; defaults to the connected user." } } },
     run: async (args, ctx) => {
       const w = String(args.wallet || ctx.wallet || "").trim().toLowerCase();
@@ -426,7 +426,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_wire",
     description:
-      "THE WIRE, as Lab home shows it: what changed in the last day, newest first, from every board on one clock: headlines, registered reads opening or closing paper trades, funding crossing its stated line, tracked wallets moving ≥ $10k, graded calls, and (with a wallet) the user's OWN calls filling, reaching +0.5R or TP1, getting graded or expiring; plus what's scheduled in the next 12h. Use for 'what changed today', 'catch me up', 'what's happening on ETH', 'anything on my calls'. Filter: news, reads, markets, wallets, calls, mine. Each row keeps its source and grade line: pass them on, never add rows up into a direction or a call. `new_since_last_look` = rows since the user last opened the Wire (read only). A source in `unread` was not read: say so.",
+      "THE WIRE, as Lab home shows it: what changed in the last day, newest first, from every board on one clock: headlines, registered reads opening or closing paper trades, funding crossing its stated line, tracked wallets moving ≥ $10k, closed calls, and (with a wallet) the user's OWN calls filling, reaching +0.5R or TP1, getting settled or expiring; plus what's scheduled in the next 12h. Use for 'what changed today', 'catch me up', 'what's happening on ETH', 'anything on my calls'. Filter: news, reads, markets, wallets, calls, mine. Each row keeps its source line: pass it on, never add rows up into a direction or a call. `new_since_last_look` = rows since the user last opened the Wire (read only). A source in `unread` was not read: say so.",
     input_schema: {
       type: "object",
       properties: {
@@ -455,7 +455,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_watchlist",
     description:
-      "The user's WATCHING list (the coins they starred, kept on this device): each coin's price, 24h move, the move since they last looked, and what changed since then (funding stretched, smart-money 2× consensus formed or flipped, forecast moved ±15 pts). Use for 'what moved on my watchlist', 'anything change on my coins', 'catch me up'. Inputs, not a grade; empty = tell them how to star a coin.",
+      "The user's WATCHING list (the coins they starred, kept on this device): each coin's price, 24h move, the move since they last looked, and what changed since then (funding stretched, smart-money 2× consensus formed or flipped, forecast moved ±15 pts). Use for 'what moved on my watchlist', 'anything change on my coins', 'catch me up'. Inputs, not a rating; empty = tell them how to star a coin.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const watch = readWatch();
@@ -485,7 +485,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_market_read",
     description:
-      "THE default for 'read ETH for me', 'what's going on with SOL', 'what do the boards say on X'. Returns the same one-coin read the market drawer shows: funding, tape, smart money, graded callers, forecasts, catalysts and open calls, each as one plain line, and under each lens the LIVE grade of its nearest graded rule from the scoreboard (or 'not graded'). Relay the lens lines and their grade lines as given. NEVER add the lenses up into a verdict, score or conviction, and never call a lens 'graded' unless its grade line says the exact rule is. Offer to open the coin's drawer read in the app or draft a call the trader sets the side for.",
+      "THE default for 'read ETH for me', 'what's going on with SOL', 'what do the boards say on X'. Returns the same one-coin read the market drawer shows: funding, tape, smart money, callers, forecasts, catalysts and open calls, each as one plain line, and under each lens the LIVE numbers of its nearest measured rule from the scoreboard (or 'not measured'). Relay the lens lines and their record lines as given. NEVER add the lenses up into a score, conviction or call, and never call a lens 'measured' unless its record line says the exact rule is. Offer to open the coin's drawer read in the app or draft a call the trader sets the side for.",
     input_schema: {
       type: "object",
       properties: { symbol: { type: "string", description: "Ticker (BTC, ETH, SOL…)." } },
@@ -501,14 +501,14 @@ export const TOOLS: ToolDef[] = [
         coin: d.coin, price: d.price, change_24h_pct: d.change24hPct,
         lenses: (d.lenses as Lens[]).map((l) => ({ lens: l.label, read: l.line, caution: l.detail ?? null, grade: l.graded ?? null })),
         unread: d.unread ?? [],
-        note: "Inputs, not a verdict. None of these is a graded signal on this coin; each grade line names exactly what the scoreboard graded. Don't sum them into a call.",
+        note: "Inputs, not a call. None of these is a measured strategy on this coin; each record line names exactly what the scoreboard measured. Don't sum them into a call.",
       });
     },
   },
   {
     name: "get_read",
     description:
-      "Get THE READ — every input on ONE coin, the same inputs the Lab's Read panel shows at the decision, for a deeper look than get_market_read: funding fade + on-chain smart money + graded callers + historical base rate + spot-perp basis + CVD aggressor-flow divergence + order-book imbalance + liq-magnet pull (target vs counter) + the pending liquidation magnets + the options vol regime. PLUS two meta-reads that modulate trust: setup MOMENTUM (is the setup still BUILDING → you're early, or UNWINDING → you're late) and BTC BETA (how much of the move is just market beta — a high-beta single-name read is really a BTC bet). Use for 'break down every input on SOL' or a deep single-coin question after get_market_read. Lists which inputs point with the side being weighed and which point against it. These are INPUTS, not graded rules: never add them up into a conviction, score or verdict (get_market_read carries the grades). Not advice; when the inputs are thin say so. A source in `unread` was not read: say so, never treat it as 0 or \"n/a\".",
+      "Get THE READ — every input on ONE coin, the same inputs the Lab's Read panel shows at the decision, for a deeper look than get_market_read: funding fade + on-chain smart money + callers + historical base rate + spot-perp basis + CVD aggressor-flow divergence + order-book imbalance + liq-magnet pull (target vs counter) + the pending liquidation magnets + the options vol regime. PLUS two meta-reads that modulate trust: setup MOMENTUM (is the setup still BUILDING → you're early, or UNWINDING → you're late) and BTC BETA (how much of the move is just market beta — a high-beta single-name read is really a BTC bet). Use for 'break down every input on SOL' or a deep single-coin question after get_market_read. Lists which inputs point with the side being weighed and which point against it. These are INPUTS, not measured rules: never add them up into a conviction, score or call (get_market_read carries the numbers). Not advice; when the inputs are thin say so. A source in `unread` was not read: say so, never treat it as 0 or \"n/a\".",
     input_schema: {
       type: "object",
       properties: { symbol: { type: "string", description: "Ticker (BTC, ETH, SOL…)." }, direction: { type: "string", enum: ["LONG", "SHORT"], description: "Optional — the direction being weighed; defaults to the funding-fade side." } },
@@ -535,7 +535,7 @@ export const TOOLS: ToolDef[] = [
       const confirm: string[] = [], against: string[] = [];
       const tag = (label: string, side: string | undefined) => { if (side === "LONG" || side === "SHORT") { (side === dir ? confirm : against).push(label); } };
       if (fadeDir) (fadeDir === dir ? confirm : against).push("funding fade");
-      tag("smart money", smSide); tag("graded callers", cSide);
+      tag("smart money", smSide); tag("callers", cSide);
       if (br?.available) (br.expectancyR > 0 && fadeDir === dir ? confirm : against).push(`base rate ${br.hitRate}%/${br.expectancyR >= 0 ? "+" : ""}${br.expectancyR}R`);
       // New orthogonal axes (votes): CVD flow, order book, liq-magnet pull.
       tag("CVD flow", flow?.cvdSignal?.side);
@@ -570,14 +570,14 @@ export const TOOLS: ToolDef[] = [
         vol_regime: term?.structure || "n/a (BTC/ETH/SOL only)",
         liq_magnets: lm?.available ? { downside_pull: lm.below?.[0]?.price ?? null, upside_pull: lm.above?.[0]?.price ?? null } : "n/a",
         unread: [...(flow?.unread ?? []), ...(lm?.unread ?? []), ...(br?.unread ?? [])],
-        note: "Inputs, not a verdict: none is graded as an edge in this form, so never count them into a conviction. Momentum says whether the stretch is building or unwinding; high BTC beta means a single-name read is largely a BTC bet; a below-break-even base rate means this market's past fades bled. For each lens's live grade use get_market_read. Not advice. Offer to draft_thesis (the trader sets the side) or open_symbol.",
+        note: "Inputs, not a call: none is a measured strategy in this form, so never count them into a conviction. Momentum says whether the stretch is building or unwinding; high BTC beta means a single-name read is largely a BTC bet; a below-break-even base rate means this market's past fades bled. For each lens's live numbers use get_market_read. Not advice. Offer to draft_thesis (the trader sets the side) or open_symbol.",
       });
     },
   },
   {
     name: "get_conviction",
     description:
-      "Get the market-wide scan of funding-stretched coins, ordered by how stretched funding is: for each, which inputs (smart money, the graded caller crowd) point the same way as the funding fade and which don't. Use for 'where do the inputs line up', 'what should I be watching', or to triage the board before get_market_read on one coin. ALWAYS relay fade_grade: the plain funding fade's live scoreboard grade (it has graded NOISE, worse than random entries). Inputs lining up is NOT a grade: never call a row high-conviction, strong or an edge. Not advice.",
+      "Get the market-wide scan of funding-stretched coins, ordered by how stretched funding is: for each, which inputs (smart money, the caller crowd) point the same way as the funding fade and which don't. Use for 'where do the inputs line up', 'what should I be watching', or to triage the board before get_market_read on one coin. ALWAYS relay fade_grade: the plain funding fade's live scoreboard reading (it has measured NOISE, worse than random entries). Inputs lining up is NOT a rating: never call a row high-conviction, strong or an edge. Not advice.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const [mp, sm, cons, fg] = await Promise.all([
@@ -596,15 +596,15 @@ export const TOOLS: ToolDef[] = [
           inputs_with_the_fade: r.reads.filter((x: CRead) => x.ok).map((x: CRead) => x.label), inputs_against_it: r.reads.filter((x: CRead) => !x.ok).map((x: CRead) => x.label),
           funding_annual_pct: r.fundingAnnualPct,
         })),
-        fade_grade: fg?.grade ? `The plain funding fade grades ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
-        note: "Stretched markets ordered by how stretched funding is, with the other inputs beside each (counts, not a grade). The fade itself is graded above. Triage only, not advice; get_market_read gives one coin with its grades.",
+        fade_grade: fg?.grade ? `The plain funding fade measures ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
+        note: "Stretched markets ordered by how stretched funding is, with the other inputs beside each (counts, not a rating). The fade itself is measured above. Triage only, not advice; get_market_read gives one coin with its numbers.",
       });
     },
   },
   {
     name: "get_signal_scoreboard",
     description:
-      "Get the SIGNAL SCOREBOARD: our OWN reads graded like traders (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Verdict vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the same events re-entered at random hours (same window, market, side, contract): whether the read picks good moments or the window did the work. A read is only an edge if it BEATS_RANDOM on its side; PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. BELOW_RANDOM means the read's timing on that side is reliably WORSE than random entries — say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been graded. Never call a read an edge, proven or validated unless vs_random says BEATS_RANDOM. `registered_reads` = the reads under test on NEW data: running or stopped, live or paper only, and each side against a random entry on that side. Judge a side against its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
+      "Get the SIGNAL SCOREBOARD: our OWN reads measured in the open (forward returns, no lookahead, pooled across the core markets, first half vs second half must agree). Reading vs zero: PREDICTIVE (positive and stable), PROMISING (positive, unconfirmed), NOISE, INSUFFICIENT/ACCRUING (not enough history). vs_random per side = the same events re-entered at random hours (same window, market, side, contract): whether the read picks good moments or the window did the work. A read is only an edge if it BEATS_RANDOM on its side; PREDICTIVE alone is NOT enough, and `tide` shows what a random long/short earned. BELOW_RANDOM means the read's timing on that side is reliably WORSE than random entries — say so plainly, and never suggest inverting it: the inverse is a different rule that hasn't been measured. Never call a read an edge, proven or validated unless vs_random says BEATS_RANDOM. `registered_reads` = the reads under test on NEW data: running or stopped, live or paper only, and each side against a random entry on that side. Compare a side with its random entry, not zero: a side that made money while a random entry on that side made more rode the market. Use for 'do your signals actually work', 'which reads have an edge', 'is the funding fade profitable', 'why did the paper wallet lose'. Many axes are still ACCRUING; say so, and report the misses as plainly as the hits. Not advice.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const sc = await fetch(`${AGENT_API}/intel/axis-backtest`).then((r) => r.json()).catch(() => null);
@@ -614,7 +614,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_regime",
     description:
-      "The LIVE market regime the Lab shows under its header: BTC's 4h trend (UP/DOWN vs its EMA-20), volatility (BTC 4h ATR-14 against its own 30 days: LOW / NORMAL / EXTREME, with the percentile) and the macro window (ACTIVE 15 min before to 30 min after a high-impact US release, with the release named), the next high-impact release, and how many trades and signals have been tagged with it. Use for 'explain the current regime', 'is a macro window open', 'are we in a high-vol regime'. A label on the market, not a signal, not graded: never turn it into a direction. Cite its as_of. Zero tags = say there is no tagged sample yet.",
+      "The LIVE market regime the Lab shows under its header: BTC's 4h trend (UP/DOWN vs its EMA-20), volatility (BTC 4h ATR-14 against its own 30 days: LOW / NORMAL / EXTREME, with the percentile) and the macro window (ACTIVE 15 min before to 30 min after a high-impact US release, with the release named), the next high-impact release, and how many trades and signals have been tagged with it. Use for 'explain the current regime', 'is a macro window open', 'are we in a high-vol regime'. A label on the market, not a signal, not measured: never turn it into a direction. Cite its as_of. Zero tags = say there is no tagged sample yet.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const r = await sharedJson(`${AGENT_API}/intel/regime`).catch(() => null);
@@ -648,7 +648,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_forecast_divergence",
     description:
-      "Every price-target prediction market on our coins: the crowd's YES % beside how often the coin itself made that move in the time left (its own history, a base rate), the gap in points, which way the crowd is more sure than history (only past a 10-point gap) and whether that runs against funding. Widest gaps first; with a coin, that coin's markets. Use for 'where does the crowd disagree with history', 'forecast divergence on SOL'. Inputs, not graded: never a prediction, never a fair value.",
+      "Every price-target prediction market on our coins: the crowd's YES % beside how often the coin itself made that move in the time left (its own history, a base rate), the gap in points, which way the crowd is more sure than history (only past a 10-point gap) and whether that runs against funding. Widest gaps first; with a coin, that coin's markets. Use for 'where does the crowd disagree with history', 'forecast divergence on SOL'. Inputs, not measured: never a prediction, never a fair value.",
     input_schema: { type: "object", properties: { coin: { type: "string", description: "Optional ticker, e.g. SOL" } } },
     run: async (args) => {
       const r = await sharedJson(`${AGENT_API}/intel/forecasts`).catch(() => null);
@@ -663,13 +663,13 @@ export const TOOLS: ToolDef[] = [
     run: async (_args, ctx) => {
       ctx.navigate?.(`/lab?tab=smart`);
       try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "smart" } })); } catch { /* deep-link handles it */ }
-      return JSON.stringify({ navigated: "/lab?tab=smart", note: "Opened the scanner: stretched-funding markets with the inputs beside them. Any row can be drafted into a call the trader sets the side for; it is graded from public price once posted." });
+      return JSON.stringify({ navigated: "/lab?tab=smart", note: "Opened the scanner: stretched-funding markets with the inputs beside them. Any row can be drafted into a call the trader sets the side for; it is settled from public price once posted." });
     },
   },
   {
     name: "get_smart_money",
     description:
-      "Get what the top on-chain traders (Smart Money) are doing right now: the CONSENSUS coins (where multiple top traders hold the same side; context, not a graded read), the top-ranked traders with their live positions, and the most recent opens/closes. Sourced live from Orderly + Hyperliquid public settlement data. Use for 'what is smart money doing', 'are the whales long or short X', 'who's the best trader on-chain', or to sanity-check a directional idea against the crowd.",
+      "Get what the top on-chain traders (Smart Money) are doing right now: the CONSENSUS coins (where multiple top traders hold the same side; context, not a measured read), the top-ranked traders with their live positions, and the most recent opens/closes. Sourced live from Orderly + Hyperliquid public settlement data. Use for 'what is smart money doing', 'are the whales long or short X', 'who's the best trader on-chain', or to sanity-check a directional idea against the crowd.",
     input_schema: {
       type: "object",
       properties: { symbol: { type: "string", description: "Optional ticker (BTC, ETH, SOL…) to focus the answer on." } },
@@ -705,7 +705,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_positioning",
     description:
-      "Get the POSITIONING read — the CROWD (funding) fused with the SMART MONEY (sharp wallets) per coin, the lead of the Smart Money tab. CONFLUENCE = the funding-fade and the smart money point the SAME way (two inputs line up; context, not a verdict); SPLIT = the smart money is WITH the crowd, against the fade (the fade is contested — the interesting debate). Use for 'where do the crowd and smart money agree', 'is the fade contested', or as the best single 'what should I be looking at' positioning answer. This is a read on positioning, NOT advice, and inputs lining up is not a grade (get_signal_scoreboard grades the plain fade and the fade × smart money rule). A stretched market can stay stretched. Offer to draft a call the trader sets the side for.",
+      "Get the POSITIONING read — the CROWD (funding) fused with the SMART MONEY (sharp wallets) per coin, the lead of the Smart Money tab. CONFLUENCE = the funding-fade and the smart money point the SAME way (two inputs line up; context, not a call); SPLIT = the smart money is WITH the crowd, against the fade (the fade is contested — the interesting debate). Use for 'where do the crowd and smart money agree', 'is the fade contested', or as the best single 'what should I be looking at' positioning answer. This is a read on positioning, NOT advice, and inputs lining up is not a rating (get_signal_scoreboard measures the plain fade and the fade × smart money rule). A stretched market can stay stretched. Offer to draft a call the trader sets the side for.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const [mp, sb] = await Promise.all([
@@ -724,7 +724,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_mispriced",
     description:
-      "Get the MISPRICED BOARD: every liquid perp by its funding, annualized (%/yr, comparable across markets). Stretched positive funding = longs crowded, the fade side is SHORT (and vice versa). Returns the most stretched markets (fade side, funding %/yr, raw 8h funding, 24h move), each market's own past fades (`past_fades`, an in-sample count, not a grade), the graded callers' lean beside each (`divergence` = they lean the other way), and `fade_grade`: the plain funding fade's live scoreboard grade (it has graded NOISE, worse than random entries). ALWAYS relay fade_grade; never call the fade or a stretched market an edge. Pass a symbol to read one market. Use for 'what's mispriced', 'where is funding extreme', 'where is the crowd offside'. A positioning input, not advice.",
+      "Get the MISPRICED BOARD: every liquid perp by its funding, annualized (%/yr, comparable across markets). Stretched positive funding = longs crowded, the fade side is SHORT (and vice versa). Returns the most stretched markets (fade side, funding %/yr, raw 8h funding, 24h move), each market's own past fades (`past_fades`, an in-sample count, not a rating), the callers' lean beside each (`divergence` = they lean the other way), and `fade_grade`: the plain funding fade's live scoreboard reading (it has measured NOISE, worse than random entries). ALWAYS relay fade_grade; never call the fade or a stretched market an edge. Pass a symbol to read one market. Use for 'what's mispriced', 'where is funding extreme', 'where is the crowd offside'. A positioning input, not advice.",
     input_schema: {
       type: "object",
       properties: { symbol: { type: "string", description: "Optional ticker (BTC, ETH…) to focus on one market." } },
@@ -758,15 +758,15 @@ export const TOOLS: ToolDef[] = [
         scanned: board?.scanned ?? null,
         mispriced_count: board?.mispricedCount ?? null,
         markets: rows,
-        fade_grade: fg?.grade ? `The plain funding fade grades ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
-        note: "fade = the side that bets funding reverts; not a graded edge (fade_grade is its live grade: relay it). past_fades = how this market's own past fades went, counted in-sample: TRAP = stretched before and the fade lost (always surface it), PROVEN / MIXED / UNPROVEN are that count's labels, NOT a scoreboard grade, so never repeat 'proven' as a verdict. 'divergence' = the graded callers lean the other way. Positioning input, not advice.",
+        fade_grade: fg?.grade ? `The plain funding fade measures ${fg.grade.tier}${fg.grade.vsRandom ? `, ${fg.grade.vsRandom}` : ""}${fg.grade.samples ? ` (${fg.grade.samples} samples)` : ""}.` : "unread right now",
+        note: "fade = the side that bets funding reverts; not a measured edge (fade_grade is its live reading: relay it). past_fades = how this market's own past fades went, counted in-sample: TRAP = stretched before and the fade lost (always surface it), PROVEN / MIXED / UNPROVEN are that count's labels, NOT a scoreboard reading, so never repeat 'proven' as a claim. 'divergence' = the callers lean the other way. Positioning input, not advice.",
       });
     },
   },
   {
     name: "get_trader",
     description:
-      "Analyze a specific trader by wallet: their graded caller record (from the grader: graded calls, hit rate, average R, merit rank) and their PUBLIC calls with the graded result of each. Use when the user is viewing or asks about a trader's track record. Only public calls are returned.",
+      "Analyze a specific trader by wallet: their caller record (from public price: closed calls, hit rate, average R, merit rank) and their PUBLIC calls with the settled result of each. Use when the user is viewing or asks about a trader's track record. Only public calls are returned.",
     input_schema: {
       type: "object",
       properties: { wallet: { type: "string", description: "0x… wallet address." } },
@@ -804,14 +804,14 @@ export const TOOLS: ToolDef[] = [
           graded: t.gradedOutcome === "WIN" || t.gradedOutcome === "LOSS" ? { outcome: t.gradedOutcome, r: t.gradedR ?? null } : null,
           fill: t.fillState ?? null,
         })),
-        note: "graded_record is the grader's: calls graded from public price, a WIN pays the call's planned R from its levels. Never quote the hit rate without the average R beside it. graded_record null or 0 graded calls = no record yet; say so. fill WORKING = the entry hasn't traded, so there is no position yet. Calls carry no position size: never state a dollar P&L for them.",
+        note: "graded_record is from public price: calls settled from public price, a WIN pays the call's planned R from its levels. Never quote the hit rate without the average R beside it. graded_record null or 0 closed calls = no record yet; say so. fill WORKING = the entry hasn't traded, so there is no position yet. Calls carry no position size: never state a dollar P&L for them.",
       });
     },
   },
   {
     name: "get_verified_callers",
     description:
-      "Get the TRUSTLESS human-caller leaderboard: traders ranked by objectively-graded public thesis calls (first-touch TP-vs-SL vs public price), needing >=5 resolved calls. Each entry also carries a `contrarian` record ({calls, avgR, edge, score} or null) — how they do on calls made AGAINST the crowd's consensus lean, so you can name who's right when they fade the crowd. Use for 'best callers', 'who's a good contrarian', or social-proof questions.",
+      "Get the human-caller leaderboard: traders ranked by their closed public calls (first-touch TP-vs-SL vs public price), needing >=5 resolved calls. Each entry also carries a `contrarian` record ({calls, avgR, edge, score} or null) — how they do on calls made AGAINST the crowd's consensus lean, so you can name who's right when they fade the crowd. Use for 'best callers', 'who's a good contrarian', or social-proof questions.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/theses/leaderboard`);
@@ -823,7 +823,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "get_contested",
     description:
-      "Get the DISAGREEMENT board: symbols where credible, merit-weighted callers currently hold OPPOSING directions right now — and which SIDE has the better graded record (win rate + avg-R). Consensus is cheap; disagreement between people with track records is the signal. Use for 'where do the smart callers disagree', 'what's contested', or to find high-information standoffs before taking a side.",
+      "Get the DISAGREEMENT board: symbols where credible, merit-weighted callers currently hold OPPOSING directions right now — and which SIDE has the better public record (win rate + avg-R). Consensus is cheap; disagreement between people with track records is the signal. Use for 'where do the smart callers disagree', 'what's contested', or to find high-information standoffs before taking a side.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/theses/contested`);
@@ -837,13 +837,13 @@ export const TOOLS: ToolDef[] = [
         longs: (r.longs ?? []).map(party),
         shorts: (r.shorts ?? []).map(party),
       }));
-      return JSON.stringify({ count: rows.length, contested: rows, note: "`edge` names the side with the better graded avg-R (withheld until both sides have >=3 graded calls). `contrarian` on a participant = their fade-the-crowd record." });
+      return JSON.stringify({ count: rows.length, contested: rows, note: "`edge` names the side with the better avg-R (withheld until both sides have >=3 closed calls). `contrarian` on a participant = their fade-the-crowd record." });
     },
   },
   {
     name: "get_contrarians",
     description:
-      "Get the CONTRARIANS board: callers ranked by their graded record on calls made AGAINST the merit-weighted consensus lean that preceded them (graded from persisted stance snapshots, first-touch vs public price). Report each record with its sample size; a short record is not a skill. Use for 'who's the best contrarian', 'who's right fading the crowd'. Sparse until stance history accrues.",
+      "Get the CONTRARIANS board: callers ranked by their public record on calls made AGAINST the merit-weighted consensus lean that preceded them (settled from persisted stance snapshots, first-touch vs public price). Report each record with its sample size; a short record is not a skill. Use for 'who's the best contrarian', 'who's right fading the crowd'. Sparse until stance history accrues.",
     input_schema: { type: "object", properties: {} },
     run: async () => {
       const res = await fetch(`${AGENT_API}/theses/contrarians`);
@@ -864,7 +864,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "xray_wallet",
     description:
-      "X-ray ANY wallet's perp record from public data — no login, works on wallets that have never touched Nexus. Returns the SAME grade the /analyze page shows: Hyperliquid graded per window (24H/7D/30D/ALL, each ACCRUING until it has enough closed trades), the edge-decay row, the copy gate (whether the page lets anyone copy this wallet, and why not), the Orderly network incl. Nexus (per-market settled PnL + live open positions), and the Tracked Record (graded consistency over time). Use when the user pastes a wallet address, asks 'is this trader any good', or wants to vet someone before copying them.",
+      "X-ray ANY wallet's perp record from public data — no login, works on wallets that have never touched Nexus. Returns the SAME record the /analyze page shows: Hyperliquid per window (24H/7D/30D/ALL, each ACCRUING until it has enough closed trades), the edge-decay row, the copy gate (whether the page lets anyone copy this wallet, and why not), the Orderly network incl. Nexus (per-market settled PnL + live open positions), and the Tracked Record (consistency over time). Use when the user pastes a wallet address, asks 'is this trader any good', or wants to vet someone before copying them.",
     input_schema: {
       type: "object",
       properties: { wallet: { type: "string", description: "0x… wallet address." } },
@@ -985,13 +985,13 @@ export const TOOLS: ToolDef[] = [
 
       const notes = [
         orderly
-          ? "Orderly figures are per-MARKET settled totals (no public per-trade tape), so hold-time/timing stats are Hyperliquid-only. tracked_record grades the CHANGE in realized PnL between daily snapshots — consistency_score/tier are EARNED from consistency over time and stay null until enough daily windows accrue; long gaps in watching are excluded so a month can't pose as a green day."
+          ? "Orderly figures are per-MARKET settled totals (no public per-trade tape), so hold-time/timing stats are Hyperliquid-only. tracked_record measures the CHANGE in realized PnL between daily snapshots — consistency_score/tier are EARNED from consistency over time and stay null until enough daily windows accrue; long gaps in watching are excluded so a month can't pose as a green day."
           : orderlyFailed
             ? "Orderly-network read failed (indexer error) — retry; do not report this as no history."
             : "No Orderly-network history found for this wallet on the venues probed.",
       ];
       if (nonPerpRecord)
-        notes.push(`Hyperliquid shows ${usdShort(hl_portfolio!.all_time_pnl)} all-time PnL that is entirely NON-perp (vault/spot) — this wallet has no perp tape to grade. Report that explicitly; never call it "no trading history".`);
+        notes.push(`Hyperliquid shows ${usdShort(hl_portfolio!.all_time_pnl)} all-time PnL that is entirely NON-perp (vault/spot) — this wallet has no perp tape to read. Report that explicitly; never call it "no trading history".`);
       if (hlRes.status === "rejected" && !nonPerpRecord)
         notes.push("Hyperliquid fills failed to load (API error) — do NOT report this wallet as having no perp history; tell the user to retry.");
       if (orderly?.markets_capped)
@@ -1001,7 +1001,7 @@ export const TOOLS: ToolDef[] = [
       if (summary && summary.partialWindows.length)
         notes.push(`Partial tape: Hyperliquid serves only a wallet's 10,000 most recent fills; the tape is complete from ${(hyperliquid.tape as { complete_from?: string })?.complete_from}. Windows ${summary.partialWindows.join("/")} reach back past that — say so when quoting them.`);
       if (summary && summary.grades)
-        notes.push("Grading rules (same as the /analyze page): lead with headline_window. A window marked ACCRUING has NO grade — never quote a win rate or profit factor for it. The grade is its parts (net, trades, win rate, PF); there is no single score. If copy_gate.pass is false, the page will not let the user copy this wallet — relay locked_reasons and never suggest copying it.");
+        notes.push("Reading rules (same as the /analyze page): lead with headline_window. A window marked ACCRUING has NO reading — never quote a win rate or profit factor for it. The record is its parts (net, trades, win rate, PF); there is no single score. If copy_gate.pass is false, the page will not let the user copy this wallet — relay locked_reasons and never suggest copying it.");
 
       return JSON.stringify({
         wallet: w, hyperliquid, copy_gate, hl_portfolio, orderly, tracked_record,
@@ -1135,7 +1135,7 @@ TOOLS.push(
   {
     name: "open_autocopy",
     description:
-      "Open the autonomous-agent leaderboard (TOP AGENTS) in the Lab, where the user can ⚡ Autocopy an agent from the board (each row carries its record; say how many trades it rests on) — their OWN agent then mirrors the leader's trades at their own size, mode and guardrails, with the leader's record graded from settled exchange trades, not self-reported. Use when the user wants to copy/follow an agent from the board, or asks 'who should I copy' after get_top_agents (relay the records, never a recommendation).",
+      "Open the autonomous-agent leaderboard (TOP AGENTS) in the Lab, where the user can ⚡ Autocopy an agent from the board (each row carries its record; say how many trades it rests on) — their OWN agent then mirrors the leader's trades at their own size, mode and guardrails, with the leader's record read from settled exchange trades, not self-reported. Use when the user wants to copy/follow an agent from the board, or asks 'who should I copy' after get_top_agents (relay the records, never a recommendation).",
     input_schema: { type: "object", properties: {} },
     run: async (_args, ctx) => {
       ctx.navigate?.(`/lab?tab=agent`);
@@ -1146,12 +1146,12 @@ TOOLS.push(
   {
     name: "open_mispriced",
     description:
-      "Open the MISPRICED board (funding stretch, not a graded edge: the plain fade grades NOISE) — markets ranked by how stretched funding is, with the sharp-callers' merit-weighted lean beside each (it now lives in the SMART MONEY tab). Use when the user wants to browse what's mispriced / where funding is extreme. Read-only; places no order.",
+      "Open the MISPRICED board (funding stretch, not a measured edge: the plain fade measures NOISE) — markets ranked by how stretched funding is, with the sharp-callers' merit-weighted lean beside each (it now lives in the SMART MONEY tab). Use when the user wants to browse what's mispriced / where funding is extreme. Read-only; places no order.",
     input_schema: { type: "object", properties: {} },
     run: async (_args, ctx) => {
       ctx.navigate?.(`/lab?tab=smart`);
       try { window.dispatchEvent(new CustomEvent("nexus:lab-tab", { detail: { tab: "smart" } })); } catch { /* deep-link handles it */ }
-      return JSON.stringify({ navigated: "/lab?tab=smart", note: "Opened Smart Money — smart-wallet follow up top, the stretched-funding board below (an input, not a graded edge). Rows can be drafted into a thesis." });
+      return JSON.stringify({ navigated: "/lab?tab=smart", note: "Opened Smart Money — smart-wallet follow up top, the stretched-funding board below (an input, not a measured edge). Rows can be drafted into a thesis." });
     },
   },
   {

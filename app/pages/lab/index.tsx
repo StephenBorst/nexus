@@ -108,7 +108,7 @@ export default function TheLabPage() {
     if (!s) return;
     deployToAgent({ ...s.config, symbols: [...s.config.symbols], takeProfits: [] },
       `the ${s.axis} paper setup (as registered)`,
-      `${s.axis}, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Register it on /ops once it runs. Parity must read CLEAN.`,
+      `${s.axis}, exactly as measured: the registered rule, the house exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Register it on /ops once it runs. Parity must read CLEAN.`,
       navigate, { start: true, replaceFilters: true });
   }, [searchParams, navigate]);
   // Programmatic tab switches (deployToAgent / deployDirectiveFromThesis) fire this

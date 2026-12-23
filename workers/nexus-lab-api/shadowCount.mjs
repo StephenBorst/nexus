@@ -24,7 +24,7 @@ import { LOCK_KEYS } from "./lock.mjs";
 
 export const SHADOW_COUNT_V = 1;
 export const SHADOW_FINAL_KEY = (id) => `shadow:final:${id}`;
-const contractLine = (c) => `Graded on the frozen contract: stop ${c.atrMult}× the 4h ATR, target ${c.rMultiple}R, closed at ${c.maxHoldH} hours.`;
+const contractLine = (c) => `Measured on the frozen contract: stop ${c.atrMult}× the 4h ATR, target ${c.rMultiple}R, closed at ${c.maxHoldH} hours.`;
 export const CONTRACT_LINE = contractLine(R_CONTRACT);
 const UNREAD = Symbol("unread");
 

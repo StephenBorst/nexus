@@ -131,7 +131,7 @@ export function PositioningBoard({ trades, onClose }: { trades?: ProcessedTrade[
       <div style={{ fontFamily: UI, fontSize: isMobile ? 12.5 : 13.5, color: FOG, lineHeight: 1.5, maxWidth: 640, marginBottom: isMobile ? 10 : 14 }}>
         {isMobile
           ? "Where the crowd is stretched vs. where sharp wallets sit."
-          : <>Two boards, one read. The funding board says where the <b style={{ color: BONE }}>crowd</b> is over-extended and which way to fade it; the sharp wallets say where the <b style={{ color: BONE }}>smart money</b> sits. This shows when they point the <b style={{ color: BONE }}>same way</b>, and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). The two reads are not graded together. The deep boards are below.</>}
+          : <>Two boards, one read. The funding board says where the <b style={{ color: BONE }}>crowd</b> is over-extended and which way to fade it; the sharp wallets say where the <b style={{ color: BONE }}>smart money</b> sits. This shows when they point the <b style={{ color: BONE }}>same way</b>, and when the smart money is with the crowd (<span style={{ color: WATCH }}>split</span>). The two reads are not measured together. The deep boards are below.</>}
       </div>
 
       {recordByCoin.size > 0 && (
@@ -200,7 +200,7 @@ export function PositioningBoard({ trades, onClose }: { trades?: ProcessedTrade[
       )}
 
       <div style={{ marginTop: 12, color: MUTED, fontSize: 9.5, fontFamily: MONO, lineHeight: 1.6 }}>
-        Crowd lean = annualized funding (the fade is the other side). Smart lean = the dominant side among tracked sharp wallets (≥2). Positioning inputs, not advice: agreement between them is not graded.
+        Crowd lean = annualized funding (the fade is the other side). Smart lean = the dominant side among tracked sharp wallets (≥2). Positioning inputs, not advice: agreement between them is not measured.
       </div>
       <div style={{ height: 1, background: BORDER, marginTop: 20 }} />
     </div>

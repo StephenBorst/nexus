@@ -104,7 +104,7 @@ function SignalCard({ s, onTrade, onStake }: { s: QSignal; onTrade: (x: QSignal)
       {s.thesis ? <div style={{ color: DIM, fontSize: 11, lineHeight: 1.5, margin: "6px 0 8px", fontStyle: "italic" }}>{s.thesis}</div> : null}
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontFamily: MF, fontSize: 10 }}>
         <span style={{ color: DIM }}>spread <b style={{ color: BONE }}>{s.spreadPp}pp</b></span>
-        {s.convergeUpsidePct != null ? <span style={{ color: DIM }} title="Quotient’s model: the move if the market converged to Q’s fair value. Not our grade.">Q’s model gap <b style={{ color: BONE }}>{s.convergeUpsidePct}%</b></span> : null}
+        {s.convergeUpsidePct != null ? <span style={{ color: DIM }} title="Quotient’s model: the move if the market converged to Q’s fair value. Not ours.">Q’s model gap <b style={{ color: BONE }}>{s.convergeUpsidePct}%</b></span> : null}
         {s.windowDays != null ? <span style={{ color: FAINT }}>{s.windowDays}d window</span> : null}
         {s.capacityUsd != null ? <span style={{ color: FAINT }}>{fmtUsd(s.capacityUsd)} cap</span> : null}
         {link ? (
@@ -214,7 +214,7 @@ export function QSignals({ address }: { address?: string | null }) {
       direction: s.perp.direction,
       catalyst: `Quotient fair value ${s.qProbPct}% vs venue ${s.marketProbPct}% (${s.spreadPp}pp gap)`,
       targetWindow: s.windowDays ? `${s.windowDays}d` : "7d",
-      notes: `Quotient's model prices "${s.question}" at ${s.qProbPct}% vs the venue's ${s.marketProbPct}%. A ${s.spreadPp}pp gap.${s.thesis ? ` ${s.thesis}` : ""} Trading the convergence as a directional ${s.perp.coin} view (${s.perp.direction})${s.perp.targetUsd ? `, price ~$${s.perp.targetUsd.toLocaleString()}` : ""}. Q's read. Your call: add entry/stop/targets. Graded from public price.`,
+      notes: `Quotient's model prices "${s.question}" at ${s.qProbPct}% vs the venue's ${s.marketProbPct}%. A ${s.spreadPp}pp gap.${s.thesis ? ` ${s.thesis}` : ""} Trading the convergence as a directional ${s.perp.coin} view (${s.perp.direction})${s.perp.targetUsd ? `, price ~$${s.perp.targetUsd.toLocaleString()}` : ""}. Q's read. Your call: add entry/stop/targets. Settled from public price.`,
     };
     try { localStorage.setItem("nexus_thesis_draft", JSON.stringify(draft)); } catch { /* private mode */ }
     try {
@@ -243,7 +243,7 @@ export function QSignals({ address }: { address?: string | null }) {
               <span style={{ color: FOG, fontSize: 12 }}>Q Signals is a {TIER_NAME} lens.</span>
             </div>
             <div style={{ color: DIM, fontSize: 11.5, lineHeight: 1.65 }}>
-              Quotient’s model fair value vs the live market on liquid prediction markets. A prompt to stake a graded
+              Quotient’s model fair value vs the live market on liquid prediction markets. A prompt to stake a settled
               thesis, priced against the venue. Each pull is paid by your wallet (~$0.01 USDC on Base); Nexus takes no cut.
             </div>
             <div style={{ marginTop: 10, color: FAINT, fontSize: 10.5, fontFamily: MF, lineHeight: 1.7 }}>
@@ -271,7 +271,7 @@ export function QSignals({ address }: { address?: string | null }) {
               </>
             ) : (
               <div style={{ color: DIM, fontSize: 11.5, fontFamily: MF, lineHeight: 1.65 }}>
-                No Q signal cleared the conviction bar right now. Sparse by design (Quotient publishes only where its fair value diverges enough from the venue). Your pull went through; check back later.
+                No Q signal passed the conviction bar right now. Sparse by design (Quotient publishes only where its fair value diverges enough from the venue). Your pull went through; check back later.
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
@@ -291,7 +291,7 @@ export function QSignals({ address }: { address?: string | null }) {
             {err ? <div style={{ marginTop: 8, color: C.neg, fontSize: 10.5, fontFamily: MF }}>{err}</div> : null}
             <div style={{ marginTop: 12, color: FAINT, fontSize: 9, fontFamily: MF, lineHeight: 1.6 }}>
               Fair value + conviction from Quotient, priced against the live venue. A spread = Q’s model and the market disagree —
-              a prompt to investigate and stake a graded call, not a fair-value oracle. Not advice.
+              a prompt to investigate and post a public call, not a fair-value oracle. Not advice.
             </div>
           </>
         ) : loading ? (

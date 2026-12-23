@@ -7,7 +7,7 @@ import { WIDE_PART1_LINE, WIDE_STOP_DOC } from "./wideStop.mjs";
 
 export const WIDE_TITLE = "The wide stop · a paper test";
 export const WIDE_INTRO = "The same read with ONE change: the stop at 2.0× the 4-hour ATR instead of 1.2×. Same 1.5R target, same 168 hours, same coins, same fees.";
-export const WIDE_APART_LINE = "Three different measurements, shown apart: this read's house run, its wide-stop run (started later, on other events), and the same events graded on both stops. Nothing here combines them.";
+export const WIDE_APART_LINE = "Three different measurements, shown apart: this read's house run, its wide-stop run (started later, on other events), and the same events measured on both stops. Nothing here combines them.";
 export const WIDE_DOC_HREF = `https://github.com/StephenBorst/nexus/blob/main/${WIDE_STOP_DOC}`;
 export const wideJsonHref = (api, read) => `${api}/signals/wide-stop/${encodeURIComponent(read)}`;
 

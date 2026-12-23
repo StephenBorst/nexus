@@ -56,9 +56,9 @@ export const isHoldersCall = (t) => !!t && t.holdersOnly === true && !t.duplicat
 export function holderCallState(t) {
   const r = Number(t?.gradedR);
   const rTxt = Number.isFinite(r) ? ` ${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R` : "";
-  if (t?.isPublic === true && t?.gradedOutcome === "WIN") return { graded: true, line: `Graded: won${rTxt}.` };
-  if (t?.isPublic === true && t?.gradedOutcome === "LOSS") return { graded: true, line: `Graded: lost${rTxt}.` };
-  if (t?.isPublic === true) return { graded: true, line: "Public, so the grader tracks it: not settled yet." };
+  if (t?.isPublic === true && t?.gradedOutcome === "WIN") return { graded: true, line: `Settled: won${rTxt}.` };
+  if (t?.isPublic === true && t?.gradedOutcome === "LOSS") return { graded: true, line: `Settled: lost${rTxt}.` };
+  if (t?.isPublic === true) return { graded: true, line: "Public, so it settles from price: not settled yet." };
   return { graded: false, line: authorStatusLine(t?.status) };
 }
 
@@ -71,7 +71,7 @@ export function authorStatusLine(status) {
   return w ? `The author marks it: ${w}.` : "No status from the author.";
 }
 
-export const NOT_GRADED_LINE = "Holders calls are private, so they aren’t graded, and the author can still edit them. Publish a call to get it graded.";
+export const NOT_GRADED_LINE = "Holders calls are private, so they aren’t settled, and the author can still edit them. Publish a call to get it settled.";
 
 /** Newest first, holders calls only. */
 export function holderRows(feed) {
@@ -85,7 +85,7 @@ export function holderRows(feed) {
  */
 export function lockState({ address, balance, need }) {
   if (!isEvm(address)) return { kind: "NOT_EVM", line: "$NEXUS lives on Base, so the room reads an EVM wallet. Connect one to check your tier.", short: null };
-  if (balance == null || !Number.isFinite(Number(balance))) return { kind: "UNREAD", line: "Couldn’t read your $NEXUS balance on Base just now. This isn’t a verdict on your wallet: try again.", short: null };
+  if (balance == null || !Number.isFinite(Number(balance))) return { kind: "UNREAD", line: "Couldn’t read your $NEXUS balance on Base just now. This says nothing about your wallet: try again.", short: null };
   const short = Math.max(0, Number(need) - Number(balance));
   const fmt = (x) => Math.floor(x).toLocaleString("en-US");
   // What you hold rounds down, what's left rounds up: never claim you're closer than you are.

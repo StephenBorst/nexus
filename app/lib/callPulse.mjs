@@ -162,11 +162,11 @@ const validBlock = (b) => !!b && Number.isFinite(b.open) && Number.isFinite(b.gr
 const hasAny = (b) => validBlock(b) && (b.open > 0 || b.gradedWeek > 0 || !!b.last);
 /** "11 graded this week" — or, in a quiet week, "last graded 21d ago" (never a bare 0 when there is a past). */
 export function gradedText(b, now = Date.now()) {
-  if (b.gradedWeek === 0 && b.last && Number(b.last.at) > 0) return `last graded ${agoShort(b.last.at, now)} ago`;
-  return `${b.gradedWeek} graded this week`;
+  if (b.gradedWeek === 0 && b.last && Number(b.last.at) > 0) return `last settled ${agoShort(b.last.at, now)} ago`;
+  return `${b.gradedWeek} settled this week`;
 }
 const gradedShort = (b, now) =>
-  b.gradedWeek === 0 && b.last && Number(b.last.at) > 0 ? `graded ${agoShort(b.last.at, now)} ago` : `${b.gradedWeek} graded/wk`;
+  b.gradedWeek === 0 && b.last && Number(b.last.at) > 0 ? `settled ${agoShort(b.last.at, now)} ago` : `${b.gradedWeek} settled/wk`;
 
 /**
  * The strip's words, people and engines as separate labelled segments. Real numbers always; a quiet week
@@ -175,7 +175,7 @@ const gradedShort = (b, now) =>
  * @returns {{ segments: { label:string, text:string, short:string }[] | null, title: string }}
  */
 export function pulseLine(p, now = Date.now()) {
-  if (!p || !validBlock(p)) return { segments: null, title: "How calls are graded" };
+  if (!p || !validBlock(p)) return { segments: null, title: "How calls are settled" };
   const open = (n) => `${n} open`;
   const segments = [{ label: "People", text: `${open(p.open)} · ${gradedText(p, now)}`, short: `${open(p.open)} · ${gradedShort(p, now)}` }];
   if (hasAny(p.engines)) segments.push({ label: "Our engines", text: `${open(p.engines.open)} · ${gradedText(p.engines, now)}`, short: p.gradedWeek > 0 && p.engines.gradedWeek > 0 ? `${p.engines.gradedWeek}/wk` : gradedShort(p.engines, now) });

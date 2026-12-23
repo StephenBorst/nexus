@@ -11,7 +11,7 @@ export const INBOX_MAX = 30;
 
 /** The row's label: the same words the phone shows (lab-api push.mjs TITLES). */
 export const INBOX_LABELS = Object.freeze({
-  call_resolved: "Call graded", thesis_closed: "Call closed", call_fill: "Call filled", call_tp1: "TP1 reached",
+  call_resolved: "Call settled", thesis_closed: "Call closed", call_fill: "Call filled", call_tp1: "TP1 reached",
   call_expired: "Order expired", call_halfr: "+0.5R reached", agent_trade: "Agent", comment: "New comment",
   reaction: "New reaction", follow: "New follower", followed_call: "New call", market_alert: "Market",
   wallet_move: "Wallet you watch", price_alert: "Price alert", copy: "Call copied", challenge: "Call challenged",

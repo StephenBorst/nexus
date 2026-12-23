@@ -34,7 +34,7 @@ export function copyLeaders(copies, records, ranked = new Set(), names = new Map
     const rec = records?.get?.(g.wallet) ?? { graded: 0, wins: 0, netR: 0 };
     const isRanked = ranked.has(g.wallet);
     const why = isRanked ? null
-      : rec.graded < RANK_MIN_GRADED ? `Not ranked: ${rec.graded} of ${RANK_MIN_GRADED} graded calls so far.`
+      : rec.graded < RANK_MIN_GRADED ? `Not ranked: ${rec.graded} of ${RANK_MIN_GRADED} closed calls so far.`
       : rec.netR <= 0 ? "Not ranked: net R is not positive."
       : "Not on the ranked board right now.";
     out.push({ ...g, name: names.get(g.wallet) ?? null, record: rec, ranked: isRanked, why });

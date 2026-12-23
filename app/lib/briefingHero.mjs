@@ -17,7 +17,7 @@ export function splitHeadline(title) {
   return { symbol, action, actionable: action !== "WATCH", value: n == null ? null : `${n}%`, unit: n == null ? null : "/yr" };
 }
 
-const GRADE_SENTENCE = /^The plain funding fade grades\b/;
+const GRADE_SENTENCE = /^The plain funding fade measures\b/;
 
 /**
  * The hero's subtitle: the item's detail without the sentence that states the plain funding fade's live grade. The Board's

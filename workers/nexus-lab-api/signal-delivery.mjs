@@ -161,7 +161,7 @@ export function pushPick(list) {
 }
 export function pushText(top) {
   const link = top.path ? `https://trade.nexustradinglabs.com${top.path}` : `https://trade.nexustradinglabs.com/lab?tab=${top.tab}`;
-  return `◆ <b>Nexus · a registered read acted</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, graded in public. Not advice. Send /signals off to stop.</i>`;
+  return `◆ <b>Nexus · a strategy acted</b>\n${top.title}\n${top.detail}\n${top.graded ? `<i>${top.graded}</i>\n` : ""}\n<a href="${link}">See the run →</a>\n<i>Paper trades, recorded in public. Not advice. Send /signals off to stop.</i>`;
 }
 
 export async function deliverSignals(env, opts = {}) {

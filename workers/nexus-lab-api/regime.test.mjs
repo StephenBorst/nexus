@@ -104,7 +104,7 @@ test("snapshot: one line in ink words; a stale tape or unread calendar says unre
 test("words: no advice, no risk-on, no grade claim; the note says it isn't graded", () => {
   const text = [regimeLine({ trend: { state: "UP" }, vol: { state: "EXTREME" }, macro: { state: "CLEAR" } }), regimeHover({ vol: { pct: 50 } }), REGIME_NOTE].join(" ");
   assert.doesNotMatch(text, /risk[- ]?on|risk[- ]?off|bull|bear|edge|proven|buy|sell|chop/i);
-  assert.match(REGIME_NOTE, /Not graded/);
+  assert.match(REGIME_NOTE, /Not measured/);
   const ui = readFileSync(new URL("../../app/pages/lab/RegimeLine.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /C\.(up|down|green|red|success|danger|warn)\b|SIGNAL\.|#22c55e|#ef4444/, "ink only");
   assert.match(ui, /regimeLine\(/);

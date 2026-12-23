@@ -117,12 +117,12 @@ export function prePostFacts({ direction, entry, stop, atrPct = null, mark = nul
   const sym = up(symbol);
   if (sym) {
     const mine = (myCalls || []).filter((t) => up(t?.symbol) === sym && (t.gradedOutcome === "WIN" || t.gradedOutcome === "LOSS"));
-    if (!mine.length) out.push({ key: "record", text: `No graded ${sym} calls of yours yet.`, watch: false });
+    if (!mine.length) out.push({ key: "record", text: `No settled ${sym} calls of yours yet.`, watch: false });
     else {
       const wins = mine.filter((t) => t.gradedOutcome === "WIN").length;
       const rs = mine.map((t) => num(t.gradedR)).filter((r) => r != null);
       const net = rs.reduce((x, y) => x + y, 0);
-      out.push({ key: "record", text: `Your graded ${sym} calls: ${mine.length} · ${wins} won${rs.length ? ` · ${net >= 0 ? "+" : "−"}${Math.abs(net).toFixed(2)}R net` : ""}.`, watch: false });
+      out.push({ key: "record", text: `Your settled ${sym} calls: ${mine.length} · ${wins} won${rs.length ? ` · ${net >= 0 ? "+" : "−"}${Math.abs(net).toFixed(2)}R net` : ""}.`, watch: false });
     }
   }
   return out;

@@ -54,10 +54,10 @@ export default async function handler(_req: Request): Promise<Response> {
     } catch { /* grade stays UNAVAILABLE */ }
 
     return new Response(JSON.stringify({
-      source: "Nexus Trading Labs. The graded basis × CVD read, per market. The same rule the Nexus agent trades.",
+      source: "Nexus Trading Labs. The measured basis × CVD read, per market. The same rule the Nexus agent trades.",
       rule: sig.rule ?? null,
       grade,
-      note: "Our scoreboard grades this read in public. `grade` is its live verdict; `vsRandom` says whether its timing beats random entries. Verify at /proof.",
+      note: "Our scoreboard measures this read in public. `grade` is its live reading; `vsRandom` says whether its timing beats random entries. Verify at /proof.",
       generated_at: sig.asOf || new Date().toISOString(),
       signals: (sig.signals || []).map((s) => ({
         symbol: s.symbol,

@@ -29,7 +29,7 @@ export const LOOKUP_TIMEOUT_MS = 2500;
 export const ROOT_META = Object.freeze({
   title: "Nexus Trading Labs",
   headline: "Nexus Trading Labs",
-  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is graded from public price.",
+  description: "An onchain perps terminal. 30+ trading strategies run here on paper, in public. Every published call is settled from public price.",
   url: "https://trade.nexustradinglabs.com",
   image: "https://trade.nexustradinglabs.com/embed-mini.png?v=2026-12-23",
   type: "website",
@@ -256,7 +256,7 @@ export function paperRunMeta(axis, run, now = Date.now()) {
   return {
     title: `${line.replace(/\.$/, "").split(". ")[0]} | ${SITE_TITLE}`,
     headline: line,
-    description: `${line} Every trade in R, graded on public price. No dollar P&L until the sample is complete.`,
+    description: `${line} Every trade in R, settled on public price. No dollar P&L until the sample is complete.`,
     url: `${SITE}/proof/paper/${a}`,
     image: dailyImage("https://og.nexustradinglabs.com/og/record.png", now),
     type: "website",

@@ -69,7 +69,7 @@ export async function handleBasisSignals(request, env, json) {
   const body = {
     asOf: new Date(now).toISOString(),
     rule: { signalMode: "BASIS_FADE", basisConfirm: confirm === "NONE" ? null : confirm },
-    sameAs: "The Nexus agent's BASIS_FADE gate (brain deriveSignal) on the same recorded series the scoreboard grades.",
+    sameAs: "The Nexus agent's BASIS_FADE gate (brain deriveSignal) on the same recorded series the scoreboard measures.",
     signals,
   };
   try { await env.LAB_STORE.put(CACHE, JSON.stringify(body), { expirationTtl: 120 }); } catch { /* best-effort */ }

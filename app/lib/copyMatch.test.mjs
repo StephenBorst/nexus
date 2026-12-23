@@ -34,7 +34,7 @@ test("what you changed from the caller's plan", () => {
   assert.equal(driftLine([]), "Same plan as the original.");
   const d = planDrift({ ...copy, stopLoss: 58500, exitPlan: "SPLIT_50" }, orig);
   assert.deepEqual(d.map((x) => x.field), ["stop", "exit plan"]);
-  assert.equal(driftLine(d), "You changed the stop (59,000 → 58,500), the exit plan (one target → half at each target). The original’s grade is the caller’s plan, not yours.");
+  assert.equal(driftLine(d), "You changed the stop (59,000 → 58,500), the exit plan (one target → half at each target). The original’s result is the caller’s plan, not yours.");
 });
 
 test("timing: how long after the post, and whether its entry had already traded", () => {
@@ -45,7 +45,7 @@ test("timing: how long after the post, and whether its entry had already traded"
 
 test("the originals, counted, with R only on the graded ones", () => {
   assert.equal(originalsLine([{ kind: "WON", r: 1.5 }, { kind: "STOPPED", r: -1 }, { kind: "OPEN", r: null }]),
-    "Their originals: 1 won · 1 stopped · 1 open (+0.50R on the 2 graded).");
+    "Their originals: 1 won · 1 stopped · 1 open (+0.50R on the 2 settled).");
   assert.equal(originalsLine([{ kind: "WAITING", r: null }]), "Their originals: 1 waiting for entry.");
   assert.equal(originalsLine([]), null);
 });

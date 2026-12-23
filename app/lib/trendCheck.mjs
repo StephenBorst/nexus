@@ -37,7 +37,7 @@ export function trendCheckLine(gate, axis) {
   if (!r) return null;
   if (r.verdict && TREND_WORDS[r.verdict]) {
     const when = day(r.judgedAt);
-    return `Trend check: ${TREND_WORDS[r.verdict]}${when ? ` (judged ${when})` : ""}.`;
+    return `Trend check: ${TREND_WORDS[r.verdict]}${when ? ` (${when})` : ""}.`;
   }
   if (r.status === "REFUSED") return "Trend check: couldn’t be computed.";
   const c = r.counts || {};
@@ -63,6 +63,6 @@ export function regimeFit({ verdict, side, btcTrend }) {
   if (!against) return { dim: false, why: null };
   return {
     dim: true,
-    why: `Dimmed: its trend check judged it worse against BTC’s 4h trend, and BTC’s 4h trend is ${btcTrend} now. A ${side.toLowerCase()} read.`,
+    why: `Dimmed: its trend check found it worse against BTC’s 4h trend, and BTC’s 4h trend is ${btcTrend} now. A ${side.toLowerCase()} read.`,
   };
 }

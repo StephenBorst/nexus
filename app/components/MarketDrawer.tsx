@@ -170,7 +170,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
     if (handOffCall(resolvePerpSymbol(coin, Object.keys(live || {})), side, navigate, "market-drawer", { facts })) close();
   };
   const ask = () => {
-    window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `Read ${coin} for me with get_market_read: each lens and its grade line, no verdict. Then: what would change the picture, and how would a call on ${coin} be graded?` } }));
+    window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `Read ${coin} for me with get_market_read: each lens and what is measured behind it, no overall call. Then: what would change the picture, and how would a call on ${coin} be settled?` } }));
     close();
   };
   const ch = liveChange24h(live, coin) ?? data?.change24hPct;

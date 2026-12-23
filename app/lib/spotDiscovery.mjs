@@ -227,9 +227,9 @@ export function readBrief({ fundingAnnualPct, callCount }) {
   const f = fundingPayLine(fundingAnnualPct);
   if (!f) return null;
   // An unread count (callers not loaded or the read failed) leaves the segment out, never "no calls".
-  if (!Number.isInteger(callCount) || callCount < 0) return `${f} · a mechanical rule, not graded.`;
+  if (!Number.isInteger(callCount) || callCount < 0) return `${f} · a mechanical rule, not measured.`;
   const calls = callCount ? `${callCount} public call${callCount === 1 ? "" : "s"} open` : "no public calls open";
-  return `${f} · ${calls} · a mechanical rule, not graded.`;
+  return `${f} · ${calls} · a mechanical rule, not measured.`;
 }
 
 // ── a caller's record on the callers card ────────────────────────────────────────────────────────
@@ -237,8 +237,8 @@ export function readBrief({ fundingAnnualPct, callCount }) {
 // "60%" alone would hide the "−0.3R" beside it. No record = "ungraded".
 export function callerRecordLine(record) {
   const calls = Number(record?.calls), win = Number(record?.winRate), r = Number(record?.avgR);
-  if (!record || !Number.isFinite(calls) || calls < 1 || !Number.isFinite(win) || !Number.isFinite(r)) return "ungraded";
-  return `${calls} graded · ${Math.round(win)}% · ${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
+  if (!record || !Number.isFinite(calls) || calls < 1 || !Number.isFinite(win) || !Number.isFinite(r)) return "no record";
+  return `${calls} settled · ${Math.round(win)}% · ${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`;
 }
 
 // ── "Post a call on X" → the Lab's call draft ────────────────────────────────────────────────────
@@ -369,7 +369,7 @@ export function callStrip(rows, listed, { now = Date.now(), max = CALL_STRIP_MAX
 }
 
 /** The one line the row shows when the feed answered and nothing is in flight or graded this week. */
-export const EMPTY_STRIP_LINE = "No public calls in flight or graded this week.";
+export const EMPTY_STRIP_LINE = "No public calls in flight or settled this week.";
 
 /** "3 calls · 2 awaiting fill" for an open chip. */
 export function openChipLine(chip) {

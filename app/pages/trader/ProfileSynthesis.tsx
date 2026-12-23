@@ -68,7 +68,7 @@ export function PublicOperatorProfile({ wallet, isOwn = false }: { wallet: strin
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <span style={eyebrow}>■ Read</span>
         <span style={{ ...eyebrow, letterSpacing: "0.06em" }}>
-          from {profile.gradedCalls} graded call{profile.gradedCalls === 1 ? "" : "s"} · public price only
+          from {profile.gradedCalls} closed call{profile.gradedCalls === 1 ? "" : "s"} · public price only
         </span>
       </div>
       {profile.archetype && (
@@ -198,7 +198,7 @@ export function InFlightCalls({ calls, prices }: { calls: OpenCall[]; prices: Re
 
       {/* The distinction that keeps this honest. */}
       <div style={{ fontSize: 9, color: C.text.faint, fontFamily: MONO, marginTop: 10, lineHeight: 1.5 }}>
-        unresolved — live mark vs the posted levels, only for calls whose entry has traded. only first touch of TP or SL grades a call.
+        unresolved — live mark vs the posted levels, only for calls whose entry has traded. only first touch of TP or SL settles a call.
       </div>
     </div>
   );

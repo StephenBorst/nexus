@@ -55,7 +55,7 @@ test("the KPI strip is one obsidian housing with a sheen overlay; the sticky pin
   assert.match(strip, /className="nx-obsidian"/);
   assert.match(strip, /<span aria-hidden className="nx-sheen-panel"/);
   assert.match(strip, /isMobile \? \{\} : \{ position: "sticky" as const, top: 0, zIndex: 5 \}/);
-  assert.match(strip, /Public inputs\. Nothing graded here\./);
+  assert.match(strip, /Public inputs\. No strategy records here\./);
   assert.match(strip, /style=\{cell\(0\)\}[\s\S]*style=\{cell\(1\)\}[\s\S]*style=\{cell\(2\)\}/, "three cells, in order");
   for (const label of ["Fear / Greed", "Funding · Orderly", "Past a line"]) assert.ok(strip.includes(label), label);
 });

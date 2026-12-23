@@ -78,7 +78,7 @@ function PosterSVG({ data, svgRef }: { data: PosterData; svgRef: React.Ref<SVGSV
   } else {
     headline = data.rr != null ? `${data.rr.toFixed(2)}R` : "THESIS";
     headlineColor = ACCENT; // R:R is PLANNED, not realized profit → bone, not green
-    subline = data.rr != null ? "R:R planned · trustless grade" : "trade thesis";
+    subline = data.rr != null ? "R:R planned · settles from public price" : "trade thesis";
     if (data.entry != null) rows.push({ label: "ENTRY", value: `$${data.entry.toLocaleString()}` });
     if (data.stop != null) rows.push({ label: "STOP", value: `$${data.stop.toLocaleString()}`, color: RED });
     if (data.target != null) rows.push({ label: "TARGET", value: `$${data.target.toLocaleString()}`, color: ACCENT });
@@ -197,8 +197,8 @@ export function SharePoster({ data, onClose }: { data: PosterData; onClose: () =
   const shareText = data.kind === "trade"
     ? `${asset(data.symbol)} ${data.direction} closed ${data.pnlPct != null ? `${data.pnlPct >= 0 ? "+" : ""}${data.pnlPct.toFixed(2)}%` : ""} — autonomous, booked at the exchange’s fill. // Nexus Trading Labs`
     : data.kind === "smart"
-    ? `${data.consensus && data.consensus > 1 ? `${data.consensus} smart-money traders are` : "Smart money is"} ${data.direction} ${asset(data.symbol)} — track it + copy to a graded agent on Nexus. // verify, don't trust`
-    : `${asset(data.symbol)} ${data.direction} thesis${data.rr != null ? ` · ${data.rr.toFixed(2)}R` : ""} — graded from public price, verify don't trust. // Nexus Trading Labs`;
+    ? `${data.consensus && data.consensus > 1 ? `${data.consensus} smart-money traders are` : "Smart money is"} ${data.direction} ${asset(data.symbol)} — track it + copy to your agent on Nexus. // verify, don't trust`
+    : `${asset(data.symbol)} ${data.direction} thesis${data.rr != null ? ` · ${data.rr.toFixed(2)}R` : ""} — settled from public price, verify don't trust. // Nexus Trading Labs`;
   const shareUrl = "https://trade.nexustradinglabs.com/lab";
 
   const download = async () => {

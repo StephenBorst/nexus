@@ -31,9 +31,9 @@ test("news: dated by the story, else first seen; tagged coin; the headline line;
 test("bell: a standing condition is dated when first seen, an event by its own time", () => {
   const list = [
     { id: "fund-RAY-LONG", kind: "FUNDING", ts: NOW, title: "RAY funding stretched -0.062%/8h", graded: "fade grade" },
-    { id: "mom-ETH-SHORT", kind: "MOMENTUM", ts: NOW, title: "ETH is trending down, open interest rising", graded: "Not graded" },
+    { id: "mom-ETH-SHORT", kind: "MOMENTUM", ts: NOW, title: "ETH is trending down, open interest rising", graded: "Not measured" },
     { id: "read-open-x", kind: "READ", ts: NOW - 2 * H, title: "SOL: a registered read opened a paper long", path: "/proof/paper/x", graded: "Stage LEAD" },
-    { id: "fade-div-BTC", kind: "DIVERGENCE", ts: NOW, title: "BTC: funding and the graded callers point opposite ways" },
+    { id: "fade-div-BTC", kind: "DIVERGENCE", ts: NOW, title: "BTC: funding and the callers point opposite ways" },
   ];
   const rows = bellRows(list, { "fund-RAY-LONG": NOW - 3 * H }, NOW);
   assert.deepEqual(rows.map((r) => [r.kind, r.t, r.coin]), [
@@ -70,8 +70,8 @@ test("calls: people and engines named apart, R signed, older than a day drops", 
   };
   const rows = callRows(pulse, NOW);
   assert.deepEqual(rows.map((r) => [r.title, r.source]), [
-    ["BTC short by Banksy graded WIN +1.13R", "Caller"],
-    ["HYPE short by Ember M graded LOSS −1.00R", "Engine caller"],
+    ["BTC short by Banksy settled WIN +1.13R", "Caller"],
+    ["HYPE short by Ember M settled LOSS −1.00R", "Engine caller"],
   ]);
   assert.equal(rows[0].graded, CALL_LINE);
 });
@@ -132,9 +132,9 @@ test("your calls: a later fill, TP1 on a split, the grade; each at the grader's 
   assert.deepEqual(rows.map((r) => [r.id, r.title]), [
     ["mine-a-fill", "Your ETH short filled at 1865"],
     ["mine-a-tp1", "Your ETH short reached TP1 1805 · half closed +1.00R"],
-    ["mine-d-graded", "Your BTC short graded WIN +0.42R"],
+    ["mine-d-graded", "Your BTC short settled WIN +0.42R"],
   ]);
-  assert.equal(rows[2].t, NOW - 10 * M, "the time the grader stamped it");
+  assert.equal(rows[2].t, NOW - 10 * M, "the time the price check stamped it");
   assert.equal(rows[2].detail, "Closed on the time stop");
   assert.equal(rows[0].path, `/feed/thesis/${W.toLowerCase()}/a`);
   for (const r of rows) { assert.equal(r.kind, "MINE"); assert.equal(r.source, "Your call"); assert.equal(r.graded, CALL_LINE); }
@@ -146,7 +146,7 @@ test("your rows merge into the shared stream once: the public row for your own g
   const W = "0xabc0000000000000000000000000000000000001";
   const mine = myCallRows({ wallet: W, calls: [], recent: [{ id: "d", symbol: "BTC", direction: "SHORT", graded: { outcome: "WIN", r: 1, at: NOW - M } }] }, NOW);
   const shared = [
-    { id: "call-x", kind: "CALL", t: NOW - M, path: `/feed/thesis/${W.toUpperCase().replace("0X", "0x")}/d`, title: "BTC short by you graded WIN" },
+    { id: "call-x", kind: "CALL", t: NOW - M, path: `/feed/thesis/${W.toUpperCase().replace("0X", "0x")}/d`, title: "BTC short by you settled WIN" },
     { id: "n1", kind: "NEWS", t: NOW - 2 * M, title: "headline" },
   ];
   const merged = withMine(shared, mine, NOW);
@@ -180,7 +180,7 @@ test("your calls: +0.5R reached and an order that expired, in the alerts' own wo
   };
   const rows = myCallRows(status, NOW);
   assert.deepEqual(rows.map((r) => [r.id, r.title, r.detail]), [
-    ["mine-h-halfr", "Your ETH long reached +0.5R (101)", "Still open: graded at TP1 103 or the stop 98"],
+    ["mine-h-halfr", "Your ETH long reached +0.5R (101)", "Still open: settled at TP1 103 or the stop 98"],
     ["mine-x1-expired", "Your SOL short order expired", "The entry 150 didn't trade within 4h"],
     ["mine-x2-expired", "Your BTC long order expired", "The stop 60000 traded before the entry"],
   ]);

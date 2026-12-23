@@ -39,7 +39,7 @@ export function crowdLine(callers, takes) {
   return parts.join(" · ");
 }
 
-/** One caller row: name, merit glyph, graded record (or "ungraded"), the side as a label. */
+/** One caller row: name, merit glyph, graded record (or "no record"), the side as a label. */
 export function callerRow(c) {
   const who = c?.displayName || `${String(c?.wallet || "").slice(0, 6)}…${String(c?.wallet || "").slice(-4)}`;
   return {

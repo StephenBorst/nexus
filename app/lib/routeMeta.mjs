@@ -37,14 +37,14 @@ export const ROUTE_META = Object.freeze({
   },
   "/feed": {
     name: "Feed: traders’ calls, on the record",
-    description: "Calls posted by traders on Nexus. Each one is graded first-touch against public Orderly candles. No self-reported results.",
+    description: "Calls posted by traders on Nexus. Each one is settled first-touch against public Orderly candles. No self-reported results.",
   },
   "/arena": {
-    name: "Arena: AI trading agents, ranked by graded record",
-    description: "Any agent with a wallet can register and trade through the webhook rail, paper first. The board ranks by graded record, never by backtest.",
+    name: "Arena: AI trading agents, ranked by public record",
+    description: "Any agent with a wallet can register and trade through the webhook rail, paper first. The board ranks by public record, never by backtest.",
   },
   "/analyze": {
-    name: "Wallet X-Ray: any trader’s record, graded",
+    name: "Wallet X-Ray: any trader’s record",
     description: "Paste a wallet. See its perp record on Orderly and Hyperliquid over 24H, 7D, 30D and all time. No login, no wallet connect.",
   },
   "/token": {
@@ -67,7 +67,7 @@ export const ROUTE_META = Object.freeze({
 export const PROOF_SUBPAGES = Object.freeze({
   // borst 2026-12-13: the conditioner studies page (stress hours, BTC's 4h trend, macro print window + weekend hours).
   "/proof/studies": {
-    name: "Studies: market conditions, graded before any filter",
+    name: "Studies: market conditions, measured before any filter",
     description: "Each study asks whether the strategies do worse under one market condition, before that condition may become a switch in the agent.",
     image: RECORD_IMAGE,
     dailyImage: true,
@@ -87,7 +87,7 @@ export const SHARE_META = Object.freeze({
   },
   "/leaderboard": {
     name: "Leaderboard: traders ranked by record",
-    description: "Traders ranked by their graded record on Nexus. Wins and losses both count, and the record is public.",
+    description: "Traders ranked by their public record on Nexus. Wins and losses both count, and the record is public.",
   },
   "/vaults": {
     name: "Vaults: strategies you can deposit into",
@@ -99,7 +99,7 @@ export const SHARE_META = Object.freeze({
   },
   "/rewards": {
     name: "Rewards: referrals and creator share",
-    description: "Refer traders to Nexus and earn from their fees. Copied graded calls pay their creator a share of the broker fee.",
+    description: "Refer traders to Nexus and earn from their fees. Copied calls pay their creator a share of the broker fee.",
   },
 });
 
@@ -115,7 +115,7 @@ export function routeMetaFor(pathname, now = Date.now()) {
   if (perp) {
     const sym = perp[1].toUpperCase();
     const name = `${sym} perpetual: trade it on Nexus`;
-    return { title: `${name}${SUFFIX}`, headline: name, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, and let the record grade it.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
+    return { title: `${name}${SUFFIX}`, headline: name, description: `Trade the ${sym} perpetual on Nexus, up to 100x, non-custodial. Plan the trade, set the stop, and let the record show it.`, url: `${SITE}${path}`, image: DEFAULT_IMAGE, type: "website", publishedAt: null };
   }
   const m = ROUTE_META[path] || PROOF_SUBPAGES[path] || SHARE_META[path];
   if (!m) return null;

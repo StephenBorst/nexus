@@ -40,14 +40,14 @@ export function awaitingLabel(t: Call): string | null {
   const s = callLifecycle(t);
   if (s === "WORKING") return `Awaiting fill · $${fmtPx(t.entryPrice)}`;
   if (s === "UNCHECKED") return "Checking fill";
-  if (s === "INVALID") return "Not graded";
+  if (s === "INVALID") return "Not counted";
   return null;
 }
 
 /** How soon the grader confirms a touch, in words. */
 const confirmLine = (t: Call) => (isMinuteGraded(t)
-  ? "The grader confirms it from public 1-minute bars, usually within two minutes."
-  : "The grader confirms it from public 1-hour bars at its next hourly pass.");
+  ? "The price check confirms it from public 1-minute bars, usually within two minutes."
+  : "The price check confirms it from public 1-hour bars at its next hourly pass.");
 
 /** An OPEN call whose live mark has reached its target or stop: one line, until the grade lands. */
 function TouchConfirming({ thesis, touch, style }: { thesis: Call; touch: "TARGET" | "STOP"; style?: React.CSSProperties }) {
@@ -70,8 +70,8 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
   if (state === "INVALID") {
     return (
       <div style={{ border: `1px dashed ${C.borderStrong}`, borderRadius: 8, padding: "10px 12px", display: "grid", gap: 4, ...style }}>
-        <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>NOT GRADED</div>
-        <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>The grader can’t grade this call: {callInvalidReason(thesis)}.</div>
+        <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: C.text.bright }}>NOT COUNTED</div>
+        <div style={{ fontFamily: MONO, fontSize: 11.5, color: C.text.fog }}>This call can’t be settled: {callInvalidReason(thesis)}.</div>
         <div style={{ fontFamily: MONO, fontSize: 10.5, color: C.text.muted, lineHeight: 1.5 }}>
           It stays published and counts nowhere: not a win, not a loss, not open.
         </div>
@@ -96,8 +96,8 @@ export function AwaitingFill({ thesis, markPrice, style }: { thesis: Call; markP
         {touch === "ENTRY"
           ? `No P&L until the fill is confirmed: the mark is an index, not a trade. ${confirmLine(thesis)}`
           : working
-            ? `No position yet, so no P&L. The call is graded from the ${gradeBar(thesis)} price reaches the entry.`
-            : `The grader hasn’t checked whether the entry traded. It does ${graderCadence(thesis)}; until then, no P&L.`}
+            ? `No position yet, so no P&L. The call is settled from the ${gradeBar(thesis)} price reaches the entry.`
+            : `We haven’t checked yet whether the entry traded. It does ${graderCadence(thesis)}; until then, no P&L.`}
       </div>
     </div>
   );

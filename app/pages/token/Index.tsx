@@ -339,7 +339,7 @@ function Chart({ candles, loading, height, calls, liq, entries }: { candles: Can
       {(callMarks.length > 0 || liqRects.length > 0 || entryMarks.length > 0) && (
         <div style={{ position: "absolute", bottom: TIMEH + 3, right: 8, zIndex: 2, fontFamily: MONO, fontSize: 10, color: FAINT, letterSpacing: "0.04em", display: "flex", gap: 10, background: "#0a0a0bd9", padding: "2px 6px", borderRadius: 3, pointerEvents: "none" }}>
           {liqRects.length > 0 && <span>⚡ est. liq · <span style={{ color: NEG }}>long▼</span> <span style={{ color: POS }}>short▲</span></span>}
-          {callMarks.length > 0 && <span>{callMarks.length} graded call{callMarks.length === 1 ? "" : "s"}</span>}
+          {callMarks.length > 0 && <span>{callMarks.length} closed call{callMarks.length === 1 ? "" : "s"}</span>}
           {entryMarks.length > 0 && <span style={{ color: BRIGHT }}>⊕ your entries</span>}
         </div>
       )}
@@ -425,7 +425,7 @@ function MarketDiscovery({ activeSym, onPick, onPost }: { activeSym: string | nu
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, padding: "14px 16px 8px" }}>
         <h2 style={{ margin: 0, fontFamily: UI, fontSize: 15, fontWeight: 600, color: BRIGHT }}>Markets</h2>
         <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: MUT }}>
-          {tab === "calls" ? (strip?.mode === "open" ? "in flight" : strip?.mode === "graded" ? "7d graded" : "public feed") : "24h · tap to load"}
+          {tab === "calls" ? (strip?.mode === "open" ? "in flight" : strip?.mode === "graded" ? "7d settled" : "public feed") : "24h · tap to load"}
         </span>
       </div>
 
@@ -479,7 +479,7 @@ function MarketDiscovery({ activeSym, onPick, onPost }: { activeSym: string | nu
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT }}>{c.coin}</span>
                       <span style={{ display: "block", fontFamily: UI, fontSize: 11.5, color: MUT, marginTop: 1 }}>
-                        {open ? openChipLine(c) : "Graded from public price"}
+                        {open ? openChipLine(c) : "Settled from public price"}
                       </span>
                     </span>
                     {open ? (
@@ -577,7 +577,7 @@ function CallersStrip({ coin, data, onOpen, expanded, setExpanded }: { coin: str
                 <span title={`${c.meritRank.title} caller`} style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, color: FOG, flexShrink: 0 }}>{c.meritRank.glyph}</span>
               )}
               {/* Win rate only ever beside its R and sample (callerRecordLine); no record reads "ungraded". */}
-              <span title={c.record ? "Graded from public price: closed public calls, win rate, average R" : "No graded calls yet"}
+              <span title={c.record ? "Settled from public price: closed public calls, win rate, average R" : "No closed calls yet"}
                 style={{ fontFamily: MONO, fontSize: 10, color: FAINT, flexShrink: 0, whiteSpace: "nowrap" }}>{callerRecordLine(c.record) as string}</span>
               <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", color: FOG, border: `1px solid ${BORD}`, borderRadius: 5, padding: "2px 6px", flexShrink: 0 }}>{c.direction}</span>
             </button>
@@ -587,7 +587,7 @@ function CallersStrip({ coin, data, onOpen, expanded, setExpanded }: { coin: str
       {data.callers.length > 5 && (
         <button onClick={() => setExpanded((x) => !x)} style={{ width: "100%", marginTop: 8, background: "none", border: "none", color: MUT, fontFamily: "var(--nx-font-ui)", fontSize: 12, cursor: "pointer", padding: "4px 0" }}>{expanded ? "show less ▴" : `+${data.callers.length - 5} more ▾`}</button>
       )}
-      <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 8, lineHeight: 1.4 }}>Open positions + active public calls. Records graded on public price.</div>
+      <div style={{ fontFamily: MONO, fontSize: 10, color: FAINT, marginTop: 8, lineHeight: 1.4 }}>Open positions + active public calls. Records settled on public price.</div>
     </div>
   );
 }
@@ -2161,7 +2161,7 @@ export default function TokenTerminal() {
             </div>
             <CoinPaperStrip coin={perpOnly} style={{ marginBottom: 12 }} />
             <div style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.6, color: MUT, marginBottom: 16 }}>
-              There’s no trusted spot pool to price <b style={{ color: BRIGHT }}>{perpOnly}</b> here, so we don’t fake one. Swap the majors in-app via <b style={{ color: BRIGHT }}>WooFi</b>, or trade <b style={{ color: BRIGHT }}>{perpOnly}</b> on the Nexus perp book. A public call on it is graded from public price.
+              There’s no trusted spot pool to price <b style={{ color: BRIGHT }}>{perpOnly}</b> here, so we don’t fake one. Swap the majors in-app via <b style={{ color: BRIGHT }}>WooFi</b>, or trade <b style={{ color: BRIGHT }}>{perpOnly}</b> on the Nexus perp book. A public call on it is settled from public price.
             </div>
             <button type="button" onClick={() => { setWooFiOpen(true); reportSpotFill("woofi"); }} className="nx-pill-silver nx-spot-cta"
               style={{ marginBottom: 10 }}>
@@ -2463,7 +2463,7 @@ export default function TokenTerminal() {
               {/* token tabs (Takes | About) — FOMO-style below-terminal organizer */}
               <div style={{ marginBottom: 12 }}>
                 <Tabs items={[{ id: "takes", label: "Takes", count: takes.length }, { id: "about", label: "About" }]} active={tokenTab} onChange={setTokenTab}
-                  right={tokenTab === "takes" ? "Ungraded · discussion" : undefined} />
+                  right={tokenTab === "takes" ? "Discussion only" : undefined} />
               </div>
 
               {tokenTab === "takes" ? (<>
@@ -2482,7 +2482,7 @@ export default function TokenTerminal() {
                     <button onClick={submitTake} disabled={takeBusy || !takeText.trim()}
                       style={{ flexShrink: 0, fontFamily: UI, fontSize: 13, fontWeight: 600, color: "#0a0a0b", background: takeText.trim() ? BRIGHT : BORD, border: "none", borderRadius: 8, padding: "9px 18px", cursor: takeBusy ? "wait" : takeText.trim() ? "pointer" : "not-allowed", opacity: takeBusy ? 0.7 : 1 }}>{takeBusy ? "Posting…" : "Post take"}</button>
                   </div>
-                  <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, marginTop: 8, lineHeight: 1.5 }}>Public + attributed to your wallet. Ungraded — {isPerp ? <>for a scored call, <a href="/lab?tab=thesis" style={{ color: MUT }}>post a graded thesis in the Lab ↗</a>.</> : <>Nexus doesn’t grade unlisted tokens, so this is a take, not a signal.</>}</div>
+                  <div style={{ fontFamily: UI, fontSize: 10, color: FAINT, marginTop: 8, lineHeight: 1.5 }}>Public + attributed to your wallet. An opinion, on no record — {isPerp ? <>for a scored call, <a href="/lab?tab=thesis" style={{ color: MUT }}>post a public call in the Lab ↗</a>.</> : <>Nexus doesn’t settle calls on unlisted tokens, so this is a take, not a signal.</>}</div>
                 </div>
               ) : (
                 <div style={{ fontFamily: UI, fontSize: 13, color: MUT, padding: "10px 0", marginBottom: 4 }}>Connect a wallet to post a take.</div>
@@ -2493,7 +2493,7 @@ export default function TokenTerminal() {
               ) : takes.length === 0 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "12px 0" }}>
                   <span style={{ fontFamily: UI, fontSize: 13, color: MUT }}>{wallet ? "No takes yet. Add the first one above." : `No takes on ${pair.baseSymbol} yet.`}</span>
-                  {isPerp && <button type="button" onClick={() => postCall(pair.baseSymbol)} disabled={postingCall} style={NEXT_ACTION}>Takes aren’t graded. A call is: post one on {pair.baseSymbol} →</button>}
+                  {isPerp && <button type="button" onClick={() => postCall(pair.baseSymbol)} disabled={postingCall} style={NEXT_ACTION}>Takes aren’t settled. A call is: post one on {pair.baseSymbol} →</button>}
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -2509,7 +2509,7 @@ export default function TokenTerminal() {
                             : <div style={{ width: 22, height: 22, borderRadius: "50%", background: BG, border: `1px solid ${BORD}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: MUT }}>{(tk.displayName || tk.wallet).slice(0, 1).toUpperCase()}</div>}
                           <span style={{ fontFamily: MONO, fontSize: 11, color: MUT }}>{tk.displayName || shortAddr(tk.wallet)}</span>
                           {merit && (
-                            <span title={`${merit.title} caller · ${merit.hitRate}% hit · ${merit.avgR >= 0 ? "+" : ""}${merit.avgR}R avg over ${merit.calls} graded calls`}
+                            <span title={`${merit.title} caller · ${merit.hitRate}% hit · ${merit.avgR >= 0 ? "+" : ""}${merit.avgR}R avg over ${merit.calls} closed calls`}
                               style={{ display: "inline-flex", alignItems: "center", gap: 3, fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: "0.04em", color: BRIGHT, background: "#ededf012", border: "1px solid #ededf033", borderRadius: 9999, padding: "2px 8px" }}>
                               {merit.glyph} {merit.title.toUpperCase()} · {merit.hitRate}%
                             </span>
@@ -2572,8 +2572,8 @@ export default function TokenTerminal() {
 
                   <div style={{ fontFamily: UI, fontSize: 11, lineHeight: 1.55, color: FAINT }}>
                     {isPerp
-                      ? <>Nexus lists <b style={{ color: MUT }}>{pair.baseSymbol}</b> as a perp market. Calls on it are graded against public price. The funding and positioning read is ours.</>
-                      : <><b style={{ color: MUT }}>Unverified token.</b> No graded market on Nexus. Stats are public, from DexScreener and GeckoTerminal. Takes here are ungraded, not signals.</>}
+                      ? <>Nexus lists <b style={{ color: MUT }}>{pair.baseSymbol}</b> as a perp market. Calls on it are settled against public price. The funding and positioning read is ours.</>
+                      : <><b style={{ color: MUT }}>Unverified token.</b> No perp market on Nexus. Stats are public, from DexScreener and GeckoTerminal. Takes here are opinions, not signals.</>}
                   </div>
                 </div>
               )}

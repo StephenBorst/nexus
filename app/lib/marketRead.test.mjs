@@ -29,23 +29,23 @@ test("every lens in plain words, none adds up to a verdict", () => {
   assert.equal(line("funding"), "Longs pay 11.0%/yr, within its own range.");
   assert.equal(line("tape"), "Price −5.5% in 24h, open interest +2.3% since the last check.");
   assert.equal(line("smart"), "10 short · 7 long among tracked traders: split, no clear agreement.");
-  assert.equal(line("callers"), "1 graded caller leans short (0 long · 1 short).");
+  assert.equal(line("callers"), "1 caller leans short (0 long · 1 short).");
   assert.match(line("forecast"), /^Forecasters give 30% that ETH dips to \$1,500 by Dec 31\. In ETH’s last 365 days, a 19\.0% drop within 38 days happened from 5% of start days\. The crowd rates it 25 points more likely than ETH’s own history does\. Funding leans up: longs are paying to hold\. The crowd and funding lean opposite ways\.$/);
   assert.equal(line("catalysts"), "1 world event maps to ETH. Biggest: \"Will the Fed cut in December?\" at 61% YES, read as long for ETH.");
-  assert.equal(line("calls"), "1 by people · 1 by our engines, graded from public price.");
+  assert.equal(line("calls"), "1 by people · 1 by our engines, settled from public price.");
   for (const l of m.lenses) assert.doesNotMatch(l.line, /edge|proven|buy now|sell now|strong (buy|sell)/i, l.id);
-  assert.match(MARKET_READ_FOOTER, /not a verdict/);
+  assert.match(MARKET_READ_FOOTER, /not a call/);
 });
 
 test("clear smart-money agreement says so, still as context", () => {
   const m = composeMarket({ coin: "BTC", ...boards });
-  assert.equal(m.lenses.find((l) => l.id === "smart").line, "12 short · 2 long among tracked traders: they agree, short. Context, not a graded read.");
+  assert.equal(m.lenses.find((l) => l.id === "smart").line, "12 short · 2 long among tracked traders: they agree, short. Context, not a strategy.");
 });
 
 test("a stretched market names the fade as an ungraded rule", () => {
   const m = composeMarket({ coin: "NVDA", mispriced: { markets: [{ coin: "NVDA", fundingAnnualPct: 21.01, stretched: true }] } });
   const f = m.lenses.find((l) => l.id === "funding");
-  assert.equal(f.line, "Longs pay 21.0%/yr, stretched past its own range. The fade (short) is a mechanical rule, not graded yet.");
+  assert.equal(f.line, "Longs pay 21.0%/yr, stretched past its own range. The fade (short) is a mechanical rule, not measured yet.");
   assert.equal(f.tone, "watch");
 });
 

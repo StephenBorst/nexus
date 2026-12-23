@@ -637,8 +637,8 @@ export default function TraderPage() {
     const title = `${name} on Nexus`;
     // The graded record in parts: a win rate never goes out without its R.
     const description = tiles.calls > 0 && tiles.winRate !== null && tiles.avgR !== null
-      ? `${tiles.calls} graded call${tiles.calls === 1 ? "" : "s"} · ${tiles.winRate.toFixed(0)}% · ${tiles.avgR >= 0 ? "+" : "−"}${Math.abs(tiles.avgR).toFixed(2)}R avg. Graded from public price.`
-      : "No graded calls yet. Every public call is graded from public price.";
+      ? `${tiles.calls} closed call${tiles.calls === 1 ? "" : "s"} · ${tiles.winRate.toFixed(0)}% · ${tiles.avgR >= 0 ? "+" : "−"}${Math.abs(tiles.avgR).toFixed(2)}R avg. Settled from public price.`
+      : "No closed calls yet. Every public call is settled from public price.";
 
     const setMeta = (property: string, content: string) => {
       let el = document.querySelector(`meta[property="${property}"]`);
@@ -775,7 +775,7 @@ export default function TraderPage() {
                   not money: monochrome. No rank, no badge — the tiles below carry the record. */}
               {merit && (
                 <div
-                  title="Merit rank, earned from graded calls: Signal (5+ calls, net positive R), Sharp (15+, 50%+, 0.5R+), Apex (30+, 55%+, 1R+)."
+                  title="Merit rank, earned from closed calls: Signal (5+ calls, net positive R), Sharp (15+, 50%+, 0.5R+), Apex (30+, 55%+, 1R+)."
                   style={{
                     display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
                     padding: "8px 14px", border: "1px solid #33333a", borderRadius: 4, flexShrink: 0,
@@ -793,7 +793,7 @@ export default function TraderPage() {
               <div style={{ textAlign: "center", padding: "60px 0" }}>
                 <div aria-hidden style={{ fontSize: 20, color: "#52525b", marginBottom: 8 }}>◆</div>
                 <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "#a1a1aa" }}>No public calls yet.</div>
-                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginTop: 4 }}>Calls appear here once this wallet publishes one. Each is graded from public price.</div>
+                <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 12, color: "#71717a", marginTop: 4 }}>Calls appear here once this wallet publishes one. Each is settled from public price.</div>
               </div>
             ) : (
               <>
@@ -818,9 +818,9 @@ export default function TraderPage() {
                     color={tiles.winRate === null ? "#71717a" : "#ededf0"}
                   />
                   <StatBox
-                    label="AVG GRADED R"
+                    label="AVG R"
                     value={tiles.avgR !== null ? `${tiles.avgR >= 0 ? "+" : "−"}${Math.abs(tiles.avgR).toFixed(2)}R` : "—"}
-                    sub={tiles.avgR !== null ? (tiles.source === "grader" ? "the grader’s record" : `over ${tiles.calls} shown`) : "none resolved yet"}
+                    sub={tiles.avgR !== null ? (tiles.source === "grader" ? "the settled record" : `over ${tiles.calls} shown`) : "none resolved yet"}
                     color={tiles.avgR === null ? "#71717a" : tiles.avgR >= 0 ? "#3ecf8e" : "#f7525f"}
                   />
                   <StatBox

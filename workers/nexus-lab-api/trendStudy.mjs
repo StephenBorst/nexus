@@ -54,6 +54,6 @@ export function runTrendStudy({ btcCandles, events, registeredAt, now = Date.now
     from: TREND_GATE_STUDY.from, limit: TREND_GATE_STUDY.limit,
     atLimit: j.atLimit, familyComplete: j.familyComplete,
     reads,
-    note: "Does a registered read grade worse when it trades against BTC's 4h trend (its close vs the EMA-20 of 4h closes) than with it? Measurement only: a verdict licenses at most one reviewed PR proposing that read's live entries be blocked against the trend (AGAINST_WORSE), never anything automatic, and never trading against the trend. Counts are out-of-sample from the study start and each read's own registration; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Holdout counts are shown beside the main line, never pooled or judged. Verdicts are recorded under the page's Results.",
+    note: "Does a registered read do worse when it trades against BTC's 4h trend (its close vs the EMA-20 of 4h closes) than with it? Measurement only: a result licenses at most one reviewed PR proposing that read's live entries be blocked against the trend (AGAINST_WORSE), never anything automatic, and never trading against the trend. Counts are out-of-sample from the study start and each read's own registration; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Holdout counts are shown beside the main line, never pooled into the result. Results are recorded under the page's Results.",
   };
 }

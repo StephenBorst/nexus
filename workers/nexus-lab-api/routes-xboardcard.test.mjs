@@ -44,7 +44,7 @@ test("populated: the top 5 by rank, the board's own words, Net R the one green /
   assert.doesNotMatch(svg, /@cy|@new/, "only the top 5 ranked; never an unranked handle");
   assert.match(svg, />TOP 5 BY NET R · 6 RANKED</);
   assert.ok(svg.includes(XBOARD_FOOTER));
-  assert.equal(XBOARD_FOOTER, "Verified X handles only · Graded from Nexus post time");
+  assert.equal(XBOARD_FOOTER, "Verified X handles only · Settled from Nexus post time");
 });
 
 test("rows are taken in rank order whatever order they arrive in; odd rows are dropped", () => {

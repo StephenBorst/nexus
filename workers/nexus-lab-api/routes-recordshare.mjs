@@ -44,7 +44,7 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
 
   ${heroBrandRow(48, 34)}
   <text x="48" y="108" fill="${BRIGHT}" font-size="24" font-weight="bold" letter-spacing="4">THE RECORD</text>
-  <text x="48" y="132" fill="${MUTED}" font-size="15" letter-spacing="2">GRADED FROM PUBLIC PRICE</text>
+  <text x="48" y="132" fill="${MUTED}" font-size="15" letter-spacing="2">SETTLED FROM PUBLIC PRICE</text>
   <rect x="${1152 - badgeW}" y="82" width="${badgeW}" height="40" fill="none" stroke="${BONE}" stroke-width="1.5" rx="6"/>
   <text x="${1152 - badgeW / 2}" y="108" fill="${BONE}" font-size="16" font-weight="bold" letter-spacing="1" text-anchor="middle">${esc(badge)}</text>
 
@@ -54,7 +54,7 @@ export function buildRecordCardSvg(card, { fontFamily = "'JetBrains Mono'" } = {
   ${signal}
 
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
-  <text x="48" y="590" fill="${MUTED}" font-size="15">Every call graded from public price. Losses stay up.</text>
+  <text x="48" y="590" fill="${MUTED}" font-size="15">Every call settled from public price. Losses stay up.</text>
   <text x="1152" y="590" fill="${FAINT}" font-size="14" text-anchor="end">verify → trade.nexustradinglabs.com/proof</text>
 </svg>`;
 }
@@ -65,7 +65,7 @@ function shareHtml(card, version) {
   const title = esc(`The record · ${card.stamp}`);
   const desc = esc(card.ok
     ? `${card.cols.map((c) => `${c.label === "PEOPLE" ? "People" : "Our engines"}: ${c.value} · ${c.sub}`).join(". ")}.${card.signal ? ` ${card.signal.title}. ${card.signal.sub}` : ""}`
-    : "Every call graded from public price. Losses stay up.");
+    : "Every call settled from public price. Losses stay up.");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>

@@ -21,7 +21,7 @@ export function windowCell(side, key) {
   if (!side || side.unread) return { text: "unread", tone: "muted" };
   const g = side.grades?.[key];
   if (!g) return { text: "no Hyperliquid tape", tone: "muted" };
-  if (g.status !== "GRADED") return { text: `${g.trades} of ${g.min} trades to grade`, tone: "muted" };
+  if (g.status !== "GRADED") return { text: `${g.trades} of ${g.min} trades needed`, tone: "muted" };
   const parts = [usd(g.net), `PF ${fmtPf(g.pf)}`];
   if (num(g.winRate) != null) parts.push(`${Math.round(g.winRate)}% win`);
   parts.push(`${g.trades} trades`);
@@ -52,7 +52,7 @@ export function gateCell(side) {
   if (!side.gate) return { text: "—", tone: "muted" };
   return side.gate.pass
     ? { text: "Clears the copy gate", tone: null, pass: true }
-    : { text: `Locked: ${side.gate.reasons?.[0] ?? "no graded evidence"}`, tone: "muted", pass: false };
+    : { text: `Locked: ${side.gate.reasons?.[0] ?? "no evidence yet"}`, tone: "muted", pass: false };
 }
 
 export function openCell(side) {

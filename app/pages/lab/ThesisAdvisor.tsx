@@ -84,7 +84,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
         {coinRegimeLine(bareTicker(symbol), { trend: regime.trend, vol: regime.vol }) ?? `${bareTicker(symbol)}’s own last 48h: unread.`}
         {rec
           ? <> Your record in this market: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls}.</>
-          : <> No graded record here yet.</>}
+          : <> No public record here yet.</>}
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
         {rec ? (
           <> Your record here: <strong style={{ color: recTone }}>{rec.avgR > 0 ? "+" : ""}{rec.avgR}R</strong> over {rec.calls} call{rec.calls === 1 ? "" : "s"}.</>
         ) : (
-          <span style={{ color: C.text.muted }}> No graded record in this market yet.</span>
+          <span style={{ color: C.text.muted }}> No public record in this market yet.</span>
         )}
       </div>
 
@@ -132,7 +132,7 @@ export function ThesisAdvisor({ symbol, direction, entryPrice, stopLoss, takePro
       )}
 
       <div style={{ fontSize: 8, color: C.text.muted, fontFamily: MONO, marginTop: 6, lineHeight: 1.5 }}>
-        information, not a gate — scored by the same functions that will grade this call
+        information, not a gate — scored by the same functions that will settle this call
       </div>
     </div>
   );

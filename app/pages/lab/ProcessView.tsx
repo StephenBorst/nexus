@@ -107,14 +107,14 @@ export function RegimeEdgeCard({ wallet, data, state }: { wallet: string | null;
     <div style={{ ...cardStyle, marginBottom: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div style={labelStyle}>&#9632; REGIME SPLIT</div>
-        <div style={{ ...hint, letterSpacing: "0.08em" }}>graded calls, split by the market they were posted into</div>
+        <div style={{ ...hint, letterSpacing: "0.08em" }}>closed calls, split by the market they were posted into</div>
       </div>
 
-      {state === "loading" && <div style={{ ...hint, padding: "10px 0" }}>reading your graded calls…</div>}
+      {state === "loading" && <div style={{ ...hint, padding: "10px 0" }}>reading your closed calls…</div>}
 
       {state === "idle" && !data?.calls && (
         <div style={{ ...hint, padding: "10px 0" }}>
-          No resolved public calls yet. Post theses publicly and they grade themselves against public price. The regime split appears as they resolve.
+          No resolved public calls yet. Post theses publicly and they settle against public price. The regime split appears as they resolve.
         </div>
       )}
 
@@ -132,7 +132,7 @@ export function RegimeEdgeCard({ wallet, data, state }: { wallet: string | null;
             </div>
           ) : (
             <div style={{ ...hint, margin: "10px 0 14px", padding: "10px 12px", background: C.inset, border: `1px solid ${C.border}`, borderRadius: RADIUS.sm }}>
-              No verdict yet. A regime needs 5+ resolved calls on both sides and a real gap between them before it means anything. The breakdown below is still forming.
+              No result yet. A regime needs 5+ resolved calls on both sides and a real gap between them before it means anything. The breakdown below is still forming.
             </div>
           )}
 

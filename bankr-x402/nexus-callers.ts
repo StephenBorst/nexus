@@ -23,7 +23,7 @@ export default async function handler(_req: Request): Promise<Response> {
     }
     const data = await r.json();
     return new Response(JSON.stringify({
-      source: "Nexus Trading Labs — verified callers, graded from public price + anchored on-chain",
+      source: "Nexus Trading Labs — verified callers, settled from public price",
       verify: `${LAB_API}/theses/ledger`,
       generated_at: new Date().toISOString(),
       ...data,

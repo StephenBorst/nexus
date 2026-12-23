@@ -94,7 +94,7 @@ export function AgentStrategyLibrary({
           </div>
         </div>
         <div style={{ color: C.text.fog, fontFamily: "var(--nx-font-ui)", fontSize: 10, marginTop: 6, lineHeight: 1.5 }}>
-          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>graded live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
+          Strategies shared by the community, ranked by the author’s <strong style={{ color: "#a1a1aa" }}>settled live/paper record</strong> — not backtest (shown only as a hypothesis). Clone one to paper and make it yours.
         </div>
         {community === null ? (
           <button onClick={() => loadCommunity("")} style={{ ...btnPrimary, fontSize: 10, padding: "6px 16px", marginTop: 10 }}>▤ BROWSE STRATEGIES</button>
@@ -122,15 +122,15 @@ export function AgentStrategyLibrary({
                   <div style={{ color: "#a1a1aa", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 2 }}>
                     by {s.owner.slice(0, 6)}…{s.owner.slice(-4)} · {humanSignalMode(s.config.signalMode)} · {s.config.leverage}x
                     {s.author && s.author.trades > 0
-                      ? <span style={{ color: s.author.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  graded ${s.author.winRate}% win, ${s.author.netPnl >= 0 ? "+" : ""}$${s.author.netPnl} (${s.author.trades}t)`}</span>
-                      : <span style={{ color: "#71717a" }}>  ·  author unproven</span>}
+                      ? <span style={{ color: s.author.netPnl >= 0 ? "#3ecf8e" : "#f7525f" }}>{`  ·  settled ${s.author.winRate}% win, ${s.author.netPnl >= 0 ? "+" : ""}$${s.author.netPnl} (${s.author.trades}t)`}</span>
+                      : <span style={{ color: "#71717a" }}>  ·  author has no record yet</span>}
                     {s.backtest ? <span style={{ color: "#71717a" }}>{`  ·  bt ${s.backtest.netUsd >= 0 ? "+" : ""}$${s.backtest.netUsd}*`}</span> : ""}
                   </div>
                 </div>
                 <button onClick={() => copyStrategy({ ...s, config: { ...s.config, mode: "PAPER" } })} title={CLONE_TIP} style={{ ...btnPrimary, fontSize: 9, padding: "5px 14px", flexShrink: 0 }}>{CLONE_LABEL}</button>
               </div>
             ))}
-            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real graded record. Badge = our walk-forward verdict (net-positive across markets + time). ✅ is rare by design.</div>
+            <div style={{ color: "#71717a", fontFamily: "var(--nx-font-mono)", fontSize: 9, marginTop: 4 }}>*bt = backtest hypothesis; ranking uses the author’s real public record. ✅ = our walk-forward check (net-positive across markets + time). It is rare by design.</div>
           </div>
         )}
       </div>

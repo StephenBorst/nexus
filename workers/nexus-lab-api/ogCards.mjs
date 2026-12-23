@@ -66,7 +66,7 @@ export function buildBoardOgSvg(rows, asOf, { fontFamily = "'Courier New', Couri
   <line x1="60" y1="278" x2="1140" y2="278" stroke="${BORD}" stroke-width="1"/>
   ${body}
   <line x1="60" y1="568" x2="1140" y2="568" stroke="${BORD}" stroke-width="1"/>
-  <text x="60" y="594" fill="${FAINT}" font-size="14">Public facts. The play is a mechanical rule, not graded yet. Not advice.</text>
+  <text x="60" y="594" fill="${FAINT}" font-size="14">Public facts. The play is a mechanical rule, not measured yet. Not advice.</text>
   <text x="1140" y="594" fill="${FAINT}" font-size="14" text-anchor="end">${esc(asOf || "")}</text>
 </svg>`;
 }
@@ -120,7 +120,7 @@ export function buildReadOgSvg(p, { fontFamily = "'Courier New', Courier, monosp
   ${lensCell(60, "CROWD (FUNDING)", `paying to be ${crowdSide || "balanced"}`, isFade && fadeDir ? `FADE ${fadeDir}` : "", accent)}
   ${lensCell(630, "SMART MONEY", smSide ? `${p.smartMoney.count} SHARP TRADER${p.smartMoney.count === 1 ? "" : "S"} ${smSide}` : "no read", smWith == null ? "" : (smWith ? "WITH THE FADE" : "AGAINST"), smWith ? BONE : MUT)}
   <line x1="60" y1="560" x2="1140" y2="560" stroke="${BORD}" stroke-width="1"/>
-  <text x="60" y="590" fill="${FAINT}" font-size="15">A positioning read from public funding, not graded yet. A stretched market can stay stretched. Not advice.</text>
+  <text x="60" y="590" fill="${FAINT}" font-size="15">A positioning read from public funding, not measured yet. A stretched market can stay stretched. Not advice.</text>
 </svg>`;
 }
 
@@ -177,10 +177,10 @@ export function buildIdentitySvg({ profile, record, fontFamily = "'JetBrains Mon
   ${statSvg}
 
   <!-- footer: no display name — the card is the archetype, and the name is the trader's
-       own label, not part of the graded record. -->
+       own label, not part of the public record. -->
   <line x1="48" y1="556" x2="1152" y2="556" stroke="${BORDER}" stroke-width="1"/>
   <text x="48" y="590" fill="${MUTED}" font-size="15">verify → trade.nexustradinglabs.com</text>
-  <text x="1152" y="590" fill="${FAINT}" font-size="14" text-anchor="end">graded from public price, not self-reported</text>
+  <text x="1152" y="590" fill="${FAINT}" font-size="14" text-anchor="end">settled from public price, not self-reported</text>
 </svg>`;
 }
 
@@ -308,7 +308,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   const shortAddr = `${wallet.slice(0, 6)}...${wallet.slice(-4)}`;
   const { panel, border, bright, bone, fog, muted, faint, win, loss } = BRAND;
   // NOT_GRADED = the grader can never grade this call (callMath.mjs callInvalidReason): no money, monochrome.
-  const statusMap = { HIT_TP: "HIT TP ✓", STOPPED_OUT: "STOPPED OUT", ACTIVE: "ACTIVE", INVALIDATED: "INVALIDATED", NOT_GRADED: "NOT GRADED" };
+  const statusMap = { HIT_TP: "HIT TP ✓", STOPPED_OUT: "STOPPED OUT", ACTIVE: "ACTIVE", INVALIDATED: "INVALIDATED", NOT_GRADED: "NOT COUNTED" };
   const statusLabel = statusMap[status] || status;
   const chart = !!chartDataUri;
   const dirWord = direction === "LONG" ? "Long" : direction === "SHORT" ? "Short" : String(direction || "");
@@ -332,7 +332,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
     // result keeps its WIN / LOSS; the line beside it says how it closed.
     const won = status === "HIT_TP";
     const big = `${won ? "✓ WIN" : "✗ LOSS"}`;
-    const how = runnerStopped ? "GRADED · TP1 HIT, RUNNER STOPPED" : "GRADED · first-touch vs public price";
+    const how = runnerStopped ? "SETTLED · TP1 HIT, RUNNER STOPPED" : "SETTLED · first-touch vs public price";
     // Full width: the line sits beside the result. With a chart the panel is on the right, so it goes under.
     outcome = `<text x="64" y="306" fill="${won ? win : loss}" font-size="40" font-weight="bold">${esc(big)}</text>
   ${chart
@@ -393,7 +393,7 @@ export function buildThesisOgSvg({ displayName, wallet, ticker, direction, entry
   ${chartPanel}
   ${quote}
   ${pill}
-  <text x="64" y="594" fill="${faint}" font-size="14" letter-spacing="0.6">Graded from public price · hash-chained ledger</text>
+  <text x="64" y="594" fill="${faint}" font-size="14" letter-spacing="0.6">Settled from public price · hash-chained ledger</text>
   <text x="1136" y="594" fill="${faint}" font-size="14" text-anchor="end">trade.nexustradinglabs.com</text>`,
   });
 }
@@ -444,6 +444,6 @@ export function buildArenaAgentSvg({ name, builder = "", wallet, paper, operator
   ${opLine ? `<text x="64" y="506" fill="${FOG}" font-size="15">${esc(opLine)}</text>` : ""}
   ${pill}
   <text x="64" y="594" fill="${FAINT}" font-size="13">${esc(name)} · verify → trade.nexustradinglabs.com/arena</text>
-  <text x="1136" y="594" fill="${FAINT}" font-size="13" text-anchor="end">fills graded by the exec engine, not self-reported</text>`,
+  <text x="1136" y="594" fill="${FAINT}" font-size="13" text-anchor="end">fills booked by the exec engine, not self-reported</text>`,
   });
 }

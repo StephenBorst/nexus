@@ -23,7 +23,7 @@ const EMPTY = { ...UNVERIFIED, importers: 0, stats: { total: 0, closed: 0, wins:
 test("verified: the verified wallet's own numbers, the @handle, the versioned page link", () => {
   const v = xHandleView("kai", VERIFIED);
   const text = xHandleShareText(v);
-  assert.equal(text, "@Kai’s verified record on Nexus: 8 closed · 63% win · +3.40R Net R. Graded from Nexus post time, never the X post’s time.");
+  assert.equal(text, "@Kai’s verified record on Nexus: 8 closed · 63% win · +3.40R Net R. Settled from Nexus post time, never the X post’s time.");
   assert.ok(!text.includes("15 closed"), "never the community record");
   assert.equal(xHandleShareLink(v), `https://trade.nexustradinglabs.com/feed/x/kai?v=${xHandleCardVersion(v)}`);
   const href = new URL(xHandleTweetHref(v));
@@ -35,8 +35,8 @@ test("verified: the verified wallet's own numbers, the @handle, the versioned pa
 test("unverified: community imports, labelled, and no @ that would ping the account", () => {
   const text = xHandleShareText(xHandleView("kai", UNVERIFIED));
   assert.ok(!text.includes("@"), text);
-  assert.match(text, /^Calls imported from Kai’s X posts, graded on Nexus: 8 closed · 63% win · \+3\.40R Net R\. Unverified: community-imported/);
-  assert.match(text, /Graded from Nexus post time/);
+  assert.match(text, /^Calls imported from Kai’s X posts, settled on Nexus: 8 closed · 63% win · \+3\.40R Net R\. Unverified: community-imported/);
+  assert.match(text, /Settled from Nexus post time/);
   const unread = xHandleShareText(xHandleView("kai", UNREAD));
   assert.ok(!unread.includes("@"));
   assert.match(unread, /Verification couldn’t be read; shown as unverified\./);
@@ -45,7 +45,7 @@ test("unverified: community imports, labelled, and no @ that would ping the acco
 
 test("no closed call yet: counts the calls, prints no win % or Net R", () => {
   const text = xHandleShareText(xHandleView("kai", { ...UNVERIFIED, stats: stats({ total: 3, closed: 0, wins: 0, winRate: null, netR: null }) }));
-  assert.match(text, /graded on Nexus: 3 calls, none closed yet\./);
+  assert.match(text, /settled on Nexus: 3 calls, none closed yet\./);
   assert.ok(!/win|Net R|NaN|null/.test(text), text);
 });
 

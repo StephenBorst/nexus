@@ -18,10 +18,10 @@ test("the Briefing reads a trader's own record as 'done better', never an edge o
 test("the Briefing states facts: no mood score, no 'your setup', no advice, no false 'graded on-chain' (2026-11-28)", () => {
   const b = visible(read("../pages/lab/briefing.ts"));
   for (const re of [/RISK-ON|RISK-OFF/, /Your setup|Your kind of setup|where your edge lives|Not your side/, /Press the edge|Sit it out|size down|step away|Room to run|tighten the stop/i,
-    /graded on-chain/, /bullish|bearish/, /worth a graded thesis/, /Concentrate where|Fewer, better setups|That's tilt|Trade when you're sharp/, /graded from public price/]) {
+    /settled on-chain/, /bullish|bearish/, /worth a public call/, /Concentrate where|Fewer, better setups|That's tilt|Trade when you're sharp/, /settled from public price/]) {
     assert.doesNotMatch(b, re, String(re));
   }
-  assert.match(b, /The fade is a mechanical rule, not graded yet/);
+  assert.match(b, /The fade is a mechanical rule, not measured yet/);
   const ui = visible(read("../pages/lab/NexusBriefing.tsx"));
   assert.doesNotMatch(ui, /Act on this|computeTape|coachingInsight|highest-quality play|setups worth watching/);
   assert.match(ui, /Facts, not advice/);
@@ -38,7 +38,7 @@ test("the Mispriced board's reversion chip says what was measured, without the s
 test("the Mispriced board calls the funding fade a rule, not an edge", () => {
   const m = visible(read("../pages/lab/MispricedBoard.tsx"));
   assert.doesNotMatch(m, /edge is to bet|Funding edge/);
-  assert.match(m, /a mechanical rule, not graded yet/);
+  assert.match(m, /a mechanical rule, not measured yet/);
   // 2026-11-14: the board's intro, lens label and watch lines called the ungraded fade an "edge".
   assert.doesNotMatch(m, /mean-revert edge|FUNDING-EDGE|fade edge|sorted by edge|\|edge\|/);
 });
@@ -70,7 +70,7 @@ test("nothing ungraded is called an edge: your own splits, inverted configs, NOI
     ["../pages/lab/ProcessView.tsx", /Your edge lives in|It disappears in|&#9632; REGIME EDGE/],
     ["./operatorProfile.mjs", /your edge is real/],
     ["../pages/lab/PositioningBoard.tsx", /MY EDGE|you’re proven on|your proven markets/],
-    ["../pages/lab/DecisionBoard.tsx", /on your graded edge/],
+    ["../pages/lab/DecisionBoard.tsx", /on your settled edge/],
     ["../pages/lab/NexusBriefing.tsx", /the edge only pays/],
     ["../components/NexusAssistant.tsx", /Where's my edge/],
   ];
@@ -87,7 +87,7 @@ test("the Feed states 'graded from public price' once, not on every card; prices
 test("Smart Money consensus is context, not 'the strongest read'; both sides are counted", () => {
   const src = visible(read("../pages/lab/SmartMoneyView.tsx"));
   assert.doesNotMatch(src, /the strongest read|Stronger than any single whale/);
-  assert.match(src, /context, not a graded read/);
+  assert.match(src, /context, not a strategy/);
   assert.match(src, /c\.against/);
 });
 

@@ -68,7 +68,7 @@ test("loading, unread and empty each say something: never a silent empty box", (
 });
 
 test("the lane carries the exact shadow line, word for word", () => {
-  assert.equal(SHADOW_LINE, "Counted forward only. Not live, not traded, not graded.");
+  assert.equal(SHADOW_LINE, "Counted forward only. Not live, not traded.");
   const l = shadowLane({ axes: [], shadow: { candidates: [counted()] } });
   assert.equal(l.line, SHADOW_LINE);
   assert.equal(l.rows[0].line, SHADOW_LINE);

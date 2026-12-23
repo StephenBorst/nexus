@@ -161,7 +161,7 @@ export function forecastsForCopilot(reply, { coin = null, max = 10 } = {}) {
     as_of: reply.asOf || null, scanned: reply.scanned ?? rows.length, markets: rows,
     ...(reply.stale ? { stale: "Polymarket didn't answer this time: this is the last board read, as of as_of. Say so." } : {}),
     ...(rows.length ? {} : { say: want ? `No price-target market on ${want} right now.` : "No price-target market right now." }),
-    note: "History = how often the coin itself made that move in the time left, a base rate, not a fair value. The crowd leans only past a 10-point gap. Inputs, not graded: never a prediction.",
+    note: "History = how often the coin itself made that move in the time left, a base rate, not a fair value. The crowd leans only past a 10-point gap. Inputs, not measured: never a prediction.",
   };
 }
 
@@ -169,5 +169,5 @@ export function forecastsForCopilot(reply, { coin = null, max = 10 } = {}) {
 export function regimeContextLine(reply, now = Date.now()) {
   if (!reply || reply.ok === false || !reply.trend) return "unread right now (say so if asked)";
   const age = ageMin(ms(reply.builtAt), now);
-  return `${regimeLine(reply)} (read ${age == null ? "at an unknown time" : `${age} min ago`}${reply.stale ? ", stale" : ""}; a label, not graded)`;
+  return `${regimeLine(reply)} (read ${age == null ? "at an unknown time" : `${age} min ago`}${reply.stale ? ", stale" : ""}; a label, not measured)`;
 }

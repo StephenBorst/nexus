@@ -408,7 +408,7 @@ function EdgeQualityChip({ q }: { q?: EdgeQuality }) {
     PROVEN:   { color: C.text.fog,   text: `Reverted ${q.revertedPct}% of past stretches · beats a coin flip` },
     TRAP:     { color: C.warn,       text: `⚠ Kept stretching here. Reverted only ${q.revertedPct}%` },
     MIXED:    { color: C.text.fog,   text: `Coin-flip so far. Reverted ${q.revertedPct}%` },
-    UNPROVEN: { color: C.text.muted, text: `Unproven. Not enough funding history yet` },
+    UNPROVEN: { color: C.text.muted, text: `Not enough funding history yet` },
   };
   const s = map[q.tier];
   if (!s) return null;
@@ -818,8 +818,8 @@ export function MispricedBoard() {
               ["The price, big", "Where the market is now, and today's move. No decoding."],
               ["The stance", "Which way the crowd is piled. “Over-long” means too many are betting up. The setup to fade."],
               ["The stretch + poles", "How far the crowd is from balanced, and which way to fade it. Bigger = more stretched."],
-              ["The second opinion", "Where the graded, credible callers lean. When they disagree with the fade, that tension is flagged."],
-              ["The move", "One tap turns it into a trade plan you review and grade. Nothing fires on its own."],
+              ["The second opinion", "Where callers with a public record lean. When they disagree with the fade, that tension is flagged."],
+              ["The move", "One tap turns it into a trade plan you review. Nothing fires on its own."],
             ].map(([t, d], i) => (
               <div key={i} style={{ position: "relative", paddingLeft: 34, paddingBottom: 15 }}>
                 <span style={{ position: "absolute", left: 0, top: -2, width: 22, height: 22, border: `1px solid ${C.borderStrong}`, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontSize: 10, color: C.text.fog }}>{i + 1}</span>
@@ -912,7 +912,7 @@ export function MispricedBoard() {
             {/* Desktop keeps the footer action row. On a phone the SAME verdict-gated buttons are
                 already in the head, and a second copy at the bottom is the essay this pass cuts. */}
             {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but the fade is historically unproven here" : "Watching · funding not stretched right now"}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but there isn’t enough history of the fade here" : "Watching · funding not stretched right now"}</span>
               {/* Share the READ as a branded, verifiable card (verdict only — no fake R/stops).
                   A WATCH card shares as WATCH, a FADE as FADE; unfurls on X, links back. */}
               <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-pill-dark" style={{
@@ -963,7 +963,7 @@ export function MispricedBoard() {
       <p style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.5, maxWidth: 720, margin: isMobile ? "0 0 10px" : "0 0 18px" }}>
         {isMobile
           ? "Funding shows crowd crowding; the fade bets the unwinding side. Ranked by stretch."
-          : <>Funding is what one side of the crowd pays to hold a perp. A big number means that side is crowded, and crowding often unwinds, so the <b style={{ color: C.text.bright }}>fade bets the other way</b>: a mechanical rule, not graded yet. Ranked by how stretched each market is against its own range. Green/red is just today’s price move. Tap a market to open it.</>}
+          : <>Funding is what one side of the crowd pays to hold a perp. A big number means that side is crowded, and crowding often unwinds, so the <b style={{ color: C.text.bright }}>fade bets the other way</b>: a mechanical rule, not measured yet. Ranked by how stretched each market is against its own range. Green/red is just today’s price move. Tap a market to open it.</>}
       </p>
 
       {markets === null ? (

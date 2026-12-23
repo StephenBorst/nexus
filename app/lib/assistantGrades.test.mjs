@@ -10,7 +10,7 @@ test("get_market_read reads the drawer's one request and relays each lens with i
   assert.match(tools, /name: "get_market_read"/);
   assert.match(tools, /\/intel\/market\/\$\{encodeURIComponent\(coin\)\}/);
   assert.match(tools, /grade: l\.graded \?\? null/);
-  assert.match(tools, /NEVER add the lenses up into a verdict/);
+  assert.match(tools, /NEVER add the lenses up into a score, conviction or call/);
 });
 
 test("no tool hands the model a conviction verdict over ungraded inputs", () => {
@@ -21,8 +21,8 @@ test("no tool hands the model a conviction verdict over ungraded inputs", () => 
 });
 
 test("the system prompt states the grade rule", () => {
-  assert.match(prompt, /- GRADES: a read is "graded" only when the scoreboard grades that EXACT rule/);
-  assert.match(prompt, /Never add ungraded inputs up into a conviction, score or verdict/);
+  assert.match(prompt, /- MEASURED: a read is "measured" only when the scoreboard measures that EXACT rule/);
+  assert.match(prompt, /Never add inputs up into a conviction, score or call/);
   assert.doesNotMatch(prompt, /conviction verdict/);
 });
 

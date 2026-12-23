@@ -39,7 +39,7 @@ export function fadeFamilyGrade(scorecard) {
 }
 
 /**
- * One line naming the relative's grade, e.g. "The plain funding fade grades NOISE, worse than
+ * One line naming the relative's grade, e.g. "The plain funding fade measures NOISE, worse than
  * random entries (3,444 samples)." Null when the grade isn't known: say nothing rather than guess.
  * @param {FadeFamilyGrade | null | undefined} g
  * @returns {string | null}
@@ -48,7 +48,7 @@ export function fadeFamilyLine(g) {
   if (!g) return null;
   const vs = g.vsRandom ? `, ${g.vsRandom}` : "";
   const n = g.samples ? ` (${g.samples.toLocaleString("en-US")} samples)` : "";
-  return `The plain funding fade grades ${g.tier}${vs}${n}.`;
+  return `The plain funding fade measures ${g.tier}${vs}${n}.`;
 }
 
 // ── Every lens, labelled with its nearest graded relative (the market drawer, 2026-11-14) ─────
@@ -74,8 +74,8 @@ const gradeText = (g) => `${g.tier}${g.vsRandom ? `, ${g.vsRandom}` : ""}${g.sam
 
 /** lens id → { axis, what it graded, what the lens adds that isn't graded }. */
 export const LENS_RELATIVES = Object.freeze({
-  funding: { axis: FADE_FAMILY_AXIS, graded: "The plain funding fade", gap: "The stretch rule shown here isn't graded on its own." },
-  smart: { axis: "smart_follow", graded: "Following the recorded smart-money lean (any margin)", gap: "The 2× agreement shown here isn't graded on its own.", exact: "smart_consensus_2x" },
+  funding: { axis: FADE_FAMILY_AXIS, graded: "The plain funding fade", gap: "The stretch rule shown here isn’t measured on its own." },
+  smart: { axis: "smart_follow", graded: "Following the recorded smart-money lean (any margin)", gap: "The 2× agreement shown here isn’t measured on its own.", exact: "smart_consensus_2x" },
 });
 
 // A lens whose exact rule is a registered pipeline read (docs/research/lens-reads-prereg.md): say where its own
@@ -102,8 +102,8 @@ export function lensGradeLine(lensId, scorecard) {
     const g = axisGrade(scorecard, rel.axis);
     if (!g) return null;
     const exact = rel.exact ? exactLine(rel.exact, scorecard) : null;
-    return `Nearest graded rule: ${rel.graded.charAt(0).toLowerCase()}${rel.graded.slice(1)} grades ${gradeText(g)}. ${exact ?? rel.gap}`;
+    return `Nearest measured rule: ${rel.graded.charAt(0).toLowerCase()}${rel.graded.slice(1)} measures ${gradeText(g)}. ${exact ?? rel.gap}`;
   }
-  if (UNGRADED_LENSES.includes(lensId)) return "Not graded: no read on this lens is registered yet.";
+  if (UNGRADED_LENSES.includes(lensId)) return "Not measured: no read on this lens is registered yet.";
   return null;
 }

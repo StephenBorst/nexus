@@ -222,7 +222,7 @@ export default function SignalsNavButton() {
               {tab === "yours" ? (
                 !walletAddress ? (
                   <div className="nx-bell-empty">
-                    Connect a wallet to see your alerts: price alerts you set, your calls when they fill or grade, your agent’s trades.
+                    Connect a wallet to see your alerts: price alerts you set, your calls when they fill or settle, your agent’s trades.
                   </div>
                 ) : mine == null ? (
                   <div style={{ padding: "18px 15px" }}>
@@ -234,7 +234,7 @@ export default function SignalsNavButton() {
                   </div>
                 ) : mine.length === 0 ? (
                   <div className="nx-bell-empty">
-                    Nothing yet. Set a price alert in any coin’s panel, or post a call: fills, grades and alerts land here.
+                    Nothing yet. Set a price alert in any coin’s panel, or post a call: fills, results and alerts land here.
                   </div>
                 ) : (
                   mine.map((r) => {
@@ -266,7 +266,7 @@ export default function SignalsNavButton() {
                 )
               ) : list.length === 0 ? (
                 <div className="nx-bell-empty" style={{ textAlign: "center", color: C.text.muted }}>
-                  Quiet tape. No registered read acted, no stretched funding and no tier moves right now.
+                  Quiet tape. No strategy acted, no stretched funding and no tier moves right now.
                 </div>
               ) : (
                 list.map((s) => (
@@ -285,7 +285,7 @@ export default function SignalsNavButton() {
                   </button>
                 ))
               )}
-              {tab === "signals" && <div className="nx-bell-footer">Registered reads first. The rest are inputs, each with its grade. Grades live on Proof.</div>}
+              {tab === "signals" && <div className="nx-bell-footer">Strategies first. The rest are inputs. Every strategy’s whole record is on Proof.</div>}
               <PushAlertsPanel wallet={walletAddress} />
             </div>
           </div>

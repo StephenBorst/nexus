@@ -122,7 +122,7 @@ export function ThesisTimeline({ t, onUpdate, canEdit }: {
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button onClick={submit} style={{ ...navBtnStyle, fontSize: 9, color: "#ededf0", borderColor: "#33333a", minHeight: 28, padding: "5px 12px" }}>APPEND</button>
             <span style={{ fontFamily: "var(--nx-font-mono)", fontSize: 8, color: "#71717a", lineHeight: 1.5 }}>
-              append-only · commentary, not evidence — your grade is still judged on the levels you originally posted
+              append-only · commentary, not evidence — your result still comes from the levels you originally posted
             </span>
           </div>
         </div>

@@ -29,7 +29,7 @@ wallet and trade BTC, ETH, SOL and 140+ markets. Your keys never leave your wall
 30+ trading strategies run here on paper, in public. The losing ones stay up.
 
 • Write a trade thesis with entry, stop and target, and publish it to the feed.
-• Every published call is graded against public price. The record is hash-chained: anyone can recompute it.
+• Every published call is settled against public price. The record is hash-chained: anyone can recompute it.
 • Hand an agent your rules. It runs on paper first, and trades live only when you say so.
 • Spot: Solana tokens route through Jupiter. Move USDC to Solana from Arbitrum, Base or Ethereum in one transfer.
 • Live marks, funding rates and open positions in one terminal.

@@ -58,6 +58,6 @@ export function runCalendarStudy({ events, registeredAt, macroIdx, macroError = 
       familyComplete: j.weekend.familyComplete,
       reads: Object.fromEntries(Object.entries(j.weekend.reads).map(([n, r]) => [n, isoRow(r)])),
     },
-    note: "Do registered reads grade worse on events that land in a macro print window or in weekend hours? Measurement only: neither window is a filter in the agent. A verdict of WORSE_IN_WINDOW licenses at most one reviewed PR proposing an opt-in agent switch; nothing is automatic. Counts are out-of-sample from the study start and each read's own registration; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Verdicts are recorded under the page's Results.",
+    note: "Do registered reads do worse on events that land in a macro print window or in weekend hours? Measurement only: neither window is a filter in the agent. A result of WORSE_IN_WINDOW licenses at most one reviewed PR proposing an opt-in agent switch; nothing is automatic. Counts are out-of-sample from the study start and each read's own registration; R is the scoreboard's own per-event R, pending until its 168h window is recorded. Results are recorded under the page's Results.",
   };
 }

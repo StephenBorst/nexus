@@ -28,7 +28,7 @@ export function pulseCountsLine(pulse) {
   const eg = count(pulse?.engines?.gradedWeek), eo = count(pulse?.engines?.open);
   if (pg == null || po == null || eg == null || eo == null) return null;
   const days = count(pulse?.windowDays) || 7;
-  return `Last ${days} days: ${calls(pg)} graded from people, ${eg} from our engine callers. Open now: ${po} from people, ${eo} from engines.`;
+  return `Last ${days} days: ${calls(pg)} settled from people, ${eg} from our engine callers. Open now: ${po} from people, ${eo} from engines.`;
 }
 
 /** The static header as a fixed boot layer, or null for an unreadable pulse (the boot screen stays). */
@@ -50,7 +50,7 @@ export function proofSnapshotHtml(pulse, _story = null) {
     + progress
     + `<p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:${B.fog};max-width:640px">${escH(PROOF_LINE)}</p>`
     + (counts ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid ${B.border};font:12.5px/1.6 ui-monospace,Menlo,monospace;color:${B.fog};max-width:640px">${escH(counts)}</p>` : "")
-    + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">Graded from public Orderly price. Loading the full record…</p>`
+    + `<p style="margin:16px 0 0;font-size:12.5px;color:${B.muted}">Settled from public Orderly price. Loading the full record…</p>`
     + `</main></div>`;
   return bootLayerHtml(PROOF_BOOT_LAYER_ID, inner, { canvas: B.canvas, bright: B.bright });
 }

@@ -258,7 +258,7 @@ export function AgentBacktestCard({
                       const p = validation.portfolio;
                       return (
                         <div style={{ marginTop: 10, padding: "7px 9px", border: "1px solid #33333a", borderRadius: 4, background: "#0f0f11" }}
-                          title="The verdict is judged per market (does the edge exist on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
+                          title="The robustness check runs per market (does the edge exist on each market on its own). This line is the stream your agent can actually take on its own watchlist — one position at a time, daily caps — split into the same time folds.">
                           <div style={{ ...agentLabelStyle, fontSize: 8.5, color: "#ededf0", marginBottom: 5 }}>
                             AS THE AGENT TRADES IT · {(p.watchlist || []).map((x: string) => bareTicker(x)).join("·")}
                           </div>
@@ -274,7 +274,7 @@ export function AgentBacktestCard({
                       );
                     })()}
                     <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
-                      The honest test: an edge that only works on one market in one window is NOT robust. We hold our own presets to this — nothing wears &quot;proven&quot; until it passes. Past performance ≠ future results.
+                      The honest test: an edge that only works on one market in one window is NOT robust. We hold our own presets to this — none of them is called robust until it passes. Past performance ≠ future results.
                     </div>
                   </>
                 )}
@@ -316,8 +316,8 @@ export function AgentBacktestCard({
               </div>
               <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, marginTop: 8, lineHeight: 1.5 }}>
                 ↑ Click any row to apply that config to the editor. {sweep.note ? sweep.note : sweep.oiTested
-                  ? `CONFLUENCE + OI-divergence are now in the sweep${sweep.oiCoverage && !Array.isArray(sweep.oiCoverage) && sweep.oiCoverage.minDays ? `, graded on ${sweep.oiCoverage.minDays}d of recorded OI history` : ""}.`
-                  : "CONFLUENCE/OI aren't in the sweep yet. They fold in once recorded OI history is deep enough."} Every config here was graded on real price — apply a winner, then paper-test before going live.
+                  ? `CONFLUENCE + OI-divergence are now in the sweep${sweep.oiCoverage && !Array.isArray(sweep.oiCoverage) && sweep.oiCoverage.minDays ? `, tested on ${sweep.oiCoverage.minDays}d of recorded OI history` : ""}.`
+                  : "CONFLUENCE/OI aren't in the sweep yet. They fold in once recorded OI history is deep enough."} Every config here was replayed on real price — apply a winner, then paper-test before going live.
               </div>
               {sweep.basisCoverage && <OiCoverage rows={sweep.basisCoverage} />}
             </div>
