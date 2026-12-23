@@ -15,6 +15,10 @@ import { NAV_DOCK_QUERY } from "@/lib/bottomNavRules.mjs";
 
 let height = 0;
 const listeners = new Set<(h: number) => void>();
+// How far up from the viewport bottom the card's TOP edge reaches (+ an 8px gap). The height alone falls short on desktop,
+// where the card floats above the footer: the floating launcher clears this.
+let reach = 0;
+const reachListeners = new Set<(h: number) => void>();
 let started = false;
 
 // 8px bottom gap + 8px buffer.
@@ -39,6 +43,12 @@ function measure(el: HTMLElement | null): number {
   return Math.ceil(el.getBoundingClientRect().height) + BANNER_CLEARANCE;
 }
 
+function measureReach(el: HTMLElement | null): number {
+  if (!el || !measure(el)) return 0;
+  // offsetHeight + the computed bottom, not the bounding box: the card's open animation moves the box.
+  return Math.ceil((parseFloat(getComputedStyle(el).bottom) || 0) + el.offsetHeight) + 8;
+}
+
 // Phones and tablets: the card floats at the inset + 8px, which is under the bottom nav. Lift it by the live offset (index.css contract).
 const LIFT = "calc(var(--nx-nav-offset, 0px) + 8px)";
 const squash = (v: string) => v.replace(/\s+/g, "");
@@ -61,7 +71,13 @@ function start() {
   started = true;
   let current: HTMLElement | null = null;
   let ro: ResizeObserver | null = null;
+  const publishReach = (r: number) => {
+    if (r === reach) return;
+    reach = r;
+    reachListeners.forEach((fn) => fn(r));
+  };
   const publish = (h: number) => {
+    publishReach(measureReach(current));
     if (h === height) return;
     height = h;
     document.documentElement.style.setProperty("--nx-banner-height", `${h}px`);
@@ -103,4 +119,17 @@ export function useBannerHeight(): number {
     };
   }, []);
   return h;
+}
+
+export function useBannerReach(): number {
+  const [r, setR] = useState(reach);
+  useEffect(() => {
+    start();
+    reachListeners.add(setR);
+    setR(reach);
+    return () => {
+      reachListeners.delete(setR);
+    };
+  }, []);
+  return r;
 }
