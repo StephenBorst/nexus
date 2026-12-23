@@ -2,7 +2,7 @@
 import { C } from "@/config/theme";
 const MONO = "var(--nx-font-mono)";
 const UI = "var(--nx-font-ui, sans-serif)";
-const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
+const { bright: BRIGHT, muted: MUTED } = C.text;
 // ── The Oct 15 re-validation, as it was decided ──────────────────────────────────────────────
 const NEG = C.neg;
 const RECEIPTS: { label: string; value: string; tone?: string }[] = [
