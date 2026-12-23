@@ -49,9 +49,12 @@ export function labBootSnapshotHtml(boot) {
     + `<div style="font:500 10px/1.4 ${MONO};letter-spacing:.2em;text-transform:uppercase;color:${B.fog}">// The Lab</div>`
     + `</div>`
     + `<div style="display:flex;gap:6;padding:0 14px 10px;box-sizing:border-box;overflow:hidden">`
-    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:600;color:${B.bright};background:rgba(255,255,255,0.06);border:1px solid ${B.borderStrong}">Runs</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:600;color:${B.bright};background:rgba(255,255,255,0.06);border:1px solid ${B.borderStrong}">Boards</span>`
     + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Flow</span>`
-    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Tools</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Smart</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Call</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">Auto</span>`
+    + `<span style="height:34px;line-height:32px;padding:0 13px;border-radius:17px;box-sizing:border-box;font-family:${UI};font-size:13px;font-weight:500;color:${B.muted};border:1px solid ${B.border}">More +</span>`
     + `</div>`
     + `</div>`
     + `</header>`;
