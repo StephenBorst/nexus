@@ -60,7 +60,7 @@ test("an archive is by hand only: nothing but the record itself names ARCHIVED_R
   };
   for (const d of ["app", "workers", "tools", "functions"]) walk(join(root, d));
   assert.deepEqual(hits.sort(), [
-    "app/lib/proofCopy.mjs", "app/lib/readPipeline.mjs", "app/lib/signalCard.mjs",
+    "app/lib/proofCopy.mjs", "app/lib/readPipeline.mjs", "app/lib/signalCard.mjs", "app/pages/proof/SignalBoard.tsx",
     "workers/nexus-lab-api/readFingerprint.test.mjs",
   ], "a worker, job or the watcher may never write or read the archive list");
 });

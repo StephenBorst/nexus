@@ -475,6 +475,9 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
       </footer>
 
       {/* 6 · HOW WE GRADE — the method, the tide and the Oct 15 receipts, one tap away. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 22, fontFamily: UI, fontSize: 13 }}>
+        {([["/proof/timeline", "Every dated change"], ["/proof/graveyard", "What didn’t work"], ["/proof/studies", "Studies"]] as const).map(([to, label]) => <a key={to} href={to} style={{ display: "inline-flex", alignItems: "center", minHeight: 36, color: FOG, textDecoration: "none" }}>{label}</a>)}
+      </div>
       <div id="proof-how" ref={howRef} style={{ marginTop: 22, borderBottom: `1px solid ${BORDER}`, scrollMarginTop: 120 }}>
         <Fold title="How it's measured" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
           <HowWeGrade scorecard={scorecard} isMobile={isMobile} />

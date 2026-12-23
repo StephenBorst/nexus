@@ -33,15 +33,15 @@ test("tab names and the one-tap briefing fold (2026-12-04, fold renamed 2026-12-
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
   // The tab names live in app/lib/labModes.mjs since the three modes (borst 2026-12-06); the words are unchanged.
   const modes = readFileSync(new URL("./labModes.mjs", import.meta.url), "utf8");
-  assert.match(modes, /id: "smart", label: "Smart Money"/);
-  assert.match(modes, /id: "thesis", label: "Thesis Engine"/);
+  assert.match(modes, /id: "smart", label: "Smart"/);
+  assert.match(modes, /id: "thesis", label: "Call"/);
   // 2026-12-07: the "More" fold is one toggle, "Briefing & all coins"; ONE tap opens the briefing and the board, no accordion inside.
   assert.match(lab, /<Collapsible title="Briefing & all coins"[^>]*><Suspense fallback=\{<TabLoading \/>\}>\{briefing\}\{board\}<\/Suspense><\/Collapsible>/, "kept under one fold, never deleted");
   assert.doesNotMatch(lab, /<Collapsible title="More"/, "the old More fold is gone");
   assert.doesNotMatch(lab, /<Collapsible title="Every coin at a glance"/, "no inner board accordion on Runs");
   assert.match(lab, /<NexusBriefing\s+flat\b/, "the briefing renders flat inside the one fold");
   const thesis = readFileSync(new URL("../pages/lab/ThesisView.tsx", import.meta.url), "utf8");
-  assert.match(thesis, /\n\s+Nexus Thesis Engine\n/);
+  assert.match(thesis, /\n\s+Call\n/, "stripped Call header (2026-12-22)");
   const css = readFileSync(new URL("../styles/index.css", import.meta.url), "utf8");
   assert.match(css, /scrollbar-width: thin; scrollbar-color: rgba\(255, 255, 255, 0\.16\) transparent;/);
 });
