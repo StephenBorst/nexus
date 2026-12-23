@@ -22,7 +22,7 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
   const regime = useRegime();
   const { story } = useStory();
   const link = (
-    <Link to={isMobile ? "/proof" : "/lab?tab=proof"} title="Every paper bot, by family and one by one."
+    <Link to={isMobile ? "/proof" : "/lab?tab=proof"} title="Every paper strategy, by family and one by one."
       onClick={(e) => { if (onOpenProof && !isMobile) { e.preventDefault(); onOpenProof(); } }}
       style={{ display: "inline-flex", alignItems: "center", minHeight: 32, flexShrink: 0, fontFamily: UI, fontSize: 12, color: C.text.fog, whiteSpace: "nowrap", textDecoration: "none" }}>Full record <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ marginLeft: 4, flexShrink: 0 }} /></Link>
   );
@@ -34,7 +34,7 @@ export function LabStatusBar({ onProof = false, onOpenProof }: { onProof?: boole
         display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "space-between", gap: isMobile ? "6px 12px" : "4px 20px",
       }}>
         <div role="status" title={STORY_NOTE} style={{ flex: isMobile ? "1 1 100%" : "0 0 330px", minWidth: 0 }}>
-          <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: story ? C.text.bright : C.text.muted }}>{story ? story.title : story === null ? "Paper bots unread right now." : "Reading the paper bots…"}</div>
+          <div style={{ fontFamily: UI, fontSize: 14, lineHeight: "20px", fontWeight: 600, color: story ? C.text.bright : C.text.muted }}>{story ? story.title : story === null ? "Paper strategies unread right now." : "Reading the paper strategies…"}</div>
           {!isMobile && <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "18px", color: C.text.fog }}>{story ? story.sub : "\u00a0"}</div>}
           <div style={{ fontFamily: UI, fontSize: 12, lineHeight: "16px", color: C.text.muted }}>{STORY_TOTAL}</div>
         </div>
