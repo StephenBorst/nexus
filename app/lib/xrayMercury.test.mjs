@@ -31,10 +31,10 @@ test("the classes this pass uses already exist: no stylesheet edit", () => {
   for (const c of [".nx-obsidian {", ".nx-pill-silver {", ".nx-sheen-panel {"]) assert.ok(css.includes(c), c);
 });
 
-test("obsidian panels: exactly four per file, each with one click-proof sheen", () => {
-  for (const [name, src] of [["index.tsx", idx], ["XrayPanels.tsx", pan], ["XrayExtras.tsx", ext]]) {
-    assert.equal(count(src, /className="nx-obsidian[ "]/g), 4, `${name}: four obsidian surfaces`);
-    assert.equal(count(src, SHEEN), 4, `${name}: one sheen under each`);
+test("obsidian panels: index/XrayPanels stay at four; XrayExtras holds seven (Box, accordion, strip, empty preview, preview, recent, compare)", () => {
+  for (const [name, src, n] of [["index.tsx", idx, 4], ["XrayPanels.tsx", pan, 4], ["XrayExtras.tsx", ext, 7]]) {
+    assert.equal(count(src, /className="nx-obsidian[ "]/g), n, `${name}: ${n} obsidian surfaces`);
+    assert.equal(count(src, SHEEN), n, `${name}: one sheen under each`);
     assert.match(src, /const sheen: CSSProperties = \{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" \};/, `${name}: the sheen never catches a click`);
   }
 });
@@ -46,13 +46,13 @@ test("the panels no longer paint their own flat surface", () => {
   assert.doesNotMatch(pan + idx + ext, /\bSURFACE_ALT\b/, "the flat surface constant is gone with its last use");
 });
 
-test("silver: exactly three controls, the active window tab and the two starred Watch toggles", () => {
+test("silver: active window tab, two starred Watch toggles, and the preview card's Open full X-Ray CTA", () => {
   assert.equal(count(pan, /nx-pill-silver/g), 1, "XrayPanels: the active window tab");
   assert.match(pan, /role="tab" aria-selected=\{on\} onClick=\{\(\) => onPick\(k\)\} className=\{on \? "nx-pill-silver" : undefined\}/);
   assert.equal(count(idx, /nx-pill-silver/g), 2, "index: the page Watch and the per-venue Watch, silver only while watching");
   assert.match(idx, /className=\{watch\.includes\(address\) \? "nx-pill-silver nx-tap" : "nx-tap"\}/);
   assert.match(idx, /className=\{watch\.includes\(orderly\.address\) \? "nx-pill-silver" : undefined\}/);
-  assert.equal(count(ext, /nx-pill-silver/g), 0, "XrayExtras: no silver (its chips are shortcuts, not a selected state)");
+  assert.equal(count(ext, /nx-pill-silver/g), 1, "XrayExtras: Open full X-Ray preview CTA");
   assert.equal(count(idx + pan + ext, /aria-pressed=\{watch\.includes/g), 2, "a toggle that is silver says so to a screen reader");
 });
 
