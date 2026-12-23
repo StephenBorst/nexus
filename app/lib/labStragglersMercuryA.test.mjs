@@ -109,9 +109,9 @@ test("exact obsidian + click-proof sheen counts on the three views", () => {
 });
 
 test("exact .nx-pill-silver counts: only selected chips and toggles, never links or action shortcuts", () => {
-  // Agent: the active preset chip (1). Smart Money: the Watchlist-only toggle (1).
+  // Agent: the active preset chip (1). Smart Money: Watchlist-only toggle + Ask Nexus primary CTA (2).
   assert.equal(count(agent, /nx-pill-silver/g), 1);
-  assert.equal(count(smart, /nx-pill-silver/g), 1);
+  assert.equal(count(smart, /nx-pill-silver/g), 2);
   // Feed: one helper literal, 8 call sites: sort chips (1), Filters toggle (1), status chips (1), direction chips (1),
   // and the four mobile view pills (feed / ranks / coins / following, which only wear it on mobile).
   assert.equal(count(feed, /nx-pill-silver/g), 1);
@@ -120,7 +120,7 @@ test("exact .nx-pill-silver counts: only selected chips and toggles, never links
   for (const [name, src] of Object.entries(VIEWS)) assert.doesNotMatch(src, /<(a|Link)\b[^>]*nx-pill-silver/, `${name}: no silver on links`);
   // A silver pill owns its fill and rim: the active inline style must not set them.
   assert.match(agent, /background: on \? undefined : C\.canvas, border: on \? undefined : `1px solid \$\{C\.border\}`/);
-  assert.match(smart, /background: watchOnly \? undefined : "none", border: watchOnly \? undefined : /);
+  assert.match(smart, /className=\{watchOnly \? "nx-pill-silver" : "nx-pill-dark"\}/);
   assert.match(feed, /background: active \? undefined : "none",\n    border: active \? undefined : /);
 });
 

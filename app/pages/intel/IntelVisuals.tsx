@@ -51,32 +51,32 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
     }}>
       <span aria-hidden className="nx-sheen-panel" style={{ position: "absolute", inset: 0, borderRadius: "inherit", pointerEvents: "none" }} />
       <div style={{ position: "relative" }}>
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "1fr 1.2fr 0.8fr", gap: isMobile ? 6 : 0, minWidth: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "0.95fr 1.25fr 0.85fr" : "1fr 1.2fr 0.8fr", gap: isMobile ? 8 : 0, minWidth: 0 }}>
         <div style={cell(0)} title="Market sentiment index from 0 (fear) to 100 (greed).">
-          <span style={cap}>Fear / Greed</span>
-          <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span style={{ fontFamily: MONO, fontSize: 20, color: f ? (f.extreme ? WATCH : BRIGHT) : FAINT, fontVariantNumeric: "tabular-nums" }}>{f ? f.value : "—"}</span>
-            <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>{f ? `${f.label} · alternative.me` : "unread"}</span>
+          <span style={{ ...cap, whiteSpace: "nowrap", ...(isMobile ? { fontSize: 8.5, letterSpacing: "0.08em" } : {}) }}>Fear / Greed</span>
+          <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
+            <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: f ? (f.extreme ? WATCH : BRIGHT) : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{f ? f.value : "—"}</span>
+            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{f ? (isMobile ? f.label : `${f.label} · alternative.me`) : "unread"}</span>
           </span>
           <Rail pos={f ? f.pos : null} dot={f?.extreme ? WATCH : BRIGHT} />
           <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT }}><span>fear 0</span><span>100 greed</span></span>
         </div>
         <div style={cell(1)} title="Top markets ranked by open interest. Lit indicates long positions paying funding rate.">
           <span style={cap}>Funding · Orderly</span>
-          <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span style={{ fontFamily: MONO, fontSize: 20, color: marks.length ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums" }}>{marks.length ? `${pay} of ${marks.length}` : "—"}</span>
-            <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>{marks.length ? "markets where longs pay" : "unread"}</span>
+          <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
+            <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: marks.length ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{marks.length ? `${pay} of ${marks.length}` : "—"}</span>
+            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{marks.length ? "longs pay" : "unread"}</span>
           </span>
           <span aria-hidden style={{ display: "flex", gap: 2, height: 12, alignItems: "center" }}>
             {marks.map((m, i) => <span key={i} title={`${m.name}: ${m.longsPay ? "longs pay" : "shorts pay or flat"}`} style={{ flex: 1, height: m.longsPay ? 10 : 4, borderRadius: 1, background: m.longsPay ? C.accent : C.borderStrong }} />)}
           </span>
-          <span style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>one mark per market, largest open interest first</span>
+          <span style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>one mark per market, largest OI first</span>
         </div>
         <div style={cell(2)} title={`Past a stated line: funding above +${FUNDING_LONGS_PCT}% or below ${FUNDING_SHORTS_PCT}% per 8h, or open interest above ${OI_ELEV_X}× / ${OI_CONC_X}× 24h volume.`}>
           <span style={cap}>Past a line</span>
-          <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span style={{ fontFamily: MONO, fontSize: 20, color: !assets ? FAINT : s.total ? WATCH : BRIGHT, fontVariantNumeric: "tabular-nums" }}>{assets ? s.total : "—"}</span>
-            <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>{assets ? `funding ${s.funding} · OI ${s.oi}` : "unread"}</span>
+          <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
+            <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: !assets ? FAINT : s.total ? WATCH : BRIGHT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{assets ? s.total : "—"}</span>
+            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{assets ? `fund ${s.funding} · OI ${s.oi}` : "unread"}</span>
           </span>
         </div>
       </div>
@@ -94,11 +94,11 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
   const lineText = t.funding ? `line ${t.kind === "CROWDED_LONGS" ? "+" : "−"}${t.line}%` : `line ${t.line}×`;
   return (
     <div role="button" tabIndex={0} className="nx-obsidian nx-obsidian-interactive" onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`${flagLine(a.name, a)} Not graded. Tap to read every lens on ${a.name}.`}
-      style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+      style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, minWidth: 0, borderRadius: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT, flexShrink: 0 }}>{a.name}</span>
-        <span style={{ fontFamily: UI, fontSize: 12, color: FOG }}>{flagLabel(t.kind)}</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", color: FAINT, flexShrink: 0 }}>{NOT_GRADED_CHIP}</span>
+        <span style={{ fontFamily: UI, fontSize: 12, color: FOG, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{flagLabel(t.kind)}</span>
+        <span className="nx-badge-pill" style={{ marginLeft: "auto", color: MUTED }}>{NOT_GRADED_CHIP}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
         <span style={{ fontFamily: MONO, fontSize: 24, fontWeight: 600, color: WATCH, fontVariantNumeric: "tabular-nums" }}>{num}</span>
@@ -112,10 +112,10 @@ export function LineCard({ a, onOpen, onTrade, onAgent }: { a: Asset; onOpen: ()
         </span>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onTrade(); }}
-          style={{ flex: 1, background: "none", border: `1px solid ${C.borderStrong}`, color: C.accent, fontFamily: UI, fontSize: 12, fontWeight: 600, minHeight: 32, padding: "7px 10px", borderRadius: 6, cursor: "pointer" }}>Trade {a.name} →</button>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${a.name}. It trades your rules.`}
-          style={{ background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, minHeight: 32, padding: "7px 10px", borderRadius: 6, cursor: "pointer", flexShrink: 0 }}>⚡ Agent</button>
+        <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); onTrade(); }}
+          style={{ flex: 1, color: BRIGHT, fontFamily: UI, fontSize: 12.5, fontWeight: 600, minHeight: 44, padding: "0 14px" }}>Trade {a.name} →</button>
+        <button type="button" className="nx-pill-dark" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${a.name}. It trades your rules.`}
+          style={{ color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 44, padding: "0 14px", flexShrink: 0 }}>⚡ Agent</button>
       </div>
     </div>
   );
@@ -130,11 +130,11 @@ export function MajorCard({ sym, a, ctx, ls, onOpen, onAgent }: { sym: string; a
   const longShare = ls != null ? Math.min(0.92, ls / (ls + 1)) : null;
   const heavy = ls != null && (ls > LS_HEAVY_LONG || ls < LS_HEAVY_SHORT);
   return (
-    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`Read every lens on ${sym}`}
-      style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surfaceAlt, padding: 14, display: "flex", flexDirection: "column", gap: 10, cursor: "pointer", minWidth: 0 }}>
+    <div role="button" tabIndex={0} className="nx-obsidian-card nx-obsidian-interactive" onClick={onOpen} onKeyDown={pressKey(onOpen)} title={`Read every lens on ${sym}`}
+      style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, cursor: "pointer", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: BRIGHT }}>{sym}</span>
-        {stretched && <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.1em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH }}>{st === "high" ? "STRETCHED HIGH" : "STRETCHED LOW"}</span>}
+        {stretched && <span className="nx-badge-pill" style={{ borderColor: WATCH, color: WATCH }}>{st === "high" ? "STRETCHED HIGH" : "STRETCHED LOW"}</span>}
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: MUTED }}>OI {a ? fmtOI(a.oi) : "—"}</span>
       </div>
       {/* Funding never alone: its percentile against its own recorded history beside it. */}
@@ -155,7 +155,7 @@ export function MajorCard({ sym, a, ctx, ls, onOpen, onAgent }: { sym: string; a
           <span style={{ ...cap, fontSize: 9 }}>Accounts L/S · OKX</span>
           <span style={{ fontFamily: MONO, fontSize: 10.5, color: ls == null ? FAINT : heavy ? BRIGHT : FOG }}>{ls == null ? "unread" : `${ls.toFixed(2)} · ${lsWords(ls).toLowerCase()}`}</span>
         </span>
-        <span style={{ display: "flex", height: 6, borderRadius: 2, overflow: "hidden", gap: 1 }}>
+        <span style={{ display: "flex", height: 6, borderRadius: 9999, overflow: "hidden", gap: 1 }}>
           <span style={{ flex: longShare ?? 0.5, background: "#d4d4d8", opacity: ls != null ? 0.7 : 0.2 }} />
           <span style={{ flex: longShare != null ? 1 - longShare : 0.5, background: C.text.faint, opacity: ls != null ? 0.9 : 0.2 }} />
         </span>
@@ -163,8 +163,8 @@ export function MajorCard({ sym, a, ctx, ls, onOpen, onAgent }: { sym: string; a
           <span>L {longShare != null ? `${Math.round(longShare * 100)}%` : "—"}</span><span>S {longShare != null ? `${Math.round((1 - longShare) * 100)}%` : "—"}</span>
         </span>
       </div>
-      <button type="button" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${sym}. It trades your rules.`}
-        style={{ alignSelf: "flex-start", background: "none", border: `1px solid ${C.border}`, color: FOG, fontFamily: UI, fontSize: 12, minHeight: 32, padding: "6px 12px", borderRadius: 6, cursor: "pointer" }}>⚡ Agent</button>
+      <button type="button" className="nx-pill-dark" onClick={(e) => { e.stopPropagation(); onAgent(); }} title={`Set the agent to watch ${sym}. It trades your rules.`}
+        style={{ alignSelf: "flex-start", color: FOG, fontFamily: UI, fontSize: 12.5, fontWeight: 500, minHeight: 38, padding: "0 14px" }}>⚡ Agent</button>
     </div>
   );
 }
@@ -183,5 +183,5 @@ export function RatioCell({ ratio, past }: { ratio: number; past: boolean }) {
 /** The flag as a badge (the label words, in the state colour), or a faint dash. */
 export function FlagBadge({ kind }: { kind: string }) {
   if (kind === "NONE") return <span style={{ fontFamily: MONO, fontSize: 11, color: FAINT }}>—</span>;
-  return <span title={flagLabel(kind)} style={{ display: "inline-block", maxWidth: "100%", boxSizing: "border-box", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.06em", padding: "2px 6px", borderRadius: 3, border: `1px solid ${WATCH}`, color: WATCH, whiteSpace: "nowrap", flexShrink: 0 }}>{flagShort(kind).toUpperCase()}</span>;
+  return <span title={flagLabel(kind)} className="nx-badge-pill" style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", borderColor: WATCH, color: WATCH }}>{flagShort(kind).toUpperCase()}</span>;
 }

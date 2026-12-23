@@ -689,22 +689,20 @@ export function MispricedBoard() {
     const perpHref = `/perp/${perpSymbolOf(m)}`;
     const spotHref = `/token/${encodeURIComponent(m.coin)}?venue=spot`;
     return (
-      <div style={{ display: "flex", gap: 8 }}>
+      <>
         {listed && (
           <a href={perpHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(perpHref); }}
-            title={`Long / Short ${coinLabel(m.coin)} on Nexus`} className="nx-press" style={{
-              flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-              color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
-              padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
+            title={`Long / Short ${coinLabel(m.coin)} on Nexus`} className="nx-pill-dark" style={{
+              flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+              color: C.text.fog, minHeight: 44, padding: "0 12px",
             }}>Long / Short <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
         )}
         {spotOk && <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
-          title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-press" style={{
-            flex: 1, textAlign: "center", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-            color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
-            padding: "8px 10px", cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap",
+          title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-pill-dark" style={{
+            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+            color: C.text.fog, minHeight: 44, padding: "0 12px",
           }}>Trade on Spot <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>}
-      </div>
+      </>
     );
   };
 
@@ -839,15 +837,13 @@ export function MispricedBoard() {
     return (
       <div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-          <button onClick={() => setOpenCoin(null)} className="nx-card-interactive" style={{
-            display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
-            color: C.text.muted, background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm,
-            padding: "6px 11px", cursor: "pointer", flexShrink: 0,
+          <button onClick={() => setOpenCoin(null)} className="nx-pill-dark" style={{
+            fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500,
+            color: C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
           }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to board</button>
-          <button onClick={toggleLegend} aria-expanded={legendOpen} className="nx-card-interactive" style={{
-            display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--nx-font-ui)", fontSize: 12,
-            color: legendOpen ? C.text.bright : C.text.muted, background: "none", border: `1px solid ${legendOpen ? C.borderStrong : C.border}`, borderRadius: RADIUS.sm,
-            padding: "6px 11px", cursor: "pointer", flexShrink: 0,
+          <button onClick={toggleLegend} aria-expanded={legendOpen} className={legendOpen ? "nx-pill-silver" : "nx-pill-dark"} style={{
+            fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: legendOpen ? 600 : 500,
+            color: legendOpen ? C.text.bright : C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
           }}>? How to read</button>
         </div>
 
@@ -856,28 +852,27 @@ export function MispricedBoard() {
             smushed card + a big empty gap. Capped so it doesn't sprawl on ultra-wide. */}
         <div style={{ display: isMobile || !legendOpen ? "block" : "grid", gridTemplateColumns: "minmax(0,1.75fr) minmax(260px,1fr)", gap: 32, alignItems: "start", maxWidth: legendOpen ? 1240 : undefined }}>
           {/* The card */}
-          <div style={{ position: "relative", border: `1px solid ${C.border}`, borderLeft: `2px solid ${C.accent}`, borderRadius: RADIUS.lg, padding: isMobile ? "24px 28px" : "16px 22px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, overflow: "hidden" }}>
+          <div className="nx-obsidian-card" style={{ borderColor: "rgba(255,255,255,0.22)", padding: isMobile ? "18px 16px" : "18px 22px", overflow: "hidden" }}>
             {isMobile ? (
               /* Line 1 the verdict, line 2 the action — nothing between them, so a phone answers
                  "is there a fade, and what do I do about it" without a scroll. */
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.04em" }}>
-                  <span style={{ color: verdictColor, flexShrink: 0 }}>{verdictLabel}</span>
-                  <span style={{ color: C.text.muted, flexShrink: 0 }}>·</span>
+                  <span className="nx-badge-pill" style={{ color: verdictColor, borderColor: `${verdictColor}55` }}>{verdictLabel}</span>
                   <span style={{ color: C.text.bright, flexShrink: 0 }}>{fundingLabel}</span>
                   {histTag && <><span style={{ color: C.text.muted, flexShrink: 0 }}>·</span><span style={{ color: C.text.muted, fontWeight: 400, flexShrink: 0 }}>{histTag}</span></>}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-                  <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} className="nx-card-interactive" style={{
+                  <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} className={canDraft && isFade ? "nx-pill-silver" : "nx-pill-dark"} style={{
                     flex: 1, minWidth: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                    color: isFade ? C.accent : draftAnyway ? C.warn : C.text.faint, background: "none",
-                    border: `1px solid ${isFade ? C.borderStrong : draftAnyway ? `${C.warn}88` : C.border}`, borderRadius: RADIUS.md,
-                    padding: "11px 12px", cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
+                    color: isFade ? C.text.bright : draftAnyway ? C.warn : C.text.faint,
+                    minHeight: 44, padding: "0 14px", cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
+                    ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
                   }}>{isFade ? "Draft this fade →" : draftAnyway ? "Draft anyway →" : "No fade to draft yet"}</button>
-                  <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-press" style={{
-                    flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.muted,
-                    background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "11px 13px", cursor: "pointer",
-                  }}><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /></button>
+                  <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-pill-dark" style={{
+                    flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, color: C.text.fog,
+                    minHeight: 44, minWidth: 44, padding: "0 12px",
+                  }}><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", flexShrink: 0 }} /></button>
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
                   <span style={{ fontFamily: MONO, fontSize: 26, fontWeight: 600, color: C.text.bright, letterSpacing: "-0.02em", lineHeight: 1 }}>${fmtPrice(m.markPrice)}</span>
@@ -894,8 +889,8 @@ export function MispricedBoard() {
               <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: MONO, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: C.text.bright }}>
                 <span style={{ width: 14, height: 3, borderRadius: 2, background: C.accent }} />{stanceLabel(m.direction)}
               </span>
-              <span style={{ fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: verdictColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
-              {isThinOi(m) && <span title={THIN_TITLE} style={{ fontFamily: MONO, fontSize: 8.5, color: C.warn, letterSpacing: "0.08em" }}>THIN OI · LOW CONFIDENCE</span>}
+              <span className="nx-badge-pill" style={{ color: verdictColor, borderColor: `${verdictColor}55` }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · FADE ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
+              {isThinOi(m) && <span title={THIN_TITLE} className="nx-badge-pill" style={{ color: C.warn, borderColor: `${C.warn}55` }}>THIN OI · LOW CONFIDENCE</span>}
               <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 18, fontWeight: 600, color: C.text.bright }}>
                 <span title="The raw rate paid each 8h funding period." style={{ fontSize: 11, fontWeight: 400, color: C.text.muted, marginRight: 8 }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></span>
                 {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}%<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 11, color: C.text.muted, marginLeft: 3 }}>/yr</span>
@@ -916,21 +911,22 @@ export function MispricedBoard() {
 
             {/* Desktop keeps the footer action row. On a phone the SAME verdict-gated buttons are
                 already in the head, and a second copy at the bottom is the essay this pass cuts. */}
-            {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
+            {!isMobile && <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
               <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{isFade ? "Live read · funding + smart money" : draftAnyway ? "Stretched, but the fade is historically unproven here" : "Watching · funding not stretched right now"}</span>
               {/* Share the READ as a branded, verifiable card (verdict only — no fake R/stops).
                   A WATCH card shares as WATCH, a FADE as FADE; unfurls on X, links back. */}
-              <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-press" style={{
-                marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: C.text.muted,
-                background: "none", border: `1px solid ${C.border}`, borderRadius: RADIUS.sm, padding: "8px 12px", cursor: "pointer",
+              <button onClick={() => shareRead(m, isFade, draftAnyway)} title="Share this read as a card on X" className="nx-pill-dark" style={{
+                marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500, color: C.text.fog,
+                minHeight: 36, padding: "0 14px",
               }}><LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Share</button>
               {/* One primary action, and it answers the page's one question: is there a fade NOW?
                   FADE → greenlight Draft. WATCH/NONE → Draft disabled (Simulate stays below). */}
-              <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} title={isFade ? "Draft this fade into the Thesis Engine" : draftAnyway ? "Funding is stretched but fading it has historically underperformed. Draft it anyway on your own read, not the base rate" : "Funding isn't stretched vs its range right now"} className="nx-card-interactive" style={{
-                fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-                color: isFade ? C.accent : draftAnyway ? C.warn : C.text.faint, background: "none",
-                border: `1px solid ${isFade ? C.borderStrong : draftAnyway ? `${C.warn}88` : C.border}`, borderRadius: RADIUS.md, padding: "9px 15px",
+              <button onClick={() => canDraft && draftFade(m)} disabled={!canDraft} title={isFade ? "Draft this fade into the Thesis Engine" : draftAnyway ? "Funding is stretched but fading it has historically underperformed. Draft it anyway on your own read, not the base rate" : "Funding isn't stretched vs its range right now"} className={canDraft && isFade ? "nx-pill-silver" : "nx-pill-dark"} style={{
+                fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+                color: isFade ? C.text.bright : draftAnyway ? C.warn : C.text.faint,
+                minHeight: 36, padding: "0 16px",
                 cursor: canDraft ? "pointer" : "not-allowed", opacity: canDraft ? 1 : 0.55,
+                ...(draftAnyway ? { borderColor: `${C.warn}88` } : {}),
               }}>{isFade ? "Draft this fade →" : draftAnyway ? "Draft anyway →" : "No fade to draft yet"}</button>
             </div>}
 
@@ -997,13 +993,13 @@ export function MispricedBoard() {
                   const badgeColor = isFade ? C.accent : draftAnyway ? C.warn : C.text.muted;
                   return (
                     <div role="button" tabIndex={0} key={m.symbol} ref={(el: HTMLDivElement | null) => { rowRefs.current[m.coin] = el; }} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))} title="Open this market"
-                      className="nx-card-interactive"
-                      style={{ position: "relative", border: `1px solid ${C.borderStrong}`, borderLeft: `2px solid ${isFade ? C.accent : draftAnyway ? C.warn : C.borderStrong}`, borderRadius: RADIUS.lg, padding: "13px 15px 12px", background: `linear-gradient(180deg,${C.surface} 0%,${C.surfaceAlt} 100%)`, cursor: "pointer", overflow: "hidden", scrollMarginTop: 80, boxShadow: markedCoin === m.coin ? `0 0 0 2px ${C.accent}` : undefined }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 11 }}>
+                      className="nx-obsidian-card nx-obsidian-interactive"
+                      style={{ borderColor: isFade ? "rgba(255,255,255,0.24)" : draftAnyway ? `${C.warn}66` : "rgba(255,255,255,0.14)", padding: "14px 15px 13px", cursor: "pointer", overflow: "hidden", scrollMarginTop: 80, boxShadow: markedCoin === m.coin ? `0 0 0 2px ${C.accent}` : undefined }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 11 }}>
                         <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{coinLabel(m.coin)}</span>
-                        <span style={{ fontFamily: MONO, fontSize: 8.5, color: C.text.muted }}>{fmtUsd(m.oiUsd)} open interest</span>
-                        {isThinOi(m) && <span title={THIN_TITLE} style={{ fontFamily: MONO, fontSize: 8, fontWeight: 700, letterSpacing: "0.08em", color: C.warn, border: `1px solid ${C.warn}55`, borderRadius: 2, padding: "0 4px" }}>THIN · LOW CONF</span>}
-                        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 8.5, fontWeight: 700, letterSpacing: "0.08em", color: badgeColor }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
+                        <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{fmtUsd(m.oiUsd)} OI</span>
+                        {isThinOi(m) && <span title={THIN_TITLE} className="nx-badge-pill" style={{ color: C.warn, borderColor: `${C.warn}55` }}>THIN · LOW CONF</span>}
+                        <span className="nx-badge-pill" style={{ marginLeft: "auto", color: badgeColor, borderColor: isFade ? "rgba(255,255,255,0.28)" : draftAnyway ? `${C.warn}55` : "rgba(255,255,255,0.14)" }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
                         <div>
@@ -1017,7 +1013,7 @@ export function MispricedBoard() {
                       <EdgeQualityChip q={m.edgeQuality} />
                       <SmartMoneyChip m={m} />
                       <div style={{ margin: "11px 0 2px" }}><PositionBar m={m} maxEdge={maxEdge} /></div>
-                      <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, marginBottom: 0, padding: "8px 10px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
+                      <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, marginBottom: 0, padding: "8px 11px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 10 }}>
                         {plainRead(m, verdict, weakEdge, tooSmall, m.stretched ?? null)}
                       </p>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontFamily: MONO, fontSize: 11, color: C.text.fog }}>
@@ -1028,20 +1024,17 @@ export function MispricedBoard() {
                         <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Top callers</span>
                         <Callers m={m} lean={l} />
                       </div>
-                      {/* Actions — the whole loop on one card, guest-safe. Row 1: FADE → Draft the
-                          frozen-R thesis right here (no wallet; wallet only on Publish); WATCH → open
-                          to read, never Draft-as-fade. Row 2: execution. Spot on EVERY card, plus
-                          Long/Short on our book for a listed perp (additive, never instead of Spot). */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 11 }}>
+                      {/* Actions — side-by-side Obsidian Mercury pills on one clean row (wraps cleanly if Spot is also present). */}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
                         {isFade ? (
-                          <button onClick={(e) => { e.stopPropagation(); draftFade(m); }} title="Draft this fade into the Thesis Engine. No wallet needed (wallet only on Publish)" style={{
-                            width: "100%", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-                            color: C.accent, border: `1px solid ${C.borderStrong}`, borderRadius: RADIUS.md, padding: 8, background: "transparent", cursor: "pointer",
+                          <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); draftFade(m); }} title="Draft this fade into the Thesis Engine. No wallet needed (wallet only on Publish)" style={{
+                            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+                            color: C.text.bright, minHeight: 44, padding: "0 14px",
                           }}>Draft this fade <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
                         ) : (
-                          <button onClick={(e) => { e.stopPropagation(); setOpenCoin(m.coin); }} style={{
-                            width: "100%", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600,
-                            color: C.text.muted, border: `1px solid ${C.border}`, borderRadius: RADIUS.md, padding: 8, background: "transparent", cursor: "pointer",
+                          <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); setOpenCoin(m.coin); }} style={{
+                            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
+                            color: C.text.bright, minHeight: 44, padding: "0 14px",
                           }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Open &amp; size</button>
                         )}
                         {tradeRow(m)}
@@ -1062,16 +1055,16 @@ export function MispricedBoard() {
                 <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{fair.length} · sorted by stretch</span>
                 <span style={{ flex: 1, height: 1, background: C.border }} />
               </div>
-              <div style={{ border: `1px solid ${C.border}`, borderRadius: RADIUS.md, overflow: "hidden", background: C.surfaceAlt }}>
+              <div className="nx-obsidian-card" style={{ overflow: "hidden" }}>
                 {fair.map((m, i) => (
                   <div role="button" tabIndex={0} key={m.symbol} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))}
                     className="nx-card-interactive"
-                    style={{ display: "grid", gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 8 : 12, alignItems: "center", padding: isMobile ? "7px 10px" : "9px 13px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
+                    style={{ display: "grid", gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 8 : 12, alignItems: "center", padding: isMobile ? "9px 12px" : "10px 14px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
                     <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{coinLabel(m.coin)}</span>
                     {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
                       <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
                     </div>}
-                                        <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.muted }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> </span>{fmtYr(m.fundingAnnualPct)}</span>
+                    <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.muted }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> </span>{fmtYr(m.fundingAnnualPct)}</span>
                     {!isMobile && <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.muted, textAlign: "right" }}>FAIR</span>}
                   </div>
                 ))}

@@ -40,7 +40,7 @@ export function FundingVenues() {
   const num = { fontFamily: MONO, fontSize: isMobile ? 11.5 : 12.5, color: C.text.fog, textAlign: "right" as const, whiteSpace: "nowrap" as const };
 
   return (
-    <div>
+    <div className="nx-obsidian-card" style={{ padding: isMobile ? "12px" : "14px 16px" }}>
       <div style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.45, marginBottom: isMobile ? 8 : 10 }}>
         Annual funding, + = longs pay. Gap = Orderly minus the other venues’ average.
         {board.unread.length ? <span style={{ color: C.text.muted }}> Unread right now: {unreadVenueNames(board.unread)}.</span> : null}
@@ -62,11 +62,11 @@ export function FundingVenues() {
         </div>
       ))}
       {compared.length > 10 && (
-        <button type="button" onClick={() => setAll((v) => !v)} style={{ background: "none", border: "none", padding: "10px 0", minHeight: 40, cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.muted }}>
+        <button type="button" className="nx-pill-dark" onClick={() => setAll((v) => !v)} style={{ marginTop: 10, padding: "0 14px", minHeight: 36, fontFamily: UI, fontSize: 12.5, fontWeight: 500, color: C.text.fog }}>
           {all ? "Show fewer" : `Show all ${compared.length}`}
         </button>
       )}
-      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 8 }}>{VENUE_NOTE} Not graded.</div>
+      <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, lineHeight: 1.5, marginTop: 10 }}>{VENUE_NOTE} Not graded.</div>
     </div>
   );
 }

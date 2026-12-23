@@ -24,9 +24,8 @@ test("scrolling chip rows keep a gap above their scrollbar on a phone", () => {
   const theme = src("../config/theme.ts");
   assert.match(theme, /export const CHIP_SCROLL_GAP = (\d+);/);
   assert.ok(Number(theme.match(/CHIP_SCROLL_GAP = (\d+)/)[1]) >= 8);
-  for (const p of ["../pages/lab/TheWire.tsx", "../pages/lab/NewsWire.tsx"]) {
-    assert.match(src(p), /paddingBottom: isMobile \? CHIP_SCROLL_GAP : 2/, p);
-  }
+  assert.match(src("../pages/lab/TheWire.tsx"), /paddingBottom: isMobile \? CHIP_SCROLL_GAP : 2/, "../pages/lab/TheWire.tsx");
+  assert.match(src("../pages/lab/NewsWire.tsx"), /className="nx-chip-rail"/, "../pages/lab/NewsWire.tsx");
 });
 
 test("feed card pill + Follow are 32px tall on a phone (2026-12-06)", () => {

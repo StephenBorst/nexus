@@ -3,7 +3,7 @@
 // No third party sees the reader. A feed that failed is named under the list, never shown as "no news". Headlines are
 // inputs, never a direction: nothing here reads tone or adds stories up.
 import { useEffect, useMemo, useState } from "react";
-import { C, MONO, UI, CHIP_SCROLL_GAP } from "@/config/theme";
+import { C, MONO, UI } from "@/config/theme";
 import { useIsMobile } from "./useIsMobile";
 import { sharedJson } from "@/lib/sharedJson.mjs";
 import { newsAge, NEWS_CATEGORIES } from "@/lib/newsWire.mjs";
@@ -52,31 +52,35 @@ export function NewsWire({ coin = null, limit = 60, compact = false }: { coin?: 
     .slice(0, limit);
   const read = wire.sources.filter((s) => s.ok).map((s) => s.name);
   const chip = (on: boolean): React.CSSProperties => ({
-    flexShrink: 0, fontFamily: UI, fontSize: 12, fontWeight: on ? 600 : 500, cursor: "pointer", padding: "4px 10px",
-    borderRadius: 999, background: on ? C.accent : "transparent", color: on ? C.canvas : C.text.fog,
-    border: `1px solid ${on ? C.accent : C.borderStrong}`,
+    flexShrink: 0, fontFamily: UI, fontSize: 12, fontWeight: on ? 600 : 500, minHeight: 30, padding: "0 11px",
+    borderRadius: 9999, color: on ? C.text.bright : C.text.fog,
   });
-  const row: React.CSSProperties = { display: "flex", gap: 6, overflowX: isMobile ? "auto" : "visible", flexWrap: isMobile ? "nowrap" : "wrap", paddingBottom: isMobile ? CHIP_SCROLL_GAP : 2, WebkitOverflowScrolling: "touch" };
 
   return (
     <div>
       {!coin && (
         <>
-          <div role="group" aria-label="Topic" style={row}>
-            {["ALL", ...NEWS_CATEGORIES].map((c) => (
-              <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} style={chip(cat === c)}>
-                {CAT_WORDS[c] ?? c}
-              </button>
-            ))}
+          <div role="group" aria-label="Topic" className="nx-chip-rail" style={{ paddingRight: isMobile ? 20 : 0 }}>
+            {["ALL", ...NEWS_CATEGORIES].map((c) => {
+              const on = cat === c;
+              return (
+                <button key={c} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => setCat(c)} style={chip(on)}>
+                  {CAT_WORDS[c] ?? c}
+                </button>
+              );
+            })}
           </div>
           {coinsInNews.length > 0 && (
-            <div role="group" aria-label="Coins in the news" style={{ ...row, marginTop: 8, alignItems: "center" }}>
+            <div role="group" aria-label="Coins in the news" className="nx-chip-rail" style={{ marginTop: 6, paddingRight: isMobile ? 20 : 0 }}>
               <span style={{ flexShrink: 0, fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.text.muted }}>IN THE NEWS</span>
-              {coinsInNews.map(([c, n]) => (
-                <button key={c} type="button" aria-pressed={coinFilter === c} onClick={() => setCoinFilter(coinFilter === c ? null : c)} style={chip(coinFilter === c)}>
-                  {c} {n}
-                </button>
-              ))}
+              {coinsInNews.map(([c, n]) => {
+                const on = coinFilter === c;
+                return (
+                  <button key={c} type="button" aria-pressed={on} className={on ? "nx-pill-silver" : "nx-pill-dark"} onClick={() => setCoinFilter(on ? null : c)} style={chip(on)}>
+                    {c} {n}
+                  </button>
+                );
+              })}
             </div>
           )}
         </>

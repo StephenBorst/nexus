@@ -57,19 +57,19 @@ test("arena: the cells are the same expressions, so scoring, fetching and the Me
 
 test("flow map: an empty quadrant is one short line on a phone, and the 2x2 no longer stretches rows to match", () => {
   assert.match(flow, /const compact = useIsMobile\(\) && g\.coins\.length === 0;/);
-  assert.match(flow, /padding: compact \? "6px 10px" : "8px 10px", minWidth: 0, \.\.\.\(compact \? \{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" \} : \{\}\)/);
+  assert.match(flow, /padding: compact \? "8px 12px" : "10px 12px", minWidth: 0, \.\.\.\(compact \? \{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 8px" \} : \{\}\)/);
   assert.match(flow, /marginTop: compact \? 0 : 6 \}\}>/);
   assert.match(flow, /gap: 8, alignItems: isMobile \? "start" : undefined \}\}>\n\s+\{flow\.grid\.map/);
   assert.equal(count(flow, /No markets here right now/g), 2, "empty quadrants say what fills them");
 });
 
-test("flow map: the last filter pill only floats right on desktop; the four-silver and handoff pins stay exact", () => {
+test("flow map: the last filter pill only floats right on desktop; the silver and handoff pins stay exact", () => {
   const row = flow.slice(flow.indexOf('aria-label="Filter the markets"'), flow.indexOf("{TRAPS_LABEL}"));
   assert.ok(row.length > 200);
   assert.match(row, /marginLeft: isMobile \? 0 : "auto"/);
   assert.doesNotMatch(row, /marginLeft: "auto"/);
   assert.match(row, /background: traps \? SIGNAL\.watch : "transparent"/, "Traps stays the amber warning filter");
-  assert.equal(count(flow, /nx-pill-silver/g), 5, "no silver added or removed");
+  assert.equal(count(flow, /nx-pill-silver/g), 3, "silver only on active filter + Bracket handoff + comment (view/window use .nx-seg)");
   assert.equal(count(flow, HEX), 2);
   assert.equal(count(flow, /rgba\(/g), 1);
   assert.equal(count(flow, /useEffect\(/g), 4);
@@ -117,5 +117,5 @@ test("smart money: fetching, effects and colour literals do not grow past main",
   assert.equal(count(smart, /useEffect\(/g), 7);
   assert.ok(count(smart, HEX) <= 168, "hex");
   assert.ok(count(smart, /rgba\(/g) <= 2, "rgba");
-  assert.equal(count(smart, /nx-pill-silver/g), 1);
+  assert.equal(count(smart, /nx-pill-silver/g), 2);
 });

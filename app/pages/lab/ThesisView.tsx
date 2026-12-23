@@ -1906,7 +1906,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
             {/* Exit plan + order expiry (2026-11-16): declared here, frozen at publish, graded by the server. */}
             <div style={{ marginTop: 12 }}>
               <span style={fieldLabelStyle}>EXIT PLAN</span>
-              <div role="group" aria-label="Exit plan" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div role="group" aria-label="Exit plan" className="nx-chip-rail" style={{ paddingRight: isMobile ? 16 : 0 }}>
                 {EXIT_MODES.map((m) => (
                   <Pill key={m.id} active={form.exitMode === m.id} onClick={() => set("exitMode", m.id)}>{m.label}</Pill>
                 ))}
@@ -1916,7 +1916,7 @@ export function ThesisView({ realizedTrades, wallet }: { realizedTrades?: Proces
                 {splitBad && <span style={{ display: "block", color: "#fbbf24", marginTop: 4 }}>TP2 must sit beyond TP1 for this plan.</span>}
               </span>
               <span style={{ ...fieldLabelStyle, marginTop: 12 }}>ORDER EXPIRES</span>
-              <div role="group" aria-label="Order expires" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              <div role="group" aria-label="Order expires" className="nx-chip-rail" style={{ paddingRight: isMobile ? 16 : 0 }}>
                 {[{ h: "", label: "Never" }, ...FILL_WINDOWS.map((h) => ({ h: String(h), label: `${h}h` }))].map(({ h, label }) => (
                   <Pill key={label} active={String(form.fillWithinH ?? "") === h} onClick={() => set("fillWithinH", h)}>{label}</Pill>
                 ))}

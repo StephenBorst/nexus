@@ -755,9 +755,9 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
         <div className="nx-obsidian" style={{ ...MERC_CARD, marginBottom: 12 }}><span aria-hidden className="nx-sheen-panel" style={SHEEN} />
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div style={agentLabelStyle}>THE WALLETS <span style={{ color: C.text.fog }}>— by stage, then days watched · ◆ Orderly + Hyperliquid</span></div>
-            <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0} aria-pressed={watchOnly} className={watchOnly ? "nx-pill-silver" : undefined}
+            <button onClick={() => setWatchOnly((v) => !v)} disabled={watch.length === 0} aria-pressed={watchOnly} className={watchOnly ? "nx-pill-silver" : "nx-pill-dark"}
               title={watch.length === 0 ? "Star traders below to build a watchlist" : "Show only your watchlist"}
-              style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, color: watchOnly ? TRACKED : C.text.fog, background: watchOnly ? undefined : "none", border: watchOnly ? undefined : `1px solid ${C.border}`, borderRadius: 3, padding: "4px 9px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
+              style={{ marginLeft: "auto", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: watchOnly ? 600 : 500, color: watchOnly ? TRACKED : C.text.fog, minHeight: 30, padding: "0 11px", cursor: watch.length === 0 ? "default" : "pointer", opacity: watch.length === 0 ? 0.5 : 1 }}>
               ★ Watchlist{watch.length > 0 ? ` (${watch.length})` : ""}
             </button>
           </div>
@@ -772,8 +772,8 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             {ready.slice(0, boardAll ? 999 : 6).map(walletCard)}
           </div>
           {ready.length > 6 && (
-            <button onClick={() => setBoardAll((v) => !v)}
-              style={{ marginTop: 8, width: "100%", background: "none", border: "1px solid #232327", borderRadius: 4, color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 12, padding: "6px 0", cursor: "pointer" }}>
+            <button onClick={() => setBoardAll((v) => !v)} className="nx-pill-dark"
+              style={{ marginTop: 10, width: "100%", fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 500, color: C.text.fog, minHeight: 36, padding: "0 12px" }}>
               {boardAll ? "▲ show top 6" : `▼ show ${ready.length - 6} more`}
             </button>
           )}
@@ -795,7 +795,7 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
 
       {/* ── THE SHOVEL LINE — who did what, in one sentence you can act on ── */}
       {shovel && (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "11px 13px", marginBottom: 14, background: "#0f0f11", border: "1px solid #232327", borderLeft: `3px solid ${C.borderStrong}`, borderRadius: 8 }}>
+        <div className="nx-obsidian-card" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "12px 14px", marginBottom: 14, borderLeft: `3px solid ${C.borderStrong}` }}>
           <span style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: "#a1a1aa", flex: 1, minWidth: 220 }}>
             <b style={{ color: "#f4f4f5" }}>{shovel.wallets} wallets</b>
             {shovel.credential && <> with <b style={{ color: "#f4f4f5" }}>{shovel.credential}</b></>}
@@ -805,9 +805,10 @@ export function SmartMoneyView({ myPositions = [] }: { myPositions?: { symbol?: 
             {shovel.szUsd > 0 && <span style={{ color: "#71717a" }}>. ${Math.round(shovel.szUsd).toLocaleString()} of size</span>}.
           </span>
           <button
+            className="nx-pill-silver"
             title={`Ask Nexus about the ${shovel.sym} cluster`}
             onClick={() => window.dispatchEvent(new CustomEvent("nexus:assistant-ask", { detail: { prompt: `${shovel.wallets} tracked smart-money wallets${shovel.credential ? ` (each ${shovel.credential})` : ""} independently opened ${shovel.side} ${shovel.sym} in the last ${shovel.minutes} minutes. Is this a real cluster or coincidence, what's likely driving it, and does it fit my edge? Be honest if it's thin.` } }))}
-            style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12, fontWeight: 600, color: "#ededf0", background: "none", border: "1px solid #ededf055", borderRadius: 6, padding: "8px 12px", cursor: "pointer" }}
+            style={{ flexShrink: 0, fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600, color: "#ededf0", minHeight: isMobile ? 44 : 38, padding: "0 14px" }}
           >Ask Nexus <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
         </div>
       )}

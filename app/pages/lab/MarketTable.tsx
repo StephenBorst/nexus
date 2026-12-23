@@ -195,12 +195,11 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
     const callOn = (side: "LONG" | "SHORT") => handOffCall(resolvePerpSymbol(r.coin, Object.keys(live || {})), side, navigate, "market-table",
       { facts: { f8: row.funding8hPct, ov: row.oiVol, ...regimeFacts(regimeNow) } });
     const sideBtn = (_side: "LONG" | "SHORT"): React.CSSProperties => ({
-      fontFamily: UI, fontSize: 13, fontWeight: 600, padding: "7px 12px", borderRadius: 8, cursor: "pointer", background: "transparent",
-      color: C.text.bright, border: `1px solid ${C.borderStrong}`,
+      fontFamily: UI, fontSize: 13, fontWeight: 600, minHeight: 38, padding: "0 14px", color: C.text.bright,
     });
 
     return (
-      <div key={r.coin} style={{ borderBottom: `1px solid ${C.border}`, padding: "8px 0" }}>
+      <div key={r.coin} style={{ borderBottom: `1px solid ${C.border}`, padding: "10px 0" }}>
         <div role="button" tabIndex={0} aria-label={`Open ${r.coin}`} onClick={() => openMarket(r.coin)} onKeyDown={pressKey(() => openMarket(r.coin))}
           style={{ cursor: "pointer", display: "flex", flexDirection: "column", gap: 6 }}>
           {/* Line 1: Coin icon + symbol, price, 24h %, compact star button, and compact Call / Bracket action */}
@@ -228,21 +227,21 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
               {b && (
-                <button type="button" aria-label={b.aria} onClick={(e) => { e.stopPropagation(); openBracket(b.coin, b.read); }}
-                  style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, padding: "3px 7px", borderRadius: 6, cursor: "pointer", background: "transparent", color: C.text.bright, border: `1px solid ${C.borderStrong}` }}>
+                <button type="button" className="nx-pill-dark" aria-label={b.aria} onClick={(e) => { e.stopPropagation(); openBracket(b.coin, b.read); }}
+                  style={{ fontFamily: UI, fontSize: 11.5, fontWeight: 600, minHeight: 28, padding: "0 10px", color: C.text.bright }}>
                   Bracket
                 </button>
               )}
-              <button type="button" aria-expanded={asking} aria-label={`Post a call on ${r.coin}`}
+              <button type="button" className={asking ? "nx-pill-silver" : "nx-pill-dark"} aria-expanded={asking} aria-label={`Post a call on ${r.coin}`}
                 onClick={(e) => { e.stopPropagation(); setCallFor(asking ? null : r.coin); }} onKeyDown={(e) => e.stopPropagation()}
-                style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, padding: "3px 7px", borderRadius: 6, cursor: "pointer", background: asking ? C.accent : "transparent", color: asking ? C.canvas : C.text.fog, border: `1px solid ${asking ? C.accent : C.borderStrong}` }}>
+                style={{ fontFamily: UI, fontSize: 11.5, fontWeight: 600, minHeight: 28, padding: "0 10px", color: asking ? C.text.bright : C.text.fog }}>
                 Call
               </button>
             </div>
           </div>
 
           {/* Line 2: Compact 3-cell metric strip showing Crowd fee (8h), OI/Vol (Open bets vs traded), and Gap (Exchange gap) + Top wallets badge */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.surface, padding: "4px 8px", borderRadius: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.surface, border: `1px solid ${C.border}`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", padding: "6px 10px", borderRadius: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
               <PastPill on={!!r.fundingPast} word={fundingWord(r)}>{fundingCell(r)}</PastPill>
@@ -270,7 +269,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             return tags.length > 0 || rp ? (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
-                  {tags.map((b) => <span key={b.id} title={b.title} style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.fog, border: `1px solid ${C.borderStrong}`, borderRadius: 4, padding: "0 4px", whiteSpace: "nowrap" }}>{b.text}</span>)}
+                  {tags.map((b) => <span key={b.id} title={b.title} className="nx-badge-pill" style={{ color: C.text.fog, fontSize: 9 }}>{b.text}</span>)}
                 </div>
                 <RangeMark p={rp} w={96} mt={0} />
               </div>
@@ -279,10 +278,10 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         </div>
 
         {asking && (
-          <div className="nx-fade-in" style={{ marginTop: 8, padding: "8px 10px", background: C.surfaceAlt, borderRadius: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <div className="nx-fade-in nx-obsidian-card" style={{ marginTop: 8, padding: "10px 12px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog, flexBasis: "100%" }}>Your call on {r.coin}. Which way? Levels build from live price; you post it, and it’s graded from public price.</span>
-            <button type="button" style={sideBtn("LONG")} onClick={() => callOn("LONG")}>↑ Long {r.coin}</button>
-            <button type="button" style={sideBtn("SHORT")} onClick={() => callOn("SHORT")}>↓ Short {r.coin}</button>
+            <button type="button" className="nx-pill-dark" style={sideBtn("LONG")} onClick={() => callOn("LONG")}>↑ Long {r.coin}</button>
+            <button type="button" className="nx-pill-dark" style={sideBtn("SHORT")} onClick={() => callOn("SHORT")}>↓ Short {r.coin}</button>
             <button type="button" className="nx-text-action" onClick={() => setCallFor(null)} style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, background: "none", border: "none", padding: "0 4px", cursor: "pointer" }}>Cancel</button>
           </div>
         )}
@@ -437,7 +436,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             {shown.map(renderMobileCard)}
           </div>
         ) : (
-          <div ref={setBox} style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined, border: `1px solid ${C.border}`, borderRadius: 8 }}>
+          <div ref={setBox} className="nx-obsidian-card" style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined }}>
             <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (tight ? undefined : 760) : undefined }}>
               <thead>
                 <tr>

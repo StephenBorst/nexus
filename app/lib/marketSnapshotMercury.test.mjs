@@ -33,7 +33,7 @@ test("fmtUsdCompact: compact currency, a dash when unread, never a raw integer",
 test("one header bar: the Market snapshot title and subtitle left, the live status and Close right; the wrapper adds none", () => {
   assert.match(deep, /bare = false/);
   assert.match(deep, /\{!bare && \(/);
-  assert.match(lab, /render=\{renderBoard\} bare=\{pick === "tape"\}/);
+  assert.match(lab, /render=\{renderBoard\} bare=\{pick === "tape" \|\| pick === "positioning"\}/);
   assert.match(lab, /<MarketIntelView onClose=\{\(\) => setDeepBoard\(null\)\} \/>/);
   assert.match(page, /boardById\("tape"\)/, "the title and subtitle come from the board registry");
   assert.match(page, /\{lens\?\.label \?\? "Market snapshot"\}/);

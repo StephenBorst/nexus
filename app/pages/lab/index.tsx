@@ -400,7 +400,7 @@ export default function TheLabPage() {
             if (id === "funding") return <MispricedBoard />;
             if (id === "venues") return <FundingVenues />;
             if (id === "calendar") return <EventsCalendar />;
-            if (id === "positioning") return <PositioningBoard trades={connected ? processedTrades : undefined} />;
+            if (id === "positioning") return <PositioningBoard trades={connected ? processedTrades : undefined} onClose={() => setDeepBoard(null)} />;
             if (id === "catalysts") return <CatalystBoard />;
             if (id === "forecast") return <ForecastDivergence />;
             if (id === "qsignals") return <QSignals address={rootWalletAddress} />;
@@ -411,7 +411,7 @@ export default function TheLabPage() {
               {/* Your open positions' risk leads the Lab's home, on every screen; nothing is drawn without a position. */}
               <RiskDeskPanel />
               <BoardPills pills={boardPills()} pick={pick} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
-              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
+              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape" || pick === "positioning"} />}
             </>
           );
         })()}
