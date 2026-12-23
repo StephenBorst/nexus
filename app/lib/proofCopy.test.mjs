@@ -146,10 +146,10 @@ test("proofHeadline: no claim until a read is CLEARED (served Tradeable/Paper, n
   assert.equal(two.sub, "level_reclaim (40 graded-exit trades), x_read (31 graded-exit trades), each net positive after fees on new data, then 30 paper trades passed after fees and beat 90% of random entries. As of Nov 5.");
 });
 
-test("the /proof headline is computed, not typed: FeaturedLead renders proofHeadline", async () => {
+test("no story headline on /proof", async () => {
   const { readFileSync } = await import("node:fs");
-  const src = readFileSync(new URL("../pages/proof/FeaturedLead.tsx", import.meta.url), "utf8");
-  assert.match(src, /proofHeadline\(/);
+  const src = readFileSync(new URL("../pages/proof/index.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /FeaturedLead|FamilyRadar|longs made money/);
   assert.ok(!/>\s*No (bot|strategy) has cleared for real money yet\./.test(src), "the default line lives in proofCopy.mjs, not typed into the page");
 });
 

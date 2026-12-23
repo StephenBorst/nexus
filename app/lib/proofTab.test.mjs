@@ -15,8 +15,8 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
   const main = code("main.tsx");
   assert.match(main, /\{ index: true, element: <ProofPage \/> \}/, "the public route renders the page with no props");
   const page = code("pages/proof/index.tsx");
-  assert.match(page, /\{!embedded && <FeaturedLead /, "no headline row when embedded in the Lab");
-  assert.equal((page.match(/<FeaturedLead /g) || []).length, 1, "the standalone page still has its headline");
+  assert.doesNotMatch(page, /FeaturedLead|FamilyRadar/, "no story header or family radar");
+  assert.match(page, /Strategies, on paper, in public/);
   assert.equal((page.match(/<ReadTable /g) || []).length, 1, "one table, one order, both places");
   assert.doesNotMatch(page, /OpenBoard|First30/, "the open board left Proof (2026-12-22)");
   assert.match(page, /className="nx-sheen"/, "/proof keeps its sheen; the embedded page adds none");
