@@ -169,9 +169,9 @@ test("no public preset and no public link: only the Lab's hidden ?deploy= handle
     }
   };
   roots.forEach(walk);
-  assert.deepEqual(hits.sort(), ["pages/lab/AgentView.tsx", "pages/lab/index.tsx", "pages/lab/types.ts"]);
+  assert.deepEqual(hits.sort(), ["pages/lab/AgentView.tsx", "pages/lab/types.ts"]);
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.match(lab, /searchParams\.get\("deploy"\) !== OI_DIV_4H_DEPLOY/);
+  assert.match(lab, /setupForDeploy\(searchParams\.get\("deploy"\)\)/);
   assert.ok(!/href[^\n]*deploy=/.test(lab), "the Lab doesn't link to it");
   const presets = readFileSync(new URL("../config/strategyPresets.ts", import.meta.url), "utf8");
   assert.ok(!/oi_div_reversal_4h|OI_DIV_4H/.test(presets), "not in the Strategy Library, no /proof Load");

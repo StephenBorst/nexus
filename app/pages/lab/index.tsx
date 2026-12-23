@@ -14,10 +14,7 @@ import { deployToAgent, runReadOnPaper, canRunOnPaper } from "@/utils/agentPrefi
 import { parsePaperLink, parseBracketLink } from "@/lib/callLink.mjs";
 import { openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { readTitle } from "@/lib/agentShowcase.mjs";
-import { LEVEL_RECLAIM_DEPLOY, LEVEL_RECLAIM_PAPER_CONFIG } from "@/lib/levelReclaim.mjs";
-import { OI_DIV_4H_DEPLOY, OI_DIV_4H_PAPER_CONFIG } from "@/lib/oiDivReversal.mjs";
-import { BTC_LEAD_LAG_DEPLOY, BTC_LEAD_LAG_PAPER_CONFIG } from "@/lib/btcLeadLagPaper.mjs";
-import { READ_PAPER_DEPLOY_PREFIX, setupForDeploy } from "@/lib/paperClaim.mjs";
+import { setupForDeploy } from "@/lib/paperClaim.mjs";
 // Extracted Lab views
 import { TheWire } from "./TheWire";
 import { LabStatusBar } from "./LabStatusBar";
@@ -35,7 +32,6 @@ import {
 // The Proof tab IS /proof's page (borst 2026-12-11), loaded when the tab opens: the same chunk /proof serves.
 const ProofPage = lazy(() => import("../proof"));
 import { normTab as normLabTab, tabFromParams, modeOfTab, LAB_MODES, TOOL_TABS, toolTabs } from "@/lib/labModes.mjs";
-import { MarketTape } from "./MarketTape";
 import { initialBoard, boardPills, BOARD_PILL_DEFAULT } from "@/lib/intelLenses.mjs";
 import { labHeaderNumbers, labStatsNote } from "@/lib/labStats.mjs";
 import { Collapsible } from "./Collapsible";
@@ -105,44 +101,13 @@ export default function TheLabPage() {
     // Unknown or stale ?tab= (or none, after browser back): fall back cleanly, never a blank view.
     setActiveTabRaw(tabFromParams(searchParams) as TabId);
   }, [searchParams]);
-  // The level_reclaim paper wallet's setup (borst, 2026-11-05): a HIDDEN link, linked from nowhere in the app, that
-  // hands the exact registered config (app/lib/levelReclaim.mjs) to the Agent tab as a whole strategy. PAPER only:
-  // the brain refuses this mode on any other config, and lab-api refuses the graded exit off PAPER. deployToAgent
-  // navigates to ?tab=agent, which drops the param, so it loads once.
+  // A read's own paper wallet, set up from ONE kind of HIDDEN link (linked from nowhere in the app): ?deploy=<slug>, the slugs
+  // and exact registered configs in PAPER_SETUPS (paperClaim.mjs). It loads the config as a whole strategy and starts it on
+  // PAPER (one signature); the brain refuses these modes anywhere else. deployToAgent navigates to ?tab=agent, which drops
+  // the param, so it loads once.
   const navigate = useNavigate();
   useEffect(() => {
-    if (searchParams.get("deploy") !== LEVEL_RECLAIM_DEPLOY) return;
-    deployToAgent({ ...LEVEL_RECLAIM_PAPER_CONFIG, symbols: [...LEVEL_RECLAIM_PAPER_CONFIG.symbols], takeProfits: [] },
-      "the level_reclaim paper setup (as registered)",
-      "level_reclaim, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Its 30-trade test is judged after fees (paper-costs), with parity CLEAN.",
-      navigate, { start: true, replaceFilters: true });
-  }, [searchParams, navigate]);
-  // The oi_div_reversal_4h paper wallet's setup (served TRADEABLE 2026-11-13): the same kind of hidden link, the same
-  // rules (app/lib/oiDivReversal.mjs). PAPER only: the brain refuses this mode on any other config.
-  useEffect(() => {
-    if (searchParams.get("deploy") !== OI_DIV_4H_DEPLOY) return;
-    deployToAgent({ ...OI_DIV_4H_PAPER_CONFIG, symbols: [...OI_DIV_4H_PAPER_CONFIG.symbols], takeProfits: [] },
-      "the oi_div_reversal_4h paper setup (as registered)",
-      "oi_div_reversal_4h, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Parity must read CLEAN.",
-      navigate, { start: true, replaceFilters: true });
-  }, [searchParams, navigate]);
-  // btc_lead_lag's paper wallet setup (served TRADEABLE 2026-11-26, borst 2026-11-27): the same kind of hidden link, the
-  // house run's config exactly (app/lib/btcLeadLagPaper.mjs). PAPER only: the brain refuses REGISTERED_READ off paper.
-  useEffect(() => {
-    if (searchParams.get("deploy") !== BTC_LEAD_LAG_DEPLOY) return;
-    deployToAgent({ ...BTC_LEAD_LAG_PAPER_CONFIG, symbols: [...BTC_LEAD_LAG_PAPER_CONFIG.symbols], takeProfits: [] },
-      "the btc_lead_lag paper setup (as registered)",
-      "btc_lead_lag, exactly as graded: the registered rule, the graded exit (1.2× H4 ATR stop, 1.5× target, 168h), the 11 main-card coins, PAPER only. Use a FRESH wallet so its record starts at zero. Parity must read CLEAN.",
-      navigate, { start: true, replaceFilters: true });
-  }, [searchParams, navigate]);
-  // Every other read's own paper wallet (borst 2026-12-04, one tap from a read to a running paper agent): the same kind
-  // of hidden link, `deploy=read-paper-<read>`, for each read in PAPER_SETUPS (paperClaim.mjs: the house config
-  // exactly). Like the three above it loads the exact config AND starts it on paper (one signature); then the owner
-  // registers the wallet on /ops.
-  useEffect(() => {
-    const slug = searchParams.get("deploy");
-    if (!slug || !slug.startsWith(READ_PAPER_DEPLOY_PREFIX)) return;
-    const s = setupForDeploy(slug);
+    const s = setupForDeploy(searchParams.get("deploy"));
     if (!s) return;
     deployToAgent({ ...s.config, symbols: [...s.config.symbols], takeProfits: [] },
       `the ${s.axis} paper setup (as registered)`,
@@ -315,7 +280,7 @@ export default function TheLabPage() {
         <div style={{ borderBottom: `1px solid ${C.border}` }}><div style={{ maxWidth: LAB_MAX_W, margin: "0 auto" }}>{statsRow}</div></div>
       )}
       {/* The market regime and the strategies' summary, ONE bar (2026-12-06, LabStatusBar): a label, not a signal. */}
-      <LabStatusBar onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
+      <LabStatusBar slim={mode === "tools" || mode === "flow"} onProof={activeTab === "proof"} onOpenProof={() => setActiveTab("proof")} />
       {/* A bracket past (or within 24h of) its 168h time stop, with its open position read and matched (PR 4). */}
       <Suspense fallback={null}><TimeStopReminder /></Suspense>
       {/* Extra bottom padding on phones so the last board rows (and their → ) can scroll clear
@@ -337,10 +302,6 @@ export default function TheLabPage() {
             onGoAnalytics={() => setActiveTab("analytics")}
           />
         )}
-        {/* Regime strip on the DECISION tabs only — the tape informs the trade you're
-            about to size/automate. Outside the keyed div so it stays mounted (no
-            re-fetch) when switching between thesis and agent. */}
-        {connected && (activeTab === "thesis" || activeTab === "agent") && <MarketTape compact />}
         {/* key={activeTab} re-mounts the content on tab switch → the .nx-fade-in
             entrance replays, giving a considered transition instead of a hard swap. */}
         <div key={activeTab} className="nx-fade-in">

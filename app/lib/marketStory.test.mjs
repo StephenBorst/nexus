@@ -83,7 +83,7 @@ test("agreement counts families, never siblings or recorded pairs", () => {
   assert.equal(c.detail, "Breakout + Momentum + Bounce · 1 family on the other side");
   assert.equal(independentFamilies([at("level_reclaim"), at("level_reclaim_tight"), at("sfp_oi_trap")], OVERLAP_PAIRS).length, 2, "a family is counted when any of its bots is unpaired with the rest");
   const s = build({ level_reclaim: { open: { coin: SYM, side: "SHORT" } }, bb_rsi_momentum: { open: { coin: SYM, side: "SHORT" } } });
-  assert.equal(s.consensus.short, "Agree: ETH short · 2 families");
+  assert.deepEqual(s.consensus.items.map((c) => [c.head, c.count]), [["ETH short", "2 families"]]);
   assert.equal(s.families.find((f) => f.key === "bounce").bots, "8 bots · 1 open");
   assert.match(build({}).consensus.none, /No two families/);
 });

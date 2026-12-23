@@ -8,9 +8,12 @@
 // probe in the PR); the boards look the same once loaded. Tested (labReserve.test.mjs).
 
 /** The status bar's inner strip (padding included, border-box), held in every state, lines centred:
- *  phone = the story's title (20) + what the totals are (16), its numbers beside "Full record" (52), the regime's two lines + the agreement line
- *  (54), two 6 px gaps, 8 + 8; desktop = one row (title, second line, totals: 54 + 8 + 8). */
-export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 170, desktop: 71 });
+ *  phone = the story's title (20) + what the totals are (16), its numbers beside "Full record" (52), the regime's two lines
+ *  (36), two 6 px gaps, 8 + 8; desktop = one row (title, second line, totals: 54 + 8 + 8). */
+export const STATUS_BAR_MIN_H = Object.freeze({ mobile: 152, desktop: 71 });
+/** Its one-line form over Flow and the tools: the regime alone (two lines on a phone). */
+export const SLIM_BAR_MIN_H = Object.freeze({ mobile: 46, desktop: 30 });
+export const slimBarMinHeight = (isMobile) => (isMobile ? SLIM_BAR_MIN_H.mobile : SLIM_BAR_MIN_H.desktop);
 
 /** From this width the Lab puts the Wire beside the Hero Table; under it, below the table. */
 export const LAB_WIDE_PX = 1280;

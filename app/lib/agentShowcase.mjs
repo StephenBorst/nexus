@@ -2,8 +2,8 @@
 // tested (agentShowcase.test.mjs).
 //
 // What it shows, each from a public route, each a COUNT or a state, never an R, a sum or a dollar figure:
-//   • every registered read's own paper agent (GET /signals/paper-counts): n of 30 trades, a trade open now. The same
-//     agent code a user runs in PAPER; the 30-trade judgment is what grades it.
+//   • every registered read's own paper agent (GET /signals/paper-counts): trades closed, a trade open now. The same
+//     agent code a user runs in PAPER. What each one made is the open board's (/proof).
 //   • whether live entries are open or paused platform-wide (GET /ops/halt; unread = said so, never "open").
 //   • how many live agents publish their positions right now (GET /agents/live).
 // An unread source says "unread", never 0.
@@ -32,15 +32,14 @@ export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis
   const rows = Object.entries(reply.runs).map(([id, r]) => {
     const n = Number(r?.count);
     const unread = !!r?.unread || !Number.isFinite(n);
-    return { id, title: readTitle(id), count: unread ? null : n, target: Number(r?.target) || PAPER_TARGET, open: !!r?.open, house: !!r?.house, unread };
+    return { id, title: labels?.[id] || readTitle(id), count: unread ? null : n, target: Number(r?.target) || PAPER_TARGET, open: !!r?.open, house: !!r?.house, unread };
   });
   // Furthest along first, then a trade open now, then by name. Unread rows last, never counted as 0.
   rows.sort((a, b) => (a.unread - b.unread) || ((b.count ?? -1) - (a.count ?? -1)) || (b.open - a.open) || a.title.localeCompare(b.title));
   const read = rows.filter((r) => !r.unread);
   // Registered reads with no paper agent at all (none since 2026-12-22; a new one until its run starts). Named, so "18 reads"
   // here and "19" on /proof don't read as a stale count (borst 2026-12-05).
-  // Named as the board names it ("NY open drive (13–15 UTC), followed"), else the id in words (borst 2026-12-05: "Session
-  // momentum" appears nowhere on the site).
+  // Every engine is named as the board names it, else its id in words.
   const missing = registered.filter((id) => !Object.prototype.hasOwnProperty.call(reply.runs, id)).map((id) => labels?.[id] || readTitle(id));
   return { rows, trades: read.reduce((s, r) => s + r.count, 0), openNow: read.filter((r) => r.open).length, unread: false, missing };
 }
@@ -68,9 +67,9 @@ export function runsSummary({ rows, trades, openNow, unread, missing = [] }) {
   if (unread) return "The paper runs are unread right now.";
   if (!rows.length) return "No paper runs yet.";
   const who = missing.length
-    ? `${rows.length} of ${rows.length + missing.length} registered reads run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
-    : `${rows.length} reads, each with its own paper agent`;
-  return `${who} · ${trades} trades so far · ${openNow} open now. Each is judged at ${PAPER_TARGET} trades, after fees.`;
+    ? `${rows.length} of ${rows.length + missing.length} engines run their own paper agent (${missing.join(", ")} ${missing.length === 1 ? "has" : "have"} none)`
+    : `${rows.length} engines, each with its own paper agent`;
+  return `${who} · ${trades} trades so far · ${openNow} open now.`;
 }
 
 /** The board's public name of every read, from a served scoreboard: { axis: label }. {} when unread. */

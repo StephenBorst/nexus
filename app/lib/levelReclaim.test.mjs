@@ -168,9 +168,9 @@ test("no public preset and no public link: only the Lab's hidden ?deploy= handle
   };
   roots.forEach(walk);
   // the type union, the read-only label in the Agent tab, the hidden link's handler: nothing else
-  assert.deepEqual(hits.sort(), ["pages/lab/AgentView.tsx", "pages/lab/index.tsx", "pages/lab/types.ts"]);
+  assert.deepEqual(hits.sort(), ["pages/lab/AgentView.tsx", "pages/lab/types.ts"]);
   const lab = readFileSync(new URL("../pages/lab/index.tsx", import.meta.url), "utf8");
-  assert.match(lab, /searchParams\.get\("deploy"\) !== LEVEL_RECLAIM_DEPLOY/);
+  assert.match(lab, /setupForDeploy\(searchParams\.get\("deploy"\)\)/);
   assert.ok(!lab.includes("href") || !/href[^\n]*deploy=/.test(lab), "the Lab doesn't link to it");
   const exits = readFileSync(new URL("./axisExits.mjs", import.meta.url), "utf8");
   assert.ok(!exits.includes("level_reclaim"), "no preset trades level_reclaim");

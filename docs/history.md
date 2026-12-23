@@ -2854,3 +2854,17 @@ open-observatory.md is the later page and wins.
 - The coin flip and family agreement started at 0 trades. One coin flip is one noisy random path, not the random average.
 - The layout-shift fixture's `/signals/story` reply was composed from the public records (the live route had no `board` yet).
 - /proof's first load went from 1,043 KB to about 1,008 KB gzip.
+
+## 2026-12-23 · Lab clean-up (borst: "no new view; clean first, let trades accrue")
+
+What left the screen, because it repeated something, was out of date or steered a trade on an ungraded read:
+- The paper-bot story over Flow and every tool (about 170 px on a phone). It stays on Runs and Proof; tools keep the regime line.
+- "Agree: ..." in the status bar: the agreement card under it says the same.
+- The Thesis tape strip: the header tape and the market table already carry it.
+- "Pick a play on the board": one tap drafted a fade, side included, from a rule that isn't graded. The recipe card went with it.
+- "Call posted on-chain." became "Call posted.": it also showed when the on-chain registration had failed.
+- The Agent tab before a wallet connects: "38 of 30", a 30-dot track and id-style names became the board's names and a trade count.
+
+Deleted code that nothing on screen used: marketTape.mjs, MarketTape.tsx, usePaperCounts.ts, and the old board, Shelf and lead-card
+helpers in signalCard, proofLayout, numberLabels, proofCopy, strategyShelf, wirePipeline and marketTable, with their tests.
+Stage bars, locks, CLEARED, the live-money gate, every grade and every bot are unchanged.

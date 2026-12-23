@@ -23,7 +23,7 @@ export type Story = {
   builtAt: number; title: string; sub: string; regime: string; note: string; gaps: string | null; line: string;
   windows: { key: string; label: string; sides: { name: string; usd: string; tone: Tone; closed: number }[] }[];
   families: Family[];
-  consensus: { items: Agreement[]; more: string | null; none: string | null; short: string };
+  consensus: { items: Agreement[]; more: string | null; none: string | null };
 };
 
 /** One request for the page. `story`: undefined = reading, null = unread. */

@@ -1481,7 +1481,7 @@ function AgentPanel() {
               Server-enforced in the brain; never flips direction or touches positions.
               ⚠️ The stored config key stays `respectRegime` — it's persisted in KV, read
               by the brain and set by the Bankr skill, so renaming it would break live
-              agents. Only the LABEL moved to "tape" (see MarketTape.tsx on the naming). */}
+              agents. Only the LABEL moved to "tape". */}
           <AgentToggleCard
             label="MARKET TAPE FILTER"
             description={<>Skip new entries that fight a strong tape. RISK-ON gates shorts. RISK-OFF gates longs. Never flips direction or touches open positions. Test in PAPER first.</>}

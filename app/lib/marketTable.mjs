@@ -49,12 +49,6 @@ export function tabColumns(tabId) {
   return TABLE_COLUMNS.map((c) => c.id).filter((id) => id === "coin" || id === t.col || id === "oi");
 }
 
-/** The sort a tab opens on: its own column, biggest first; "All columns" = the default order. */
-export function tabSort(tabId) {
-  const t = TABLE_TABS.find((x) => x.id === tabId);
-  return t && t.col ? { col: t.col, dir: "desc" } : { ...DEFAULT_SORT };
-}
-
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : null; };
 const bare = (s) => String(s || "").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "");
@@ -180,12 +174,6 @@ export function nextSort(cur, col) {
 /** The strict view behind the "Paper open (N)" chip: rows a registered read holds a paper trade on right now. */
 export function paperOpenRows(rows) {
   return (rows || []).filter((r) => Array.isArray(r?.reads) && r.reads.length > 0);
-}
-/** The chip's label; null when the reads column is unread (no chip, never "(0)" from a failed read). */
-export function paperOpenChip(table) {
-  const rows = [...(table?.rows ?? []), ...(table?.others ?? [])];
-  if (!rows.length || rows.some((r) => r?.reads == null)) return null;
-  return `Paper open (${paperOpenRows(rows).length})`;
 }
 
 // ── Cell words ──────────────────────────────────────────────────────────────────────────────────────────────────────
