@@ -337,13 +337,13 @@ test("Close and Cancel: Orderly's refusal in its words, a lost reply says to loo
 
 test("the ticket formats nothing, signs through the one hook, and Simple loads none of the Bracket Ticket", () => {
   const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-  for (const f of ["pages/perp/SimpleTicket.tsx", "pages/perp/SimpleOpenOrders.tsx", "pages/perp/SimplePositions.tsx", "pages/perp/SimpleView.tsx"]) {
+  for (const f of ["pages/perp/SimpleTicket.tsx", "pages/perp/SimpleOpenOrders.tsx", "pages/perp/SimplePositions.tsx", "pages/perp/StopBox.tsx", "pages/perp/SimpleView.tsx"]) {
     const s = src(f);
     assert.doesNotMatch(s, /toFixed|toLocaleString|C\.pos|C\.neg|#[0-9a-f]{3,6}\b/i, f);
     assert.doesNotMatch(s, /useMutation|\/v1\/|cancelAllOrders|cancelOrder\(/, `${f}: every order goes through useSimpleOrders`);
     assert.doesNotMatch(s, /bracketTicket|bracketExec|bracketView|useOrderEntry/, f);
   }
   const hook = src("hooks/useSimpleOrders.ts");
-  assert.deepEqual([...hook.matchAll(/useMutation\("([^"]+)", "(\w+)"\)/g)].map((m) => `${m[2]} ${m[1]}`).sort(), ["DELETE /v1/algo/order", "DELETE /v1/order", "GET /v1/algo/orders", "GET /v1/orders", "POST /v1/algo/order", "POST /v1/order", "POST /v1/order"]);
+  assert.deepEqual([...hook.matchAll(/useMutation\("([^"]+)", "(\w+)"\)/g)].map((m) => `${m[2]} ${m[1]}`).sort(), ["DELETE /v1/algo/order", "DELETE /v1/order", "GET /v1/algo/orders", "GET /v1/orders", "POST /v1/algo/order", "POST /v1/order", "POST /v1/order", "PUT /v1/algo/order"]);
   assert.doesNotMatch(src("lib/simpleTicket.mjs"), /bracketTicket|bracketExec/);
 });

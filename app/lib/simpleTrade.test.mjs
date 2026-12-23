@@ -66,8 +66,8 @@ test("the card says what the position costs to hold", () => {
 test("close to liquidation is said on the card, the most serious line only", () => {
   assert.equal(positionCard(pos({ est_liq_price: 1450 })).flag.level, "warn");
   assert.equal(positionCard(pos({ est_liq_price: 1380 })).flag.level, "watch");
-  assert.equal(positionCard(pos({ est_liq_price: 1450 })).noStop, true, "the button to set one shows whatever the line says");
-  assert.equal(positionCard(pos({ full_tp_sl: { sl_trigger_price: 1300 } })).noStop, false);
+  assert.equal(positionCard(pos({ est_liq_price: 1450 })).stop.label, "Set a stop", "the button to set one shows whatever the line says");
+  assert.equal(positionCard(pos({ full_tp_sl: { sl_trigger_price: 1300 } })).stop.label, "Move stop");
 });
 
 test("no stop: until liquidation when there is one, and nothing at all when there isn't", () => {

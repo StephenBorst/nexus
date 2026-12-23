@@ -5,6 +5,7 @@
 import { coinLabel } from "./ticker.mjs";
 import { fundingLine } from "./fundingLine.mjs";
 import { tickPrice } from "./tickPrice.mjs";
+import { stopCard } from "./simpleStop.mjs";
 import { positionRisk, positionFlags, usd } from "./riskDesk.mjs";
 
 const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -51,7 +52,7 @@ const stepOf = (p) => { const d = String(p).split(".")[1]?.length ?? 0; return d
 
 export const positionKey = (row) => `${row.symbol}:${row.margin_mode ?? "CROSS"}`;
 /** One open position. P&L is worked out at the mark, before funding and fees, as Orderly's own positions table does. */
-export function positionCard(row, { tick = null, funding = null } = {}) {
+export function positionCard(row, { tick = null, funding = null, takerBps = null } = {}) {
   const p = positionRisk(row);
   if (!p) return null;
   const entry = num(row.average_open_price), lev = num(row.leverage), roi = num(row.unrealized_pnl_ROI);
@@ -72,19 +73,19 @@ export function positionCard(row, { tick = null, funding = null } = {}) {
     funding: fundingLine({ side: p.side, notional: p.notional, funding }),
     // the most serious one only; the drawer and the Lab's risk panel carry the rest
     flag: positionFlags(p)[0] ?? null,
-    noStop: p.stop.kind === "none",
+    stop: stopCard(row, { tick, takerBps }),
   };
 }
 
 /**
  * The market on screen first, then the biggest.
  * @param {object[] | null | undefined} rows
- * @param {{ symbol?: string, ticks?: Record<string, number>, funding?: Record<string, { rate: number, periodH: number } | null> }} [o]
+ * @param {{ symbol?: string, ticks?: Record<string, number>, funding?: Record<string, { rate: number, periodH: number } | null>, takerBps?: number | null }} [o]
  * @returns {NonNullable<ReturnType<typeof positionCard>>[]}
  */
-export function positionCards(rows, { symbol, ticks = {}, funding = {} } = {}) {
+export function positionCards(rows, { symbol, ticks = {}, funding = {}, takerBps = null } = {}) {
   return (Array.isArray(rows) ? rows : [])
-    .map((/** @type {any} */ r) => ({ card: positionCard(r, { tick: ticks[r?.symbol], funding: funding[r?.symbol] }), size: Math.abs((num(r?.position_qty) ?? 0) * (num(r?.mark_price) ?? 0)) }))
+    .map((/** @type {any} */ r) => ({ card: positionCard(r, { tick: ticks[r?.symbol], funding: funding[r?.symbol], takerBps }), size: Math.abs((num(r?.position_qty) ?? 0) * (num(r?.mark_price) ?? 0)) }))
     .filter((x) => x.card)
     .sort((a, b) => (b.card.symbol === symbol) - (a.card.symbol === symbol) || b.size - a.size)
     .map((x) => /** @type {NonNullable<ReturnType<typeof positionCard>>} */ (x.card));

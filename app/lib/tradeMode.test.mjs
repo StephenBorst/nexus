@@ -49,7 +49,7 @@ test("only the switch is remembered: being sent to Pro for one job doesn't chang
 });
 
 test("a warned position can get its stop: Simple has no stop order of its own, so the card opens Pro on that coin", () => {
-  assert.match(src("pages/perp/SimplePositions.tsx"), /p\.noStop && \([\s\S]*?onPick\(p\.symbol\); setTradeMode\("pro", false\)[\s\S]*?Set a stop in Pro/);
+  assert.match(src("pages/perp/SimplePositions.tsx"), /p\.stop\?\.pro \? \([\s\S]*?onPick\(p\.symbol\); setTradeMode\("pro", false\)[\s\S]*?\{p\.stop\.pro\}/);
   // Pro reads the market off the address. A copy kept at mount opened the old coin after a hand-off or a link.
   assert.match(src("pages/perp/ProView.tsx"), /const symbol = useParams\(\)\.symbol!/);
   assert.doesNotMatch(src("pages/perp/ProView.tsx"), /setSymbol/);
