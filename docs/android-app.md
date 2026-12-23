@@ -12,7 +12,7 @@ app; there is no second codebase. Phone alerts are Web Push (`workers/nexus-lab-
 - [x] 3. Android package from PWABuilder (borst, 2026-10-14). First .aab rolled out on internal testing.
 - [x] 4. `public/.well-known/assetlinks.json` with both fingerprints (2026-10-14: app signing `DD:F5:…:C7:62`, upload `72:4C:…:02:4C`)
 - [x] 5a. Privacy policy page `nexustradinglabs.com/privacy` (nexus-landing PR #14)
-- [x] 5b. Store listing copy + graphics: `marketing/play-store/` (icon, feature graphic, 3 phone screenshots, listing.md)
+- [x] 5b. Store listing copy + graphics: `marketing/play-store/` (icon, feature graphic, 5 phone screenshots, listing.md)
 - [x] 5c. Data safety form + store listing saved (borst, 2026-10-14).
 - [x] 5d. **LIVE on Google Play (2026-10-20):** production v1.0.0 approved and published, rollout 100%, listing public, org verification complete. Nothing pending on the Play side.
 - [ ] 6. Solana dApp Store (assets + copy ready: `marketing/solana-dapp-store/`; steps below)

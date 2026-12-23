@@ -30,6 +30,12 @@ test("the Lab's welcome and llms.txt never say a published call is stamped on-ch
   assert.doesNotMatch(read("public/llms.txt"), /\bbots\b/i);
 });
 
+test("the call page says a call is graded from public price, never on-chain", () => {
+  const page = read("app/pages/thesis/index.tsx");
+  assert.match(page, /from public price<\/b>/);
+  assert.doesNotMatch(page, /on-?chain vs|graded on-?chain/i);
+});
+
 test("no marketing text says calls are stamped, graded, anchored or written on-chain, and ours are strategies, not bots", () => {
   const files = readdirSync(new URL("../../marketing/", import.meta.url), { recursive: true }).filter((f) => /\.(md|html)$/.test(f)).map((f) => `marketing/${f}`);
   assert.ok(files.length > 10);
