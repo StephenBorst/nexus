@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { privateKeyToAccount } from "viem/accounts";
-import { configChallengeNeeded, KEY_POINTER_REF } from "./agentAuth.mjs";
+import { configChallengeNeeded, runningConfig, KEY_POINTER_REF } from "./agentAuth.mjs";
 import { keyInUse } from "./keyInUse.mjs";
 import { checkChallenge, Refused } from "./routes-key.mjs";
 import { buildChallenge } from "./logic.mjs";
@@ -41,6 +41,26 @@ test("§C: raising a live agent's daily limits needs the challenge; lowering the
     assert.equal(asks({ maxDailyLossR: off }, { maxDailyLossR: undefined }), false);
   }
   assert.equal(asks({}, {}), false, "nothing changed");
+});
+
+test("§C: restarting a stopped live agent needs the challenge, even with nothing changed (borst 2026-12-24)", async () => {
+  const live = { mode: "AUTONOMOUS", capitalPerTrade: 30, leverage: 5, maxDailyLossUsdc: 5, maxTradesPerDay: 4 };
+  const k = kv();
+  const asks = async (next) => configChallengeNeeded(await runningConfig(k, A), next);
+  await k.put(`agent:config:${A}`, JSON.stringify(live));
+  assert.equal(await asks(live), true, "no state at all");
+  await k.put(`agent:state:${A}`, JSON.stringify({ active: false }));
+  assert.equal(await asks(live), true, "stopped: same settings still ask");
+  assert.equal(await asks({ ...live, capitalPerTrade: 1, leverage: 1 }), true, "stopped: smaller settings still ask");
+  assert.equal(await asks({ ...live, mode: "PAPER" }), false, "restarting on paper is free");
+  assert.equal(await asks({ ...live, mode: "ASSISTED" }), false, "ASSISTED places nothing");
+  await k.put(`agent:state:${A}`, JSON.stringify({ active: true }));
+  assert.equal(await asks(live), false, "already running, nothing changed");
+  assert.equal(await asks({ ...live, leverage: 6 }), true, "already running, raised");
+  await k.put(`agent:state:${A}`, "{not json");
+  assert.equal(await asks(live), true, "a corrupt state asks");
+  const down = { ...k, async get() { throw new Error("kv down"); } };
+  assert.equal(await runningConfig(down, A), null, "an unread state asks");
 });
 
 test("§C: arming AUTONOMOUS, or raising its size or leverage, needs the challenge; nothing else does", () => {
@@ -155,7 +175,10 @@ test("session path: key checked → challenge → pointer written, in every rout
 test("PUT /agent and PUT /agent/config: the challenge comes before the config write", () => {
   const act = route("// PUT /agent/:address — activate", "// PUT /agent/:address/config");
   assert.ok(act.indexOf('sessionChallenge(body, "agent.activate")') < act.indexOf("AGENT_KV.put(`agent:config:"));
-  assert.match(act, /if \(v2Live && configChallengeNeeded\(await storedConfig\(\), config\)\)/);
+  assert.match(act, /if \(v2Live && configChallengeNeeded\(running, config\)\)/);
+  assert.match(act, /const running = await runningConfig\(AGENT_KV, address\)/, "what is RUNNING, not what is stored: a restart asks");
+  const chat = route("POST /agent/:address/bankr/activate", "POST /agent/:address/bankr/mode");
+  assert.match(chat, /configChallengeNeeded\(await runningConfig\(AGENT_KV, address\), config\)/, "the chat route too");
   const cfg = route("// PUT /agent/:address/config", "// DELETE /agent/:address — deactivate");
   assert.ok(cfg.indexOf('sessionChallenge(body, "agent.config")') > 0);
   assert.ok(cfg.indexOf('sessionChallenge(body, "agent.config")') < cfg.indexOf("AGENT_KV.put(`agent:config:"));

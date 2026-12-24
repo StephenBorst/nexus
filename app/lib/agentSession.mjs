@@ -8,7 +8,7 @@
 //
 // 4b-3 (borst 2026-12-20): going live moves onto the session too. A live request (ASSISTED / AUTONOMOUS
 // activation, an AUTONOMOUS config save, a live directive) goes through sendAgentLive: the session, and when the
-// server asks for it (arming AUTONOMOUS, raising its size, leverage or daily limits: lab-api configChallengeNeeded) one fresh
+// server asks for it (arming or restarting AUTONOMOUS, raising its size, leverage or daily limits: lab-api configChallengeNeeded) one fresh
 // confirmation signature (§C challenge, GET /auth/challenge). The live agent then trades with the wallet's Nexus
 // trading key (Settings → Trading key, tradingKey.mjs) through a pointer; the browser's Orderly key is no longer sent.
 // 4c (borst 2026-12-23): the Lab never asks for the permanent signature, not even when sessions are switched off

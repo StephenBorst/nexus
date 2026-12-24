@@ -19,7 +19,7 @@ test("PUT /agent: kill check for every mode, then the live confirmation, before 
   before(r, "killRefusal(armCtx)", "AGENT_KV.delete(`agent:kill:", "activation can't delete a kill that's still closing");
   before(r, "liveConfirmRefusal(", "AGENT_KV.put(`agent:config:", "a live config is confirmed before it's stored");
   before(r, "liveArmingRefusal(config, ctx)", "AGENT_KV.put(`agent:key:", "no key is stored for a refused live config");
-  assert.match(r, /liveConfirmRefusal\(stateNow\?\.active \? await storedConfig\(\) : null, config, body, ctx\)/, "a stopped agent confirms again");
+  assert.match(r, /runningConfig\(AGENT_KV, address\)[^]*?liveConfirmRefusal\(running, config, body, ctx\)/, "a stopped agent confirms again");
 });
 
 test("PUT /agent/config: a live config is confirmed and its limits checked before it's stored", () => {

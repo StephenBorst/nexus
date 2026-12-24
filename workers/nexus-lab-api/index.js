@@ -211,7 +211,7 @@ import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
 import { restoreReason } from "../../app/lib/tradeReason.mjs";
 import { resetPaperRecord } from "./paperReset.mjs";
-import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
+import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded, runningConfig } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
 import { v1RegisterOff, v1RegistrationRefusal, bankrRegisterV2Refusal, registerPageV2Html } from "./v1Registration.mjs";
@@ -5303,7 +5303,7 @@ document.getElementById("btn").addEventListener("click",go);
         const r = await agentOwnerRefusal(env, address, body, { recover: recoverEthAddress, stop: isStopRequest(request.method, parts) });
         return r ? json(r.body, request, r.status) : null;
       };
-      // Spec §C on the session path, ALWAYS (not behind AUTH_V2): arming AUTONOMOUS, or raising its
+      // Spec §C on the session path, ALWAYS (not behind AUTH_V2): arming AUTONOMOUS (a restart included), or raising its
       // capitalPerTrade / leverage / daily limits, needs the per-request challenge (GET /auth/challenge) on top of the
       // session, so a stolen session alone can't go live or size up. null = passed (nonce burned).
       const sessionChallenge = async (body, action) => {
@@ -5592,11 +5592,10 @@ document.getElementById("btn").addEventListener("click",go);
         // the kill flag below, so while a kill is still closing a live trade, activation waits (409) instead.
         const armCtx = await liveArmCtx();
         { const why = killRefusal(armCtx); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        const running = await runningConfig(AGENT_KV, address); // null = stopped: a restart is going live again
         if (config.mode === "AUTONOMOUS") {
-          let stateNow = null;
-          try { stateNow = JSON.parse((await AGENT_KV.get(`agent:state:${address}`)) || "null"); } catch { stateNow = null; }
           const ctx = armCtx;
-          const r = liveConfirmRefusal(stateNow?.active ? await storedConfig() : null, config, body, ctx);
+          const r = liveConfirmRefusal(running, config, body, ctx);
           if (r) return liveArmReply(r);
           const why = liveArmingRefusal(config, ctx);
           if (why) return json({ error: why.code, hint: why.line }, request, 409);
@@ -5608,7 +5607,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (opv.usesPro && !(await walletIsPro(address, env))) {
           return json({ error: "pro_operator_locked", hint: "Portfolio delta caps and execution callbacks require Nexus PRO — hold ARCHITECT-tier $NEXUS or subscribe." }, request, 402);
         }
-        if (v2Live && configChallengeNeeded(await storedConfig(), config)) {
+        if (v2Live && configChallengeNeeded(running, config)) {
           const ch = await sessionChallenge(body, "agent.activate"); if (ch) return ch;
         }
         const prevLeadersAct = await prevCopyLeaders(env, address);
@@ -5902,7 +5901,7 @@ document.getElementById("btn").addEventListener("click",go);
         if (mode !== "PAPER" && wantsV2(body)) {
           const link = await v2KeyPointer(env, address);
           if (!link.ok) return json(link.body, request, link.status);
-          if (configChallengeNeeded(await storedConfig(), config)) {
+          if (configChallengeNeeded(await runningConfig(AGENT_KV, address), config)) { // a restart asks too
             const ch = await sessionChallenge(body, "agent.activate"); if (ch) return ch;
           }
           await AGENT_KV.put(`agent:key:${address}`, JSON.stringify(link.record)); // a pointer, never the secret

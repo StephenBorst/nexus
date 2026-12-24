@@ -1775,7 +1775,9 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
 - Never put a wallet key or signature in a routine or a scheduled task.
 
 - **A live agent's daily limits** (borst 2026-12-24, `configChallengeNeeded`, tested): on the session path, raising `maxDailyLossUsdc`, `maxTradesPerDay` or
-  `maxDailyLossR` (or switching that one off) needs the fresh confirmation signature, like size and leverage; lowering never does. `paper/reset` zeroes the
+  `maxDailyLossR` (or switching that one off) needs the fresh confirmation signature, like size and leverage; lowering never does. **Restarting
+  a stopped live agent needs it too, settings unchanged** (`runningConfig`: a route that switches an agent on compares with what is RUNNING, null when
+  stopped or unread, never with the stored config). `paper/reset` zeroes the
   day's counts only for a PAPER agent (`paperReset.mjs`): nothing else in lab-api may touch a running day. The old walletSig path has no such
   step (the Bankr skill still uses it): it closes when the skill moves.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
