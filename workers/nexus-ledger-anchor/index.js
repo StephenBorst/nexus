@@ -214,13 +214,20 @@ export default {
   // Manual triggers for testing: GET /anchor-now , GET /monitor-now
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === "/anchor-now" || url.pathname === "/monitor-now") {
+      // Manual triggers spend gas / send ops alerts: fail closed without the token.
+      const token = req.headers.get("x-anchor-token") || "";
+      if (!env.ANCHOR_TRIGGER_TOKEN || token !== env.ANCHOR_TRIGGER_TOKEN) {
+        return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+      }
+    }
     if (url.pathname === "/anchor-now") {
       const r = await runAnchor(env).catch((e) => ({ ok: false, error: e.message }));
-      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
     }
     if (url.pathname === "/monitor-now") {
       const r = await runMonitor(env).catch((e) => ({ ok: false, error: e.message }));
-      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
     }
     return new Response("nexus-ledger-anchor: anchors the ledger root + ops monitoring");
   },
