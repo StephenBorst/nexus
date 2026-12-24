@@ -392,6 +392,7 @@ export default function ArenaPage() {
     // Desktop bottom clearance (2026-12-21): the fixed 52px Nexus orb sits 16px up (+ the safe-area inset), so the last rows and the Quickstart
     // box must scroll fully above it. Phone unchanged: its launcher fades out while scrolling down.
     <div style={{ maxWidth: 980, margin: "0 auto", padding: isMobile ? "20px 14px 72px" : `32px 24px calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)` }}>
+      <h1 className="nx-sr-only">Arena</h1>
       {/* Tight header + Register CTA */}
       <SectionHeader
         eyebrow="NEXUS ARENA"

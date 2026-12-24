@@ -3,7 +3,7 @@
 // fails if the page scrolls sideways or the app throws / logs an error. Rules + the allowed noise: viewportRules.mjs.
 //
 //   yarn build                                         # or: yarn vite build
-//   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs            # all 8 routes
+//   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs            # all routes + tab states
 //   NODE_PATH=$(npm root -g) node tools/viewport/viewport360.mjs /lab /feed # some
 //   … --dir build/client --shots <dir>                 # also save a screenshot per route
 //
@@ -14,7 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { ROUTES, VIEWPORT, isLocal, isPro, pathOf, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES, PRO_LAPTOPS, SCROLLBAR_PX, proDesktopVerdict } from "./viewportRules.mjs";
+import { ROUTES, STATE_ROUTES, VIEWPORT, isLocal, isPro, pathOf, routeVerdict, barVerdict, headerVerdict, shellVerdict, deadGapFor, BAR_EXTRA_ROUTES, PRO_LAPTOPS, SCROLLBAR_PX, proDesktopVerdict } from "./viewportRules.mjs";
 
 import { TRADE_MODE_KEY } from "../../app/lib/tradeMode.mjs";
 
@@ -59,6 +59,7 @@ const results = [];
 const barResults = [];
 try {
   for (const route of routes) results.push(await checkRoute(route));
+  if (!argv.length) for (const route of STATE_ROUTES) results.push(await checkRoute(route));
   // Bottom nav: present and right at 360 (and with a forced 34px inset) on every route; then the 1024px switch, both sides of it.
   for (const route of [...routes, ...BAR_EXTRA_ROUTES.filter((r) => !routes.includes(r))]) barResults.push(await checkBar(route));
   barResults.push(await checkBarUnderDisclaimer("/lab"));

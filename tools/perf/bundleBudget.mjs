@@ -28,6 +28,11 @@ export const ROUTES = {
   // Trade opens on one of two views (app/pages/perp/views.ts): Simple is the default and never downloads Pro.
   "/perp": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/SimpleView.tsx"],
   "/perp pro": ["app/pages/perp/Layout.tsx", "app/pages/perp/Symbol.tsx", "app/pages/perp/ProView.tsx"],
+  // Spot, Arena and Feed joined 2026-12-23 (pass 4): shared links land on them cold, so their
+  // first-load JS gets the same budget as Lab/Proof/Trade instead of growing unwatched.
+  "/token": ["app/pages/token/Layout.tsx", "app/pages/token/Index.tsx"],
+  "/arena": ["app/pages/arena/Layout.tsx", "app/pages/arena/index.tsx"],
+  "/feed": ["app/pages/feed/Layout.tsx", "app/pages/feed/index.tsx"],
 };
 
 /**
@@ -172,7 +177,7 @@ function main(argv) {
   for (const r of rows) {
     if (!r.m) { console.log(`  ${r.route.padEnd(12)} ${r.status} (in the baseline, not measured: drop it with --write)`); continue; }
     const delta = r.b ? `  (${r.m.gzip >= r.b.gzip ? "+" : "−"}${kb(Math.abs(r.m.gzip - r.b.gzip))} gzip vs baseline, max ${kb(r.gzMax)})` : "";
-    console.log(`  ${r.route.padEnd(12)} ${kb(r.m.raw).padStart(10)} raw  ${kb(r.m.gzip).padStart(10)} gzip  ${r.status}${delta}`);
+    console.log(`  ${r.route.padEnd(12)} ${kb(r.m.raw).padStart(10)} raw  ${kb(r.m.gzip).padStart(10)} gzip  ${r.status}${delta}  (${r.m.raw} / ${r.m.gzip} bytes)`);
   }
   if (rows.some((r) => r.status === "SHRUNK")) console.log("bundleBudget: a route shrank. Lock the win in: node tools/perf/bundleBudget.mjs --write");
   if (!ok) {
