@@ -32,6 +32,15 @@ test("tradeR: R from the fill when the row carries its stop; by the contract whe
   assert.deepEqual(tradeR({ direction: "LONG", entry_price: 0.1539, exit_price: 0.1646, reason: "TP" }), { movePct: 6.95, r: 1.5, rBasis: "contract" });
   assert.deepEqual(tradeR({ direction: "LONG", entry_price: 1.1751, exit_price: 1.1436, reason: "SL" }), { movePct: -2.68, r: -1, rBasis: "contract" });
   assert.deepEqual(tradeR({ direction: "LONG", entry_price: 1, exit_price: 1.01, reason: "TIMEOUT" }), { movePct: 1, r: null, rBasis: null }, "never a 0 or a guess");
+  // A read on its own exit (oi_flush_snap, 0.75R) reads a contract-scored target at its own multiple.
+  assert.deepEqual(tradeR({ direction: "LONG", entry_price: 100, exit_price: 101.5, reason: "TP" }, { rMultiple: 0.75 }),
+    { movePct: 1.5, r: 0.75, rBasis: "contract" });
+  const snap = paperRun("oi_flush_snap", {
+    started_at: "2026-12-23T07:17:21.646Z", paper_agg: { trades: 1, wins: 1 }, current_position: null,
+    paper_trades: [{ symbol: "PERP_BTC_USDC", direction: "LONG", entry_price: 100, exit_price: 101.5, pnl: 1, reason: "TP",
+      opened_at: "2026-12-24T01:00:00.000Z", closed_at: "2026-12-24T05:00:00.000Z" }],
+  });
+  assert.deepEqual(snap.trades.map((x) => [x.r, x.rBasis]), [[0.75, "contract"]], "the snap exit's own target, never the house 1.5R");
 });
 
 test("paperRun: count, tally, numbering, the open trade without its P&L", () => {
