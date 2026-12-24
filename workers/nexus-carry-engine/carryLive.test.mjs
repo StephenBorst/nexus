@@ -67,6 +67,11 @@ test("ranking: a 4h market that pays more a day beats an 8h market with the bigg
   assert.deepEqual(shorts({ ...p, PERP_WIF_USDC: 8 }), ["DOGE"], "read as 8h, as it used to be, the wrong coin was shorted");
 });
 
+test("a 2h market pays four times an 8h one at the same printed rate", () => {
+  const rows = [{ symbol: "PERP_BTC_USDC", mark_price: 1, last_funding_rate: 0.0001 }];
+  assert.equal(snapshotFromFutures(rows, { PERP_BTC_USDC: 2 }).funding.BTC, 0.0004);
+});
+
 test("accrual: a day of a 4h market is six payments, a day of an 8h market three", () => {
   const snap = snapshotFromFutures([market("WIF", 0.0002), market("DOGE", 0.0002)], { PERP_WIF_USDC: 4, PERP_DOGE_USDC: 8 });
   near(legFundingPnl(-1, snap.funding.WIF, 24, 1000), 6 * 0.0002 * 1000, "4h");

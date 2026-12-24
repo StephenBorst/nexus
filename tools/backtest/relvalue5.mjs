@@ -1,6 +1,5 @@
 // ── RV-v5 · ROBUSTNESS STUDY (before capital) ────────────────────────────────
-// RV-v4 found the edge: sector-neutral P1 funding carry, ~12%/yr net at maker fees,
-// 85% carry share, on 60d. But 60d / 59 rebalances is THIN and the in-sample slice was
+// RV-v4 picked sector-neutral P1 funding carry at maker fees, on 60d (every rate read as 8h). But 60d / 59 rebalances is THIN and the in-sample slice was
 // slightly negative. Before arming real money, prove it isn't a fluke:
 //   1. LONGER WINDOW  — re-run on ~90d, does the edge survive?
 //   2. WALK-FORWARD   — split into consecutive folds; is it positive in MOST, or one lucky run?

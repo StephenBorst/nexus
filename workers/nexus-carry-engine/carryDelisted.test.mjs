@@ -134,3 +134,29 @@ test("the deployed worker, end to end: 4h funding, then WLD leaves Orderly exact
   now += 24 * H; await tick();
   assert.equal((await read("/carry/status")).book.find((l) => l.symbol === "TAO").funding, 0.0002, "TAO's 4h rate, per 8 hours");
 });
+
+test("the deployed worker restarts the paper record once, and keeps the old one", async (t) => {
+  const TOKEN = "t".repeat(20), m = {};
+  const env = { CARRY: { get: async (k) => m[k] ?? null, put: async (k, v) => { m[k] = v; } }, CARRY_ADMIN_TOKEN: TOKEN };
+  const old = stepPaper(freshState({ capital: 1000 }), { funding: FUNDING, mark: MARK }, T0).state;
+  m["carry:state"] = JSON.stringify(old); // no epoch: the record from before the restart
+  const answer = (path) => (path === "/v1/public/futures"
+    ? { success: true, data: { rows: Object.keys(MARK).map((c) => ({ symbol: `PERP_${c}_USDC`, mark_price: MARK[c], last_funding_rate: FUNDING[c] })) } }
+    : { success: true, data: { rows: Object.keys(MARK).map((c) => ({ symbol: `PERP_${c}_USDC`, funding_period: 8 })) } });
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url) => ({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(answer(new URL(url).pathname)) });
+  const call = async (p, init) => (await worker.fetch(new Request(`https://x${p}`, init), env)).json();
+  const tick = () => call("/carry/tick", { method: "POST", headers: { "x-carry-token": TOKEN } });
+
+  assert.equal((await call("/carry/archive")).error, "not_found");
+  await tick();
+  const fresh = await call("/carry/record");
+  assert.equal(fresh.equityCurve.length, 1);
+  assert.equal(fresh.summary.rebalances, 1);
+  assert.equal((await call("/carry/archive")).summary.startedTs, T0, "the old record, as it was");
+  const kept = m["carry:archive:2026-12-24"];
+  await tick();
+  assert.equal((await call("/carry/record")).equityCurve.length, 2, "one restart only");
+  assert.equal(m["carry:archive:2026-12-24"], kept, "the archive is never written again");
+});
