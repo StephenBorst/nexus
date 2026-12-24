@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { saveTrade, alreadySaved, resendUnsaved, queueUnsaved, REASON_FALLBACK, UNSAVED_ALERT_TRIES, UNSAVED_MAX } from "./tradeLog.mjs";
+import { saveTrade, alreadySaved, resendUnsaved, queueUnsaved, UNSAVED_ALERT_TRIES, UNSAVED_MAX } from "./tradeLog.mjs";
+import { REASON_FALLBACK, restoreReason } from "../../app/lib/tradeReason.mjs";
 
 const ROW = { wallet_address: "0xaa", symbol: "PERP_ETH_USDC", direction: "LONG", pnl: -1, reason: "NO_STOP", strategy: "SWING · FUNDING_ONLY", closed_at: "2026-12-24T12:00:00.000Z", entry_order_id: 1, close_order_id: 2 };
 const no = (code, status = 400) => ({ ok: false, status, text: JSON.stringify({ code, message: "x" }) }), YES = { ok: true, status: 201, text: "" };
@@ -17,6 +18,7 @@ test("a check constraint, an enum or a short column refuses the word: whole row,
     const t = table((b) => (b.reason === REASON_FALLBACK ? YES : no(code)));
     assert.equal((await saveTrade(ROW, t.req)).as, "mapped");
     assert.deepEqual(t.rows, [{ ...ROW, reason: REASON_FALLBACK, strategy: "SWING · FUNDING_ONLY · NO_STOP" }]);
+    assert.deepEqual(restoreReason(t.rows[0]), ROW, "read back as the forced close it was");
   }
 });
 

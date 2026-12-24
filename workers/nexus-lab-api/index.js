@@ -209,6 +209,8 @@ import { publicAgentConfig, publicStrategy, publicStrategies, keepCallback } fro
 import { peekJson, BODY_TOO_LARGE } from "./requestBody.mjs";
 import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
+import { restoreReason } from "../../app/lib/tradeReason.mjs";
+import { resetPaperRecord } from "./paperReset.mjs";
 import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
 import { bankrWithdrawV2, withdrawPrepareV2, withdrawSubmitV2, answer as withdrawAnswer, freeCollateralFrom, insufficientFree } from "./withdrawV2.mjs";
 import { runSettle, settleFailure, settleNonceFrom, settleMessage, settleTypedData, settleRefusal, settleSigner, settleRequestBody, nothingToSettle } from "./settlePnl.mjs";
@@ -5302,7 +5304,7 @@ document.getElementById("btn").addEventListener("click",go);
         return r ? json(r.body, request, r.status) : null;
       };
       // Spec §C on the session path, ALWAYS (not behind AUTH_V2): arming AUTONOMOUS, or raising its
-      // capitalPerTrade / leverage, needs the per-request challenge (GET /auth/challenge) on top of the
+      // capitalPerTrade / leverage / daily limits, needs the per-request challenge (GET /auth/challenge) on top of the
       // session, so a stolen session alone can't go live or size up. null = passed (nonce burned).
       const sessionChallenge = async (body, action) => {
         try { await checkChallenge(env, { action, wallet: address, nonce: body?.nonce, v2Sig: body?.v2Sig, now: Date.now() }); return null; }
@@ -5404,7 +5406,7 @@ document.getElementById("btn").addEventListener("click",go);
               `${env.SUPABASE_URL}/rest/v1/agent_trades?wallet_address=eq.${address}&order=closed_at.desc&limit=50`,
               { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` } }
             );
-            if (tradesRes.ok) trades = await tradesRes.json();
+            if (tradesRes.ok) trades = (await tradesRes.json()).map(restoreReason);
           } catch (e) { console.error("[agent-api] supabase fetch error:", e); }
         }
         // Non-secret webhook status only (the token is NEVER returned on the public GET).
@@ -5516,26 +5518,7 @@ document.getElementById("btn").addEventListener("click",go);
         const stateRaw = await AGENT_KV.get(`agent:state:${address}`);
         if (!stateRaw) return json({ ok: true, cleared: 0 }, request);
         const state = JSON.parse(stateRaw);
-        const cleared = (state.paper_trades || []).length;
-        // A reset is public, not silent: record what was wiped (the lifetime figures
-        // as they stood) and count it. The board shows the count; the log is capped.
-        const wiped = state.paper_agg && Number(state.paper_agg.trades) > 0 ? state.paper_agg : null;
-        state.paper_resets = (Number(state.paper_resets) || 0) + 1;
-        state.paper_reset_log = [
-          ...(Array.isArray(state.paper_reset_log) ? state.paper_reset_log : []),
-          { at: Date.now(), cleared, wiped: wiped ? { trades: wiped.trades, wins: wiped.wins, net: wiped.net, firstTradeAt: wiped.firstTradeAt, lastTradeAt: wiped.lastTradeAt } : null },
-        ].slice(-50);
-        state.paper_trades = [];
-        // RESET means the record starts clean — clear the LIFETIME aggregate too,
-        // or the card would keep reporting totals for trades the user just wiped.
-        state.paper_agg = null;
-        // Also reset paper-mode daily counters so the record starts clean
-        if (state.current_position?.paper) state.current_position = null;
-        state.daily_pnl = 0;
-        state.daily_r = 0; // the circuit breakers' day count, reset with the day's P&L (agentGuardrails.mjs)
-        state.trades_today = 0;
-        // When the clean record starts — the parity check's default window opens here.
-        state.paper_reset_at = Date.now();
+        const cleared = resetPaperRecord(state, { mode: (await storedConfig())?.mode, now: Date.now() }); // a live agent keeps its day (paperReset.mjs)
         await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
         return json({ ok: true, cleared }, request);
       }

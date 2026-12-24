@@ -1,5 +1,6 @@
 -- Optional, borst, in Supabase → SQL Editor. The agent saves every close whether or not you run this (tradeLog.mjs): a close
--- reason the table refuses is saved as SL with the real one in `strategy`. Running step 2 lets the real word go in `reason`.
+-- reason the table refuses is saved as SL with the real one in `strategy`, and the app shows the real one (app/lib/tradeReason.mjs).
+-- Running step 2 lets the real word go in `reason` itself, which the public /agents/ledger file also prints.
 
 -- 1. LOOK (changes nothing). `text` and no rows in the second result = nothing to do, stop here.
 select data_type, character_maximum_length from information_schema.columns

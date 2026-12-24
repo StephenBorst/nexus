@@ -3088,3 +3088,15 @@ borst: "one focused PR (unmerged for review)" after a read-only audit of the car
 - Chosen: closing a delisted leg leaves its sector one-sided until the next 24h re-rank, as it would for real. No early re-rank: that is a strategy change.
 - Not changed: the stored record, the cadence, the sectors, `CARRY_LIVE`, `relvalue4.mjs` (it has the 8h flaw too, so its ~12% a year needs a re-run).
 - **OKX:** nothing read the series wrongly. The guard is for the next file: `okxOiAsOf` + a test that fails on a reader that joins on the bar's open.
+
+## 2026-12-24 · Security tail: forced closes read back, daily limits need a signature, the monitor's two links locked
+
+borst: "Supabase NO_STOP persistence, fresh wallet sig to raise daily limits, lock /anchor-now & /monitor-now."
+- **NO_STOP:** the row was already saved whatever the table says (tradeLog.mjs), as `SL` with the real word in `strategy`, but no reader looked there, so a
+  forced close would have shown as an ordinary stop. `app/lib/tradeReason.mjs` now writes and reads it. No live row has been booked since 2026-07-12, so none
+  was ever shown wrong. Whether the table refuses the word isn't known from here: `docs/runbooks/agent-trades-reason.sql` step 1 answers it.
+- **Daily limits:** a 24h session alone could raise a live agent's daily loss or trade limit; only size and leverage asked for the fresh signature.
+- **Found on the way:** `paper/reset` zeroed the day's loss and trade count on ANY agent, so a session could also wipe a live agent's day. Now PAPER only.
+- **Links:** both already asked for a token (#988). Now: 16+ characters, compared in full, tested, and the worker's preview links are off (`workers_dev` already was).
+- **Left open, on purpose:** the old walletSig path takes no confirmation (the Bankr skill), and restarting a STOPPED live agent with unchanged settings
+  asks for the session + GO LIVE, not a fresh signature. Both are borst's call.
