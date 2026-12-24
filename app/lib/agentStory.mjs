@@ -5,6 +5,7 @@
 import { quietLine, quietAgeText } from "./quietLine.mjs";
 import { holdLine } from "./agentGuardrails.mjs";
 import { agentExitMap } from "./agentExitMap.mjs";
+import { autoPauseLine } from "./autoPause.mjs";
 
 const bare = (s) => String(s ?? "").replace(/^PERP_/, "").replace(/_USDC$/, "");
 const side = (d) => (d === "LONG" ? "long" : d === "SHORT" ? "short" : String(d ?? "").toLowerCase());
@@ -75,7 +76,8 @@ export function agentStory({ config = {}, state = null, trades = [], now = Date.
   const lines = [];
   const mode = config.mode || "PAPER";
   if (!state?.active) {
-    lines.push({ k: "status", text: "Off. Nothing runs until you activate it." });
+    const paused = autoPauseLine(state); // it switched itself off after two forced closes in a day
+    lines.push(paused ? { k: "status", text: paused, tone: "watch" } : { k: "status", text: "Off. Nothing runs until you activate it." });
   } else {
     lines.push({ k: "status", text: MODE_LINE[mode] ?? `Running (${mode}).` });
   }

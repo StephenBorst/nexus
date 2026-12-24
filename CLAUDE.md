@@ -614,6 +614,17 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - A stop the owner set holds Orderly's one slot per market + side: recorded `foreign`, never cancelled. A failed cancel queues in
     `state.backstop_cleanup` and blocks the next live entry there; KILL sweeps the queue before deleting the key. Exchange flat + our stop
     fired = Telegram, not booked to `agent_trades`.
+  - **The stop is looked for again every 3 minutes** (borst 2026-12-24, `recheckStop`, `stopStillThere`): gone, or its leg switched off = put
+    back or the position is closed (`NO_STOP`); an owner who moved it keeps it; it fired = one tick to read flat; an unread list is never
+    "gone" (asked every tick, said once at 15 min). Stop placements keep 1.1 s apart: Orderly takes ONE `POST /v1/algo/order` a second.
+  - **2 forced closes (`NO_STOP`) in 24h = the agent switches itself off**, once flat (`app/lib/autoPause.mjs`: `state.forced_closes`,
+    `state.auto_pause`). Only its owner turns it on again; the count stays, so a third inside the day pauses it at once.
+  - **TWAP never beside a live agent** (`app/lib/twapGate.mjs`, until TWAP uses `sendOrder`): refused both ways round by lab-api, and exec
+    asks before every slice (a live agent = the TWAP is stopped; unread = no slice). A TWAP on a wallet with no live agent still runs
+    unguarded, and the live-entry pause doesn't stop it.
+  - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`; a row
+    the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. Optional SQL:
+    `docs/runbooks/agent-trades-reason.sql`.
 - **Graded-exit contract** (`exitContract:"R_CONTRACT"`, `app/lib/gradedExit.mjs`): stop 1.2× H4 ATR-14, target 1.5×,
   168h. **PAPER ONLY**: `gradedExitRefusal` refuses non-PAPER configs and extra exit parts (exec at the top of
   `enterPosition`; lab-api 409 `graded_exit_refused`). **One-wallet live lift, BUILT DISARMED** (`app/lib/liveLift.mjs`,

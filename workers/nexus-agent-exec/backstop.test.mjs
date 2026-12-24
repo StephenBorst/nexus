@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   BACKSTOP_MULT, BACKSTOP_CLEANUP_TRIES, backstopWanted, backstopTrigger, backstopOrder, algoOrderIdFrom,
-  cancelPath, algoTerminal, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop,
-} from "./backstop.mjs";
+  cancelPath, algoTerminal, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop } from "./backstop.mjs";
 
 const live = { symbol: "PERP_ETH_USDC", direction: "LONG", entry_price: 2000, slPercent: 1, paper: false };
 
@@ -229,4 +228,11 @@ test("kill: the queued backstop cancels are retried with the key, before runKill
   const k = p.slice(p.indexOf("const r = await runKill({"), p.indexOf("if (!state.active) return;"));
   assert.match(k, /sweep: async \(\) => \{/);
   assert.match(k, /await sweepBackstops\(address, state, keyData, env\);/);
+});
+
+test("Orderly takes one stop placement a second: two are never closer than that, however fast it refuses", async () => {
+  let t = 0; const at = [];
+  const io = { now: () => t, sleep: async (ms) => { t += ms; }, place: async () => { at.push(t); return { success: false, message: "no" }; }, list: async () => ({ success: true, data: { rows: [] } }) };
+  await attachStop({ pos: { symbol: "PERP_ETH_USDC", direction: "LONG", entry_price: 100 }, trigger: 90, io });
+  assert.equal(at.length, 5); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 1000, `${at}`);
 });

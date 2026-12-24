@@ -36,5 +36,5 @@ test("Bankr chat routes: going live runs the same limits / kill / pause check be
 });
 
 test("an unread kill flag or pause flag reads as null, which the rules refuse (fail closed)", () => {
-  assert.match(src, /catch \{ return \{ killPending: null, halt: null \}; \}/);
+  assert.match(src, /catch \{ return \{ killPending: null, halt: null, twapActive: null \}; \}/);
 });

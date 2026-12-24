@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getWalletAddress, agentAuthed } from "@/pages/lab/agentKeys";
 import { keyMissing, TWAP_KEY_LINE } from "@/lib/agentSession.mjs";
+import { TWAP_STOPPED_LINE } from "@/lib/twapGate.mjs";
 import { agentRequest } from "@/lib/agentRequest.mjs";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { C, SIGNAL, STATUS_TINT } from "@/config/theme";
@@ -24,6 +25,7 @@ type Side = "BUY" | "SELL";
 interface TwapSlice { seq: number; qty: number; notionalEst: number; offsetMs: number; done: boolean; skipped?: boolean; attempts?: number; orderId: string | null; error: string | null; firedAt?: number; filledNotional?: number }
 interface TwapState {
   status: "ACTIVE" | "COMPLETE" | "CANCELLED";
+  stoppedBy?: "live_agent";
   symbol: string; side: Side; leverage: number; totalNotional: number;
   startedAt: number; intervalMs: number; slices: TwapSlice[];
   progress: { total: number; filled: number; filledNotional: number; remaining: number; skipped?: number };
@@ -174,6 +176,7 @@ export function TwapPanel({ symbol }: { symbol: string }) {
           ) : (
             /* ── Configure + launch ── */
             <div>
+              {twap?.stoppedBy === "live_agent" && <div style={{ color: SIGNAL.watch, fontSize: 12, marginBottom: 12, lineHeight: 1.5 }}>{TWAP_STOPPED_LINE}</div>}
               <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
                 {(["BUY", "SELL"] as Side[]).map((s) => (
                   <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className={side === s ? "nx-press nx-pill-silver" : "nx-press"} style={{

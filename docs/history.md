@@ -3041,3 +3041,15 @@ stand-in Orderly (it failed 24 of the first 28 `liveExecution.test.mjs` cases):
 - Chosen: the target stays exec's own (reduce-only, filled size), not a resting order. A resting target fills outside exec, so the trade would close without reaching
   the ledger. Not touched: TWAP slices (own schedule, same lost-reply and part-fill weakness), the leverage reply (still unread).
 - Not tested against the real Orderly: only the stand-in. The $10 mechanics test in live-money-review.md is that check.
+
+## 2026-12-24 · Auto Agent follow-ups: forced closes saved, stop re-check, auto-pause, TWAP gate
+
+borst: "one small PR": `NO_STOP` always saves · the stop re-checked every few minutes · pause after 2 forced closes in a day · TWAP off for live agents.
+- **The schema can't be read from here** (no credentials, the host isn't reachable, no migration in the repo). What the public ledger shows: 158 rows, reasons TP, SL,
+  TIMEOUT, TP_PARTIAL only. TP_PARTIAL came later with a migration that added two columns and nothing on `reason`, so it is probably plain text. Not proof, so
+  the code no longer depends on it. The three refusals it handles (a check list, an enum, a short column) and the SQL were run on a real Postgres 16.
+- Found on the way: a refused row was retried with the SAME word, so it was lost; and any database outage lost the row for good. Hence the queue.
+- **1 request a second** on `POST /v1/algo/order` (borst; the current docs page says so through search, an older page says 10): the entry's own quick retries were
+  faster than that and now keep 1.1 s apart.
+- A stop leg switched off keeps its price at Orderly: the read-back counted it as a stop. It doesn't now.
+- Chosen: an unreadable stop list never closes a position (it says nothing about the stop, and exec's own stop still runs). Skipped, borst: a resting target.
