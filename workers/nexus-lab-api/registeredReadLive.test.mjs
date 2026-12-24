@@ -6,16 +6,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  registeredReadLive, registeredReadRefusal, seenAt, BRAIN_READS, BRAIN_GENS, READ_LIVE, READ_SERIES, REGISTERED_READ_MODE, GROUP_READS } from "./registeredReadLive.mjs";
+  registeredReadLive, registeredReadRefusal, seenAt, BRAIN_READS, BRAIN_GENS, READ_LIVE, READ_SERIES, REGISTERED_READ_MODE, GROUP_READS, READ_GROUP_MIN } from "./registeredReadLive.mjs";
 import { rsiResetDeepEvents, rsiResetDeepAtStamp } from "../../app/lib/rsiReset.mjs";
 import { EXPLORER_GENS } from "./explorerReads.mjs";
-import { AXES, btcRegimeByHour, priceSeries, candlesByHour } from "./axisbt.mjs";
+import { AXES, btcRegimeByHour, priceSeries, candlesByHour, buildReadEvents } from "./axisbt.mjs";
 import { priceByHour } from "../../app/lib/basisStack.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
 import { deriveSignal, signalSourceT } from "../nexus-agent-brain/logic.mjs";
 import { brainSignalKey } from "../nexus-agent-exec/logic.mjs";
 import { axisForConfig } from "../../app/lib/paperParity.mjs";
 import { BASIS_GROUP_READS } from "./basisRelativeFade.mjs";
+import { BASKET_COINS } from "./relativeReversal.mjs";
 
 const H = 3600000;
 const T0 = Date.UTC(2026, 8, 1); // a Tuesday, UTC midnight
@@ -196,6 +197,26 @@ test("parity, read by read: ticked hour by hour on what the brain has stored, it
   }
 });
 
+// WLD, 2026-12-23: Orderly delists a coin, its rows stop, its history stays. Which strategies does that freeze?
+test("a delisted coin freezes only a read that needs its whole group, and READ_GROUP_MIN says which", () => {
+  assert.deepEqual(Object.keys(READ_GROUP_MIN).sort(), [...GROUP_READS].sort(), "a new group read declares how many markets it needs");
+  const eleven = BASKET_COINS.map((coin, i) => SETS.find((s) => s.coin === coin) || { coin, ...tape(301 + i * 7) });
+  const cutAt = T0 + 600 * H, from = cutAt + 72 * H;
+  const without = (gone) => eleven.map((cs) => (!gone.includes(cs.coin) ? cs
+    : Object.fromEntries(Object.entries(cs).map(([k, v]) => [k, Array.isArray(v) ? v.filter((r) => r.t < cutAt) : v]))));
+  const after = (read, gone) => buildReadEvents(without(gone), BRAIN_GENS[read]).filter((e) => e.t >= from && !gone.includes(e.coin)).map((e) => `${e.coin} ${e.side} ${e.t}`);
+  const order = ["WLD", ...BASKET_COINS.filter((c) => c !== "WLD" && c !== "BTC")];
+  for (const [read, { min }] of Object.entries(READ_GROUP_MIN)) {
+    const spare = BASKET_COINS.length - min;
+    assert.ok(after(read, order.slice(0, spare)).length > 0, `${read}: still fires with ${spare} gone`);
+    assert.deepEqual(after(read, order.slice(0, spare + 1)), [], `${read}: never fires with ${spare + 1} gone`);
+  }
+  for (const read of BRAIN_READS.filter((r) => !GROUP_READS.includes(r) && !BASIS_GROUP_READS.includes(r))) {
+    const want = after(read, []).filter((k) => !k.startsWith("WLD "));
+    assert.deepEqual(after(read, ["WLD"]), want, `${read}: the other ten coins trade on as before`);
+  }
+});
+
 test("only what the brain has by now counts: a bar still forming and any later row are ignored", () => {
   const now = T0 + 500 * H + 10 * 60000;
   const cs = seenAt(SETS[1], now);
@@ -228,6 +249,7 @@ test("paper only, no inverted read, no unknown read", () => {
   assert.match(registeredReadRefusal({ ...paper, invertSignal: true }), /new read/);
   assert.match(registeredReadRefusal({ ...paper, read: "basis_extreme" }), /not a registered read/);
   assert.match(registeredReadRefusal({ ...paper, read: undefined }), /^no read /);
+  for (const r of REGISTERED_READS) assert.equal(registeredReadRefusal({ ...paper, read: r.axis }), r.status === "stopped" ? `${r.axis} is stopped` : null);
   assert.equal(registeredReadRefusal({ mode: "AUTONOMOUS", signalMode: "CONFLUENCE" }), null, "other modes are not this rule's");
 });
 

@@ -3067,3 +3067,12 @@ borst: "Native Orderly TRAILING_STOP Simple Trade. Set/move/remove, percent/dist
 - Why the open-orders row and the chart take the live mark: Orderly's list keeps the high it had when it was read, so after a new high the row said $1,543.50 under a
   card saying $1,566.65 (seen in the 360px run).
 - Run in a browser against a fake Orderly account only (360×800 and 820×1180): set, move, remove, dollars beside a fixed stop, refused, lost reply, short. No real order was sent.
+
+## 2026-12-24 · WLD's delisting: xs_regime_momo stopped, and an alert for the next one
+- Orderly's last WLD hour was 2026-12-23 08:00 UTC. Read live the next day: WLD is the only one of the 19 recorded coins it no longer lists.
+- xs_regime_momo ranks ten coins against BTC or nothing, so it could never fire again; it was registered to count from Dec 24, so it stopped at 0 trades.
+- The audit cut WLD's rows out of seeded tapes for all 35 strategies: only xs_regime_momo stopped firing. relative_reversal takes the median of what
+  is left and needs 8 of 11 coins. basis_relative_fade's nine coins never included WLD. The rest go coin by coin. Kept as a test (registeredReadLive.test.mjs).
+- Left alone on purpose: WLD in the shared 11-coin paper config (every stored config would read as changed), in coin_flip's frozen list (about 1 pick in 11
+  can't be entered) and in the carry basket's AI sector (it builds from what Orderly lists).
+- No strategy had been stopped before, and `status: "stopped"` alone would not have ended one: the hourly setup job would have put it back on the run list.

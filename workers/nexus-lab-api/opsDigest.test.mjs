@@ -140,15 +140,16 @@ const env = (statuses = { level_reclaim: "running", oi_div_reversal_4h: "running
 const tg = (ok = true) => { const sent = []; return { sent, fetchImpl: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ ok })); } }; };
 const noEvents = async () => [];
 const noRevenue = async () => ({ groups: [] });
+const unreadFor = async () => ({ rows: [], failed: [], watched: [] }); // the market check has its own tests (unreadMarkets.test.mjs)
 
 test("the runner reads only, sends to the owner's chat, and remembers what it saw", async () => {
   const e = env();
-  const f = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents });
+  const f = await gatherFacts(e, { scorecardKey: KEY, nowMs: NOW, eventsFor: noEvents, unreadFor });
   const lr = f.paper.find((p) => p.axis === "level_reclaim");
   assert.equal(lr.quiet.text, "no signal · 11 of 11 markets: quiet");
   assert.equal(f.paper.find((p) => p.axis === "oi_div_reversal_4h").unread, true, "no state = unread, never zeros");
   const t = tg();
-  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: t.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: t.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(r.digest, true);
   assert.equal(t.sent.length, 2, "first run: hello + the digest, no alert burst");
   assert.match(t.sent[0].text, /digest is on/);
@@ -158,24 +159,24 @@ test("the runner reads only, sends to the owner's chat, and remembers what it sa
   assert.ok(e.LAB_STORE.m.has(DIGEST_STATE_KEY));
   assert.ok(e.LAB_STORE.m.has(DIGEST_DAY_KEY("2026-11-14")));
   const again = tg();
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3600_000, fetchImpl: again.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3600_000, fetchImpl: again.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(again.sent.length, 0, "an hour later, nothing new: nothing sent");
   for (const k of e.NEXUS_AGENT.m.keys()) assert.ok(k.startsWith("agent:"), "agent keys are only read");
 });
 
 test("a failed send keeps the old state, so the alert goes out next run (never lost, never doubled)", async () => {
   const e = env();
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: tg().fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: tg().fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   e.LAB_STORE.m.set(KEY, JSON.stringify(board({ level_reclaim: "running", oi_div_reversal_4h: "stopped" })));
   const down = tg(false);
-  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3600_000, fetchImpl: down.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3600_000, fetchImpl: down.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(r.sent, false);
   const up = tg();
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 7200_000, fetchImpl: up.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 7200_000, fetchImpl: up.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(up.sent.length, 1);
   assert.match(up.sent[0].text, /oi_div_reversal_4h: Running → Stopped\./);
   const after = tg();
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3 * 3600_000, fetchImpl: after.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW + 3 * 3600_000, fetchImpl: after.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(after.sent.length, 0);
 });
 
@@ -183,10 +184,10 @@ test("a hello that doesn't land is retried next run; nothing is remembered until
   const e = env();
   const early = Date.parse("2026-11-14T10:49:00Z"); // before the digest hour: hello only
   const down = tg(false);
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => early, fetchImpl: down.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => early, fetchImpl: down.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(e.LAB_STORE.m.has(DIGEST_STATE_KEY), false);
   const up = tg();
-  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => early + 3600_000, fetchImpl: up.fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => early + 3600_000, fetchImpl: up.fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(up.sent.length, 1);
   assert.match(up.sent[0].text, /digest is on/);
   assert.ok(e.LAB_STORE.m.has(DIGEST_STATE_KEY));
@@ -194,7 +195,7 @@ test("a hello that doesn't land is retried next run; nothing is remembered until
 
 test("no token or chat = no send, nothing remembered as sent", async () => {
   const e = { ...env(), TELEGRAM_TOKEN: undefined };
-  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: tg().fetchImpl, eventsFor: noEvents, revenue: noRevenue });
+  const r = await runOpsDigest(e, { scorecardKey: KEY, nowMs: () => NOW, fetchImpl: tg().fetchImpl, eventsFor: noEvents, unreadFor, revenue: noRevenue });
   assert.equal(r.digest, false);
   assert.equal(e.LAB_STORE.m.has(DIGEST_DAY_KEY("2026-11-14")), false);
 });

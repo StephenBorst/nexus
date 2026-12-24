@@ -133,7 +133,7 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   assert.equal(parsePaperLink("paper=BTC%20LEAD"), null);
   // Every registered read can be run on paper as the visitor's OWN run (the Shelf is open, borst 2026-11-22).
   // A read with no paper agent of its own would have no run page, so no link to one.
-  for (const r of REGISTERED_READS) assert.ok(shelfConfig({ kind: "read", id: r.axis }), `${r.axis} loads on paper`);
+  for (const r of REGISTERED_READS) assert.equal(!!shelfConfig({ kind: "read", id: r.axis }), r.status === "running", `${r.axis}: loads on paper while it runs, never once stopped`);
   const noRun = REGISTERED_READS.filter((r) => !paperRun(r.axis, null)).map((r) => r.axis);
   // borst 2026-12-22 (docs/research/open-observatory.md): every registered read runs on paper.
   assert.deepEqual(noRun, [], "the reads with no run of their own");
@@ -142,7 +142,7 @@ test("Run this on paper is one link that survives a wallet connect; a read with 
   const lab = code("../pages/lab/index.tsx");
   assert.match(lab, /if \(!paperAxis \|\| !connected \|\| !canRunOnPaper\(paperAxis\)\) return;\s*runReadOnPaper\(paperAxis, readTitle\(paperAxis\), navigate\);/, "loads once connected");
   assert.match(lab, /Connect a wallet to run \$\{readTitle\(paperAxis\)\} on paper/);
-  assert.match(lab, /has no paper agent, so there is nothing to run on paper/);
+  assert.match(lab, /is stopped or not a strategy we run, so there is nothing to run on paper/);
   const table = code("../components/OpenBoardDetail.tsx");
   assert.match(table, /\{canRunOnPaper\(r\.axis\) && paperHref\(r\.axis\) && <Link to=\{paperHref\(r\.axis\)!\}/);
   assert.match(table, /\{yard \? <a href=/, "a yardstick has no run page: its raw record instead");

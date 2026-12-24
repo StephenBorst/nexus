@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import {
   HOUSE_PAPER_IDS, HOUSE_PAPER_SKIP, HOUSE_PAPER_TAG, isHousePaper, housePaperRead, housePaperConfig, housePaperPlan,
 } from "./housePaper.mjs";
-import { REGISTERED_READS } from "./readPipeline.mjs";
+import { REGISTERED_READS, isStopped } from "./readPipeline.mjs";
 import { PAPER_JUDGMENTS } from "./paperJudge.mjs";
 import { LEVEL_RECLAIM_MAIN_SYMBOLS, LEVEL_RECLAIM_PAPER_CONFIG } from "./levelReclaim.mjs";
 import { gradedExitRefusal } from "./gradedExit.mjs";
@@ -47,7 +47,7 @@ test("the config: paper only, the read by name, the same run as the hand-made pa
     assert.equal(c.signalMode, "REGISTERED_READ");
     assert.equal(c.read, read);
     assert.ok(BRAIN_READS.includes(read), `${read}: the brain runs it`);
-    assert.equal(registeredReadRefusal(c), null);
+    assert.equal(registeredReadRefusal(c), isStopped(read) ? `${read} is stopped` : null);
     assert.equal(gradedExitRefusal(c, true), null);
     assert.ok(gradedExitRefusal(c, false), "a live copy of it would be refused");
     // one strategy trades its own coins (readCoins.mjs), every other one the 11

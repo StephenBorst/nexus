@@ -11,8 +11,9 @@ import { gradedExitRefusal } from "./gradedExit.mjs";
 import { BRAIN_READS, registeredReadRefusal } from "../../workers/nexus-lab-api/registeredReadLive.mjs";
 
 test("a read loads at its exact rule: the house run's config, which the brain runs on paper only", () => {
-  for (const { axis } of REGISTERED_READS) {
-    assert.ok(BRAIN_READS.includes(axis), `${axis}: the brain runs every registered read`);
+  for (const { axis, status } of REGISTERED_READS) {
+    assert.ok(BRAIN_READS.includes(axis), `${axis}: the brain knows every registered read`);
+    if (status === "stopped") { assert.equal(shelfConfig({ kind: "read", id: axis }), null, `${axis}: stopped, nothing to load`); continue; }
     const c = shelfConfig({ kind: "read", id: axis });
     assert.deepEqual(c, { ...readPaperConfig(axis), mode: "PAPER", invertSignal: false });
     assert.equal(c.signalMode, "REGISTERED_READ");

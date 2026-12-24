@@ -68,15 +68,15 @@ function byDefinition(sets, main) {
   }));
 }
 
-test("registered for paper: scoreboard, brain and house run, with no way to trade it live", () => {
+test("stopped by the owner 2026-12-24 (WLD delisted): the registration, house id and record stay, the brain opens nothing", () => {
   assert.equal(AXES.find((a) => a.name === AXIS)?.gen, xsRegimeMomoEvents);
   assert.deepEqual({ ...REGISTERED_READS.find((r) => r.axis === AXIS) }, { axis: AXIS, side: "BOTH", registeredAt: "2026-12-24T00:00:00Z",
-    doc: "docs/research/batch14-xs-regime-momo-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "running", live: false });
+    doc: "docs/research/batch14-xs-regime-momo-prereg.md", holdout: true, gradedExit: true, paperWallet: null, status: "stopped", live: false });
   assert.ok(BRAIN_READS.includes(AXIS) && HOUSE_RUNS_OPEN.includes(AXIS));
   assert.equal(HOUSE_PAPER_IDS[AXIS], "0x" + sha(`nexus/house-paper/v1/${AXIS}`).slice(0, 40));
   assert.equal(PAPER_JUDGMENTS[AXIS].wallet, HOUSE_PAPER_IDS[AXIS]);
   const cfg = housePaperConfig(AXIS);
-  assert.equal(registeredReadRefusal(cfg), null);
+  assert.equal(registeredReadRefusal(cfg), "xs_regime_momo is stopped");
   for (const mode of ["AUTONOMOUS", "ASSISTED"]) assert.match(registeredReadRefusal({ ...cfg, mode }), /paper only/);
 });
 
@@ -166,5 +166,5 @@ test("the page is pinned above Results, and its numbers are the code's", () => {
   assert.equal(sha(PAGE.slice(0, at)), "4f4a92b5e1a01ef15189f034330287557d5cd963dbce44452d37c31680abec43");
   assert.deepEqual({ ...XS_REGIME_MOMO }, { windowH: 72, topN: 3, pullH: 6, pullSd: 0.75, fundLookbackH: 720, fundMinHistory: 360, fundCrowded: 0.8, cooldownH: 24 });
   for (const s of ["**72 hours**", "**three strongest**", "**three weakest**", "**6 hours**", "**0.75**", "**720 hours**", "**360**", "**80th percentile**", "**20th**", "**Cooldown 24h**", "**It is over the 50% line.**", "**73.1%**"]) assert.ok(PAGE.slice(0, at).includes(s), s);
-  for (const s of [fp.sha256, `${fp.events} events`]) assert.ok(PAGE.slice(at).includes(s), s);
+  for (const s of [fp.sha256, `${fp.events} events`, "**Stopped 2026-12-24 (borst), at 0 trades.**"]) assert.ok(PAGE.slice(at).includes(s), s);
 });
