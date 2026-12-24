@@ -26,6 +26,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Instead:** every strategy runs on paper in public and shows its whole record (trades, win rate beside the rate it needed, net,
   drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
   `readTable.mjs`; the page works nothing out).
+- **/proof's cards** (borst 2026-12-24, `heroStats` in `readTable.mjs`, tested): win rate (over the rate it needed) · expectancy in R (over the
+  realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
+  served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
+  title shows only in the Lab's tab (`titled`).
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
@@ -279,10 +283,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   "Last ~90 days" readers (percentiles, backtests, public routes) stay on the window. A coin or series added to the
   scoreboard joins `ARCHIVE_KEYS`. The build also re-checks every read's settled events against the last build (LAB_STORE
   `history:ledger:v1`, served as `history`, cache v42); a change = one owner alert. **Rebuild cost** (2026-12-22): the hourly
-  run has its OWN cron = 15 min of CPU (on the minute cron it had 30 s, the likely cause of the Dec 21 stall); one started by a visitor
-  (`rebuildBehind`) still stops at 30 s. The liquidation reads re-sorted the whole history per row (over half the build);
+  run has its OWN cron = 15 min of CPU (on the minute cron it had 30 s, the likely cause of the Dec 21 stall); since 2026-12-24 nothing
+  else builds it. The liquidation reads re-sorted the whole history per row (over half the build);
   now one pass (`growingMedian`, basisStack.mjs), so cost grows in line with history, not its square. The owner alert at
-  20 s is clock time split into reading / grading, not CPU. **Never store settled grades to skip work:** the tripwire works
+  5 min (`SLOW_BUILD_MS`) is clock time split into reading / grading, not CPU. **Never store settled grades to skip work:** the tripwire works
   because each build re-derives them from the rows, and grading is only ~6% of the build. Never cut history.
 - Observability logs on in every wrangler.toml. "Agents down" is usually idle by design (`direction:NONE`): check the
   exec Triggers → View events before declaring an outage; ~2 ms CPU ticks are normal.
@@ -835,14 +839,13 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   funding_basis_split in explorerReads.test.mjs).
 - **Built on a schedule, not in a request (2026-11-13, `scoreboardCache.mjs`):** its own hourly cron `SCOREBOARD_CRON` (:53; a branch of the
   minute cron until 2026-12-22) rebuilds the min-20 board via `buildAxisScorecard(env, min)` (index.js; the route's old body moved unchanged) and
-  stores it for 2h + a 24h last-good copy. A request serves the stored copy, builds only when none exists, and serves the
-  last good one marked `stale` if that build fails (503 `scoreboard_unavailable` only with nothing stored). Check
-  `[scoreboard] rebuilt in N ms` in the lab-api logs.
-  **Never in a visitor's request (2026-11-21, borst: "$0, no wrangler/billing change"):** live timing found the cold build
-  ~30 s and the Wire 1102-ing behind it. `serveScoreboard(…, { waitUntil })`: a copy older than
-  `SCOREBOARD_REFRESH_AFTER_MS` (70 min, the cron missed) is served and rebuilt after the response; the served copy gone =
-  the last good one at once, `stale` + "refreshing: built N min ago", rebuilt behind it (marker `…:rebuilding`, 120 s).
-  Builds inline only with nothing stored. **The build itself −69% CPU (8.3 → 2.6 s on the public series), output
+  stores it for 2h + a 24h last-good copy. Check `[scoreboard] rebuilt in N ms` in the lab-api logs.
+  **Crons only (borst 2026-12-24):** `serveScoreboard(kv, key)` takes no builder, so no request can start a rebuild (test-pinned): the
+  served copy, else the last good one, else the last board of any cache version (`ANY_LAST_GOOD_KEY`, what a visitor sees right after a
+  key bump), the last two marked `stale`; nothing stored = 503. `SCOREBOARD_CATCHUP_CRON` (:33, also hourly = 15 min of CPU) builds only if
+  the :53 run was missed or the key changed (`catchupDue`). `?min=` is ignored: each new value used to start a full build in the request.
+  After a key bump, routes that read the versioned key directly (pulse, wide stop, paid feed) wait for that first build, up to 40 min.
+  **The build itself −69% CPU (8.3 → 2.6 s on the public series), output
   byte-identical:** per-build caches in axisbt.mjs ("One build, many passes": each coin's price/candle/funding maps, the
   BTC context, each read's events per coin, `atrPctH4At` per candle map + hour, the basis runs), and
   `basisExtremeSeries` (basisFade.mjs: the same nearest-rank threshold from a sliding sorted window, the decision rule
@@ -2736,6 +2739,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
   as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, not enabled and flat are four different lines, never "no positions".
+- **Perps | Spot in the Trade tab** (borst 2026-12-24, `app/lib/tradeDesk.mjs`, `TradeDeskSwitch.tsx`, tested): the phone dock's Trade tab holds both
+  desks and opens straight on the device's own pick ("Perps first" / "Spot first", `nx_trade_desk_v1`, set only by its button; switching desks never
+  changes it). `/token` lights the Trade tab. The switch sits top right and adds NO row to Trade: on a phone Simple | Pro moved beside the candle
+  sizes, because a row put the order button under the dock at 360×800 (viewport360 now fails on that). Nothing is drawn from 1024px.
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).

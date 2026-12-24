@@ -56,7 +56,7 @@ export const retiredLine = (r) =>
 // The key is still called `cleared`: the landing page (another repo) reads it. Never says "proven".
 export const HEADLINE_DEFAULT = Object.freeze({ cleared: false, title: "", sub: "" });
 /** The one sentence under /proof's header: one copy for the page and its boot snapshot (proofSnapshot.mjs). */
-export const PROOF_LINE = "Every strategy trades on paper, in public, and its whole record stays up: wins, losses and drawdown, after fees and funding. None trades real money until we switch it live by hand.";
+export const PROOF_LINE = "Every strategy, $100 risked per trade, after fees and funding. Losers stay up. None trades real money until we switch it live by hand.";
 export const HEADLINE_MAX_AGE_MS = 6 * 3600000; // the scoreboard is cached 1h; older than this = no claim
 const asOfDay = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -83,6 +83,8 @@ export function proofHeadline(scorecard, now = Date.now(), { live = isLive } = {
 // tier: PREDICTIVE grades a read, not a strategy. proofCopy.test.mjs pins every board tier word here.
 export const PLAIN_WORDS = Object.freeze([
   Object.freeze({ term: "R", text: "a result measured in the risk taken. +1R won what was risked, −1R lost it." }),
+  Object.freeze({ term: "Expectancy", text: "what an average trade made, in R, after fees and funding. Above zero, it made money." }),
+  Object.freeze({ term: "R:R", text: "the average win against the average loss. 1.5:1 = a win made 1.5 times what a loss cost." }),
   Object.freeze({ term: "bps", text: "hundredths of a percent. 100 bps = 1%." }),
   Object.freeze({ term: "PREDICTIVE", text: "held up in both halves of the record. A signal worth testing, not yet a way to make money." }),
   Object.freeze({ term: "PROMISING", text: "positive so far, not yet steady." }),

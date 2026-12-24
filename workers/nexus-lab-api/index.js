@@ -26,7 +26,7 @@ import { loadForecastBars } from "./forecastBars.mjs";
 // v2 (2026-11-23): each market carries `history` + `crowdGapPts`, and forecastLean is the crowd vs history.
 const FORECASTS_CACHE_KEY = "intel:forecasts:v2";
 const FORECASTS_LASTGOOD_KEY = "intel:forecasts:lastgood:v1"; // the last board Polymarket answered for, ≤ 24h (served stale when it fails)
-import { serveScoreboard, rebuildScoreboard, SCOREBOARD_CRON } from "./scoreboardCache.mjs";
+import { serveScoreboard, rebuildScoreboard, catchupDue, SCOREBOARD_CRON, SCOREBOARD_CATCHUP_CRON } from "./scoreboardCache.mjs";
 
 // ── Autocopy copiers reverse-index ───────────────────────────────────────────
 // Keep copy:copiers:{leader} = [followers] in sync when a follower's config
@@ -755,7 +755,7 @@ function keyProxyGate(request, limiter) {
 }
 
 // The scoreboard payload for GET /intel/axis-backtest (moved unchanged from the route, 2026-11-13). Built by its own
-// hourly cron (SCOREBOARD_CRON) and on a request only when no stored copy exists (scoreboardCache.mjs).
+// hourly cron (SCOREBOARD_CRON) or its catch-up (SCOREBOARD_CATCHUP_CRON), never for a request (scoreboardCache.mjs).
 // `timing` (optional) is handed back `loadMs`: a Worker's clock only moves on I/O, so every series is read before
 // anything is graded and the two parts can be told apart.
 async function buildAxisScorecard(env, min, timing = {}) {
@@ -924,11 +924,13 @@ const worker = {
   async scheduled(event, env, ctx) {
     // Once an hour, on its OWN cron: rebuild the scoreboard (GET /intel/axis-backtest) so no visitor ever waits on it; a
     // failed build leaves the last good board served (scoreboardCache.mjs). Its own trigger because Cloudflare gives an
-    // hourly cron 15 min of CPU and the minute cron 30 s. It RETURNS: no other job runs on this trigger.
-    if (event.cron === SCOREBOARD_CRON) {
+    // hourly cron 15 min of CPU and the minute cron 30 s. It RETURNS: no other job runs on this trigger. The catch-up,
+    // 40 min later, builds only if that run was missed or a deploy changed the cache key: no visitor's request ever builds.
+    if (event.cron === SCOREBOARD_CRON || event.cron === SCOREBOARD_CATCHUP_CRON) {
       ctx.waitUntil((async () => {
         const t0 = Date.now(), timing = {};
         try {
+          if (event.cron === SCOREBOARD_CATCHUP_CRON && !(await catchupDue(env.LAB_STORE, axisbtCacheKey(20)))) return;
           await rebuildScoreboard(env.LAB_STORE, axisbtCacheKey(20), () => buildAxisScorecard(env, 20, timing));
           const took = { ms: Date.now() - t0, loadMs: timing.loadMs };
           console.log(`[scoreboard] rebuilt in ${took.ms} ms (${took.loadMs} ms reading history)`);
@@ -5004,12 +5006,10 @@ document.getElementById("btn").addEventListener("click",go);
     // NOISE / INSUFFICIENT. Reads only the self-logged series (oi/cvd/sm:hist), so it stays
     // INSUFFICIENT until that history matures (~Sept 14) — by design. Cached 1h; heavy KV.
     if (parts[0] === "intel" && parts[1] === "axis-backtest" && request.method === "GET") {
-      const url2 = new URL(request.url);
-      const min = Math.max(8, Math.min(200, parseInt(url2.searchParams.get("min") || "20", 10) || 20));
-      const CACHE = axisbtCacheKey(min); // v27 = + smart_consensus_2x (registered 2026-11-14, lens-reads-prereg.md A) + its overlap pair with smart_follow · v26 = + funding_basis_split (registered 2026-11-07, funding-basis-split-prereg.md) + its overlap pair with confluence_follow · v25 = overlap pair oi_div_reversal × oi_div_reversal_4h (#271) · v24 = + btc_lead_lag (registered 2026-11-07, btc-lead-lag-prereg.md); the holdout line gets BTC as context only · v23 = overlap block covers batch 3 (OVERLAP_PAIRS) · v22 = + batch 3 (session_fade, level_reclaim_tight, spot_absorb; registered 2026-11-06) and spotcvd:hist in each coin set · v21 = + `stressStudy` (the registered stress-hour study, judged live by stressGrading.mjs, docs/research/stress-hours-prereg.md) · v20 = exits fill at their level, not the hour's extreme (stepExit, docs/research/level-reclaim-exit-gap.md) · v19 = price spine: first oi:hist row in an hour wins (docs/research/price-spine-drift-2026-10-29.md) · v18 = + oi_coil_break (registered 2026-10-27, docs/research/oi-coil-break-prereg.md) · v17 = + oi_div_reversal_4h (registered 2026-10-27, docs/research/oi-div-reversal-4h-prereg.md) · v16 = + `regimeWindow` on basis_x_cvd (main + holdout) and the BTC regime day counts (docs/research/graded-exit-regime-prereg.md) · v15 = funding block carries `feesNetBps` (fee-net on the same covered trades) · v14 = + `exitGraded.funding` (the graded exit also net of the funding paid while open, an estimate; informational) · v13 = + the four registered explorer reads (level_reclaim, oi_div_reversal, session_momentum, confluence_follow) · v12 = main-card oos leaves holdout coins out (SUI was on both lines) · v11 = + read pipeline (`oos` per registered read, `pipeline` stages, rsi_reset_deep holdout + graded exit, `overlap`) · v10 = + `holdout` line (8 coins never pooled into the main card) · v9 = + `exitGraded` (the R contract as the agent trades it: fees in, market close at 168h) on basis_x_cvd · v8 = BELOW_RANDOM rung (≤5%) in the shared ladder — bumped so no cached verdict mislabels a reliably-worse read · v7 = random-entry baseline per read + side (`random`) and the population `tide` — merged with v6's per-horizon `drift` (a parallel build); bumped so no v6 payload lacking `random` is served · v6 = + drift baseline · v5 = per-side splits + shadow exit · v4 = + basis_dev axes · v3 = `exit` + `exit24h` (one position per market, shared window, oos)
-      // Built on its own hourly cron (SCOREBOARD_CRON), served from KV; a request builds only when no copy
-      // exists, and a failed build serves the last good copy marked stale (scoreboardCache.mjs).
-      try { return json(await serveScoreboard(env.LAB_STORE, CACHE, () => buildAxisScorecard(env, min), { waitUntil: (p) => ctx.waitUntil(p) }), request); }
+      const CACHE = axisbtCacheKey(20); // v27 = + smart_consensus_2x (registered 2026-11-14, lens-reads-prereg.md A) + its overlap pair with smart_follow · v26 = + funding_basis_split (registered 2026-11-07, funding-basis-split-prereg.md) + its overlap pair with confluence_follow · v25 = overlap pair oi_div_reversal × oi_div_reversal_4h (#271) · v24 = + btc_lead_lag (registered 2026-11-07, btc-lead-lag-prereg.md); the holdout line gets BTC as context only · v23 = overlap block covers batch 3 (OVERLAP_PAIRS) · v22 = + batch 3 (session_fade, level_reclaim_tight, spot_absorb; registered 2026-11-06) and spotcvd:hist in each coin set · v21 = + `stressStudy` (the registered stress-hour study, judged live by stressGrading.mjs, docs/research/stress-hours-prereg.md) · v20 = exits fill at their level, not the hour's extreme (stepExit, docs/research/level-reclaim-exit-gap.md) · v19 = price spine: first oi:hist row in an hour wins (docs/research/price-spine-drift-2026-10-29.md) · v18 = + oi_coil_break (registered 2026-10-27, docs/research/oi-coil-break-prereg.md) · v17 = + oi_div_reversal_4h (registered 2026-10-27, docs/research/oi-div-reversal-4h-prereg.md) · v16 = + `regimeWindow` on basis_x_cvd (main + holdout) and the BTC regime day counts (docs/research/graded-exit-regime-prereg.md) · v15 = funding block carries `feesNetBps` (fee-net on the same covered trades) · v14 = + `exitGraded.funding` (the graded exit also net of the funding paid while open, an estimate; informational) · v13 = + the four registered explorer reads (level_reclaim, oi_div_reversal, session_momentum, confluence_follow) · v12 = main-card oos leaves holdout coins out (SUI was on both lines) · v11 = + read pipeline (`oos` per registered read, `pipeline` stages, rsi_reset_deep holdout + graded exit, `overlap`) · v10 = + `holdout` line (8 coins never pooled into the main card) · v9 = + `exitGraded` (the R contract as the agent trades it: fees in, market close at 168h) on basis_x_cvd · v8 = BELOW_RANDOM rung (≤5%) in the shared ladder — bumped so no cached verdict mislabels a reliably-worse read · v7 = random-entry baseline per read + side (`random`) and the population `tide` — merged with v6's per-horizon `drift` (a parallel build); bumped so no v6 payload lacking `random` is served · v6 = + drift baseline · v5 = per-side splits + shadow exit · v4 = + basis_dev axes · v3 = `exit` + `exit24h` (one position per market, shared window, oos)
+      // Built on its own hourly crons, served from KV: a request never builds, whatever it asks (scoreboardCache.mjs).
+      // `?min=` is ignored since 2026-12-24 (each new value used to start a full rebuild): one board, `config.minSamples` 20.
+      try { return json(await serveScoreboard(env.LAB_STORE, CACHE), request); }
       catch (e) { return json({ ok: false, error: "scoreboard_unavailable", detail: whyFailed(e) }, request, 503); }
     }
 

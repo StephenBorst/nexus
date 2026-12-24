@@ -3,6 +3,8 @@
 // phones AND tablets get the dock, and it can never sit under the desktop header. 1024+ mounts nothing.
 // Order is fixed by the spec: Markets · Proof · Trade (centre) · Lab · Menu. Menu opens the existing left drawer.
 
+import { SPOT_HREF } from "./tradeDesk.mjs";
+
 /** Orderly's own useScreen() query, word for word (pinned to the installed SDK by bottomNavContract.test.mjs). index.css repeats it. */
 export const NAV_DOCK_QUERY = "(max-width: 1023.98px)";
 export const DEFAULT_PERP_SYMBOL = "PERP_ETH_USDC"; // pinned to utils/storage.ts DEFAULT_SYMBOL by the contract test
@@ -10,25 +12,26 @@ export const DEFAULT_PERP_SYMBOL = "PERP_ETH_USDC"; // pinned to utils/storage.t
 export const NAV_ITEMS = Object.freeze([
   Object.freeze({ id: "markets", label: "Markets", href: "/markets" }),
   Object.freeze({ id: "proof", label: "Proof", href: "/proof" }),
-  Object.freeze({ id: "trade", label: "Trade", href: null }), // last-used perp symbol, see tradeHref
+  Object.freeze({ id: "trade", label: "Trade", href: null }), // Perps or Spot, see tradeHref
   Object.freeze({ id: "lab", label: "Lab", href: "/lab" }),
   Object.freeze({ id: "menu", label: "Menu", href: null }), // opens the drawer, never navigates
 ]);
 
 const SYMBOL_RE = /^PERP_[A-Z0-9]{1,12}_USDC$/;
 
-/** The Trade tab's target: the stored perp symbol when it looks like one, else the default (never an empty /perp/). */
-export function tradeHref(stored) {
+/** The Trade tab's target. Spot = its landing; Perps = the stored symbol when it looks like one, else the default (never an empty /perp/). */
+export function tradeHref(stored, desk = "perps") {
+  if (desk === "spot") return SPOT_HREF;
   return `/perp/${typeof stored === "string" && SYMBOL_RE.test(stored) ? stored : DEFAULT_PERP_SYMBOL}`;
 }
 
 const norm = (p) => String(p || "/").toLowerCase().replace(/\/+$/, "") || "/";
 const under = (p, base) => p === base || p.startsWith(base + "/");
 
-/** The honest active tab for a path, or null: /token, /portfolio, /feed and the rest light nothing. Menu is never lit by a route. */
+/** The honest active tab for a path, or null: /portfolio, /feed and the rest light nothing. Trade holds Perps and Spot. Menu is never lit by a route. */
 export function activeTabFor(pathname) {
   const p = norm(pathname);
-  if (under(p, "/perp")) return "trade";
+  if (under(p, "/perp") || under(p, SPOT_HREF)) return "trade";
   if (under(p, "/markets")) return "markets";
   if (under(p, "/proof")) return "proof";
   if (under(p, "/lab")) return "lab";

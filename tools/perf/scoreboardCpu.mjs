@@ -67,4 +67,4 @@ for (let i = 0; i < runs; i++) {
 const r = (x) => Math.round(x);
 for (const [i, o] of out.entries()) console.log(`run ${i + 1}: total ${r(o.t.total)} ms CPU · main ${r(o.t.mainCard)} · holdout ${r(o.t.holdout)} · study events ${r(o.t.studyEvents)} · studies ${r(o.t.studies)} · wide stop ${r(o.t.wideStop)} · ${o.events} graded samples`);
 const med = out.map((o) => o.t.total).sort((a, b) => a - b)[Math.floor(out.length / 2)];
-console.log(JSON.stringify({ medianMs: r(med), liveEstimateMs: [r(med * 3), r(med * 3.6)], limitMs: 15 * 60_000, visitorRebuildLimitMs: 30000, visitorHeadroomAtWorst: `${(30000 / (med * 3.6)).toFixed(1)}×`, reads: REGISTERED_READS.length }));
+console.log(JSON.stringify({ medianMs: r(med), liveEstimateMs: [r(med * 3), r(med * 3.6)], limitMs: 15 * 60_000, headroomAtWorst: `${(900_000 / (med * 3.6)).toFixed(0)}×`, reads: REGISTERED_READS.length }));

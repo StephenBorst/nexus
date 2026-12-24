@@ -35,6 +35,9 @@ test("the win rate never stands alone, and never appears on a handful of trades"
   assert.equal(few.rate, "too few to say");
   assert.equal(few.sort.win, null);
   const five = by(mk({ level_reclaim: { rows: [1, 2, 3, 4, 5].map((d) => row(d % 2 ? "LONG" : "SHORT", d < 4, d)) } }), "level_reclaim");
+  assert.equal(Math.round(five.sort.winPct), 60);
+  assert.ok(Math.abs(five.sort.winPct - five.sort.need - five.sort.win) < 1e-9, "the exact pair behind the printed line");
+  assert.deepEqual([few.sort.winPct, few.sort.need], [null, null]);
   assert.match(five.rate, /^60% won · needed \d+%$/);
   assert.equal(five.sides.length, 2);
   assert.match(five.sides[0], /^Longs: .\$\d+ over 3 trades, too few to say$/);

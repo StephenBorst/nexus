@@ -26,8 +26,8 @@ test("OI table: the two flexible tracks are tighter and the column heads use the
   assert.doesNotMatch(heads, /color: DIM/);
 });
 
-test("/proof: desktop top padding and table spacing are tighter; the phone layout keeps its values", () => {
-  assert.match(proof, /readingShellClearLauncher\(isMobile, \{ top: 24 \}\)/);
+test("/proof: desktop top padding and table spacing are tighter; the phone's is tighter still (2026-12-24)", () => {
+  assert.match(proof, /readingShellClearLauncher\(isMobile, \{ top: isMobile \? 14 : 24 \}\)/);
 });
 
 test("Flow Map: axis labels are white-alpha 0.62 at 9px; dots carry a dark separation ring on their true coordinates", () => {
