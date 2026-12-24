@@ -1111,6 +1111,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   (the rule's first run; the backfill and older rows carry no mark). Read by ONE
   registered read, oi_coil_break_okx (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
+- **Global positioning (`gpos:*`, `workers/nexus-lab-api/globalPositioning.mjs`, borst 2026-12-24):** RECORDING ONLY (test-pinned: no
+  read, bot, grader or archive names it; a strategy on it is a new registration). Hyperliquid's open interest (coins), mark, hourly
+  funding, premium and 24h volume for the 19 recorded coins from ONE call (`metaAndAssetCtxs`), `gpos:hl:{COIN}:{2026Q4}`, never
+  trimmed, `t` = when we had the answer. lab-api at :03, with :07 and :37 filling only what is missing. Hyperliquid serves no past open
+  interest: a missed hour is gone, never filled in. A failed read stores no row; the last reading is served with `ageMin` + `stale` (> 2h).
+  **OKX never stands in for Hyperliquid** (two venues' open interest differ; a splice would read as a flush): its own series sits beside
+  it, `okxoi:hist` (okxOi.mjs, not recorded twice) + settled funding for BTC / ETH / SOL (`gpos:okxfund:{COIN}`, ~92 days, heals itself).
+  `GET /intel/global-positioning` = each coin's last reading; `/:coin?days=30` (≤ 90) = the series. A future read uses `readHlPositioning`.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on

@@ -163,6 +163,7 @@ import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
+import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
 import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
 import { readGamma, gammaUnread } from "./polymarketGamma.mjs";
@@ -1026,6 +1027,16 @@ const worker = {
             console.log(`[okx-oi] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "okxoi");
           } catch (e) { console.error("[okx-oi] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hourly: what Hyperliquid and OKX hold, into gpos:* (globalPositioning.mjs). Recording only: no strategy reads it.
+      if (GPOS_RUN_MINUTES.includes(minute)) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runGlobalPositioning(env, { lock: lockFor(env, { ttlMs: 3 * 60_000 }) });
+            if (!r.skipped) console[r.ok ? "log" : "error"](`[gpos] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "gpos");
+          } catch (e) { console.error("[gpos] run failed:", String(e?.message || e)); }
         })());
       }
       if (minute % 5 === 0) {
@@ -3229,6 +3240,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const okxOiRes = await handleOkxOi(parts, request, env);
       if (okxOiRes) return okxOiRes;
+    }
+
+    // ── GET /intel/global-positioning[/:coin] — Hyperliquid + OKX positioning, read-only (globalPositioning.mjs).
+    {
+      const gposRes = await handleGlobalPositioning(parts, request, env);
+      if (gposRes) return gposRes;
     }
 
     // ── GET /intel/basis-coverage — how complete basis:hist is over the last 24 hours (basisRecorder.mjs).
