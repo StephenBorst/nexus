@@ -34,7 +34,7 @@ export const STORES = Object.freeze({
 export const NEVER_COPY = Object.freeze([
   "agent:key:", "twap:key:", "v2key:",                                              // trading keys
   "auth:nonce:", "tg:linkcode:",                                                     // one-time codes
-  "agent:kill:", "agent:directive:", "agent:pending:", "agent:signal:", "agent:webhook_signal:", "twap:cancel:", // in-flight orders
+  "agent:kill:", "agent:directive:", "agent:pending:", "agent:entry:", "agent:signal:", "agent:webhook_signal:", "twap:cancel:", // in-flight orders
 ]);
 export const MIN_LIFE_S = 86400; // a key that expires within a day is a cache: it rebuilds itself
 const MAGIC = Buffer.from("NXBK1\n");

@@ -16,11 +16,11 @@ test("the plan's number: 1.5× the stop distance (live-plan-level-reclaim.md §5
   assert.match(plan, /at 1\.5× the graded stop/);
 });
 
-test("backstopWanted: live single-entry positions with an entry and a stop only", () => {
+test("backstopWanted: every live position with an entry and a stop, DCA included", () => {
   assert.equal(backstopWanted(live), true);
   assert.equal(backstopWanted({ ...live, direction: "SHORT" }), true);
   assert.equal(backstopWanted({ ...live, paper: true }), false, "paper touches no exchange");
-  assert.equal(backstopWanted({ ...live, dca: { maxSafetyOrders: 3 } }), false, "DCA ladders add below entry by design");
+  assert.equal(backstopWanted({ ...live, dca: { maxSafetyOrders: 3, safetyOrderStepPct: 2, safetyOrderStepScale: 1 } }), true, "beyond the whole ladder (dcaStopPct)");
   for (const bad of [{ slPercent: 0 }, { slPercent: -1 }, { slPercent: undefined }, { entry_price: 0 }, { entry_price: "x" }, { direction: "NONE" }]) {
     assert.equal(backstopWanted({ ...live, ...bad }), false, JSON.stringify(bad));
   }
@@ -180,19 +180,18 @@ test("restingBackstop: finds the slot-holder the way the SDK finds a position's 
 const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
 const fnBody = (name) => { const i = src.indexOf(`async function ${name}(`); assert.ok(i > 0, name); return src.slice(i, src.indexOf("\nasync function ", i + 10)); };
 
-test("entry: the backstop goes on after the fill, before state is saved; paper never places one", () => {
-  const e = fnBody("enterPosition");
-  const fill = e.indexOf("entryFill = await readFill(keyData, orderId, markPrice)");
-  const place = e.indexOf("if (!paper) await ensureBackstop(address, state.current_position, keyData, env);");
-  const save = e.indexOf("await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));");
-  assert.ok(fill > 0 && place > fill && save > place, "fill → backstop → save");
-  assert.match(e, /quote_tick: quoteTick,/);
+test("entry: the stop goes on right after the fill, before anything else is told or saved; paper never places one", () => {
+  const e = fnBody("openFilled");
+  const place = e.indexOf("if (!(await protectOrClose(address, state, config, env, cache, keyData)))");
+  assert.ok(place > e.indexOf("filledPosition(") && place > e.indexOf("if (!paper) {"));
+  for (const later of ["reportFirstLiveOrder(", "publishAgentEntry(", "notifyTelegram(", "await env.NEXUS_AGENT.put(`agent:state:"]) assert.ok(e.indexOf(later) > place, later);
+  assert.match(fnBody("enterPosition"), /quote_tick: quoteTick,/);
 });
 
 test("entry: a stale backstop on the same market blocks the entry, checked before any order", () => {
   const e = fnBody("enterPosition");
   const sweep = e.indexOf("const stale = await sweepBackstops(address, state, keyData, env);");
-  assert.ok(sweep > 0 && sweep < e.indexOf('"/v1/client/leverage"') && sweep < e.indexOf('"/v1/order"'));
+  assert.ok(sweep > 0 && sweep < e.indexOf('"/v1/client/leverage"') && sweep < e.indexOf("await sendOrder("));
   assert.match(e, /if \(stale\.has\(symbol\)\) \{ console\.error\([^\n]*\); return; \}/);
 });
 
@@ -205,11 +204,11 @@ test("close: the backstop is cancelled only once exec's close is confirmed, live
   assert.match(c, /closeKey = keyData;/);
 });
 
-test("monitor: retries a missing backstop after the reconcile; a flat exchange checks whether it fired", () => {
+test("monitor: a live position with no confirmed stop gets one or is closed, before any exit is weighed; a flat exchange checks whether it fired", () => {
   const m = fnBody("monitorPosition");
-  const ensure = m.indexOf("if (liveKey && await ensureBackstop(address, pos, liveKey, env)) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));");
+  const ensure = m.indexOf("if (!(await protectOrClose(address, state, config, env, cache, liveKey))) return;");
   assert.ok(ensure > m.indexOf("liveKey = keyData;") && ensure < m.indexOf("evaluateExit("), "after the reconcile, before exits");
-  const flat = m.slice(m.indexOf("position flat on exchange"), m.indexOf("state.current_position = null;"));
+  const flat = fnBody("clearGone");
   assert.match(flat, /backstopHit\(await orderlyRequest\(keyData, "GET", `\/v1\/algo\/order\/\$\{pos\.backstop\.id\}`\)\)/);
   assert.match(flat, /await cancelBackstop\(address, state, pos, keyData\)/);
   assert.doesNotMatch(flat, /logAgentTrade\(/, "a backstop close is never booked with a reconstructed fill");
@@ -219,17 +218,7 @@ test("DELETE is sent form-encoded, like the SDK", () => {
   assert.match(fnBody("orderlyRequest"), /method === "GET" \|\| method === "DELETE"\s*\n\s*\? "application\/x-www-form-urlencoded"/);
 });
 
-test("placement: a refused place looks for the order holding Orderly's one slot before giving up", () => {
-  const e = fnBody("ensureBackstop");
-  const post = e.indexOf('orderlyRequest(keyData, "POST", "/v1/algo/order"');
-  const look = e.indexOf('restingBackstop(await orderlyRequest(keyData, "GET", restingListPath(pos.symbol)), { symbol: pos.symbol, trigger })');
-  const refusedLog = e.indexOf("backstop stop refused (try");
-  assert.ok(post > 0 && look > post && refusedLog > look, "place → look → only then count a refusal");
-  assert.ok(e.indexOf("algoOrderIdFrom(res)") < look, "a placed id returns before any lookup");
-  assert.match(e, /if \(found\?\.found && found\.ours\) \{\s*pos\.backstop = \{ id: found\.id, trigger, mult: BACKSTOP_MULT, placedAt: Date\.now\(\), recovered: true \};/);
-  assert.match(e, /pos\.backstop = \{ id: found\.id, trigger: found\.trigger, foreign: true, seenAt: Date\.now\(\) \};/);
-  assert.doesNotMatch(e, /if \(!trigger\) return true;/, "no trigger counts as a refusal (and alerts at the cap)");
-});
+// Placement, read-back, retries and the close when it can't be confirmed run on the deployed worker: liveExecution.test.mjs.
 
 test("a stop the owner set is never cancelled by exec", () => {
   assert.match(fnBody("cancelBackstop"), /if \(!bs\?\.id \|\| bs\.foreign\) return;/);

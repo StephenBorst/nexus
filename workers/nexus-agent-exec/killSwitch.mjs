@@ -17,6 +17,7 @@ export const KILL_MAX_ATTEMPTS = 10;
  * @param {object} p.state   the agent state (mutated: active, current_position, kill_* fields)
  * @param {object} p.io      { close(): Promise<void>  (closePosition with reason KILLED; clears
  *                             state.current_position only on a confirmed close),
+ *                             recover?(): Promise<"clear"|"opened"|"wait"> (an entry order a dead tick left unsettled),
  *                             saveState(state), clearFlag(), clearDirective(), deleteKey(),
  *                             notify(text), sweep?(): Promise<Array<{id, symbol}>>  (retries the
  *                             queued backstop cancels, state.backstop_cleanup, with the key;
@@ -24,6 +25,18 @@ export const KILL_MAX_ATTEMPTS = 10;
  * @returns {Promise<{ outcome: "DONE" | "RETRY" | "GAVE_UP", attempts: number }>}
  */
 export async function runKill({ state, io }) {
+  if (!state.current_position && typeof io.recover === "function") {
+    let r;
+    try { r = await io.recover(); } catch { r = "wait"; } // "opened" puts the position on state: closed below
+    if (r === "wait") {
+      const attempts = (Number(state.kill_attempts) || 0) + 1;
+      state.kill_attempts = attempts;
+      if (attempts < KILL_MAX_ATTEMPTS) { await io.saveState(state); return { outcome: "RETRY", attempts }; }
+      await finish(state, io);
+      await safe(() => io.notify(`⚠️ <b>Kill: an entry may still be open</b>\nThe agent sent an order just before the kill and Orderly hasn't said what became of it after ${attempts} tries. The agent is stopped and its key removed. Check your positions on the Trade page now.`));
+      return { outcome: "GAVE_UP", attempts };
+    }
+  }
   if (state.current_position) {
     try { await io.close(); } catch { /* an error is an unconfirmed close: retried below */ }
     if (state.current_position) {

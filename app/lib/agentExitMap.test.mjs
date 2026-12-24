@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { agentExitMap, priceAtPct, rText, utcClock, BACKSTOP_MULT, BACKSTOP_MAX_TRIES } from "./agentExitMap.mjs";
+import { agentExitMap, priceAtPct, rText, utcClock, BACKSTOP_MULT } from "./agentExitMap.mjs";
 import { evaluateExit, computePnl, breakevenArmed } from "../../workers/nexus-agent-exec/logic.mjs";
 import * as backstop from "../../workers/nexus-agent-exec/backstop.mjs";
 import { agentStory } from "./agentStory.mjs";
@@ -35,7 +35,6 @@ function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; l
 
 test("backstop constants are exec's", () => {
   assert.equal(BACKSTOP_MULT, backstop.BACKSTOP_MULT);
-  assert.equal(BACKSTOP_MAX_TRIES, backstop.BACKSTOP_MAX_TRIES);
 });
 
 test("formatting helpers", () => {
@@ -128,7 +127,7 @@ test("trail: arms at the first target by default; armed sits behind the best mov
   assert.notEqual(execDecides(armedPos, cfg2, nudge("SHORT", armed.trail.price, false, 1e-5), NOW)?.reason, "TRAIL");
 });
 
-test("LIVE backstop: resting, the owner's own stop, being placed, refused, none; paper has none", () => {
+test("LIVE backstop: resting, the owner's own stop, closing, none; paper has none", () => {
   const base = { symbol: "PERP_ETH_USDC", direction: "LONG", entry_price: 3000, slPercent: 2, tpPercent: 3, opened_at: NOW - H, pnl_percent: 0 };
   const cfg = { maxHoldHours: 168 };
   const b = (p) => agentExitMap({ position: { ...base, ...p }, config: cfg, now: NOW }).backstop;
@@ -136,9 +135,10 @@ test("LIVE backstop: resting, the owner's own stop, being placed, refused, none;
   assert.equal(agentExitMap({ position: { ...base, paper: true }, config: cfg, now: NOW }).rows.some((x) => x.k === "backstop"), false);
   assert.equal(b({ backstop: { id: "9", trigger: 2910 } }).text, "Exchange backstop resting on Orderly at $2,910.00 (1.5× the stop distance). It only catches a stalled agent; the agent’s own stop closes first.");
   assert.equal(b({ backstop: { id: "9", trigger: 2800, foreign: true } }).state, "foreign");
-  assert.equal(b({ backstop_tries: 2 }).text, "Exchange backstop not placed yet (try 2 of 5).");
-  assert.equal(b({ backstop_tries: 5 }).state, "refused");
-  assert.equal(b({ backstop_tries: 5 }).tone, "watch");
+  assert.equal(b({ close_progress: { reason: "NO_STOP" } }).state, "closing");
+  assert.equal(b({ backstop: { id: "9", trigger: 2910, unconfirmed: true } }).state, "none", "taken but never seen isn't a stop");
+  assert.equal(b({}).tone, "watch");
+  assert.match(b({ dca: { n: 3 }, backstop: { id: "9", trigger: 2500 } }).text, /resting on Orderly at \$2,500\.00 \(below the whole ladder/);
   assert.equal(b({}).state, "none");
 });
 

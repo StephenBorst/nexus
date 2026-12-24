@@ -42,16 +42,18 @@ test("position reads go through exchangePositionQty/Rows (an error is never 'fla
   assert.match(adopt, /exchangePositionQty\(res\) === null\) throw/);
 });
 
-test("every live market order books its exchange fill (readFill), not the mark", () => {
+test("every live market order goes through sendOrder and books what Orderly executed, not the ask or the mark", () => {
   const fnBody = (name) => { const i = src.indexOf(`async function ${name}(`); return src.slice(i, src.indexOf("\nasync function ", i + 10)); };
-  assert.match(fnBody("enterPosition"), /entryFill = await readFill\(keyData, orderId, markPrice\)/);
-  assert.match(fnBody("enterPosition"), /entry_price: entryFill\.price,/);
-  // The fill is read once and also recorded for live slippage (app/lib/slippage.mjs, 2026-11-13): same price.
-  assert.match(fnBody("addSafetyOrder"), /const addFill = await readFill\(keyData, r\?\.data\?\.order_id, price\);\s*\n\s*addPrice = addFill\.price;/);
+  // One place sends a live order (orderIo.post, behind sendOrder). TWAP is the one exception: its own schedule, untouched here.
+  const posts = [...src.matchAll(/"POST", "\/v1\/order"/g)].map((m) => src.lastIndexOf("function ", m.index)).map((i) => src.slice(i + 9, src.indexOf("(", i)));
+  assert.deepEqual(posts.filter((f) => !/twap/i.test(f)).length, 1, posts.join(", "));
+  assert.match(fnBody("openFilled"), /const \{ qty \} = fill;/);
+  assert.match(fnBody("openFilled"), /filledPosition\(note\.plan, \{ qty, \.\.\.entryFill,/);
+  assert.match(fnBody("addSafetyOrder"), /addQty = r\.qty;/);
   assert.match(fnBody("addSafetyOrder"), /blendAvg\(pos\.total_qty, pos\.avg_entry, addQty, addPrice\)/);
-  assert.match(fnBody("partialClose"), /const sliceFill = await readFill\(keyData, sliceOrderId, price\);\s*\n\s*slicePrice = sliceFill\.price;/);
+  assert.match(fnBody("partialClose"), /slice = r\.qty;/);
   assert.match(fnBody("partialClose"), /exit_price: slicePrice,/);
-  assert.match(fnBody("closePosition"), /closeFill = await readFill\(keyData, closeOrderId, null\)/);
+  assert.match(fnBody("closePosition"), /closeQty = r\.qty;/);
   assert.match(fnBody("closePosition"), /if \(!paper && closeFill\?\.source === "exchange"\) \{\s*\n\s*exitPrice = closeFill\.price;/);
 });
 

@@ -144,7 +144,8 @@ test("an old or future signature is refused, and an applied one can't be replaye
 test("exec: the flag is read once per tick and checked before any live entry, after the ASSISTED queue", () => {
   const src = readFileSync(new URL("../nexus-agent-exec/index.js", import.meta.url), "utf8");
   assert.match(src, /parseLiveHalt\(await env\.NEXUS_AGENT\.get\(LIVE_HALT_KEY\)\)/);
-  assert.match(src, /processUser\(address, env, priceCache, liveHalt\)/);
+  assert.match(src, /runUser\(address, env, priceCache, liveHalt\)/);
+  assert.match(src, /await processUser\(address, env, cache, liveHalt, held\)/);
   const body = src.slice(src.indexOf("async function processUser("), src.indexOf("async function enterPosition("));
   const assisted = body.indexOf('config.mode === "ASSISTED"');
   const gate = body.indexOf("haltBlocksEntry(liveHalt, config.mode)");

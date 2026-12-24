@@ -3026,3 +3026,18 @@ borst: "Set / Move Take Profit", mirroring the stop box, with one question first
   sized one would have made the card say "no stop" over a stop that was there.
 - Run against a fake Orderly account only (one position order a position, no leg added by an edit): add, move and remove with no stop, a position stop,
   a sized stop, both in one order; a stop on a take profit; short; refused; lost reply; unread.
+
+## 2026-12-24 · Auto Agent: three live-order bugs fixed (naked stop, double entry, part fills)
+
+borst: "fix the 3 critical Auto Agent execution bugs … in one focused PR". What the code did before, each confirmed by running the old worker against a
+stand-in Orderly (it failed 24 of the first 28 `liveExecution.test.mjs` cases):
+- **Stop:** a refused backstop "never undoes the entry". One try a tick, five ticks, then a Telegram; the position stayed open with nothing on Orderly. DCA
+  positions never got one, by design. Now: confirmed by reading it back, or closed at market in the same tick.
+- **Double entry:** the entry POST carried no id and no timeout, and a failed position read counted as "flat", so a lost reply or a stale KV copy opened a second one.
+  An id alone would not have fixed it: Orderly's docs (read through search, the site is blocked here) say it must be unique among OPEN orders only.
+- **Part fills:** the full size asked for was booked whatever executed (a market order's unfilled rest is cancelled by Orderly). Same flaw in DCA adds, partial targets, closes.
+- Found on the way: KILL over an entry a dead tick never saved would have deleted the key with the position open; it now finds that entry first, and waits
+  for a tick that is mid-order.
+- Chosen: the target stays exec's own (reduce-only, filled size), not a resting order. A resting target fills outside exec, so the trade would close without reaching
+  the ledger. Not touched: TWAP slices (own schedule, same lost-reply and part-fill weakness), the leverage reply (still unread).
+- Not tested against the real Orderly: only the stand-in. The $10 mechanics test in live-money-review.md is that check.

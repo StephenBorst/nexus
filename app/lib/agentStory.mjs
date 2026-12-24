@@ -21,6 +21,7 @@ export function agoText(ms) {
 export const EXIT_WORDS = Object.freeze({
   SL: "its stop", TP: "its target", TP_PARTIAL: "a partial target", TIMEOUT: "its time limit", TRAIL: "its trailing stop",
   BE: "its break-even stop", KILLED: "the kill switch", WEBHOOK_CLOSE: "a webhook close",
+  NO_STOP: "no stop could be set on Orderly, so the agent closed it",
 });
 
 // The agent's "day" (exec `shouldResetDaily`): a ROLLING 24h from its own last reset, not midnight. The caps and the day's
