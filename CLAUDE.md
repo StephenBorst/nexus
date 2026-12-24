@@ -223,6 +223,9 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `x-carry-token` = secret `CARRY_ADMIN_TOKEN` (≥16 chars), FAIL CLOSED: no secret = 401 for everyone (`carryAuth.mjs`;
   it used to let everyone in, 2026-11-09). `carryBasket.mjs` is shared with `tools/backtest/relvalue4.mjs`. Read `README.md` before touching it.
   Its tests are split by concern; glob the dir.
+  **Funding is per 8 hours everywhere past `snapshotFromFutures`** (2026-12-24): each market's rate is converted there by its OWN period
+  (`/v1/public/info`, unknown = priced but not ranked, never 8h). **A market that leaves Orderly** keeps the last price seen (`markPx`), earns
+  nothing while gone, and is closed at that price once exec's two witnesses hold for 10 min (`carryDelisted.test.mjs`): never mark a leg at its entry.
 - **nexus-ledger-anchor**: hourly anchor + `runMonitor` (Telegram ops alerts: signer gas, ledger drift >6h, brain down
   >15 min via `ops:brain:heartbeat`, exec down >10 min, lab-api scheduler down >15 min via `ops:labapi:beat:m1`). `GET /monitor-now`.
 - **lab-api job heartbeats** (2026-11-16, `workers/nexus-lab-api/jobBeats.mjs`): the minute grader (every 5th minute), on-chain
@@ -1144,7 +1147,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   t + 1h: a read stamps there. A stored hour is never rewritten (`changed` counts differences). A row recorded
   > 2h after its bar closed (`OKX_OI_LATE_MS`) is stored `late: true`, for good, judged only for bars closing from `lateSince`
   (the rule's first run; the backfill and older rows carry no mark). Read by ONE
-  registered read, oi_coil_break_okx (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
+  registered read, oi_coil_break_okx (test-pinned); anything else joins it with `okxOiAsOf` / `okxOiKnownAt` (`app/lib/okxOiTime.mjs`; its
+  test fails on a new file that reads the series without them); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
 - **Global positioning (`gpos:*`, `workers/nexus-lab-api/globalPositioning.mjs`, borst 2026-12-24):** RECORDING ONLY (test-pinned: no
   read, bot, grader or archive names it; a strategy on it is a new registration). Hyperliquid's open interest (coins), mark, hourly

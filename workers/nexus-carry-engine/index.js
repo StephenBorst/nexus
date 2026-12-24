@@ -8,9 +8,11 @@
 // (Phase 3b) is a separate, security-reviewed switch that reuses the SAME engine — it
 // is intentionally NOT in this file. Do not add order placement here.
 import { freshState, stepPaper, summarize } from "./carryPaper.mjs";
-import { snapshotFromFutures, coverage } from "./carryLive.mjs";
+import { snapshotFromFutures, coverage, fundingPeriods } from "./carryLive.mjs";
 import { runLive } from "./carryLiveExec.mjs";
 import { carryAdminOk } from "./carryAuth.mjs";
+import { orderlyGet } from "../nexus-lab-api/orderlyGet.mjs";
+import { delistedNow } from "../nexus-agent-exec/delisted.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
 const STATE_KEY = "carry:state";
@@ -33,18 +35,28 @@ async function loadState(env) {
 }
 async function saveState(env, s) { await env.CARRY.put(STATE_KEY, JSON.stringify(s)); }
 
-async function fetchSnapshot() {
-  const d = await fetch(`${ORDERLY}/v1/public/futures`).then((r) => r.json());
-  return snapshotFromFutures(d?.data?.rows || []);
+const get = (path) => orderlyGet(`${ORDERLY}${path}`); // throws on anything but a good answer
+
+async function fetchSnapshot(env) {
+  const [d, periods] = await Promise.all([get("/v1/public/futures"), fundingPeriods(env.CARRY, get)]);
+  return snapshotFromFutures(d?.data?.rows || [], periods);
+}
+
+/** Held markets with no price this tick that Orderly itself says are gone (its own endpoint AND the whole market list). */
+async function heldDelisted(state, snap) {
+  const out = [];
+  for (const l of state.book.legs) if (!(snap.mark[l.symbol] > 0) && await delistedNow(`PERP_${l.symbol}_USDC`, get)) out.push(l.symbol);
+  return out;
 }
 
 async function runTick(env, snap) {
   const state = await loadState(env);
-  snap = snap || await fetchSnapshot();
+  snap = snap || await fetchSnapshot(env);
   const cov = coverage(snap);
   // guard: don't rebalance on a thin/broken data pull (would churn the book wrongly)
   if (cov.tradableSectors < 2) return { skipped: "thin_snapshot", coverage: cov };
-  const { state: next, tick } = stepPaper(state, snap, Date.now(), defaultConfig(env));
+  const delisted = await heldDelisted(state, snap);
+  const { state: next, tick } = stepPaper(state, { ...snap, delisted }, Date.now(), defaultConfig(env));
   next.lastCoverage = cov;
   await saveState(env, next);
   return { tick, coverage: cov, summary: summarize(next) };
@@ -60,7 +72,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
       try {
-        const snap = await fetchSnapshot();
+        const snap = await fetchSnapshot(env);
         const cov = coverage(snap);
         if (cov.tradableSectors < 2) { console.log("carry skip thin", JSON.stringify(cov)); return; }
         // Two crons, race-free: the hourly runs PAPER (the public record); the */5 runs the
@@ -95,7 +107,7 @@ export default {
       }
       if (url.pathname === "/carry/record") {
         const s = await loadState(env);
-        return json({ mode: env.CARRY_MODE || "paper", summary: summarize(s), equityCurve: s.equityCurve || [] });
+        return json({ mode: env.CARRY_MODE || "paper", summary: summarize(s), equityCurve: s.equityCurve || [], delisted: s.delisted || [] });
       }
       if (url.pathname === "/carry/tick" && req.method === "POST") {
         if (!authed(req, env)) return json({ error: "unauthorized" }, 401);
@@ -110,7 +122,7 @@ export default {
       }
       if (url.pathname === "/carry/live/tick" && req.method === "POST") {
         if (!authed(req, env)) return json({ error: "unauthorized" }, 401);
-        return json(await runLive(env, await fetchSnapshot()));
+        return json(await runLive(env, await fetchSnapshot(env)));
       }
       if (url.pathname === "/carry/kill" && req.method === "POST") {
         if (!authed(req, env)) return json({ error: "unauthorized" }, 401);

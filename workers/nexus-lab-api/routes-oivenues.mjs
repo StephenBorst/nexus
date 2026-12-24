@@ -7,8 +7,8 @@ import { okxOiKey } from "./okxOi.mjs";
 import { readHlPositioning } from "./globalPositioning.mjs";
 import { json } from "./shared.mjs";
 import { venueReading, OI_VENUE_COINS } from "../../app/lib/oiVenues.mjs";
+import { okxOiKnownAt } from "../../app/lib/okxOiTime.mjs";
 
-const H = 3600_000;
 export const OI_VENUES_FRESH_MS = 3 * 60_000;
 export const oiVenuesKey = (coin) => `intel:oivenues:v1:${coin}`;
 
@@ -17,7 +17,7 @@ const SERIES = {
   orderly: async (kv, coin) => (await readSeriesStrict(kv, `oi:hist:PERP_${coin}_USDC`)).map((r) => ({ at: r.t, coins: r.oi, usd: r.oi * r.price })),
   // Without a `from`, a venue silent for days would read as "no reading" instead of an old one.
   hyperliquid: async (kv, coin) => (await readHlPositioning(kv, coin)).map((r) => ({ at: r.t, coins: r.oi, usd: r.oi * r.mark })),
-  okx: async (kv, coin) => (await readSeriesStrict(kv, okxOiKey(coin))).map((r) => ({ at: r.t + H, coins: r.coin, usd: r.usd })),
+  okx: async (kv, coin) => (await readSeriesStrict(kv, okxOiKey(coin))).map((r) => ({ at: okxOiKnownAt(r), coins: r.coin, usd: r.usd })),
 };
 
 export async function composeOiVenues(env, coin, now) {

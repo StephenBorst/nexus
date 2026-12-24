@@ -91,7 +91,8 @@ export function diffBook(currentLegs = [], targetLegs = []) {
   return orders;
 }
 
-// legFundingPnl — funding a leg accrues over `hours`, sign-correct and matching relvalue4.
+// legFundingPnl — funding a leg accrues over `hours`, sign-correct and matching relvalue4. The rate is per 8 HOURS:
+// carryLive.mjs has already converted a 4h or 1h market's own rate.
 //   longs (side +1) PROFIT from NEGATIVE funding; shorts (side −1) profit from POSITIVE funding.
 export function legFundingPnl(side, fundingRate8h, hours, notional) {
   const periods = hours / 8;
