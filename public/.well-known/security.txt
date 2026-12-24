@@ -1,0 +1,3 @@
+Contact: https://x.com/nexustradinglab
+Preferred-Languages: en
+Canonical: https://trade.nexustradinglabs.com/.well-known/security.txt

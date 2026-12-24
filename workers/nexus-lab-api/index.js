@@ -92,6 +92,7 @@ import { runMacroLog, readMacroIndex } from "./macroLog.mjs";
 import { twapSchedule, twapProgress } from "../nexus-agent-exec/logic.mjs";
 // Route families lifted out of the 74-route fetch handler (see shared.mjs for the
 // migration rules — one family per commit, read-only families first).
+import { sniffImageType, CHART_IMG_TTL_SEC } from "./chartUpload.mjs";
 import { handleSmart, refreshSmartSeed, sweepTrackedXray, snapshotSmartConsensus, readXrayHist } from "./routes-smart.mjs";
 import { handleHlTape, sweepHlTapes } from "./routes-hltape.mjs";
 import { handleXrayShare } from "./routes-xrayshare.mjs";
@@ -3411,18 +3412,21 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       const buf = await request.arrayBuffer();
       if (!buf.byteLength) return json({ error: "empty body" }, request, 400);
       if (buf.byteLength > 2 * 1024 * 1024) return json({ error: "image too large — 2MB max" }, request, 413);
+      const sniffed = sniffImageType(buf);
+      if (!sniffed || sniffed !== ct) return json({ error: "image bytes do not match declared type" }, request, 415);
       const id = crypto.randomUUID().replace(/-/g, "");
-      await env.LAB_STORE.put(`chartimg:${id}`, buf, { metadata: { ct } });
+      await env.LAB_STORE.put(`chartimg:${id}`, buf, { metadata: { ct: sniffed }, expirationTtl: CHART_IMG_TTL_SEC });
       await env.LAB_STORE.put(rlKey, String(cnt + 1), { expirationTtl: 3600 });
       return json({ url: `https://og.nexustradinglabs.com/chart-img/${id}` }, request);
     }
 
     // ── GET /chart-img/:id — serve a pasted chart image ──────────────────────
     if (parts[0] === "chart-img" && parts[1] && request.method === "GET") {
+      if (!/^[0-9a-f]{32}$/.test(parts[1])) return json({ error: "not found" }, request, 404);
       const rec = await env.LAB_STORE.getWithMetadata(`chartimg:${parts[1]}`, { type: "arrayBuffer" });
       if (!rec || !rec.value) return json({ error: "not found" }, request, 404);
       const ct = (rec.metadata && rec.metadata.ct) || "image/png";
-      return new Response(rec.value, { headers: { "Content-Type": ct, "Cache-Control": "public, max-age=31536000, immutable", ...cors(request) } });
+      return new Response(rec.value, { headers: { "Content-Type": ct, "Cache-Control": "public, max-age=2592000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Content-Disposition": "inline", ...cors(request) } });
     }
 
     // ── /funding-rate — current funding rate for a symbol ────────────────────

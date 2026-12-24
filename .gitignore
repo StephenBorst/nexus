@@ -39,3 +39,18 @@ wrangler-account.json
 
 # Local env (never commit)
 .env.local
+
+# Secrets (never commit)
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+credentials*.json
+*secret*.json
+.wrangler/

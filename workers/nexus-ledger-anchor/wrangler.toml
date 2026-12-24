@@ -2,6 +2,7 @@ name = "nexus-ledger-anchor"
 main = "index.js"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = false
 
 # Hourly — but it only spends gas when the ledger root actually changed (dedup).
 [triggers]
