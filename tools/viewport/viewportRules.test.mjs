@@ -6,8 +6,12 @@ import { pathOf, ROUTES, STATE_ROUTES, VIEWPORT, benignConsole, overflowOf, rout
 test("the gate checks the swept routes at 360×800, Trade in both views, Arena included", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
   assert.deepEqual(ROUTES, ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed", "/arena"]);
-  // Tab states a plain load never draws: Lab Calendar board, Feed Ranks.
-  assert.deepEqual(STATE_ROUTES, ["/lab?lens=calendar", "/feed?board=x"]);
+  // Tab states a plain load never draws (Lab Calendar, Feed Ranks) plus every other public
+  // surface, overflow + errors only, so no 360 blank/overflow ships unseen.
+  assert.deepEqual(STATE_ROUTES, ["/lab?lens=calendar", "/feed?board=x",
+    "/markets", "/leaderboard", "/vaults", "/points", "/rewards", "/rewards/affiliate",
+    "/analyze", "/messages", "/portfolio/positions", "/portfolio/orders", "/proof/studies",
+    "/this-route-does-not-exist"]);
   assert.equal(deadGapFor("/arena"), 96, "arena clears the launcher like proof");
 });
 
