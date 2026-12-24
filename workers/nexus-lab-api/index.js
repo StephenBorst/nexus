@@ -5705,6 +5705,7 @@ document.getElementById("btn").addEventListener("click",go);
         const stateRaw = await AGENT_KV.get(`agent:state:${address}`);
         let leftOpen = null; // a LIVE position the agent stops managing (only what rests on Orderly stays)
         let warning = null;
+        let unsaved = false; // closed trades the live record hasn't taken yet: exec keeps sending them (tradeLog.mjs)
         let staleStops = null; // backstops left by earlier closes whose cancel never went through
         if (stateRaw) {
           const state = JSON.parse(stateRaw);
@@ -5721,10 +5722,11 @@ document.getElementById("btn").addEventListener("click",go);
           }
           state.active = false;
           state.current_position = null;
+          unsaved = !!state.unsaved_trades?.length;
           await AGENT_KV.put(`agent:state:${address}`, JSON.stringify(state));
         }
         const usersRaw = await AGENT_KV.get("agent:users");
-        if (usersRaw) {
+        if (usersRaw && !unsaved) {
           const users = JSON.parse(usersRaw).filter((u) => u !== address);
           await AGENT_KV.put("agent:users", JSON.stringify(users));
         }

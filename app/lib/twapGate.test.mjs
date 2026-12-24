@@ -12,6 +12,12 @@ test("live = an AUTONOMOUS agent that is on, or any live position; paper and sto
   assert.equal(liveAgentOn({ active: true, current_position: { paper: true } }, { mode: "PAPER" }), false);
   assert.equal(liveAgentOn({ active: false }, { mode: "AUTONOMOUS" }), false); assert.equal(liveAgentOn(null, null), false);
 });
+test("a kill still closing a live position blocks a TWAP; one that gave up doesn't lock its owner out for good", async () => {
+  const st = { active: false, current_position: { paper: false } };
+  assert.equal(liveAgentOn(st, { mode: "AUTONOMOUS" }, true), true); assert.equal(liveAgentOn(st, { mode: "AUTONOMOUS" }), false);
+  assert.equal(await twapBlocked(kv({ "agent:state": st, "agent:kill": "1" }), "0x1"), true); assert.equal(await twapBlocked(kv({ "agent:state": st }), "0x1"), false);
+  assert.equal(await twapBlocked(kv({ "agent:state": st, "agent:kill": new Error("x") }), "0x1"), null);
+});
 test("an unread or broken record is never free", async () => {
   assert.equal(await twapBlocked(kv({ "agent:state": new Error("x") }), "0x1"), null); assert.equal(await twapBlocked(kv({ "agent:config": "{" }), "0x1"), null);
   assert.equal(await twapBlocked(kv({}), "0x1"), false); assert.equal(await twapRunning(kv({ twap: { status: "ACTIVE" } }), "0x1"), true);
