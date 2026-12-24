@@ -39,12 +39,19 @@ async function readBot(env, axis, wallet, { absent = "unread" } = {}) {
     const stored = await readJsonStrict(env.NEXUS_AGENT || env.LAB_STORE, `agent:state:${wallet.toLowerCase()}`, { isShape: isDoc });
     if (!stored) return absent === "fresh" ? { axis, rows: [], open: null, since: null } : { axis, unread: true };
     const state = await withFullRecord(env, wallet, stored);
-    const p = state.current_position;
-    const open = p?.paper && p.symbol && (p.direction === "LONG" || p.direction === "SHORT") ? { coin: p.symbol, side: p.direction } : null;
     // Dollars count from the signed start too: a pre-start fill stays in the ledger, out of every total.
+    // The open trade and the record's start day read the same start (paperRun.mjs does): a position opened
+    // before `registeredAt` is not counted as held, and "Since" is when counting starts, not when the
+    // house run was created ahead of it (quiet_reclaim: created Dec 24, counts from Dec 25).
     const regMs = Date.parse(registrationFor(axis)?.registeredAt || "");
+    const p = state.current_position;
+    const pOpened = p ? (typeof p.opened_at === "number" ? p.opened_at : Date.parse(p.opened_at)) : NaN;
+    const open = p?.paper && p.symbol && (p.direction === "LONG" || p.direction === "SHORT")
+      && (!Number.isFinite(regMs) || !Number.isFinite(pOpened) || pOpened >= regMs)
+      ? { coin: p.symbol, side: p.direction } : null;
     const rows = rowsSinceStart(state, state.paper_trades).filter((t) => !Number.isFinite(regMs) || (Date.parse(t.opened_at) || 0) >= regMs);
-    return { axis, rows, open, since: recordStart(state) || null };
+    const since = Math.max(recordStart(state) || 0, Number.isFinite(regMs) ? regMs : 0);
+    return { axis, rows, open, since: since || null };
   } catch { return { axis, unread: true }; }
 }
 

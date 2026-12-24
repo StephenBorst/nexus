@@ -10,8 +10,9 @@
 //   - "fill": the trade's own stop distance as exec used it (`sl_percent`, stamped on paper rows from
 //     2026-11-12): R = the price move in the trade's direction ÷ that stop. Shows the execution as it was
 //     (an exit past its level reads −1.04R, not −1R).
-//   - "contract": an older row without `sl_percent`, read by its exit under the graded contract: TP = +1.5R,
-//     SL = −1R. Labelled, never passed off as a fill.
+//   - "contract": an older row without `sl_percent`, read by its exit under the read's own contract
+//     (readExit.mjs: TP = +1.5R on the house contract, +0.75R on oi_flush_snap's snap exit; SL = −1R).
+//     Labelled, never passed off as a fill.
 //   - null: neither (e.g. a 168h time exit on a row without its stop). Shown as unread, never as 0.
 // This contract has no breakeven stop: a trade that touches neither level closes at its 168h time stop.
 
@@ -28,14 +29,15 @@ const coinOf = (symbol) => String(symbol || "").replace(/^PERP_/, "").replace(/_
 const r2 = (x) => Math.round(x * 100) / 100;
 const ms = (v) => { const n = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(n) ? n : null; };
 
-/** One closed paper row → its signed move %, its R and where the R comes from. */
-export function tradeR(row) {
+/** One closed paper row → its signed move %, its R and where the R comes from. `contract` is the read's own
+ *  exit (readExit.mjs); the house contract is the default for a row with no read named. */
+export function tradeR(row, contract = R_CONTRACT) {
   const entry = Number(row?.entry_price), exit = Number(row?.exit_price);
   const sign = row?.direction === "SHORT" ? -1 : 1;
   const movePct = entry > 0 && exit > 0 ? (exit / entry - 1) * 100 * sign : null;
   const sl = Number(row?.sl_percent);
   if (movePct != null && sl > 0) return { movePct: r2(movePct), r: r2(movePct / sl), rBasis: "fill" };
-  if (row?.reason === "TP") return { movePct: movePct == null ? null : r2(movePct), r: R_CONTRACT.rMultiple, rBasis: "contract" };
+  if (row?.reason === "TP") return { movePct: movePct == null ? null : r2(movePct), r: contract.rMultiple, rBasis: "contract" };
   if (row?.reason === "SL") return { movePct: movePct == null ? null : r2(movePct), r: -1, rBasis: "contract" };
   return { movePct: movePct == null ? null : r2(movePct), r: null, rBasis: null };
 }
@@ -93,7 +95,7 @@ export function paperRun(axis, state, tape = null, { wallet: claimed = null, can
       openedAt: opened != null ? new Date(opened).toISOString() : null, closedAt: new Date(closed).toISOString(),
       holdH: opened != null ? r2((closed - opened) / 3600000) : null,
       entry: Number(t.entry_price) || null, exit: Number(t.exit_price) || null,
-      reason: t.reason || null, outcome, ...tradeR(t),
+      reason: t.reason || null, outcome, ...tradeR(t, contractOfRead(axis)),
       // The stop / target distances exec stamped on the row (record only): with entry and exit, anyone re-derives R.
       ...(Number(t.sl_percent) > 0 ? { slPct: Number(t.sl_percent) } : {}), ...(Number(t.tp_percent) > 0 ? { tpPct: Number(t.tp_percent) } : {}),
       ...(candles ? (() => { const x = paperExcursion(t, candles[coinOf(t.symbol)]); return x ? { maeR: x.maeR, mfeR: x.mfeR } : {}; })() : {}),

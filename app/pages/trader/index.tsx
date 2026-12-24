@@ -659,6 +659,8 @@ export default function TraderPage() {
     setMeta("twitter:title", title);
     setMeta("twitter:description", description);
     setMeta("twitter:image", `${OG_BASE}/og/identity/${wallet}.png`); // Ph21: PNG for Twitter
+    setMeta("og:image:alt", title);
+    setMeta("twitter:image:alt", title);
     setMeta("og:url", window.location.href);
     document.title = title;
 
@@ -671,6 +673,8 @@ export default function TraderPage() {
       setMeta("twitter:title", "Nexus Trading Labs");
       setMeta("twitter:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
       setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-v2.png");
+      setMeta("og:image:alt", "Nexus Trading Labs");
+      setMeta("twitter:image:alt", "Nexus Trading Labs");
       document.title = "Nexus Trading Labs";
     };
   }, [wallet, loading, displayName, shortAddr, tiles.calls, tiles.avgR, tiles.winRate]);

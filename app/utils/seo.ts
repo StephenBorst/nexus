@@ -167,7 +167,13 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
       { property: "og:url", content: fullUrl }
     );
     if (metaImage) {
-      tags.push({ property: "og:image", content: metaImage });
+      tags.push(
+        { property: "og:image", content: metaImage },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:type", content: "image/png" },
+        { property: "og:image:alt", content: siteName || "Nexus Trading Labs" }
+      );
     }
 
     if (siteDescription) {
@@ -195,9 +201,10 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
     }
 
     if (metaImage) {
-      tags.push({ name: "twitter:image", content: metaImage });
-      const imageAlt = fullTitle || siteName || "Nexus Trading Labs";
-      tags.push({ name: "twitter:image:alt", content: imageAlt });
+      tags.push(
+        { name: "twitter:image", content: metaImage },
+        { name: "twitter:image:alt", content: fullTitle || siteName || "Nexus Trading Labs" }
+      );
     }
   }
 

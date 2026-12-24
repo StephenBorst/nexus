@@ -246,6 +246,8 @@ export default function ThesisPage() {
     setMeta("twitter:title", title);
     setMeta("twitter:description", desc);
     setMeta("twitter:image", ogImgPng);
+    setMeta("og:image:alt", title);
+    setMeta("twitter:image:alt", title);
 
     return () => {
       document.title = "Nexus Trading Labs";
@@ -258,6 +260,8 @@ export default function ThesisPage() {
       setMeta("twitter:title", "Nexus Trading Labs");
       setMeta("twitter:description", "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.");
       setMeta("twitter:image", "https://trade.nexustradinglabs.com/og-v2.png");
+      setMeta("og:image:alt", "Nexus Trading Labs");
+      setMeta("twitter:image:alt", "Nexus Trading Labs");
     };
   }, [thesis, wallet, id]);
 

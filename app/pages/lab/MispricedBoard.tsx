@@ -112,7 +112,7 @@ const stanceLabel = (dir: string) => dir === "SHORT" ? "Crowd over-long" : dir =
 // reads the numbers above it. Both are true, neither is dumbed down. verdict === "WATCH"
 // tells the truth Grok flagged: funding can be HIGH in absolute terms yet not STRETCHED
 // vs its own range — that's a watch, not a fade.
-const plainRead = (m: Market, verdict?: "FADE" | "WATCH" | "NONE", weakEdge?: boolean, tooSmall?: boolean, stretched?: boolean | null) => {
+const plainRead = (m: Market, weakEdge?: boolean, tooSmall?: boolean, stretched?: boolean | null) => {
   const pct = Math.abs(m.fundingAnnualPct);
   const crowd = m.direction === "SHORT" ? "long" : "short";
   // The pierce is NECESSARY (Grok / the ZEC rule): NOT pierced its own band → no fade, no matter
@@ -743,7 +743,7 @@ export function MispricedBoard() {
     const projection = isMobile ? <ProjectionBand symbol={perpSymbolOf(m)} /> : <ProjectionBand symbol={perpSymbolOf(m)} height={PROJECTION_H} />;
     const plainReadEl = (
       <p style={{ fontFamily: UI, fontSize: 13, lineHeight: 1.55, color: C.text.fog, marginTop: 14, padding: "11px 12px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: RADIUS.md }}>
-              {plainRead(m, verdict, weakEdge, tooSmall, stretched)}
+              {plainRead(m, weakEdge, tooSmall, stretched)}
             </p>
     );
     const reversionEl = (<>
@@ -1014,7 +1014,7 @@ export function MispricedBoard() {
                       <SmartMoneyChip m={m} />
                       <div style={{ margin: "11px 0 2px" }}><PositionBar m={m} maxEdge={maxEdge} /></div>
                       <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, marginBottom: 0, padding: "8px 11px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 10 }}>
-                        {plainRead(m, verdict, weakEdge, tooSmall, m.stretched ?? null)}
+                        {plainRead(m, weakEdge, tooSmall, m.stretched ?? null)}
                       </p>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontFamily: MONO, fontSize: 11, color: C.text.fog }}>
                         <span>${fmtPrice(m.markPrice)}</span>

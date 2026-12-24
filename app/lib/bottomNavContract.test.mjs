@@ -141,7 +141,7 @@ test("fixed bottom things read the offset, so none sits under the bar", () => {
 });
 
 test("the shell: mounted once beside the Outlet; no second Menu button in the header", () => {
-  assert.match(src("App.tsx"), /<Outlet \/>\s*<Suspense fallback=\{null\}><PhoneBottomNav \/><\/Suspense>/);
+  assert.match(src("App.tsx"), /<Outlet \/>\s*<\/main>\s*<Suspense fallback=\{null\}><PhoneBottomNav \/><\/Suspense>/);
   assert.match(src("App.tsx"), /const PhoneBottomNav = lazy\(\(\) => import\("@\/components\/PhoneBottomNav"\)\);/, "out of the entry chunk");
   assert.doesNotMatch(src("utils/config.tsx") + css, /<CustomLeftNav|nx-nav-tablet-only/, "the dock's Menu tab is the one way into the drawer");
   assert.match(src("components/PhoneBottomNav.tsx"), /if \(!docked \|\| hidden\) return null;/, "no DOM at 1024+");

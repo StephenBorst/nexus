@@ -81,6 +81,21 @@ test("the open board reads the same whole record; a yardstick with no state yet 
   assert.deepEqual([short.trades, short.lifetimeTrades, short.ledger], [50, 80, "unread"]);
 });
 
+test("a pre-start fill and open position count nowhere; Since is the counting start", async () => {
+  // quiet_reclaim counts from 2026-12-25; at NOW (Dec 22) a fill and an open position from before
+  // that start stay in the ledger but out of the board, the open count and the agreement line.
+  const env = envOf(), w = HOUSE_PAPER_IDS.quiet_reclaim.toLowerCase();
+  env.NEXUS_AGENT.m.set(`agent:state:${w}`, JSON.stringify({
+    started_at: NOW - 24 * H, paper_trades: [row(1)], paper_agg: { trades: 1 },
+    current_position: { paper: true, symbol: SYM, direction: "LONG", opened_at: iso(NOW - H) },
+  }));
+  const s = await composeStory(env, { now: NOW });
+  const r = s.board.rows.find((x) => x.axis === "quiet_reclaim");
+  assert.deepEqual([r.closed, r.open, r.since, r.days], [0, null, "Since Dec 25", "0 days"]);
+  assert.equal(s.bots.open, 0, "the pre-start position is not held, for any total");
+  assert.equal(s.consensus.none, "No two families hold the same side of a coin right now.");
+});
+
 test("any site may read it, on success and on failure (the landing draws it)", async () => {
   for (const origin of ["https://nexustradinglabs.com", "https://trade.nexustradinglabs.com"]) {
     const r = new Request(req.url, { headers: { Origin: origin } }), env = envOf();

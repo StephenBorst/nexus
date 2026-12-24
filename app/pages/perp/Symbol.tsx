@@ -20,6 +20,7 @@ export default function PerpSymbol() {
   return (
     <>
       {renderSEOTags(getPageMeta(), generatePageTitle(formatSymbol(symbol)))}
+      <h1 className="nx-sr-only">Trade {formatSymbol(symbol)}</h1>
       <div ref={top} style={{ scrollMarginTop: 200 }} />
       {/* its own boundary, a screen tall: a late view never blanks the header or lets the footer jump */}
       <Suspense fallback={<div role="status" aria-label="Loading the trade page" style={{ minHeight: "100vh" }} />}>

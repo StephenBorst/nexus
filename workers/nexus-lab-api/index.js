@@ -1497,12 +1497,14 @@ const worker = {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${img}">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta property="og:url" content="${shareUrl}">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${img}">
+<meta name="twitter:image:alt" content="${esc(title)}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
 </head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
@@ -1771,12 +1773,14 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${img}">
+<meta property="og:image:alt" content="${title}">
 <meta property="og:url" content="${shareUrl}">
 <meta property="og:type" content="profile">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${img}">
+<meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
 </head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
@@ -1802,12 +1806,14 @@ Loading the record… <a style="color:#ededf0" href="${appUrl}">view on Nexus �
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${img}">
+<meta property="og:image:alt" content="${title}">
 <meta property="og:url" content="${shareUrl}">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${img}">
+<meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
 </head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
@@ -1892,12 +1898,14 @@ Loading the board… <a style="color:#ededf0" href="${appUrl}">open the Lab →<
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${img}">
+<meta property="og:image:alt" content="${title}">
 <meta property="og:url" content="${shareUrl}">
 <meta property="og:type" content="article">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${img}">
+<meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${appUrl}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
 </head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">

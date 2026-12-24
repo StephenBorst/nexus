@@ -16,6 +16,7 @@
 import { readPaperConfig } from "./housePaper.mjs";
 import { tradeR, countedPaperTrades } from "./paperRun.mjs";
 import { registrationFor } from "./readPipeline.mjs";
+import { contractOfRead } from "./readExit.mjs";
 
 export const PAIR_WINDOW_MIN = 10;
 export const GAP_MIN_MATCHED = 5;
@@ -55,10 +56,10 @@ export function lifetimeCount(state, read = null) {
   return countedPaperTrades(state, read ? registrationFor(read)?.registeredAt : null);
 }
 
-const rowsOf = (state, from) => (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
+const rowsOf = (state, from, contract) => (Array.isArray(state?.paper_trades) ? state.paper_trades : [])
   .filter((t) => t && t.symbol && ms(t.opened_at) != null && ms(t.closed_at) != null && ms(t.opened_at) >= from && t.reason !== "TP_PARTIAL")
   .map((t) => ({ coin: coinOf(t.symbol), side: t.direction === "SHORT" ? "SHORT" : "LONG", openedMs: ms(t.opened_at), closedMs: ms(t.closed_at),
-    entry: Number(t.entry_price) || null, exit: Number(t.exit_price) || null, reason: t.reason || null, r: tradeR(t).r }));
+    entry: Number(t.entry_price) || null, exit: Number(t.exit_price) || null, reason: t.reason || null, r: tradeR(t, contract).r }));
 const openOf = (state, from) => {
   const p = state?.current_position;
   if (!p || !p.paper || !p.symbol || (ms(p.opened_at) ?? 0) < from) return null;
@@ -81,7 +82,7 @@ export function executionGap({ read, config, state, refWallet, refState, now = D
   if (!state || !refState) return { ...base, unread: true };
   const from = Math.max(recordStart(state), recordStart(refState), ms(registrationFor(read)?.registeredAt) ?? 0);
   const diff = configDiff(read, config || {});
-  const mine = rowsOf(state, from), ref = rowsOf(refState, from);
+  const mine = rowsOf(state, from, contractOfRead(read)), ref = rowsOf(refState, from, contractOfRead(read));
   const myOpen = openOf(state, from), refOpen = openOf(refState, from);
   if (myOpen) mine.push(myOpen);
   if (refOpen) ref.push(refOpen);

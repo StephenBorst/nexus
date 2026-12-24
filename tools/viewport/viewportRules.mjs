@@ -12,8 +12,13 @@
 
 export const VIEWPORT = { width: 360, height: 800 };
 
-// The 7 routes the sweep touched. Spot lives at /token (the nav's "Spot" links there; /spot is not a route).
-export const ROUTES = ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed"];
+// The routes the sweep touched. Spot lives at /token (the nav's "Spot" links there; /spot is not a route).
+// /arena joined 2026-12-23 (pass 3): it was the one phone surface with no 360 check at all.
+export const ROUTES = ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed", "/arena"];
+// Tab states a plain route load never draws, checked for sideways scroll + errors only (no bottom-nav re-check):
+// the Lab Calendar board (Tools · Market boards, ?lens=calendar deep link) and Feed Ranks (?board=x opens
+// Ranks on its Verified X board; the Callers board has no deep link, so this is the Ranks view that can be gated).
+export const STATE_ROUTES = ["/lab?lens=calendar", "/feed?board=x"];
 /** "/perp pro" = /perp on a device that picked Pro; /perp itself opens on Simple. */
 export const isPro = (route) => route.endsWith(" pro");
 export const pathOf = (route) => route.replace(/ pro$/, "");
@@ -101,12 +106,12 @@ function dedupe(a) { return [...new Set(a)]; }
 // The dead gap is the space between the last content row and the bar. A double pad adds the dock's 66px (row + float) to whatever the page
 // already leaves, so each cap has to sit under "natural gap + 66". As the offline gate draws them: /perp ends 10px above the bar
 // (cap 40), the other pages end under 64px above it and over 8px (cap 64; /markets' empty list sits at 52). A page that clears
-// the launcher on purpose (72px, LAUNCHER_CLEAR_PHONE: /arena) is not in the gate; adding it needs its own cap.
+// the launcher on purpose (72px, LAUNCHER_CLEAR_PHONE: /proof, /arena) gets the 96 cap in LAUNCHER_GAP_ROUTES.
 export const BAR = Object.freeze({ row: 56, float: 10, side: 12, minTab: 48, bg: "rgba(12, 13, 16, 0.9)", blur: "blur(12px)", maxDeadGap: 64, tightDeadGap: 40, maxWidth: 480, dockMax: 1023 });
 export const TIGHT_GAP_ROUTES = Object.freeze(["/perp", "/perp pro"]);
 /** Bar-only routes beyond ROUTES: /markets (its own list layout), /portfolio/setting because that layout reserves the bar by itself. */
 export const BAR_EXTRA_ROUTES = Object.freeze(["/markets", "/portfolio/setting"]);
-export const LAUNCHER_GAP_ROUTES = Object.freeze(["/proof"]);
+export const LAUNCHER_GAP_ROUTES = Object.freeze(["/proof", "/arena"]);
 /** From 768px a page keeps the desktop launcher's room at its foot (/proof: 113px above the dock); a doubled dock pad would be 113 + 66. */
 export const WIDE_FOOT_GAP = 120;
 export const deadGapFor = (route, width = VIEWPORT.width) => (TIGHT_GAP_ROUTES.includes(route) ? BAR.tightDeadGap
