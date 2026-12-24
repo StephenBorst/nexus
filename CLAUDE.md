@@ -279,10 +279,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   "Last ~90 days" readers (percentiles, backtests, public routes) stay on the window. A coin or series added to the
   scoreboard joins `ARCHIVE_KEYS`. The build also re-checks every read's settled events against the last build (LAB_STORE
   `history:ledger:v1`, served as `history`, cache v42); a change = one owner alert. **Rebuild cost** (2026-12-22): the hourly
-  run has its OWN cron = 15 min of CPU (on the minute cron it had 30 s, the likely cause of the Dec 21 stall); one started by a visitor
-  (`rebuildBehind`) still stops at 30 s. The liquidation reads re-sorted the whole history per row (over half the build);
+  run has its OWN cron = 15 min of CPU (on the minute cron it had 30 s, the likely cause of the Dec 21 stall); since 2026-12-24 nothing
+  else builds it. The liquidation reads re-sorted the whole history per row (over half the build);
   now one pass (`growingMedian`, basisStack.mjs), so cost grows in line with history, not its square. The owner alert at
-  20 s is clock time split into reading / grading, not CPU. **Never store settled grades to skip work:** the tripwire works
+  5 min (`SLOW_BUILD_MS`) is clock time split into reading / grading, not CPU. **Never store settled grades to skip work:** the tripwire works
   because each build re-derives them from the rows, and grading is only ~6% of the build. Never cut history.
 - Observability logs on in every wrangler.toml. "Agents down" is usually idle by design (`direction:NONE`): check the
   exec Triggers → View events before declaring an outage; ~2 ms CPU ticks are normal.
@@ -835,14 +835,13 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   funding_basis_split in explorerReads.test.mjs).
 - **Built on a schedule, not in a request (2026-11-13, `scoreboardCache.mjs`):** its own hourly cron `SCOREBOARD_CRON` (:53; a branch of the
   minute cron until 2026-12-22) rebuilds the min-20 board via `buildAxisScorecard(env, min)` (index.js; the route's old body moved unchanged) and
-  stores it for 2h + a 24h last-good copy. A request serves the stored copy, builds only when none exists, and serves the
-  last good one marked `stale` if that build fails (503 `scoreboard_unavailable` only with nothing stored). Check
-  `[scoreboard] rebuilt in N ms` in the lab-api logs.
-  **Never in a visitor's request (2026-11-21, borst: "$0, no wrangler/billing change"):** live timing found the cold build
-  ~30 s and the Wire 1102-ing behind it. `serveScoreboard(…, { waitUntil })`: a copy older than
-  `SCOREBOARD_REFRESH_AFTER_MS` (70 min, the cron missed) is served and rebuilt after the response; the served copy gone =
-  the last good one at once, `stale` + "refreshing: built N min ago", rebuilt behind it (marker `…:rebuilding`, 120 s).
-  Builds inline only with nothing stored. **The build itself −69% CPU (8.3 → 2.6 s on the public series), output
+  stores it for 2h + a 24h last-good copy. Check `[scoreboard] rebuilt in N ms` in the lab-api logs.
+  **Crons only (borst 2026-12-24):** `serveScoreboard(kv, key)` takes no builder, so no request can start a rebuild (test-pinned): the
+  served copy, else the last good one, else the last board of any cache version (`ANY_LAST_GOOD_KEY`, what a visitor sees right after a
+  key bump), the last two marked `stale`; nothing stored = 503. `SCOREBOARD_CATCHUP_CRON` (:33, also hourly = 15 min of CPU) builds only if
+  the :53 run was missed or the key changed (`catchupDue`). `?min=` is ignored: each new value used to start a full build in the request.
+  After a key bump, routes that read the versioned key directly (pulse, wide stop, paid feed) wait for that first build, up to 40 min.
+  **The build itself −69% CPU (8.3 → 2.6 s on the public series), output
   byte-identical:** per-build caches in axisbt.mjs ("One build, many passes": each coin's price/candle/funding maps, the
   BTC context, each read's events per coin, `atrPctH4At` per candle map + hour, the basis runs), and
   `basisExtremeSeries` (basisFade.mjs: the same nearest-rank threshold from a sliding sorted window, the decision rule
