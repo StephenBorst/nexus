@@ -3,6 +3,7 @@ import { useOrderlyConfig } from "@/utils/config";
 import { Scaffold } from "@orderly.network/ui-scaffold";
 import { useNav } from "@/hooks/useNav";
 import LabPulseChip from "@/components/LabPulseChip";
+import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 
 // Nexus chrome (top nav + brand lockup + footer) around the token terminal. The terminal
 // itself renders full-bleed inside the Scaffold content area. initialMenu = "/token" so the
@@ -20,6 +21,7 @@ export default function TokenLayout() {
       routerAdapter={{ onRouteChange }}
       bottomNavProps={config.scaffold.bottomNavProps}
     >
+      <div className="nx-desk-row"><TradeDeskFirst /><TradeDeskSwitch desk="spot" /></div>
       <LabPulseChip />
       <Outlet />
     </Scaffold>

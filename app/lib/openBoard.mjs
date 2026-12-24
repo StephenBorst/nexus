@@ -44,7 +44,7 @@ export function boardRow(b, { now, tally, usdText, toneOf, minTrades }) {
     d7: money(within(7)), d30: money(within(30)), all: money(b.trades),
     closed: all.n, rate: rateOf(all), perTrade: all.n ? `${usdText(all.usd / all.n)} a trade` : null,
     // numbers for the page's sort only; null = nothing to rank
-    sort: { d7: within(7).length ? tally(within(7)).usd : null, d30: within(30).length ? tally(within(30)).usd : null, all: all.n ? all.usd : null, win: enough ? all.winPct - all.needPct : null, closed: all.n, dd: all.n ? dd : null, days },
+    sort: { d7: within(7).length ? tally(within(7)).usd : null, d30: within(30).length ? tally(within(30)).usd : null, all: all.n ? all.usd : null, win: enough ? all.winPct - all.needPct : null, winPct: enough ? all.winPct : null, need: enough ? all.needPct : null, closed: all.n, dd: all.n ? dd : null, days },
     open: b.open ? `${b.open.coin} ${b.open.side.toLowerCase()}` : null, openCoin: b.open?.coin ?? null, openSide: b.open?.side ?? null,
     sides: b.direction === "BOTH" ? [sideLine("Longs", "LONG"), sideLine("Shorts", "SHORT")] : [],
     drawdown: all.n ? { usd: usdText(dd), tone: toneOf(dd) } : null,

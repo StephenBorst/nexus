@@ -49,7 +49,7 @@ test("an unread paper count says unread, never 0; no dollars, no green or red", 
   const s = proofSnapshotHtml({ ...PULSE, signals: [{ ...PULSE.signals[0], paper: { ...PULSE.signals[0].paper, trades: null } }] });
   assert.match(s, /On paper: count unread right now\./);
   const full = proofSnapshotHtml(PULSE);
-  assert.doesNotMatch(full, /\$/);
+  assert.doesNotMatch(full.replace(PROOF_LINE, ""), /\$/, "the intro's $100 is the risk per trade, not a result");
   assert.ok(!full.includes(BRAND.win) && !full.includes(BRAND.loss));
 });
 

@@ -1,5 +1,5 @@
 // ── /proof's table: every registered strategy as one row of raw numbers (open testing, borst 2026-12-23) ─────────────
-// Running or stopped, live or not, trades, win rate beside the rate it needed, net, drawdown, vs random, how long. Rows come
+// Win rate over the rate it needed, expectancy over the realized reward to risk, net over drawdown, then the rest. Rows come
 // finished from GET /signals/story (openBoard.mjs) with one number from the scoreboard (app/lib/readTable.mjs, tested). A row
 // opens the board's own detail. Green / red on the money only.
 import { ArrowRight as LxArrowRight } from "lucide-react";
@@ -16,9 +16,10 @@ import type { Scorecard } from "./scorecardTypes";
 const Detail = lazy(() => import("@/components/OpenBoardDetail"));
 
 const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
-const GRID = "minmax(0, 1fr) 50px 152px 76px 82px 74px 64px 84px";
+const GRID = "minmax(0, 1fr) 84px 84px 76px 82px 50px 74px 64px 84px";
 const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
-type Row = BoardRow & { stopped: boolean; statusWord: string; random: string; notes: string[] };
+type Hero = { win: string; needed: string; exp: string; expTone: "pos" | "neg" | "flat"; rr: string | null };
+type Row = BoardRow & { hero: Hero; stopped: boolean; statusWord: string; random: string; footer: string; notes: string[] };
 
 // Running is ink, Stopped is muted, Live wears the bone mark: switches, never a result, so never green or red.
 function Status({ r }: { r: Row }) {
@@ -41,11 +42,20 @@ function PaperButton({ axis, full }: { axis: string; full?: boolean }) {
 }
 
 function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; open: boolean; onToggle: () => void }) {
-  const rate = r.unread ? "unread right now" : r.rate;
-  const net = <span style={{ ...num, fontSize: isMobile ? 18 : 14, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
-  const dd = <span style={{ ...num, fontSize: isMobile ? 12 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
+  const h = r.hero, big = isMobile ? 18 : 14;
+  const net = <span style={{ ...num, fontSize: big, fontWeight: 600, color: r.all ? toneInk(r.all.tone) : MUTED }}>{r.all?.usd ?? "—"}</span>;
+  const dd = <span style={{ ...num, fontSize: isMobile ? 11.5 : 13, color: r.drawdown ? toneInk(r.drawdown.tone) : MUTED }}>{r.drawdown?.usd ?? "—"}</span>;
   const cell = (v: React.ReactNode) => <div role="cell" style={{ ...num, textAlign: "right", fontSize: 12, color: FOG }}>{v}</div>;
-  const fact = (label: string, v: React.ReactNode) => <span style={{ whiteSpace: "nowrap" }}>{label} <span style={{ ...num, color: FOG }}>{v}</span></span>;
+  const under = (v: React.ReactNode) => <span style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{v}</span>;
+  const win = <span style={{ ...num, fontSize: big, fontWeight: 600, color: BRIGHT }}>{h.win}</span>;
+  const exp = <span style={{ ...num, fontSize: big, fontWeight: 600, color: toneInk(h.expTone) }}>{h.exp}</span>;
+  const pair = (top: React.ReactNode, low: React.ReactNode) => <div role="cell" style={{ display: "grid", justifyItems: "end", textAlign: "right" }}>{top}{low && under(low)}</div>;
+  // Phone: one of the three numbers that lead the card, its name over it and its companion under it.
+  const lead = (label: string, v: React.ReactNode, low: React.ReactNode, at: "start" | "center" | "end") => (
+    <div style={{ display: "grid", justifyItems: at, alignContent: "start", textAlign: at, minWidth: 0 }}>
+      <span style={{ fontFamily: UI, fontSize: 11, lineHeight: "16px", color: MUTED }}>{label}</span>{v}{low && under(low)}
+    </div>
+  );
   return (
     <div style={{ borderTop: `1px solid ${C.border}`, background: open ? C.surfaceAlt : undefined }}>
       <div role="row" tabIndex={0} aria-expanded={open} onClick={onToggle} onKeyDown={pressKey(onToggle)}
@@ -55,12 +65,10 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <span style={{ fontFamily: UI, fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: BRIGHT, minWidth: 0, overflowWrap: "anywhere" }}>{r.name}</span><Status r={r} />
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-              <span>{net} <span style={{ fontFamily: UI, fontSize: 12, color: MUTED }}>net</span></span><span style={{ ...num, fontSize: 12, color: FOG }}>{rate}</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              {lead("Win rate", win, h.needed, "start")}{lead("Expectancy", exp, h.rr, "center")}{lead("Net", net, <>DD {dd}</>, "end")}
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontFamily: UI, fontSize: 12, color: MUTED }}>
-              {fact("Trades", r.closed ?? "—")}<span style={{ whiteSpace: "nowrap" }}>Drawdown {dd}</span>{fact("Vs random", r.random)}{fact("Running", r.days ?? "—")}
-            </div>
+            <div style={{ fontFamily: UI, fontSize: 11.5, lineHeight: "16px", color: FOG, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.footer}</div>
             <PaperButton axis={r.axis} full />
           </>
         ) : (
@@ -68,7 +76,7 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
             <div role="rowheader" style={{ minWidth: 0, display: "grid", gap: 4, justifyItems: "start" }}>
               <span style={{ fontFamily: UI, fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: BRIGHT }}>{r.name}</span><Status r={r} />
             </div>
-            {cell(r.closed ?? "—")}{cell(rate)}<div role="cell" style={{ textAlign: "right" }}>{net}</div><div role="cell" style={{ textAlign: "right" }}>{dd}</div>{cell(r.random)}{cell(r.days ?? "—")}
+            {pair(win, h.needed)}{pair(exp, h.rr)}<div role="cell" style={{ textAlign: "right" }}>{net}</div><div role="cell" style={{ textAlign: "right" }}>{dd}</div>{cell(r.closed ?? "—")}{cell(r.random)}{cell(r.days ?? "—")}
             <span style={{ justifySelf: "end" }}><PaperButton axis={r.axis} /></span>
           </>
         )}
@@ -78,7 +86,8 @@ function TableRow({ r, isMobile, open, onToggle }: { r: Row; isMobile: boolean; 
   );
 }
 
-export default function ReadTable({ scorecard, isMobile }: { scorecard: Scorecard | null; isMobile: boolean }) {
+/** `titled` = its own title and note, for the Lab's Proof tab. /proof's header already says both, so there the title is for screen readers only. */
+export default function ReadTable({ scorecard, isMobile, titled }: { scorecard: Scorecard | null; isMobile: boolean; titled: boolean }) {
   const { story } = useStory();
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" }>({ key: "all", dir: "desc" });
   const [status, setStatus] = useState("all");
@@ -98,7 +107,7 @@ export default function ReadTable({ scorecard, isMobile }: { scorecard: Scorecar
   );
   const group = (label: string, pills: React.ReactNode) => (
     <div role="group" aria-label={label} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-      <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>{pills}
+      {!(isMobile && label === "Status") /* its four pills fill a phone's row */ && <span style={{ fontFamily: UI, fontSize: 12, color: MUTED, marginRight: 2 }}>{label}</span>}{pills}
     </div>
   );
   const head = (key: string, label: string, tip?: string, left = false) => (
@@ -108,9 +117,9 @@ export default function ReadTable({ scorecard, isMobile }: { scorecard: Scorecar
   );
 
   return (
-    <section id="proof-reads-table" style={{ marginTop: isMobile ? 20 : 12, scrollMarginTop: 96 }}>
-      <h2 style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
-      <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>
+    <section id="proof-reads-table" style={{ marginTop: titled ? 4 : 8, scrollMarginTop: 96 }}>
+      <h2 className={titled ? undefined : "nx-sr-only"} style={{ margin: 0, fontFamily: UI, fontSize: isMobile ? 22 : 26, fontWeight: 600, letterSpacing: "-0.02em", color: BRIGHT }}>{TABLE_TITLE}</h2>
+      {titled && <p style={{ margin: "6px 0 10px", fontFamily: UI, fontSize: 13, lineHeight: 1.45, color: FOG, maxWidth: 760 }}>{TABLE_NOTE}</p>}
 
       {/* While reading it holds a screen, so nothing under it moves when the rows land. */}
       {!base && <div role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, padding: "14px 0", minHeight: story === null ? undefined : "100vh" }}>{story === null ? "The paper records couldn’t be read right now. Nothing is shown rather than a guess." : "Reading the paper records…"}</div>}

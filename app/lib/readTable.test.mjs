@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine } from "./readTable.mjs";
+import { TABLE_TITLE, TABLE_NOTE, COLUMNS, STATUS_FILTERS, DIRECTION_FILTERS, readRows, sortRows, filterRows, countByStatus, emptyLine, heroStats, footerLine } from "./readTable.mjs";
 
 const row = (axis, over = {}) => ({ axis, name: axis, direction: "BOTH", unread: false, rate: "60% won · needed 42%", closed: 40, status: "running", live: false, all: { usd: "+$120", tone: "pos" }, drawdown: { usd: "−$80", tone: "neg" }, days: "33d", sort: { all: 120, dd: -80, win: 18, closed: 40, days: 33 }, ...over });
 const STORY = { board: { rows: [
@@ -25,6 +25,36 @@ test("a row is the story's row, untouched, with the scoreboard's one number besi
   assert.equal(readRows({}, SC), null, "a story with no board = no table, never an empty one");
 });
 
+test("the three numbers that lead a card: win rate over needed, expectancy over the realized R:R, both from the served record", () => {
+  // 40 trades, +$1,200 net at $100 a trade = +0.30R each; needed 40% = the average win is 1.5 times the average loss.
+  const r = row("x", { rate: "52% won · needed 40%", closed: 40, sort: { all: 1200, win: 12, winPct: 52, need: 40 } });
+  assert.deepEqual(heroStats(r), { win: "52%", needed: "needed 40%", winPct: 52, expR: 0.3, exp: "+0.30R", expTone: "pos", rr: "1.5:1 R:R" });
+  assert.deepEqual([heroStats({ ...r, sort: { ...r.sort, all: -500 } }).exp, heroStats({ ...r, sort: { ...r.sort, all: -500 } }).expTone], ["−0.13R", "neg"]);
+  assert.deepEqual([heroStats({ ...r, sort: { ...r.sort, all: 10 } }).exp, heroStats({ ...r, sort: { ...r.sort, all: 10 } }).expTone], ["0.00R", "flat"], "a rounded zero wears no sign and no colour");
+  // an older lab-api serves no winPct / need: the same line, from its rounded rates
+  assert.equal(heroStats({ ...r, sort: { all: 1200, win: 12 } }).rr, "1.5:1 R:R");
+  // every trade won (or lost): no average on one side, so no ratio, and the contract's planned one is never passed off as realized
+  for (const winPct of [0, 100]) assert.equal(heroStats({ ...r, rate: `${winPct}% won · needed 40%`, sort: { ...r.sort, winPct } }).rr, null);
+  for (const [rate, unread, says] of [["too few to say", false, "too few to say"], ["none closed yet", false, "none closed yet"], [null, true, "unread right now"]]) {
+    const h = heroStats({ ...r, rate, unread });
+    assert.deepEqual([h.win, h.needed, h.exp, h.expTone, h.rr, h.winPct, h.expR], ["—", says, "—", "flat", null, null, null], says);
+  }
+});
+
+test("the ratio is the record's own: average win ÷ average loss of the trades the story priced", async () => {
+  const { tally } = await import("./marketStory.mjs");
+  const trades = [140, 155, 120, -100, -108, -92, 160].map((usd) => ({ usd })), t = tally(trades);
+  const h = heroStats({ rate: `${Math.round(t.winPct)}% won · needed ${Math.round(t.needPct)}%`, closed: t.n, sort: { all: t.usd, winPct: t.winPct, need: t.needPct } });
+  assert.equal(h.rr, `${(((140 + 155 + 120 + 160) / 4) / 100).toFixed(1)}:1 R:R`);
+  assert.equal(h.expR, t.usd / 7 / 100);
+});
+
+test("one footer line: trades, vs random, how long", () => {
+  assert.equal(footerLine(22, 80.6, "34 days"), "22 trades · vs random 81% · running 34 days");
+  assert.equal(footerLine(1, null, "1 day"), "1 trade · vs random — · running 1 day");
+  assert.equal(footerLine(null, null, null), "— trades · vs random — · running —");
+});
+
 test("Running, Stopped, Live: the two switches; a stopped strategy is never live; an old server's row reads Running", () => {
   const rows = readRows(STORY, SC);
   assert.deepEqual(rows.map((r) => [r.statusWord, r.live]), [["Running", false], ["Running", false], ["Stopped", false], ["Running", false]]);
@@ -38,6 +68,12 @@ test("sorting: by any column or by name, nothing-to-rank last either way; filter
   assert.deepEqual(ids(sortRows(rows, "all", "desc")), ["a_long", "c_stopped", "b_loser", "d_unread"]);
   assert.equal(ids(sortRows(rows, "all", "asc")).at(-1), "d_unread");
   assert.equal(ids(sortRows(rows, "random", "desc"))[0], "a_long");
+  assert.deepEqual(COLUMNS.slice(0, 2).map((c) => [c.key, c.label]), [["winPct", "Win rate"], ["exp", "Expectancy"]], "both in Sort by, first");
+  const mixed = readRows({ board: { rows: [
+    row("low", { rate: "35% won · needed 30%", closed: 10, sort: { all: 900 } }), row("high", { rate: "70% won · needed 68%", closed: 100, sort: { all: 500 } }), row("few", { rate: "too few to say", closed: 2, sort: { all: 999 } }),
+  ] } }, null);
+  assert.deepEqual(ids(sortRows(mixed, "winPct")), ["high", "low", "few"], "by the win rate printed; too few to say goes last");
+  assert.deepEqual(ids(sortRows(mixed, "exp")), ["low", "high", "few"]);
   assert.deepEqual(ids(sortRows(rows, "name", "asc")), ["a_long", "b_loser", "c_stopped", "d_unread"]);
   assert.deepEqual(ids(filterRows(rows, { status: "running" })), ["a_long", "b_loser", "d_unread"]);
   assert.deepEqual(ids(filterRows(rows, { status: "stopped" })), ["c_stopped"]);
@@ -62,5 +98,5 @@ test("on the page: the table leads, money is the only green or red", () => {
   assert.match(page, /<ReadTable scorecard=\{scorecard\}/);
   const src = readFileSync(new URL("../pages/proof/ReadTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /C\.pos|C\.neg|C\.up|C\.down/);
-  assert.equal((src.match(/toneInk\(/g) || []).length, 2, "net and drawdown");
+  assert.equal((src.match(/toneInk\(/g) || []).length, 3, "expectancy, net and drawdown");
 });

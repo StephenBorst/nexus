@@ -9,6 +9,7 @@ import { C, MONO, UI } from "@/config/theme";
 import { Button, Chevron } from "@/components/ui";
 import { CandleChart } from "@/components/CandleChart";
 import { CoinLogo } from "@/components/CoinLogo";
+import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 import { TimeStopSlot } from "./TimeStopSlot";
 import { useLiveRows } from "@/hooks/useLivePrices";
 import { useChartLines } from "@/hooks/useChartLines";
@@ -79,6 +80,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
           <span aria-label="24 hour change" style={{ fontFamily: MONO, color: TONE[change.tone] }}>{change.text}</span>
         </div>
         <TradeModeSwitch />
+        <TradeDeskSwitch desk="perps" />
       </header>
 
       <div className="nx-simple-chart">
@@ -102,6 +104,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
           <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
           <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>
         </button>
+        <TradeDeskFirst lead="Trade tab opens" />
       </div>
       {picking && <Suspense fallback={null}><MarketPicker symbol={symbol} ticks={ticks} onPick={pick} onClose={() => setPicking(false)} /></Suspense>}
     </div>

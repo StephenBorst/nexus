@@ -18,15 +18,23 @@ test("Trade goes to the last-used perp symbol, else the default; garbage never b
   }
 });
 
+test("Spot first: the tab opens Spot directly, whatever perp was last used", () => {
+  for (const s of ["PERP_BTC_USDC", null, "garbage"]) assert.equal(tradeHref(s, "spot"), "/token");
+  assert.equal(tradeHref("PERP_BTC_USDC", "perps"), "/perp/PERP_BTC_USDC");
+  assert.equal(tradeHref("PERP_BTC_USDC", undefined), "/perp/PERP_BTC_USDC");
+});
+
 test("active tab is the honest one; everything else lights nothing", () => {
   assert.equal(activeTabFor("/perp"), "trade");
   assert.equal(activeTabFor("/perp/PERP_ETH_USDC"), "trade");
+  assert.equal(activeTabFor("/token"), "trade", "Spot is a desk of the Trade tab");
+  assert.equal(activeTabFor("/token/abc"), "trade");
   assert.equal(activeTabFor("/markets"), "markets");
   assert.equal(activeTabFor("/proof"), "proof");
   assert.equal(activeTabFor("/proof/paper/x/"), "proof");
   assert.equal(activeTabFor("/lab"), "lab");
   assert.equal(activeTabFor("/LAB/"), "lab");
-  for (const p of ["/token", "/token/abc", "/portfolio", "/feed", "/arena", "/", "/labs", "/perpetual", "/proofs", "", undefined]) assert.equal(activeTabFor(p), null, String(p));
+  for (const p of ["/tokens", "/portfolio", "/feed", "/arena", "/", "/labs", "/perpetual", "/proofs", "", undefined]) assert.equal(activeTabFor(p), null, String(p));
 });
 
 test("keyboard: only a big visual-viewport shrink counts", () => {

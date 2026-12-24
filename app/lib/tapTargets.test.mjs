@@ -89,7 +89,7 @@ test("copilot dot and panel share one anchor position (2026-12-09)", () => {
 
 test("/proof bottom clears the floating launcher (2026-12-22 sweep: it covered table values)", () => {
   const f = src("../pages/proof/index.tsx");
-  assert.match(f, /readingShellClearLauncher\(isMobile, \{ top: 24 \}\)/);
+  assert.match(f, /readingShellClearLauncher\(isMobile, \{ top: isMobile \? 14 : 24 \}\)/);
 });
 
 test("coin names and the order book's Settings button have a finger-sized hit area on a phone, without a bigger box (2026-12-22)", () => {

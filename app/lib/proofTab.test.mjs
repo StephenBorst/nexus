@@ -17,6 +17,7 @@ test("the Proof tab renders /proof's page, embedded; /proof itself renders it wh
   const page = code("pages/proof/index.tsx");
   assert.doesNotMatch(page, /FeaturedLead|FamilyRadar/, "no story header or family radar");
   assert.match(page, /Strategies, on paper, in public/);
+  assert.match(page, /<ReadTable [^>]*titled=\{embedded\}/, "one intro, never two: /proof's header or the table's own title");
   assert.equal((page.match(/<ReadTable /g) || []).length, 1, "one table, one order, both places");
   assert.doesNotMatch(page, /OpenBoard|First30/, "the open board left Proof (2026-12-22)");
   assert.match(page, /className="nx-sheen"/, "/proof keeps its sheen; the embedded page adds none");

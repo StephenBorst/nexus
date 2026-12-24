@@ -8,6 +8,7 @@ import { useScreen } from "@orderly.network/ui";
 import { useOrderlyConfig } from "@/utils/config";
 import { openNavDrawer } from "@/components/CustomLeftNav";
 import { getSymbol } from "@/utils/storage";
+import { firstDesk } from "@/hooks/useTradeDesk";
 import { useBottomNavHidden } from "@/hooks/useBottomNavHidden";
 import { NAV_ITEMS, activeTabFor, tradeHref } from "@/lib/bottomNavRules.mjs";
 
@@ -51,7 +52,7 @@ export default function PhoneBottomNav() {
       window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       return;
     }
-    navigate(id === "trade" ? tradeHref(getSymbol()) : (href as string));
+    navigate(id === "trade" ? tradeHref(getSymbol(), firstDesk()) : (href as string));
   };
 
   return (<>
