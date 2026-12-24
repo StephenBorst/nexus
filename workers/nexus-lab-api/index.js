@@ -1243,7 +1243,7 @@ const worker = {
     ctx.waitUntil((async () => {
       try {
         const r = await ensureHousePaper(env);
-        if (!r.off) console.log(`[house-paper] ${r.running ?? 0} running${r.created.length ? `, created ${r.created.join(",")}` : ""}${r.issues.length ? `, issues: ${r.issues.join(" | ")}` : ""}`);
+        if (!r.off) console.log(`[house-paper] ${r.running ?? 0} running${r.created.length ? `, created ${r.created.join(",")}` : ""}${r.removed?.length ? `, stopped ${r.removed.join(",")}` : ""}${r.issues.length ? `, issues: ${r.issues.join(" | ")}` : ""}`);
       } catch (e) { console.error("[house-paper] setup failed:", String(e)); }
     })());
     // Hourly: classify each core symbol's trend regime (the momentum signal source),

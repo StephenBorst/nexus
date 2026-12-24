@@ -38,6 +38,7 @@ import { hourBucket, priceByHour } from "../../app/lib/basisStack.mjs";
 import { BASKET_COINS, BASKET_READS, RELATIVE_REVERSAL, basketContext } from "./relativeReversal.mjs";
 import { BASIS_GROUP_COINS, BASIS_GROUP_READS, BASIS_RELATIVE_FADE, basisGroupContext, finalBasisRows } from "./basisRelativeFade.mjs";
 import { XS_READS, xsContext } from "./xsRegimeMomo.mjs";
+import { isStopped } from "../../app/lib/readPipeline.mjs";
 
 const H = 3600000;
 export const REGISTERED_READ_MODE = "REGISTERED_READ";
@@ -66,6 +67,15 @@ export const seriesFor = (read) => Object.keys(READ_SERIES).filter((k) => k !== 
 export const usesRegisteredRead = (config) => config?.signalMode === REGISTERED_READ_MODE;
 /** The reads that need all 11 main-card coins loaded, or they sit out. */
 export const GROUP_READS = Object.freeze([...BASKET_READS, ...XS_READS]);
+/** How many of its group's markets each group read still needs recorded every hour before it can fire at all. A delisted coin
+ *  keeps its old rows, so it still counts as loaded above, but no new hour has a value for it: relative_reversal takes the
+ *  median of the rest, a ranking of all ten can't be made. The ops alert reads this (unreadMarkets.mjs); a new group read
+ *  adds its line, and registeredReadLive.test.mjs proves each number by cutting coins off. basis_relative_fade isn't here:
+ *  its nine-coin median is OKX's basis, not an Orderly market. */
+export const READ_GROUP_MIN = Object.freeze({
+  relative_reversal: Object.freeze({ coins: BASKET_COINS, min: RELATIVE_REVERSAL.minBasket }),
+  xs_regime_momo: Object.freeze({ coins: BASKET_COINS, min: BASKET_COINS.length }),
+});
 /** The coins a tick must load to run these reads on the watched coins: the watched ones, BTC (context), and the 11
  * main-card coins when a read needs the basket or the strength ranking (`GROUP_READS`), the nine basis coins when a read needs the basis group. */
 export function coinsFor(reads, watched) {
@@ -80,6 +90,7 @@ export function registeredReadRefusal(config) {
   if (config.mode !== "PAPER") return "registered reads run on paper only: no live trading without the read's own review";
   if (config.invertSignal) return "an inverted read is a new read: register it first";
   if (!BRAIN_READS.includes(config.read)) return `${config.read ? String(config.read).slice(0, 40) : "no read"} is not a registered read the brain runs`;
+  if (isStopped(config.read)) return `${config.read} is stopped`;
   return null;
 }
 

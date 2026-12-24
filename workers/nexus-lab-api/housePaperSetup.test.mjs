@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ensureHousePaper } from "./housePaperSetup.mjs";
+import { isStopped } from "../../app/lib/readPipeline.mjs";
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, YARDSTICK_IDS, housePaperConfig, housePaperWideConfig, yardstickConfig } from "../../app/lib/housePaper.mjs";
 
 function fakeKV(init = {}) {
@@ -12,8 +13,9 @@ function fakeKV(init = {}) {
   const puts = [];
   return { m, puts, get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { puts.push(k); m.set(k, v); } };
 }
-// every run the job sets up: the house contract's runs + the wide stop's (exit-wide-stop-prereg.md)
-const N = Object.keys(HOUSE_PAPER_IDS).length + Object.keys(HOUSE_PAPER_WIDE_IDS).length + Object.keys(YARDSTICK_IDS).length;
+// every run the job sets up: the house contract's runs (a stopped read has none) + the wide stop's (exit-wide-stop-prereg.md)
+const RUNNING = Object.entries(HOUSE_PAPER_IDS).filter(([read]) => !isStopped(read));
+const N = RUNNING.length + Object.keys(HOUSE_PAPER_WIDE_IDS).length + Object.keys(YARDSTICK_IDS).length;
 const ALL_IDS = [...Object.values(HOUSE_PAPER_IDS), ...Object.values(HOUSE_PAPER_WIDE_IDS), ...Object.values(YARDSTICK_IDS)];
 
 test("off unless HOUSE_PAPER_RUNS = true: writes nothing", async () => {
@@ -28,7 +30,7 @@ test("first run: every house run gets its config, a fresh record and a place on 
   const r = await ensureHousePaper({ NEXUS_AGENT: kv, HOUSE_PAPER_RUNS: "true" }, { now });
   assert.equal(r.created.length, N);
   assert.deepEqual(r.issues, []);
-  for (const [read, id] of Object.entries(HOUSE_PAPER_IDS)) {
+  for (const [read, id] of RUNNING) {
     assert.deepEqual(JSON.parse(kv.m.get(`agent:config:${id}`)), housePaperConfig(read));
     const st = JSON.parse(kv.m.get(`agent:state:${id}`));
     assert.equal(st.started_at, now);
@@ -68,6 +70,33 @@ test("later runs: nothing written; a changed config is reported, never rewritten
   kv.m.delete(`agent:config:${id2}`);
   await ensureHousePaper(env, { now: 4 });
   assert.equal(JSON.parse(kv.m.get(`agent:state:${id2}`)).started_at, 1);
+});
+
+test("a read the owner stops comes off the run list once flat, its record untouched; one holding a trade waits for exec", async () => {
+  const kv = fakeKV({ "agent:users": JSON.stringify(["0xabc"]) });
+  const env = { NEXUS_AGENT: kv, HOUSE_PAPER_RUNS: "true" };
+  await ensureHousePaper(env, { now: 1, stopped: () => false }); // both runs live, as before the switch
+  const flat = HOUSE_PAPER_IDS.xs_regime_momo, busy = HOUSE_PAPER_IDS.spot_absorb, wide = HOUSE_PAPER_WIDE_IDS.spot_absorb;
+  const record = (id, p) => kv.m.set(`agent:state:${id}`, JSON.stringify({ started_at: 1, current_position: p, paper_trades: [{ reason: "TP" }], paper_agg: { trades: 1 } }));
+  record(flat, null); record(busy, { symbol: "PERP_SOL_USDC", paper: true }); record(wide, null);
+  const kept = new Map([...kv.m].filter(([k]) => k !== "agent:users")), users = () => JSON.parse(kv.m.get("agent:users"));
+  const stopped = (r) => r === "xs_regime_momo" || r === "spot_absorb", before = users().length;
+
+  const r = await ensureHousePaper(env, { now: 2, stopped });
+  assert.deepEqual([r.removed.sort(), r.issues, r.created], [[flat, wide].sort(), [], []]);
+  assert.equal(users().length, before - 2);
+  assert.ok(users().includes(busy) && users().includes("0xabc") && !users().includes(flat));
+  assert.deepEqual(new Map([...kv.m].filter(([k]) => k !== "agent:users")), kept, "config, state and trades are not touched");
+  const puts = kv.puts.length;
+  assert.deepEqual((await ensureHousePaper(env, { now: 3, stopped })).removed, []);
+  assert.equal(kv.puts.length, puts, "never put back, and nothing to write");
+
+  // its state can't be read: it stays listed, said; once exec has closed the trade it goes
+  const get = kv.get; kv.get = async (k) => { if (k === `agent:state:${busy}`) throw new Error("kv down"); return get(k); };
+  assert.match((await ensureHousePaper(env, { now: 4, stopped })).issues.join(), /spot_absorb: stopped, but its record is unread/);
+  assert.ok(users().includes(busy));
+  kv.get = get; record(busy, null);
+  assert.deepEqual((await ensureHousePaper(env, { now: 5, stopped })).removed, [busy]);
 });
 
 test("the agent routes refuse every change to a house run, before any owner check; exec refuses a non-paper entry", () => {

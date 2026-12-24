@@ -184,12 +184,13 @@ test("every read with a house run has a paper setup the brain trades (2026-12-04
   const { PAPER_SETUPS, setupForDeploy, READ_PAPER_DEPLOY_PREFIX } = await import("../../app/lib/paperClaim.mjs");
   const { HOUSE_PAPER_IDS, housePaperConfig } = await import("../../app/lib/housePaper.mjs");
   const { BRAIN_READS, registeredReadRefusal } = await import("./registeredReadLive.mjs");
+  const { isStopped } = await import("../../app/lib/readPipeline.mjs");
   for (const read of Object.keys(HOUSE_PAPER_IDS)) {
     const s = PAPER_SETUPS[read];
     assert.ok(s, `${read} has a setup`);
     assert.deepEqual({ ...s.config }, { ...housePaperConfig(read) }, `${read}: its own wallet runs the house config exactly`);
     assert.ok(BRAIN_READS.includes(read), `${read}: the brain trades it`);
-    assert.equal(registeredReadRefusal(s.config), null, `${read}: the brain accepts the setup's config`);
+    assert.equal(registeredReadRefusal(s.config), isStopped(read) ? `${read} is stopped` : null, `${read}: the brain accepts the setup's config`);
     assert.equal(s.config.mode, "PAPER");
     assert.equal(s.config.invertSignal, false);
     assert.equal(setupForDeploy(s.deploy)?.axis, read, `${read}: its deploy link finds it`);

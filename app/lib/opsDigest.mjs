@@ -3,7 +3,7 @@
 // once an hour (workers/nexus-lab-api/opsDigest.mjs, :49 on the minute cron) and:
 //   • sends an ALERT the hour something changes that needs the owner: a paper wallet's parity turning DRIFT /
 //     UNVERIFIABLE (the bot and the grader disagree) or clearing, a strategy stopped or switched live, a background job
-//     or engine going quiet;
+//     or engine going quiet, a market our strategies trade unread for 12h or delisted (unreadMarkets.mjs);
 //   • sends the DIGEST once a day (the first run at or after DIGEST_HOUR_UTC): what needs the owner, each paper run
 //     (count, trades closed in the last 24h in R with their tape checks, the open trade or why it's quiet, parity),
 //     how many strategies run and are live, and what the revenue receivers hold that hasn't been swept to the Safe.
@@ -19,6 +19,7 @@ export const SWEEP_NUDGE_USDC = 100;
 import { tradesText } from "./paperRun.mjs";
 import { statusLine } from "./wireStatus.mjs";
 import { engineAlerts, enginesLines, quietWallets } from "./engineBeat.mjs";
+import { unreadAlerts, unreadLine, unreadState } from "./unreadMarkets.mjs";
 
 const BLOCKING_PARITY = new Set(["DRIFT", "UNVERIFIABLE"]);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -26,8 +27,8 @@ const fmtR = (r) => (r == null ? "R unread" : `${r > 0 ? "+" : r < 0 ? "−" : "
 const TAPE = { ON_TAPE: "✓", NEAR: "≈", OFF: "✗", NO_TRADES: "–", NO_DATA: "?", AVERAGED: "avg", PENDING: "…" };
 const EXIT = { TP: "target", SL: "stop", TIMEOUT: "time stop" };
 
-/** The state a run leaves for the next one to compare against. */
-export function digestState(facts) {
+/** The state a run leaves for the next one to compare against. `prev` = the state it compared with itself. */
+export function digestState(facts, prev = null) {
   return {
     at: facts.asOf,
     statuses: facts.statuses || {},
@@ -37,6 +38,8 @@ export function digestState(facts) {
     quietEngines: facts.engines ? quietWallets(facts.engines) : null,
     // Alerting jobs late on this run (jobBeats.mjs `alert`, the macro release log). Unread = null: no job alert next run.
     lateJobs: Array.isArray(facts.watchedJobs) ? facts.watchedJobs.filter((j) => j.late).map((j) => j.id) : null,
+    // Markets our strategies trade that are unread (unreadMarkets.mjs). A failed check keeps what the last run knew.
+    unreadMarkets: unreadState(prev?.unreadMarkets, facts.unread),
   };
 }
 
@@ -69,6 +72,8 @@ export function alertsFor(prev, facts) {
     out.push(...engineAlerts(p.quietEngines, facts.engines));
     out.push(...jobAlerts(p.lateJobs, facts.watchedJobs));
   }
+  // A state from before this check existed knows no unread market: {}, so one already unread is said once.
+  out.push(...unreadAlerts(p ? p.unreadMarkets || {} : null, facts.unread, facts.asOf));
   return out;
 }
 
@@ -90,7 +95,7 @@ export function jobAlerts(prevLate, jobs) {
 /** The first run's message: proves the bot reaches the owner's chat the day it ships, not at the next digest. */
 export const HELLO_TEXT = "<b>Nexus · digest is on</b>\n"
   + "Alerts come within the hour when something needs you: paper parity drifting, a strategy stopped or "
-  + "switched live, a background job going quiet. The daily digest comes at 15:49 UTC (8:49 in Denver). Read-only: nothing moves.";
+  + "switched live, a background job going quiet, a market unread for 12h. The daily digest comes at 15:49 UTC (8:49 in Denver). Read-only: nothing moves.";
 
 /** One alert message (Telegram HTML). */
 export function alertText(alerts) {
@@ -106,7 +111,9 @@ export function digestText(facts) {
   if (facts.pending?.length) for (const x of facts.pending) L.push(`· ${esc(x.text)}`);
   const drift = (facts.paper || []).filter((p) => BLOCKING_PARITY.has(p.parity));
   for (const p of drift) L.push(`· ${esc(p.axis)} parity reads ${esc(p.parity)}: explain it before trusting this run's numbers.`);
-  if (!facts.pending?.length && !drift.length) L.push("Nothing waiting on you.");
+  const stuck = (facts.unread?.rows || []).filter((r) => r.stuck.length);
+  for (const r of stuck) L.push(`· ${esc(unreadLine(r, facts.asOf))}`);
+  if (!facts.pending?.length && !drift.length && !stuck.length) L.push("Nothing waiting on you.");
 
   if (facts.paper?.length) {
     L.push("", "<b>Paper runs</b>");
@@ -124,6 +131,12 @@ export function digestText(facts) {
   }
 
   L.push("", "<b>Strategies</b>", esc(statusLine(facts.counts)));
+  if ("unread" in facts) {
+    const quiet = (facts.unread?.rows || []).filter((r) => !r.stuck.length), failed = facts.unread?.failed || [];
+    if (!facts.unread) L.push("Their markets couldn't be checked right now.");
+    for (const r of quiet) L.push(esc(unreadLine(r, facts.asOf)));
+    if (failed.length) L.push(esc(`Couldn't check: ${failed.join(", ")}.`));
+  }
 
   if (facts.receivers) {
     const r = facts.receivers;

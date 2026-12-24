@@ -1,5 +1,6 @@
 // ── The owner's Telegram digest + instant alerts: gather, compare, send (rules: app/lib/opsDigest.mjs) ─────────
-// Hourly at :49 on lab-api's minute cron. READS: the stored scoreboard (running / live), each paper wallet's state + config +
+// Hourly at :49 on lab-api's minute cron. READS: the stored scoreboard (running / live), the last
+// reading of every market our strategies trade (unreadMarkets.mjs), each paper wallet's state + config +
 // brain signal (NEXUS_AGENT), its tape checks (LAB_STORE), the graded events for parity
 // (parityEvents.mjs, as GET /agent/:a/parity), signed claims, and once a day the revenue
 // receivers' balances (revenue.mjs readRevenue, the RPCs /ops/revenue uses). WRITES only its own two keys:
@@ -31,12 +32,13 @@ import { readPulse } from "./routes-pulse.mjs";
 import { engineBeats } from "../../app/lib/engineBeat.mjs";
 import { RULE_CHECKS, ruleCheckLine } from "../../app/lib/ruleCheck.mjs";
 import { buildRuleCheck } from "./routes-rulecheck.mjs";
+import { findUnreadMarkets } from "./unreadMarkets.mjs";
 
 const DAY_MS = 86_400_000;
 const readJson = async (kv, key) => { try { const r = await kv.get(key); return r ? JSON.parse(r) : null; } catch { return null; } };
 
 /** Everything the digest and the alerts read, from KV. `statuses: null` = the board was unreadable. */
-export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), eventsFor = parityEvents, withReceivers = false, revenue = readRevenue } = {}) {
+export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), eventsFor = parityEvents, withReceivers = false, revenue = readRevenue, unreadFor = findUnreadMarkets } = {}) {
   const agentKv = env.NEXUS_AGENT || env.LAB_STORE;
   let board = null;
   for (const key of [scorecardKey, `${scorecardKey}:lastgood`]) { board = await readJson(env.LAB_STORE, key); if (board?.pipeline?.reads) break; board = null; }
@@ -82,6 +84,9 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   // lab-api's own scheduled jobs (jobBeats.mjs): any that stopped finishing.
   let jobs = null, watchedJobs = null;
   try { const beats = await readBeats(env); jobs = jobsLine(beats, nowMs); watchedJobs = alertJobs(beats, nowMs); } catch { jobs = "Job stamps unread right now."; }
+  // Markets our running strategies trade that have had no reading for 12h, delisted ones named. null = the check itself failed.
+  let unread = null;
+  try { unread = await unreadFor(env, { now: nowMs }); } catch (e) { console.error("[digest] market check failed:", String(e?.message || e)); }
   // Engine callers' heartbeat (engineBeat.mjs): every engine's last call, from the pulse (its own 5-min cache).
   let engines = null, ruleChecks = [];
   try { engines = engineBeats((await readPulse(env, { scorecardKey }))?.engineRecords, nowMs); } catch { engines = null; }
@@ -104,7 +109,7 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   pending.push(...sweepItems(await readJson(env.LAB_STORE, SWEEP_LAST_KEY)));
   const funnel = await funnelDigestLine(env, nowMs); // yesterday's funnel (funnelStore.mjs); null = nothing counted
   const crashes = await crashDigestLine(env, nowMs); // yesterday's crash screens; null = none
-  return { asOf: nowMs, ...(funnel ? { funnel } : {}), ...(crashes ? { crashes } : {}), boardAsOf: board?.asOf || null, statuses, counts: board ? pipelineStatus(board)?.counts || null : null, paper, pending, receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
+  return { asOf: nowMs, ...(funnel ? { funnel } : {}), ...(crashes ? { crashes } : {}), boardAsOf: board?.asOf || null, statuses, counts: board ? pipelineStatus(board)?.counts || null : null, paper, pending, receivers, watchdog, jobs, watchedJobs, unread, engines, ruleChecks };
 }
 
 /** Send one message to the owner's chat. Returns true only on Telegram's ok. */
@@ -122,12 +127,12 @@ export async function sendOwner(env, text, { fetchImpl = globalThis.fetch } = {}
 }
 
 /** One run: alerts for what changed, and the day's digest when due. */
-export async function runOpsDigest(env, { scorecardKey, nowMs = () => Date.now(), fetchImpl = globalThis.fetch, eventsFor, revenue } = {}) {
+export async function runOpsDigest(env, { scorecardKey, nowMs = () => Date.now(), fetchImpl = globalThis.fetch, eventsFor, revenue, unreadFor } = {}) {
   const now = nowMs();
   const day = new Date(now).toISOString().slice(0, 10);
   const sentToday = !!(await env.LAB_STORE.get(DIGEST_DAY_KEY(day)).catch(() => null));
   const due = digestDue(now, sentToday);
-  const facts = await gatherFacts(env, { scorecardKey, nowMs: now, withReceivers: due, ...(eventsFor ? { eventsFor } : {}), ...(revenue ? { revenue } : {}) });
+  const facts = await gatherFacts(env, { scorecardKey, nowMs: now, withReceivers: due, ...(eventsFor ? { eventsFor } : {}), ...(revenue ? { revenue } : {}), ...(unreadFor ? { unreadFor } : {}) });
   const prev = await readJson(env.LAB_STORE, DIGEST_STATE_KEY);
   const alerts = alertsFor(prev, facts);
   const out = { alerts: alerts.length, digest: false, sent: true };
@@ -136,7 +141,7 @@ export async function runOpsDigest(env, { scorecardKey, nowMs = () => Date.now()
   if (!prev) out.sent = await sendOwner(env, HELLO_TEXT, { fetchImpl });
   if (alerts.length && out.sent) out.sent = await sendOwner(env, alertText(alerts), { fetchImpl });
   // Remember what this run saw only once its alerts are out (or there were none) and the board was read.
-  if (out.sent && facts.statuses) await env.LAB_STORE.put(DIGEST_STATE_KEY, JSON.stringify(digestState(facts)));
+  if (out.sent && facts.statuses) await env.LAB_STORE.put(DIGEST_STATE_KEY, JSON.stringify(digestState(facts, prev)));
   if (due) {
     out.digest = await sendOwner(env, digestText(facts), { fetchImpl });
     if (out.digest) await env.LAB_STORE.put(DIGEST_DAY_KEY(day), String(now), { expirationTtl: 3 * 86400 });

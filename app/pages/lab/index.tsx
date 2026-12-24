@@ -406,7 +406,7 @@ export default function TheLabPage() {
           <div role="status" style={{ marginBottom: 12, padding: "10px 12px", border: `1px solid ${C.border}`, borderRadius: 8, fontFamily: "var(--nx-font-ui)", fontSize: 13, lineHeight: 1.5, color: C.text.fog }}>
             {canRunOnPaper(paperAxis)
               ? `Connect a wallet to run ${readTitle(paperAxis)} on paper. This link keeps your pick: once connected it loads that read and starts it on paper (one signature, no orders).`
-              : `${readTitle(paperAxis)} has no paper agent, so there is nothing to run on paper.`}
+              : `${readTitle(paperAxis)} is stopped or not a strategy we run, so there is nothing to run on paper.`}
           </div>
         )}
         {activeTab === "agent" && <AgentView />}

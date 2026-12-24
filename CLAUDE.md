@@ -42,9 +42,16 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
   - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
-  (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
+  (false for all 35; both pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
-  empty). `status` is display + gate only: a PR that stops a read must also take its bot off the run list.
+  empty). **Stopping one = `status: "stopped"`, nothing else** (2026-12-24, tested): the brain opens nothing new for it (`registeredReadRefusal`), the
+  hourly setup job takes its house + wide runs off `agent:users` once flat, "Run on paper" stops offering it. Keep its house id: that is its record on /proof.
+- **xs_regime_momo is STOPPED** (borst 2026-12-24, 0 trades): Orderly delisted WLD on 2026-12-23 and it needs all 11 coins or never fires. No 10-coin
+  replacement. Every other 11-coin strategy skips WLD and trades the rest (`relative_reversal` needs 8 of 11); WLD stays in their stored configs
+  and in coin_flip's frozen list on purpose: a changed config or rule is a new record. A read built on a coin group adds its line to `READ_GROUP_MIN`.
+- **Unread-market alert** (borst 2026-12-24, rules `app/lib/unreadMarkets.mjs`, runner lab-api `unreadMarkets.mjs`, inside the owner's hourly job): a market a
+  running strategy trades with no new `oi:hist` / `candle:hist` row for 12h = one Telegram alert naming who can't trade without it, and whether Orderly
+  delisted it; again if it gets worse, and when it is back. A failed check is said, never "fine". It stops nothing by itself.
 - The wire field `cleared: true` stays on the paid feed + the pulse headline: deployed readers check that name. It means live.
 - **Words** (borst 2026-12-23, `tools/check-copy.mjs`, in CI + `yarn test`; wins over every older line here that quotes "graded" copy): on screens, cards,
   API notes and in the assistant, a call **settles** from public price ("closed calls", "result"), a read is **measured** ("not measured"), the exit is the
@@ -1047,7 +1054,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `okxOiHist` only for it, so a failed OKX read never makes another read sit out. No usable OKX value for 14h
   (`OKX_OI_QUIET_MS`, longer than an event can outlive its last one) = it sits out and says so; never Orderly's OI instead.
   Fingerprinted on tape set 4 (`TAPES4_SHA256`: set 1 + a seeded OKX series). House run `0xea8d…92d4`, its own judgment page.
-- **Batch 14 · xs_regime_momo: REGISTERED, paper only** (borst's go 2026-12-23, no signature; counts from 2026-12-24T00:00Z;
+- **Batch 14 · xs_regime_momo: STOPPED 2026-12-24 (WLD delisted, top of this file); was registered, paper only** (borst's go 2026-12-23, no signature; counts from 2026-12-24T00:00Z;
   `docs/research/batch14-xs-regime-momo-prereg.md`, pinned above Results by `workers/nexus-lab-api/xsRegimeMomo.test.mjs`; body
   `xsRegimeMomo.mjs`): BTC's 4h trend UP → long one of the three strongest main-card coins vs BTC (72h, in its own volatility)
   on a 6h dip; DOWN → short one of the three weakest on a bounce; skipped when funding is crowded that way or unread; 24h

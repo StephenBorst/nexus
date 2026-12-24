@@ -10,7 +10,7 @@ import { readTape } from "./paperTape.mjs";
 import { withFullRecord } from "./runLedger.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { quietLine } from "../../app/lib/quietLine.mjs";
-import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
+import { REGISTERED_READS, isStopped } from "../../app/lib/readPipeline.mjs";
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -75,9 +75,10 @@ export async function handlePaperRun(parts, request, env) {
   // Each fill checked against Orderly's public 1-minute tape (paperTape.mjs). Unreadable = no tape block.
   let tape = null;
   try { tape = state ? await readTape(env.LAB_STORE, probe.wallet) : null; } catch { tape = null; }
-  // Why the wallet isn't trading right now (the brain's last check), only while it is flat. Display only.
+  // Why the wallet isn't trading right now (the brain's last check), only while it is flat. Display only. A stopped read has
+  // no checks any more: its last one would age into "the brain may be down".
   let quiet = null;
-  if (state && !state.current_position) {
+  if (state && !state.current_position && !isStopped(axis)) {
     try { quiet = quietLine(JSON.parse((await (env.NEXUS_AGENT || env.LAB_STORE).get(`agent:signal:${probe.wallet.toLowerCase()}`)) || "null")); } catch { quiet = null; }
   }
   // Each closed trade's MAE / MFE in R from the recorded hourly tape (excursion.mjs). One read per coin traded.

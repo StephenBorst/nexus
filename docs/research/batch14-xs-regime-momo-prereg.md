@@ -131,3 +131,8 @@ The cost every trade pays: 2.5 bps taker on entry + 2.5 bps on exit (5 bps round
 
 Registered 2026-12-23 on branch claude/peaceful-gates-irma4g. Fingerprint: 70 events, sha256
 `c5c27a9c33ecbdd1b42b1b11393d5ff3b052c301c0da47aabdebe288af6d3be6` (on tape set 3).
+
+**Stopped 2026-12-24 (borst), at 0 trades.** Orderly delisted WLD on 2026-12-23 at 08:00 UTC. The rule ranks all ten coins
+against BTC every hour, and an hour with one of them missing has no ranking, so it can never fire again. It was registered to
+count from 2026-12-24T00:00Z, after the delisting, so it never had an event that counted. Nothing about the rule was changed, and
+no 10-coin version replaces it. Its page, fingerprint and paper record stay as they are.

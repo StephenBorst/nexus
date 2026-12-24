@@ -92,3 +92,15 @@ test("claims that can't be read = 503 on paper-counts (nothing cached) and on a 
   const run = await handlePaperRun(["signals", "paper-run", "session_fade"], new Request("https://x/signals/paper-run/session_fade"), env);
   assert.equal(run.status, 503);
 });
+
+test("a stopped strategy keeps its paper page and its trades, with no 'waiting' line from a check that no longer runs", async () => {
+  const signal = JSON.stringify({ direction: "NONE", reason: "no signal", timestamp: 1 });
+  const page = async (axis) => {
+    const id = HOUSE_PAPER_IDS[axis];
+    const env = { NEXUS_AGENT: kv({ [`agent:state:${id}`]: JSON.stringify({ started_at: 1, current_position: null, paper_agg: { trades: 1, wins: 1 }, paper_trades: [{ symbol: "PERP_ETH_USDC", direction: "LONG", opened_at: Date.UTC(2026, 11, 25), closed_at: Date.UTC(2026, 11, 26), reason: "TP", pnl: 1 }] }), [`agent:signal:${id}`]: signal }), LAB_STORE: kv() };
+    return (await handlePaperRun(["signals", "paper-run", axis], new Request("https://x/"), env)).json();
+  };
+  const stopped = await page("xs_regime_momo"), running = await page("session_fade");
+  assert.deepEqual([stopped.ok, stopped.count, stopped.trades.length, stopped.quiet], [true, 1, 1, null]);
+  assert.equal(running.quiet.stale, true, "a running one's old check still says so");
+});

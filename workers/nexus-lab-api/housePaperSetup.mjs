@@ -6,13 +6,17 @@
 // trades like any paper agent, the brain computes the read (registeredReadLive.mjs).
 // The wide-stop runs (exit-wide-stop-prereg.md Part 2, signed 2026-12-11) are set up by the same job, the same way: their
 // own ids, the read's house config with exitContract R_CONTRACT_WIDE. So are the two yardstick bots (yardstickBots.mjs).
+// A read the owner stopped (`status: "stopped"`, readPipeline.mjs) is never set up, and its runs come off agent:users once
+// flat. One still holding a trade stays until exec has closed it by its own rules. Its config, state and ledger are never
+// touched, so its record stays on /proof.
 import { HOUSE_PAPER_IDS, HOUSE_PAPER_WIDE_IDS, YARDSTICK_IDS, housePaperPlan } from "../../app/lib/housePaper.mjs";
+import { isStopped } from "../../app/lib/readPipeline.mjs";
 
-export async function ensureHousePaper(env, { now = Date.now() } = {}) {
+export async function ensureHousePaper(env, { now = Date.now(), stopped = isStopped } = {}) {
   if (env.HOUSE_PAPER_RUNS !== "true") return { ok: true, off: true, created: [], issues: [] };
   const KV = env.NEXUS_AGENT;
   if (!KV) return { ok: false, error: "no NEXUS_AGENT binding", created: [], issues: [] };
-  const created = [], issues = [], running = [];
+  const created = [], issues = [], running = [], off = [];
   const runs = [
     ...Object.entries(HOUSE_PAPER_IDS).map(([read, id]) => ({ read, id, wide: false })),
     ...Object.entries(HOUSE_PAPER_WIDE_IDS).map(([read, id]) => ({ read, id, wide: true })),
@@ -20,6 +24,13 @@ export async function ensureHousePaper(env, { now = Date.now() } = {}) {
   ];
   for (const { read, id, wide, yardstick = false } of runs) {
     const name = wide ? `${read} (wide stop)` : read;
+    if (!yardstick && stopped(read)) {
+      try {
+        const raw = await KV.get(`agent:state:${id}`);
+        if (!raw || !JSON.parse(raw)?.current_position) off.push(id);
+      } catch (e) { issues.push(`${name}: stopped, but its record is unread, so it stays listed (${String(e?.message || e).slice(0, 80)})`); }
+      continue;
+    }
     let stored;
     try { const raw = await KV.get(`agent:config:${id}`); stored = raw ? JSON.parse(raw) : null; }
     catch (e) { issues.push(`${name}: config unread (${String(e?.message || e).slice(0, 80)})`); continue; }
@@ -35,15 +46,17 @@ export async function ensureHousePaper(env, { now = Date.now() } = {}) {
     }
     running.push(id);
   }
-  // agent:users: re-read right before the write, and write only when a house id is missing (the first run, normally)
-  if (running.length) {
-    const users = JSON.parse((await KV.get("agent:users")) || "[]");
-    const missing = running.filter((id) => !users.includes(id));
-    if (missing.length) {
+  // agent:users: re-read right before the write, and write only when a running id is missing or a stopped one is still there
+  const removed = [];
+  if (running.length || off.length) {
+    const wrong = (users) => running.some((id) => !users.includes(id)) || off.some((id) => users.includes(id));
+    if (wrong(JSON.parse((await KV.get("agent:users")) || "[]"))) {
       const fresh = JSON.parse((await KV.get("agent:users")) || "[]");
-      for (const id of missing) if (!fresh.includes(id)) fresh.push(id);
-      await KV.put("agent:users", JSON.stringify(fresh));
+      removed.push(...off.filter((id) => fresh.includes(id)));
+      const next = fresh.filter((id) => !off.includes(id));
+      for (const id of running) if (!next.includes(id)) next.push(id);
+      await KV.put("agent:users", JSON.stringify(next));
     }
   }
-  return { ok: true, created, issues, running: running.length };
+  return { ok: true, created, issues, running: running.length, removed };
 }

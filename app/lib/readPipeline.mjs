@@ -1,7 +1,9 @@
 // ── The read registry: every strategy we test in public (open testing, 2026-12-23) ───────────────
 // One entry per read: the scoreboard axis that IS the rule (frozen in code), the side it trades, the moment its events
 // count from, the page that registered it, its own paper wallet if it has one, and two switches set BY HAND:
-//   status  "running" | "stopped". Stopped = the owner stopped it: shown as Stopped, never live. No job sets it.
+//   status  "running" | "stopped". Stopped = the owner stopped it: shown as Stopped, never live. No job sets it. The switch
+//           also ends its paper trading: the brain opens nothing new for it (registeredReadLive.mjs) and the hourly setup job
+//           takes its house run off the run list once it is flat (housePaperSetup.mjs). Its record stays.
 //   live    false until the owner turns it on in a reviewed PR. The ONE switch the paid feed, the house caller and
 //           live-plan signing open on (`isLive`). Nothing measured here can turn it on, and turning it on places no order.
 // There is no stage, lock, verdict or badge (docs/research/open-testing-2026-12-23.md): screens print the raw record.
@@ -413,6 +415,8 @@ const CODED_READS = Object.freeze([
   }),
   // Batch 14 (batch14-xs-regime-momo-prereg.md, borst's go 2026-12-23, paper only, no signature needed: open-observatory.md):
   // with BTC's 4h trend up, the strongest coins vs BTC bought on a dip; with it down, the weakest sold on a bounce.
+  // STOPPED 2026-12-24 (borst): it ranks all ten coins against BTC or nothing, and Orderly delisted WLD on 2026-12-23 08:00
+  // UTC, so it can never fire again. Not replaced by a 10-coin version.
   Object.freeze({
     axis: "xs_regime_momo",
     side: "BOTH",
@@ -421,7 +425,7 @@ const CODED_READS = Object.freeze([
     holdout: true,
     gradedExit: true,
     paperWallet: null,
-    status: "running",
+    status: "stopped",
     live: false,
   }),
   // Batch 15 (batch15-oi-flush-snap-prereg.md, borst's go 2026-12-23, paper only, no signature needed): price and OKX's open
@@ -459,6 +463,8 @@ export const REGISTERED_READS = Object.freeze(CODED_READS.map((r) => (r.paperWal
 
 export const registeredMs = (reg) => Date.parse(reg.registeredAt);
 export const registrationFor = (axis) => REGISTERED_READS.find((r) => r.axis === axis) || null;
+/** Did the owner stop this strategy? */
+export const isStopped = (axis) => registrationFor(axis)?.status === "stopped";
 
 /**
  * Whether a read may be sold, posted by its house caller or signed for a live plan: registered, running, and switched
