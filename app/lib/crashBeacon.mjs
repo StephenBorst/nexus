@@ -1,6 +1,6 @@
 // The crash screen's one beacon (rules + exactly what is sent: crashReport.mjs). Fire-and-forget; each distinct crash once a
 // tab. Do Not Track and Global Privacy Control turn it off, and it runs only on our own site, never in local dev or CI.
-// OFF until public/config.js says VITE_CRASH_COUNTS "true": the privacy page must name it first.
+// ON since 2026-12-24 (public/config.js VITE_CRASH_COUNTS "true"), once the privacy page named it. Anything else = nothing sent.
 import { crashKey, crashOf } from "./crashReport.mjs";
 
 export const CRASH_FLAG = "VITE_CRASH_COUNTS";

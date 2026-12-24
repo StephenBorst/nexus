@@ -32,8 +32,8 @@ test("once a tab; off with Do Not Track or Global Privacy Control, off our own s
   assert.equal(go(undefined), false); assert.equal(go({}), false);
 });
 
-test("switched off in public/config.js until the privacy page names it; off or missing = nothing sent", () => {
-  assert.match(readFileSync(new URL("../../public/config.js", import.meta.url), "utf8"), /"VITE_CRASH_COUNTS": "false"/);
+test("switched on in public/config.js (the privacy page names it); off or missing = nothing sent", () => {
+  assert.match(readFileSync(new URL("../../public/config.js", import.meta.url), "utf8"), /"VITE_CRASH_COUNTS": "true"/);
   for (const cfg of [{ VITE_CRASH_COUNTS: "false" }, {}, undefined]) { const w = win({ __RUNTIME_CONFIG__: cfg }); assert.equal(reportCrash({ chunk: false, name: "Error", stack: STACK }, w), false); assert.equal(w.sent.length, 0); }
 });
 

@@ -3016,7 +3016,7 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   workers.dev fetch between two workers of one account. It checks the app on pages.dev; our own domain needs an OUTSIDE monitor.
 - **`GET /health`** (lab-api `routes-health.mjs`): 200 / 503, ages only, for that outside monitor; includes the ops monitor's own beat.
 - **Crash screens** (`app/lib/crashReport.mjs`, `POST /crash`): page, kind, type, our file:line. Never a message, URL, wallet or id; off
-  with DNT / GPC. **OFF** (`VITE_CRASH_COUNTS` "false" in public/config.js, test-pinned) until the privacy page names it. Then yesterday's
+  with DNT / GPC. **ON** since 2026-12-24 (`VITE_CRASH_COUNTS` "true" in public/config.js, test-pinned; the privacy page names it). Yesterday's
   count is a digest line. A new field here = the privacy page first.
 - **Backups** (`tools/backup/kvBackup.mjs`, tested end to end on a stand-in API): run by hand, encrypted, never inside this public repo.
   Trading keys, one-time codes and in-flight orders are in `NEVER_COPY`: a new key family like that joins it. A new KV namespace joins
