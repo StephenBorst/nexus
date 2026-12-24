@@ -32,9 +32,9 @@ An outside monitor closes that hole.
 
 ## Crash screens
 
-**Switched off for now.** The privacy page has to name these counts first. After that, `VITE_CRASH_COUNTS` in `public/config.js`
-goes from `"false"` to `"true"` (and the test that pins it).
+**On since 2026-12-24**, after the privacy page named these counts. To switch it off, set `VITE_CRASH_COUNTS` in
+`public/config.js` to `"false"` (and change the test that pins it).
 
-Once on: when the app's crash screen shows, the browser sends which page, the error's type, and the file and line of our own code.
+When the app's crash screen shows, the browser sends which page, the error's type, and the file and line of our own code.
 No message, URL, wallet or id is sent, and Do Not Track / Global Privacy Control turn it off (`app/lib/crashReport.mjs`).
 The digest shows yesterday's total and the three most common. A crash right after a deploy usually means that deploy.
