@@ -30,3 +30,11 @@ test("DEACTIVATE reports a live position it leaves open (leftOpen + warning)", (
   assert.match(route, /state\.backstop_cleanup/, "names an old backstop whose cancel never went through");
   assert.match(route, /\{ ok: true, leftOpen, \.\.\.\(staleStops \? \{ staleStops \} : \{\}\), warning \}/);
 });
+
+test("DEACTIVATE keeps the wallet on the worker's list while a closed trade still waits to be saved", () => {
+  const start = src.indexOf("// DELETE /agent/:address — deactivate");
+  const route = src.slice(start, src.indexOf("// POST /agent/:address/kill", start));
+  assert.match(route, /unsaved = !!state\.unsaved_trades\?\.length;/);
+  assert.match(route, /if \(usersRaw && !unsaved\) \{\s*const users = /, "exec only sends it again for wallets on agent:users");
+  assert.doesNotMatch(route, /delete state\.unsaved_trades|unsaved_trades = /);
+});

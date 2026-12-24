@@ -620,10 +620,12 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **2 forced closes (`NO_STOP`) in 24h = the agent switches itself off**, once flat (`app/lib/autoPause.mjs`: `state.forced_closes`,
     `state.auto_pause`). Only its owner turns it on again; the count stays, so a third inside the day pauses it at once.
   - **TWAP never beside a live agent** (`app/lib/twapGate.mjs`, until TWAP uses `sendOrder`): refused both ways round by lab-api, and exec
-    asks before every slice (a live agent = the TWAP is stopped; unread = no slice). A TWAP on a wallet with no live agent still runs
+    asks before every slice (a live agent = the TWAP is stopped; unread = no slice). An agent that is off never blocks one, even with a position
+    a kill gave up on (only a kill still pending does). A TWAP on a wallet with no live agent still runs
     unguarded, and the live-entry pause doesn't stop it.
   - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`; a row
-    the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. Optional SQL:
+    the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. DEACTIVATE keeps the wallet on
+    `agent:users` until it is saved. Optional SQL:
     `docs/runbooks/agent-trades-reason.sql`.
 - **Graded-exit contract** (`exitContract:"R_CONTRACT"`, `app/lib/gradedExit.mjs`): stop 1.2× H4 ATR-14, target 1.5×,
   168h. **PAPER ONLY**: `gradedExitRefusal` refuses non-PAPER configs and extra exit parts (exec at the top of
