@@ -83,7 +83,8 @@ export function twapFitsKey({ now, durationMin, expiresAt }) {
 
 /**
  * Spec §C on the session path: does this config change need the per-request challenge? Arming
- * AUTONOMOUS, or raising its `capitalPerTrade` or `leverage`. Lowering, PAPER and ASSISTED never do.
+ * AUTONOMOUS, or raising its `capitalPerTrade`, `leverage` or a daily limit: `maxDailyLossUsdc`, `maxTradesPerDay`, and the
+ * opt-in `maxDailyLossR` (where 0 or unset = no limit, so switching it off is a raise too). Lowering, PAPER and ASSISTED never do.
  * The challenge itself is routes-key.mjs `checkChallenge`, enforced always (not behind AUTH_V2).
  */
 export function configChallengeNeeded(prev, next) {
@@ -94,5 +95,6 @@ export function configChallengeNeeded(prev, next) {
     if (!Number.isFinite(b)) return false;
     return !Number.isFinite(a) || b > a;
   };
-  return up("capitalPerTrade") || up("leverage");
+  const rCap = (c) => (Number(c?.maxDailyLossR) > 0 ? Number(c.maxDailyLossR) : Infinity);
+  return ["capitalPerTrade", "leverage", "maxDailyLossUsdc", "maxTradesPerDay"].some(up) || rCap(next) > rCap(prev);
 }

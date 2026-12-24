@@ -80,7 +80,7 @@ action + amount; `logic.mjs verifyV2`), on top of a session:
 - withdraw;
 - registering or rotating a key;
 - arming AUTONOMOUS;
-- raising `capitalPerTrade` or leverage.
+- raising `capitalPerTrade`, leverage or a daily limit (`maxDailyLossUsdc`, `maxTradesPerDay`, `maxDailyLossR`; added 2026-12-24).
 
 The challenge already exists, flag-gated, and v2 turns it on for these steps. Withdrawal itself is unchanged: Orderly
 still needs the wallet's own EIP-712 `Withdraw` signature, and the receiver is the wallet.

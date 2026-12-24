@@ -169,8 +169,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   NO Git connection: deployed only by `.github/workflows/deploy.yml` (push to main, or `workflow_dispatch` "Build &
   Deploy to Cloudflare Pages"). deploy.yml runs tests, builds, `wrangler pages deploy build/client`, and redeploys
   **nexus-lab-api, nexus-agent-exec, nexus-agent-brain, nexus-carry-engine** from committed source: commit worker
-  changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor is a
-  manual `npx wrangler deploy`.
+  changes (a var set only in the dashboard is overwritten by wrangler.toml; secrets persist). nexus-ledger-anchor
+  ships with it too.
 - `wrangler pages deploy` compiles `./functions` from the repo root (the call-permalink Function).
 - **PR previews** (borst 2026-12-18; guardrails pinned by `tools/prPreview.test.mjs`): pr-checks.yml's "Preview deploy"
   job takes the Bundle budget job's build (same command as deploy.yml, an artifact kept 1 day) and runs `wrangler pages
@@ -227,7 +227,9 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   (`/v1/public/info`, unknown = priced but not ranked, never 8h). **A market that leaves Orderly** keeps the last price seen (`markPx`), earns
   nothing while gone, and is closed at that price once exec's two witnesses hold for 10 min (`carryDelisted.test.mjs`): never mark a leg at its entry.
 - **nexus-ledger-anchor**: hourly anchor + `runMonitor` (Telegram ops alerts: signer gas, ledger drift >6h, brain down
-  >15 min via `ops:brain:heartbeat`, exec down >10 min, lab-api scheduler down >15 min via `ops:labapi:beat:m1`). `GET /monitor-now`.
+  >15 min via `ops:brain:heartbeat`, exec down >10 min, lab-api scheduler down >15 min via `ops:labapi:beat:m1`).
+  `GET /monitor-now` + `/anchor-now` need header `x-anchor-token` = secret `ANCHOR_TRIGGER_TOKEN` (16+ characters, fail closed, `manualTrigger.mjs`); the worker
+  has no public address (`workers_dev` + `preview_urls` false, no route; test-pinned).
 - **lab-api job heartbeats** (2026-11-16, `workers/nexus-lab-api/jobBeats.mjs`): the minute grader (every 5th minute), on-chain
   watchdog, paper tape check, paper judge, scoreboard rebuild and (2026-12-13) the macro release log each stamp `ops:labapi:beat:{job}` (NEXUS_AGENT, one key per
   job) after a run that finished; the daily digest's "Background jobs" line names any late one (`jobsLine`, own limits); a job marked `alert` (the macro log) also alerts hourly.
@@ -633,7 +635,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
     asks before every slice (a live agent = the TWAP is stopped; unread = no slice). An agent that is off never blocks one, even with a position
     a kill gave up on (only a kill still pending does). A TWAP on a wallet with no live agent still runs
     unguarded, and the live-entry pause doesn't stop it.
-  - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`; a row
+  - **A closed live trade is never lost** (`tradeLog.mjs`): a `reason` the table refuses is saved as `SL` with the real one in `strategy`, and every
+    reader puts it back (`restoreReason`, `app/lib/tradeReason.mjs`; `/agents/ledger` serves the stored word, its hash covers it); a row
     the database didn't take waits in `state.unsaved_trades` and is sent again after asking whether it landed. DEACTIVATE keeps the wallet on
     `agent:users` until it is saved. Optional SQL:
     `docs/runbooks/agent-trades-reason.sql`.
@@ -1771,6 +1774,10 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   read with 502 `orderly_error`, never an empty book.
 - Never put a wallet key or signature in a routine or a scheduled task.
 
+- **A live agent's daily limits** (borst 2026-12-24, `configChallengeNeeded`, tested): on the session path, raising `maxDailyLossUsdc`, `maxTradesPerDay` or
+  `maxDailyLossR` (or switching that one off) needs the fresh confirmation signature, like size and leverage; lowering never does. `paper/reset` zeroes the
+  day's counts only for a PAPER agent (`paperReset.mjs`): nothing else in lab-api may touch a running day. The old walletSig path has no such
+  step (the Bankr skill still uses it): it closes when the skill moves.
 - **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
   own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
   leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new

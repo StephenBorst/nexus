@@ -10,6 +10,7 @@
 // ownership, so nobody can squat a roster slot for someone else's address.
 // Arena-minted webhook tokens are FREE but scoped to signalMode EXTERNAL (the
 // hook route enforces it) so they can't become a ride around the PRO webhook gate.
+import { restoreReason } from "../../app/lib/tradeReason.mjs";
 import { walletLegs, tapeSummary, addSummaries } from "../../app/lib/paperTape.mjs";
 import { PTAPE_KEY } from "./paperTape.mjs";
 import { json, normalizeAddress, recoverEthAddress } from "./shared.mjs";
@@ -488,7 +489,7 @@ export async function handleArena(parts, request, env) {
           `${env.SUPABASE_URL}/rest/v1/agent_trades?wallet_address=eq.${address}&order=closed_at.desc&limit=20`,
           { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` } }
         );
-        if (r.ok) liveRows = await r.json();
+        if (r.ok) liveRows = (await r.json()).map(restoreReason);
       } catch (e) { console.error("[arena] supabase detail error:", e); }
     }
 

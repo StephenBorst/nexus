@@ -3,11 +3,12 @@
 // reason it doesn't know (a fixed list, an enum or a short column: the row was sent again with the SAME word), and the
 // database not answering. Now:
 //   1. A refused word is sent again, whole row, as REASON_FALLBACK, a word the table is known to hold. The real reason is
-//      kept in `strategy`, so nothing on the record claims an ordinary stop.
+//      kept in `strategy` and put back when the row is read (app/lib/tradeReason.mjs), so no screen shows an ordinary stop.
 //   2. A row nobody saved waits in state.unsaved_trades and is sent again every tick, after asking whether it landed.
 // Pure but for `request(method, path, body)` → { ok, status, text }. Tests: tradeLog.test.mjs, liveExecution.test.mjs.
 
-export const REASON_FALLBACK = "SL";          // in the live table since May 2026
+import { REASON_FALLBACK, parkReason } from "../../app/lib/tradeReason.mjs";
+
 export const UNSAVED_MAX = 50;
 export const UNSAVED_ALERT_TRIES = 5;         // said once, after about five minutes
 export const UNSAVED_SLOW_EVERY = 30;         // and from then on it is asked every half hour, not every minute
@@ -19,7 +20,6 @@ export function valueRefused(text) {
   try { return BAD_VALUE.has(String(JSON.parse(text)?.code)); } catch { return false; }
 }
 
-const mapped = (row) => ({ ...row, reason: REASON_FALLBACK, ...("strategy" in row ? { strategy: [row.strategy, row.reason].filter(Boolean).join(" · ") } : {}) });
 /** The row without the columns added after the table was made. */
 function coreOf({ entry_order_id, close_order_id, parent_id, exit_seq, strategy, source_leader, ...core }) { return core; }
 
@@ -38,7 +38,7 @@ export async function saveTrade(row, request) {
   if (full?.ok) return { saved: true, as: "full" };
   if (final(full)) return { saved: false, why };
   const word = valueRefused(full.text) && row.reason !== REASON_FALLBACK;
-  for (const [as, r] of [...(word ? [["mapped", mapped(row)]] : []), ["core", coreOf(row)], ...(row.reason !== REASON_FALLBACK ? [["core_mapped", coreOf(mapped(row))]] : [])]) {
+  for (const [as, r] of [...(word ? [["mapped", parkReason(row)]] : []), ["core", coreOf(row)], ...(row.reason !== REASON_FALLBACK ? [["core_mapped", coreOf(parkReason(row))]] : [])]) {
     const res = await put(r);
     if (res?.ok) return { saved: true, as, why };
     if (final(res)) return { saved: false, why };

@@ -21,6 +21,28 @@ function kv() {
   return { m, async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); } };
 }
 
+test("§C: raising a live agent's daily limits needs the challenge; lowering them, or any change off live, doesn't", () => {
+  const live = { mode: "AUTONOMOUS", capitalPerTrade: 30, leverage: 5, maxDailyLossUsdc: 5, maxTradesPerDay: 4 };
+  const asks = (prev, next) => configChallengeNeeded({ ...live, ...prev }, { ...live, ...next });
+  for (const k of ["maxDailyLossUsdc", "maxTradesPerDay"]) {
+    assert.equal(asks({}, { [k]: live[k] + 1 }), true, k);
+    assert.equal(asks({}, { [k]: String(live[k] + 1) }), true, `${k} as text`);
+    assert.equal(asks({ [k]: undefined }, {}), true, `${k} set for the first time`);
+    assert.equal(asks({}, { [k]: 1 }), false, `${k} lowered`);
+    assert.equal(asks({}, { [k]: 50, mode: "PAPER" }), false);
+    assert.equal(asks({ mode: "ASSISTED" }, { [k]: 50, mode: "ASSISTED" }), false);
+    assert.equal(asks({ mode: "ASSISTED", [k]: 50 }, { [k]: 50 }), true, "raised while off live: going live asks");
+    assert.equal(asks({}, { [k]: live[k] + 1, capitalPerTrade: 1, leverage: 1 }), true, "a smaller size doesn't pay for it");
+  }
+  assert.equal(asks({ maxDailyLossR: 3 }, { maxDailyLossR: 4 }), true);
+  for (const off of [undefined, 0, null]) {
+    assert.equal(asks({ maxDailyLossR: 3 }, { maxDailyLossR: off }), true, "switching the R stop off is a raise");
+    assert.equal(asks({ maxDailyLossR: off }, { maxDailyLossR: 3 }), false, "switching it on is a limit");
+    assert.equal(asks({ maxDailyLossR: off }, { maxDailyLossR: undefined }), false);
+  }
+  assert.equal(asks({}, {}), false, "nothing changed");
+});
+
 test("§C: arming AUTONOMOUS, or raising its size or leverage, needs the challenge; nothing else does", () => {
   const live = { mode: "AUTONOMOUS", capitalPerTrade: 30, leverage: 5 };
   assert.equal(configChallengeNeeded(null, live), true, "first activation live");
