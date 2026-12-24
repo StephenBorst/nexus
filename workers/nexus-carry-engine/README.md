@@ -12,12 +12,24 @@ and the funding carry survives.
 - The blocker is **fees, not signal**: 24h taker ≈ breakeven; **24h maker nets ~+$19/$1000/60d
   (~12%/yr, 85% carry)**. Maker (post-only) execution is mandatory — taker is not deployable.
 
+- **Read these numbers with care (2026-12-24):** `relvalue4.mjs` still reads every rate as 8h, so markets that fund every 4h are
+  counted at half and ranked too low. They have not been re-run since the engine was fixed.
+
+## Measurement changes to the paper record (2026-12-24)
+The stored record was not rewritten; what it says before this change was measured the old way.
+- **Funding by each market's own period.** Before, a 4h market was ranked and paid at half its real rate.
+- **A market that leaves Orderly** keeps its last seen price and is closed at it. Before, its leg went back to its entry price: equity
+  rose $9.22 in the hour after WLD was delisted (2026-12-23 08:00 UTC). The record doesn't keep past books, so that WLD was the leg is
+  inferred, not proven.
+- **A resized leg** banks its P&L at the old size first. Before, a sector dropping out rescaled P&L the other legs already had.
+
 ## Modules (one engine, shared with the backtest)
 - `carryBasket.mjs` — pure construction: `buildTargetBook` / `diffBook` / funding+price PnL /
   neutrality guard. `relvalue4.mjs` imports it → research == deployed behavior (13 tests).
 - `carryPaper.mjs` — `stepPaper` paper-execution stepper (funding accrual, scheduled
   rebalance, maker fills, MTM) + `summarize` (equity, carry-share attribution) (9 tests).
-- `carryLive.mjs` — `snapshotFromFutures` adapter for `GET /v1/public/futures` (4 tests).
+- `carryLive.mjs` — `snapshotFromFutures` adapter for `GET /v1/public/futures`: every rate leaves here per 8 hours, converted by the
+  market's own `funding_period` (`fundingPeriods`, `/v1/public/info`, last list kept in KV `carry:periods:v1`).
 - `index.js` — cron + read-only HTTP shell. **PAPER only, no keys, no orders.**
 
 Run tests: `node --test workers/nexus-carry-engine/carryBasket.test.mjs` (and `carryPaper`, `carryLive`).
@@ -25,7 +37,7 @@ Run tests: `node --test workers/nexus-carry-engine/carryBasket.test.mjs` (and `c
 ## Endpoints
 - `GET /carry/health` — `{ ok, mode, legs, rebalances, lastTickAgeSec }`
 - `GET /carry/status` — current book (12 legs), config, coverage, summary
-- `GET /carry/record` — summary + equity curve (for the public track-record UI)
+- `GET /carry/record` — summary + equity curve (for the public track-record UI) + `delisted`, the legs closed because Orderly dropped the market
 - `POST /carry/tick` / `POST /carry/reset` — ops, gated by `x-carry-token` header
 
 ## Deploy handoff (needs CF auth)

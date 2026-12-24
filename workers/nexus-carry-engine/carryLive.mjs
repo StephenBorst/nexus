@@ -1,13 +1,19 @@
 // ── nexus-carry-engine · LIVE DATA ADAPTER (pure) ─────────────────────────────
 // Turns Orderly's public futures rows into the { funding, mark } snapshot the paper
 // stepper (and later the live executor) consume. Pure so it's unit-tested; the actual
-// fetch lives in index.js. Filters to the tagged universe and drops anything missing a
-// usable mark or funding rate.
+// fetch lives in index.js. Filters to the tagged universe.
+//
+// Orderly quotes each market's rate for that market's OWN period (8h, 4h or 1h). This is the ONE place it becomes the
+// same money per 8 hours, so ranking, funding and the live executor all compare like with like. Until 2026-12-24 every
+// rate was read as 8h: a 4h market ranked, and was paid, at half of what it really pays.
 import { SECTORS, sectorMap, bareTicker } from "./carryBasket.mjs";
+import { eightHourRate, periodsFromInfo } from "../../app/lib/funding.mjs";
 
-// snapshotFromFutures(rows) — rows = data.rows from GET /v1/public/futures
-//   funding = last realized 8h rate (est_funding_rate fallback); mark = mark_price.
-export function snapshotFromFutures(rows, sectors = SECTORS) {
+// snapshotFromFutures(rows, periods) — rows = data.rows from GET /v1/public/futures; periods = { symbol: hours }
+//   funding = last realized rate (est_funding_rate fallback) per 8 HOURS; mark = mark_price.
+//   A market whose period isn't known has no funding here (it can't be ranked), never an assumed 8h. It keeps its mark,
+//   so a leg already held in it is still priced.
+export function snapshotFromFutures(rows, periods, sectors = SECTORS) {
   const sm = sectorMap(sectors);
   const funding = {}, mark = {};
   for (const r of rows || []) {
@@ -18,10 +24,31 @@ export function snapshotFromFutures(rows, sectors = SECTORS) {
     const m = Number(r.mark_price ?? r.index_price);
     const fRaw = r.last_funding_rate != null ? r.last_funding_rate
       : (r.est_funding_rate != null ? r.est_funding_rate : null);
-    const f = fRaw != null ? Number(fRaw) : NaN;
-    if (m > 0 && Number.isFinite(f)) { mark[t] = m; funding[t] = f; }
+    if (!(m > 0)) continue;
+    mark[t] = m;
+    const f = eightHourRate(fRaw, periods?.[sym]);
+    if (f != null) funding[t] = f;
   }
   return { funding, mark };
+}
+
+export const PERIODS_KEY = "carry:periods:v1";
+export const PERIODS_FRESH_MS = 50 * 60_000; // re-read by every hourly tick; the */5 tick reuses it
+
+// fundingPeriods(kv, get) — { symbol: funding period in hours } from /v1/public/info. A failed read serves the last list
+// (a period rarely changes); no list yet = {} and nothing is ranked. get(path) throws on anything but a good answer.
+export async function fundingPeriods(kv, get, now = Date.now()) {
+  let last = null;
+  try { last = JSON.parse((await kv.get(PERIODS_KEY)) || "null"); } catch { /* read it again below */ }
+  if (last?.p && now - last.at < PERIODS_FRESH_MS) return last.p;
+  try {
+    const p = periodsFromInfo((await get("/v1/public/info"))?.data?.rows);
+    if (Object.keys(p).length) {
+      try { await kv.put(PERIODS_KEY, JSON.stringify({ at: now, p })); } catch { /* best-effort */ }
+      return p;
+    }
+  } catch (e) { console.error("carry periods unread, using the last list:", String(e?.message || e)); }
+  return last?.p ?? {};
 }
 
 // coverage(snapshot) — how many sectors have ≥2 names present (a book needs that to form).

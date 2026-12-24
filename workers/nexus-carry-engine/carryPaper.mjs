@@ -11,11 +11,15 @@
 //      close/flip dropped legs (realize price PnL + maker fee), open new legs at mark
 //   3. mark the held book to market; equity = capital + funding + realized-price
 //      + unrealized-price − fees. Maker fee is a REBATE (negative bps) → tiny income.
+//
+// A market that drops off Orderly (WLD, 2026-12-23): its leg keeps the LAST PRICE WE SAW (`markPx`), earns no funding
+// while it is gone, and is closed at that price. It used to fall back to its own entry price, which wiped the leg's P&L:
+// the likely cause of equity's $9.22 jump in the hour after WLD left. Tested: carryDelisted.test.mjs.
 import { buildTargetBook, diffBook, legFundingPnl, legPricePnl, sectorMap } from "./carryBasket.mjs";
 
 export function freshState(config = {}) {
   return {
-    book: { legs: [] },            // [{symbol,sector,side,notional,entryPx,entryTs}]
+    book: { legs: [] },            // [{symbol,sector,side,notional,funding,entryPx,entryTs,markPx,markTs,accruedTs}]
     lastRebalTs: 0,
     lastTickTs: 0,
     startedTs: 0,
@@ -25,14 +29,21 @@ export function freshState(config = {}) {
     rebalances: 0,
     trades: 0,
     equityCurve: [],               // [{t, equity, funding, price}]
+    delisted: [],                  // legs closed because Orderly dropped the market: [{symbol,side,notional,entryPx,exitPx,pricedAt,t,pnl}]
     config,
   };
 }
 
 const H = 3600000; // ms per hour
+export const DELIST_CONFIRM_MS = 10 * 60_000; // exec's rule (nexus-agent-exec/delisted.mjs): one bad minute never closes a leg
+const DELISTED_KEPT = 50;
+
+/** The last price we saw for a leg. Its entry price only when it has never been priced since. */
+const lastMark = (l) => (Number(l.markPx) > 0 ? Number(l.markPx) : l.entryPx);
 
 // stepPaper(state, snapshot, nowMs, config) → { state, tick }
-//   snapshot : { funding:{ticker:rate8h}, mark:{ticker:price} }
+//   snapshot : { funding:{ticker:rate per 8h}, mark:{ticker:price}, delisted?:[ticker] }
+//     delisted = held markets Orderly itself says are gone (index.js heldDelisted), asked only for a leg with no mark
 //   returns a NEW state (input not mutated) + a tick summary for logging.
 export function stepPaper(prev, snapshot, nowMs, config = {}) {
   const cfg = {
@@ -48,16 +59,36 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
 
   if (!s.startedTs) s.startedTs = nowMs;
 
-  // 1) accrue funding on held legs over elapsed time (at each leg's current live rate)
+  // 1) price each held leg and accrue its funding since it last did (at its current live rate). A market missing from
+  //    this snapshot does neither: if it comes back, the next tick covers the gap; if it is gone, it stops here.
   const dtHours = s.lastTickTs ? Math.max(0, (nowMs - s.lastTickTs) / H) : 0;
   let fundingAccrued = 0;
-  if (dtHours > 0) {
-    for (const l of s.book.legs) {
-      const rate = funding[l.symbol] != null ? Number(funding[l.symbol]) : l.funding;
-      fundingAccrued += legFundingPnl(l.side, rate, dtHours, l.notional);
-    }
+  for (const l of s.book.legs) {
+    const px = markOf(l.symbol, null);
+    if (px == null) continue;
+    l.markPx = px; l.markTs = nowMs; delete l.goneTs;
+    if (funding[l.symbol] != null) l.funding = Number(funding[l.symbol]);
+    const since = l.accruedTs ?? s.lastTickTs;
+    if (since && nowMs > since) fundingAccrued += legFundingPnl(l.side, l.funding, (nowMs - since) / H, l.notional);
+    l.accruedTs = nowMs;
   }
   s.cumFunding += fundingAccrued;
+
+  // 1b) a delisted market: close its leg at the last price we saw. No fee: it isn't a fill of ours.
+  const gone = new Set(snapshot.delisted || []);
+  const closed = [];
+  s.book.legs = s.book.legs.filter((l) => {
+    if (markOf(l.symbol, null) != null) return true;
+    if (!gone.has(l.symbol)) { delete l.goneTs; return true; }
+    l.goneTs ??= nowMs;
+    if (nowMs - l.goneTs < DELIST_CONFIRM_MS) return true;
+    const pnl = legPricePnl(l.side, l.entryPx, lastMark(l), l.notional);
+    s.cumRealizedPrice += pnl;
+    s.trades += 1;
+    closed.push({ symbol: l.symbol, side: l.side, notional: l.notional, entryPx: l.entryPx, exitPx: lastMark(l), pricedAt: l.markTs ?? null, t: nowMs, pnl: round2(pnl) });
+    return false;
+  });
+  if (closed.length) s.delisted = [...(s.delisted || []), ...closed].slice(-DELISTED_KEPT);
 
   // 2) rebalance if due (or first run / empty book)
   const due = s.book.legs.length === 0 || !s.lastRebalTs || (nowMs - s.lastRebalTs) >= cfg.rebalanceHours * H;
@@ -74,8 +105,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
         if (o.action === "CLOSE" || o.action === "FLIP") {
           const held = cur.get(o.symbol);
           if (held) {
-            const m = markOf(o.symbol, held.entryPx);
-            s.cumRealizedPrice += legPricePnl(held.side, held.entryPx, m, held.notional);
+            s.cumRealizedPrice += legPricePnl(held.side, held.entryPx, lastMark(held), held.notional);
             s.cumFees += feeRate * held.notional; // exit fill
           }
         }
@@ -88,10 +118,19 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
       s.book.legs = target.legs.map((t) => {
         const held = cur.get(t.symbol);
         const unchanged = held && held.side === t.side;
+        const px = markOf(t.symbol, 0);
+        // A sector that dropped out changes every leg's size. Bank the kept leg's P&L at its old size and carry on from
+        // this price: the old entry price at a new size would rescale P&L it never made. The difference is a fill.
+        const resized = unchanged && Math.abs(held.notional - t.notional) > 1e-9;
+        if (resized) {
+          s.cumRealizedPrice += legPricePnl(held.side, held.entryPx, px, held.notional);
+          s.cumFees += feeRate * Math.abs(t.notional - held.notional);
+        }
         return {
           symbol: t.symbol, sector: t.sector, side: t.side, notional: t.notional, funding: t.funding,
-          entryPx: unchanged ? held.entryPx : markOf(t.symbol, 0),
+          entryPx: unchanged && !resized ? held.entryPx : px,
           entryTs: unchanged ? held.entryTs : nowMs,
+          markPx: px, markTs: nowMs, accruedTs: nowMs,
         };
       });
       s.trades += orders.length;
@@ -104,8 +143,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
   // 3) mark to market
   let unrealizedPrice = 0;
   for (const l of s.book.legs) {
-    const m = markOf(l.symbol, l.entryPx);
-    unrealizedPrice += legPricePnl(l.side, l.entryPx, m, l.notional);
+    unrealizedPrice += legPricePnl(l.side, l.entryPx, lastMark(l), l.notional);
   }
   const equity = cfg.capital + s.cumFunding + s.cumRealizedPrice + unrealizedPrice - s.cumFees;
 
@@ -116,7 +154,7 @@ export function stepPaper(prev, snapshot, nowMs, config = {}) {
   return {
     state: s,
     tick: {
-      nowMs, dtHours: round2(dtHours), rebalanced, orders,
+      nowMs, dtHours: round2(dtHours), rebalanced, orders, delisted: closed,
       fundingAccrued: round2(fundingAccrued), unrealizedPrice: round2(unrealizedPrice),
       equity: round2(equity), legs: s.book.legs.length,
     },

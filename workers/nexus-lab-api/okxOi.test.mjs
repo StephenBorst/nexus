@@ -174,6 +174,7 @@ test("two registered reads read it, on paper, and one public route shows it: eve
     readdirSync(new URL(d, root), { recursive: true }).map(String).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !f.includes("node_modules") && !/\.test\.mjs$/.test(f))
       .filter((f) => /okxOi\.mjs|okxoi:hist|intel\/okx-oi/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))).map((f) => `${d}/${f}`)).sort();
   assert.deepEqual(users.filter((f) => !/okxOi\.mjs$|jobBeats\.mjs$|lock\.mjs$/.test(f)), [
+    "app/lib/okxOiTime.mjs",                        // when a row was known (its bar's close): for readers outside the registered reads
     "app/lib/readFingerprints.mjs",                 // a comment: tape set 4
     "workers/nexus-lab-api/globalPositioning.mjs",  // its read-only route shows the rows beside Hyperliquid's; no rule in it
     "workers/nexus-lab-api/hlFundingHistory.mjs",   // the coin list only

@@ -3076,3 +3076,15 @@ borst: "Native Orderly TRAILING_STOP Simple Trade. Set/move/remove, percent/dist
 - Left alone on purpose: WLD in the shared 11-coin paper config (every stored config would read as changed), in coin_flip's frozen list (about 1 pick in 11
   can't be entered) and in the carry basket's AI sector (it builds from what Orderly lists).
 - No strategy had been stopped before, and `status: "stopped"` alone would not have ended one: the hourly setup job would have put it back on the run list.
+
+## 2026-12-24 · Carry engine: delisted markets, 4h funding; OKX open interest joins on the close
+
+borst: "one focused PR (unmerged for review)" after a read-only audit of the carry record, the funding series and the OKX series.
+- **Delisted:** the paper leg fell back to its entry price when its market left the feed, which erased its P&L. Equity went 1,017.03 → 1,026.25 at 09:00 UTC
+  on 2026-12-23, the hour after WLD's delisting: the biggest hourly move in the 400 points kept. Both AI legs open now were opened at that day's
+  12:00 rebalance. The old book isn't stored, so WLD as the cause is an inference; the bug itself is reproduced in a test.
+- **Periods:** 14 of the 40 markets the engine ranked that day fund every 4h. All were read as 8h, for ranking and for pay.
+- **Found on the way:** when a sector drops out, the other legs are resized, and they kept their old entry price at the new size, which rescales open P&L.
+- Chosen: closing a delisted leg leaves its sector one-sided until the next 24h re-rank, as it would for real. No early re-rank: that is a strategy change.
+- Not changed: the stored record, the cadence, the sectors, `CARRY_LIVE`, `relvalue4.mjs` (it has the 8h flaw too, so its ~12% a year needs a re-run).
+- **OKX:** nothing read the series wrongly. The guard is for the next file: `okxOiAsOf` + a test that fails on a reader that joins on the bar's open.
