@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { newToasts, swipeAway, toastKey, TOAST_MAX, TOAST_MS } from "./paperToasts.mjs";
-import { readTitle } from "./agentShowcase.mjs";
+import { shortName } from "./strategyNames.mjs";
 
 const ev = (axis, t, kind = "open") => ({ axis, name: axis, kind, coin: "ARB", side: "LONG", t });
 
@@ -26,8 +26,8 @@ test("at most two at once, and they leave by themselves", () => {
   assert.match(ui, /setTimeout\(/, "auto-dismiss");
   assert.match(ui, /openMarket\(e\.coin, e\.axis\)/, "a tap opens the Inspector on that read");
   assert.match(ui, /paperEventLine\(e\)/, "one trade's own line, never a sum");
-  assert.match(ui, /Paper · \{readTitle\(e\.axis\)\}/, "the strategy's short name, not its rule in full");
-  assert.doesNotMatch(ui, /\{e\.name\}/);
+  assert.match(ui, /Paper · \{shortName\(e\.axis, e\.name\)\}/, "the shared short name, not its rule in full or its id in words");
+  assert.doesNotMatch(ui, /readTitle/, "one name table: strategyNames.mjs");
   assert.match(ui, /touchAction: "pan-y"/, "the page still scrolls under a swipe");
   assert.match(ui, /aria-label="Dismiss"/, "and a × for everyone else");
 });
@@ -43,5 +43,5 @@ test("a swipe: past a third of the toast, or a flick, either way; anything less 
 });
 
 test("the short names read as names", () => {
-  for (const [id, name] of [["sfp_oi_trap", "SFP OI Trap"], ["or_squeeze_break", "OR Squeeze Break"], ["oi_coil_break_okx", "OI Coil Break OKX"], ["quiet_reclaim", "Quiet Reclaim"]]) assert.equal(readTitle(id), name);
+  for (const [id, name] of [["sfp_oi_trap", "Failed sweep trap"], ["or_squeeze_break", "Opening range break"], ["oi_coil_break_okx", "OI coil break OKX"], ["quiet_reclaim", "Quiet reclaim"]]) assert.equal(shortName(id), name);
 });

@@ -40,7 +40,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   - **Every market:** 24h vol in dollars took the exchange gap's place (borst: dollars, not OI change), and the phone card has no range bar. The gap
     lives on Exchanges and in the coin panel.
   - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
-  - **Paper toasts:** two at most, the strategy's short name (`readTitle`), swipe either way or ×.
+  - **Paper toasts:** two at most, the strategy's shared short name (`strategyNames.mjs`, same as the coin drawer), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays

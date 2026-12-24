@@ -3,7 +3,8 @@
 // (the Lab feed's one request for the Wire; no new fetch); the first read is the baseline, so nothing bursts on arrival.
 // Each toast is one trade's line (its own R on a close), and a tap opens that coin in the Inspector with the read pinned.
 // The full list lives in the drawer's Recent fills. Rules: app/lib/paperToasts.mjs (tested).
-// borst 2026-12-24: two at most, the strategy's short name instead of its rule in full, and each one leaves on a sideways
+// borst 2026-12-24: two at most, the strategy's shared short name (strategyNames.mjs, same as the coin drawer) instead of
+// its rule in full or its id in words, and each one leaves on a sideways
 // swipe (it follows the finger; the page still scrolls up and down under it) or on its ×.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -12,7 +13,7 @@ import { useFeed } from "@/hooks/useLabFeed";
 import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
 import { paperEventLine } from "@/lib/wirePipeline.mjs";
-import { readTitle } from "@/lib/agentShowcase.mjs";
+import { shortName } from "@/lib/strategyNames.mjs";
 import { newToasts, swipeAway, toastKey, SWIPE_SLOP, TOAST_MS, TOAST_MAX } from "@/lib/paperToasts.mjs";
 
 type Ev = { axis: string; name: string; kind: "open" | "close"; coin: string; side: string; exit?: string; r?: number | null; t: string };
@@ -78,7 +79,7 @@ function Toast({ e, onGone }: { e: Ev; onGone: (key: string) => void }) {
         style={{ display: "flex", alignItems: "stretch", touchAction: "pan-y", userSelect: "none", borderRadius: 12, background: C.surface, border: `1px solid ${C.borderStrong}`, boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>
         <button type="button" onClick={() => { if (moved.current) return; openMarket(e.coin, e.axis); onGone(key); }}
           style={{ flex: 1, minWidth: 0, textAlign: "left", cursor: "pointer", padding: "9px 0 9px 12px", background: "none", border: "none" }}>
-          <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paper · {readTitle(e.axis)}</span>
+          <span style={{ display: "block", fontFamily: MONO, fontSize: 11, color: C.text.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Paper · {shortName(e.axis, e.name)}</span>
           <span style={{ display: "block", fontFamily: UI, fontSize: 13.5, color: C.text.bright, marginTop: 2 }}>{paperEventLine(e)}</span>
         </button>
         <button type="button" aria-label="Dismiss" onClick={() => { if (!moved.current) leave(-1); }}

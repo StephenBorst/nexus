@@ -1,5 +1,5 @@
 // Short names for the registered strategies, for screens where the rule's full sentence doesn't fit (borst 2026-12-24:
-// the coin drawer's PAPER RUNS and PAPER HISTORY). The board's own label stays the full name (`fullName`, a row's tooltip
+// the coin drawer's PAPER RUNS and PAPER HISTORY, and the paper toasts). The board's own label stays the full name (`fullName`, a row's tooltip
 // and its paper page). Display only. A new registration adds its line here (strategyNames.test.mjs).
 const SHORT = Object.freeze({
   rsi_reset_deep: "RSI reset",
