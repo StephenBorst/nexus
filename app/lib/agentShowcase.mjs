@@ -10,7 +10,7 @@
 
 import { REGISTERED_READS } from "./readPipeline.mjs";
 
-const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h"]);
+const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h", "or", "sfp", "okx", "xs"]);
 
 /** "oi_div_reversal_4h" → "OI Div Reversal 4h". A read's name is a proper name: every word
  *  capitalised (acronyms uppercased), so the record card reads "Level Reclaim", not

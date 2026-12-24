@@ -45,9 +45,10 @@ test("numeric cells are tabular-nums, right-aligned; the 24h range bar is wider 
   assert.match(src, /function RangeMark\(\{ p, w = 52, mt = 4 \}/);
 });
 
-test("phone cards: tags left, range bar right on their own line, nothing that can push the card wider", () => {
-  assert.match(card, /<RangeMark p=\{rp\} w=\{96\} mt=\{0\} \/>/);
-  assert.match(card, /tags\.length > 0 \|\| rp \?/, "the line is dropped when there is nothing to show");
+test("phone cards: 24h vol in dollars where the exchange gap was, no unlabeled range bar, tags on their own line (borst 2026-12-24)", () => {
+  assert.doesNotMatch(card, /RangeMark|>Gap<|gapCell/);
+  assert.match(card, />24h vol<\/span>\s*<span[^\n]*\{volCell\(r\)\}/);
+  assert.match(card, /\{rowBadges\(r\)\.length > 0 && \(/, "the line is dropped when there is nothing to show");
   assert.match(card, /flexWrap: "wrap", gap: 4, minWidth: 0/, "tags wrap instead of overflowing");
   assert.match(card, /whiteSpace: "nowrap"/);
   assert.match(src, /isMobile \? \(/, "a phone still draws the cards");

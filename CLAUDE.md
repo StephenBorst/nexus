@@ -30,6 +30,17 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
+- **Boards, one row a coin** (borst 2026-12-24; wins over every older line here about Crowd fee, Crowd vs top wallets, the market table's
+  Gap column, the snapshot's tally marks or the paper toasts):
+  - **Crowd** (`CrowdBoard.tsx`, rules `app/lib/crowdBoard.mjs`, tested) replaced both boards: fee (8h) with its percentile among the coin's
+    own last 100 charges (Orderly's public history, read by the browser, 2 at a time, `useFeeHistory.ts`) beside top wallets S · L. Filters
+    All · Divergent · High fee; a tap opens the fee's schedule. **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2×
+    rule) sit on the other**: +0.01% per 8h is Orderly's base rate, never a crowd. `?lens=funding` / `positioning` still open it (`MOVED`).
+    The old detail view (charts, history, the fade as a draft) = `FundingRead.tsx`, behind "Charts and history".
+  - **Every market:** 24h vol in dollars took the exchange gap's place (borst: dollars, not OI change), and the phone card has no range bar. The gap
+    lives on Exchanges and in the coin panel.
+  - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
+  - **Paper toasts:** two at most, the strategy's short name (`readTitle`), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays

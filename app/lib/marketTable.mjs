@@ -1,5 +1,5 @@
 // ── The market table: one row per coin, every input as its own column (borst 2026-11-20, terminal step 4) ───────────
-// Columns are the inputs the terminal already serves: funding, open interest vs volume, the funding gap across venues,
+// Columns are the inputs the terminal already serves: funding, open interest vs volume, dollars traded in 24h,
 // smart money, the forecast split, headlines naming the coin, and the registered reads holding a paper trade on it.
 // No combined score, no rank of "best": the default order is open interest (size), and a reader sorts by any column.
 // A cell past a STATED line (the Intel tape's lines, app/lib/intelTape.mjs) is marked; nothing adds cells up.
@@ -19,7 +19,8 @@ export const TABLE_COLUMNS = Object.freeze([
   { id: "coin", label: "Coin", help: "Orderly mark and 24h move." },
   { id: "funding", label: "Crowd fee (8h)", help: `Paid per 8h by the crowded side. Marked past +${FUNDING_LONGS_PCT}% / ${FUNDING_SHORTS_PCT}%. A 4h or 1h tag = that market charges that often; its rate is scaled to 8h so rows compare.` },
   { id: "oiVol", label: "Open bets vs traded", help: `Open interest over 24h volume. Marked above ${OI_CONC_X}× on a market trading > $100k.` },
-  { id: "gap", label: "Exchange gap", help: "Orderly funding minus the average on Hyperliquid and OKX, annualized points." },
+  // 24h vol took the exchange gap's place (borst 2026-12-24). The gap lives on the Exchanges board and in the coin panel (gapCell).
+  { id: "vol", label: "24h vol", help: "Traded on Orderly in the last 24 hours, USD." },
   { id: "smart", label: "Top wallets", help: `Tracked wallets short vs long. A side shows at ${CONSENSUS_RATIO}× the other with 2 or more.` },
   { id: "forecast", label: "Prediction bets", help: "Price-target markets that lean against funding, of those listed." },
   { id: "news", label: "News, last day", help: "Headlines naming the coin in the last day." },
@@ -32,15 +33,14 @@ export const TABLE_COLUMNS = Object.freeze([
 export const DEFAULT_SORT = Object.freeze({ col: "reads", dir: "desc" });
 
 // Tabs over the table (visual pass, borst 2026-11-26: "promote the useful columns to tabs like the Wire's; the full table
-// stays"). A tab shows the coin, its one column and open interest, sorted by that column (biggest first; funding and the
-// venue gap by size); "All columns" is the full table, as before. The same rows and cells: no new data, no score. Each
+// stays"). A tab shows the coin, its one column and open interest, sorted by that column (biggest first; funding by size); "All columns" is the full table, as before. The same rows and cells: no new data, no score. Each
 // tab names the full board behind it (app/lib/intelLenses.mjs).
 export const TABLE_TABS = Object.freeze([
   Object.freeze({ id: "all", label: "All columns", col: null, board: null }),
-  Object.freeze({ id: "funding", label: "Crowd fee", col: "funding", board: "funding" }),
-  Object.freeze({ id: "venues", label: "Exchanges", col: "gap", board: "venues" }),
+  Object.freeze({ id: "funding", label: "Crowd fee", col: "funding", board: "crowd" }),
+  Object.freeze({ id: "volume", label: "24h vol", col: "vol", board: "tape" }),
   Object.freeze({ id: "positioning", label: "How crowded", col: "oiVol", board: "tape" }),
-  Object.freeze({ id: "smart", label: "Top wallets", col: "smart", board: "positioning" }),
+  Object.freeze({ id: "smart", label: "Top wallets", col: "smart", board: "crowd" }),
 ]);
 
 /** The column ids a tab shows, in table order. Unknown tab = every column. */
@@ -133,13 +133,13 @@ export function marketTable({ futures, periods = null, venues = null, smart = nu
   return { rows: kept, others, leftOut: others.length, unread };
 }
 
-/** The number a column sorts by. Funding and the gap sort by size either way; null = nothing to sort on. */
+/** The number a column sorts by. Funding sorts by size either way; null = nothing to sort on. */
 export function sortValue(row, col) {
   switch (col) {
     case "coin": return row.coin;
     case "funding": return row.funding8hPct == null ? null : Math.abs(row.funding8hPct);
     case "oiVol": return row.oiVol;
-    case "gap": return row.gap == null ? null : Math.abs(row.gap);
+    case "vol": return row.volUsd;
     case "smart": return row.smart ? row.smart.long + row.smart.short : null;
     case "forecast": return row.forecast ? row.forecast.divergent : null;
     case "news": return row.news;
@@ -185,6 +185,8 @@ export const fundingCell = (r) => (r.funding8hPct == null ? "—" : `${r.funding
 /** "4h" / "1h" on a market that doesn't charge every 8h; null on one that does, or with no fee to show. */
 export const fundingEvery = (r) => (r?.funding8hPct != null && r.fundingPeriodH > 0 && r.fundingPeriodH !== 8 ? `${r.fundingPeriodH}h` : null);
 export const oiVolCell = (r) => (r.oiVol == null ? "—" : `${r.oiVol.toFixed(1)}×`);
+export const volCell = (r) => usdShort(r.volUsd);
+/** Orderly's funding minus the average on Hyperliquid and OKX, annualized points: the coin panel's raw line (heroTable.mjs). */
 export const gapCell = (r) => (r.gap == null ? "—" : `${r.gap > 0 ? "+" : r.gap < 0 ? "−" : ""}${Math.abs(r.gap).toFixed(0)} pts`);
 export const smartCell = (r) => (!r.smart || r.smart.long + r.smart.short === 0 ? "—" : `${r.smart.short}S · ${r.smart.long}L`);
 export const forecastCell = (r) => (!r.forecast ? "—" : `${r.forecast.divergent} of ${r.forecast.total}`);

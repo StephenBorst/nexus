@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   yourCoinsFirst, marketTable, sortTable, sortValue, nextSort, smartLean, TABLE_COLUMNS, TABLE_MIN_OI_USD, TABLE_MAX, DEFAULT_SORT,
-  fundingCell, fundingEvery, oiVolCell, gapCell, smartCell, forecastCell, newsCell, readsCell, usdShort,
+  fundingCell, fundingEvery, oiVolCell, volCell, gapCell, smartCell, forecastCell, newsCell, readsCell, usdShort,
 } from "./marketTable.mjs";
 
 const NOW = Date.parse("2026-11-20T18:00:00Z");
@@ -79,11 +79,13 @@ test("the 2× smart rule", () => {
   assert.equal(smartLean(null), null);
 });
 
-test("sorting: by size either way for funding and the gap; nulls last both ways; ties by OI", () => {
+test("sorting: by size either way for funding; 24h vol in dollars; nulls last both ways; ties by OI", () => {
   const rows = marketTable({ futures: FUT, ...SOURCES, now: NOW }).rows;
   assert.deepEqual(sortTable(rows, "funding", "desc").map((r) => r.coin), ["RAY", "XAU", "BTC"]);
-  assert.deepEqual(sortTable(rows, "gap", "desc").map((r) => r.coin), ["RAY", "BTC", "XAU"]);
-  assert.deepEqual(sortTable(rows, "gap", "asc").map((r) => r.coin), ["BTC", "RAY", "XAU"]);
+  const vol = [...rows].map((r) => (r.coin === "XAU" ? { ...r, volUsd: null } : r));
+  const byVol = sortTable(vol, "vol", "desc").map((r) => r.coin);
+  assert.equal(byVol[2], "XAU", "an unread volume sorts last");
+  assert.deepEqual(sortTable(vol, "vol", "asc").map((r) => r.coin), [byVol[1], byVol[0], "XAU"]);
   assert.deepEqual(sortTable(rows, "coin", "asc").map((r) => r.coin), ["BTC", "RAY", "XAU"]);
   assert.deepEqual(sortTable(rows).map((r) => r.coin), ["BTC", "RAY", "XAU"]);
   assert.deepEqual(DEFAULT_SORT, { col: "reads", dir: "desc" }, "engine-first by default (borst 2026-11-29)");
@@ -101,7 +103,9 @@ test("cells in words", () => {
   assert.equal(fundingCell(ray), "−0.0624%");
   assert.equal(fundingCell(btc), "+0.0100%");
   assert.equal(oiVolCell(btc), "1.1×");
-  assert.equal(gapCell(ray), "−40 pts");
+  assert.equal(gapCell(ray), "−40 pts", "the coin panel's raw line keeps it");
+  assert.equal(volCell(btc), usdShort(btc.volUsd));
+  assert.equal(volCell({ volUsd: null }), "—", "unread is never $0");
   assert.equal(smartCell(btc), "12S · 1L");
   assert.equal(forecastCell(btc), "1 of 2");
   assert.equal(forecastCell(ray), "—");
@@ -110,7 +114,7 @@ test("cells in words", () => {
 });
 
 test("no combined score: no column sums others, and no copy ranks a coin", () => {
-  assert.deepEqual(TABLE_COLUMNS.map((c) => c.id), ["coin", "funding", "oiVol", "gap", "smart", "forecast", "news", "reads", "oi"]);
+  assert.deepEqual(TABLE_COLUMNS.map((c) => c.id), ["coin", "funding", "oiVol", "vol", "smart", "forecast", "news", "reads", "oi"]);
   const src = readFileSync(new URL("./marketTable.mjs", import.meta.url), "utf8") + readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(src, /\bscore\s*[:=(]|conviction|top pick|signal strength|best (coin|trade)/i);
 });
@@ -175,11 +179,11 @@ test("moved since you last looked: the Watching panel's baseline to the table's 
 test("tabs over the table: one column + OI, sorted by it, full table under All (visual pass 2026-11-26)", async () => {
   const { TABLE_TABS, tabColumns, TABLE_COLUMNS } = await import("./marketTable.mjs");
   const { INTEL_LENSES } = await import("./intelLenses.mjs");
-  assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Crowd fee", "Exchanges", "How crowded", "Top wallets"], "plain words (2026-12-03)");
-  assert.deepEqual(TABLE_TABS.map((t) => t.id), ["all", "funding", "venues", "positioning", "smart"], "ids unchanged");
+  assert.deepEqual(TABLE_TABS.map((t) => t.label), ["All columns", "Crowd fee", "24h vol", "How crowded", "Top wallets"], "plain words (2026-12-03)");
+  assert.deepEqual(TABLE_TABS.map((t) => t.id), ["all", "funding", "volume", "positioning", "smart"]);
   assert.deepEqual(tabColumns("all"), TABLE_COLUMNS.map((c) => c.id), "All = the full table, unchanged");
   assert.deepEqual(tabColumns("funding"), ["coin", "funding", "oi"]);
-  assert.deepEqual(tabColumns("venues"), ["coin", "gap", "oi"]);
+  assert.deepEqual(tabColumns("volume"), ["coin", "vol", "oi"]);
   assert.deepEqual(tabColumns("smart"), ["coin", "smart", "oi"]);
   for (const t of TABLE_TABS) if (t.board) assert.ok(INTEL_LENSES.some((l) => l.id === t.board), `${t.id}: its full board exists`);
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
@@ -187,7 +191,7 @@ test("tabs over the table: one column + OI, sorted by it, full table under All (
   assert.doesNotMatch(ui, /TABLE_TABS\.map/, "no column pills");
   assert.match(ui, /const tab = "all"/);
   assert.match(ui, /TABLE_COLUMNS\.filter\(\(c\) => shows\(c\.id\)\)/, "headers follow the tab");
-  for (const id of ["funding", "oiVol", "gap", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
+  for (const id of ["funding", "oiVol", "vol", "smart", "forecast", "news", "reads", "oi"]) assert.match(ui, new RegExp(`shows\\("${id}"\\)`), `${id} cell follows the tab`);
   assert.match(ui, /rowBadges\(r\)/, "Prediction bets + News ride the row as tags (2026-12-04)");
   assert.match(ui, /const cols = tableColumns\(tab\)/);
   assert.doesNotMatch(ui, /colSpan=\{TABLE_COLUMNS\.length\}/);
@@ -226,7 +230,7 @@ test("market table phone fit: coin cell breaks between words only, holds 76px, C
 
 test("the table, level two (2026-12-04): inline tags, the lean point, the range point, the funding word", async () => {
   const m = await import("./marketTable.mjs");
-  assert.deepEqual(m.tableColumns("all"), ["coin", "funding", "oiVol", "gap", "smart", "reads", "oi"], "Prediction bets and News leave the column row");
+  assert.deepEqual(m.tableColumns("all"), ["coin", "funding", "oiVol", "vol", "smart", "reads", "oi"], "Prediction bets and News leave the column row");
   assert.deepEqual(m.tableColumns("funding"), ["coin", "funding", "oi"]);
   assert.deepEqual(m.rowBadges({ coin: "BTC", forecast: { divergent: 3, total: 20 }, news: 26 }).map((b) => b.text), ["bets 3 of 20", "26 news"]);
   assert.deepEqual(m.rowBadges({ coin: "X", forecast: { divergent: 0, total: 7 }, news: 0 }), [], "zero = no tag");
@@ -250,7 +254,9 @@ test("the table's marks stay ink and claim nothing (2026-12-04)", () => {
   assert.doesNotMatch(ui, /Crowded Short|Spot-Led|Crowded Long/, "no ungraded verdict words");
   assert.match(ui, /<LeanMark /);
   assert.match(ui, /<RangeMark /);
-  assert.doesNotMatch(ui.slice(ui.indexOf("function LeanMark"), ui.indexOf("function LeanMark") + 1200), /C\.pos|C\.neg/, "the lean is ink, never green/red");
+  const marks = readFileSync(new URL("../pages/lab/marketMarks.tsx", import.meta.url), "utf8");
+  assert.match(marks, /function LeanMark/);
+  assert.doesNotMatch(marks, /C\.pos|C\.neg/, "the lean is ink, never green/red");
   assert.match(ui, /\{TABLE_INTRO\}/, "the intro lives in the columns drawer");
 });
 
