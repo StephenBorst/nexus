@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useIsMobile } from "./useIsMobile";
 import type { AgentConfig, AgentState, AgentTrade, AgentLeaderboardEntry, AgentPendingThesis } from "./types";
 import { DEFAULT_CONFIG } from "./types";
-import { agentCardStyle, agentLabelStyle, agentInputStyle, agentBtnStyle, btnPrimary, navBtnStyle } from "./styles";
+import { agentCardStyle, agentLabelStyle, agentInputStyle, agentBtnStyle, btnPrimary, btnGhost, navBtnStyle } from "./styles";
 import { useSubscription } from "@/hooks/useSubscription";
 import { isProStrategy } from "@/config/subscription";
 import { STRATEGY_PRESETS } from "@/config/strategyPresets";
@@ -841,7 +841,9 @@ function AgentPanel() {
   const exitSummary = `${config.exitContract === "R_CONTRACT" ? "House contract" : config.exitContract === "R_CONTRACT_WIDE" ? "Wide contract" : config.exitContract === "R_CONTRACT_SNAP" ? "Snap contract" : `stop ${config.slPercent}% · target ${config.tpPercent}%`} · ${config.leverage}× · $${config.capitalPerTrade} margin${(config.riskPerTradeUsd ?? 0) > 0 ? ` · risk $${config.riskPerTradeUsd}` : ""}`;
   const limitsSummary = `up to ${config.maxTradesPerDay} trades a day · daily stop $${config.maxDailyLossUsdc}`;
   const breakersSummary = guardrailSummary(config);
-  const notifySummary = `trading key in Settings · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl ? "on" : "off"}`;
+  // Saved on the server and not touched here: the URL and secret are never sent back (types.ts callbackSet).
+  const callbackSaved = config.callbackSet === true && config.callbackUrl === undefined;
+  const notifySummary = `trading key in Settings · webhook ${webhookEnabled ? "on" : "off"} · callbacks ${config.callbackUrl || callbackSaved ? "on" : "off"}`;
   // The 12 numeric inputs, split by what they do. Same fields, bounds, steps and commit as before; one grid renderer.
   const PARAM_FIELDS: { key: keyof AgentConfig; label: string; suffix: string; min: number; max: number; step: number }[] = [
     { key: "leverage", label: "LEVERAGE", suffix: "x", min: 1, max: 20, step: 1 },
@@ -1943,7 +1945,7 @@ function AgentPanel() {
                   <input
                     value={config.callbackUrl ?? ""}
                     onChange={(e) => setConfig({ ...config, callbackUrl: e.target.value.trim() })}
-                    placeholder="https://your-endpoint.example/nexus"
+                    placeholder={callbackSaved ? "saved · type a new URL to replace it" : "https://your-endpoint.example/nexus"}
                     spellCheck={false} autoCapitalize="off" autoCorrect="off"
                     style={{ ...agentInputStyle, width: "100%", boxSizing: "border-box" }}
                   />
@@ -1951,7 +1953,7 @@ function AgentPanel() {
                   <input
                     value={config.webhookSecret ?? ""}
                     onChange={(e) => setConfig({ ...config, webhookSecret: e.target.value })}
-                    placeholder="a long random string"
+                    placeholder={callbackSaved ? "saved · never shown again" : "a long random string"}
                     spellCheck={false} autoCapitalize="off" autoCorrect="off"
                     style={{ ...agentInputStyle, width: "100%", boxSizing: "border-box" }}
                   />
@@ -1959,6 +1961,12 @@ function AgentPanel() {
                     The agent POSTs an HMAC-SHA256-signed JSON body (header <code>X-Nexus-Signature: sha256=…</code>) on ENTRY · DCA_ADD · PARTIAL_TP · CLOSE — within-tick, one retry. Verify the signature with your secret before trusting a payload.
                   </div>
                 </div>
+                {callbackSaved && (
+                  <button type="button" onClick={() => setConfig({ ...config, callbackUrl: "", webhookSecret: undefined })}
+                    style={{ ...btnGhost, alignSelf: "flex-start" }}>
+                    Turn callbacks off
+                  </button>
+                )}
                 <div style={{ color: "#71717a", fontFamily: "var(--nx-font-ui)", fontSize: 9, lineHeight: 1.5 }}>
                   Changes apply on SAVE CONFIG below.
                 </div>

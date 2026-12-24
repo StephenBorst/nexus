@@ -16,6 +16,7 @@ import { AGENT_BOARD, aggregateAgentTrades, agentStanding } from "./logic.mjs";
 // Shared with the agent-config route in index.js, so it lives there and is imported
 // back here rather than duplicated.
 import { revalidateStrategy } from "./strategies.mjs";
+import { publicStrategy } from "./agentCallback.mjs";
 
 export async function handleAgents(parts, request, env, ctx) {
   if (parts[0] !== "agents") return null;
@@ -131,7 +132,7 @@ export async function handleAgents(parts, request, env, ctx) {
       for (const c of needing) ctx.waitUntil(revalidateStrategy(c.owner, c.id, c.config, env));
     }
     const items = collected
-      .map((c) => ({ ...c, author: standings[c.owner] || null }))
+      .map((c) => ({ ...publicStrategy(c), author: standings[c.owner] || null })) // never an author's callback settings
       .sort((a, b) => (b.author?.score || 0) - (a.author?.score || 0) || (b.author?.netPnl || 0) - (a.author?.netPnl || 0));
     return json({ strategies: items.slice(0, 50), rankedBy: "author_graded_record" }, request);
   }

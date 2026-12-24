@@ -196,6 +196,9 @@ import { handleRemoveKey } from "./routes-removekey.mjs";
 import { handleSession } from "./routes-session.mjs";
 import { handleKey, checkChallenge, Refused as KeyRefused } from "./routes-key.mjs";
 import { wantsV2, v2Signer, hasV2Key, storedKeySigner } from "./tradingSigner.mjs";
+import { KEY_UNREAD } from "./v2Keys.mjs";
+import { publicAgentConfig, publicStrategy, publicStrategies, keepCallback } from "./agentCallback.mjs";
+import { peekJson, BODY_TOO_LARGE } from "./requestBody.mjs";
 import { sessionOrV1Caller, hasSession } from "./sessionCaller.mjs";
 import { handleAgentKill } from "./routes-kill.mjs";
 import { agentOwnerRefusal, isStopRequest, v2KeyPointer, twapFitsKey, configChallengeNeeded } from "./agentAuth.mjs";
@@ -720,6 +723,12 @@ const spotFillLimiter = makeRateLimiter({ limit: 30, windowMs: 60000 }); // spot
 const spotBestLimiter = makeRateLimiter({ limit: 60, windowMs: 60000 }); // spanDEX vs Flash price compare
 const jupLimiter = makeRateLimiter({ limit: 120, windowMs: 60000 });
 const xcLimiter = makeRateLimiter({ limit: 60, windowMs: 60000 }); // 1Click quotes (partner key)
+const solRpcLimiter = makeRateLimiter({ limit: 300, windowMs: 60000 }); // SOLANA_RPC carries our key; one swap polls a lot
+const swapQuoteLimiter = makeRateLimiter({ limit: 120, windowMs: 60000 }); // 0x quotes (ZEROX_API_KEY), re-asked as you type
+const dataProxyLimiter = makeRateLimiter({ limit: 30, windowMs: 60000 }); // Twelve Data + TAAPI (small paid budgets)
+const challengeLimiter = makeRateLimiter({ limit: 300, windowMs: 60000 }); // each challenge writes one KV key; Bankr chat users share an IP
+// Whole-chain scans: nothing in the app asks for one, and one call costs what thousands of balance reads do.
+const SOL_RPC_HEAVY = new Set(["getProgramAccounts", "getBlock", "getBlocks", "getBlocksWithLimit", "getLargestAccounts", "getClusterNodes", "getVoteAccounts"]);
 // Gate for a key-carrying proxy: our own origin only, within the per-IP budget. Returns a
 // Response to send (refusal) or null to proceed.
 // Server-side Solana JSON-RPC read (same upstream order as /sol/rpc). Returns `result`; throws on failure.
@@ -1284,22 +1293,18 @@ const worker = {
     const opsRefusal = opsTriggerRefusal(parts, request, env);
     if (opsRefusal) return json(opsRefusal.body, request, opsRefusal.status);
 
+    // One capped read of the body for the two signature gates below (requestBody.mjs); the route reads its own copy.
+    const { tooLarge, body: peeked } = await peekJson(request, parts);
+    if (tooLarge) return json(BODY_TOO_LARGE, request, 413);
     // A wallet whose trading signature leaked is refused here, in front of every route
     // (revokedTrading.mjs). Off while REVOKED_TRADING_WALLETS is empty.
     {
-      const revoked = revokedWallets(env);
-      if (revoked.size && request.method !== "GET" && request.method !== "HEAD") {
-        let body = null;
-        try { body = JSON.parse(await request.clone().text()); } catch { body = null; }
-        const refusal = revokedTradingRefusal({ method: request.method, parts, body, revoked, recover: recoverEthAddress });
-        if (refusal) return json(refusal.body, request, refusal.status);
-      }
+      const refusal = revokedTradingRefusal({ method: request.method, parts, body: peeked, revoked: revokedWallets(env), recover: recoverEthAddress });
+      if (refusal) return json(refusal.body, request, refusal.status);
     }
     // A wallet that moved to v2 and had its v1 key removed (v1Retire.mjs): its v1 walletSig = 401.
     if (request.method !== "GET" && request.method !== "HEAD" && env.NEXUS_AGENT) {
-      let body = null;
-      try { body = JSON.parse(await request.clone().text()); } catch { body = null; }
-      const refusal = await v1RetiredRefusal({ method: request.method, parts, body, kv: env.NEXUS_AGENT, recover: recoverEthAddress });
+      const refusal = await v1RetiredRefusal({ method: request.method, parts, body: peeked, kv: env.NEXUS_AGENT, recover: recoverEthAddress });
       if (refusal) return json(refusal.body, request, refusal.status);
     }
 
@@ -2233,21 +2238,8 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       const PKCS8_HDR = new Uint8Array([0x30,0x2e,0x02,0x01,0x00,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x04,0x22,0x04,0x20]);
       let accountId, orderlyApiKey, signingKey;
 
-      // Resolve accountId, orderlyApiKey, signingKey
-      // Priority: per-user KV record > env secrets (platform account fallback)
-      const useEnvSecrets = async () => {
-        if (!env.ORDERLY_API_SECRET || !env.ORDERLY_API_KEY || !env.ORDERLY_ACCOUNT_ID) {
-          return json({ error: "Orderly credentials not configured" }, request, 500);
-        }
-        accountId     = env.ORDERLY_ACCOUNT_ID;
-        orderlyApiKey = env.ORDERLY_API_KEY;
-        let pb = Uint8Array.from(atob(env.ORDERLY_API_SECRET), c => c.charCodeAt(0));
-        if (pb.length === 32) {
-          const full = new Uint8Array(48); full.set(PKCS8_HDR, 0); full.set(pb, 16); pb = full;
-        }
-        signingKey = await crypto.subtle.importKey("pkcs8", pb, { name: "Ed25519" }, false, ["sign"]);
-      };
-
+      // The order is signed with the caller's own key (a session's stored key, or the one walletSig derives) and
+      // nothing else: a request that proves no wallet is refused. There is no shared account to fall back on.
       if (wantsV2(body)) {
         // auth v2 (tradingSigner.mjs): the trading session proves the wallet and the order is signed
         // with its stored random key. No per-trade challenge (borst, 2026-10-31): the key is random,
@@ -2277,17 +2269,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
             message: "Wallet not linked to a Nexus trading account. Register first at /register-orderly-key or via the skill registration flow.",
           }, request, 401);
         }
-      } else if (walletAddress && !walletSig) {
-        // walletAddress provided but sign_message was not called — reject
+      } else {
         return json({
           error: "walletSig_required",
-          walletAddress,
-          message: "sign_message('nexus-trading-key-v1') must be called before every trade. walletAddress alone is not enough — the server needs the signature to derive your private signing key.",
+          walletAddress: walletAddress || null,
+          message: "Every trade needs proof of the wallet: walletAddress plus walletSig = sign_message('nexus-trading-key-v1'), or walletAddress plus a trading session (`session`). Nothing was placed.",
         }, request, 401);
-      } else {
-        // No walletSig, no walletAddress — platform account (single-user / direct call)
-        const err = await useEnvSecrets();
-        if (err) return err;
       }
 
       async function orderlySign(method, path, bodyStr) {
@@ -2424,7 +2411,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
           ok: true, symbol, side: side.toUpperCase(), markPrice, qtyStep, minNotional,
           validNotional, actualNotional: Number(actualNotional.toFixed(2)), quantity, notional, leverage: lev, leverageResult, order: orderResult,
           slTp: slTpResult,
-          mode: walletSig ? "multi-user" : "single-user",
+          mode: "multi-user",
         }, request);
 
       } catch (e) {
@@ -2468,13 +2455,7 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
         const pk82 = new Uint8Array(48); pk82.set(HDR2, 0); pk82.set(seed2, 16);
         signKey2 = await crypto.subtle.importKey("pkcs8", pk82, { name: "Ed25519" }, false, ["sign"]);
       } else {
-        if (!env.ORDERLY_API_SECRET || !env.ORDERLY_API_KEY || !env.ORDERLY_ACCOUNT_ID) {
-          return json({ error: "credentials not configured" }, request, 500);
-        }
-        acctId2 = env.ORDERLY_ACCOUNT_ID; apiKey2 = env.ORDERLY_API_KEY;
-        let pb2 = Uint8Array.from(atob(env.ORDERLY_API_SECRET), c => c.charCodeAt(0));
-        if (pb2.length === 32) { const f2 = new Uint8Array(48); f2.set(HDR2,0); f2.set(pb2,16); pb2 = f2; }
-        signKey2 = await crypto.subtle.importKey("pkcs8", pb2, { name: "Ed25519" }, false, ["sign"]);
+        return json({ error: "walletSig_required", hint: "Send walletAddress + walletSig, or walletAddress + a trading session (`session`). Nothing was placed." }, request, 401);
       }
       const req2 = async (method, path, data) => {
         const bs = data ? JSON.stringify(data) : undefined;
@@ -2622,6 +2603,8 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       const amount = qa.has("amount") ? qa.get("amount") : null;
       if (!/^0x[0-9a-f]{40}$/.test(wallet)) return json({ error: "valid wallet required (0x… 40 hex)" }, request, 400);
       if (!AUTH_V2_ACTIONS.has(action)) return json({ error: "unknown action", allowed: [...AUTH_V2_ACTIONS] }, request, 400);
+      if (amount != null && amount.length > 64) return json({ error: "bad_amount" }, request, 400);
+      if (challengeLimiter(request.headers.get("CF-Connecting-IP") || "unknown")) return json({ error: "rate_limited", retryAfterSec: 60 }, request, 429);
       const TTL_SEC = 120;
       const nonce = crypto.randomUUID();
       const expires = Date.now() + TTL_SEC * 1000;
@@ -4037,7 +4020,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
       // Auth v2 (step 3c, withdrawV2.mjs): a wallet with a v2 key record withdraws with that key; Bankr
       // signs only the Withdraw itself, never the static trading message. Off unless AUTH_V2_KEYS="true".
       const v2Wallet = String(walletAddress).toLowerCase().trim();
-      if (env.AUTH_V2_KEYS === "true" && /^0x[0-9a-f]{40}$/.test(v2Wallet) && await hasV2Key(env, v2Wallet)) {
+      let onV2 = false;
+      if (env.AUTH_V2_KEYS === "true" && /^0x[0-9a-f]{40}$/.test(v2Wallet)) {
+        // Unread is not "no key": that would send the wallet down the old-signature path below.
+        try { onV2 = await hasV2Key(env, v2Wallet); } catch { return json(KEY_UNREAD, request, 503); }
+      }
+      if (onV2) {
         const signer = await storedKeySigner(env, v2Wallet);
         if (!signer.ok) return json(signer.body, request, signer.status);
         const out = await withdrawAnswer(() => bankrWithdrawV2(signer, { bankrApiKey, amount }));
@@ -4581,6 +4569,7 @@ button:disabled{opacity:.3;cursor:not-allowed}
 const BROKER = "nexus_trading", CHAIN = 42161;
 const VC = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC";
 const MSG = "nexus-trading-key-v1";
+function x(s){return String(s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
 function st(h,c){document.getElementById("out").innerHTML='<div class="status '+c+'">'+h+'</div>';}
 async function go(){
   const btn=document.getElementById("btn");
@@ -4613,13 +4602,13 @@ async function go(){
     const res = await (await fetch("/proxy/register-key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg,signature:sig,userAddress:wallet,orderlyKey:ok})})).json();
     console.log("Orderly:",res);
     if(res.success||res.data){
-      st("Wallet connected to Nexus!<br><br>Wallet: <b>"+wallet+"</b><br>Key: <b>"+ok.slice(0,30)+"...</b><br><br>Open Bankr terminal in wallet mode, install the Nexus skill, and start trading.","ok");
+      st("Wallet connected to Nexus!<br><br>Wallet: <b>"+x(wallet)+"</b><br>Key: <b>"+x(ok.slice(0,30))+"...</b><br><br>Open Bankr terminal in wallet mode, install the Nexus skill, and start trading.","ok");
       btn.textContent="Registered";
     } else {
       throw new Error(JSON.stringify(res));
     }
   }catch(e){
-    st("Error: "+e.message,"err");
+    st("Error: "+x(e.message),"err");
     btn.disabled=false; btn.textContent="Retry";
   }
 }
@@ -4627,7 +4616,7 @@ document.getElementById("btn").addEventListener("click",go);
 </script>
 </body>
 </html>`;
-      return new Response(html, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8", "Access-Control-Allow-Origin": "*" } });
+      return new Response(html, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
     }
 
     // ── POST /agent/backtest/sweep — rank a grid of configs (PRO) ────────────
@@ -4875,6 +4864,7 @@ document.getElementById("btn").addEventListener("click",go);
     if (parts[0] === "proxy" && parts[1] === "twelvedata" && request.method === "GET") {
       const key = env.TWELVEDATA_KEY;
       if (!key) return json({ error: "macro data not configured (TWELVEDATA_KEY unset)" }, request);
+      const gated = keyProxyGate(request, dataProxyLimiter); if (gated) return gated;
       const syms = (url.searchParams.get("symbols") || "SPX,DXY,GOLD")
         .split(",").map((s) => s.trim().toUpperCase()).filter(Boolean).slice(0, 8);
       const CACHE_KEY = `proxy:twelvedata:${syms.join(",")}`;
@@ -4902,6 +4892,7 @@ document.getElementById("btn").addEventListener("click",go);
     if (parts[0] === "proxy" && parts[1] === "taapi" && request.method === "GET") {
       const key = env.TAAPI_KEY;
       if (!key) return json({ error: "indicator data not configured (TAAPI_KEY unset)" }, request);
+      const gated = keyProxyGate(request, dataProxyLimiter); if (gated) return gated;
       const sym = String(url.searchParams.get("symbol") || "BTC").toUpperCase().replace(/^PERP_/, "").replace(/_USDC$/, "").replace(/[^A-Z0-9]/g, "");
       const interval = String(url.searchParams.get("interval") || "1h").toLowerCase();
       const ALLOWED = new Set(["rsi", "macd", "ema", "bbands"]);
@@ -5365,7 +5356,7 @@ document.getElementById("btn").addEventListener("click",go);
         const tgLinked = !!(await AGENT_KV.get(`tg:chat:${address}`));
         // The owner's live-entry pause (app/lib/liveHalt.mjs): live agents open nothing while it's on.
         const liveHalt = publicHalt(parseLiveHalt(haltRaw));
-        return json({ config, state, trades, pending, webhook, directive, tgLinked, liveHalt }, request);
+        return json({ config: publicAgentConfig(config), state, trades, pending, webhook, directive, tgLinked, liveHalt }, request);
       }
 
       // POST /agent/:address/webhook/(enable|rotate|disable) — manage the signal
@@ -5407,7 +5398,7 @@ document.getElementById("btn").addEventListener("click",go);
         const key = `agent:strategies:${address}`;
         if (request.method === "GET" && !parts[3]) {
           const raw = await AGENT_KV.get(key);
-          return json({ strategies: raw ? JSON.parse(raw) : [] }, request);
+          return json({ strategies: publicStrategies(raw ? JSON.parse(raw) : []) }, request);
         }
         if (request.method === "POST" && !parts[3]) {
           const b = await request.json().catch(() => ({}));
@@ -5415,11 +5406,11 @@ document.getElementById("btn").addEventListener("click",go);
           if (!b.name || !b.config) return json({ error: "name and config required" }, request, 400);
           const raw = await AGENT_KV.get(key);
           const list = raw ? JSON.parse(raw) : [];
-          const strat = { id: `strat_${Date.now()}`, name: String(b.name).slice(0, 40), config: b.config, stats: b.stats || null, createdAt: Date.now() };
+          const strat = publicStrategy({ id: `strat_${Date.now()}`, name: String(b.name).slice(0, 40), config: b.config, stats: b.stats || null, createdAt: Date.now() });
           list.unshift(strat);
           if (list.length > 20) list.pop();
           await AGENT_KV.put(key, JSON.stringify(list));
-          return json({ ok: true, strategy: strat, strategies: list }, request);
+          return json({ ok: true, strategy: strat, strategies: publicStrategies(list) }, request);
         }
         // POST /agent/:address/strategies/:id/publish {public} — toggle sharing.
         if (request.method === "POST" && parts[3] && parts[4] === "publish") {
@@ -5436,7 +5427,7 @@ document.getElementById("btn").addEventListener("click",go);
           else s.validation = null;
           await AGENT_KV.put(key, JSON.stringify(list));
           if (s.public && ctx?.waitUntil) ctx.waitUntil(revalidateStrategy(address, s.id, s.config, env));
-          return json({ ok: true, strategies: list }, request);
+          return json({ ok: true, strategies: publicStrategies(list) }, request);
         }
         if (request.method === "DELETE" && parts[3]) {
           const b = await request.json().catch(() => ({}));
@@ -5444,7 +5435,7 @@ document.getElementById("btn").addEventListener("click",go);
           const raw = await AGENT_KV.get(key);
           const list = (raw ? JSON.parse(raw) : []).filter((s) => s.id !== parts[3]);
           await AGENT_KV.put(key, JSON.stringify(list));
-          return json({ ok: true, strategies: list }, request);
+          return json({ ok: true, strategies: publicStrategies(list) }, request);
         }
       }
 
@@ -5527,7 +5518,10 @@ document.getElementById("btn").addEventListener("click",go);
         let body;
         try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
         const denied = await requireOwner(body); if (denied) return denied;
-        const { config, tradingKey, accountId } = body;
+        const kept = await keepCallback(AGENT_KV, address, body.config); // callback settings a read never shows (agentCallback.mjs)
+        if (!kept.ok) return json(kept.body, request, kept.status);
+        const config = kept.config;
+        const { tradingKey, accountId } = body;
         // PAPER mode is fully simulated — it never places real orders, so no
         // trading key is required or stored.
         const isPaper = config?.mode === "PAPER";
@@ -5605,7 +5599,9 @@ document.getElementById("btn").addEventListener("click",go);
         let body;
         try { body = await request.json(); } catch { return json({ error: "invalid json" }, request, 400); }
         const denied = await requireOwner(body); if (denied) return denied;
-        const { config } = body;
+        const kept = await keepCallback(AGENT_KV, address, body.config); // callback settings a read never shows (agentCallback.mjs)
+        if (!kept.ok) return json(kept.body, request, kept.status);
+        const config = kept.config;
         if (!config) return json({ error: "config required" }, request, 400);
         if (config.signalMode && PRO_STRATEGIES.includes(config.signalMode) && !(await walletIsPro(address, env))) {
           return json({ error: "pro_strategy_locked", strategy: config.signalMode, hint: "MOMENTUM and MEAN_REVERSION require Nexus PRO — hold ARCHITECT-tier $NEXUS or subscribe. Free: CONFLUENCE, FUNDING_ONLY, OI_ONLY, BASIS_FADE." }, request, 402);
@@ -5706,6 +5702,9 @@ document.getElementById("btn").addEventListener("click",go);
           const deniedV2 = await requireOwnerV2(env, request, { action: "agent.activate", wallet: address, nonce: body?.nonce, v2Sig: body?.v2Sig });
           if (deniedV2) return deniedV2;
         }
+
+        // Arming one deletes the kill flag below, so while a kill is still closing a live trade it waits (any mode).
+        { const why = killRefusal(await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
 
         const d = body?.directive || {};
         const symbol = typeof d.symbol === "string" ? d.symbol : null;
@@ -5824,7 +5823,11 @@ document.getElementById("btn").addEventListener("click",go);
           if (deniedV2) return deniedV2;
         }
         const defaults = { symbols: ["PERP_BTC_USDC"], leverage: 5, capitalPerTrade: 30, tpPercent: 1.5, slPercent: 0.75, maxHoldHours: 4, maxTradesPerDay: 10, maxDailyLossUsdc: 5, fundingThreshold: 0.01 };
-        const config = { ...defaults, ...(body?.config || {}), mode };
+        const kept = await keepCallback(AGENT_KV, address, body?.config || {}); // callback settings a read never shows (agentCallback.mjs)
+        if (!kept.ok) return json(kept.body, request, kept.status);
+        const config = { ...defaults, ...kept.config, mode };
+        // Any mode: activating deletes the kill flag below, so while a kill is still closing a live trade it waits.
+        { const why = killRefusal(await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
 
         // PRO strategy gate — reject before doing any key/crypto work.
         if (config.signalMode && PRO_STRATEGIES.includes(config.signalMode) && !(await walletIsPro(address, env))) {
@@ -5879,7 +5882,7 @@ document.getElementById("btn").addEventListener("click",go);
         const usersRaw = await AGENT_KV.get("agent:users");
         const users = usersRaw ? JSON.parse(usersRaw) : [];
         if (!users.includes(address)) { users.push(address); await AGENT_KV.put("agent:users", JSON.stringify(users)); }
-        return json({ ok: true, mode, config, state, note: "Order-only key — the agent can trade but never withdraw or transfer your funds." }, request);
+        return json({ ok: true, mode, config: publicAgentConfig(config), state, note: "Order-only key — the agent can trade but never withdraw or transfer your funds." }, request);
       }
 
       // ── POST /agent/:address/bankr/mode — change execution mode by chat ──
@@ -6210,9 +6213,10 @@ document.getElementById("btn").addEventListener("click",go);
     // before signing, so this relay adds no trust — same model as the Jupiter proxy ("the read is ours").
     if (parts[0] === "sol" && parts[1] === "rpc") {
       if (request.method !== "POST") return json({ error: "method not allowed" }, request, 405);
+      const gated = keyProxyGate(request, solRpcLimiter); if (gated) return gated;
       let rpcBody;
       try { rpcBody = await request.json(); } catch { return json({ error: "bad_json" }, request, 400); }
-      const methodOk = (m) => typeof m === "string" && (/^get[A-Z]/.test(m) || m === "simulateTransaction" || m === "sendTransaction" || m === "isBlockhashValid");
+      const methodOk = (m) => typeof m === "string" && !SOL_RPC_HEAVY.has(m) && (/^get[A-Z]/.test(m) || m === "simulateTransaction" || m === "sendTransaction" || m === "isBlockhashValid");
       const calls = Array.isArray(rpcBody) ? rpcBody : [rpcBody];
       if (!calls.length || calls.length > 20 || !calls.every((c) => c && methodOk(c.method))) return json({ error: "method_not_allowed" }, request, 403);
       // Upstream is a FIXED set (env override → publicnode → mainnet-beta). env.SOLANA_RPC may carry
@@ -6240,6 +6244,7 @@ document.getElementById("btn").addEventListener("click",go);
     // here signs. Fail-soft: any miss returns ok:false and the client keeps the Uniswap link.
     if (parts[0] === "swap" && parts[1] === "quote") {
       if (request.method !== "GET") return json({ error: "method not allowed" }, request, 405);
+      const gated = keyProxyGate(request, swapQuoteLimiter); if (gated) return gated;
       try {
         return json(await spotQuote(env, url.searchParams), request);
       } catch {

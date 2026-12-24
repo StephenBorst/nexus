@@ -1718,6 +1718,13 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   read with 502 `orderly_error`, never an empty book.
 - Never put a wallet key or signature in a routine or a scheduled task.
 
+- **Security pass** (borst 2026-12-24, tested `unsignedRequests`, `agentCallback`, `requestBody`, `securityHeaders`): lab-api has NO Orderly account of its
+  own and never reads one: a trading request with no session or walletSig = 401. A push-callback secret + URL never
+  leave the server: reads say `callbackSet: true`, a save that sends the mark back keeps them, `callbackUrl: ""` turns them off (`agentCallback.mjs`; every new
+  reply that carries a config or a strategy goes through it). A directive or a chat activation waits for a pending kill in ANY mode. An unreadable `v2key`
+  record = 503 `key_unread`, never "no key" (`readKeyRecord`). Every proxy that carries one of our keys goes through `keyProxyGate` (our own pages + a per-IP
+  budget). Bodies are capped before the signature gates read them (1 MB; Lab record 10 MB, chart 2 MB). Security headers go on in `edgeFetch.mjs`, once.
+
 ## Locks (KV has no compare-and-set)
 - `NexusLock` Durable Object (`lock.mjs`, binding `NEXUS_LOCK`, migration `v1-nexus-lock`). `withLock` /
   `lockFor`; busy → `LockBusy`, unreachable → `LockError` (paid paths stop before money moves). Keys in `LOCK_KEYS`:

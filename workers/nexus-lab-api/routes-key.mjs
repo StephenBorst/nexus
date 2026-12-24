@@ -29,7 +29,7 @@ import { keyInUse } from "./keyInUse.mjs";
 import { retireV1Key, retireStoredV1, oldSignatureStatus, V1_OFF_STATUSES } from "./v1Retire.mjs";
 import {
   BROKER_ID, ORDERLY_CHAIN_ID, ORDERLY_VC, V2_KEY, V2_PENDING, V2_PENDING_TTL_S,
-  newKeyMaterial, orderlyKeyOf, addKeyMessage, addKeyTypedData, addKeyRefusal, keyRecord, publicKeyStatus, orderlyHeaders,
+  KEY_UNREAD, readKeyRecord, newKeyMaterial, orderlyKeyOf, addKeyMessage, addKeyTypedData, addKeyRefusal, keyRecord, publicKeyStatus, orderlyHeaders,
 } from "./v2Keys.mjs";
 
 export const ORDERLY_BASE = "https://api-evm.orderly.org";
@@ -39,6 +39,11 @@ const kvOf = (env) => env.NEXUS_AGENT;
 
 export class Refused extends Error {
   constructor(status, body) { super(body?.error || "refused"); this.status = status; this.body = body; }
+}
+
+/** The wallet's key record, or a 503 that changes nothing (v2Keys.mjs readKeyRecord). */
+async function keyRecordOrRefuse(kv, wallet) {
+  try { return await readKeyRecord(kv, wallet); } catch { throw new Refused(503, KEY_UNREAD); }
 }
 
 async function readJson(r) { try { return await r.json(); } catch { return null; } }
@@ -120,6 +125,8 @@ export async function completeKey(env, wallet, { pendingId, eip712Sig }, { now =
     try { signer = await recoverTypedDataAddress({ ...addKeyTypedData(pending.message), signature: eip712Sig }); } catch { signer = null; }
     if (!signer || signer.toLowerCase() !== wallet) throw new Refused(401, { error: "eip712_wrong_signer", hint: "The AddOrderlyKey signature must come from this wallet, over the typed data begin returned." });
 
+    // Before Orderly is asked: the key this one replaces has to be known, or it would stay live there unlisted.
+    const prev = await keyRecordOrRefuse(kv, wallet);
     const accountId = orderlyAccountId(wallet, BROKER_ID);
     const res = await fetchImpl(`${ORDERLY_BASE}/v1/orderly_key`, {
       method: "POST", headers: { "Content-Type": "application/json", "X-Account-Id": accountId },
@@ -131,8 +138,6 @@ export async function completeKey(env, wallet, { pendingId, eip712Sig }, { now =
       throw new Refused(502, { error: "orderly_refused", code: out?.code ?? null, message: out?.message ?? null, hint: "Nothing was stored. Begin again." });
     }
 
-    let prev = null;
-    try { prev = JSON.parse((await kv.get(V2_KEY(wallet))) || "null"); } catch { prev = null; }
     const toRetire = prev?.v === 2 ? [...(prev.retired || []), prev.orderlyKey].filter((k) => k && k !== pending.message.orderlyKey) : [];
     const rec = keyRecord({ sealed: pending.sealed, accountId, message: pending.message, now, retired: toRetire });
     await kv.put(V2_KEY(wallet), JSON.stringify(rec));
@@ -153,8 +158,7 @@ export async function completeKey(env, wallet, { pendingId, eip712Sig }, { now =
 export async function removeKey(env, wallet, { now = Date.now(), fetchImpl = fetch } = {}) {
   return locked(env, wallet, async () => {
     const kv = kvOf(env);
-    let rec = null;
-    try { rec = JSON.parse((await kv.get(V2_KEY(wallet))) || "null"); } catch { rec = null; }
+    const rec = await keyRecordOrRefuse(kv, wallet);
     if (!rec || rec.v !== 2) return { ok: true, status: "no_key" };
     // Never under a live agent position or a running TWAP that signs with this key (keyInUse.mjs).
     const busy = await keyInUse(kv, wallet);
@@ -268,8 +272,8 @@ export async function handleKey(parts, request, env, deps = {}) {
   if (request.method === "GET" && parts.length === 3) {
     const wallet = String(action || "").toLowerCase();
     if (!ADDR.test(wallet)) return json({ error: "bad_wallet" }, request, 400);
-    let rec = null;
-    try { rec = JSON.parse((await kvOf(env).get(V2_KEY(wallet))) || "null"); } catch { rec = null; }
+    let rec;
+    try { rec = await readKeyRecord(kvOf(env), wallet); } catch { return json(KEY_UNREAD, request, 503); }
     const oldSignature = await oldSignatureStatus({ kv: kvOf(env), users: env.LAB_STORE, wallet });
     return json({ wallet, ...publicKeyStatus(rec, now), oldSignature }, request);
   }

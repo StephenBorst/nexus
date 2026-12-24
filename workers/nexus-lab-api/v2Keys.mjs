@@ -9,6 +9,7 @@
 // nexus_trading, Arbitrum 42161, verifyingContract = the all-C sentinel.
 import * as ed from "@noble/ed25519";
 import bs58 from "bs58";
+import { readJsonStrict } from "./strictRead.mjs";
 
 export const BROKER_ID = "nexus_trading";
 export const ORDERLY_CHAIN_ID = 42161;
@@ -17,6 +18,12 @@ export const V2_KEY_SCOPE = "read,trading";
 export const V2_KEY_DAYS = 30;                      // borst Q1/Q3, 2026-10-27
 export const V2_PENDING_TTL_S = 600;                // a begun key must be completed within 10 minutes
 export const V2_KEY = (addr) => `v2key:${String(addr).toLowerCase()}`;
+/**
+ * The wallet's key record, null only when there is none. A read that fails (one retry) or a record that isn't
+ * JSON THROWS: read as "no key" it told an owner a live key was gone, and lost track of the one a rotation replaces.
+ */
+export const readKeyRecord = (kv, addr) => readJsonStrict(kv, V2_KEY(addr));
+export const KEY_UNREAD = Object.freeze({ error: "key_unread", hint: "Couldn’t read this wallet’s trading key. Nothing was changed: try again in a moment." });
 export const V2_PENDING = (addr) => `v2key:pending:${String(addr).toLowerCase()}`;
 
 const DAY = 86400000;

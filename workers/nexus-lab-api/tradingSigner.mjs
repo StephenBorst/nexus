@@ -12,7 +12,7 @@
 import bs58 from "bs58";
 import { checkTradingSession } from "./routes-session.mjs";
 import { aesGcmDecrypt } from "./seedVault.mjs";
-import { V2_KEY, publicKeyStatus } from "./v2Keys.mjs";
+import { KEY_UNREAD, readKeyRecord, publicKeyStatus } from "./v2Keys.mjs";
 
 const PKCS8_ED25519 = new Uint8Array([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
 const ADDR = /^0x[0-9a-f]{40}$/;
@@ -36,9 +36,12 @@ export async function v2Signer(env, body, { now = Date.now() } = {}) {
   return storedKeySigner(env, wallet, { now });
 }
 
-/** Does this wallet have a v2 key record (active or expired)? Used by routes with no session (Bankr). */
+/**
+ * Does this wallet have a v2 key record (active or expired)? Used by routes with no session (Bankr).
+ * Throws when the record can't be read: the caller answers KEY_UNREAD, never "no key".
+ */
 export async function hasV2Key(env, wallet) {
-  try { return JSON.parse((await env.NEXUS_AGENT.get(V2_KEY(String(wallet).toLowerCase()))) || "null")?.v === 2; } catch { return false; }
+  return (await readKeyRecord(env.NEXUS_AGENT, wallet))?.v === 2;
 }
 
 /**
@@ -46,8 +49,8 @@ export async function hasV2Key(env, wallet) {
  * Bankr signing as the wallet in /proxy/bankr-withdraw). Never call it on an unproven address.
  */
 export async function storedKeySigner(env, wallet, { now = Date.now() } = {}) {
-  let rec = null;
-  try { rec = JSON.parse((await env.NEXUS_AGENT.get(V2_KEY(wallet))) || "null"); } catch { rec = null; }
+  let rec;
+  try { rec = await readKeyRecord(env.NEXUS_AGENT, wallet); } catch { return refuse(503, KEY_UNREAD); }
   const st = publicKeyStatus(rec, now);
   if (!rec || rec.v !== 2) return refuse(409, { error: "key_required", hint: "This wallet has no Nexus trading key yet. Register one: POST /v2/key/begin (or /v2/key/bankr-register)." });
   if (!st.active) return refuse(409, { error: "key_expired", expiresAt: rec.expiresAt, hint: "The trading key expired at Orderly. Register a new one: POST /v2/key/begin." });
