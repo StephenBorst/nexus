@@ -313,7 +313,7 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
 
   // ── JSX ─────────────────────────────────────────────────────
   // Visual-first (borst 2026-11-21, same rules as /proof; rules in app/lib/intelTape.mjs, pieces in IntelVisuals.tsx):
-  // the strip (Fear/Greed · funding breadth · past a line) → markets past a stated line as cards → the majors (funding
+  // the strip (Fear/Greed · longs vs shorts paying · past a line) → markets past a stated line as cards → the majors (funding
   // WITH its percentile, the account ratio, a badge when stretched) → your positions → the top markets table → "More"
   // (how to read, market-wide inputs, also active, movers, sources). Same numbers and sources; nothing added up.
   const majorsList = (["BTC", "ETH", "SOL"] as const).map((sym) => ({ sym, a: hlAssets?.find((h) => h.name === sym), ctx: contexts[sym], ls: lsRatios[sym] ?? null }));

@@ -1,57 +1,23 @@
-// ── THE MISPRICED BOARD — price every market, surface the gap ─────────────────
-// Borrowed framing (Quotient signal.quotient.social): don't just list calls — price
-// every market and surface where it diverges from FAIR, ranked so the sort order IS
-// the signal. On a perp there's no oracle fair value, but the FUNDING rate is the
-// crowd's mispricing made explicit: persistently positive funding = the book is
-// lopsided long = a mean-revert (fade) edge to the SHORT side, and vice-versa.
-//
-// Design: complex intelligence made SIMPLE + graspable + executable.
-//  · SCAN — the few genuinely stretched markets are Signal Cards (the annualized edge
-//    is the hero number); everything priced fair collapses to a quiet rail below.
-//  · UNDERSTAND — open one → a detail view (big price, plain-English stance, a two-pole
-//    positioning read, the sharp callers' second opinion).
-//  · EXECUTE — one tap drafts the fade into the Thesis Engine.
-// Every card carries a plain-language read so a first-timer gets it, while the exact
-// numbers stay for power users. Tier-2 (queued) lights up a funding-history story-line
-// + a reversion proof stat on the detail view for markets with enough history.
-//
-// Two independent fail-soft fetches: /intel/mispriced (fast, KV-cached market data)
-// and /theses/consensus (the caller lean), merged by coin here on the client.
+// ── THE FULL FUNDING READ of one coin ─────────────────────────────────────────
+// Opened from a row of the Crowd board ("Charts and history"): price and funding on one time axis, what price did the last
+// times funding ran this hot, the crowd / tracked wallets / callers side by side, and the fade as a draft for the Thesis
+// Engine. Paying funding means one side is crowded; betting on the other side (the fade) is a mechanical rule, not measured yet.
+// The list this was the detail view of ("Crowd fee", once the Mispriced board) became the Crowd board on 2026-12-24.
 import { ArrowLeft as LxArrowLeft, ArrowRight as LxArrowRight, ArrowUpRight as LxArrowUpRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { sharedJson } from "@/lib/sharedJson.mjs";
-import { useSearchParams, useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
-import { orderlyPerpSet } from "@/pages/token/data";
 import { C, MONO, UI, RADIUS } from "@/config/theme";
 import { AGENT_API } from "./agentTypes";
 import { FADE_FUNDING_FLOOR_PCT_YR } from "./briefing";
 import { useIsMobile } from "./useIsMobile";
 import { Collapsible } from "./Collapsible";
-import { SectionHeader } from "./components";
 import { Simulate } from "./Simulate";
 import { ProjectionBand } from "@/components/ProjectionBand";
-// The ×1095 cadence, from the one shared literal. The surrounding tooltips/footer state it
-// in prose; this one RENDERS it as part of the shown arithmetic, so it reads the constant.
-import { FUNDING_PERIODS_PER_YEAR } from "@/lib/funding.mjs";
-import { pressKey } from "@/utils/a11y";
-import { coinLabel, perpSymbolOf, hasSpotPair } from "@/lib/ticker.mjs";
+import { coinLabel, perpSymbolOf } from "@/lib/ticker.mjs";
+import { useFeed } from "@/hooks/useLabFeed";
+import { FEES_URL, FEES_COPY, feesOk } from "@/lib/feedSources.mjs";
 import { xShareHref } from "@/lib/xShare.mjs";
-
-// The board's /intel/mispriced call gates the "loading board…" spinner, so a hung connection
-// would strand a guest on it forever. Cap it (the SAME abort pattern as DecisionBoard) so it
-// REJECTS instead of pending, and the caller fails soft to last-good/empty within ~2s.
-const BOARD_TIMEOUT_MS = 2000;
-async function fetchJsonTimeout(url: string, ms: number) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms);
-  try {
-    const res = await fetch(url, { signal: ctl.signal });
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 type EdgeQuality = { tier: "PROVEN" | "TRAP" | "MIXED" | "UNPROVEN"; revertedPct: number | null; samples: number };
 // The SYNTHESIS input — where the graded top Orderly traders (the sharp capital) actually
@@ -90,14 +56,12 @@ function fmtYr(pctYr: number): string { return `${signed(pctYr, String(Math.abs(
 const THIN_OI_USD = 250_000;
 const isThinOi = (m: { oiUsd: number }) => Number.isFinite(m.oiUsd) && m.oiUsd < THIN_OI_USD;
 const THIN_TITLE = `Under $${THIN_OI_USD / 1000}k open interest. A handful of positions can set this funding rate. Low confidence.`;
-type BoardResp = { asOf?: string; scanned?: number; mispricedCount?: number; markets?: Market[]; error?: string; stale?: boolean };
+type BoardResp = { markets?: Market[] };
 type Lean = { side: "LONG" | "SHORT" | "SPLIT"; lean: number; longCount: number; shortCount: number; participants: number };
 type ConsensusResp = { consensus?: Record<string, Lean> };
 type Reversion = { samples: number; horizonDays: number; avgReversionPct: number; medianReversionPct: number; revertedPct: number; crowd: "long" | "short" };
 type PosResp = { coin: string; points: { t: number; f: number }[]; reversion: Reversion | null };
 
-const fmtUsd = (n: number) =>
-  n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(0)}K` : `$${n.toFixed(0)}`;
 const fmtPrice = (n: number) => n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toFixed(2) : n.toPrecision(4);
 
 // Desktop chart caps (borst 2026-12-11, standing rule): on a desktop detail view no single chart may push the rest of the
@@ -144,7 +108,7 @@ function fundingStretched(points?: { f: number }[]): boolean | null {
   return lf > q(0.75) || lf < q(0.25);
 }
 
-// ── ONE VERDICT (Grok #1) — the SINGLE gate shared by the board card badge AND the detail
+// ── ONE VERDICT (Grok #1) — the SINGLE gate behind the badge AND the Draft button
 // ticket, so a card can never read a different verdict than the ticket it opens ("do not
 // split the flag"). `stretched` is the server pierce (m.stretched — from the SAME oi:hist
 // test THE BOARD's /signals uses). A clean FADE needs the crowd STRETCHED (pierced its own
@@ -388,34 +352,13 @@ function shareRead(m: Market, isFade: boolean, draftAnyway: boolean) {
   const verdict = isFade ? `FADE ${m.direction}` : "WATCH";
   const hist = m.edgeQuality ? ` · HIST ${m.edgeQuality.samples}` : "";
   const text = `${coinLabel(m.coin)} · ${verdict} · ${pct}${hist}`;
-  // Link opens the Board ROW itself — read-only guest (?guest=1 suppresses the wall), intel tab,
-  // scrolled + marked to this coin (?play=). The recipient lands on the firm's verdict, not a
+  // Link opens the Crowd board — read-only guest (?guest=1 suppresses the wall), scrolled to this coin's
+  // row and opened (?play=). The recipient lands on the firm's verdict, not a
   // DexScreener token page or a static card.
-  const url = `https://trade.nexustradinglabs.com/lab?tab=intel&guest=1&play=${encodeURIComponent(m.coin)}`;
+  const url = `https://trade.nexustradinglabs.com/lab?lens=crowd&guest=1&play=${encodeURIComponent(m.coin)}`;
   window.open(
     xShareHref(text, url),
     "_blank", "noopener",
-  );
-}
-
-// Edge quality — pairs the raw funding signal with its history here: how often a stretch like this
-// REVERTED (lab-api logic.mjs edgeQuality: reverted % + a coin-flip test). That's funding reverting, not
-// a fade's P&L after fees: never "paid" or "proven", and no bone ◆ (that mark is the scoreboard's
-// PREDICTIVE). The FADE stays "a mechanical rule, not graded yet". Monochrome/amber per the design law.
-function EdgeQualityChip({ q }: { q?: EdgeQuality }) {
-  if (!q) return null;
-  const map: Record<string, { color: string; text: string }> = {
-    PROVEN:   { color: C.text.fog,   text: `Reverted ${q.revertedPct}% of past stretches · beats a coin flip` },
-    TRAP:     { color: C.warn,       text: `⚠ Kept stretching here. Reverted only ${q.revertedPct}%` },
-    MIXED:    { color: C.text.fog,   text: `Coin-flip so far. Reverted ${q.revertedPct}%` },
-    UNPROVEN: { color: C.text.muted, text: `Not enough funding history yet` },
-  };
-  const s = map[q.tier];
-  if (!s) return null;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9, fontFamily: MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: "0.03em", color: s.color, lineHeight: 1.35 }}>
-      {s.text}{q.samples > 0 && q.tier !== "UNPROVEN" ? <span style={{ color: C.text.muted, fontWeight: 400 }}>· {q.samples}×</span> : null}
-    </div>
   );
 }
 
@@ -431,20 +374,6 @@ function Callers({ m, lean }: { m: Market; lean?: Lean }) {
         ? <span title="The sharp callers disagree with the fade" style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, fontWeight: 700, color: C.warn }}>⚡ they disagree</span>
         : lean.side !== "SPLIT" && <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, color: C.text.muted }}>✓ same side as the fade</span>}
     </>
-  );
-}
-
-// Compact board-card synthesis hint: does the sharp money side WITH the fade or against?
-// The one-glance version of THE READ, so the scan itself surfaces the synthesis.
-function SmartMoneyChip({ m }: { m: Market }) {
-  const sm = m.smartMoney;
-  if (!sm?.side || m.direction === "NONE") return null;
-  const aligned = sm.side === m.direction;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: MONO, fontSize: 9.5, fontWeight: 700, letterSpacing: "0.03em", color: aligned ? C.accent : C.warn }}>
-      {aligned ? "◆ Smart money is fading with you" : "⚡ Smart money is riding with the crowd"}
-      <span style={{ color: C.text.muted, fontWeight: 400 }}>· {sm.count} {sm.side}</span>
-    </div>
   );
 }
 
@@ -500,37 +429,24 @@ function SynthesisRead({ m, lean, active }: { m: Market; lean?: Lean; active: bo
   );
 }
 
-export function MispricedBoard() {
+export function FundingRead({ coin: openCoin, onBack }: { coin: string; onBack: () => void }) {
   const isMobile = useIsMobile();
   const { state: acct } = useAccount();
   const wallet = (acct as { address?: string })?.address?.toLowerCase() ?? null;
-  const [board, setBoard] = useState<BoardResp | null>(null);
+  // the Crowd board's own read of the fees (one request in the feed)
+  const markets = useFeed<BoardResp>(FEES_URL, { everyMs: 90_000, copyKey: FEES_COPY, valid: feesOk }).data?.markets ?? null;
   const [lean, setLean] = useState<Record<string, Lean>>({});
-  const [err, setErr] = useState(false);
-  const [openCoin, setOpenCoin] = useState<string | null>(null);
   const [pos, setPos] = useState<PosResp | null>(null);
   const [price, setPrice] = useState<{ t: number; c: number }[] | null>(null);
-  // Deep-link target (from a shared board link: /lab?tab=intel&guest=1&play=BTC) — scroll to that
-  // row and mark it once it renders. rowRefs collects every rendered card by coin.
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const [markedCoin, setMarkedCoin] = useState<string | null>(null);
   // The "? How to read" guide beside the detail card: closed by default so the charts get the full width;
   // the choice is kept on this device.
   const [legendOpen, setLegendOpen] = useState<boolean>(() => { try { return localStorage.getItem("nx_ticket_legend_v2") === "1"; } catch { return false; } });
   const toggleLegend = () => setLegendOpen((v) => { const n = !v; try { localStorage.setItem("nx_ticket_legend_v2", n ? "1" : "0"); } catch { /* private mode */ } return n; });
-  const playedRef = useRef(false);
-  // Listed-perp set for the secondary CTA (see tradeCta). Unknown → treat as listed so a
-  // listed perp never flashes a Spot CTA while the set loads.
-  const [perpSet, setPerpSet] = useState<Set<string> | null>(null);
-
   // On opening a market, pull its funding history (story-line) + reversion stat, AND the
   // price over the same window — so the SynthChart shows the fade thesis on EVERY market.
   // Price is the always-available spine (fetched even when funding history is sparse, over
   // the funding window if present else the trailing 30d). Fail-soft throughout.
   useEffect(() => {
-    if (!openCoin) { setPos(null); setPrice(null); return; }
     let live = true; setPos(null); setPrice(null);
     fetch(`${AGENT_API}/intel/positioning/${openCoin}`).then((r) => r.json())
       .then(async (d: PosResp) => {
@@ -551,68 +467,14 @@ export function MispricedBoard() {
   }, [openCoin]);
 
   useEffect(() => {
-    let live = true, quickRetry = false;
-    // Keep LAST-GOOD rows and say "unavailable, retrying" — never "no liquid markets" on a failed
-    // read. One quick retry per failure streak (the server doesn't cache failures, so the next
-    // read usually lands), then the normal 90s cadence.
-    const failed = () => {
-      setBoard((prev) => (prev && prev.markets && prev.markets.length ? prev : { markets: [] }));
-      setErr(true);
-      if (!quickRetry) { quickRetry = true; setTimeout(() => { if (live) load(); }, 8000); }
-    };
-    const load = () => {
-      // Cap /intel/mispriced + fail soft to LAST-GOOD so the board settles fast and a later
-      // blip never wipes rows already on screen (was setBoard({markets:[]}) on any error). err
-      // only surfaces in the empty branch, so it's harmless while last-good rows are shown.
-      // The worker's own fail-soft answer (200 + `error` + no markets, when Orderly hiccups) is a
-      // failure too: it used to land in the success branch and wipe the rows.
-      fetchJsonTimeout(`${AGENT_API}/intel/mispriced`, BOARD_TIMEOUT_MS)
-        .then((d: BoardResp) => {
-          if (!live) return;
-          if (!d || (d.error && !(d.markets && d.markets.length))) { failed(); return; }
-          quickRetry = false; setBoard(d); setErr(false);
-        })
-        .catch(() => { if (live) failed(); });
-      sharedJson(`${AGENT_API}/theses/consensus`)
-        .then((d: ConsensusResp) => { if (live) setLean(d?.consensus || {}); })
-        .catch(() => { /* fail-soft. Board still renders */ });
-    };
-    load();
-    // Hard deadline (belt-and-suspenders): never leave the spinner gated on null past the cap.
-    const deadline = setTimeout(() => { if (live) setBoard((prev) => prev ?? { markets: [] }); }, BOARD_TIMEOUT_MS + 300);
-    const t = setInterval(load, 90_000); // funding moves slowly; the server caches 180s
-    return () => { live = false; clearTimeout(deadline); clearInterval(t); };
-  }, []);
-
-  // Load the listed-perp set once (module-cached in token/data) → drives the secondary CTA's
-  // route (see tradeCta). Fail-soft: on error perpSet stays null and every coin is treated as
-  // listed, so a listed perp is never mis-routed to Spot.
-  useEffect(() => {
     let live = true;
-    orderlyPerpSet().then((s) => { if (live && s.size) setPerpSet(s); }).catch(() => { /* treat all as listed */ });
+    sharedJson(`${AGENT_API}/theses/consensus`)
+      .then((d: ConsensusResp) => { if (live) setLean(d?.consensus || {}); })
+      .catch(() => { /* fail-soft: the read still renders */ });
     return () => { live = false; };
   }, []);
 
-  const markets = board?.markets ?? null;
   const maxEdge = useMemo(() => Math.max(1, ...(markets || []).map((m) => m.edge)), [markets]);
-  const mispriced = useMemo(() => (markets || []).filter((m) => m.status === "MISPRICED"), [markets]);
-  const fair = useMemo(() => (markets || []).filter((m) => m.status !== "MISPRICED"), [markets]);
-  const scanned = board?.scanned ?? 0;
-  const mispricedCount = board?.mispricedCount ?? 0;
-
-  // Honor a shared board link's ?play=COIN: once the row for that coin has rendered, scroll it to
-  // center and mark it briefly. Fires ONCE (playedRef) so the 90s data refresh can't re-scroll.
-  useEffect(() => {
-    if (playedRef.current || !markets) return;
-    const play = (searchParams.get("play") || "").toUpperCase();
-    const el = play ? rowRefs.current[play] : null;
-    if (!play || !el) return; // no target, or its row isn't on the board right now
-    playedRef.current = true;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    setMarkedCoin(play);
-    window.setTimeout(() => setMarkedCoin(null), 6000); // fire-and-forget un-mark
-  }, [markets, searchParams]);
-
   // Weave OBSERVE → PLAN: a stretched market is a thesis waiting to be written. Draft
   // the fade (symbol + direction + a funding catalyst) into the Thesis Engine for the
   // user to add levels + save. Reuses the assistant's draft contract (nexus_thesis_draft
@@ -674,39 +536,7 @@ export function MispricedBoard() {
     } catch { /* non-browser. Ignore */ }
   };
 
-  // Execution row on a board card. Spot shows on EVERY card — any FADE/WATCH read is buyable on
-  // Spot — routing to the /token DEX-router terminal (NOT an Orderly spot book). A LISTED perp
-  // ADDITIONALLY plays our own book (Long/Short on /perp): Spot is ADDITIVE, never a replacement.
-  // A non-listed symbol shows Spot only (no book to play). Guest-safe: both routes are viewable
-  // unauthed (the wallet wall is at order/swap time). Unknown listed-ness (set still loading)
-  // shows the book play too — board coins are all listed, so it's correct on load. stopPropagation
-  // so a tap doesn't also open the ticket via the card's onClick.
-  const tradeRow = (m: Market) => {
-    // A board row IS an Orderly perp: its own symbol lists it (the plain-symbol set never held _mythos markets, which
-    // hid Long / Short and left only a dead Spot link). Spot only where a spot pair exists (borst 2026-12-05).
-    const listed = /^PERP_/i.test(m.symbol || "") || (perpSet ? perpSet.has(m.coin) : true);
-    const spotOk = hasSpotPair(perpSymbolOf(m));
-    const perpHref = `/perp/${perpSymbolOf(m)}`;
-    const spotHref = `/token/${encodeURIComponent(m.coin)}?venue=spot`;
-    return (
-      <>
-        {listed && (
-          <a href={perpHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(perpHref); }}
-            title={`Long / Short ${coinLabel(m.coin)} on Nexus`} className="nx-pill-dark" style={{
-              flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-              color: C.text.fog, minHeight: 44, padding: "0 12px",
-            }}>Long / Short <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>
-        )}
-        {spotOk && <a href={spotHref} onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(spotHref); }}
-          title={`Buy ${coinLabel(m.coin)} on Spot`} className="nx-pill-dark" style={{
-            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-            color: C.text.fog, minHeight: 44, padding: "0 12px",
-          }}>Trade on Spot <LxArrowUpRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></a>}
-      </>
-    );
-  };
-
-  const selected = openCoin ? (markets || []).find((m) => m.coin === openCoin) || null : null;
+  const selected = (markets || []).find((m) => m.coin === openCoin) || null;
 
   // ── DETAIL VIEW — open one market, understand it deeply ──────────────────────
   if (selected) {
@@ -837,10 +667,10 @@ export function MispricedBoard() {
     return (
       <div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-          <button onClick={() => setOpenCoin(null)} className="nx-pill-dark" style={{
+          <button onClick={onBack} className="nx-pill-dark" style={{
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 500,
             color: C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
-          }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to board</button>
+          }}><LxArrowLeft size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Back to Crowd</button>
           <button onClick={toggleLegend} aria-expanded={legendOpen} className={legendOpen ? "nx-pill-silver" : "nx-pill-dark"} style={{
             fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: legendOpen ? 600 : 500,
             color: legendOpen ? C.text.bright : C.text.fog, minHeight: 36, padding: "0 14px", flexShrink: 0,
@@ -950,134 +780,11 @@ export function MispricedBoard() {
     );
   }
 
-  // ── BOARD — scan them all ────────────────────────────────────────────────────
+  // The board moved on while this was open (a coin under its $50k floor), or it never loaded.
   return (
-    <div>
-      <SectionHeader
-        eyebrow="MISPRICED BOARD"
-        title="Where the crowd is overpaying"
-        note={scanned > 0 ? <span><span style={{ color: C.text.bright }}>{scanned}</span> scanned · <span style={{ color: C.accent }}>{mispricedCount}</span> mispriced{board?.stale && board.asOf ? <span style={{ color: C.text.muted }}> · delayed, as of {new Date(board.asOf).toISOString().slice(11, 16)} UTC</span> : null}</span> : "FUNDING LENS"}
-      />
-
-      {/* One explainer, said once (it was a paragraph + a "How to read this" box saying the same thing). */}
-      <p style={{ fontFamily: UI, fontSize: isMobile ? 12 : 13, color: C.text.fog, lineHeight: 1.5, maxWidth: 720, margin: isMobile ? "0 0 10px" : "0 0 18px" }}>
-        {isMobile
-          ? "Funding shows crowd crowding; the fade bets the unwinding side. Ranked by stretch."
-          : <>Funding is what one side of the crowd pays to hold a perp. A big number means that side is crowded, and crowding often unwinds, so the <b style={{ color: C.text.bright }}>fade bets the other way</b>: a mechanical rule, not measured yet. Ranked by how stretched each market is against its own range. Green/red is just today’s price move. Tap a market to open it.</>}
-      </p>
-
-      {markets === null ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "12px 2px" }}>loading board…</div>
-      ) : markets.length === 0 ? (
-        <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.muted, padding: "12px 2px" }}>
-          {err ? "Market data unavailable. Retrying." : "No liquid markets to price right now."}
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: !isMobile && mispriced.length > 0 && fair.length > 0 ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 24, alignItems: "start" }}>
-          <div style={{ minWidth: 0 }}>
-          {/* SIGNAL — the stretched few, as cards */}
-          {mispriced.length > 0 && (
-            <>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "6px 0 12px" }}>
-                <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", color: C.accent }}>◆ MISPRICED</span>
-                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{mispriced.length}</span>
-                <span style={{ flex: 1, height: 1, background: C.border }} />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: isMobile || fair.length > 0 ? "1fr" : "repeat(2, 1fr)", gap: 14 }}>
-                {mispriced.map((m) => {
-                  const l = lean[m.coin];
-                  // ONE verdict (Grok #1): the card reads the SAME server pierce (m.stretched)
-                  // + shared gate as the detail ticket it opens — so a Board FADE can't sit over
-                  // a "within range · WATCHING" card. FADE badge names the side, matching THE BOARD.
-                  const { verdict, isFade, draftAnyway, weakEdge, tooSmall } = ticketVerdict(m, m.stretched ?? null);
-                  const badgeColor = isFade ? C.accent : draftAnyway ? C.warn : C.text.muted;
-                  return (
-                    <div role="button" tabIndex={0} key={m.symbol} ref={(el: HTMLDivElement | null) => { rowRefs.current[m.coin] = el; }} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))} title="Open this market"
-                      className="nx-obsidian-card nx-obsidian-interactive"
-                      style={{ borderColor: isFade ? "rgba(255,255,255,0.24)" : draftAnyway ? `${C.warn}66` : "rgba(255,255,255,0.14)", padding: "14px 15px 13px", cursor: "pointer", overflow: "hidden", scrollMarginTop: 80, boxShadow: markedCoin === m.coin ? `0 0 0 2px ${C.accent}` : undefined }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 11 }}>
-                        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: C.text.bright }}>{coinLabel(m.coin)}</span>
-                        <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{fmtUsd(m.oiUsd)} OI</span>
-                        {isThinOi(m) && <span title={THIN_TITLE} className="nx-badge-pill" style={{ color: C.warn, borderColor: `${C.warn}55` }}>THIN · LOW CONF</span>}
-                        <span className="nx-badge-pill" style={{ marginLeft: "auto", color: badgeColor, borderColor: isFade ? "rgba(255,255,255,0.28)" : draftAnyway ? `${C.warn}55` : "rgba(255,255,255,0.14)" }}>{verdict === "NONE" ? "BALANCED" : isFade ? `FADE ${m.direction}` : draftAnyway ? `⚠ WATCH · ${m.edgeQuality?.revertedPct}% HIST` : "WATCHING"}</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "flex-end", gap: 10 }}>
-                        <div>
-                          <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.16em", textTransform: "uppercase", color: C.text.muted, marginBottom: 3 }}>Funding stretch</div>
-                          <div style={{ fontFamily: MONO, fontSize: 31, fontWeight: 600, color: C.text.bright, lineHeight: 0.9, letterSpacing: "-0.02em" }}>
-                            {m.fundingAnnualPct >= 0 ? "+" : ""}{m.fundingAnnualPct}<span title="Annualized. Per-8h rate × 1095 (three periods a day). What it adds up to over a year if today's rate held." style={{ fontSize: 13, color: C.text.muted, marginLeft: 4 }}>%/yr</span>
-                          </div>
-                          <div title="Orderly's rate over 8 hours. A market that charges every 4h or 1h is scaled to 8h. The annualized figure is this × 1095." style={{ fontFamily: MONO, fontSize: 10, color: C.text.muted, marginTop: 6 }}>{fmt8h(m.funding8hPct)} × {FUNDING_PERIODS_PER_YEAR}</div>
-                        </div>
-                      </div>
-                      <EdgeQualityChip q={m.edgeQuality} />
-                      <SmartMoneyChip m={m} />
-                      <div style={{ margin: "11px 0 2px" }}><PositionBar m={m} maxEdge={maxEdge} /></div>
-                      <p style={{ fontFamily: UI, fontSize: 12.5, lineHeight: 1.5, color: C.text.fog, marginTop: 10, marginBottom: 0, padding: "8px 11px", background: "rgba(237,237,240,0.03)", border: `1px solid ${C.border}`, borderRadius: 10 }}>
-                        {plainRead(m, weakEdge, tooSmall, m.stretched ?? null)}
-                      </p>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontFamily: MONO, fontSize: 11, color: C.text.fog }}>
-                        <span>${fmtPrice(m.markPrice)}</span>
-                        {m.change24hPct != null && <span style={{ color: m.change24hPct > 0 ? C.pos : m.change24hPct < 0 ? C.neg : C.text.muted }}>{m.change24hPct > 0 ? "+" : ""}{m.change24hPct}% today</span>}
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}`, fontFamily: MONO, fontSize: 10 }}>
-                        <span style={{ color: C.text.muted, textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 8.5 }}>Top callers</span>
-                        <Callers m={m} lean={l} />
-                      </div>
-                      {/* Actions — side-by-side Obsidian Mercury pills on one clean row (wraps cleanly if Spot is also present). */}
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-                        {isFade ? (
-                          <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); draftFade(m); }} title="Draft this fade into the Thesis Engine. No wallet needed (wallet only on Publish)" style={{
-                            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                            color: C.text.bright, minHeight: 44, padding: "0 14px",
-                          }}>Draft this fade <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /></button>
-                        ) : (
-                          <button type="button" className="nx-pill-silver" onClick={(e) => { e.stopPropagation(); setOpenCoin(m.coin); }} style={{
-                            flex: "1 1 auto", whiteSpace: "nowrap", fontFamily: "var(--nx-font-ui)", fontSize: 12.5, fontWeight: 600,
-                            color: C.text.bright, minHeight: 44, padding: "0 14px",
-                          }}><LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginRight: 4, flexShrink: 0 }} /> Open &amp; size</button>
-                        )}
-                        {tradeRow(m)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          </div>
-          {/* PRICED FAIR — the quiet many, as a rail */}
-          {fair.length > 0 && (
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: isMobile && mispriced.length > 0 ? "26px 0 12px" : "6px 0 12px" }}>
-                <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", color: C.text.muted }}>PRICED FAIR</span>
-                <span style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted }}>{fair.length} · sorted by stretch</span>
-                <span style={{ flex: 1, height: 1, background: C.border }} />
-              </div>
-              <div className="nx-obsidian-card" style={{ overflow: "hidden" }}>
-                {fair.map((m, i) => (
-                  <div role="button" tabIndex={0} key={m.symbol} onClick={() => setOpenCoin(m.coin)} onKeyDown={pressKey(() => setOpenCoin(m.coin))}
-                    className="nx-card-interactive"
-                    style={{ display: "grid", gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "64px minmax(24px, 1fr) auto auto", gap: isMobile ? 8 : 12, alignItems: "center", padding: isMobile ? "9px 12px" : "10px 14px", borderTop: i === 0 ? "none" : `1px solid ${C.border}`, cursor: "pointer" }}>
-                    <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: C.text.fog }}>{coinLabel(m.coin)}</span>
-                    {!isMobile && <div style={{ height: 4, borderRadius: 3, background: C.inset, border: `1px solid ${C.border}`, position: "relative" }}>
-                      <div style={{ position: "absolute", top: 0, bottom: 0, background: C.borderStrong, ...(m.direction === "LONG" ? { right: "50%" } : { left: "50%" }), width: `${Math.min(46, (m.edge / maxEdge) * 46)}%` }} />
-                    </div>}
-                    <span title={`Per-8h rate → annualized (× 1095).${isThinOi(m) ? " " + THIN_TITLE : ""}`} style={{ fontFamily: MONO, fontSize: isMobile ? 9.5 : 10.5, color: C.text.muted, textAlign: "right", whiteSpace: "nowrap", minWidth: 0 }}>{isThinOi(m) && <span style={{ color: C.warn }}>· </span>}<span style={{ color: C.text.muted }}>{fmt8h(m.funding8hPct)} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} /> </span>{fmtYr(m.fundingAnnualPct)}</span>
-                    {!isMobile && <span style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: C.text.muted, textAlign: "right" }}>FAIR</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      <p style={{ fontFamily: MONO, fontSize: 9.5, color: C.text.muted, lineHeight: 1.6, marginTop: 18, letterSpacing: "0.02em" }}>
-        Funding shown per 8h (markets that charge every 4h or 1h are scaled) → annualized (× 1095, not clamped). |annualized funding| ≥ 12%/yr on a market with ≥ $50k open interest ⇒ Mispriced · Watching; else priced fair. Under $250k open interest is marked thin · low confidence.
-        Caller lean is merit-weighted from open positions + active public calls. A read on positioning, not advice. A stretched market can stay stretched.
-      </p>
+    <div style={{ fontFamily: UI, fontSize: 13, color: C.text.muted, lineHeight: 1.5 }}>
+      <button type="button" onClick={onBack} className="nx-pill-dark" style={{ fontFamily: UI, fontSize: 12.5, color: C.text.fog, minHeight: 36, padding: "0 14px", marginBottom: 12 }}>Back to Crowd</button>
+      <div role="status">{markets ? `${coinLabel(openCoin)} has no full read right now.` : "Reading the markets…"}</div>
     </div>
   );
 }

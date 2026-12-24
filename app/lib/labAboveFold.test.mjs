@@ -59,8 +59,7 @@ test("the sheen: pure CSS, 4-7% white, behind content, never catches a click, fa
   }
 });
 
-test("Crowd fee PRICED FAIR rows size to their text, never a fixed 176/138px track (2026-12-06)", () => {
-  const src = readFileSync(new URL("../pages/lab/MispricedBoard.tsx", import.meta.url), "utf8");
-  assert.match(src, /"64px minmax\(24px, 1fr\) auto auto"/);
-  assert.doesNotMatch(src, /56px 1fr 138px|176px 36px/);
+test("Crowd rows: the coin column takes what is left, so no number is cut at 360px (borst 2026-12-24)", () => {
+  const src = readFileSync(new URL("../pages/lab/CrowdBoard.tsx", import.meta.url), "utf8");
+  assert.match(src, /isMobile \? "minmax\(0,1fr\) auto 68px 14px"/);
 });

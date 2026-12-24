@@ -28,17 +28,16 @@ test("the Briefing states facts: no mood score, no 'your setup', no advice, no f
 });
 
 test("the Mispriced board's reversion chip says what was measured, without the scoreboard's ◆ mark", () => {
-  const m = read("../pages/lab/MispricedBoard.tsx");
-  const chip = visible(m.slice(m.indexOf("function EdgeQualityChip("), m.indexOf("function EdgeQualityChip(") + 900));
-  assert.doesNotMatch(chip, /paid|proven edge|◆/i);
-  assert.doesNotMatch(chip, /C\.accent/, "the bone accent belongs to PREDICTIVE");
-  assert.match(chip, /beats a coin flip/);
+  const m = read("../pages/lab/FundingRead.tsx");
+  // the chip left with the list (2026-12-24); the full read keeps the record as "HIST 75% · n=4" and one plain sentence
+  assert.doesNotMatch(visible(m), /EdgeQualityChip|fades? (have|has) paid|proven edge/i);
+  assert.match(m, /It reverted \$\{r\.revertedPct\}% of the time/);
 });
 
 test("the Mispriced board calls the funding fade a rule, not an edge", () => {
-  const m = visible(read("../pages/lab/MispricedBoard.tsx"));
+  const m = visible(read("../pages/lab/FundingRead.tsx"));
   assert.doesNotMatch(m, /edge is to bet|Funding edge/);
-  assert.match(m, /a mechanical rule, not measured yet/);
+  assert.match(read("../pages/lab/FundingRead.tsx"), /a mechanical rule, not measured yet/);
   // 2026-11-14: the board's intro, lens label and watch lines called the ungraded fade an "edge".
   assert.doesNotMatch(m, /mean-revert edge|FUNDING-EDGE|fade edge|sorted by edge|\|edge\|/);
 });
@@ -46,7 +45,7 @@ test("the Mispriced board calls the funding fade a rule, not an edge", () => {
 test("the Lab's funding board section doesn't promise that fades paid", () => {
   // The funding board is a chip on Lab home's lens card since 2026-11-14 (app/lib/intelLenses.mjs).
   const lenses = read("./intelLenses.mjs");
-  const line = lenses.slice(lenses.indexOf('id: "funding"'), lenses.indexOf('id: "positioning"'));
+  const line = lenses.slice(lenses.indexOf('id: "crowd"'), lenses.indexOf('id: "venues"'));
   assert.ok(line.length > 0);
   assert.doesNotMatch(line, /PAID|paid vs trap|Funding edges|edge/i);
 });
@@ -69,7 +68,7 @@ test("nothing ungraded is called an edge: your own splits, inverted configs, NOI
     ["../pages/lab/AnalyticsView.tsx", /YOUR EDGE|coach my edge/],
     ["../pages/lab/ProcessView.tsx", /Your edge lives in|It disappears in|&#9632; REGIME EDGE/],
     ["./operatorProfile.mjs", /your edge is real/],
-    ["../pages/lab/PositioningBoard.tsx", /MY EDGE|you’re proven on|your proven markets/],
+    ["../pages/lab/CrowdBoard.tsx", /\bedge\b|proven/i],
     ["../pages/lab/DecisionBoard.tsx", /on your settled edge/],
     ["../pages/lab/NexusBriefing.tsx", /the edge only pays/],
     ["../components/NexusAssistant.tsx", /Where's my edge/],

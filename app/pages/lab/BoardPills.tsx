@@ -1,6 +1,6 @@
 // The Lab's "Market boards" pill row, as its own component so it can hold a ref and two effects (the Lab page renders it inside an IIFE).
 // Phone: the active pill is centred on mount and on a deep link (the container scrolls, never the page), and the right edge fades while
-// more pills are off-screen, so "Crowd vs top wallets" and the ones after it read as horizontally scrollable. Desktop: wraps, no fade.
+// more pills are off-screen, so the later ones read as horizontally scrollable. Desktop: wraps, no fade.
 import { useEffect, useRef, useState } from "react";
 import { C } from "@/config/theme";
 

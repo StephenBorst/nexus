@@ -8,14 +8,14 @@ import { TABLE_COLUMNS } from "./marketTable.mjs";
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
-test("nine boards, unique ids (old ?lens= links still land), each with a home", () => {
-  assert.deepEqual(INTEL_LENSES.map((l) => l.id), ["news", "funding", "venues", "positioning", "catalysts", "calendar", "forecast", "qsignals", "tape"]);
+test("eight boards, unique ids (old ?lens= links still land), each with a home", () => {
+  assert.deepEqual(INTEL_LENSES.map((l) => l.id), ["news", "crowd", "venues", "catalysts", "calendar", "forecast", "qsignals", "tape"]);
   for (const l of INTEL_LENSES) assert.ok(["wire", "table"].includes(l.home), l.id);
   assert.deepEqual(boardsAt("wire").map((l) => l.id), ["news", "catalysts", "calendar"]);
 });
 
 test("Market boards pills follow the trader flow, Every market first and the default; no id is lost", () => {
-  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Crowd fee", "Crowd vs top wallets", "Exchanges", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
+  assert.deepEqual(boardPills().map((p) => p.label), ["Every market", "Market snapshot", "Crowd", "Exchanges", "Q Signals", "News", "What could move prices", "Calendar", "Prediction bets"]);
   assert.equal(BOARD_PILL_DEFAULT, "table");
   assert.equal(BOARD_PILL_ORDER[0], BOARD_PILL_DEFAULT);
   assert.deepEqual([...BOARD_PILL_ORDER].sort(), ["table", ...INTEL_LENSES.map((l) => l.id)].sort(), "every board id still has a pill, plus the raw table");
@@ -26,24 +26,25 @@ test("Market boards pills follow the trader flow, Every market first and the def
 test("every column-backed board points at a real table column", () => {
   const cols = new Set(TABLE_COLUMNS.map((c) => c.id));
   for (const l of INTEL_LENSES.filter((x) => x.column)) assert.ok(cols.has(l.column), l.id);
-  assert.equal(boardForColumn("funding").id, "funding");
-  assert.equal(boardForColumn("gap").id, "venues");
+  assert.equal(boardForColumn("funding").id, "crowd");
+  assert.ok(boardsAt("table").some((l) => l.id === "venues"), "no column since 24h vol took the gap's place; still on the table's footer line");
   assert.equal(boardForColumn("news"), null);
 });
 
 test("a link opens a board; a plain visit opens none (the Wire leads)", () => {
   assert.equal(initialBoard("TAPE"), "tape");
-  assert.equal(initialBoard(" Positioning "), "positioning");
+  for (const old of ["funding", " Positioning ", "crowd"]) assert.equal(initialBoard(old), "crowd", `?lens=${old} lands on the merged board`);
+  assert.equal(initialBoard("constructor"), null);
   assert.equal(initialBoard(null), null);
   assert.equal(initialBoard("bogus"), null);
   assert.equal(lensFromQuery(undefined), null);
 });
 
 test("opening the open board closes it; another replaces it; an unknown id changes nothing", () => {
-  assert.equal(toggleBoard(null, "funding"), "funding");
-  assert.equal(toggleBoard("funding", "funding"), null);
-  assert.equal(toggleBoard("funding", "tape"), "tape");
-  assert.equal(toggleBoard("funding", "x"), "funding");
+  assert.equal(toggleBoard(null, "crowd"), "crowd");
+  assert.equal(toggleBoard("crowd", "crowd"), null);
+  assert.equal(toggleBoard("crowd", "tape"), "tape");
+  assert.equal(toggleBoard("crowd", "x"), "crowd");
   assert.equal(boardById("venues").label, "Exchanges");
 });
 

@@ -154,9 +154,22 @@ export function stretchedCount(assets) {
   return { funding, oi, total: funding + oi };
 }
 
-/** Funding breadth as one mark per market, in the list's own order (by OI): true = longs pay. */
-export function breadthMarks(assets) {
-  return (assets || []).map((a) => ({ name: a?.name ?? "", longsPay: (Number(a?.funding) || 0) > 0 }));
+/**
+ * Funding across the listed markets as one split (borst 2026-12-24; it was a tally mark per market): on how many the longs
+ * pay, on how many the shorts do. `pos` = the longs' share, 0 → 100, where the bar divides. A rate of exactly 0 is nobody
+ * paying ("flat": in the total, on neither side), and a rate that didn't read is counted nowhere. null = nothing read.
+ */
+export function breadthSplit(assets) {
+  let longs = 0, shorts = 0, flat = 0;
+  for (const a of assets || []) {
+    const f = a?.funding;
+    if (f == null || f === "" || !Number.isFinite(Number(f))) continue;
+    if (Number(f) > 0) longs++; else if (Number(f) < 0) shorts++; else flat++;
+  }
+  const total = longs + shorts + flat;
+  if (!total) return null;
+  const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
+  return { longs, shorts, flat, total, pos: (longs / total) * 100, left: n(longs, "long"), right: n(shorts, "short") };
 }
 
 const LINE_SCALE = 3; // a line track runs from 0 to 3× the line; the line's tick sits at a third
