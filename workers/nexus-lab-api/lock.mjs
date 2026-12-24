@@ -62,6 +62,9 @@ export const LOCK_KEYS = {
   okxOi: () => "okxoi:run",
   // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.
   xHandles: () => "xhandles",
+  // The agent's live orders (nexus-agent-exec, holdLease below): one tick at a time per wallet, and one order per id.
+  agentLive: (wallet) => `agentlive:${String(wallet).toLowerCase()}`,
+  agentOrder: (cid) => `agentorder:${cid}`,
 };
 
 const MAX_TTL_MS = 10 * 60 * 1000;
@@ -163,6 +166,28 @@ export async function claimOnce(env, key, ttlMs = MAX_TTL_MS) {
     const j = await res.json().catch(() => null);
     return !res.ok || !j ? true : j.ok === true;
   } catch { return true; }
+}
+
+/**
+ * Take the lease on `key` without waiting, for a live order (nexus-agent-exec): null = someone else holds it.
+ * FAILS CLOSED, unlike withLock and claimOnce: no binding, or a lock that doesn't answer, throws LockError, so no order
+ * is ever sent without the lock.
+ * @returns {Promise<null | { release: () => Promise<void> }>}
+ */
+export async function holdLease(env, key, ttlMs) {
+  const ns = env && env.NEXUS_LOCK;
+  if (!ns) throw new LockError("no lock binding");
+  const owner = crypto.randomUUID();
+  const call = async (op) => {
+    let res;
+    try { res = await ns.get(ns.idFromName(key)).fetch(`https://lock/${op}?owner=${owner}&ttl=${ttlMs}`); }
+    catch (e) { throw new LockError(String(e?.message || e)); }
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j) throw new LockError(`lock ${op} failed (${res.status})`);
+    return j;
+  };
+  if (!(await call("acquire")).ok) return null;
+  return { release: async () => { try { await call("release"); } catch { console.error("[lock] release failed", key); } } };
 }
 
 /** A `lock(key, fn)` for the payGuards helpers, bound to this env. */

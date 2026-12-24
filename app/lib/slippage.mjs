@@ -1,7 +1,7 @@
 // ── Live slippage: what the exchange filled vs the mark exec decided on ─────────────────────────────────
 // borst, 2026-11-13: measure execution the honest way. Paper fills AT the mark, so it has no slippage by
 // construction; only LIVE orders can say what execution costs. Since 2026-11-06 exec books each live market
-// order at Orderly's own fill (`average_executed_price`, logic.mjs fillPriceFrom). Here that fill is compared
+// order at Orderly's own fill (`average_executed_price`, liveOrder.mjs). Here that fill is compared
 // with the mark the order was decided on:
 //
 //   bps = (fill − mark) ÷ mark × 10 000, signed so POSITIVE = paid worse than the mark

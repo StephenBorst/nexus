@@ -10,9 +10,13 @@
 // POSITIONAL_TP_SL, child STOP_LOSS / CLOSE_POSITION / MARK_PRICE trigger, reduce_only. A positional
 // stop closes whatever is left of the position, so partial take-profits need no resize.
 //
+// Required since 2026-12-24 (borst): a live position keeps running only once this stop is CONFIRMED on Orderly (attachStop:
+// placed, then read back). If it can't be confirmed in a few quick tries, exec closes the position at market.
+//
+// DCA positions get one too since then: beyond the whole ladder, 1.5× the distance to exec's own final stop (dcaStopPct),
+// so it never fires while the ladder is still averaging.
+//
 // Not covered, on purpose (stated so nobody assumes otherwise):
-//   - DCA positions: the ladder adds below the entry by design; a stop sized off the base entry would
-//     fire mid-ladder. DCA keeps exec's stop only.
 //   - The trail and breakeven don't move it: it stays at its entry level. It is a stalled-worker net,
 //     not a second copy of the exit logic.
 //   - A position TP/SL the owner set themselves takes the slot (Orderly keeps one per market + side).
@@ -22,7 +26,9 @@
 // Pure; tests: backstop.test.mjs.
 
 export const BACKSTOP_MULT = 1.5;
-export const BACKSTOP_MAX_TRIES = 5;       // placement attempts per position before the owner is told
+export const BACKSTOP_MAX_TRIES = 5;       // quick attempts to get the stop confirmed before the position is closed
+export const STOP_WAITS_MS = [250, 500, 1000, 1500]; // between them: past Orderly's one-second rate-limit window
+export const STOP_DEADLINE_MS = 20_000;    // and never longer than this in all, however slowly Orderly answers
 export const BACKSTOP_CLEANUP_TRIES = 10;  // cancel attempts on a stale one before it is dropped (owner told)
 
 /** Statuses the SDK treats as a positional TP/SL still working (hooks: root_algo_status NEW / REPLACED / PARTIAL_FILLED). */
@@ -30,10 +36,35 @@ const LIVE_STATUSES = new Set(["NEW", "REPLACED", "PARTIAL_FILLED"]);
 
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
-/** Does this position get a backstop? Live, single-entry (not DCA), with a usable entry and stop. */
+/**
+ * How far below (above) its base entry a DCA ladder's own final stop sits, in %: every safety order filled at its
+ * trigger, then slPercent past the blended average, and never nearer than the last safety order. null = no final stop.
+ */
+export function dcaStopPct({ dca, slPercent, direction }) {
+  const sl = num(slPercent), n = Math.max(0, Math.floor(num(dca?.maxSafetyOrders) || 0));
+  if (!(sl > 0) || (direction !== "LONG" && direction !== "SHORT")) return null;
+  const s = direction === "LONG" ? -1 : 1;
+  const step = num(dca?.safetyOrderStepPct) || 0, scale = num(dca?.safetyOrderStepScale) || 1, vs = num(dca?.safetyOrderVolumeScale) || 1;
+  let dev = 0, margin = 1, qty = 1; // the base order at a price of 1
+  if (step > 0) for (let k = 1; k <= n; k++) {
+    dev += step * scale ** (k - 1);
+    const px = 1 + (s * dev) / 100;
+    if (!(px > 0)) return null;
+    margin += vs ** k; qty += vs ** k / px;
+  }
+  const stop = (margin / qty) * (1 + (s * sl) / 100);
+  return Math.max(Math.abs(stop - 1) * 100, dev);
+}
+
+/** The stop distance the backstop is measured from: the position's own stop, or a DCA ladder's final one. */
+export const stopPctOf = (pos) => (pos?.dca ? dcaStopPct(pos) : num(pos?.slPercent));
+/** The entry it is measured from: a DCA ladder's levels all hang off its base entry. */
+export const stopEntryOf = (pos) => num(pos?.dca ? pos.base_entry_price ?? pos.entry_price : pos?.entry_price);
+
+/** Does this position get a backstop? Live, with a usable entry and stop. */
 export function backstopWanted(pos) {
-  if (!pos || pos.paper || pos.dca) return false;
-  const entry = num(pos.entry_price), sl = num(pos.slPercent);
+  if (!pos || pos.paper) return false;
+  const entry = stopEntryOf(pos), sl = num(stopPctOf(pos));
   return Number.isFinite(entry) && entry > 0 && Number.isFinite(sl) && sl > 0 && (pos.direction === "LONG" || pos.direction === "SHORT");
 }
 
@@ -116,6 +147,47 @@ export function restingBackstop(reply, { symbol, trigger }) {
     return { found: true, id, trigger: stop, ours: stop !== null && Number.isFinite(want) && stop === want };
   }
   return { found: false };
+}
+
+/** Is a stop price on the losing side of this position? (A stop someone else set only protects if it is.) */
+export function stopProtects(pos, trigger) {
+  const px = num(trigger), entry = stopEntryOf(pos);
+  return px > 0 && entry > 0 && (pos.direction === "LONG" ? px < entry : px > entry);
+}
+
+/**
+ * Get the stop on, and SEE it there: place, read Orderly's list back, a few quick tries. Placing twice is safe: Orderly
+ * keeps one per market, so a second is refused while the first rests.
+ * @param {object} p
+ * @param {object} p.pos       { symbol, direction, … }
+ * @param {number|null} p.trigger
+ * @param {object} p.io        { place(): reply, list(): reply, sleep(ms), now() }
+ * @returns {Promise<{ ok: boolean, id: number|null, trigger: number|null, foreign?: boolean, recovered?: boolean, tries: number, why?: string }>}
+ *   ok:false may still carry an id: Orderly took it but it was never seen resting. The caller cancels it after closing.
+ */
+export async function attachStop({ pos, trigger, io, maxTries = BACKSTOP_MAX_TRIES, deadlineMs = STOP_DEADLINE_MS }) {
+  if (!(num(trigger) > 0)) return { ok: false, id: null, trigger: null, tries: 0, why: "no usable stop price" };
+  const start = io.now();
+  let id = null, why = "no answer", tries = 0, absent = 0;
+  const read = async (fn) => { try { return await fn(); } catch (e) { why = String(e?.message || "no answer"); return null; } };
+  while (tries < maxTries && (tries === 0 || io.now() - start < deadlineMs)) {
+    if (tries) await io.sleep(STOP_WAITS_MS[Math.min(tries, STOP_WAITS_MS.length) - 1]);
+    tries++;
+    if (!id || absent >= 2) { // not placed yet, or taken and then missing from two good reads
+      const res = await read(io.place);
+      const placed = algoOrderIdFrom(res);
+      if (placed) { id = placed; absent = 0; }
+      else if (res) why = String(res.message || res.code || "refused");
+    }
+    const seen = restingBackstop(await read(io.list), { symbol: pos.symbol, trigger });
+    if (seen?.found && (seen.ours || seen.id === id)) return { ok: true, id: seen.id, trigger: num(trigger), ...(id === seen.id ? {} : { recovered: true }), tries };
+    if (seen?.found) { // someone else's position stop holds Orderly's one slot: retrying can't change that
+      if (stopProtects(pos, seen.trigger)) return { ok: true, id: seen.id, trigger: seen.trigger, foreign: true, tries };
+      return { ok: false, id, trigger: num(trigger), tries, why: "another position TP/SL with no usable stop holds Orderly’s one slot" };
+    }
+    if (seen) { absent++; if (id) why = "Orderly took it but doesn’t show it resting"; }
+  }
+  return { ok: false, id, trigger: num(trigger), tries, why };
 }
 
 /** The DELETE path that cancels one algo order (query params, as the SDK sends them). */

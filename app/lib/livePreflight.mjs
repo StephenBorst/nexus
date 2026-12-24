@@ -99,12 +99,12 @@ export function preflight({ wallet, config, state, haltRaw, liftVar, killRaw, ha
   const pos = state?.current_position && !state.current_position.paper ? state.current_position : null;
   if (!pos) {
     add("backstop", "WAIT", "No live position yet. After the $10 entry, exec places a reduce-only stop on Orderly at 1.5× the stop beyond the entry: this line turns PASS, then check Orders → TP/SL on Orderly.");
-  } else if (pos.dca) {
-    add("backstop", "INFO", `${coin(pos.symbol)} ${pos.direction} is a DCA position: it gets no backstop by design (exec’s own stop only). Use a single-entry position for the test.`);
-  } else if (!pos.backstop?.id) {
-    add("backstop", "FAIL", `${coin(pos.symbol)} ${pos.direction} is open with no backstop recorded. exec retries each tick and Telegrams after 5 tries. Check Orders → TP/SL on Orderly now.`);
+  } else if (!pos.backstop?.id || pos.backstop.unconfirmed) {
+    add("backstop", "FAIL", `${coin(pos.symbol)} ${pos.direction} is open with no stop confirmed on Orderly. exec sets one or closes the position on its next tick. Check the position on Orderly now.`);
   } else if (pos.backstop.foreign) {
     add("backstop", "INFO", `${coin(pos.symbol)} ${pos.direction}: a position stop you set yourself holds Orderly’s one TP/SL slot at ${pos.backstop.trigger}. exec won’t place a second or cancel yours: this isn’t the test’s backstop.`, { trigger: pos.backstop.trigger });
+  } else if (pos.dca) {
+    add("backstop", "INFO", `${coin(pos.symbol)} ${pos.direction} is a DCA position: its stop rests at ${pos.backstop.trigger}, beyond the whole ladder. Use a single-entry position for the test.`, { trigger: pos.backstop.trigger });
   } else {
     const fits = triggerFits(pos, pos.backstop.trigger);
     const want = expectedBackstop(pos);

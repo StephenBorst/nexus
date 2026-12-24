@@ -402,9 +402,9 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   target track (entry + every target as ticks, an armed break-even / trail as a bold tick, a hollow dot past either end),
   then stop / target(s) in price + R, break-even + trail (waiting: where it arms; armed: where it sits), the time stop as
   a UTC clock time (opened_at + `config.maxHoldHours`, the live config exec reads), and on LIVE the exchange backstop as
-  exec recorded it (resting / the owner's own / placing n of 5 / not placed). One sentence of it rides "What your agent is
+  exec recorded it (resting / the owner's own / closing / not confirmed). One sentence of it rides "What your agent is
   doing" (`exits`). Levels = exec's own thresholds: the test walks 300 seeded positions across each printed level through
-  the DEPLOYED `evaluateExit` / `computePnl` / `breakevenArmed` and pins `BACKSTOP_MULT` / `BACKSTOP_MAX_TRIES` to
+  the DEPLOYED `evaluateExit` / `computePnl` / `breakevenArmed` and pins `BACKSTOP_MULT` to
   backstop.mjs. DCA positions say they run on the blended average (nothing mapped). Display only, ink only; the component
   formats nothing (every string and mark position comes finished). The old "HELD FOR … / Nh max" line is gone (test-pinned).
 - **Paper → live arming** (borst 2026-12-19, PR 2 "Paper-to-Live Hardening"; rules `app/lib/liveArming.mjs`, box
@@ -480,7 +480,7 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   `keyInUse.mjs`) also refuses 409 `agent_live` while an agent pointing at the key is on in a live mode, even flat, and
   `key_use_unread` when a record can't be read (it used to read a failed get as "free").
 - **Controls:** ASSISTED = pause entries, still manages. DEACTIVATE = stop + delete key, position left open with no TP or
-  trail and only what rests on Orderly (the backstop stop, or the owner's own; none on DCA/paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
+  trail and only what rests on Orderly (the backstop stop, or the owner's own; none on paper): the Lab confirms first via `app/lib/agentControls.mjs`; `DELETE /agent/:a` returns `leftOpen` + `warning` for a live one). KILL =
   close + delete key + deactivate. The agent must be flat before you trade manually on the same account.
 - **Kill order** (`nexus-agent-exec/killSwitch.mjs`, lab-api `routes-kill.mjs`, fixed 2026-11-06): the route only sets
   `agent:kill:{addr}` (and puts the wallet back on `agent:users`); it never deletes the key or the list entry. Exec closes
@@ -580,25 +580,29 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   evaluates nothing** (no "all" default).
 - **Exits** (`evaluateExit`, exec `logic.mjs`): SL → TIMEOUT → trail before TP; `takeProfits` ladder OVERRIDES
   `tpPercent` (`normTakeProfits`); DCA has its own monitor path. Exit vocabulary: `SL · TIMEOUT · TRAIL · BE · TP ·
-  TP_PARTIAL · KILLED · WEBHOOK_CLOSE` (no "signal flip").
+  TP_PARTIAL · KILLED · WEBHOOK_CLOSE · NO_STOP` (no "signal flip").
   **`DELISTED`** (borst 2026-12-22, `nexus-agent-exec/delisted.mjs`, tested on the deployed worker): a PAPER position in a
   market Orderly delisted closes at the last mark read, after 10 unbroken minutes of BOTH a strict 2xx `success:true` with no
   `data` on `/v1/public/futures/{symbol}` AND its absence from a whole `/v1/public/info` list. Any other answer (429, 5xx,
   timeout, challenge, short list) restarts the count. LIVE positions are never touched by it. The judge counts the trade as one
   of the 30 at that price; its exit tape check is NO_DATA (final after 3 days).
-- **Exchange-side backstop stop** (`nexus-agent-exec/backstop.mjs`, 2026-11-07; live plan §5 item 2): each LIVE
-  single-entry position also rests a reduce-only Orderly position stop (`POSITIONAL_TP_SL`, STOP_LOSS child,
-  CLOSE_POSITION, mark trigger, built as the SDK builds it) at 1.5× its stop distance beyond the entry, snapped away
-  from the entry. It only catches a stalled worker; exec's own stop closes first. Placed right after the fill
-  (`ensureBackstop`; retried each tick up to 5×, then Telegram), cancelled once exec's close is confirmed
-  (`cancelBackstop`; a failed cancel queues in `state.backstop_cleanup`, swept before the next live entry, which is
-  refused on a market that still carries one; 10 tries then Telegram). Exchange flat + the order fired = Telegram, NOT
-  booked to `agent_trades` (no fill read). Not on DCA positions or paper; the trail/BE don't move it. DEACTIVATE leaves
-  it resting with the position (the Lab + DELETE reply name it: `agentControls.mjs restingStop`, one copy for both).
-  Orderly keeps ONE position TP/SL per market + side: a refused place reads the market's working one
-  (`restingBackstop`, the SDK's match) and adopts ours by its exact trigger (a reply lost to a timeout); any other
-  is the owner's (`backstop.foreign`): never a second one, never cancelled by exec. KILL retries the queued cancels
-  with the key before deleting it (`io.sweep`), and Telegrams any still resting (fixed 2026-11-08).
+- **Live orders** (borst 2026-12-24; `nexus-agent-exec/liveOrder.mjs`, `backstop.mjs`, tested on the deployed worker against a failing
+  Orderly in `liveExecution.test.mjs`). A new live order goes through `sendOrder`, never a bare POST (test-pinned; TWAP slices are the
+  one exception left):
+  - **No stop, no position.** Right after a live fill exec rests a reduce-only Orderly position stop (`POSITIONAL_TP_SL`, STOP_LOSS child,
+    CLOSE_POSITION, mark trigger) at 1.5× the stop distance beyond the entry, and READS IT BACK. Not confirmed in 5 tries / 20 s = the
+    position is closed at market in the same tick (`protectOrClose`, exit reason `NO_STOP`), kept in `state.live_incidents`, sent to the
+    owner and the ops chat; an unconfirmed close is retried every tick (`pos.close_progress`). Adopted and DCA positions too: a DCA stop
+    sits past the whole ladder (`dcaStopPct`). exec's own stop still closes first; targets stay exec's, not resting orders.
+  - **One order a signal.** `client_order_id` = a hash of agent + strategy + market + side + the signal's own time. Orderly refuses a repeated
+    id only while the first order is OPEN, so an entry also needs: the wallet lock, the id lock (`holdLease`, lab-api's NexusLock; FAILS
+    CLOSED), state re-read under the lock, and Orderly read as flat with nothing resting (`entryBlock`; unread = no entry). A lost reply is
+    looked up, never re-sent. `agent:entry:{addr}` is written before the POST so the next tick (or KILL) can finish it (`recoverEntry`).
+  - **Booked = executed.** Size and price are Orderly's; a market order's unfilled part is cancelled. Exits are sized to
+    what is open, reduce-only, and a close in several orders is booked once.
+  - A stop the owner set holds Orderly's one slot per market + side: recorded `foreign`, never cancelled. A failed cancel queues in
+    `state.backstop_cleanup` and blocks the next live entry there; KILL sweeps the queue before deleting the key. Exchange flat + our stop
+    fired = Telegram, not booked to `agent_trades`.
 - **Graded-exit contract** (`exitContract:"R_CONTRACT"`, `app/lib/gradedExit.mjs`): stop 1.2× H4 ATR-14, target 1.5×,
   168h. **PAPER ONLY**: `gradedExitRefusal` refuses non-PAPER configs and extra exit parts (exec at the top of
   `enterPosition`; lab-api 409 `graded_exit_refused`). **One-wallet live lift, BUILT DISARMED** (`app/lib/liveLift.mjs`,
@@ -1740,9 +1744,7 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   trades stop appearing, that secret is wrong; canary `supabase log failed`). `CREATE POLICY` doesn't enable RLS and
   policies are OR'd: verify, don't assume.
 - Rows carry Orderly `entry_order_id` / `close_order_id`; "auditable insert REJECTED" in exec logs = investigate.
-- **Live rows book the exchange's fill, not the mark** (since 2026-11-06): after each live market order (entry, DCA add,
-  partial TP, close) exec reads `GET /v1/order/{id}` and books `average_executed_price` when FILLED (`fillPriceFrom`,
-  exec `logic.mjs`; `readFill` tries twice ~0.5 s apart), else the mark. The position carries `entry_fill`
+- **Live rows book the exchange's fill, not the mark** (since 2026-11-06): after each live market order (entry, DCA add, partial TP, close) exec books the size Orderly EXECUTED at its `average_executed_price` (`sendOrder`), else the mark. The position carries `entry_fill`
   ("exchange" | "mark" | "paper"). Rows before this date are mark-priced (no slippage shown). Paper is unchanged.
 - **Live slippage** (borst 2026-11-13, `app/lib/slippage.mjs`): at each live market order (entry, DCA add, partial,
   close) exec records the exchange fill vs the mark it decided on, bps signed so + = paid worse, in `state.live_slip`

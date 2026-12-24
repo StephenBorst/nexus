@@ -15,7 +15,6 @@ import { restingStop } from "./agentControls.mjs";
 
 // Copies of exec's backstop constants (nexus-agent-exec/backstop.mjs), pinned equal by the test.
 export const BACKSTOP_MULT = 1.5;
-export const BACKSTOP_MAX_TRIES = 5;
 
 const H = 3_600_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -53,6 +52,15 @@ function ladder(pos, config) {
   return tp > 0 ? [{ pct: tp, sizePct: 100 }] : [];
 }
 
+// The reduce-only stop on Orderly, as exec recorded it. A live position whose stop can't be confirmed is closed (exec protectOrClose).
+function liveStop(pos, where) {
+  const rs = restingStop(pos);
+  if (rs?.own) return { state: "foreign", text: `Your own position stop rests on Orderly at ${fmtPrice(rs.price)}. Orderly allows one per market, so the agent placed no backstop. Its own stop still runs every minute.` };
+  if (rs) return { state: "resting", text: `Exchange backstop resting on Orderly at ${fmtPrice(rs.price)} (${where}). It only catches a stalled agent; the agent’s own stop closes first.` };
+  if (pos.close_progress?.reason) return { state: "closing", tone: "watch", text: "The agent is closing this position and Orderly hasn’t confirmed it yet. It tries again every minute." };
+  return { state: "none", tone: "watch", text: "No stop confirmed on Orderly yet. On its next check the agent sets one, or closes the position." };
+}
+
 /**
  * The exit map of the agent's open position, or null with none.
  * @param {{ position?: object | null, config?: object, now?: number }} args
@@ -71,7 +79,7 @@ export function agentExitMap({ position, config = {}, now = Date.now() } = {}) {
       dca: true,
       rows: [{ k: "exits", text: "A DCA position: its exits run on the blended average, so there is no single stop or target to map." }],
       summary: "A DCA position: exits run on the blended average.",
-      backstop: live ? { state: "none", text: "No exchange backstop: DCA positions don’t get one." } : null,
+      backstop: live ? liveStop(pos, "below the whole ladder for a long, above it for a short") : null,
     };
   }
 
@@ -170,13 +178,7 @@ export function agentExitMap({ position, config = {}, now = Date.now() } = {}) {
   // LIVE only: the reduce-only stop exec rests on Orderly (backstop.mjs), as exec recorded it.
   let backstop = null;
   if (live) {
-    const rs = restingStop(pos);
-    const tries = Number(pos.backstop_tries) || 0;
-    if (rs?.own) backstop = { state: "foreign", text: `Your own position stop rests on Orderly at ${fmtPrice(rs.price)}. Orderly allows one per market, so the agent placed no backstop. Its own stop still runs every minute.` };
-    else if (rs) backstop = { state: "resting", text: `Exchange backstop resting on Orderly at ${fmtPrice(rs.price)} (${BACKSTOP_MULT}× the stop distance). It only catches a stalled agent; the agent’s own stop closes first.` };
-    else if (tries >= BACKSTOP_MAX_TRIES) backstop = { state: "refused", tone: "watch", text: `Exchange backstop not placed after ${tries} tries. The agent still runs its own stop every minute; nothing rests on Orderly.` };
-    else if (tries > 0) backstop = { state: "placing", tone: "watch", text: `Exchange backstop not placed yet (try ${tries} of ${BACKSTOP_MAX_TRIES}).` };
-    else backstop = { state: "none", tone: "watch", text: "No exchange backstop recorded yet." };
+    backstop = liveStop(pos, `${BACKSTOP_MULT}× the stop distance`);
     rows.push({ k: "backstop", text: backstop.text, tone: backstop.tone });
   }
 

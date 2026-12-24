@@ -94,7 +94,8 @@ test("exec: refuses before any read, reads the graded stop before sizing, sizes 
   assert.ok(at("riskSizedMargin(") < at("const snap = snapQty("), "the risk-sized margin feeds the qty");
   assert.match(body, /capitalPerTrade: sizeMargin, leverage: effLeverage/);
   assert.match(body, /maxMargin: config\.capitalPerTrade/);
-  assert.match(body, /risk_usd: riskTaken\(qty, entryFill\.price, effSl\)/);
+  // the risk recorded is the FILLED size's, at the filled price (liveOrder.mjs filledPosition, tested in liveOrder.test.mjs)
+  assert.match(body, /sizing: "RISK", risk_target_usd: Number\(config\.riskPerTradeUsd\)/);
   assert.ok(at("const riskSized = !directive && usesRiskSizing(config)") > 0, "a directive keeps its own size");
   // the live Supabase row's columns are unchanged: risk_usd rides on paper rows only
   assert.match(src, /const row = \{ id: `paper_\$\{Date\.now\(\)\}`, \.\.\.auditable, \.\.\.\(pos\.risk_usd > 0/);

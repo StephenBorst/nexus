@@ -174,3 +174,18 @@ test("kill: nothing queued = no sweep; the give-up names the backstop still guar
   assert.equal((await runKill({ state: s2, io: f2.io })).outcome, "GAVE_UP");
   assert.match(texts.at(-1), /backstop stop is still resting at \$1970/);
 });
+
+test("kill while flat: an entry a dead tick left behind is found first; unknown waits with the key, then says so", async () => {
+  const mk = (recover) => { const state = { active: true, current_position: null }; const f = fakeIo({}, state); f.io.recover = async () => { f.log.push("recover"); return recover(state); }; return { state, ...f }; };
+  const a = mk((s) => { s.current_position = { ...POS }; return "opened"; });
+  assert.equal((await runKill({ state: a.state, io: a.io })).outcome, "DONE");
+  assert.deepEqual(a.log.slice(0, 2), ["recover", "close"]);
+  for (const f of [() => "wait", () => { throw new Error("orderly down"); }]) {
+    const w = mk(f);
+    assert.equal((await runKill({ state: w.state, io: w.io })).outcome, "RETRY");
+    assert.ok(!w.log.includes("deleteKey") && !w.log.includes("clearFlag"));
+    w.state.kill_attempts = KILL_MAX_ATTEMPTS - 1;
+    assert.equal((await runKill({ state: w.state, io: w.io })).outcome, "GAVE_UP");
+    assert.ok(w.log.includes("deleteKey") && w.log.some((l) => l.startsWith("notify:")));
+  }
+});

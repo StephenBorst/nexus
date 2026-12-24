@@ -76,7 +76,9 @@ test("the backstop: PASS on exec's own at 1.5x, FAIL when missing or off, INFO w
   assert.equal(line(preflight(base({ state: { current_position: pos() } })), "backstop").status, "FAIL");
   assert.equal(line(preflight(base({ state: { current_position: pos({ backstop: { id: 1, trigger: 2950 } }) } })), "backstop").status, "FAIL");
   assert.equal(line(preflight(base({ state: { current_position: pos({ backstop: { id: 1, trigger: 2900, foreign: true } }) } })), "backstop").status, "INFO");
-  assert.equal(line(preflight(base({ state: { current_position: pos({ dca: {} }) } })), "backstop").status, "INFO");
+  assert.equal(line(preflight(base({ state: { current_position: pos({ dca: {}, backstop: { id: 1, trigger: 2500 } }) } })), "backstop").status, "INFO");
+  assert.equal(line(preflight(base({ state: { current_position: pos({ dca: {} }) } })), "backstop").status, "FAIL", "a DCA position needs a stop too");
+  assert.equal(line(preflight(base({ state: { current_position: pos({ backstop: { id: 1, trigger: t, unconfirmed: true } }) } })), "backstop").status, "FAIL");
   assert.equal(line(preflight(base({ state: { current_position: pos({ paper: true }) } })), "backstop").status, "WAIT", "a paper position isn't live");
 });
 

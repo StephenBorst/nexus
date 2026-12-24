@@ -63,7 +63,7 @@ test("exec checks the paper-only rule before any price read, key read or order",
     assert.ok(at > guard, `${later} must come after the graded-exit guard`);
   }
   // graded levels are read before the order block, and a missing ATR returns before it
-  assert.ok(fn.indexOf("fetchGradedExitLevels(symbol)") < fn.indexOf("let orderId = null;"));
+  assert.ok(fn.indexOf("fetchGradedExitLevels(symbol)") < fn.indexOf("await sendOrder("));
 });
 
 test("lab-api refuses to store a graded exit on a live config at every write and mode flip", () => {

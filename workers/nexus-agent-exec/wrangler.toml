@@ -16,6 +16,14 @@ crons = ["* * * * *"]
 # Kept identical in lab-api, exec and brain (liveLift.test.mjs). Arming = borst in person, in a PR that records it.
 GRADED_EXIT_LIVE_LIFT = ""
 ORDERLY_API = "https://api-evm.orderly.org"
+# Live-order failures (a position closed because no stop would rest) also go to the ops chat, the one lab-api uses.
+OPS_TELEGRAM_CHAT_ID = "6927717434"
+
+# The lock lab-api owns (its lock.mjs + migration). Live orders take it, and fail closed without it: no lock, no live entry.
+[[durable_objects.bindings]]
+name = "NEXUS_LOCK"
+class_name = "NexusLock"
+script_name = "nexus-lab-api"
 
 [observability.logs]
 enabled = true

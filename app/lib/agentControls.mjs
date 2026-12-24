@@ -4,7 +4,7 @@
 // position. A LIVE position stays open on Orderly and the agent stops managing it: its own stop,
 // take-profit and trail go with it. What stays is whatever rests on the exchange: the backstop stop
 // exec placed (nexus-agent-exec/backstop.mjs, 1.5× the stop distance, `position.backstop`), or a
-// position stop the owner set (`backstop.foreign`), or nothing (DCA, or the placement was refused).
+// position stop the owner set (`backstop.foreign`), or nothing (none confirmed yet).
 // KILL is the button that closes it first (killSwitch.mjs). Paper positions move no money.
 // lab-api's DELETE reply uses deactivatedMessage too, so the two never disagree.
 
@@ -15,7 +15,7 @@ const what = (position) => `${coin(position.symbol)} ${position.direction === "S
 export function restingStop(position) {
   const bs = position?.backstop;
   const px = Number(bs?.trigger);
-  if (!bs?.id || !(px > 0)) return null;
+  if (!bs?.id || bs.unconfirmed || !(px > 0)) return null;
   return { price: px, own: bs.foreign === true };
 }
 

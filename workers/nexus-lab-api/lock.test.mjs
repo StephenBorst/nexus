@@ -5,7 +5,7 @@
 // runtime does.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NexusLock, leaseDecision, withLock, lockFor, LockBusy, LockError, LOCK_KEYS } from "./lock.mjs";
+import { NexusLock, leaseDecision, withLock, holdLease, lockFor, LockBusy, LockError, LOCK_KEYS } from "./lock.mjs";
 import { redeemOnce, takeSimCredit, takeCapSlot, addSimCredits, refundSimCredit } from "./payGuards.mjs";
 import { handleThesisRegistration } from "./routes-thesisreg.mjs";
 import { THESIS_REGISTRY } from "./thesisRegister.mjs";
@@ -211,4 +211,16 @@ test("thesis-register: lock unreachable → 503, nothing sent", async () => {
   const env = { LAB_STORE: memKv(), NEXUS_AGENT: memKv(), NEXUS_LOCK: lockNs({ broken: true }) };
   const r = await send({ handleThesisRegistration }, env, w);
   assert.deepEqual([r.status, r.body.error, w.submits()], [503, "lock_unavailable", 0]);
+});
+
+test("holdLease (a live order's lock): one holder, null while held, and it FAILS CLOSED", async () => {
+  const env = { NEXUS_LOCK: lockNs() }, key = LOCK_KEYS.agentLive("0xAB");
+  assert.equal(key, "agentlive:0xab"); assert.equal(LOCK_KEYS.agentOrder("nx1"), "agentorder:nx1");
+  const got = await Promise.all([1, 2, 3].map(() => holdLease(env, key, 60_000)));
+  assert.equal(got.filter(Boolean).length, 1);
+  assert.equal(await holdLease(env, key, 60_000), null);
+  await got.find(Boolean).release();
+  assert.ok(await holdLease(env, key, 60_000));
+  await assert.rejects(holdLease({}, key, 60_000), LockError, "no binding = no order, unlike withLock");
+  await assert.rejects(holdLease({ NEXUS_LOCK: lockNs({ broken: true }) }, key, 60_000), LockError);
 });
