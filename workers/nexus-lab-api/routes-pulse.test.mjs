@@ -64,7 +64,7 @@ test("route: public GET, any origin, cached 5 minutes; other paths fall through;
 
 test("index.js reads the headline from the same key the scoreboard route writes", () => {
   const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-  assert.match(src, /const CACHE = axisbtCacheKey\(min\);/);
+  assert.match(src, /const CACHE = axisbtCacheKey\(20\);/);
   assert.match(src, /handlePulse\(parts, request, env, \{ scorecardKey: axisbtCacheKey\(20\) \}\)/);
 });
 

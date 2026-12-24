@@ -69,8 +69,8 @@ export function historyItems(history, now = Date.now()) {
   });
 }
 
-// The hourly rebuild has 15 min of CPU (its own cron), but one started by a visitor's request stops at 30 s.
-export const SLOW_BUILD_MS = 20_000;
+// Only crons build the board (2026-12-24, scoreboardCache.mjs), each with 15 min of CPU: say so at a third of that.
+export const SLOW_BUILD_MS = 5 * 60_000;
 export const BUILD_MS_KEY = "ops:scoreboard:ms";
 /**
  * History only grows now, so the rebuild gets slower. Say so well before it matters. `took` = { ms, loadMs } as the cron
@@ -81,5 +81,5 @@ export function slowBuildItems(took) {
   if (!(Number(ms) >= SLOW_BUILD_MS)) return [];
   const s = (x) => Math.round(x / 1000);
   const split = Number.isFinite(loadMs) ? ` (${s(loadMs)} s reading history, ${s(ms - loadMs)} s measuring and storing)` : "";
-  return [{ key: "scoreboard:slow", text: `The scoreboard rebuild took ${s(ms)} s on the clock${split}. The hourly run has 15 min of CPU, so the board keeps updating, but a rebuild started by a visitor stops at 30 s of CPU. It grows as history is kept: make the build cheaper.` }];
+  return [{ key: "scoreboard:slow", text: `The scoreboard rebuild took ${s(ms)} s on the clock${split}. The hourly run stops at 15 min of CPU, and it grows as history is kept: make the build cheaper.` }];
 }
