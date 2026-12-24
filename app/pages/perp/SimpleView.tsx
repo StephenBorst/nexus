@@ -99,7 +99,7 @@ export default function SimpleView({ symbol }: { symbol: string }) {
       <div className="nx-simple-book">
         <TimeStopSlot />
         <SimplePositions symbol={symbol} ticks={ticks} live={live} onPick={pick} orders={orders} onLines={onPosition} />
-        <SimpleOpenOrders symbol={symbol} ticks={ticks} orders={orders} onLines={onOrders} />
+        <SimpleOpenOrders symbol={symbol} ticks={ticks} live={live} orders={orders} onLines={onOrders} />
         <button type="button" onClick={() => openMarket(symbol)} className="nx-simple-read">
           <span style={{ fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: C.text.bright }}>Read {coin} →</span>
           <span style={{ fontFamily: UI, fontSize: 12, color: C.text.fog }}>Funding, smart money, our paper trades</span>

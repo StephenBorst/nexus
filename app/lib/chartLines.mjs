@@ -21,11 +21,11 @@ export function positionLines(rows, symbol) {
 
 /**
  * What the ticket's boxes say right now. A half-typed number ("16" on the way to "1600") is not a level yet.
- * @param {{ limit?: number|null, tp?: number|null, sl?: number|null }} [d] @param {number|null} [mark] @returns {Line[]}
+ * @param {{ limit?: number|null, tp?: number|null, sl?: number|null, trail?: number|null }} [d] @param {number|null} [mark] @returns {Line[]}
  */
-export function draftLines({ limit = null, tp = null, sl = null } = {}, mark = null) {
+export function draftLines({ limit = null, tp = null, sl = null, trail = null } = {}, mark = null) {
   const m = num(mark);
-  return /** @type {Array<[string, any]>} */ ([["Limit", limit], ["TP", tp], ["SL", sl]])
+  return /** @type {Array<[string, any]>} */ ([["Limit", limit], ["TP", tp], ["SL", sl], ["Trail", trail]])
     .filter(([, p]) => m > 0 && num(p) > m / 2 && num(p) < m * 2)
     .map(([label, p]) => /** @type {Line} */ ({ kind: "draft", label, price: Number(p) }));
 }

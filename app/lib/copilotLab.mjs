@@ -67,7 +67,7 @@ export function riskForCopilot(desk) {
     positions: desk.positions.map((p) => ({
       coin: p.coin, side: p.side, notional: usd(p.notional),
       liquidation_pct_away: p.liqDistPct,
-      stop: p.stop.kind === "full" ? (p.stop.pastLiq ? "past liquidation (never fires)" : p.stop.lockedIn ? "locks in profit" : `loses ${usd(p.stop.loss)}`) : p.stop.kind === "partial" ? "on part only" : p.stop.kind === "several" ? "more than one TP / SL order rests; how much they cover isn't known" : "none",
+      stop: p.stop.kind === "full" ? `${p.stop.trailing ? "trailing: " : ""}${p.stop.pastLiq ? (p.stop.trailing ? "still past liquidation" : "past liquidation (never fires)") : p.stop.lockedIn ? "locks in profit" : `loses ${usd(p.stop.loss)}`}` : p.stop.kind === "partial" ? "on part only" : p.stop.kind === "several" ? "more than one TP / SL order rests; how much they cover isn't known" : "none",
       funding_per_day: p.fundingPerDay == null ? null : usd(p.fundingPerDay),
       line: riskLine(p),
     })),

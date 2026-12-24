@@ -139,7 +139,7 @@ export function ticketHeading(fr) {
  * Everything the ticket shows, as finished strings, and the plan the place button runs (bracketExec.runBracket).
  * @param {{ coin: string, symbol: string, side: "LONG"|"SHORT"|null, riskUsd: unknown, leverage: number|null,
  *   hourly: object[]|null|undefined, mark: number|null, rules: object|null|undefined, freeCollateral: unknown,
- *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object,
+ *   rows: object[]|null|undefined, equity: unknown, funding?: object, periods?: object, orders?: object[]|null,
  *   account: { balance: boolean, positions: boolean, note: string|null, loading?: object }, read?: object|null,
  *   loading?: { atr?: boolean, rules?: boolean, mark?: boolean }, now?: number, regime?: object|null,
  *   stale?: string[], inFlight?: boolean, started?: boolean, confirming?: boolean, takerFeeBps?: number|null, liqFor?: (plan: any) => { price: number|null } }} o
@@ -179,7 +179,7 @@ export function ticketView(o) {
   const fees = levels?.ok && side ? feeLine(bracketNetRR({ side, entry: levels.entry, stop: levels.stop, target: levels.target, feeBps: o.takerFeeBps ?? undefined })) : null;
   let impact = null;
   if (size?.ok && reads.positions) {
-    const b = bookImpact({ rows: o.rows, equity: num(o.equity), funding: o.funding || {}, periods: o.periods || {} },
+    const b = bookImpact({ rows: o.rows, equity: num(o.equity), funding: o.funding || {}, periods: o.periods || {}, orders: o.orders },
       { symbol: o.symbol, side, qty: size.qty, entry: levels.entry, stop: levels.stop });
     impact = { lines: b.lines, flags: b.newFlags.map((f) => f.text) };
   }

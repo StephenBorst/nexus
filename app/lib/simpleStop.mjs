@@ -13,12 +13,13 @@
 import { positionRisk, restingExit, usd } from "./riskDesk.mjs";
 import { snap } from "./simpleTicket.mjs";
 import { inputPrice, tickPrice } from "./tickPrice.mjs";
+import { isWorking, modeOf, trailOn } from "./trailStop.mjs";
 
 /** @typedef {{ symbol: string, side: "LONG"|"SHORT", mode: "CROSS"|"ISOLATED", size: number, price: number, exit?: "TP" }} StopPlan a stop, unless `exit` says it is the take profit */
+/** @typedef {{ symbol: string, side: "LONG"|"SHORT", mode: "CROSS"|"ISOLATED", size: number, by: "pct"|"usd", n: number, tick: number, mark: number, exit: "TRAIL" }} TrailPlan the trailing stop: how far behind */
 
 const num = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const upper = (v) => String(v ?? "").toUpperCase();
-export const modeOf = (o) => (upper(o?.margin_mode) === "ISOLATED" ? "ISOLATED" : "CROSS");
 
 /** Where closing the whole position pays back the taker fee on the way in and out, snapped so it never falls short. null = not read. */
 export function breakevenPrice({ side, entry, takerBps, tick }) {
@@ -36,7 +37,6 @@ export function pnlAt({ side, entry, size, price, takerBps }) {
 }
 
 // ── What is resting ──
-const LIVE = new Set(["NEW", "REPLACED", "PARTIAL_FILLED"]);
 const FINISHED = new Set(["CANCELLED", "CANCELED", "FILLED", "PARTIAL_FILLED", "REJECTED", "EXPIRED"]);
 const typeOf = (p) => (p.exit === "TP" ? "TAKE_PROFIT" : "STOP_LOSS");
 const legOf = (o, type) => (Array.isArray(o?.child_orders) ? o.child_orders.find((c) => c?.algo_type === type) : null) ?? null;
@@ -45,7 +45,7 @@ const fired = (o) => o?.is_triggered === true || o?.triggered === true || num(o?
 /** Can Simple move this leg by its trigger alone? Not one that fired or finished, nor one with a limit price of its own. */
 const movable = (o, type) => { const l = legOf(o, type); return !!l && Number.isSafeInteger(num(l.algo_order_id)) && Number.isSafeInteger(num(o.algo_order_id)) && !fired(o) && !fired(l) && !FINISHED.has(upper(l.algo_status)) && upper(l.type) !== "LIMIT"; };
 
-export const exitsOf = (rows, { symbol, mode }) => rows.filter((o) => o?.symbol === symbol && ["POSITIONAL_TP_SL", "TP_SL"].includes(o.algo_type) && modeOf(o) === mode && LIVE.has(upper(o.root_algo_status ?? o.algo_status)));
+export const exitsOf = (rows, { symbol, mode }) => rows.filter((o) => o?.symbol === symbol && ["POSITIONAL_TP_SL", "TP_SL"].includes(o.algo_type) && modeOf(o) === mode && isWorking(o));
 
 /** The order whose leg this exit is: the position's own, else the sized one that covers the position (for a take profit the newest, the one the card reads). */
 function targetOf(exits, p) {
@@ -138,5 +138,28 @@ export function profitCard(row, { tick = null, takerBps = null } = {}) {
     line: price != null ? { lead: `Take profit at ${tickPrice(price, tick)}`, pnl: leaves(r, price, takerBps) }
       : kind === "partial" ? { lead: `Take profit at ${tickPrice(part, tick)} on part of the position`, pnl: null }
       : kind === "several" && r.risk.stop.kind !== "several" ? { lead: "More than one TP / SL order is resting: see Open orders", pnl: null } : null,
+  };
+}
+
+const trimmed = (v, dp) => v.toLocaleString("en-US", { maximumFractionDigits: dp });
+/** "2%" / "$30.00" @param {import("./trailStop.mjs").Trail} t @param {number|null} [tick] */
+export const trailText = ({ by, n }, tick = null) => (by === "pct" ? `${trimmed(n, 4)}%` : tickPrice(n, tick));
+/** "2% under the high", "$30.00 over the low" */
+export const trailWords = (t, tick = null) => `${trailText(t, tick)} ${t.long ? "under the high" : "over the low"}`;
+
+/**
+ * The trailing stop on a position card. `orders` = Orderly's working orders; the position row doesn't carry this one.
+ * @param {any} row @param {{ tick?: number|null, takerBps?: number|null, orders?: any[]|null }} [o]
+ */
+export function trailCard(row, { tick = null, takerBps = null, orders = null } = {}) {
+  const r = readPosition(row, { tick, takerBps });
+  if (!r) return null;
+  const t = trailOn(orders, { symbol: row.symbol, long: r.risk.side === "LONG", size: r.risk.size, mode: modeOf(row), mark: r.risk.mark });
+  if (!t) return { label: "Trail", line: null };
+  const part = t.covers ? "" : " on part of the position", level = t.level == null ? null : `, now at ${tickPrice(t.level, tick)}`;
+  return {
+    label: "Move trail",
+    line: t.started ? { lead: `Trailing stop ${trailWords(t, tick)}${level ?? ""}${part}`, pnl: t.covers && t.level != null ? leaves(r, t.level, takerBps) : null }
+      : { lead: `Trailing stop ${trailText(t, tick)} behind${part}, once the price reaches ${tickPrice(t.from, tick)}`, pnl: null },
   };
 }

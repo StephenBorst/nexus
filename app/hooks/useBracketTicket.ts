@@ -11,6 +11,7 @@ import { accountTakerBps } from "@/lib/bracketNetRR.mjs";
 import { bracketLiqEst } from "@/lib/bracketLiqEst.mjs";
 import { staleSources } from "@/lib/bracketExec.mjs";
 import { feedTicks } from "@/lib/priceFeedWatch.mjs";
+import { useTrailingStops } from "@/hooks/useTrailingStops";
 
 const RULES_REFRESH_MS = 60 * 60_000;
 const CLOCK_MS = 5_000; // re-check staleness even when nothing new arrives (a feed that stopped sends nothing)
@@ -25,6 +26,8 @@ export type TicketReads = {
   freeCollateral: number | null;
   equity: number | null;
   rows: object[] | null;
+  /** Trailing stops resting at Orderly, for what the book has at its stops. */
+  orders: object[] | null;
   funding: Record<string, number>;
   periods: Record<string, number>;
   account: { balance: boolean; positions: boolean; note: string | null; loading?: { balance: boolean; positions: boolean } };
@@ -99,6 +102,7 @@ export function useBracketTicket(symbol: string): TicketReads {
   const { freeCollateral, totalCollateral } = useCollateral();
   const holdings = useHoldingStream();
   const [{ rows }, , { isLoading: positionsLoading }] = usePositionStream();
+  const orders = useTrailingStops();
   const rates = useFundingRatesStore();
   const symbols = useSymbolsInfoStore();
   const accountInfo = useAccountInfo();
@@ -136,6 +140,7 @@ export function useBracketTicket(symbol: string): TicketReads {
     freeCollateral: account.balance ? Number(freeCollateral) : null,
     equity,
     rows: openRows,
+    orders,
     funding, periods, account,
     // still being read (said "Reading …", not "couldn't read"): the first ATR / rules reply, the live feed's first rows
     loading: { atr: hourly === undefined, rules: rules === undefined, mark: Object.keys(live || {}).length === 0 },
