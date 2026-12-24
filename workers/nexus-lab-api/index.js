@@ -163,6 +163,7 @@ import { wideStopPart1 } from "./wideStopPart1.mjs";
 import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
+import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
 import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
@@ -1037,6 +1038,16 @@ const worker = {
             if (!r.skipped) console[r.ok ? "log" : "error"](`[gpos] ${JSON.stringify(r)}`);
             if (r.ok) await stampJob(env, "gpos");
           } catch (e) { console.error("[gpos] run failed:", String(e?.message || e)); }
+        })());
+      }
+      // Hyperliquid's settled funding, 90 days back then kept current (hlFundingHistory.mjs): at most 5 paced pages a run.
+      if (HLFUND_RUN_MINUTES.includes(minute)) {
+        ctx.waitUntil((async () => {
+          try {
+            const r = await runHlFunding(env, { lock: lockFor(env, { ttlMs: 3 * 60_000 }) });
+            if (!r.skipped) console[r.ok ? "log" : "error"](`[hlfund] ${JSON.stringify(r)}`);
+            if (r.ok) await stampJob(env, "hlfund");
+          } catch (e) { console.error("[hlfund] run failed:", String(e?.message || e)); }
         })());
       }
       if (minute % 5 === 0) {

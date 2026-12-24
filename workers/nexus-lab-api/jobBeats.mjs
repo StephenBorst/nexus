@@ -32,6 +32,8 @@ export const JOBS = Object.freeze([
   // Global positioning (globalPositioning.mjs): stamped when the hour is recorded. Hyperliquid serves no past open interest,
   // so a missed hour is gone, but nothing trades on it: a line in the daily digest, no alert.
   { id: "gpos", label: "Hyperliquid positioning", maxMin: 180 },
+  // Hyperliquid's settled funding (hlFundingHistory.mjs): stamped by a run with no failure. It refills what it missed.
+  { id: "hlfund", label: "Hyperliquid funding history", maxMin: 24 * 60 },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,
