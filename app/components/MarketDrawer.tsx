@@ -9,6 +9,7 @@ import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
 import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/CoinPaperRuns";
+import { OiVenues } from "@/components/OiVenues";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
 import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
@@ -217,6 +218,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
           {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} market={data} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
           <CoinPaperHistory key={coin} coin={coin} />
+          <OiVenues coin={coin} />
 
           <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
             <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>

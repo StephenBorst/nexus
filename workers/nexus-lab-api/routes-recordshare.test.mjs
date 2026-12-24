@@ -21,7 +21,7 @@ test("card: brand colours only, no green/red (counts, not money), bone top rule,
   const svg = buildRecordCardSvg(recordCard(PULSE, NOW));
   assert.match(svg, /2 open/); assert.match(svg, /OUR ENGINES/); assert.match(svg, /On paper: 1 closed trade\./);
   // The read's name is plain English, Title Case, never its snake_case id.
-  assert.match(svg, /Live now: Level Reclaim/);
+  assert.match(svg, /Live now: Level reclaim/);
   assert.ok(!/level_reclaim/.test(svg), "raw axis id on the card");
   const down = buildRecordCardSvg(recordCard(null, NOW));
   assert.match(down, /Live counts are unavailable right now\./);

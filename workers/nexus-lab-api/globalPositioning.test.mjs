@@ -175,7 +175,8 @@ test("no strategy, grader, bot or archive touches it: its only users are named h
   const users = ["workers/nexus-agent-brain", "workers/nexus-agent-exec", "workers/nexus-lab-api", "app"].flatMap((d) =>
     readdirSync(new URL(d, root), { recursive: true }).map(String).filter((f) => /\.(mjs|js|ts|tsx)$/.test(f) && !f.includes("node_modules") && !/\.test\.mjs$/.test(f))
       .filter((f) => /globalPositioning|global-positioning|gpos:/.test(readFileSync(new URL(`${d}/${f}`, root), "utf8"))).map((f) => `${d}/${f}`)).sort();
-  assert.deepEqual(users, ["workers/nexus-lab-api/globalPositioning.mjs", "workers/nexus-lab-api/hlFundingHistory.mjs", "workers/nexus-lab-api/index.js", "workers/nexus-lab-api/jobBeats.mjs", "workers/nexus-lab-api/lock.mjs"]);
+  assert.deepEqual(users, ["workers/nexus-lab-api/globalPositioning.mjs", "workers/nexus-lab-api/hlFundingHistory.mjs", "workers/nexus-lab-api/index.js", "workers/nexus-lab-api/jobBeats.mjs", "workers/nexus-lab-api/lock.mjs",
+    "workers/nexus-lab-api/routes-oivenues.mjs"]); // the coin panel's display (borst 2026-12-24): no rule in it
   const series = Object.values(READ_SERIES).map((keyOf) => keyOf("BTC"));
   assert.ok(![...ARCHIVE_KEYS, ...series].some((x) => x.startsWith("gpos:")));
   const k = kv();

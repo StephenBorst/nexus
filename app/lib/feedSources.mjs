@@ -15,6 +15,11 @@ export const historyUrl = (coin) => (coin ? `${API}/intel/paper-history/${encode
 export const historyOk = (b) => b?.ok === true && Array.isArray(b.strategies) && Array.isArray(b.trades);
 export const HISTORY_EVERY_MS = 3 * 60_000; // the server's own build is good for 3 minutes
 
+/** One coin's open interest on each venue (GET /intel/oi-venues/:coin): read while its drawer is open. */
+export const oiVenuesUrl = (coin) => `${API}/intel/oi-venues/${encodeURIComponent(coin)}`;
+export const oiVenuesOk = (b) => b?.ok === true && !!b.venues;
+export const OI_VENUES_EVERY_MS = 5 * 60_000; // the series are hourly
+
 /** Every market (GET /intel/table): the Hero Table, the raw market table and the drawer's Inspector sections. */
 export const TABLE_URL = `${API}/intel/table`;
 export const TABLE_COPY = "nx_table_last_v1";

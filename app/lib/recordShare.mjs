@@ -8,7 +8,7 @@ import { readTitle } from "./agentShowcase.mjs";
 import { xShareHref } from "./xShare.mjs";
 
 // A live read's public name: its board label's main part when the pulse carries one
-// (signalProgress.readName), else the id humanised (agentShowcase.readTitle: "level_reclaim"
+// (signalProgress.readName), else its short name (strategyNames.mjs: "level_reclaim"
 // → "Level reclaim"). A raw snake_case id never prints on the card or the post.
 const signalName = (sg) => sg.name || readTitle(sg.axis);
 
