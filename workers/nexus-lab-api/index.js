@@ -109,7 +109,8 @@ import { runOpsDigest, sendOwner } from "./opsDigest.mjs";
 import { DIGEST_RUN_MINUTE } from "../../app/lib/opsDigest.mjs";
 import { readsWithClaims } from "../../app/lib/paperClaim.mjs";
 import { LIVE_HALT_KEY, parseLiveHalt, publicHalt } from "../../app/lib/liveHalt.mjs";
-import { capsRefusal, killRefusal, liveArmingRefusal, liveConfirmRefusal } from "../../app/lib/liveArming.mjs";
+import { capsRefusal, killRefusal, liveArmingRefusal, liveConfirmRefusal, twapRefusal as liveTwapRefusal } from "../../app/lib/liveArming.mjs";
+import { twapBlocked, twapRunning, TWAP_AGENT_LIVE_LINE, TWAP_UNREAD_LINE } from "../../app/lib/twapGate.mjs";
 import { handlePush } from "./routes-push.mjs";
 import { handleThesisRegistration, indexRegistration, makeRpc } from "./routes-thesisreg.mjs";
 import { handleCallStatus } from "./routes-callstatus.mjs";
@@ -5209,6 +5210,10 @@ document.getElementById("btn").addEventListener("click",go);
         // One active TWAP per wallet (child orders net per symbol/account anyway).
         const existing = await TWAP_KV.get(`twap:${address}`);
         if (existing) { const s = JSON.parse(existing); if (s.status === "ACTIVE") return json({ error: "twap_active", hint: "A TWAP is already running for this wallet — cancel it first." }, request, 409); }
+        // Never beside a live agent (app/lib/twapGate.mjs); exec asks again before every slice.
+        { const live = await twapBlocked(TWAP_KV, address);
+          if (live === null) return json({ error: "agent_unread", hint: TWAP_UNREAD_LINE }, request, 503);
+          if (live) return json({ error: "agent_live", hint: TWAP_AGENT_LIVE_LINE }, request, 409); }
         const symbol = normalizeSymbol(body?.symbol);
         const side = String(body?.side || "").toUpperCase();
         if (!symbol) return json({ error: "symbol required (e.g. BTC or PERP_BTC_USDC)" }, request, 400);
@@ -5308,9 +5313,9 @@ document.getElementById("btn").addEventListener("click",go);
       // A read that fails is null, and liveArmingRefusal refuses on null (fail closed).
       const liveArmCtx = async () => {
         try {
-          const [kill, halt] = await Promise.all([AGENT_KV.get(`agent:kill:${address}`), AGENT_KV.get(LIVE_HALT_KEY)]);
-          return { killPending: !!kill, halt: parseLiveHalt(halt) };
-        } catch { return { killPending: null, halt: null }; }
+          const [kill, halt, twapActive] = await Promise.all([AGENT_KV.get(`agent:kill:${address}`), AGENT_KV.get(LIVE_HALT_KEY), twapRunning(AGENT_KV, address)]);
+          return { killPending: !!kill, halt: parseLiveHalt(halt), twapActive };
+        } catch { return { killPending: null, halt: null, twapActive: null }; }
       };
       const liveArmReply = (r) => json({ error: r.error, hint: r.hint }, request, r.status);
 
@@ -5758,6 +5763,7 @@ document.getElementById("btn").addEventListener("click",go);
 
         // Arming one deletes the kill flag below, so while a kill is still closing a live trade it waits (any mode).
         { const why = killRefusal(await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
+        if (mode === "AUTONOMOUS") { const why = liveTwapRefusal(await liveArmCtx()); if (why) return json({ error: why.code, hint: why.line }, request, 409); }
 
         const d = body?.directive || {};
         const symbol = typeof d.symbol === "string" ? d.symbol : null;

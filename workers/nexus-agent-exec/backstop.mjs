@@ -27,7 +27,10 @@
 
 export const BACKSTOP_MULT = 1.5;
 export const BACKSTOP_MAX_TRIES = 5;       // quick attempts to get the stop confirmed before the position is closed
-export const STOP_WAITS_MS = [250, 500, 1000, 1500]; // between them: past Orderly's one-second rate-limit window
+export const STOP_WAITS_MS = [250, 500, 1000, 1500]; // between them (reads are quick; a placement also keeps STOP_POST_GAP_MS)
+export const STOP_POST_GAP_MS = 1100;      // Orderly takes ONE POST /v1/algo/order a second
+export const STOP_CHECK_MS = 3 * 60_000;   // an open position's stop is looked for again this often
+export const STOP_UNREAD_ALERT_MS = 15 * 60_000; // a list that can't be read for this long is said once
 export const STOP_DEADLINE_MS = 20_000;    // and never longer than this in all, however slowly Orderly answers
 export const BACKSTOP_CLEANUP_TRIES = 10;  // cancel attempts on a stale one before it is dropped (owner told)
 
@@ -142,7 +145,7 @@ export function restingBackstop(reply, { symbol, trigger }) {
     const id = num(o.algo_order_id ?? o.order_id);
     if (!Number.isSafeInteger(id) || id <= 0) continue;
     const sl = Array.isArray(o.child_orders) ? o.child_orders.find((c) => c && c.algo_type === "STOP_LOSS") : null;
-    const px = num(sl?.trigger_price);
+    const px = sl?.is_activated === false ? NaN : num(sl?.trigger_price); // a leg switched off keeps its price and closes nothing
     const stop = px > 0 ? px : null;
     return { found: true, id, trigger: stop, ours: stop !== null && Number.isFinite(want) && stop === want };
   }
@@ -168,12 +171,15 @@ export function stopProtects(pos, trigger) {
 export async function attachStop({ pos, trigger, io, maxTries = BACKSTOP_MAX_TRIES, deadlineMs = STOP_DEADLINE_MS }) {
   if (!(num(trigger) > 0)) return { ok: false, id: null, trigger: null, tries: 0, why: "no usable stop price" };
   const start = io.now();
-  let id = null, why = "no answer", tries = 0, absent = 0;
+  let id = null, why = "no answer", tries = 0, absent = 0, lastPost = -Infinity;
   const read = async (fn) => { try { return await fn(); } catch (e) { why = String(e?.message || "no answer"); return null; } };
   while (tries < maxTries && (tries === 0 || io.now() - start < deadlineMs)) {
     if (tries) await io.sleep(STOP_WAITS_MS[Math.min(tries, STOP_WAITS_MS.length) - 1]);
     tries++;
     if (!id || absent >= 2) { // not placed yet, or taken and then missing from two good reads
+      const wait = STOP_POST_GAP_MS - (io.now() - lastPost);
+      if (wait > 0) await io.sleep(wait);
+      lastPost = io.now();
       const res = await read(io.place);
       const placed = algoOrderIdFrom(res);
       if (placed) { id = placed; absent = 0; }
@@ -188,6 +194,25 @@ export async function attachStop({ pos, trigger, io, maxTries = BACKSTOP_MAX_TRI
     if (seen) { absent++; if (id) why = "Orderly took it but doesn’t show it resting"; }
   }
   return { ok: false, id, trigger: num(trigger), tries, why };
+}
+
+/** Is it time to look for this position's stop again? Every STOP_CHECK_MS; every tick while the last look didn't settle it. */
+export function stopCheckDue(bs, now) {
+  if (!bs?.id || bs.unconfirmed) return false; // nothing confirmed yet: protectOrClose has it
+  return !!(bs.unreadSince || bs.firedAt) || now - (Number(bs.checkedAt ?? bs.placedAt ?? bs.seenAt) || 0) >= STOP_CHECK_MS;
+}
+
+/**
+ * Is the recorded stop still resting? From Orderly's own list (restingListPath). An owner who moved it, even into profit,
+ * still has a stop: any working stop leg counts, and its new price is what gets recorded.
+ * @returns {{ state: "unread" } | { state: "resting", id: number, trigger: number, foreign: boolean } | { state: "gone", off?: number }}
+ *   gone = Orderly answered and no stop is working. `off` = our own order is still there with its stop leg switched off.
+ */
+export function stopStillThere(reply, pos) {
+  const bs = pos.backstop, seen = restingBackstop(reply, { symbol: pos.symbol, trigger: bs.trigger });
+  if (!seen) return { state: "unread" };
+  if (seen.found && seen.trigger !== null) return { state: "resting", id: seen.id, trigger: seen.trigger, foreign: seen.id === bs.id ? !!bs.foreign : !seen.ours };
+  return { state: "gone", ...(seen.found && seen.id === bs.id && !bs.foreign ? { off: seen.id } : {}) };
 }
 
 /** The DELETE path that cancels one algo order (query params, as the SDK sends them). */

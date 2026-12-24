@@ -20,7 +20,10 @@ import { accruePaperAgg } from "../../app/lib/paperStats.mjs";
 import { nextPaperHead, paperSeqKey, GENESIS_HEAD } from "../../app/lib/paperLedger.mjs";
 import { runKill } from "./killSwitch.mjs";
 import { delistedNow, nextDelist, delistConfirmed, refusedRead } from "./delisted.mjs";
-import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, BACKSTOP_MULT } from "./backstop.mjs";
+import { backstopWanted, backstopTrigger, backstopOrder, cancelPath, backstopHit, sweepStaleBackstops, restingListPath, restingBackstop, attachStop, stopPctOf, stopEntryOf, stopCheckDue, stopStillThere, BACKSTOP_MULT, STOP_UNREAD_ALERT_MS } from "./backstop.mjs";
+import { saveTrade, queueUnsaved, resendUnsaved } from "./tradeLog.mjs";
+import { afterForcedClose, FORCED_CLOSE_REASON } from "../../app/lib/autoPause.mjs";
+import { twapBlocked, TWAP_STOPPED_LINE } from "../../app/lib/twapGate.mjs";
 import { sendOrder, clientOrderId, entryOrderId, entryBlock, filledPosition, trimQty, CLAIM_TTL_MS } from "./liveOrder.mjs";
 import { holdLease, LOCK_KEYS } from "../nexus-lab-api/lock.mjs";
 import { resolveKeyRecord, keyHoldRefusal, keyAlertDue, keyAlertText, isKeyPointer } from "./agentKey.mjs";
@@ -484,6 +487,20 @@ async function processTwap(address, env, cache) {
   }
   if (!due.length) return;
 
+  // Never beside a live agent (app/lib/twapGate.mjs): these slices have no stop, no lock and no fill check. lab-api refuses
+  // both ways round; this is the check that counts. Unread = no slice this tick.
+  const blocked = await twapBlocked(env.NEXUS_AGENT, address);
+  if (blocked === null) { console.error(`[twap] ${address.slice(0, 10)} couldn't check for a live agent: no slice this tick`); return; }
+  if (blocked) {
+    Object.assign(state, { status: "CANCELLED", endedAt: now, stoppedBy: "live_agent" });
+    await env.NEXUS_AGENT.put(`twap:${address}`, JSON.stringify(state));
+    await twapRemoveUser(address, env);
+    const p = twapProgress(state);
+    console.warn(`[twap] ${address.slice(0, 10)} stopped at ${p.filled}/${p.total}: a live agent is on`);
+    await notifyTelegram(address, env, `⏹ <b>TWAP on ${coinOf(state.symbol)} stopped at ${p.filled} of ${p.total} slices</b>\n${TWAP_STOPPED_LINE}`);
+    return;
+  }
+
   // Decrypt the order-only key once for this tick's fires.
   const keyRaw = await env.NEXUS_AGENT.get(`twap:key:${address}`);
   if (!keyRaw) { console.error(`[twap] no key for ${address.slice(0, 10)}`); return; }
@@ -638,6 +655,9 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   if (!stateRaw) return;
   const state = JSON.parse(stateRaw);
 
+  // Closed trades the ledger hasn't taken yet, whether or not the agent still runs (tradeLog.mjs).
+  if (state.unsaved_trades?.length) await sendUnsavedTrades(address, state, env);
+
   // Kill switch — honored via a DEDICATED agent:kill key (set by lab-api) so an
   // emergency stop can never be lost to a state-write race. Legacy in-flight
   // state.kill_requested is still respected for backward compatibility.
@@ -681,6 +701,10 @@ async function processUser(address, env, cache, liveHalt = { on: false }, held =
   }
 
   if (!state.active) return;
+  if (state.auto_pause) { // its owner switched it back on
+    delete state.auto_pause;
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+  }
 
   // Read config
   const configRaw = await env.NEXUS_AGENT.get(`agent:config:${address}`);
@@ -974,6 +998,46 @@ async function protectOrClose(address, state, config, env, cache, keyData) {
     ? `🛑 <b>Closed ${direction} ${tk}: no stop could be set on Orderly</b>\nThe agent couldn't confirm a stop after ${r.tries} tries (${r.why}), so it closed the position at market. Nothing of the agent's is open there now.`
     : `🚨 <b>${direction} ${tk} is OPEN WITH NO STOP</b>\nThe agent couldn't set a stop (${r.why}) and Orderly hasn't confirmed the close either. It tries again every minute. Close it yourself on the Trade page now.`);
   return false;
+}
+
+// Every few minutes: is the stop still resting on Orderly? (borst 2026-12-24; it was only ever checked once, right after
+// the fill.) Gone = put back at the same distance, or the position is closed like any other with no stop. A list that can't
+// be read is not "gone": it is asked again every tick, and said once if that goes on.
+// true = carry on with this tick. false = the position is being closed (as protectOrClose).
+async function recheckStop(address, state, config, env, cache, keyData) {
+  const pos = state.current_position, bs = pos.backstop, now = Date.now();
+  if (!stopCheckDue(bs, now)) return true;
+  let reply = null;
+  try { reply = await orderlyRequest(keyData, "GET", restingListPath(pos.symbol)); } catch { reply = null; }
+  const seen = stopStillThere(reply, pos);
+  if (seen.state === "unread") {
+    bs.unreadSince = bs.unreadSince || now;
+    if (now - bs.unreadSince >= STOP_UNREAD_ALERT_MS && !bs.unreadSaid) {
+      bs.unreadSaid = true;
+      await liveAlert(address, env, `⚠️ <b>Can't check the stop on ${coinOf(pos.symbol)}</b>\nOrderly hasn't shown the agent its resting stops for ${Math.round((now - bs.unreadSince) / 60_000)} minutes. The agent still runs its own stop every minute. Check TP/SL orders on the Trade page.`);
+    }
+    return true;
+  }
+  if (seen.state === "resting") {
+    const { unreadSince, unreadSaid, firedAt, foreign, ...rest } = bs;
+    pos.backstop = { ...rest, id: seen.id, trigger: seen.trigger, checkedAt: now, ...(seen.foreign ? { foreign: true } : {}) };
+    return true;
+  }
+  // Not there because it fired? Then the position is on its way out: give it one tick to read flat (clearGone says it).
+  if (!seen.off && !bs.firedAt) {
+    let fired = false;
+    try { fired = backstopHit(await orderlyRequest(keyData, "GET", `/v1/algo/order/${bs.id}`)); } catch { fired = false; }
+    if (fired) { bs.firedAt = now; return true; }
+  }
+  noteIncident(address, state, { kind: "stop_gone", symbol: pos.symbol, detail: seen.off ? "its stop leg was switched off" : "no stop resting on Orderly" });
+  if (seen.off) { // ours, but switched off: it holds Orderly's one slot
+    try { await orderlyRequest(keyData, "DELETE", cancelPath({ id: seen.off, symbol: pos.symbol })); } catch { /* the placement below says */ }
+  }
+  delete pos.backstop;
+  if (!(await protectOrClose(address, state, config, env, cache, keyData))) return false;
+  if (!pos.backstop || pos.backstop.foreign) return true; // the owner's own stop took the slot meanwhile: protectOrClose said so
+  await liveAlert(address, env, `🛡 <b>The stop on ${pos.direction} ${coinOf(pos.symbol)} was gone, so the agent put it back</b> at $${pos.backstop.trigger}\nIf you cancelled it yourself: a live agent never holds a position without one. Use KILL to close the position.`);
+  return true;
 }
 
 // Cancel this position's backstop after exec closed it. A cancel that doesn't go through is kept in
@@ -1560,12 +1624,14 @@ async function monitorPosition(address, state, config, env, cache) {
   }
 
   if (liveKey) {
-    const had = `${pos.backstop?.id}|${pos.entry_open}|${pos.qty}`;
+    const stopSeen = () => `${pos.backstop?.id}|${pos.backstop?.trigger}|${pos.backstop?.firedAt}|${pos.entry_open}|${pos.qty}`;
+    const had = stopSeen();
     if (pos.entry_open) await settleOpenEntry(address, pos, liveKey);
     // A live position with no confirmed stop (opened before 2026-12-24): get one on, or close it. Saved at once
     // (some paths below return without a state write).
     if (!(await protectOrClose(address, state, config, env, cache, liveKey))) return;
-    if (had !== `${pos.backstop?.id}|${pos.entry_open}|${pos.qty}`) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    if (!(await recheckStop(address, state, config, env, cache, liveKey))) return;
+    if (had !== stopSeen()) await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
   }
 
   // Fetch current price (shared per-symbol cache). If the public price fetch
@@ -1687,33 +1753,50 @@ async function monitorPosition(address, state, config, env, cache) {
   console.log(`[exec] ${address.slice(0, 10)} HOLDING ${pos.direction} ${pos.symbol.replace("PERP_","").replace("_USDC","")} pnl=${pnlPct.toFixed(3)}%`);
 }
 
-// Insert a closed-trade (or scale-out slice) row into Supabase agent_trades.
-// Writes the full auditable row (order IDs + ladder parent_id/exit_seq + strategy +
-// source_leader — all six columns verified present 2026-09-25). If that row is ever
-// rejected, it retries with just the core columns so a real trade never vanishes from
-// the ledger/leaderboard — but that row is UNAUDITABLE (no order IDs), so it logs an
-// error, not a warning. SERVICE key = least privilege (anon RLS blocks forged
-// inserts). Shared by closePosition + partialClose so the write path can't drift.
-async function logAgentTrade(address, env, auditable) {
-  const writeKey = env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY;
-  const insert = async (payload) => fetch(`${env.SUPABASE_URL}/rest/v1/agent_trades`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: writeKey, Authorization: `Bearer ${writeKey}` },
-    body: JSON.stringify(payload),
+// Supabase as tradeLog.mjs asks for it. SERVICE key = least privilege (anon RLS blocks forged inserts).
+const ledgerRequest = (env) => async (method, path, body) => {
+  const key = env.SUPABASE_SERVICE_KEY || env.SUPABASE_ANON_KEY;
+  const res = await fetch(`${env.SUPABASE_URL}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(ORDERLY_TIMEOUT_MS),
   });
-  // Core row = drop optional columns that may not be migrated yet.
-  const { entry_order_id, close_order_id, parent_id, exit_seq, strategy, source_leader, ...core } = auditable;
-  try {
-    let res = await insert({ wallet_address: address, ...auditable });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error(`[exec] ${address.slice(0, 10)} auditable insert REJECTED (${res.status}) — logging core row WITHOUT order IDs:`, detail.slice(0, 200));
-      res = await insert({ wallet_address: address, ...core });
-      if (!res.ok) console.error(`[exec] ${address.slice(0, 10)} core insert also failed (${res.status})`);
-    }
-  } catch (e) {
-    console.error(`[exec] ${address.slice(0, 10)} supabase log failed:`, e.message);
+  return { ok: res.ok, status: res.status, text: await res.text().catch(() => "") };
+};
+
+// Put a closed trade (or a scale-out slice) on the public live ledger: the full auditable row, with order IDs + ladder
+// parent_id/exit_seq + strategy + source_leader. Shared by closePosition + partialClose, so the write path can't drift.
+// Whatever the database says, the trade isn't lost: tradeLog.mjs. A row saved WITHOUT its order IDs is unauditable, so it
+// logs an error, not a warning. Queued rows are kept by the caller's own state write.
+async function logAgentTrade(address, state, env, auditable) {
+  const row = { wallet_address: address, ...auditable };
+  const r = await saveTrade(row, ledgerRequest(env));
+  if (!r.saved) {
+    state.unsaved_trades = queueUnsaved(state.unsaved_trades, row);
+    console.error(`[exec] ${address.slice(0, 10)} supabase log failed, trade kept to send again:`, r.why);
+  } else if (r.as !== "full") {
+    console.error(`[exec] ${address.slice(0, 10)} auditable insert REJECTED (${r.why}): saved as ${r.as}, reason ${auditable.reason}`);
   }
+}
+
+// Send the rows that never landed again. Under the wallet's own lock, on a fresh read: never beside a tick that is still
+// placing an order (its state would be written over), and never two ticks sending the same row.
+async function sendUnsavedTrades(address, state, env) {
+  let lease = null;
+  try { lease = await holdLease(env, LOCK_KEYS.agentLive(address), LIVE_LEASE_MS); } catch { return; }
+  if (!lease) return;
+  try {
+    const fresh = JSON.parse((await env.NEXUS_AGENT.get(`agent:state:${address}`)) || "null");
+    if (!fresh) return;
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, fresh);
+    if (!state.unsaved_trades?.length) return;
+    const r = await resendUnsaved(state.unsaved_trades, ledgerRequest(env));
+    if (r.left.length) state.unsaved_trades = r.left; else delete state.unsaved_trades;
+    await env.NEXUS_AGENT.put(`agent:state:${address}`, JSON.stringify(state));
+    for (const t of r.alert) await liveAlert(address, env, `⚠️ <b>A closed trade isn't on the live record yet</b>\n${t.direction} ${coinOf(t.symbol)} · ${t.reason}: the database hasn't taken it. The agent keeps it and keeps trying.`);
+  } finally { await lease.release(); }
 }
 
 // An add or a slice that executed nothing this tick. Asked again under a NEW id only when Orderly says the last one is
@@ -1862,7 +1945,7 @@ async function partialClose(address, state, config, env, action, cache) {
     if (state.paper_trades.length > 50) state.paper_trades.pop();
     state.paper_agg = accruePaperAgg(state.paper_agg, paperSlice);
   } else {
-    await logAgentTrade(address, env, {
+    await logAgentTrade(address, state, env, {
       ...sliceTrade,
       entry_order_id: pos.order_id ?? null, close_order_id: sliceOrderId,
       ...(pos.source_leader ? { source_leader: pos.source_leader } : {}),
@@ -2040,6 +2123,9 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   // (scale-out slices included); the pause starts only when the user switched it on. The parity check replays the same rule.
   Object.assign(state, guardAfterClose(state, config, { pnl: pnlUsdc + (Number(pos.partial_pnl) || 0), riskUsd: pos.risk_usd, at: Date.now() }));
   state.current_position = null;
+  // Closed because no stop would rest: the second one in 24h switches the agent off, now that it is flat (autoPause.mjs).
+  const forced = !paper && reason === FORCED_CLOSE_REASON;
+  if (forced) Object.assign(state, afterForcedClose(state, Date.now()));
   // The cooldown counts from the exit too, as the reconcile path and parity already assume
   // (paperParity: an entry occupies [open, close + 15 min)). It used to count from the entry
   // only, so a stop inside 15 min of the entry allowed an immediate re-entry.
@@ -2093,7 +2179,7 @@ async function closePosition(address, state, config, env, reason, cache, decisio
     // PAPER_FIELDS (paperLedger.mjs, frozen): the extra fields change no head.
     await appendPaperLog(address, state, env, row);
   } else {
-    await logAgentTrade(address, env, auditable);
+    await logAgentTrade(address, state, env, auditable);
   }
 
   // One-shot directive: retire it on close so it can never re-enter. By default a
@@ -2135,6 +2221,9 @@ async function closePosition(address, state, config, env, reason, cache, decisio
   await notifyTelegram(address, env,
     `${paper ? "📝 <b>[PAPER]</b> " : (pnlUsdc >= 0 ? "✅ " : "🔴 ")}<b>CLOSE ${pos.direction} ${tkClose}</b> · ${reason}\n` +
     `P&L ${sign}$${pnlUsdc.toFixed(2)} (${sign}${pnlPct.toFixed(2)}%)`);
+  if (forced && state.auto_pause) {
+    await liveAlert(address, env, `⏸ <b>The agent paused itself</b>\n${state.auto_pause.count} positions in 24 hours had to be closed because no stop would rest on Orderly. It opens nothing until you activate it again in the Lab.`);
+  }
 
   await fireCallback(address, config, env, "CLOSE", {
     symbol: pos.symbol, direction: pos.direction, qty: closeQty, price: exitPrice,

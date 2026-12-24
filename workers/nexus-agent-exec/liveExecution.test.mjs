@@ -76,7 +76,7 @@ function orderly(rule = () => {}) {
     }
     if (path === "/v1/algo/order" && method === "DELETE") { x.stopCancels++; x.algos = x.algos.filter((a) => String(a.algo_order_id) !== q.get("order_id")); return ok({}); }
     if (path === "/v1/algo/orders") { const f = fault("algos"); return f ?? ok({ rows: x.algos }); }
-    if (path.startsWith("/v1/algo/order/")) return ok({ root_algo_status: "CANCELLED" });
+    if (path.startsWith("/v1/algo/order/")) return ok({ root_algo_status: x.stopFired ? "FILLED" : "CANCELLED" });
     throw new Error(`unhandled ${method} ${path}`);
   };
   return x;
@@ -109,6 +109,9 @@ function world({ rule, config = {}, signal = {}, state = {}, lock = true, kvRule
     },
   };
   w.env = { NEXUS_AGENT: w.KV, TELEGRAM_TOKEN: "t", OPS_TELEGRAM_CHAT_ID: "ops", SUPABASE_URL: "https://db", SUPABASE_SERVICE_KEY: "k", ...(lock ? { NEXUS_LOCK: ns } : {}) };
+  // Supabase: takes every row, unless a test swaps `w.db`.
+  w.take = (row) => { ledger.push(row); return [201, {}]; };
+  w.db = (method, q, row) => (method === "POST" ? w.take(row) : [200, ledger.filter((r) => ["wallet_address", "symbol", "closed_at"].every((k) => q.get(k) === `eq.${r[k]}`)).map((_, i) => ({ id: i }))]);
   w.state = () => JSON.parse(kv.get(`agent:state:${ADDR}`));
   w.entries = () => x.sent.filter((o) => !o.reduce_only);
   w.closes = () => x.sent.filter((o) => o.reduce_only);
@@ -123,7 +126,7 @@ async function run(w, fn) {
   globalThis.fetch = async (u, init = {}) => {
     const url = new URL(String(u));
     if (url.host === "api.telegram.org") { w.told.push(JSON.parse(init.body)); return new Response("{}"); }
-    if (url.host === "db") { w.ledger.push(JSON.parse(init.body)); return new Response("{}"); }
+    if (url.host === "db") { const [status, body] = w.db(init.method || "GET", url.searchParams, init.body ? JSON.parse(init.body) : null); return new Response(JSON.stringify(body), { status }); }
     const a = w.x.handle(init.method || "GET", url.pathname, url.searchParams, init.body ? JSON.parse(init.body) : null);
     if (a === TIMEOUT || a === LOST) throw Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
     return new Response(JSON.stringify(a[1]), { status: a[0] });
@@ -230,6 +233,129 @@ test("a DCA entry gets a stop too, beyond the whole ladder", async () => {
   const p = w.state().current_position;
   assert.ok(p.dca); assert.equal(w.x.algos.length, 1);
   assert.ok(p.backstop.trigger < p.base_entry_price * (1 - 0.095), "past the last safety order (−9.5%)");
+});
+
+// ── 1b. The stop is looked for again (every 3 minutes) ─────────────────────────────────────────────────────────
+const stopReads = (w) => w.reads ?? 0;
+test("the stop is looked for every 3 minutes, not every tick, and nothing is placed while it rests", async () => {
+  let w = null; w = world({ rule: (k) => { if (k === "algos") w.reads = stopReads(w) + 1; } }); await tick(w);
+  const n = stopReads(w); await tick(w, 9);
+  assert.equal(stopReads(w) - n, 3); assert.equal(w.x.stopPosts, 1); assert.equal(w.closes().length, 0);
+});
+
+test("the stop disappears: put back at the same price, recorded, owner + ops told once", async () => {
+  const w = world(); await tick(w); const first = w.state().current_position.backstop;
+  w.x.algos = []; await tick(w, 4);
+  const p = w.state().current_position;
+  assert.equal(w.x.algos.length, 1); assert.equal(p.backstop.trigger, first.trigger); assert.notEqual(p.backstop.id, first.id);
+  assert.equal(w.closes().length, 0); assert.equal(w.state().live_incidents[0].kind, "stop_gone");
+  assert.deepEqual(w.told.filter((m) => /was gone, so the agent put it back/.test(m.text)).map((m) => m.chat_id), ["owner", "ops"]);
+  await tick(w, 9); assert.equal(w.x.stopPosts, 2);
+});
+
+test("the stop disappears and can't go back on: closed, booked NO_STOP, said", async () => {
+  let gone = false;
+  const w = world({ rule: (k) => (k === "stop" && gone ? REFUSED : undefined) }); await tick(w);
+  gone = true; w.x.algos = []; await tick(w, 4);
+  assert.equal(w.x.pos, 0); assert.deepEqual(w.ledger.map((r) => [r.reason, r.qty]), [["NO_STOP", 1]]);
+  assert.ok(w.told.some((m) => /no stop could be set/.test(m.text)));
+});
+
+test("its stop leg was switched off: that order is cancelled and a working one placed", async () => {
+  const w = world(); await tick(w); w.x.algos[0].child_orders[0].is_activated = false; await tick(w, 4);
+  assert.ok(w.x.stopCancels >= 1); assert.equal(w.x.algos.length, 1); assert.equal(w.x.algos[0].child_orders[0].is_activated, true); assert.equal(w.closes().length, 0);
+});
+
+test("the owner moved the stop, even into profit: kept and recorded, never replaced", async () => {
+  const w = world(); await tick(w); w.x.mark = 2080; w.x.algos[0].child_orders[0].trigger_price = 2050; await tick(w, 4);
+  assert.equal(w.state().current_position.backstop.trigger, 2050); assert.equal(w.x.stopPosts, 1); assert.equal(w.closes().length, 0);
+});
+
+test("the list can't be read: never taken as gone, asked every tick, said once after 15 minutes", async () => {
+  let bad = false, asked = 0;
+  const w = world({ rule: (k) => { if (k === "algos" && bad) { asked++; return LIMITED; } } }); await tick(w);
+  bad = true; await tick(w, 25);
+  assert.equal(w.x.pos, 1); assert.equal(w.x.stopPosts, 1); assert.ok(asked >= 20);
+  assert.equal(w.told.filter((m) => /Can't check the stop/.test(m.text) && m.chat_id === "owner").length, 1);
+  bad = false; await tick(w); assert.equal(w.state().current_position.backstop.unreadSince, undefined);
+});
+
+test("the stop is gone because it FIRED: nothing new is placed, and the close is said", async () => {
+  const w = world(); await tick(w, 3); w.x.algos = []; w.x.stopFired = true; await tick(w);
+  assert.equal(w.x.stopPosts, 1); assert.equal(w.state().current_position.backstop.firedAt > 0, true);
+  w.x.pos = 0; await tick(w);
+  assert.equal(w.state().current_position, null); assert.ok(w.told.some((m) => /Backstop stop closed LONG ETH/.test(m.text)));
+});
+
+// ── 1c. Two forced closes in a day ─────────────────────────────────────────────────────────────────────────────
+const nextSignal = (w, by) => { w.minute += by; w.signal({ timestamp: T0 + w.minute * MIN, sourceT: T0 + w.minute * MIN }); };
+test("the second forced close in 24h switches the agent off, flat, and says so; the first doesn't", async () => {
+  const w = world({ rule: (k) => (k === "stop" ? REFUSED : undefined) }); await tick(w);
+  assert.equal(w.state().active, true); assert.equal(w.state().forced_closes.length, 1);
+  nextSignal(w, 60); await tick(w);
+  const s = w.state();
+  assert.equal(w.entries().length, 2); assert.equal(s.active, false); assert.equal(s.current_position, null); assert.equal(w.x.pos, 0); assert.equal(s.auto_pause.count, 2);
+  assert.deepEqual(w.told.filter((m) => /paused itself/.test(m.text)).map((m) => m.chat_id), ["owner", "ops"]);
+  nextSignal(w, 60); await tick(w, 3); assert.equal(w.entries().length, 2, "nothing opens while it is paused");
+  // Its owner switches it on again (lab-api sets active): the mark goes, the count stays, a third pauses it at once.
+  w.kv.set(`agent:state:${ADDR}`, JSON.stringify({ ...w.state(), active: true })); nextSignal(w, 60); await tick(w);
+  assert.equal(w.entries().length, 3); assert.equal(w.state().active, false); assert.equal(w.state().auto_pause.count, 3);
+});
+
+test("two forced closes more than 24h apart don't pause it; ordinary stops never count", async () => {
+  let refuse = true;
+  const w = world({ rule: (k) => (k === "stop" && refuse ? REFUSED : undefined) }); await tick(w);
+  nextSignal(w, 24 * 60); await tick(w); assert.equal(w.state().active, true); assert.equal(w.state().forced_closes.length, 1);
+  refuse = false;
+  for (let i = 0; i < 3; i++) { w.x.mark = MARK; nextSignal(w, 60); await tick(w); w.x.mark = 1900; await tick(w); }
+  assert.deepEqual(w.ledger.slice(2).map((r) => r.reason), ["SL", "SL", "SL"]); assert.equal(w.state().active, true);
+});
+
+// ── 1d. The trade always reaches the record ───────────────────────────────────────────────────────────────────
+test("a table with a fixed list of reasons: the forced close is saved whole, with its order ids and its real reason", async () => {
+  const w = world({ rule: (k) => (k === "stop" ? REFUSED : undefined) });
+  w.db = (m, q, row) => (["TP", "SL", "TIMEOUT", "TP_PARTIAL"].includes(row.reason) ? w.take(row) : [400, { code: "23514", message: 'violates check constraint "agent_trades_reason_check"' }]);
+  await tick(w); const [r] = w.ledger;
+  assert.equal(w.ledger.length, 1); assert.equal(r.reason, "SL"); assert.match(r.strategy, / · NO_STOP$/);
+  assert.ok(r.entry_order_id && r.close_order_id); assert.equal(w.state().unsaved_trades, undefined);
+});
+
+test("the database is down at the close: the trade waits and is saved once it answers, even after the agent paused", async () => {
+  let down = true;
+  const w = world({ rule: (k) => (k === "stop" ? REFUSED : undefined), state: { forced_closes: [T0 - MIN] } }), db = w.db;
+  w.db = (...a) => (down ? [503, {}] : db(...a));
+  await tick(w, 7); assert.equal(w.ledger.length, 0); assert.equal(w.state().active, false); assert.equal(w.state().unsaved_trades.length, 1);
+  assert.equal(w.told.filter((m) => /isn't on the live record yet/.test(m.text) && m.chat_id === "owner").length, 1);
+  down = false; await tick(w, 31);
+  assert.deepEqual(w.ledger.map((r) => r.reason), ["NO_STOP"]); assert.equal(w.state().unsaved_trades, undefined);
+});
+
+test("the row landed but the reply was lost: found, never saved twice", async () => {
+  const w = world({ rule: (k) => (k === "stop" ? REFUSED : undefined) }), db = w.db; let n = 0;
+  w.db = (m, q, row) => { const r = db(m, q, row); return m === "POST" && ++n === 1 ? [504, {}] : r; };
+  await tick(w, 5); assert.equal(w.ledger.length, 1); assert.equal(w.state().unsaved_trades, undefined);
+});
+
+// ── 1e. TWAP never beside a live agent ─────────────────────────────────────────────────────────────────────────
+const twap = () => ({ status: "ACTIVE", symbol: ETH, side: "BUY", leverage: 2, totalNotional: 100, startedAt: T0 - MIN, intervalMs: MIN, slices: [0, 1].map((i) => ({ seq: i, qty: 0.02, notionalEst: 50, offsetMs: 0, done: false })) });
+function twapWorld(o) {
+  const w = world(o); w.kv.delete(`agent:signal:${ADDR}`);
+  w.kv.set("twap:users", JSON.stringify([ADDR])); w.kv.set(`twap:key:${ADDR}`, w.kv.get(`agent:key:${ADDR}`)); w.kv.set(`twap:${ADDR}`, JSON.stringify(twap()));
+  return w;
+}
+test("a live agent is on: no slice is sent, the TWAP is stopped and its owner told", async () => {
+  const w = twapWorld(); await tick(w, 2);
+  const t = JSON.parse(w.kv.get(`twap:${ADDR}`));
+  assert.equal(w.x.sent.length, 0); assert.equal(t.status, "CANCELLED"); assert.equal(t.stoppedBy, "live_agent");
+  assert.equal(w.told.filter((m) => /TWAP on ETH stopped at 0 of 2/.test(m.text)).length, 1); assert.deepEqual(JSON.parse(w.kv.get("twap:users")), []);
+});
+
+test("agent state unreadable: no slice this tick, the TWAP isn't lost; a paper or stopped agent doesn't block one", async () => {
+  let bad = true;
+  const w = twapWorld({ config: { mode: "PAPER" }, kvRule: (op, k) => (bad && op === "get" && k === `agent:config:${ADDR}` ? new Error("KV 500") : undefined) }); await tick(w);
+  assert.equal(w.x.sent.length, 0); assert.equal(JSON.parse(w.kv.get(`twap:${ADDR}`)).status, "ACTIVE");
+  bad = false; await tick(w); assert.equal(w.x.sent.length, 2);
+  const off = twapWorld({ state: { active: false } }); await tick(off); assert.equal(off.x.sent.length, 2);
 });
 
 // ── 2. The same signal twice ────────────────────────────────────────────────────────────────────────────────

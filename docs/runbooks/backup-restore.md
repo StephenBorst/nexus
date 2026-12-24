@@ -76,5 +76,7 @@ They email the address on the privacy page and prove the wallet with a signature
 
 ## Supabase
 
+`agent-trades-reason.sql` (this folder): an optional look at, and fix for, the close reasons the table accepts.
+
 `agent_trades` is outside this tool. Check your plan in Supabase → Database → Backups (the free plan has none). If there is none,
 Table Editor → `agent_trades` → Export to CSV, on the same day as the KV backup.

@@ -59,7 +59,7 @@ export function killRefusal(ctx = {}) {
 /**
  * Can this config go live right now?
  * @param {object} config
- * @param {{ killPending?: boolean|null, halt?: { on: boolean }|null }} ctx  null/undefined = unread = refused
+ * @param {{ killPending?: boolean|null, halt?: { on: boolean }|null, twapActive?: boolean|null }} ctx  null/undefined = unread = refused
  * @returns {{ code: string, line: string } | null}
  */
 export function liveArmingRefusal(config, ctx = {}) {
@@ -69,6 +69,13 @@ export function liveArmingRefusal(config, ctx = {}) {
   if (kill) return kill;
   if (!ctx.halt || typeof ctx.halt.on !== "boolean") return { code: "halt_unread", line: "Couldn’t check whether live trading is open right now. Nothing was switched on: try again in a minute." };
   if (ctx.halt.on) return { code: "live_paused", line: "Live trading is paused on Nexus right now. Your agent can keep running on paper." };
+  return twapRefusal(ctx);
+}
+
+/** A running TWAP blocks going live (twapGate.mjs). null = unread = refused; undefined = the caller didn't ask (the server always does). */
+export function twapRefusal(ctx = {}) {
+  if (ctx.twapActive === null) return { code: "twap_unread", line: "Couldn’t check whether a TWAP is running on this wallet. Nothing was switched on: try again in a minute." };
+  if (ctx.twapActive) return { code: "twap_active", line: "A TWAP is running on this wallet, and its orders skip the agent’s safety checks. Cancel it on the Trade page, then go live." };
   return null;
 }
 
