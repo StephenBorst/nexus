@@ -55,24 +55,31 @@ async function readBot(env, axis, wallet, { absent = "unread" } = {}) {
   } catch { return { axis, unread: true }; }
 }
 
+/** Every registered strategy's record, named and switched as the registry has it (also the coin drawer's history). */
+export const readBots = (env, claims) => Promise.all(REGISTERED_READS.map(async (r) => ({
+  ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH", status: r.status, live: r.live,
+})));
+
+/** Recorded funding by hour for every market these bots traded. Unread = null: a trade there is left out and counted. The
+ *  kept history, not the 91-day window: an all-time total needs the funding of its oldest trade (histArchive.mjs). */
+export async function readFunding(env, bots) {
+  const symbols = [...new Set(bots.flatMap((b) => (b.rows || []).map((t) => t.symbol)))];
+  const history = fundingHistory(env.NEXUS_AGENT || env.LAB_STORE);
+  return Object.fromEntries(await Promise.all(symbols.map(async (s) => { const rows = await history(s); return [s, rows ? fundingByHour(rows, s) : null]; })));
+}
+
 export async function composeStory(env, { now = Date.now() } = {}) {
   const claims = await readPaperClaims(env);
   const [bots, yardsticks] = await Promise.all([
-    Promise.all(REGISTERED_READS.map(async (r) => ({
-      ...await readBot(env, r.axis, paperRun(r.axis, null, null, { wallet: claims[r.axis]?.wallet || null })?.wallet), name: LABELS.get(r.axis), direction: r.side || "BOTH", status: r.status, live: r.live,
-    }))),
+    readBots(env, claims),
     Promise.all(Object.entries(YARDSTICK_IDS).map(([name, id]) => readBot(env, name, id, { absent: "fresh" }))),
   ]);
-  const symbols = [...new Set([...bots, ...yardsticks].flatMap((b) => (b.rows || []).map((t) => t.symbol)))];
-  // Unread funding = null: marketStory leaves those trades out and says how many.
-  // The kept history, not the 91-day window: an all-time total needs the funding of its oldest trade (histArchive.mjs).
-  const history = fundingHistory(env.NEXUS_AGENT || env.LAB_STORE);
-  const funding = await Promise.all(symbols.map(async (s) => { const rows = await history(s); return rows ? fundingByHour(rows, s) : null; }));
+  const fundingBySymbol = await readFunding(env, [...bots, ...yardsticks]);
   let regime = null;
   try { regime = await readJsonStrict(env.LAB_STORE, REGIME_KEY, { isShape: isDoc }); } catch { regime = null; }
   const btc4h = regime && now - Number(regime.builtAt) <= REGIME_STALE_MS ? regime.trend?.state ?? null : null;
   return marketStory({
-    bots, fundingBySymbol: Object.fromEntries(symbols.map((s, i) => [s, funding[i]])),
+    bots, fundingBySymbol,
     feeBps: paperFeeRate(env.PAPER_TAKER_FEE_BPS).feeBps, pairs: OVERLAP_PAIRS, btc4h, now, yardsticks,
   });
 }

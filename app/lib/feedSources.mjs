@@ -10,6 +10,11 @@ export const WIRE_URL = `${API}/intel/wire`;
 export const WIRE_COPY = "nx_wire_last_v1";
 export const wireOk = (b) => Array.isArray(b?.rows);
 
+/** One coin's closed paper trades, after costs (GET /intel/paper-history/:coin): read while its drawer is open. */
+export const historyUrl = (coin) => (coin ? `${API}/intel/paper-history/${encodeURIComponent(coin)}` : null);
+export const historyOk = (b) => b?.ok === true && Array.isArray(b.strategies) && Array.isArray(b.trades);
+export const HISTORY_EVERY_MS = 3 * 60_000; // the server's own build is good for 3 minutes
+
 /** Every market (GET /intel/table): the Hero Table, the raw market table and the drawer's Inspector sections. */
 export const TABLE_URL = `${API}/intel/table`;
 export const TABLE_COPY = "nx_table_last_v1";

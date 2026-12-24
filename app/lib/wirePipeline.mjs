@@ -1,11 +1,10 @@
 // ── Paper on one coin, and the Wire's quiet state (borst 2026-11-29, "make the Lab Wire the home") ───────────────────
 // Pure, tested (wirePipeline.test.mjs). Built from every registered read's paper run, as the Wire already reads them.
-// Counts and one trade's R; the one sum is a coin's paper history (borst 2026-12-24). Open paper runs have ONE home, the
-// Lab's Hero Table.
+// Counts and one trade's R; never a sum or an average (a coin's history, summed after costs, is paperHistory.mjs). Open
+// paper runs have ONE home, the Lab's Hero Table.
 // Display only. The Lab's status line lives in ./wireStatus.mjs (worker only).
 
 import { splitLabel } from "./signalCard.mjs";
-import { shortName } from "./strategyNames.mjs";
 
 const sideWord = (s) => String(s || "").toLowerCase();
 const EXIT_WORD = Object.freeze({ TP: "target", SL: "stop", TIMEOUT: "time stop", TIME: "time stop", TRAIL: "trail", BE: "breakeven" });
@@ -108,114 +107,30 @@ export function coinHeadline(v) {
 /** The colour of a result: "up" / "down" (money green / red), null for a flat or unread one (ink). */
 export const toneOf = (r) => (typeof r !== "number" || !Number.isFinite(r) || r === 0 ? null : r > 0 ? "up" : "down");
 
-/** One entry, cut around its R so the card can colour that alone. */
-export function coinEntryParts(e, now = Date.now()) {
+/** One entry, cut around its R so the card can colour that alone. The R here is the price move only; the coin drawer passes
+ *  the same trade's R after costs instead (`afterCostsR`), or null while it has none: then no R is printed.
+ *  @param {any} e @param {number} [now] @param {{ r: string|null, tone: string|null }|null} [shown] */
+export function coinEntryParts(e, now = Date.now(), shown = { r: signedR(e.lastHere?.r), tone: toneOf(e.lastHere?.r) }) {
   const parts = [];
   if (e.count != null) parts.push(`${e.count} ${e.count === 1 ? "trade" : "trades"}`);
   if (e.open) parts.push(`open ${sideWord(e.open.side)}`);
   if (!e.lastHere) return { before: parts.join(" · "), r: null, tone: null, after: "" };
-  const r = signedR(e.lastHere.r);
+  const r = shown?.r ?? null;
   parts.push(`${e.open ? "last here: " : "closed "}${sideWord(e.lastHere.side)}, ${e.lastHere.exit}${r ? " " : ""}`);
-  return { before: parts.join(" · "), r, tone: toneOf(e.lastHere.r), after: `, ${ago(e.lastHere.closedAt, now)}` };
+  return { before: parts.join(" · "), r, tone: shown?.tone ?? null, after: `, ${ago(e.lastHere.closedAt, now)}` };
+}
+
+/** A card entry's last trade on the coin, after costs: the newest row its strategy has in the drawer's history, only when
+ *  it is that very trade. */
+export function afterCostsR(e, history) {
+  const s = (Array.isArray(history?.strategies) ? history.strategies : []).find((x) => x.axis === e.axis);
+  return s && e.lastHere && s.lastAt === e.lastHere.closedAt ? { r: s.trades[0].r, tone: s.trades[0].tone } : null;
 }
 
 /** One entry: "17 trades · open long · last here: short, target +1.69R, 3d ago". This coin's trades only. */
 export function coinEntryLine(e, now = Date.now()) {
   const p = coinEntryParts(e, now);
   return `${p.before}${p.r ?? ""}${p.after}`;
-}
-
-// ── Paper history on one coin (borst 2026-11-30; one fold, by strategy, since 2026-12-24) ────────────────────────────
-// Served as `coinHistory` on the Wire, from the same paper-run reads: per coin, every CLOSED paper trade any strategy made
-// on it. `strategies` = one row each over ALL its closed trades here (wins, losses, net R), best net R first, with its
-// newest COIN_STRATEGY_TRADES; `trades` = the newest COIN_HISTORY_MAX across all of them. Net R is the plain sum of each
-// trade's own R, before fees and funding, and says so (HISTORY_LINE). A trade with no readable R is closed, never a 0.
-export const COIN_HISTORY_MAX = 12;
-export const COIN_STRATEGY_TRADES = 5;
-export const HISTORY_LINE = "R = price move ÷ the trade’s stop, before fees and funding.";
-
-const r2 = (x) => Math.round(x * 100) / 100;
-/** Wins, losses and the net R of a list of closed trades. Net is null when none carries an R. */
-function tallyR(list) {
-  const rated = list.filter((t) => t.r != null);
-  return { wins: rated.filter((t) => t.r > 0).length, losses: rated.filter((t) => t.r < 0).length, netR: rated.length ? r2(rated.reduce((s, t) => s + t.r, 0)) : null };
-}
-
-/** @returns {Record<string, { total: number, reads: number, wins: number, losses: number, netR: number|null, strategies: any[], trades: any[] }>} */
-export function coinHistory(sc, paperRuns) {
-  const labels = new Map((Array.isArray(sc?.axes) ? sc.axes : []).map((a) => [a?.name, a?.label]));
-  const all = {};
-  for (const [axis, run] of Object.entries(paperRuns || {})) {
-    if (!run || run.ok === false || run.unread) continue;
-    const name = splitLabel(labels.get(axis) || axis).main || axis;
-    for (const t of Array.isArray(run.trades) ? run.trades : []) {
-      if (!t || !t.closedAt || !t.coin || !Number.isFinite(Date.parse(t.closedAt))) continue;
-      (all[bareCoin(t.coin)] ||= []).push({ axis, name, side: t.side, exit: exitWord(t), r: typeof t.r === "number" && Number.isFinite(t.r) ? t.r : null, closedAt: t.closedAt });
-    }
-  }
-  const out = {};
-  for (const [c, list] of Object.entries(all)) {
-    list.sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt));
-    const by = new Map();
-    for (const t of list) by.set(t.axis, [...(by.get(t.axis) || []), t]);
-    const strategies = [...by].map(([axis, ts]) => ({
-      axis, total: ts.length, ...tallyR(ts),
-      trades: ts.slice(0, COIN_STRATEGY_TRADES).map(({ side, exit, r, closedAt }) => ({ side, exit, r, closedAt })),
-    })).sort((a, b) => (b.netR ?? -Infinity) - (a.netR ?? -Infinity) || b.total - a.total || a.axis.localeCompare(b.axis));
-    out[c] = { total: list.length, reads: by.size, ...tallyR(list), strategies, trades: list.slice(0, COIN_HISTORY_MAX) };
-  }
-  return out;
-}
-
-/** How many of the registered strategies the history is short of: not read at all, or only their newest window was. */
-export const historyShort = (axes, paperRuns) =>
-  axes.filter((a) => { const run = paperRuns?.[a]; return !run || run.ok === false || run.unread || run.windowed; }).length;
-
-/** One closed trade in words: "short · target · 4h · Dec 23", + the vol at the close when it wasn't normal. */
-export function historyTradeLine(t) {
-  const day = new Date(t.closedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return [sideWord(t.side), t.exit, t.hold, day, t.vol ? `vol\u00a0${t.vol}` : null].filter(Boolean).join(" · ");
-}
-
-/** The served form: each trade under a strategy is its finished line and its R (the Wire is read every minute, so it
- *  carries nothing a row doesn't draw). Runs last, once the closes carry their hold and vol. null in = null out. */
-export function finishCoinHistory(history) {
-  if (!history) return history ?? null;
-  return Object.fromEntries(Object.entries(history).map(([c, h]) => [c, { ...h, strategies: h.strategies.map((s) => ({ ...s, trades: s.trades.map((t) => ({ line: historyTradeLine(t), r: t.r })) })) }]));
-}
-
-const signedNet = (r) => (r === 0 ? "0.00R" : signedR(r));
-const record = (s) => `${s.wins}-${s.losses}`;
-
-const tradeRow = (t, line) => ({ line, r: signedNet(t.r) ?? "no R", tone: toneOf(t.r) });
-
-/**
- * Everything the coin panel's PAPER HISTORY says, finished.
- * `strategies` is null on an older reply that carries none: the trades alone are drawn, and no net is made up from 12 rows.
- * @returns {{ state: "unread"|"none"|"here", head: string, summary: any, strategies: any[]|null, trades: any[], tradesNote: string|null, short: string|null }}
- */
-export function coinHistoryView(wire, coin) {
-  const base = { summary: null, strategies: null, trades: [], tradesNote: null, short: null };
-  if (!wire || typeof wire.coinHistory !== "object" || !wire.coinHistory) return { ...base, state: "unread", head: "unread right now" };
-  const n = Number(wire.coinHistoryShort) || 0;
-  const short = n > 0 ? `${strategies(n)} couldn’t be fully read just now, so these counts are short.` : null;
-  const h = wire.coinHistory[bareCoin(coin)];
-  if (!h || !h.total) return { ...base, short, state: "none", head: n > 0 ? "none read" : "none closed yet" };
-  const rows = Array.isArray(h.trades) ? h.trades : [];
-  const whole = Array.isArray(h.strategies);
-  return {
-    state: "here", short,
-    head: `${h.total} closed · ${strategies(h.reads)}`,
-    summary: whole ? { closed: `${h.total} closed`, record: `${h.wins} won · ${h.losses} lost`, net: signedNet(h.netR), tone: toneOf(h.netR) } : null,
-    strategies: whole ? h.strategies.map((s) => ({
-      axis: s.axis, name: shortName(s.axis), record: record(s), said: `${s.wins} won, ${s.losses} lost`,
-      net: signedNet(s.netR) ?? "no R", tone: toneOf(s.netR),
-      trades: s.trades.map((t) => tradeRow(t, t.line)),
-      link: s.total > s.trades.length ? `Newest ${s.trades.length} of ${s.total}. See them all` : "Its paper page",
-    })) : null,
-    trades: rows.map((t) => ({ ...tradeRow(t, historyTradeLine(t)), axis: t.axis, name: shortName(t.axis, t.name), fullName: t.name })),
-    tradesNote: h.total > rows.length ? `Newest ${rows.length} of ${h.total}.` : null,
-  };
 }
 
 // ── The Wire's quiet state (borst 2026-11-29: "always show the last 3 paper events under 'Nothing new since your last

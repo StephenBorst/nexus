@@ -82,9 +82,8 @@ test("the pipeline line rides on the Wire, built with /proof's own rules; no pap
   assert.equal(unread.pipeline, null, "an unread board = no counts, never zeros");
   assert.equal("runs" in unread, false);
   assert.equal(unread.coins, null, "an unread board = no per-coin view, never an empty one");
-  assert.equal(unread.coinHistory, null, "an unread board = no history, never an empty one");
-  assert.equal(typeof w.coinHistory, "object", "the coin panel's paper history rides on the Wire");
-  assert.equal(WIRE_CACHE_KEY, "intel:wire:v10", "the payload changed (paper history by strategy): the cache key moved with it");
+  assert.ok(!("coinHistory" in w), "a coin's history is its own request, never on the one-minute poll");
+  assert.equal(WIRE_CACHE_KEY, "intel:wire:v10", "the payload changed (paper history left): the cache key moved with it");
   const src = readFileSync(new URL("./routes-wire.mjs", import.meta.url), "utf8");
   assert.match(src, /pipelineStatus\(sc\)/);
   assert.doesNotMatch(src, /paperPeeks/);

@@ -41,7 +41,7 @@ export function volWord(state) {
 /**
  * @param {{ reason?: string, r?: number, openedAt?: string, closedAt?: string }} trade a closed paper trade (paperRun.mjs trades row)
  * @param {{ volAt?: ((closedAtMs: number) => string|null)|null }} [ctx]
- * @returns {{ text: string, hold: string, vol: string, unread: string[] }|null} null = the close lacks a core field: no wrap
+ * @returns {{ text: string, unread: string[] }|null} null = the close lacks a core field: no wrap
  */
 export function closeWrap(trade, { volAt = null } = {}) {
   const exit = exitWordOf(trade);
@@ -50,7 +50,7 @@ export function closeWrap(trade, { volAt = null } = {}) {
   if (!exit || !r || !hold) return null;
   let vol = null;
   if (typeof volAt === "function") { try { vol = volWord(volAt(Date.parse(trade.closedAt))); } catch { vol = null; } }
-  return { text: `${exit} ${r} in ${hold} · vol ${vol ?? "unread"}`, hold, vol: vol ?? "unread", unread: vol ? [] : [VOL_UNREAD_SOURCE] };
+  return { text: `${exit} ${r} in ${hold} · vol ${vol ?? "unread"}`, unread: vol ? [] : [VOL_UNREAD_SOURCE] };
 }
 
 /** Looks a close up by (axis, coin, closedAt) in the paper-run replies, wraps it, and remembers which sources were unread. */
@@ -61,15 +61,14 @@ export function closeWrapper(paperRuns, volAt = null) {
     for (const t of Array.isArray(run.trades) ? run.trades : []) if (t?.closedAt && t.coin) idx.set(`${axis}|${bare(t.coin)}|${t.closedAt}`, t);
   }
   const unread = new Set();
-  const partsFor = (axis, coin, closedAt) => {
-    const t = idx.get(`${axis}|${bare(coin)}|${closedAt}`);
-    const w = t ? closeWrap(t, { volAt }) : null;
-    for (const u of w?.unread || []) unread.add(u);
-    return w;
-  };
   return {
-    partsFor,
-    wrapFor: (axis, coin, closedAt) => partsFor(axis, coin, closedAt)?.text ?? null,
+    wrapFor(axis, coin, closedAt) {
+      const t = idx.get(`${axis}|${bare(coin)}|${closedAt}`);
+      const w = t ? closeWrap(t, { volAt }) : null;
+      if (!w) return null;
+      for (const u of w.unread) unread.add(u);
+      return w.text;
+    },
     unread: () => [...unread],
   };
 }
@@ -90,28 +89,4 @@ export function withCloseWraps(built, { paperRuns = null, volAt = null } = {}) {
       : entry;
   }
   return { hero: built?.hero, inspect, unread: w.unread() };
-}
-
-/**
- * Adds the parts of a close's wrap to each trade in the Wire's coinHistory (wirePipeline.mjs coinHistory), in the newest
- * list and under each strategy: `hold`, and `vol` only when it wasn't NORMAL (LOW / EXTREME / unread). No sentence: a row
- * already says the exit and the R. The Wire is read every minute, so nothing a row doesn't draw. null in = null out.
- * @returns {{ coinHistory: Record<string, any>|null, unread: string[] }}
- */
-export function withCloseWrapsWire(coinHistory, { paperRuns = null, volAt = null } = {}) {
-  if (!coinHistory || typeof coinHistory !== "object") return { coinHistory: coinHistory ?? null, unread: [] };
-  const w = closeWrapper(paperRuns, volAt);
-  const out = {};
-  for (const [coin, h] of Object.entries(coinHistory)) {
-    const parts = (t, axis) => { const p = w.partsFor(axis, coin, t?.closedAt); return p ? { hold: p.hold, ...(p.vol === "NORMAL" ? {} : { vol: p.vol }) } : {}; };
-    const add = (list, axisOf) => list.map((t) => ({ ...t, ...parts(t, axisOf(t)) }));
-    out[coin] = Array.isArray(h?.trades)
-      ? {
-        ...h,
-        ...(Array.isArray(h.strategies) ? { strategies: h.strategies.map((s) => ({ ...s, trades: add(s.trades, () => s.axis) })) } : {}),
-        trades: add(h.trades, (t) => t?.axis),
-      }
-      : h;
-  }
-  return { coinHistory: out, unread: w.unread() };
 }
