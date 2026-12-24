@@ -33,6 +33,8 @@ test("index.html matches the unified brand SEO contract", () => {
   assert.ok(html.includes(`<meta property="og:image:width" content="1200" />`));
   assert.ok(html.includes(`<meta property="og:image:height" content="630" />`));
   assert.ok(html.includes(`<meta property="og:image:alt" content="Nexus Trading Labs" />`));
+  assert.ok(html.includes(`<meta name="twitter:image:alt" content="Nexus Trading Labs" />`));
+  assert.equal((html.match(/property="og:site_name"/g) || []).length, 1);
   assert.ok(html.includes(`<meta name="twitter:card" content="summary_large_image" />`));
   assert.ok(html.includes(`<meta name="twitter:site" content="@nexustradinglab" />`));
   assert.ok(html.includes(`<meta name="theme-color" content="#0a0a0b" />`));
@@ -66,6 +68,7 @@ test("edge route titles, root meta, og-v2.png, and dual manifests are consistent
   const res = await gateRoutePage({ pathname: "/token", loadApp: async () => new Response(html, { headers: { "Content-Type": "text/html" } }) });
   const out = await res.text();
   assert.match(out, /<title>Spot — Nexus Trading Labs<\/title>/);
+  assert.equal((out.match(/property="og:site_name"/g) || []).length, 1);
   assert.ok(out.includes(`<meta property="og:site_name" content="Nexus Trading Labs" />`));
   assert.ok(out.includes(`<meta name="twitter:site" content="@nexustradinglab" />`));
   assert.ok(out.includes(`<meta property="og:image" content="${EXPECTED_OG}" />`));

@@ -77,11 +77,12 @@ test("inject: replaces the site title + og/twitter tags once, adds description, 
     <meta name="twitter:title" content="Nexus Trading Labs" />
     <meta name="twitter:description" content="site" />
     <meta name="twitter:image" content="https://site.png" />
+    <meta name="twitter:image:alt" content="site" />
     <meta name="theme-color" content="#0a0e0a" />
   </head><body><div id="root"></div></body></html>`;
   const m = callPageMeta({ ...base, symbol: "PERP_<b>_USDC" }, { wallet: W, id: "c1", displayName: 'a"b<c>' });
   const out = injectCallMeta(html, m);
-  for (const tag of ["og:title", "og:description", "og:image", "og:url", "og:type", "twitter:card", "twitter:title", "twitter:description", "twitter:image"])
+  for (const tag of ["og:title", "og:description", "og:image", "og:url", "og:type", "twitter:card", "twitter:title", "twitter:description", "twitter:image", "twitter:image:alt"])
     assert.equal((out.match(new RegExp(`"${tag}"`, "g")) || []).length, 1, tag);
   assert.equal((out.match(/<title>/g) || []).length, 1);
   assert.match(out, /<meta name="description" content="Posted Oct 12, 2026/);

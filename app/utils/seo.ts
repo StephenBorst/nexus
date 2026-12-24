@@ -203,7 +203,7 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
     if (metaImage) {
       tags.push(
         { name: "twitter:image", content: metaImage },
-        { name: "twitter:image:alt", content: siteName || "Nexus Trading Labs" }
+        { name: "twitter:image:alt", content: fullTitle || siteName || "Nexus Trading Labs" }
       );
     }
   }
