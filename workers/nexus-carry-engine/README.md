@@ -1,22 +1,20 @@
 # nexus-carry-engine
 
-Sector-neutral funding-carry basket — the one +EV structure the engine arc produced.
+Sector-neutral funding-carry basket, on paper.
 Long the most-negative-funding name and short the most-positive **within each sector**,
 so sector co-movement (the "alt dispersion" that swamped every prior RV attempt) cancels
 and the funding carry survives.
 
-## The finding (RV-v4, `tools/backtest/relvalue4.mjs`)
-- Sector neutralization at **perSide=1** collapses the price residual (−$3.95/$1000/60d),
-  carry share **85%**, OOS-positive, Sharpe ~0.9 — the first config that is net+ AND
-  oos+ AND carry-dominant at once. perSide 2/3 dilute the funding and let dispersion back.
-- The blocker is **fees, not signal**: 24h taker ≈ breakeven; **24h maker nets ~+$19/$1000/60d
-  (~12%/yr, 85% carry)**. Maker (post-only) execution is mandatory — taker is not deployable.
-
-- **Read these numbers with care (2026-12-24):** `relvalue4.mjs` still reads every rate as 8h, so markets that fund every 4h are
-  counted at half and ranked too low. They have not been re-run since the engine was fixed.
+## The backtest (RV-v4, `tools/backtest/relvalue4.mjs`)
+- Sector neutralization at **perSide=1** cut the price residual most; perSide 2/3 diluted the funding.
+- Fees decide it: taker was about breakeven. Maker (post-only) execution is mandatory.
+- **No return figure is claimed.** `relvalue4.mjs` reads every rate as 8h, so markets that fund every 4h are counted at
+  half and ranked too low. It has not been re-run since the engine was fixed.
 
 ## Measurement changes to the paper record (2026-12-24)
-The stored record was not rewritten; what it says before this change was measured the old way.
+The first record (to 2026-12-24) was not rewritten; what it says before this change was measured the old way. It is kept at
+`GET /carry/archive` (KV `carry:archive:2026-12-24`) and in `docs/paper-archive/2026-12-24-carry-sleeve.json`, and the paper
+record started again from zero on the first tick after this change (`EPOCH` in `index.js`; bump it to restart again).
 - **Funding by each market's own period.** Before, a 4h market was ranked and paid at half its real rate.
 - **A market that leaves Orderly** keeps its last seen price and is closed at it. Before, its leg went back to its entry price: equity
   rose $9.22 in the hour after WLD was delisted (2026-12-23 08:00 UTC). The record doesn't keep past books, so that WLD was the leg is
@@ -37,6 +35,7 @@ Run tests: `node --test workers/nexus-carry-engine/carryBasket.test.mjs` (and `c
 ## Endpoints
 - `GET /carry/health` — `{ ok, mode, legs, rebalances, lastTickAgeSec }`
 - `GET /carry/status` — current book (12 legs), config, coverage, summary
+- `GET /carry/archive` — the record from before the last restart, same shape as `/carry/record`
 - `GET /carry/record` — summary + equity curve (for the public track-record UI) + `delisted`, the legs closed because Orderly dropped the market
 - `POST /carry/tick` / `POST /carry/reset` — ops, gated by `x-carry-token` header
 

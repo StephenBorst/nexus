@@ -10,7 +10,7 @@
 //   • perSide=1 is the ONLY carry-dominant setting: at P1 the price residual collapses (85%
 //     carry share, OOS+). P2/P3 dilute the funding and let dispersion back in (~30% carry).
 //   • MAKER execution is mandatory: at 24h/taker the fees eat the carry to breakeven; at
-//     maker it nets ~12%/yr, Sharpe ~0.9. TAKER is not deployable.
+//     maker they don't. TAKER is not deployable.
 
 export const SECTORS = {
   L1: ["BTC","ETH","SOL","BNB","AVAX","NEAR","DOT","ADA","APT","SUI","SEI","TRX","TIA"],

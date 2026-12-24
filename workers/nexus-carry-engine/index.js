@@ -16,6 +16,10 @@ import { delistedNow } from "../nexus-agent-exec/delisted.mjs";
 
 const ORDERLY = "https://api-evm.orderly.org";
 const STATE_KEY = "carry:state";
+// The paper record's generation. A stored record from another one is copied to ARCHIVE_KEY, then started again from zero.
+// The first (to 2026-12-24) was part measured with 4h markets counted at half: it is kept, never rewritten.
+export const EPOCH = "2026-12-24";
+export const ARCHIVE_KEY = `carry:archive:${EPOCH}`;
 
 function defaultConfig(env) {
   return {
@@ -28,11 +32,21 @@ function defaultConfig(env) {
 }
 const num = (v, d) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d);
 
+const newState = (env) => ({ ...freshState(defaultConfig(env)), epoch: EPOCH });
+
 async function loadState(env) {
   const raw = await env.CARRY.get(STATE_KEY);
   if (raw) { try { return JSON.parse(raw); } catch { /* fall through to fresh */ } }
-  return freshState(defaultConfig(env));
+  return newState(env);
 }
+/** The tick's state: an older generation is archived (once, never overwritten) before a new one starts. A failed write throws. */
+async function tickState(env) {
+  const s = await loadState(env);
+  if (s.epoch === EPOCH) return s;
+  if (!(await env.CARRY.get(ARCHIVE_KEY))) await env.CARRY.put(ARCHIVE_KEY, JSON.stringify(s));
+  return newState(env);
+}
+const recordBody = (env, s) => ({ mode: env.CARRY_MODE || "paper", summary: summarize(s), equityCurve: s.equityCurve || [], delisted: s.delisted || [] });
 async function saveState(env, s) { await env.CARRY.put(STATE_KEY, JSON.stringify(s)); }
 
 const get = (path) => orderlyGet(`${ORDERLY}${path}`); // throws on anything but a good answer
@@ -50,11 +64,11 @@ async function heldDelisted(state, snap) {
 }
 
 async function runTick(env, snap) {
-  const state = await loadState(env);
   snap = snap || await fetchSnapshot(env);
   const cov = coverage(snap);
   // guard: don't rebalance on a thin/broken data pull (would churn the book wrongly)
   if (cov.tradableSectors < 2) return { skipped: "thin_snapshot", coverage: cov };
+  const state = await tickState(env);
   const delisted = await heldDelisted(state, snap);
   const { state: next, tick } = stepPaper(state, { ...snap, delisted }, Date.now(), defaultConfig(env));
   next.lastCoverage = cov;
@@ -107,7 +121,11 @@ export default {
       }
       if (url.pathname === "/carry/record") {
         const s = await loadState(env);
-        return json({ mode: env.CARRY_MODE || "paper", summary: summarize(s), equityCurve: s.equityCurve || [], delisted: s.delisted || [] });
+        return json(recordBody(env, s));
+      }
+      if (url.pathname === "/carry/archive") {
+        const raw = await env.CARRY.get(ARCHIVE_KEY);
+        return raw ? json(recordBody(env, JSON.parse(raw))) : json({ error: "not_found" }, 404);
       }
       if (url.pathname === "/carry/tick" && req.method === "POST") {
         if (!authed(req, env)) return json({ error: "unauthorized" }, 401);
@@ -136,10 +154,10 @@ export default {
       }
       if (url.pathname === "/carry/reset" && req.method === "POST") {
         if (!authed(req, env)) return json({ error: "unauthorized" }, 401);
-        await saveState(env, freshState(defaultConfig(env)));
+        await saveState(env, newState(env));
         return json({ ok: true, reset: true });
       }
-      return json({ error: "not_found", routes: ["/carry/health", "/carry/status", "/carry/record", "/carry/live/status", "POST /carry/tick", "POST /carry/reset", "POST /carry/live/tick", "POST /carry/kill", "POST /carry/unkill"] }, 404);
+      return json({ error: "not_found", routes: ["/carry/health", "/carry/status", "/carry/record", "/carry/archive", "/carry/live/status", "POST /carry/tick", "POST /carry/reset", "POST /carry/live/tick", "POST /carry/kill", "POST /carry/unkill"] }, 404);
     } catch (e) {
       return json({ error: String((e && e.message) || e) }, 500);
     }
