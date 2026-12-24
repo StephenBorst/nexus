@@ -9,6 +9,7 @@ import {
   MainNavItem as SdkNavItem,
 } from "@orderly.network/ui-scaffold";
 import { AppLogos } from "@orderly.network/react-app";
+import { SiteLinks } from "@/components/SiteLinks";
 import { withBasePath } from "./base-path";
 import {
   PortfolioActiveIcon,
@@ -421,7 +422,8 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
           telegramUrl: getRuntimeConfig("VITE_TELEGRAM_URL") || undefined,
           discordUrl: getRuntimeConfig("VITE_DISCORD_URL") || undefined,
           twitterUrl: getRuntimeConfig("VITE_TWITTER_URL") || undefined,
-          trailing: (
+          trailing: (<>
+            <SiteLinks place="footer" />
             <span className="nx-tv-credit oui-text-2xs oui-text-base-contrast-54">
               Charts powered by{" "}
               <a
@@ -432,7 +434,7 @@ const mobileMenus: SdkNavItem[] = [...flatMenus, { name: "Intel", href: "/intel"
                 TradingView
               </a>
             </span>
-          ),
+          </>),
         },
       },
       orderlyAppProvider: {

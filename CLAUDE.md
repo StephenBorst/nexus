@@ -3008,6 +3008,23 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   FUNNEL_ADMIN_TOKEN, fail closed). KV counters are sharded (8 keys, summed on read), approximate under concurrency; cohort rates can't pass 100%.
 - Yesterday's funnel is a line in the daily owner digest. Landing clicks live in nexus-landing (`funnel.js`), a separate id space.
 
+## Monitoring, backups, crash counts, support links (2026-12-24)
+- Runbooks for borst: `docs/runbooks/uptime.md`, `docs/runbooks/backup-restore.md`.
+- **Ops monitor** (`workers/nexus-ledger-anchor/monitor.mjs`, tested): its own */10 cron (the hourly cron only anchors). Each check is
+  ok / bad / unread / off; "every check passed" is said only when all were READ. Alerts repeat every 3h, then "back to normal"; a stamp
+  is written only once Telegram took the message. The carry heartbeat is read from the CARRY KV (read only there): Cloudflare refuses a
+  workers.dev fetch between two workers of one account. It checks the app on pages.dev; our own domain needs an OUTSIDE monitor.
+- **`GET /health`** (lab-api `routes-health.mjs`): 200 / 503, ages only, for that outside monitor; includes the ops monitor's own beat.
+- **Crash screens** (`app/lib/crashReport.mjs`, `POST /crash`): page, kind, type, our file:line. Never a message, URL, wallet or id; off
+  with DNT / GPC. **OFF** (`VITE_CRASH_COUNTS` "false" in public/config.js, test-pinned) until the privacy page names it. Then yesterday's
+  count is a digest line. A new field here = the privacy page first.
+- **Backups** (`tools/backup/kvBackup.mjs`, tested end to end on a stand-in API): run by hand, encrypted, never inside this public repo.
+  Trading keys, one-time codes and in-flight orders are in `NEVER_COPY`: a new key family like that joins it. A new KV namespace joins
+  `STORES` (test-pinned). Restore = dry run by default, missing keys only.
+- **Funnel:** the SDK's `place_order_success` fires only from its own order form. A ticket of ours that posts `/v1/order` counts its own
+  accepted order (`funnelWiring.test.mjs` lists them). An unread counter is said, never a quiet day.
+- Support, privacy and terms links = `app/lib/siteLinks.mjs`. We have no Terms of Service of our own: borst + a lawyer, never drafted live.
+
 ## Settled — don't re-raise
 - Cold start / feed liveness is behind us. In-app EVM buy/sell is live and tested. The mini app is parked. Orderly Predict
   is skipped (2026-11-06).

@@ -10,9 +10,15 @@ import {
 import { MarginMode } from "@orderly.network/types";
 import { getLabAuth, appendToLab, useLabWallet } from "@/hooks/useLabAuth";
 import { runBracket, closeOrder } from "@/lib/bracketExec.mjs";
+import { trackFunnel } from "@/lib/funnelClient.mjs";
 
 type Reply = { success?: boolean; message?: string; data?: unknown };
 type Call = (data?: unknown, params?: Record<string, string>) => Promise<Reply>;
+// Our own post fires no SDK order event (FunnelTracker.tsx), so an accepted entry is counted here. The reply passes through as is.
+const counted = (reply: Reply) => {
+  if (reply?.success === true) trackFunnel("first_order_submitted", "perp");
+  return reply;
+};
 export type BracketPlan = { coin: string; symbol: string; side: "LONG" | "SHORT"; qty: number; stop: number; target: number; leverage: number; entryText: string; stopText: string; targetText: string };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -38,7 +44,7 @@ export function useBracketExec(symbol: string) {
         return auth ? { ok: true } : { ok: false, error: why || "the Lab signature wasn’t given" };
       },
       setLeverage: (leverage: number) => updateLeverage({ leverage, symbol, margin_mode: marginMode }) as Promise<Reply>,
-      placeOrder: (body: unknown) => (placeOrder as Call)(body),
+      placeOrder: (body: unknown) => (placeOrder as Call)(body).then(counted),
       readOrders: () => (readOrders as Call)(undefined, { symbol, size: "25" }),
       placeAlgo: (body: unknown) => (placeAlgo as Call)(body),
       readAlgo: () => (readAlgo as Call)(undefined, { symbol, algo_type: "POSITIONAL_TP_SL", status: "INCOMPLETE" }),

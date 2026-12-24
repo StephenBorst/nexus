@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { dismissBootLayer } from '@/lib/bootLayer.mjs';
+import { reportCrash } from '@/lib/crashBeacon.mjs';
+import { SUPPORT_EMAIL, SUPPORT_X } from '@/lib/siteLinks.mjs';
 import { useRouteError, isRouteErrorResponse } from 'react-router-dom';
 
 export function ErrorBoundary() {
@@ -77,6 +79,12 @@ export function ErrorBoundary() {
     })();
   }, [canSelfHeal]);
 
+  // Counted on our side only when the crash screen really shows (crashReport.mjs: where our code broke, nothing about you).
+  const crashName = error instanceof Error ? error.name : '';
+  useEffect(() => {
+    if (!canSelfHeal) reportCrash({ chunk: isModuleImportError, name: crashName, stack: errorStack });
+  }, [canSelfHeal, isModuleImportError, crashName, errorStack]);
+
   // Stale-chunk error that we're about to auto-recover from → show a calm "updating"
   // screen, not the alarming red error dump. If the reload also fails (guard blocks
   // canSelfHeal on the next mount), we fall through to the full error below.
@@ -120,7 +128,8 @@ export function ErrorBoundary() {
         <p style={{ margin: '0 0 18px', fontSize: 14, lineHeight: 1.55, color: '#a1a1aa' }}>
           {isModuleImportError
             ? 'A new version shipped while this tab was open. Reload to get it; if that fails, do a hard refresh (Ctrl/Cmd+Shift+R).'
-            : 'Reload usually clears it. If it keeps happening, copy the details and send them to us.'}
+            : 'Reload usually clears it. If it keeps happening, copy the details and send them to us:'}
+          {!isModuleImportError && <>{' '}<a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: '#ededf0' }}>{SUPPORT_EMAIL}</a> or <a href={SUPPORT_X} target="_blank" rel="noopener noreferrer" style={{ color: '#ededf0' }}>@nexustradinglab on X</a>.</>}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" onClick={() => window.location.reload()} style={{ ...btn, background: '#ededf0', color: '#0a0a0b', border: 'none' }}>Reload</button>

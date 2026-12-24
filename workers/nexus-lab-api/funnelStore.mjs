@@ -49,25 +49,27 @@ export async function recordFunnelEvent(kv, ev, { now = Date.now, rand = Math.ra
   return { counted: true };
 }
 
-/** The last `days` days, oldest first: [{ date, d, x, k }] with the shards summed. */
+/** The last `days` days, oldest first: [{ date, d, x, k, unread }] with the shards summed. `unread` = shards that failed to read, so the sums are low. */
 export async function readFunnel(kv, { days, now = Date.now() }) {
   const dates = datesBack(now, days).reverse();
   return Promise.all(dates.map(async (date) => {
-    const rec = { date, d: {}, x: {}, k: {} };
+    const rec = { date, d: {}, x: {}, k: {}, unread: 0 };
     const shards = await Promise.all(Array.from({ length: SHARDS }, async (_, s) => {
-      try { return parse(await kv.get(DAY_KEY(date, s))); } catch { return null; }
+      try { return parse(await kv.get(DAY_KEY(date, s))); } catch { rec.unread++; return null; }
     }));
     for (const sh of shards) if (sh) { addInto(rec.d, sh.d); addInto(rec.x, sh.x); addInto(rec.k, sh.k); }
     return rec;
   }));
 }
 
-/** Yesterday's funnel line for the owner digest, or null (nothing counted, or the read failed: the digest never waits on it). */
+/** Yesterday's funnel line for the owner digest; null = nothing counted. A failed read says so: it is never shown as a quiet day. */
 export async function funnelDigestLine(env, nowMs = Date.now()) {
   try {
     const kv = env.NEXUS_AGENT || env.LAB_STORE;
     if (!kv) return null;
     const [yesterday] = await readFunnel(kv, { days: 1, now: nowMs - 86400_000 });
-    return funnelLine(rollup([yesterday]));
-  } catch { return null; }
+    const line = funnelLine(rollup([yesterday]));
+    if (!yesterday.unread) return line;
+    return `${line ? `${line} · ` : ""}${yesterday.unread} of ${SHARDS} counters unread, so this is low`;
+  } catch { return "unread right now"; }
 }

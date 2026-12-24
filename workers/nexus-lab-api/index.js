@@ -99,6 +99,8 @@ import { handleXrayShare } from "./routes-xrayshare.mjs";
 import { handleRevenue, freshRevenue } from "./routes-revenue.mjs";
 import { handleHalt } from "./routes-halt.mjs";
 import { handleFunnel } from "./routes-funnel.mjs";
+import { handleHealth } from "./routes-health.mjs";
+import { handleCrash } from "./routes-crash.mjs";
 import { opsTriggerRefusal } from "./opsTriggers.mjs";
 import { handlePaperClaim, readPaperClaims } from "./routes-paperclaim.mjs";
 import { handleSealed } from "./routes-sealed.mjs";
@@ -1339,6 +1341,9 @@ const worker = {
       // POST /funnel/event + GET /admin/funnel — first visit to first trade, counted (routes-funnel.mjs).
       const funnelRes = await handleFunnel(parts, request, env, { ctx });
       if (funnelRes) return funnelRes;
+      // GET /health: for an outside uptime monitor (routes-health.mjs). POST /crash: the crash screen's count (routes-crash.mjs).
+      const opsRes = await handleHealth(parts, request, env) || await handleCrash(parts, request, env, { ctx });
+      if (opsRes) return opsRes;
     }
     {
       const revenueRes = await handleRevenue(parts, request, env, { nexusPrice: getNexusPriceUsd });

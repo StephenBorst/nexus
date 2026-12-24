@@ -11,6 +11,7 @@ import { useTranslation } from "@orderly.network/i18n";
 import { ExternalLink } from "lucide-react";
 import { withBasePath } from "@/utils/base-path";
 import { groupDrawer } from "@/lib/navGroups.mjs";
+import { SiteLinks } from "@/components/SiteLinks";
 
 type LeftNavUIProps = LeftNavProps &
   {
@@ -78,6 +79,7 @@ const LeftNavSheet = modal.create<LeftNavUIProps>((props) => {
               </>
             )}
             <LanguageRow />
+            <SiteLinks place="menu" />
           </div>
         </div>
       </SheetContent>
