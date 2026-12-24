@@ -85,8 +85,8 @@ export function OnboardingChecklist({
 
   const steps = [
     { key: "connect", label: "Connect your wallet", hint: "Connected. Your data is loading.", done: true, action: null },
-    { key: "thesis",  label: "Plan your first thesis", hint: "Size a trade. Stop, targets, funding cost.", done: hasThesis, action: onGoThesis, cta: "OPEN NEXUS THESIS ENGINE" },
-    { key: "trade",   label: "Place your first trade", hint: "Trade anywhere on Nexus. It lands here.", done: hasTrade, action: null },
+    { key: "thesis",  label: "Plan your first thesis", hint: "Size a trade. Stop, targets, funding cost.", done: hasThesis, action: onGoThesis, cta: "OPEN CALL" },
+    { key: "trade",   label: "Place your first trade", hint: "Trade anywhere on Nexus. It lands here.", done: hasTrade, action: () => { window.location.href = "/perp"; }, cta: "OPEN TRADE" },
     // The flagship, and the lowest-friction "wow": PAPER needs no funds and no key, so a
     // brand-new user can watch the agent hunt funding edges hands-free on their first visit.
     { key: "agent",   label: "Run an agent in paper", hint: "No funds. No key. Your rules, on simulated fills.", done: hasAgent, action: onGoAgent, cta: "OPEN AGENT" },
@@ -145,7 +145,7 @@ export function OnboardingChecklist({
               <div style={{ fontFamily: "var(--nx-font-ui)", fontSize: 11, color: "#71717a", marginTop: 1 }}>{s.hint}</div>
             </div>
             {!s.done && s.action && (
-              <button onClick={s.action} style={{ ...navBtnStyle, fontSize: 9, padding: "5px 12px", color: "#ededf0", borderColor: "#33333a", flexShrink: 0 }}>
+              <button onClick={s.action} style={{ ...navBtnStyle, fontSize: 11, padding: "0 14px", minHeight: 40, color: "#ededf0", borderColor: "#33333a", flexShrink: 0 }}>
                 {s.cta}
               </button>
             )}

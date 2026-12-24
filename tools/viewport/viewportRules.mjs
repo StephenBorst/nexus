@@ -18,7 +18,12 @@ export const ROUTES = ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token
 // Tab states a plain route load never draws, checked for sideways scroll + errors only (no bottom-nav re-check):
 // the Lab Calendar board (Tools · Market boards, ?lens=calendar deep link) and Feed Ranks (?board=x opens
 // Ranks on its Verified X board; the Callers board has no deep link, so this is the Ranks view that can be gated).
-export const STATE_ROUTES = ["/lab?lens=calendar", "/feed?board=x"];
+export const STATE_ROUTES = ["/lab?lens=calendar", "/feed?board=x",
+  // Every other public surface, overflow + errors only (2026-12-23 empty-state pass): a blank or
+  // sideways-scrolling Markets/Vaults/Points/etc. at 360 must fail CI, not ship unseen.
+  "/markets", "/leaderboard", "/vaults", "/points", "/rewards", "/rewards/affiliate",
+  "/analyze", "/messages", "/portfolio/positions", "/portfolio/orders", "/proof/studies",
+  "/this-route-does-not-exist"];
 /** "/perp pro" = /perp on a device that picked Pro; /perp itself opens on Simple. */
 export const isPro = (route) => route.endsWith(" pro");
 export const pathOf = (route) => route.replace(/ pro$/, "");

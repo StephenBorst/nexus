@@ -279,6 +279,7 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
           </div>
         )}
         {proofUnread && empty(UNREAD_LINE)}
+        {!proofUnread && cards.length === 0 && empty("No closed public calls yet. Open calls are in the Feed.")}
         {cards.length > 0 && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(300px, 1fr))", gap: 10 }}>

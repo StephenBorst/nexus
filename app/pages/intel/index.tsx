@@ -579,11 +579,11 @@ export default function IntelPage({ embedded = false, onClose }: { embedded?: bo
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: isMobile ? "12px" : "24px" }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▲ GAINERS</div>
-                  {movers?.gainers.map(g => moverRow(g, true)) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
+                  {movers?.gainers.map(g => moverRow(g, true)) ?? <div style={{ color: DIM, fontSize: "12px" }}>{loading ? "Loading…" : "Could not load movers. It retries on its own."}</div>}
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ color: MUTED, fontSize: "10px", letterSpacing: "0.08em", marginBottom: "6px" }}>▼ LOSERS</div>
-                  {movers?.losers.map(l => moverRow(l, false)) ?? <div style={{ color: DIM, fontSize: "12px" }}>Loading…</div>}
+                  {movers?.losers.map(l => moverRow(l, false)) ?? <div style={{ color: DIM, fontSize: "12px" }}>{loading ? "Loading…" : "Could not load movers. It retries on its own."}</div>}
                 </div>
               </div>
             </Card>
