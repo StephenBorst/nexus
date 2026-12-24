@@ -196,6 +196,8 @@ export function getPageMeta(): (MetaTag | LinkTag)[] {
 
     if (metaImage) {
       tags.push({ name: "twitter:image", content: metaImage });
+      const imageAlt = fullTitle || siteName || "Nexus Trading Labs";
+      tags.push({ name: "twitter:image:alt", content: imageAlt });
     }
   }
 

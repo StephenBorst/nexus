@@ -111,7 +111,7 @@ export function callPageMeta(t, { wallet, id, displayName = null, graded = null 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Tags the app's index.html carries for the whole site; a call/route page replaces every one of them.
-const SITE_TAG = /\s*(?:<meta\s+(?:property|name)="(?:og:(?:site_name|title|description|image|image:alt|url|type)|twitter:(?:site|title|description|image|card)|description)"[^>]*>|<link\s+rel="canonical"[^>]*>)/gi;
+const SITE_TAG = /\s*(?:<meta\s+(?:property|name)="(?:og:(?:site_name|title|description|image|image:alt|url|type)|twitter:(?:site|title|description|image|image:alt|card)|description)"[^>]*>|<link\s+rel="canonical"[^>]*>)/gi;
 
 /**
  * The app's HTML with the call's head tags and a <noscript> summary. Pure string work, so the Pages
@@ -137,6 +137,7 @@ export function injectCallMeta(html, meta) {
     `<meta name="twitter:title" content="${esc(meta.title)}" />`,
     `<meta name="twitter:description" content="${esc(meta.description)}" />`,
     `<meta name="twitter:image" content="${esc(meta.image)}" />`,
+    `<meta name="twitter:image:alt" content="${esc(alt)}" />`,
   ].filter(Boolean).join("\n    ");
   let out = src.replace(SITE_TAG, "");
   out = /<title>[\s\S]*?<\/title>/i.test(out)
