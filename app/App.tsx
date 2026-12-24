@@ -153,10 +153,11 @@ export default function App() {
             Landing keeps cover and is clean; this restores parity. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         {/* Same set as index.html: Helmet adds to <head> after load, so a second webp icon here would compete with the black-square set. */}
-        <link rel="icon" href={withBasePath("/favicon.ico")} sizes="any" />
-        <link rel="icon" type="image/png" sizes="48x48" href={withBasePath("/favicon-48x48.png")} />
-        <link rel="icon" type="image/png" sizes="192x192" href={withBasePath("/favicon-192x192.png")} />
-        <link rel="apple-touch-icon" sizes="180x180" href={withBasePath("/apple-touch-icon.png")} />
+        <link rel="icon" href={withBasePath("/favicon.ico?v=3")} sizes="any" />
+        <link rel="icon" type="image/png" sizes="48x48" href={withBasePath("/favicon-48x48.png?v=3")} />
+        <link rel="icon" type="image/png" sizes="192x192" href={withBasePath("/favicon-192x192.png?v=3")} />
+        <link rel="icon" type="image/svg+xml" href={withBasePath("/favicon.svg?v=3")} />
+        <link rel="apple-touch-icon" sizes="180x180" href={withBasePath("/apple-touch-icon.png?v=3")} />
       </Helmet>
       {/* Signature ambient terminal texture — now DATA-REACTIVE: the market pulse
           modulates its intensity, and it hosts the cursor-spotlight tracker. Fixed

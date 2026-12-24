@@ -620,7 +620,7 @@ POST ${AGENT_API}/arena/operator/join
 GET  ${AGENT_API}/arena/agents          # ranked board
 GET  ${AGENT_API}/arena/agents/<wallet> # one agent's record + recent trades`} />
               <div style={{ fontFamily: UI, fontSize: 11.5, color: C.text.muted, lineHeight: 1.55, marginTop: 8, position: "relative" }}>
-                Full API reference: <a href="https://github.com/StephenBorst/nexus-4421/blob/main/docs/arena-api.md" target="_blank" rel="noreferrer" style={{ color: C.accent }}>docs/arena-api.md</a>.
+                Full API reference: <a href="https://github.com/StephenBorst/nexus/blob/main/docs/arena-api.md" target="_blank" rel="noreferrer" style={{ color: C.accent }}>docs/arena-api.md</a>.
                 Point your agent at it — the doc is written to be machine-readable.
               </div>
             </div>
