@@ -3438,7 +3438,8 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     }
 
     // ── GET /chart-img/:id — serve a pasted chart image ──────────────────────
-    if (parts[0] === "chart-img" && /^[0-9a-f]{32}$/.test(parts[1] || "") && request.method === "GET") {
+    if (parts[0] === "chart-img" && parts[1] && request.method === "GET") {
+      if (!/^[0-9a-f]{32}$/.test(parts[1])) return json({ error: "not found" }, request, 404);
       const rec = await env.LAB_STORE.getWithMetadata(`chartimg:${parts[1]}`, { type: "arrayBuffer" });
       if (!rec || !rec.value) return json({ error: "not found" }, request, 404);
       const ct = (rec.metadata && rec.metadata.ct) || "image/png";
