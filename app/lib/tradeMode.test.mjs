@@ -49,7 +49,7 @@ test("only the switch is remembered: being sent to Pro for one job doesn't chang
 });
 
 test("an exit only Pro can change opens Pro on that coin", () => {
-  assert.match(src("pages/perp/SimplePositions.tsx"), /\[\["sl", p\.stop\], \["tp", p\.profit\]\][\s\S]*?if \(x\.pro\) return[^\n]*?onPick\(p\.symbol\); setTradeMode\("pro", false\)[^\n]*?\{x\.pro\}/);
+  assert.match(src("pages/perp/SimplePositions.tsx"), /\["sl", \{ \.\.\.p\.stop, [^\n]*\["tp", \{ \.\.\.p\.profit, [\s\S]*?if \(x\.pro\) return[^\n]*?onPick\(p\.symbol\); setTradeMode\("pro", false\)[^\n]*?\{x\.pro\}/);
   // Pro reads the market off the address. A copy kept at mount opened the old coin after a hand-off or a link.
   assert.match(src("pages/perp/ProView.tsx"), /const symbol = useParams\(\)\.symbol!/);
   assert.doesNotMatch(src("pages/perp/ProView.tsx"), /setSymbol/);

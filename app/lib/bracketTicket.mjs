@@ -171,12 +171,12 @@ function snapQtyUp(qty, step) {
 
 /**
  * What the account looks like with this trade on, by the risk desk's own math. `book` = { rows (SDK position rows),
- * equity, funding, periods }. The new position carries its stop (so it counts "at your stops") and no liquidation
+ * equity, funding, periods, orders (working trailing stops) }. The new position carries its stop (so it counts "at your stops") and no liquidation
  * estimate (Orderly gives one only for the exact order: the confirm step shows it).
  */
 export function bookImpact(book, { symbol, side, qty, entry, stop }) {
   const rows = Array.isArray(book?.rows) ? book.rows : [];
-  const ctx = { equity: book?.equity ?? null, funding: book?.funding || {}, periods: book?.periods || {} };
+  const ctx = { equity: book?.equity ?? null, funding: book?.funding || {}, periods: book?.periods || {}, orders: book?.orders ?? null };
   const before = riskDesk(rows, ctx);
   const hyp = { symbol, position_qty: side === "LONG" ? qty : -qty, mark_price: entry, est_liq_price: null, full_tp_sl: { sl_trigger_price: stop } };
   const after = riskDesk([...rows, hyp], ctx);

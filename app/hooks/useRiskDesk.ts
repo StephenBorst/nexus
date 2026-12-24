@@ -2,11 +2,12 @@
 // estimated funding rates and each market's funding period. All in the browser; nothing about the book leaves it.
 import { useMemo } from "react";
 import { usePositionStream, useCollateral, useFundingRatesStore, useSymbolsInfoStore } from "@orderly.network/hooks";
+import { useTrailingStops } from "@/hooks/useTrailingStops";
 import type { FuturesRow } from "@/hooks/useLivePrices";
 import { liveFunding } from "@/lib/fundingLine.mjs";
 import { riskDesk } from "@/lib/riskDesk.mjs";
 
-export type RiskStop = { kind: "full" | "partial" | "several" | "none"; price?: number; pastLiq?: boolean; lockedIn?: boolean; distPct?: number; loss?: number };
+export type RiskStop = { kind: "full" | "partial" | "several" | "none"; trailing?: true; price?: number; pastLiq?: boolean; lockedIn?: boolean; distPct?: number; loss?: number };
 export type RiskPosition = {
   coin: string; symbol: string; side: "LONG" | "SHORT"; size: number; mark: number; notional: number;
   liq: number | null; liqDistPct: number | null; lossToLiq: number | null; stop: RiskStop; fundingPerDay: number | null;
@@ -24,6 +25,7 @@ export function useRiskDesk(live?: Record<string, FuturesRow>): { desk: RiskDesk
   const { totalCollateral } = useCollateral();
   const rates = useFundingRatesStore();
   const symbols = useSymbolsInfoStore();
+  const orders = useTrailingStops();
   const desk = useMemo(() => {
     const funding: Record<string, number> = {};
     const periods: Record<string, number> = {};
@@ -31,7 +33,7 @@ export function useRiskDesk(live?: Record<string, FuturesRow>): { desk: RiskDesk
       const f = liveFunding(live?.[r.symbol] ?? rates?.[r.symbol], symbols?.[r.symbol], Date.now());
       if (f) { funding[r.symbol] = f.rate; periods[r.symbol] = f.periodH; }
     }
-    return riskDesk(rows as object[], { equity: Number(totalCollateral) || null, funding, periods }) as unknown as RiskDesk;
-  }, [rows, totalCollateral, live, rates, symbols]);
+    return riskDesk(rows as object[], { equity: Number(totalCollateral) || null, funding, periods, orders }) as unknown as RiskDesk;
+  }, [rows, totalCollateral, live, rates, symbols, orders]);
   return { desk, loading: isLoading };
 }

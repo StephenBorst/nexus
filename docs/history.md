@@ -3053,3 +3053,17 @@ borst: "one small PR": `NO_STOP` always saves · the stop re-checked every few m
   faster than that and now keep 1.1 s apart.
 - A stop leg switched off keeps its price at Orderly: the read-back counted it as a stop. It doesn't now.
 - Chosen: an unreadable stop list never closes a position (it says nothing about the stop, and exec's own stop still runs). Skipped, borst: a resting target.
+
+## 2026-12-24 · Simple: Orderly's own trailing stop on an open position
+
+borst: "Native Orderly TRAILING_STOP Simple Trade. Set/move/remove, percent/distance, preview, 360px". It was queued right after the take profit (#976).
+- Read from Orderly's SDK 3.5.0 (its docs site is blocked from cloud sessions; a search confirmed the order type): created as `TRAILING_STOP` + `MARKET` with
+  `callback_rate` ("0.02") or `callback_value` ("30.00"), 0.1% to 5%, edited with the same fields. Pro never turns percent into dollars by an edit, so Simple
+  doesn't try: remove it, then set it in the other unit.
+- Why it is sized to the position: Orderly has no "whole position" trailing order. Adding to the position leaves the added part uncovered: said when it is set, and
+  the next move re-sizes it.
+- Why "no stop" had to change on every screen: the SDK's position row carries only TP / SL orders, so a trailed position read "No stop resting" on Simple, the Lab's risk
+  panel, Pro's risk line, Ask Nexus and the Bracket Ticket's book.
+- Why the open-orders row and the chart take the live mark: Orderly's list keeps the high it had when it was read, so after a new high the row said $1,543.50 under a
+  card saying $1,566.65 (seen in the 360px run).
+- Run in a browser against a fake Orderly account only (360×800 and 820×1180): set, move, remove, dollars beside a fixed stop, refused, lost reply, short. No real order was sent.

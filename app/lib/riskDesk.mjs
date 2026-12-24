@@ -4,6 +4,8 @@
 // against the account. Facts about the trader's own book, never advice or a grade. Computed in the browser from the
 // Orderly SDK's position stream; nothing leaves the device. Pure, tested.
 
+import { modeOf, trailOn } from "./trailStop.mjs";
+
 const num = (v) => { const x = typeof v === "number" ? v : parseFloat(String(v ?? "")); return Number.isFinite(x) ? x : null; };
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -34,9 +36,10 @@ export function restingExit(row, size, leg) {
 /**
  * One position's risk.
  * @param {object} row  SDK position row (position_qty, mark_price, est_liq_price, full_tp_sl, partial_tp_sl, symbol)
- * @param {{ fundingRate?: number|null, fundingPeriodH?: number|null, equity?: number|null }} ctx
+ * @param {{ fundingRate?: number|null, fundingPeriodH?: number|null, equity?: number|null, orders?: any[]|null }} ctx
+ *   orders = Orderly's working algo orders, for a trailing stop: the SDK doesn't put one on the position row
  */
-export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, equity = null } = {}) {
+export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, equity = null, orders = null } = {}) {
   const qty = num(row?.position_qty), mark = num(row?.mark_price);
   if (qty == null || qty === 0 || mark == null || mark <= 0) return null;
   const long = qty > 0, size = Math.abs(qty), notional = r2(size * mark);
@@ -45,14 +48,17 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
   const liqDistPct = liq == null ? null : r2(((long ? mark - liq : liq - mark) / mark) * 100);
   const lossToLiq = liq == null ? null : r2(size * Math.abs(mark - liq));
 
-  const { price: sl, kind } = restingExit(row, size, "sl");
+  const fixed = restingExit(row, size, "sl"), trail = trailOn(orders, { symbol: row.symbol, long, size, mode: modeOf(row), mark });
+  // the one the price reaches first is the stop
+  const trailing = trail?.covers && trail.level != null && (fixed.price == null || (trail.level - fixed.price) * (long ? 1 : -1) > 0);
+  const sl = trailing ? trail.level : fixed.price, kind = fixed.kind === "none" && trail?.started ? "partial" : fixed.kind;
   const stop = sl == null
     ? { kind }
     : (() => {
         const onLossSide = long ? sl < mark : sl > mark;
         const pastLiq = liq != null && (long ? sl <= liq : sl >= liq);
         return {
-          kind: "full", price: sl, pastLiq,
+          kind: "full", price: sl, pastLiq, ...(trailing ? { trailing } : {}),
           lockedIn: !onLossSide,
           distPct: r2((Math.abs(mark - sl) / mark) * 100),
           loss: onLossSide ? r2(size * Math.abs(mark - sl)) : 0,
@@ -76,7 +82,9 @@ export function positionRisk(row, { fundingRate = null, fundingPeriodH = null, e
 export function positionFlags(p) {
   if (!p) return [];
   const out = [];
-  if (p.stop.kind === "full" && p.stop.pastLiq) out.push({ level: "warn", text: `Your ${p.coin} stop sits past liquidation. Liquidation comes first, so the stop never fires.` });
+  if (p.stop.kind === "full" && p.stop.pastLiq) out.push({ level: "warn", text: p.stop.trailing
+    ? `Your ${p.coin} trailing stop is still past liquidation. Liquidation comes first until the price moves your way.`
+    : `Your ${p.coin} stop sits past liquidation. Liquidation comes first, so the stop never fires.` });
   if (p.liqDistPct != null && p.liqDistPct <= LIQ_NEAR_PCT) out.push({ level: "warn", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
   else if (p.liqDistPct != null && p.liqDistPct <= LIQ_WATCH_PCT) out.push({ level: "watch", text: `${p.coin} liquidation is ${p.liqDistPct.toFixed(1)}% from the mark.` });
   if (p.stop.kind === "none") out.push({ level: "watch", text: `No stop resting on ${p.coin}${p.lossToLiq != null ? `. The loss is open until liquidation (about ${usd(p.lossToLiq)}).` : ", so nothing limits the loss."}` });
@@ -88,12 +96,12 @@ export function positionFlags(p) {
 /**
  * The whole book against the account.
  * @param {object[]} rows SDK rows
- * @param {{ equity?: number|null, funding?: Record<string, number>, periods?: Record<string, number> }} ctx
+ * @param {{ equity?: number|null, funding?: Record<string, number>, periods?: Record<string, number>, orders?: any[]|null }} ctx
  *   funding / periods keyed by SDK symbol (PERP_ETH_USDC)
  */
-export function riskDesk(rows, { equity = null, funding = {}, periods = {} } = {}) {
+export function riskDesk(rows, { equity = null, funding = {}, periods = {}, orders = null } = {}) {
   const positions = (Array.isArray(rows) ? rows : [])
-    .map((r) => positionRisk(r, { fundingRate: funding?.[r?.symbol], fundingPeriodH: periods?.[r?.symbol], equity }))
+    .map((r) => positionRisk(r, { fundingRate: funding?.[r?.symbol], fundingPeriodH: periods?.[r?.symbol], orders, equity }))
     .filter(Boolean)
     .sort((a, b) => b.notional - a.notional);
   const eq = num(equity) && equity > 0 ? equity : null;
@@ -138,9 +146,10 @@ export function riskLine(p) {
   const parts = [`Your ${p.side.toLowerCase()}`];
   parts.push(p.liqDistPct == null ? "no liquidation price read" : `liquidation ${p.liqDistPct.toFixed(1)}% away`);
   if (p.stop.kind === "full") {
-    if (p.stop.pastLiq) parts.push("stop past liquidation (never fires)");
-    else if (p.stop.lockedIn) parts.push("stop locks in profit");
-    else parts.push(`stop loses ${usd(p.stop.loss)}${p.stopShareOfEquity != null ? ` (${p.stopShareOfEquity.toFixed(1)}% of account)` : ""}`);
+    const stop = p.stop.trailing ? "trailing stop" : "stop";
+    if (p.stop.pastLiq) parts.push(p.stop.trailing ? "trailing stop still past liquidation" : "stop past liquidation (never fires)");
+    else if (p.stop.lockedIn) parts.push(`${stop} locks in profit`);
+    else parts.push(`${stop} loses ${usd(p.stop.loss)}${p.stopShareOfEquity != null ? ` (${p.stopShareOfEquity.toFixed(1)}% of account)` : ""}`);
   } else parts.push(p.stop.kind === "partial" ? "stop on part only" : p.stop.kind === "several" ? "more than one TP / SL order" : "no stop");
   if (p.fundingPerDay != null && Math.abs(p.fundingPerDay) >= 0.01) parts.push(`funding ${p.fundingPerDay < 0 ? "pays" : "earns"} ${usd(Math.abs(p.fundingPerDay))}/day`);
   return parts.join(" · ");

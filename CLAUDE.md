@@ -2757,6 +2757,14 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   only the newest sized order), a stop sized when a take profit holds the slot. No take profit action cancels, edits or replaces a stop (1,500 seeded boards).
   Remove cancels the order only when nothing else is armed in it, else switches that one leg off. A sized exit doesn't grow with the position: said when set.
   Not known from here: whether Orderly drops a sized exit by itself once the position is closed.
+  **A trailing stop on an open position** (borst 2026-12-24; Orderly's own `TRAILING_STOP`, so it works with the page closed; read in `app/lib/trailStop.mjs`,
+  box + run in the same `simpleStop.mjs` / `simpleStopRun.mjs` / `StopBox exit="trail"`, tested `trailStop.test.mjs`): Trail / Move trail, a distance in % (0.1 to 5,
+  Orderly's limits) or $, chips 1 / 2 / 3 / 5%, the price it starts at + the P&L there after fees, that level dotted on the chart. It starts at once (no start
+  price: Pro has that), closes the whole position at market on the mark, reduce only. A move EDITS the one resting (`PUT`, re-sized if it no longer covers the
+  position); an edit can't switch % ↔ $, so the unit is locked until it's removed. A move that would sit past the price now = blocked ("Too tight right now"). It never
+  touches a fixed stop: both rest, whichever is hit first closes. **A trailing stop that covers the position IS a stop on every screen** (`positionRisk(row, { orders })`, orders from
+  `useTrailingStops`; without them a trailed position reads "no stop"). Its level = the better of Orderly's `extreme_price` and the live mark: pass the mark wherever it is printed.
+  Not known from here: whether an edit keeps the recorded high / low, and whether Orderly drops it once the position is closed.
   **Leverage is typed or tapped** (borst 2026-12-23, `leverageBox`): whole numbers, 1 to the market's own max (1 ÷ `base_imr`; 10× on most), printed
   beside the box. Over it = set to the max, said (the box keeps the typed text until it loses focus:
   clamped while typing, a 25 typed after a 100 became 10025 and sent 100×); a fraction rounds down, said; blank = no order, never the account's behind an empty box.
