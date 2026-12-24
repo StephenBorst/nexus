@@ -1137,6 +1137,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   **Its settled funding + premium** (`gpos:hlfund:{COIN}:{2026Q4}`, `hlFundingHistory.mjs`, tested): 90 days back for the 19 coins, then kept
   current. A trickle: :14 / :32 / :56, ≤ 5 pages (500 rows each) a run, one at a time 2.5 s apart (225 of the 1,200 weight a minute), so one coin a
   run, all in ~6½ h; then each coin once a day. A failed page ends the run, never a burst of retries. Its own lease. `readHlFunding` for a future read.
+- **Open interest by venue** (borst 2026-12-24; rules `app/lib/venueOi.mjs`, route `GET /intel/open-interest/:coin` `routes-venueoi.mjs`, UI
+  `VenueOpenInterest.tsx`, tested): the coin panel, under Raw numbers, for the 19 recorded coins: Orderly · Hyperliquid · OKX, each from its own
+  hourly recording, never summed. The 24h change is in COINS and needs a reading from the hour exactly 24 before the latest, else "—" (never 0% or
+  NaN). A reading over 80 minutes old says its age; over 3h old its change is "—" too. Display only: no strategy reads it.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on

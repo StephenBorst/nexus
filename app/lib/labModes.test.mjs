@@ -66,6 +66,7 @@ test("(b) a row tap opens the Inspector with its read pinned; Advanced starts co
   const insp = src("components/InspectorSections.tsx");
   assert.match(insp, /const \[advancedOpen, setAdvancedOpen\] = useState\(false\)/, "Advanced collapsed by default");
   assert.match(insp, /aria-expanded=\{advancedOpen\}/);
+  assert.ok(insp.indexOf("<RawNumbers") < insp.indexOf("<VenueOpenInterest") && insp.indexOf("<VenueOpenInterest") < insp.indexOf("<ProPresets"), "open interest by venue sits under the raw numbers");
   assert.ok(insp.indexOf("<RawNumbers") < insp.indexOf("<ProPresets") && insp.indexOf("<ProPresets") < insp.indexOf("Advanced · rules") && insp.indexOf("Advanced · rules") < insp.indexOf("<RecentFills"), "raw → PRO → Advanced → fills");
   assert.match(insp, /if \(!isPro\) \{ setLock\(p\.name\); return; \}/, "non-PRO sees the PRO note, never a dead button");
   assert.match(insp, /<ProLockNote /);

@@ -1,5 +1,5 @@
 // The Inspector's own sections (borst 2026-12-06, the Lab synthesis pass), under the coin panel in the drawer:
-//   Raw numbers → PRO presets → Advanced (collapsed) → Recent fills.
+//   Raw numbers → Open interest by venue (its own hourly read, VenueOpenInterest.tsx) → PRO presets → Advanced (collapsed) → Recent fills.
 // Every line is served (GET /intel/table v2 `inspect[COIN]`, app/lib/heroTable.mjs): the raw inputs as label / value pairs,
 // the reads on this coin, the newest fills each with its own R (never a sum). Read through the Lab feed (Spine S2,
 // 2026-12-11), so it shares the Hero Table's request and saved copy, reads nothing in a hidden tab and says its age. A `pinned` read (the Hero Table row that was tapped) sits first in Advanced and Recent fills and
@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useFeed, type FeedEntry } from "@/hooks/useLabFeed";
 import { TABLE_URL, TABLE_COPY, tableOk } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
+import { VenueOpenInterest } from "@/components/VenueOpenInterest";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "@orderly.network/hooks";
 import { C, MONO, UI, SIGNAL } from "@/config/theme";
@@ -56,6 +57,7 @@ export function InspectorSections({ coin, pinned = null, onLeave }: { coin: stri
     <>
       <PinnedRead data={data} pinned={pinned} onLeave={onLeave} />
       <RawNumbers coin={coin} data={data} entry={entry} tableRead={tableRead} />
+      <VenueOpenInterest coin={coin} />
       <ProPresets onLeave={onLeave} />
       <section style={block}>
         <button type="button" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((v) => !v)}

@@ -42,6 +42,7 @@
     "if (!(parts[0] === \"intel\" && parts[1] === \"markets\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"news\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"okx-oi\" && parts.length <= 3 && request.method === \"GET\")) return null;": 1,
+    "if (!(parts[0] === \"intel\" && parts[1] === \"open-interest\" && parts.length === 3 && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"regime\" && !parts[2] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"surge\" && parts[2] === \"shadow\" && !parts[3] && request.method === \"GET\")) return null;": 1,
     "if (!(parts[0] === \"intel\" && parts[1] === \"table\" && !parts[2] && request.method === \"GET\")) return null;": 1,

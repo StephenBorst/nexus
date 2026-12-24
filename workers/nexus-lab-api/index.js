@@ -164,6 +164,7 @@ import { handleWideStop } from "./routes-widestop.mjs";
 import { runHistArchive, historyReader, ARCHIVE_RUN_MINUTE } from "./histArchive.mjs";
 import { runOkxOi, handleOkxOi, OKX_OI_RUN_MINUTE } from "./okxOi.mjs";
 import { runHlFunding, HLFUND_RUN_MINUTES } from "./hlFundingHistory.mjs";
+import { handleVenueOi } from "./routes-venueoi.mjs";
 import { runGlobalPositioning, handleGlobalPositioning, GPOS_RUN_MINUTES } from "./globalPositioning.mjs";
 import { runBasis, handleBasisCoverage, BASIS_RUN_MINUTES } from "./basisRecorder.mjs";
 import { ledgerRows, checkHistory, BUILD_MS_KEY } from "./historyLedger.mjs";
@@ -3257,6 +3258,12 @@ Redirecting to the call… <a style="color:#ededf0" href="${appUrl}">view on Nex
     {
       const gposRes = await handleGlobalPositioning(parts, request, env);
       if (gposRes) return gposRes;
+    }
+
+    // ── GET /intel/open-interest/:coin — the coin panel's Orderly / Hyperliquid / OKX rows, read-only (routes-venueoi.mjs).
+    {
+      const venueOiRes = await handleVenueOi(parts, request, env);
+      if (venueOiRes) return venueOiRes;
     }
 
     // ── GET /intel/basis-coverage — how complete basis:hist is over the last 24 hours (basisRecorder.mjs).
