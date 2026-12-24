@@ -1,7 +1,7 @@
 // The market drawer's plain read (app/lib/marketRead.mjs). Run: node --test app/lib/marketRead.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { composeMarket, marketCoin, MARKET_READ_FOOTER } from "./marketRead.mjs";
+import { composeMarket, marketCoin } from "./marketRead.mjs";
 
 const boards = {
   mispriced: { markets: [{ symbol: "PERP_ETH_USDC", coin: "ETH", markPrice: 1852.3, fundingAnnualPct: 10.97, change24hPct: -5.5, stretched: false, status: "PRICED_FAIR" }] },
@@ -34,7 +34,6 @@ test("every lens in plain words, none adds up to a verdict", () => {
   assert.equal(line("catalysts"), "1 world event maps to ETH. Biggest: \"Will the Fed cut in December?\" at 61% YES, read as long for ETH.");
   assert.equal(line("calls"), "1 by people · 1 by our engines, settled from public price.");
   for (const l of m.lenses) assert.doesNotMatch(l.line, /edge|proven|buy now|sell now|strong (buy|sell)/i, l.id);
-  assert.match(MARKET_READ_FOOTER, /not a call/);
 });
 
 test("clear smart-money agreement says so, still as context", () => {

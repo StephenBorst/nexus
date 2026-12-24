@@ -1935,6 +1935,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **"PAPER OPEN" chips: REMOVED** (borst 2026-12-06, Lab synthesis pass): open paper runs have ONE home, the Hero Table. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
   "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
+- **Coin drawer polish** (borst 2026-12-24; wins over older lines here on the panel's buttons, history and words): Trade · Post call ·
+  Watch + the Bracket ticket button are one pill (`nx-pill-silver`, "first call" is gone). PAPER HISTORY = ONE fold ("76 closed · 19
+  strategies"): closed, won / lost, net R, then By strategy (default, best net R first) | Trades. Net R is summed on the SERVER over every
+  closed trade on the coin (`coinHistory`, wirePipeline.mjs; `/intel/wire` v10), before fees and funding, said; strategies not fully
+  read are counted (`coinHistoryShort`). Green / red on an R only. Vol is said only when not NORMAL. Short names =
+  `app/lib/strategyNames.mjs` (a new registration adds its line, test-pinned). On screen: strategies, never "reads".
 - **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
   Thesis Engine"). **One price:** the tape (`NexusTicker`), the market table and the coin panel read ONE live feed
   (`useLiveRows`, useLivePrices.ts: Orderly futures every 5 s, our orderly-proxy only when Orderly fails); rules

@@ -201,7 +201,7 @@ function RecentFills({ coin, data, pinned }: { coin: string; data: Inspect | nul
       {pinned && otherCount > 0 && (
         <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}
           style={{ marginTop: 8, minHeight: 36, padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
-          {showAll ? "Show fewer fills" : `Show ${otherCount} more fill${otherCount === 1 ? "" : "s"} from other reads`}
+          {showAll ? "Show fewer fills" : `Show ${otherCount} more fill${otherCount === 1 ? "" : "s"} from other strategies`}
         </button>
       )}
       <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, marginTop: 6, lineHeight: 1.5 }}>Each fill with its own R. Price move only, before costs. Totals after fees are on Proof.</div>

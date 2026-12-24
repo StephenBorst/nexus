@@ -143,6 +143,3 @@ function rangeWords(tested, outside) {
 }
 
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
-
-/** The one line the drawer states once, under every lens. */
-export const MARKET_READ_FOOTER = "Inputs, not a call. None of these is a measured strategy on this coin.";
