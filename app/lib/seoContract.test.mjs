@@ -72,6 +72,8 @@ test("edge route titles, root meta, og-v2.png, and dual manifests are consistent
   assert.ok(out.includes(`<meta property="og:image:width" content="1200" />`));
   assert.ok(out.includes(`<meta property="og:image:height" content="630" />`));
   assert.ok(out.includes(`<meta property="og:image:alt" content="Spot" />`));
+  assert.ok(out.includes(`<meta name="twitter:image:alt" content="Spot" />`));
+  assert.equal((out.match(/twitter:image:alt/g) || []).length, 1, "one twitter:image:alt, the route one");
 
   assert.deepEqual(pngSize(readBin("public/og-v2.png")), [1200, 630]);
   assert.ok(existsSync(`${ROOT}public/manifest.webmanifest`));
@@ -88,4 +90,40 @@ test("runtime config points at trade.nexustradinglabs.com with Obsidian theme-co
   assert.ok(cfg.includes(`"VITE_SEO_THEME_COLOR": "#0a0a0b"`));
   assert.ok(cfg.includes(`"VITE_SEO_SITE_DESCRIPTION": "${EXPECTED_DESC}"`));
   assert.ok(cfg.includes(`"VITE_APP_DESCRIPTION": "${EXPECTED_DESC}"`));
+});
+
+test("every twitter:image surface also carries twitter:image:alt (and og:image:alt)", async () => {
+  const { readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const files = [`${ROOT}index.html`];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === "node_modules" || name === ".git") continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(tsx?|mjs|js)$/.test(name) && !name.includes(".test.")) files.push(p);
+    }
+  };
+  walk(`${ROOT}app`);
+  walk(`${ROOT}workers`);
+  walk(`${ROOT}functions`);
+  let surfaces = 0;
+  for (const f of files) {
+    const src = readFileSync(f, "utf8");
+    if (!/twitter:image(?![\w:])/.test(src.replace(/twitter:image:alt/g, ""))) continue;
+    surfaces += 1;
+    assert.ok(src.includes("twitter:image:alt"), `${f}: twitter:image without twitter:image:alt`);
+    assert.ok(src.includes("og:image:alt"), `${f}: twitter:image without og:image:alt`);
+  }
+  assert.ok(surfaces >= 8, `expected the known share surfaces, got ${surfaces}`);
+});
+
+test("favicon version parity: index.html and App.tsx link the same ?v=3 set (landing's version)", () => {
+  const html = read("index.html");
+  const app = read("app/App.tsx");
+  for (const icon of ["/favicon.ico?v=3", "/favicon-48x48.png?v=3", "/favicon-192x192.png?v=3", "/favicon.svg?v=3", "/apple-touch-icon.png?v=3"]) {
+    assert.ok(html.includes(`href="${icon}"`), `index.html ${icon}`);
+    assert.ok(app.includes(`"${icon}"`), `App.tsx ${icon}`);
+  }
+  assert.ok(html.includes(`<meta name="twitter:image:alt" content="Nexus Trading Labs" />`));
 });

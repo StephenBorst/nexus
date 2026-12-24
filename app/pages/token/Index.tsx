@@ -1947,6 +1947,7 @@ export default function TokenTerminal() {
     <>
       {renderSEOTags(pageMeta, pageTitle)}
       <div id="spot-root" className="nx-sheen" style={{ background: BG, minHeight: isMobile ? undefined : "100dvh", overflowX: "clip" }}>
+        <h1 className="nx-sr-only">Spot</h1>
         {/* Phone foot clearance is for the sticky Buy/Sell bar, which only mounts once a pair
             resolves; without one it is 96px of dead space above the dock (360px gate). */}
         <div style={{ ...readingShell(isMobile, isMobile ? { top: 14, bottom: pair ? 96 : 24 } : { top: 32, bottom: 80 }), ...(isMobile ? { paddingLeft: 14, paddingRight: 14 } : {}) }}>

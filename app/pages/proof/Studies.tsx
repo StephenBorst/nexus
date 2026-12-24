@@ -103,7 +103,7 @@ export default function StudiesPage() {
   const pad = isMobile ? 16 : 32;
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>
+    <div style={{ maxWidth: 960, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px 64px`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta route="/proof/studies" />
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · Studies
@@ -147,6 +147,6 @@ export default function StudiesPage() {
           ))}
         </>
       )}
-    </main>
+    </div>
   );
 }

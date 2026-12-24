@@ -61,7 +61,7 @@ export default function AutopsyPage() {
   const paperHref = `/proof/paper/${encodeURIComponent(axis)}`;
 
   return (
-    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px ${isMobile ? "72px" : "calc(var(--nx-safe-bottom, 0px) + 96px)"}`, fontFamily: UI, color: BRIGHT }}>
+    <div style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${isMobile ? 16 : 32}px ${isMobile ? "72px" : "calc(var(--nx-safe-bottom, 0px) + 96px)"}`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta title={v.state === "ok" && v.name ? `${readTitle(v.name)}: autopsy` : "Autopsy"} description={v.note} />
       <div style={{ ...kickerStyle, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · <Link to={paperHref} style={{ color: FOG, textDecoration: "none" }}>On paper</Link> · Autopsy
@@ -134,6 +134,6 @@ export default function AutopsyPage() {
         {v.state === "ok" && <a href={`${API}/autopsy/${encodeURIComponent(axis)}`} target="_blank" rel="noopener noreferrer" style={{ color: FOG }}>The record, as stored (JSON)</a>}
       </div>
       {v.sha && <p style={{ margin: "10px 0 0", fontFamily: MONO, fontSize: 11, color: MUTED }}>Recorded once, never rewritten · sha256 {v.sha}</p>}
-    </main>
+    </div>
   );
 }

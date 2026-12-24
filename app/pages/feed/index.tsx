@@ -1755,6 +1755,7 @@ export default function FeedPage() {
 
   return (
     <div className="nx-sheen" style={{ background: "#0a0a0b", minHeight: "100svh", padding: 0, width: "100%", overflowX: "clip" }}>
+      <h1 className="nx-sr-only">Feed</h1>
       {/* Live market tape — same Wall-Street ticker as the Lab, up top. */}
       <NexusTicker />
       {/* Copy modal */}

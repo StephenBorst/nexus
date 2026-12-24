@@ -118,6 +118,7 @@ function shareHtml(card, qs) {
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
 <meta property="og:image" content="${img}">
+<meta property="og:image:alt" content="${title}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
@@ -126,6 +127,7 @@ function shareHtml(card, qs) {
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${img}">
+<meta name="twitter:image:alt" content="${title}">
 <meta http-equiv="refresh" content="0; url=${esc(appUrl)}">
 <script>location.replace(${JSON.stringify(appUrl)})</script>
 </head><body style="background:#0a0a0b;color:#a1a1aa;font-family:monospace;padding:40px">
