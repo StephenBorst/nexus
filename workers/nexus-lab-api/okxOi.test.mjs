@@ -176,6 +176,7 @@ test("two registered reads read it, on paper, and one public route shows it: eve
   assert.deepEqual(users.filter((f) => !/okxOi\.mjs$|jobBeats\.mjs$|lock\.mjs$/.test(f)), [
     "app/lib/readFingerprints.mjs",                 // a comment: tape set 4
     "workers/nexus-lab-api/globalPositioning.mjs",  // its read-only route shows the rows beside Hyperliquid's; no rule in it
+    "workers/nexus-lab-api/hlFundingHistory.mjs",   // the coin list only
     "workers/nexus-lab-api/index.js",               // the recorder job, its route, the scoreboard's loader
     "workers/nexus-lab-api/readFingerprint.mjs",    // a comment: tape set 4
     "workers/nexus-lab-api/registeredReadLive.mjs", // READ_SERIES: brain, parity, archive

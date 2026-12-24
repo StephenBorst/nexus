@@ -4,6 +4,7 @@
 //
 //   gpos:hl:{COIN}:{2026Q4}     [{ t, oi, mark, funding, premium, vol }]   Hyperliquid, one row an hour, never trimmed
 //   gpos:okxfund:{COIN}         [{ t, rate }]                              OKX's settled funding, refilled from its ~92 days
+//   gpos:hlfund:{COIN}:{2026Q4} [{ t, rate, premium }]                     Hyperliquid's settled funding (hlFundingHistory.mjs)
 //   gpos:state:v1               the last good reading per coin, what each chunk holds, errors. Written LAST.
 //
 // Hyperliquid: ONE keyless call (metaAndAssetCtxs) holds every coin. `t` = when we had the answer, never the top of the
@@ -21,12 +22,13 @@ import { okxGetAll, okxBackoffMs } from "./okx.mjs";
 import { readJsonStrict, readSeriesStrict, SeriesUnread } from "./strictRead.mjs";
 import { chunkOf } from "./histArchive.mjs";
 import { OKX_OI_COINS, okxOiKey } from "./okxOi.mjs";
+import { HL_INFO_URL, readHlFunding, hlFundingStatus } from "./hlFundingHistory.mjs";
 import { LOCK_KEYS } from "./lock.mjs";
 import { json } from "./shared.mjs";
 import { annualize } from "../../app/lib/crossFunding.mjs";
 
 const H = 3600_000, DAY = 24 * H;
-export const HL_INFO_URL = "https://api.hyperliquid.xyz/info";
+export { HL_INFO_URL };
 export const OKX_FUNDING_URL = "https://www.okx.com/api/v5/public/funding-rate-history";
 export const GPOS_COINS = OKX_OI_COINS;                                  // the 19 coins we already record elsewhere
 export const OKX_FUNDING_COINS = Object.freeze(["BTC", "ETH", "SOL"]);
@@ -204,7 +206,9 @@ export async function handleGlobalPositioning(parts, request, env, { now = Date.
     if (!parts[2]) {
       const s = await readState(kv);
       const coins = Object.fromEntries(GPOS_COINS.map((c) => [c, { hyperliquid: reading(s.hl.coins[c]?.last, now), okxFunding: settled(s.okxFunding[c]?.last) }]));
-      return json({ at: s.at, coins, error: s.hl.error, unlisted: s.hl.unlisted, note: NOTE }, request);
+      // How far the funding history goes; unread = null, and the readings are still served.
+      const hlFundingHistory = await hlFundingStatus(kv).catch((e) => { console.error("[gpos] funding status:", String(e?.message || e)); return null; });
+      return json({ at: s.at, coins, error: s.hl.error, unlisted: s.hl.unlisted, hlFundingHistory, note: NOTE }, request);
     }
     const coin = String(parts[2]).toUpperCase();
     if (!GPOS_COINS.includes(coin)) return json({ error: "coin not recorded", coins: GPOS_COINS }, request, 404);
@@ -214,11 +218,12 @@ export async function handleGlobalPositioning(parts, request, env, { now = Date.
     const unread = [];
     const part = (name, p) => p.catch((e) => { unread.push(name); console.error(`[gpos] ${name} ${coin}:`, String(e?.message || e)); return null; });
     const since = (key) => readSeriesStrict(kv, key).then((rows) => rows.filter((r) => r.t >= from));
-    const [hyperliquid, okxOi, okxFunding] = await Promise.all([
+    const [hyperliquid, hlFunding, okxOi, okxFunding] = await Promise.all([
       part("hyperliquid", readHlPositioning(kv, coin, { from })),
+      part("hlFunding", readHlFunding(kv, coin, { from })),
       part("okxOi", since(okxOiKey(coin))),
       part("okxFunding", OKX_FUNDING_COINS.includes(coin) ? since(okxFundKey(coin)) : Promise.resolve([])),
     ]);
-    return json({ coin, days, hyperliquid, okxOi, okxFunding, unread, note: `${NOTE} okxOi: t = the bar's open, known at t + 1h.` }, request, unread.length === 3 ? 503 : 200);
+    return json({ coin, days, hyperliquid, hlFunding, okxOi, okxFunding, unread, note: `${NOTE} hlFunding: the rate paid each hour. okxOi: t = the bar's open, known at t + 1h.` }, request, unread.length === 4 ? 503 : 200);
   } catch (e) { console.error("[gpos] read failed:", String(e?.message || e)); return json({ error: "unread" }, request, 503); }
 }

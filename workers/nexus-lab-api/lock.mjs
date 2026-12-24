@@ -62,6 +62,8 @@ export const LOCK_KEYS = {
   okxOi: () => "okxoi:run",
   // The global positioning recorder (globalPositioning.mjs): one writer at a time over its series and state.
   globalPositioning: () => "gpos:run",
+  // Hyperliquid's funding history (hlFundingHistory.mjs): its own lease, so the backfill never holds up the hourly reading.
+  hlFunding: () => "gpos:hlfund:run",
   // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.
   xHandles: () => "xhandles",
   // The agent's live orders (nexus-agent-exec, holdLease below): one tick at a time per wallet, and one order per id.
