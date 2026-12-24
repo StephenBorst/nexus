@@ -9,16 +9,11 @@
 // An unread source says "unread", never 0.
 
 import { REGISTERED_READS } from "./readPipeline.mjs";
+import { shortName } from "./strategyNames.mjs";
 
-const ACRONYMS = new Set(["oi", "rsi", "btc", "bb", "cvd", "atr", "4h", "2x", "1h", "or", "sfp", "okx", "xs"]);
-
-/** "oi_div_reversal_4h" → "OI Div Reversal 4h". A read's name is a proper name: every word
- *  capitalised (acronyms uppercased), so the record card reads "Level Reclaim", not
- *  "Level reclaim". */
-export function readTitle(id) {
-  const words = String(id || "").split("_").filter(Boolean);
-  return words.map((w) => (/^v\d+$/.test(w) ? w : ACRONYMS.has(w) ? w.toUpperCase().replace(/^(\d+)([A-Z])$/, (_, n, u) => n + u.toLowerCase()) : w[0].toUpperCase() + w.slice(1))).join(" ");
-}
+/** A strategy's name on a screen: the one map, strategyNames.mjs (borst 2026-12-24). It used to be built here from the id,
+ *  so "OR Squeeze Break" on one screen was "Opening range break" on another. */
+export const readTitle = (id) => shortName(String(id || ""));
 
 /**
  * @param {{ runs?: Record<string, {count?:number, open?:boolean, unread?:boolean, house?:boolean}> } | null} reply
@@ -38,7 +33,7 @@ export function paperRows(reply, registered = REGISTERED_READS.map((r) => r.axis
   const read = rows.filter((r) => !r.unread);
   // Registered reads with no paper agent at all (none since 2026-12-22; a new one until its run starts). Named, so "18 reads"
   // here and "19" on /proof don't read as a stale count (borst 2026-12-05).
-  // Every engine is named as the board names it, else its id in words.
+  // Every engine is named as the board names it, else by its short name.
   const missing = registered.filter((id) => !Object.prototype.hasOwnProperty.call(reply.runs, id)).map((id) => labels?.[id] || readTitle(id));
   return { rows, trades: read.reduce((s, r) => s + r.count, 0), openNow: read.filter((r) => r.open).length, unread: false, missing };
 }

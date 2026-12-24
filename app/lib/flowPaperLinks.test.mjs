@@ -10,8 +10,8 @@ const tsx = readFileSync(new URL("../pages/lab/FlowMap.tsx", import.meta.url), "
 test("one link per read, straight to its paper run, named by the read and its side", () => {
   const links = flowPaperLinks({ coin: "BTC", paperReads: [{ axis: "level_reclaim", side: "LONG" }, { axis: "oi_div_reversal_4h", side: "SHORT" }] });
   assert.deepEqual(links.map((l) => l.href), ["/proof/paper/level_reclaim", "/proof/paper/oi_div_reversal_4h"]);
-  assert.deepEqual(links.map((l) => l.label), ["Level Reclaim · Long", "OI Div Reversal 4h · Short"]);
-  assert.deepEqual(links.map((l) => l.aria), ["Open the Level Reclaim paper run, long read", "Open the OI Div Reversal 4h paper run, short read"]);
+  assert.deepEqual(links.map((l) => l.label), ["Level reclaim · Long", "OI divergence 4h · Short"]);
+  assert.deepEqual(links.map((l) => l.aria), ["Open the Level reclaim paper run, long read", "Open the OI divergence 4h paper run, short read"]);
   assert.deepEqual(links.map((l) => l.key), ["level_reclaim:LONG", "oi_div_reversal_4h:SHORT"]);
 });
 
@@ -25,7 +25,7 @@ test("every registered read's axis makes a link (the ids the server sends are th
 
 test("a read with no side still links; an unknown side is dropped, not guessed", () => {
   const [a] = flowPaperLinks({ paperReads: [{ axis: "session_momentum" }] });
-  assert.deepEqual([a.side, a.label, a.aria], [null, "Session Momentum", "Open the Session Momentum paper run"]);
+  assert.deepEqual([a.side, a.label, a.aria], [null, "NY open drive", "Open the NY open drive paper run"]);
   const [b] = flowPaperLinks({ paperReads: [{ axis: "session_momentum", side: "BOTH" }] });
   assert.equal(b.side, null);
   const [c] = flowPaperLinks({ paperReads: [{ axis: "session_momentum", side: "long" }] });

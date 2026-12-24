@@ -15,13 +15,13 @@ test("a live read prints its paper COUNT only; no money number leaves", () => {
     ok: true, open: 1, gradedWeek: 2, last: null, engines: { open: 0, gradedWeek: 0, last: null },
     headline: { cleared: true, axes: ["level_reclaim"] }, signals: [{ axis: "level_reclaim", trades: 42, netBps: 25.2, paper: { trades: 3 } }],
   }, NOW);
-  assert.match(t, /Live now: Level Reclaim\. On paper: 3 closed trades\./);
+  assert.match(t, /Live now: Level reclaim\. On paper: 3 closed trades\./);
   assert.ok(!/25\.2|bps|\$|proven/i.test(t));
 });
 
 test("unread paper count: the read line without a count; no headline claim = no read line", () => {
   const base = { ok: true, open: 0, gradedWeek: 0, last: null, signals: [{ axis: "level_reclaim", trades: 42, paper: { trades: null } }] };
-  assert.match(recordShareText({ ...base, headline: { cleared: true, axes: ["level_reclaim"] } }, NOW), /Live now: Level Reclaim\.\n/);
+  assert.match(recordShareText({ ...base, headline: { cleared: true, axes: ["level_reclaim"] } }, NOW), /Live now: Level reclaim\.\n/);
   assert.ok(!/Live now/.test(recordShareText({ ...base, headline: null }, NOW)));
 });
 
@@ -47,7 +47,7 @@ test("record card: people and engines as columns, a live read's paper count; unr
     { label: "PEOPLE", value: "0 open", sub: "last settled 63d ago" },
     { label: "OUR ENGINES", value: "1 open", sub: "10 settled this week" },
   ]);
-  assert.deepEqual(c.signal, { title: "Live now: Level Reclaim", sub: "On paper: 1 closed trade." });
+  assert.deepEqual(c.signal, { title: "Live now: Level reclaim", sub: "On paper: 1 closed trade." });
   assert.deepEqual(recordCard({ ok: false }, NOW), { ok: false, stamp: "Nov 5, 2026", cols: [], signal: null });
   assert.equal(recordCard({ ...p, headline: null }, NOW).signal, null, "an unread board claims nothing");
   // the version moves with the numbers and the day, not with the clock inside a day

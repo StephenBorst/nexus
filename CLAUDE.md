@@ -1942,10 +1942,15 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
 - **Coin drawer polish** (borst 2026-12-24; wins over older lines here on the panel's buttons, history and words): Trade · Post call ·
   Watch + the Bracket ticket button are one pill (`nx-pill-silver`, "first call" is gone). PAPER HISTORY = ONE fold ("76 closed · 19
-  strategies"): closed, won / lost, net R, then By strategy (default, best net R first) | Trades. Net R is summed on the SERVER over every
-  closed trade on the coin (`coinHistory`, wirePipeline.mjs; `/intel/wire` v10), before fees and funding, said; strategies not fully
-  read are counted (`coinHistoryShort`). Green / red on an R only. Vol is said only when not NORMAL. Short names =
-  `app/lib/strategyNames.mjs` (a new registration adds its line, test-pinned). On screen: strategies, never "reads".
+  strategies"): closed, won / lost, net R, then By strategy (default, best net R first) | Trades. Every R is AFTER taker fees + funding, priced by /proof's
+  own `tradeUsd` on its own records (`paperHistory.mjs`): net R over all coins = /proof's All time ÷ $100 (test-pinned). Its own route
+  `GET /intel/paper-history/:coin` (one stored build for every coin, 3 min), read while a coin panel is open; never put it on the Wire.
+  PAPER RUNS prints the same after-costs R for its last trade, or none. Green / red on an R only. Vol is said only when not NORMAL. Short names =
+  `app/lib/strategyNames.mjs` (a new registration adds its line, test-pinned). On screen: strategies, never "reads". **One name map app-wide** (2026-12-24): the
+  toasts, `readTitle` (Autopsy, Studies, the weekly card, the share card) and the panel all read it; never build a name from an id.
+- **Open interest by venue** (borst 2026-12-24; rules `app/lib/oiVenues.mjs`, route `GET /intel/oi-venues/:coin` `routes-oivenues.mjs`, UI
+  `OiVenues.tsx`, tested): Orderly, Hyperliquid and OKX side by side in the coin panel for the 19 recorded coins, never added up. The 24h
+  change is in COINS and is "—" until a reading a day back exists; a last reading > 2h old shows its age and no change. Display only.
 - **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
   Thesis Engine"). **One price:** the tape (`NexusTicker`), the market table and the coin panel read ONE live feed
   (`useLiveRows`, useLivePrices.ts: Orderly futures every 5 s, our orderly-proxy only when Orderly fails); rules

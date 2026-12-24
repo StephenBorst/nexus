@@ -3,7 +3,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { volAtFrom, readVolAt, VOL_TAPE_KEY } from "./closeWrapVol.mjs";
 import { regimeInputs, regimeAt } from "./regime.mjs";
-import { composeWire } from "./routes-wire.mjs";
 import { composeTable } from "./routes-table.mjs";
 import { VOL_WORDS, VOL_UNREAD_SOURCE } from "../../app/lib/paperCloseWrap.mjs";
 
@@ -68,22 +67,6 @@ const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?
 const NOW = TAPE_END + 2 * H;
 const CLOSED = { openedAt: new Date(T0 + 786 * H).toISOString(), closedAt: new Date(T0 + 790 * H).toISOString(), reason: "SL", r: -1 };
 const WRAP = "Stop −1.00R in 4h · vol EXTREME";
-
-test("GET /intel/wire: coinHistory trades carry their hold and an unusual vol; no tape = vol unread, named", async () => {
-  const sc = { axes: [{ name: "spot_absorb", label: "Spot absorbs a perp-led move" }], pipeline: { reads: [{ axis: "spot_absorb", stage: "REGISTERED", numbers: {} }] } };
-  const boards = { "/intel/axis-backtest": sc, "/signals/paper-verdicts": { ok: true, verdicts: {} },
-    "/signals/paper-run/spot_absorb": { ok: true, count: 1, target: 30, open: null, trades: [{ coin: "SOL", side: "SHORT", ...CLOSED }] } };
-  const deps = { dispatch: dispatch(boards), news: async () => ({ items: [], sources: [] }), releases: async () => [], now: NOW };
-  const w = await composeWire({ LAB_STORE: kv(), NEXUS_AGENT: store({ [VOL_TAPE_KEY]: JSON.stringify(tape()) }) }, deps);
-  assert.deepEqual([w.coinHistory.SOL.trades[0].hold, w.coinHistory.SOL.trades[0].vol], ["4h", "EXTREME"]);
-  assert.match(w.coinHistory.SOL.strategies[0].trades[0].line, /^short · stop · 4h · \w+ \d+ · vol\u00a0EXTREME$/);
-  assert.equal(typeof w.coinHistoryShort, "number");
-  assert.ok(w.coinHistoryShort > 0, "the strategies this fixture never served are counted as unread");
-  assert.ok(!w.unread.includes(VOL_UNREAD_SOURCE));
-  const blind = await composeWire({ LAB_STORE: kv() }, deps);
-  assert.equal(blind.coinHistory.SOL.trades[0].vol, "unread");
-  assert.ok(blind.unread.includes(VOL_UNREAD_SOURCE));
-});
 
 test("GET /intel/table: close fills in inspect carry their wrap; the hero rows don't", async () => {
   const axis = "oi_div_reversal_4h";

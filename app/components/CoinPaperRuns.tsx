@@ -12,15 +12,16 @@
 // borst 2026-11-30 (one small display PR): TradePaperStrip (since 2026-12-06 `TradePaperSegment`, a segment of the LAB bar) = the same line on the Trade page, once under the market read
 // line (MarketStripBar), opening the coin panel; CoinPaperHistory = the coin panel's PAPER HISTORY fold (one tap since
 // 2026-12-24): what closed here and its net R, then one row per strategy or the newest trades. Every number and string is
-// finished in wirePipeline.mjs coinHistoryView; money green / red only on an R.
+// finished by the server (GET /intel/paper-history/:coin, app/lib/paperHistory.mjs), after fees and funding as on /proof, and
+// read only while a coin panel is open, never on the Wire's poll; money green / red only on an R.
 import { ArrowRight as LxArrowRight, ChevronDown as LxChevronDown, ChevronUp as LxChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { C, MONO, UI } from "@/config/theme";
 import { useFeed, useNow, type FeedEntry } from "@/hooks/useLabFeed";
-import { WIRE_URL, WIRE_COPY, wireOk } from "@/lib/feedSources.mjs";
+import { WIRE_URL, WIRE_COPY, wireOk, historyUrl, historyOk, HISTORY_EVERY_MS } from "@/lib/feedSources.mjs";
 import { FeedAgeLine } from "@/components/FeedAgeLine";
-import { coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryParts, PEEKS_LINE, coinHistoryView, HISTORY_LINE } from "@/lib/wirePipeline.mjs";
+import { coinView, coinStripLine, coinStripShort, coinHeadline, coinEntryParts, afterCostsR, PEEKS_LINE } from "@/lib/wirePipeline.mjs";
 import { shortName } from "@/lib/strategyNames.mjs";
 import { marketCoin } from "@/lib/marketRead.mjs";
 import { openMarket } from "@/lib/marketDrawerEvent.mjs";
@@ -37,6 +38,9 @@ function useWire(): { wire: unknown | null | undefined; entry: FeedEntry<unknown
   const { data, entry } = useFeed<unknown>(WIRE_URL, { everyMs: 60_000, copyKey: WIRE_COPY, valid: wireOk });
   return { wire: data, entry: entry as FeedEntry<unknown> | undefined };
 }
+
+/** The coin's closed trades after costs, shared by the card and the fold (one request while a coin panel is open). */
+const useHistory = (coin: string) => useFeed<History>(historyUrl(coin), { everyMs: HISTORY_EVERY_MS, valid: historyOk });
 
 /** An R in money colours: green made, red lost, ink for flat or unread. */
 const rColor = (tone: string | null) => (tone === "up" ? C.pos : tone === "down" ? C.neg : C.text.fog);
@@ -75,6 +79,7 @@ export function CoinPaperStrip({ coin, style, target = COIN_PAPER_ID, quiet = fa
 
 export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = false }: { coin: string; style?: React.CSSProperties; id?: string; hideQuiet?: boolean }) {
   const { wire, entry } = useWire();
+  const { data: history } = useHistory(coin);
   const now = useNow(30_000); // "opened 12m ago" moves on its own, without a read
   if (wire === undefined) return null; // reading: no flash of "No active strategy"
   const v = coinView(wire, coin) as View;
@@ -94,7 +99,7 @@ export function CoinPaperRuns({ coin, style, id = COIN_PAPER_ID, hideQuiet = fal
       {v.state === "here" && (
         <>
           {v.entries.map((e) => {
-            const p = coinEntryParts(e, now);
+            const p = coinEntryParts(e, now, afterCostsR(e, history));
             return (
               <div key={e.axis} style={{ marginTop: 10 }}>
                 <Link to={`/proof/paper/${e.axis}`} title={e.name} style={{ fontFamily: UI, fontSize: 14, color: C.text.bright, textDecoration: "none" }}>{shortName(e.axis, e.name)}</Link>
@@ -135,11 +140,11 @@ export function TradePaperSegment() {
 }
 
 type TradeRow = { line: string; r: string; tone: string | null };
-type NamedTrade = TradeRow & { axis: string; name: string; fullName: string };
+type NamedTrade = TradeRow & { axis: string; name: string };
 type StrategyRow = { axis: string; name: string; record: string; said: string; net: string; tone: string | null; trades: TradeRow[]; link: string };
-type HistoryView = {
-  state: "unread" | "none" | "here"; head: string; short: string | null; tradesNote: string | null;
-  summary: { closed: string; record: string; net: string | null; tone: string | null } | null; strategies: StrategyRow[] | null; trades: NamedTrade[];
+type History = {
+  head: string; note: string; unread: string | null; leftOut: string | null; tradesNote: string | null;
+  summary: { closed: string; record: string; net: string; tone: string | null } | null; strategies: StrategyRow[]; trades: NamedTrade[];
 };
 
 const rCell: React.CSSProperties = { fontFamily: MONO, fontSize: 12.5, fontWeight: 600, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", flexShrink: 0 };
@@ -149,44 +154,39 @@ const smallNote: React.CSSProperties = { fontFamily: UI, fontSize: 11.5, color: 
 /** The coin panel's PAPER HISTORY fold: one tap opens the content itself. The caller keys it by coin, so a new coin
  *  starts folded and on By strategy. */
 export function CoinPaperHistory({ coin }: { coin: string }) {
-  const { wire } = useWire();
-  const v = coinHistoryView(wire, coin) as HistoryView;
+  const { data } = useHistory(coin);
   return (
     <details style={{ borderBottom: `1px solid ${C.border}` }}>
       <summary style={{ minHeight: 44, cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
           <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
         </div>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, textAlign: "right" }}>{wire === undefined ? "reading…" : v.head}</span>
+        <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog, textAlign: "right" }}>{data === undefined ? "reading…" : data === null ? "unread right now" : data.head}</span>
       </summary>
-      {wire !== undefined && <HistoryBody v={v} />}
+      {data === undefined ? null : data === null
+        ? <div style={{ ...smallNote, paddingBottom: 12 }}>Couldn’t read the paper trades just now. It retries while this panel is open.</div>
+        : <HistoryBody v={data} />}
     </details>
   );
 }
 
-function HistoryBody({ v }: { v: HistoryView }) {
+function HistoryBody({ v }: { v: History }) {
   const [byStrategy, setByStrategy] = useState(true);
   const [openAxis, setOpenAxis] = useState<string | null>(null);
-  if (v.state !== "here") {
-    return <div style={{ ...smallNote, paddingBottom: 12 }}>{v.state === "unread" ? "Couldn’t read the paper trades just now. It retries every minute." : v.short ?? "No strategy has closed a paper trade here yet."}</div>;
-  }
-  const list = byStrategy ? v.strategies : null; // null = the trades (also an older reply with no strategy rows)
+  const gaps = [v.leftOut, v.unread].filter(Boolean).join(" ");
+  if (!v.summary) return <div style={{ ...smallNote, paddingBottom: 12 }}>{gaps || "No strategy has closed a paper trade here yet."}</div>;
   return (
     <div style={{ padding: "4px 0 12px" }}>
-      {v.summary && (
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontFamily: MONO, fontSize: 12, color: C.text.fog }}>
-          <span>{v.summary.closed} · {v.summary.record}</span>
-          {v.summary.net && <span style={{ whiteSpace: "nowrap" }}>net <span style={{ ...rCell, color: rColor(v.summary.tone) }}>{v.summary.net}</span></span>}
-        </div>
-      )}
-      {v.strategies && (
-        <div role="group" aria-label="Show paper history" className="nx-seg" style={{ marginTop: 10 }}>
-          <button type="button" className="nx-seg-item nx-hit" aria-pressed={byStrategy} onClick={() => setByStrategy(true)}>By strategy</button>
-          <button type="button" className="nx-seg-item nx-hit" aria-pressed={!byStrategy} onClick={() => setByStrategy(false)}>Trades</button>
-        </div>
-      )}
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontFamily: MONO, fontSize: 12, color: C.text.fog }}>
+        <span>{v.summary.closed} · {v.summary.record}</span>
+        <span style={{ whiteSpace: "nowrap" }}>net <span style={{ ...rCell, color: rColor(v.summary.tone) }}>{v.summary.net}</span></span>
+      </div>
+      <div role="group" aria-label="Show paper history" className="nx-seg" style={{ marginTop: 10 }}>
+        <button type="button" className="nx-seg-item nx-hit" aria-pressed={byStrategy} onClick={() => setByStrategy(true)}>By strategy</button>
+        <button type="button" className="nx-seg-item nx-hit" aria-pressed={!byStrategy} onClick={() => setByStrategy(false)}>Trades</button>
+      </div>
       <div style={{ marginTop: 6 }}>
-        {list ? list.map((s, i) => {
+        {byStrategy ? v.strategies.map((s, i) => {
           const open = openAxis === s.axis;
           return (
             <div key={s.axis} style={{ borderTop: i ? `1px solid ${C.border}` : "none" }}>
@@ -209,14 +209,14 @@ function HistoryBody({ v }: { v: HistoryView }) {
           );
         }) : v.trades.map((t, i) => (
           <div key={`${t.axis}-${i}`} style={{ padding: "7px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
-            <Link to={`/proof/paper/${t.axis}`} title={t.fullName} style={{ fontFamily: UI, fontSize: 13.5, color: C.text.bright, textDecoration: "none", lineHeight: 1.4 }}>{t.name}</Link>
+            <Link to={`/proof/paper/${t.axis}`} style={{ fontFamily: UI, fontSize: 13.5, color: C.text.bright, textDecoration: "none", lineHeight: 1.4 }}>{t.name}</Link>
             <Trade t={t} />
           </div>
         ))}
       </div>
-      {!list && v.tradesNote && <div style={{ ...smallNote, marginTop: 6 }}>{v.tradesNote}</div>}
-      {v.short && <div style={{ ...smallNote, marginTop: 6 }}>{v.short}</div>}
-      <div style={{ ...smallNote, marginTop: 6 }}>{HISTORY_LINE}</div>
+      {!byStrategy && v.tradesNote && <div style={{ ...smallNote, marginTop: 6 }}>{v.tradesNote}</div>}
+      {gaps && <div style={{ ...smallNote, marginTop: 6 }}>{gaps}</div>}
+      <div style={{ ...smallNote, marginTop: 6 }}>{v.note}</div>
     </div>
   );
 }
