@@ -196,7 +196,7 @@ test("index.html's <link rel=icon> tags all point at real files, are cache-buste
   }
   assert.equal(new Set(hrefs.map((h) => h.split("?v=")[1])).size, 1, "one version for every icon link");
   for (const f of ["/favicon.ico", "/favicon-48x48.png", "/favicon-192x192.png", "/favicon.svg"]) assert.ok(hrefs.some((h) => h.startsWith(`${f}?v=`)), `${f} is linked`);
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png" \/>/, "apple-touch-icon stays linked");
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png\?v=\d+" \/>/, "apple-touch-icon stays linked and versioned like the favicons");
 });
 
 test("manifest.json: every non-maskable icon is a file that exists and was checked opaque above", () => {
