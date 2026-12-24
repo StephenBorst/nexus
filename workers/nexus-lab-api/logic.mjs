@@ -2696,10 +2696,10 @@ export function catalystHouseCall(impact, opts = {}) {
   };
 }
 
-// ── FUNDING-TICKET verdict — server twin of MispricedBoard's honest edge test ─
+// ── FUNDING-TICKET verdict — server twin of FundingRead's honest edge test ─
 // Grok: a FADE requires funding to be STRETCHED vs its OWN p25–p75 range (pierces the
 // band), not merely high in absolute terms. ≥8 points needed; null = can't confirm → WATCH.
-// Kept in lockstep with the client fundingStretched (MispricedBoard.tsx) so the share card
+// Kept in lockstep with the client fundingStretched (FundingRead.tsx) so the share card
 // can never drift from the ticket the user is looking at.
 export function fundingStretched(fundingValues) {
   const fs = (fundingValues || []).filter((f) => Number.isFinite(f));

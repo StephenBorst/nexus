@@ -39,7 +39,7 @@ test("the drawer is mounted app-wide and coin names open it from the Board, Smar
   }
   const drawer = read("../components/MarketDrawer.tsx");
   assert.match(drawer, /\/intel\/market\//);
-  assert.match(drawer, /MARKET_READ_FOOTER/);
+  assert.match(drawer, /Unread just now: \{data\.unread\.join/, "a board that failed is still named");
   assert.match(drawer, /useEscapeKey\(close/);
 });
 

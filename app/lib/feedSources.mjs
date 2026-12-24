@@ -15,6 +15,11 @@ export const TABLE_URL = `${API}/intel/table`;
 export const TABLE_COPY = "nx_table_last_v1";
 export const tableOk = (b) => Array.isArray(b?.rows) && b.rows.length > 0;
 
+/** Every fee on the liquid perps (GET /intel/mispriced): the Crowd board and the full funding read behind a row. */
+export const FEES_URL = `${API}/intel/mispriced`;
+export const FEES_COPY = "nx_fees_last_v1";
+export const feesOk = (b) => Array.isArray(b?.markets) && b.markets.length > 0;
+
 /** The scoreboard (GET /intel/axis-backtest): /proof and its studies page. It stamps its build as an ISO `asOf`. */
 export const BOARD_URL = `${API}/intel/axis-backtest`;
 export const BOARD_COPY = "nx_proof_board_last_v1";

@@ -46,7 +46,7 @@ export function CommandPalette({ onSelectTab }: { onSelectTab: (t: TabId) => voi
     return [
       tab("boards", "Boards", "market intel scan funding oi movers table"),
       tab("smart", "Smart Money", "top traders hyperliquid whales copy signal mispriced funding edge fade crowd overpaying gaps"),
-      { id: "nav:conviction", label: "Stretched Funding", hint: "board", keywords: "stretched funding conviction scanner crowded fade smart money callers where to look", run: () => navigate("/lab?lens=funding") },
+      { id: "nav:conviction", label: "Crowd", hint: "board", keywords: "crowd fee crowd vs top wallets positioning divergent stretched funding conviction scanner crowded fade smart money callers where to look", run: () => navigate("/lab?lens=crowd") },
       tab("thesis", "Call", "post a call thesis engine plan position size r:r"),
       tab("agent", "Trading Agent", "autonomous bot automate"),
       tab("copies", "Copy Trades", "follow mirror"),

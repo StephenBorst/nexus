@@ -29,6 +29,9 @@ export const JOBS = Object.freeze([
   // The OKX open-interest recorder (okxOi.mjs): stamped when every coin is up to date. It refills missed hours from OKX's
   // own 60 days, so a late day costs nothing: the daily line is enough.
   { id: "okxoi", label: "OKX open interest", maxMin: 24 * 60 },
+  // Global positioning (globalPositioning.mjs): stamped when the hour is recorded. Hyperliquid serves no past open interest,
+  // so a missed hour is gone, but nothing trades on it: a line in the daily digest, no alert.
+  { id: "gpos", label: "Hyperliquid positioning", maxMin: 180 },
   // The wallet sweep (routes-smart.mjs sweepTrackedXray, every 12h): stamped only when it read most of its wallets
   // (xraySweepHealth.mjs sweepOk). 26h = one bad run is forgiven (the next still stores that day's row); two in a row alert.
   { id: "xraysweep", label: "wallet sweep", maxMin: 26 * 60, alert: true,

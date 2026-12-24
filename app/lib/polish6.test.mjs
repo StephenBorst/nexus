@@ -10,7 +10,7 @@ import { flagShort, flagLabel, FLAG_SHORT, FLAG_LABEL } from "./intelTape.mjs";
 const src = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 test("the card's guide is a '? How to read' toggle, closed by default, and the card takes the full width when closed", () => {
-  const s = src("app/pages/lab/MispricedBoard.tsx");
+  const s = src("app/pages/lab/FundingRead.tsx");
   assert.match(s, /\? How to read/);
   assert.match(s, /localStorage\.getItem\("nx_ticket_legend_v2"\) === "1"/, "closed unless the viewer opened it");
   assert.match(s, /isMobile \|\| !legendOpen \? "block" : "grid"/);

@@ -7,7 +7,7 @@
 import { swrServe } from "./swrCache.mjs";
 import { readRows } from "../../app/lib/signals.mjs";
 import { REGISTERED_READS } from "../../app/lib/readPipeline.mjs";
-import { coinRuns, coinHistory, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
+import { coinRuns, coinHistory, finishCoinHistory, historyShort, lastPaperEvents } from "../../app/lib/wirePipeline.mjs";
 import { pipelineStatus } from "../../app/lib/wireStatus.mjs";
 import { withCloseWrapsWire } from "../../app/lib/paperCloseWrap.mjs";
 import { readVolAt } from "./closeWrapVol.mjs";
@@ -20,7 +20,7 @@ import { SURGE_STATE_KEY } from "./surgeWatch.mjs";
 import { readJsonStrict } from "./strictRead.mjs";
 import { json } from "./shared.mjs";
 
-export const WIRE_CACHE_KEY = "intel:wire:v9"; // v9 (2026-12-23): `pipeline` = running / live / stopped counts, no stage or verdict rows; v8 (2026-12-11): + SURGE rows (the 15m volume surge track, BTC / ETH / SOL, graduated from shadow, borst); v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
+export const WIRE_CACHE_KEY = "intel:wire:v10"; // v10 (2026-12-24): `coinHistory` + `strategies` (wins, losses, net R each, newest trades) and `coinHistoryShort`; v9 (2026-12-23): `pipeline` = running / live / stopped counts, no stage or verdict rows; v8 (2026-12-11): + SURGE rows (the 15m volume surge track, BTC / ETH / SOL, graduated from shadow, borst); v7 (2026-12-10): − `runs` (the paper peeks; open runs live on the Hero Table, borst); v6 (2026-12-04): + `summary` on each released cluster (the stored brief); v5 (2026-12-04): + `released` (macro prints out in the last 18h, macroPrints.mjs) + MACRO stream rows; v4 (2026-11-30): + `coinHistory` (closed paper trades per coin); v2 (2026-11-29): + `pipeline` (the board's own counts) + `runs` (paper peeks); v3: + `coins` (paper on one coin) + `paperRecent` (the quiet state)
 export const WIRE_SEEN_KEY = "intel:wire:seen:v1";
 export const WIRE_TTL_MS = 60_000;
 const SOURCE_TIMEOUT_MS = 8_000;
@@ -63,7 +63,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   const coins = sc ? coinRuns(sc, paperRuns, now) : null;
   // Close post-mortem wraps (borst 2026-12-07, synthesis pass step 4): one finished string on each closed trade here.
   const closes = withCloseWrapsWire(sc ? coinHistory(sc, paperRuns) : null, { paperRuns, volAt: sc ? await readVolAt(env) : null });
-  const coinHist = closes.coinHistory;
+  const coinHist = finishCoinHistory(closes.coinHistory);
   const paperRecent = sc ? lastPaperEvents(sc, paperRuns) : [];
   // Macro prints out in the last 18h (borst 2026-12-04): the stored records (macroResolve.mjs) + any release the
   // calendar shows as out that isn't recorded yet. Same id every build (`macro-<at>`), so a row updates in place.
@@ -101,7 +101,7 @@ export async function composeWire(env, { dispatch, news = (e) => readNews(e), re
   for (const u of closes.unread) unread.push(u);
   if (surgeUnread) unread.push("volume surges");
   if (wire && Array.isArray(wire.sources)) for (const s of wire.sources) if (!s.ok) unread.push(`news: ${s.name}`);
-  return { v: 9, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, paperRecent };
+  return { v: 10, builtAt: now, rows, upcoming: upcomingRows(cal?.events, now), released, unread, pipeline, coins, coinHistory: coinHist, coinHistoryShort: historyShort(REGISTERED_READS.map((r) => r.axis), paperRuns), paperRecent };
 }
 
 export async function handleWire(parts, request, env, deps = {}) {

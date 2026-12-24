@@ -80,7 +80,7 @@ test("every share site routes through xShareHref and imports it from the one lib
   const wired = [
     "app/utils/shareIdentity.ts", "app/lib/xHandleCard.mjs", "app/lib/recordShare.mjs",
     "app/lib/xBoardCard.mjs", "app/lib/callShare.mjs", "app/components/SignalsNavButton.tsx", "app/components/PriceAlertsBox.tsx",
-    "app/pages/trader/index.tsx", "app/pages/lab/SharePoster.tsx", "app/pages/lab/MispricedBoard.tsx", "app/pages/lab/DecisionBoard.tsx",
+    "app/pages/trader/index.tsx", "app/pages/lab/SharePoster.tsx", "app/pages/lab/FundingRead.tsx", "app/pages/lab/DecisionBoard.tsx",
     "app/pages/lab/LiveRead.tsx", "app/pages/feed/index.tsx", "app/pages/thesis/index.tsx", "app/pages/proof/PaperRun.tsx",
     "app/lib/flowFilters.mjs",
   ];

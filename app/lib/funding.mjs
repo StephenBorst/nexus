@@ -7,7 +7,7 @@
 // funding interval and seven sites still annualize at the old cadence, with no test to
 // catch it because each one "looks right" on its own.
 //
-// Deliberately NOT a formatting module. Display lives where it is rendered (MispricedBoard
+// Deliberately NOT a formatting module. Display lives where it is rendered (FundingRead
 // owns fmt8h/fmtYr); duplicating those here would recreate the two-sources-of-truth problem
 // this file exists to remove. This is the constant and the one arithmetic that applies it.
 //

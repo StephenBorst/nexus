@@ -37,7 +37,7 @@ import { openMarket, openBracket } from "@/lib/marketDrawerEvent.mjs";
 import { bracketOffer } from "@/lib/bracketHandoff.mjs";
 import { boardsAt, boardForColumn } from "@/lib/intelLenses.mjs";
 import {
-  TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, gapCell, smartCell, forecastCell,
+  TABLE_COLUMNS, DEFAULT_SORT, nextSort, usdShort, fundingCell, oiVolCell, volCell, smartCell, forecastCell,
   newsCell, readsCell, yourCoinsFirst, yourMarks, openCallCoins, sinceLook, sinceLookCell,
   TABLE_INTRO, tableColumns, rowBadges, leanPoint, rangePoint, fundingWord, fundingEvery, INLINE_COLUMNS,
 } from "@/lib/marketTable.mjs";
@@ -49,6 +49,7 @@ import { TABLE_URL, TABLE_COPY, tableOk, statusUrl, statusOk } from "@/lib/feedS
 import { FeedAgeLine } from "@/components/FeedAgeLine";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
 import { CoinLogo } from "@/components/CoinLogo";
+import { EveryTag, LeanMark } from "./marketMarks";
 import { resolvePerpSymbol } from "@/lib/ticker.mjs";
 
 // Read through the Lab feed (Spine S2, 2026-12-11): the Hero Table's one request and its saved copy (TABLE_COPY), drawn
@@ -81,25 +82,6 @@ function PastPill({ on, word, children }: { on: boolean; word?: string | null; c
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end" }}>
       <span style={{ color: SIGNAL.watch, fontWeight: 600, background: SIGNAL.watchBg, border: `1px solid ${LINE.watch}`, borderRadius: 4, padding: "1px 5px" }}>{children}</span>
       {word && <span style={{ fontFamily: MONO, fontSize: 9.5, color: SIGNAL.watch, marginTop: 2 }}>{word}</span>}
-    </span>
-  );
-}
-
-/** How often a market charges, when it isn't every 8h. Sits left of the number, so the digits stay lined up. */
-function EveryTag({ every }: { every: string | null }) {
-  if (!every) return null;
-  return <span title={`This market charges every ${every}. The rate shown is scaled to 8h, so rows compare.`} style={{ fontFamily: MONO, fontSize: 9.5, fontWeight: 400, color: C.text.muted, marginRight: 5 }}>{every}</span>;
-}
-
-/** Top wallets' lean as a dot on a short track: short end left, long end right, a tick at even. Ink, never green/red. */
-function LeanMark({ p }: { p: { pos: number; side: string } | null }) {
-  if (!p) return null;
-  const leaning = p.side === "LONG" || p.side === "SHORT";
-  return (
-    <span aria-hidden="true" title="Tracked wallets: short end left, long end right" style={{ display: "block", position: "relative", width: 40, height: 8, margin: "4px 0 0 auto" }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: 3.5, height: 1, background: C.borderStrong }} />
-      <span style={{ position: "absolute", left: "50%", top: 1, width: 1, height: 6, background: C.borderStrong }} />
-      <span style={{ position: "absolute", left: `calc(${p.pos * 100}% - 3px)`, top: 1, width: 6, height: 6, borderRadius: "50%", background: leaning ? C.text.bright : C.text.muted }} />
     </span>
   );
 }
@@ -248,7 +230,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             </div>
           </div>
 
-          {/* Line 2: Compact 3-cell metric strip showing Crowd fee (8h), OI/Vol (Open bets vs traded), and Gap (Exchange gap) + Top wallets badge */}
+          {/* Line 2: fee (8h) · OI/Vol · 24h vol in dollars · top wallets. 24h vol took the exchange gap's place (borst 2026-12-24). */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, padding: "6px 10px", borderRadius: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
@@ -259,30 +241,24 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
               <PastPill on={r.oiVolPast}>{oiVolCell(r)}</PastPill>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "center" }}>
-              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Gap</span>
-              <span style={{ color: r.gap == null ? C.text.muted : C.text.fog }}>{gapCell(r)}</span>
+              <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>24h vol</span>
+              <span style={{ whiteSpace: "nowrap", color: r.volUsd == null ? C.text.muted : C.text.fog }}>{volCell(r)}</span>
             </div>
             {r.smart && (
               <div style={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-end" }}>
                 <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Top wallets</span>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                   <span style={{ color: r.smart.side === "NONE" ? C.text.muted : C.text.bright }}>{smartCell(r)}</span>
                   <LeanMark p={leanPoint(r.smart)} />
                 </div>
               </div>
             )}
           </div>
-          {(() => {
-            const tags = rowBadges(r), rp = rangePoint(live[`PERP_${r.coin}_USDC`]);
-            return tags.length > 0 || rp ? (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
-                  {tags.map((b) => <span key={b.id} title={b.title} className="nx-badge-pill" style={{ color: C.text.fog, fontSize: 9 }}>{b.text}</span>)}
-                </div>
-                <RangeMark p={rp} w={96} mt={0} />
-              </div>
-            ) : null;
-          })()}
+          {rowBadges(r).length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0 }}>
+              {rowBadges(r).map((b) => <span key={b.id} title={b.title} className="nx-badge-pill" style={{ color: C.text.fog, fontSize: 9 }}>{b.text}</span>)}
+            </div>
+          )}
         </div>
 
         {asking && (
@@ -350,7 +326,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
         </td>
         {shows("funding") && td(<PastPill on={!!r.fundingPast} word={fundingWord(r)}><EveryTag every={fundingEvery(r)} />{fundingCell(r)}</PastPill>)}
         {shows("oiVol") && td(<PastPill on={r.oiVolPast}>{oiVolCell(r)}</PastPill>)}
-        {shows("gap") && td(gapCell(r), { dim: r.gap == null })}
+        {shows("vol") && td(volCell(r), { dim: r.volUsd == null })}
         {shows("smart") && td(<>{smartCell(r)}<LeanMark p={leanPoint(r.smart)} /></>, { dim: !r.smart || r.smart.side === "NONE" })}
         {shows("forecast") && td(forecastCell(r), { dim: !r.forecast || r.forecast.divergent === 0 })}
         {shows("news") && td(newsCell(r), { dim: !r.news })}

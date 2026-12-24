@@ -94,8 +94,8 @@ test("fearGreedMark: a dot on 0–100, 'extreme' only in the source's own words"
   assert.equal(fearGreedMark(null), null, "unread is unread, never 0");
 });
 
-test("stretchedCount: every market past a line (uncapped), split funding vs OI; breadthMarks one per market", async () => {
-  const { stretchedCount, breadthMarks, flaggedMarkets } = await import("./intelTape.mjs");
+test("stretchedCount: every market past a line (uncapped), split funding vs OI; breadthSplit the longs' share", async () => {
+  const { stretchedCount, breadthSplit, flaggedMarkets } = await import("./intelTape.mjs");
   const assets = [
     ...Array.from({ length: 10 }, (_, i) => ({ name: `L${i}`, funding: 0.1 + i / 100, oi: 1e6, volume: 5e6 })),
     { name: "S", funding: -0.05, oi: 1e6, volume: 5e6 },
@@ -104,7 +104,13 @@ test("stretchedCount: every market past a line (uncapped), split funding vs OI; 
   ];
   assert.deepEqual(stretchedCount(assets), { funding: 11, oi: 1, total: 12 });
   assert.equal(flaggedMarkets(assets).length, 8, "the card list stays capped; the count doesn't");
-  assert.deepEqual(breadthMarks(assets).filter((m) => m.longsPay).length, 12);
+  const b = breadthSplit(assets);
+  assert.deepEqual([b.longs, b.shorts, b.flat, b.total, b.left, b.right], [12, 1, 0, 13, "12 longs", "1 short"]);
+  assert.equal(b.pos, (12 / 13) * 100);
+  const f = breadthSplit([{ funding: 0.01 }, { funding: 0 }, { funding: null }, { funding: "x" }, { funding: -0.02 }, { funding: -0.01 }]);
+  assert.deepEqual([f.total, f.flat, f.left, f.right], [4, 1, "1 long", "2 shorts"], "zero = nobody pays; an unread rate is counted nowhere");
+  assert.equal(breadthSplit([]), null, "nothing read = no bar, never 0 of 0");
+  assert.equal(breadthSplit(null), null);
   assert.deepEqual(stretchedCount(null), { funding: 0, oi: 0, total: 0 });
 });
 

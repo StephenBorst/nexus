@@ -30,6 +30,17 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
   served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
   title shows only in the Lab's tab (`titled`).
+- **Boards, one row a coin** (borst 2026-12-24; wins over every older line here about Crowd fee, Crowd vs top wallets, the market table's
+  Gap column, the snapshot's tally marks or the paper toasts):
+  - **Crowd** (`CrowdBoard.tsx`, rules `app/lib/crowdBoard.mjs`, tested) replaced both boards: fee (8h) with its percentile among the coin's
+    own last 100 charges (Orderly's public history, read by the browser, 2 at a time, `useFeeHistory.ts`) beside top wallets S · L. Filters
+    All · Divergent · High fee; a tap opens the fee's schedule. **Divergent = a fee of 12%+ a year paid by one side while the top wallets (2×
+    rule) sit on the other**: +0.01% per 8h is Orderly's base rate, never a crowd. `?lens=funding` / `positioning` still open it (`MOVED`).
+    The old detail view (charts, history, the fade as a draft) = `FundingRead.tsx`, behind "Charts and history".
+  - **Every market:** 24h vol in dollars took the exchange gap's place (borst: dollars, not OI change), and the phone card has no range bar. The gap
+    lives on Exchanges and in the coin panel.
+  - **Market snapshot:** funding = one split bar, "25 longs / 5 shorts" (`breadthSplit`), no marks per market.
+  - **Paper toasts:** two at most, the strategy's short name (`readTitle`), swipe either way or ×.
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
@@ -1111,6 +1122,14 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   (the rule's first run; the backfill and older rows carry no mark). Read by ONE
   registered read, oi_coil_break_okx (test-pinned); `GET /intel/okx-oi` = rows / missing / error + `arrivals` {inTime, late, stillMissing} per coin, `/intel/okx-oi/:coin` = the rows. Our `oi:hist`
   stays Orderly's: the existing OI reads never move to this series; a read on it is a new registration.
+- **Global positioning (`gpos:*`, `workers/nexus-lab-api/globalPositioning.mjs`, borst 2026-12-24):** RECORDING ONLY (test-pinned: no
+  read, bot, grader or archive names it; a strategy on it is a new registration). Hyperliquid's open interest (coins), mark, hourly
+  funding, premium and 24h volume for the 19 recorded coins from ONE call (`metaAndAssetCtxs`), `gpos:hl:{COIN}:{2026Q4}`, never
+  trimmed, `t` = when we had the answer. lab-api at :03, with :07 and :37 filling only what is missing. Hyperliquid serves no past open
+  interest: a missed hour is gone, never filled in. A failed read stores no row; the last reading is served with `ageMin` + `stale` (> 2h).
+  **OKX never stands in for Hyperliquid** (two venues' open interest differ; a splice would read as a flush): its own series sits beside
+  it, `okxoi:hist` (okxOi.mjs, not recorded twice) + settled funding for BTC / ETH / SOL (`gpos:okxfund:{COIN}`, ~92 days, heals itself).
+  `GET /intel/global-positioning` = each coin's last reading; `/:coin?days=30` (≤ 90) = the series. A future read uses `readHlPositioning`.
 - **Each side on its own** (borst 2026-11-16, pipeline-if-then.md, `PIPELINE_RULES.sideMinEvents` 20 / `sidePct` 50): a
   two-sided read reaches EDGE only if each side with ≥ 20 oos main-card events also beats ≥ 50% of its own random replays;
   `next` names the trailing side. Added after the engine review found level_reclaim / oi_div_reversal_4h reached PAPER on
@@ -1916,6 +1935,12 @@ every minute); open index `open1m:{wallet}:{id}` (`minuteIndex.mjs`, written at
   **"PAPER OPEN" chips: REMOVED** (borst 2026-12-06, Lab synthesis pass): open paper runs have ONE home, the Hero Table. **Quiet state** (`paperRecent`, `lastPaperEvents` / `paperEventLine`): under
   "Nothing new since your last look" (or an empty filter) the Wire shows LAST PAPER EVENTS, the newest 3 paper opens /
   closes across every read, any age. Counts and one trade's R each; no side tally, no sum, no grade.
+- **Coin drawer polish** (borst 2026-12-24; wins over older lines here on the panel's buttons, history and words): Trade · Post call ·
+  Watch + the Bracket ticket button are one pill (`nx-pill-silver`, "first call" is gone). PAPER HISTORY = ONE fold ("76 closed · 19
+  strategies"): closed, won / lost, net R, then By strategy (default, best net R first) | Trades. Net R is summed on the SERVER over every
+  closed trade on the coin (`coinHistory`, wirePipeline.mjs; `/intel/wire` v10), before fees and funding, said; strategies not fully
+  read are counted (`coinHistoryShort`). Green / red on an R only. Vol is said only when not NORMAL. Short names =
+  `app/lib/strategyNames.mjs` (a new registration adds its line, test-pinned). On screen: strategies, never "reads".
 - **Lab polish PR 1 (borst 2026-12-04):** tabs read Intel · Smart Money · Thesis Engine (ids unchanged; header "Nexus
   Thesis Engine"). **One price:** the tape (`NexusTicker`), the market table and the coin panel read ONE live feed
   (`useLiveRows`, useLivePrices.ts: Orderly futures every 5 s, our orderly-proxy only when Orderly fails); rules

@@ -22,8 +22,8 @@ import { RunsBoard } from "./RunsBoard";
 // Phase 3a (borst 2026-12-17): every non-default tab is its own chunk, prefetched once the page is idle (labTabs.lazy.ts).
 import {
   AnalyticsView, TradeLogAllView, TradeLogView, ThesisView, ThesisAnalyticsView, AgentView, CopiesView, MarketIntelView,
-  NewsWire, MarketTable, FlowMap, SmartMoneyView, MispricedBoard, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
-  PositioningBoard, FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
+  NewsWire, MarketTable, FlowMap, SmartMoneyView, CrowdBoard, CatalystBoard, ForecastDivergence, QSignals, DeepBoard,
+  FundingVenues, EventsCalendar, HoldersRoom, prefetchLabTabs,
   // Default-screen parts a cold first screen doesn't draw. Each waits in its OWN Suspense, so one never blanks the page.
   LabStanding, TimeStopReminder, NexusBriefing, DecisionBoard, CreatorEarnings, NexusPro, CommandPalette, PaperToasts,
 } from "./labTabs.lazy";
@@ -377,10 +377,9 @@ export default function TheLabPage() {
           const pick = deepBoard || BOARD_PILL_DEFAULT;
           const renderBoard = (id: string) => {
             if (id === "news") return <NewsWire />;
-            if (id === "funding") return <MispricedBoard />;
+            if (id === "crowd") return <CrowdBoard />;
             if (id === "venues") return <FundingVenues />;
             if (id === "calendar") return <EventsCalendar />;
-            if (id === "positioning") return <PositioningBoard trades={connected ? processedTrades : undefined} onClose={() => setDeepBoard(null)} />;
             if (id === "catalysts") return <CatalystBoard />;
             if (id === "forecast") return <ForecastDivergence />;
             if (id === "qsignals") return <QSignals address={rootWalletAddress} />;
@@ -391,7 +390,7 @@ export default function TheLabPage() {
               {/* Your open positions' risk leads the Lab's home, on every screen; nothing is drawn without a position. */}
               <RiskDeskPanel />
               <BoardPills pills={boardPills()} pick={pick} onPick={(id) => setDeepBoard(id)} isMobile={isMobile} />
-              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape" || pick === "positioning"} />}
+              {pick === "table" ? <MarketTable /> : <DeepBoard id={pick} onClose={() => setDeepBoard(null)} render={renderBoard} bare={pick === "tape"} />}
             </>
           );
         })()}

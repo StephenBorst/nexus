@@ -20,14 +20,12 @@ test("one ticker label: a Mythos market reads as its base, plain markets unchang
   assert.equal(perpSymbolOf({ coin: "ETH" }), "PERP_ETH_USDC");
 });
 
-test("Crowd fee + Crowd vs smart money print the label, keep the key", () => {
-  const crowd = code("../pages/lab/MispricedBoard.tsx");
+test("Crowd and its full read print the label, keep the key", () => {
+  const crowd = code("../pages/lab/FundingRead.tsx");
   assert.doesNotMatch(crowd, /(?<!coinLabel\()\$\{m\.coin\}/, "every ${m.coin} in a string is labelled");
   assert.doesNotMatch(crowd, />\{m\.coin\}</, "no raw coin rendered");
-  assert.match(crowd, /perpHref = `\/perp\/\$\{perpSymbolOf\(m\)\}`/, "the Trade link opens the market's own symbol");
   assert.match(crowd, /<ProjectionBand symbol=\{perpSymbolOf\(m\)\} \/>/);
-  const pos = code("../pages/lab/PositioningBoard.tsx");
-  assert.doesNotMatch(pos, /\{r\.coin\}<\/span>|on \$\{r\.coin\}/, "labels, not keys");
+  assert.doesNotMatch(code("../pages/lab/CrowdBoard.tsx"), />\{r\.key\}</, "labels, not keys");
   assert.match(src("../components/CoinLink.tsx"), /\{children \?\? coinLabel\(coin\)\}/, "every coin tap shows the label");
 });
 

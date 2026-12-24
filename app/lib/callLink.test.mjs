@@ -99,8 +99,8 @@ test("boards with a lean SUGGEST the side; boards where the trader tapped it COM
   assert.doesNotMatch(sm, /"smart-consensus"/);
   assert.match(sm, /openThesis\(e\.sym, e\.side, "smart-open", \{ w: short\(e\.addr\) \}\)/);
   assert.doesNotMatch(sm, /THESIS_DRAFT_KEY|notes: note|p \* 0\.97\) : undefined/, "no machine note, no flat 3% / 6% levels in the thesis draft");
-  const pos = code("../pages/lab/PositioningBoard.tsx");
-  assert.match(pos, /handOffCall\(resolvePerpSymbol\(r\.coin, Object\.keys\(liveRows \|\| \{\}\)\), r\.crowdFade, navigate, "crowd-smart", \{\s*chosen: false,/);
+  const pos = code("../pages/lab/CrowdBoard.tsx");
+  assert.match(pos, /handOffCall\(r\.symbol, fade, navigate, "crowd-smart", \{ chosen: false,/);
   assert.doesNotMatch(pos, /THESIS_DRAFT_KEY|notes:/, "no sentence of ours in the trader's call");
   const fd = code("../pages/lab/ForecastDivergence.tsx");
   assert.match(fd, /handOffCall\(m\.symbol \|\| coin, side, navigate, "forecast-divergence", \{ facts \}\)/, "the trader picks Long / Short there");

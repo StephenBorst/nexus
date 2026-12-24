@@ -6,15 +6,15 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const visible = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 
-test("Positioning: funding + wallets agreeing is 'same way', never confluence or conviction; sides in ink", () => {
-  const s = visible(read("../pages/lab/PositioningBoard.tsx"));
-  assert.doesNotMatch(s, /label: "◆ CONFLUENCE"|confluence tightens|High-conviction|◆ draft|◆ MY MARKETS|it’s <b[^>]*>confluence/);
-  assert.doesNotMatch(s, /"#3ecf8e"|"#f7525f"/);
-  assert.match(s, /not measured together/);
+test("Crowd: funding beside the wallets is a fact about two inputs, never confluence or conviction; sides in ink", () => {
+  const ui = visible(read("../pages/lab/CrowdBoard.tsx")), rules = visible(read("./crowdBoard.mjs"));
+  for (const s of [ui, rules]) assert.doesNotMatch(s, /confluence|conviction|\bedge\b|\bscore\b|better odds|smart money/i);
+  assert.doesNotMatch(ui, /C\.pos|C\.neg|"#3ecf8e"|"#f7525f"/);
+  assert.match(rules, /The two together aren’t measured/);
 });
 
 test("Funding board: the ungraded FADE verdict doesn't wear the scoreboard's ◆", () => {
-  const s = visible(read("../pages/lab/MispricedBoard.tsx"));
+  const s = visible(read("../pages/lab/FundingRead.tsx"));
   assert.doesNotMatch(s, /`◆ FADE \$\{m\.direction\}`|"◆ WATCHING"/);
 });
 

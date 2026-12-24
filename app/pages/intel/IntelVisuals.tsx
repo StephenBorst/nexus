@@ -5,7 +5,7 @@
 import { C, SIGNAL } from "@/config/theme";
 import {
   FUNDING_LONGS_PCT, FUNDING_SHORTS_PCT, OI_CONC_X, OI_ELEV_X, PCT_HIGH, PCT_LOW, LS_HEAVY_LONG, LS_HEAVY_SHORT,
-  fearGreedMark, stretchedCount, breadthMarks, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords, fmtUsdCompact,
+  fearGreedMark, stretchedCount, breadthSplit, lineTrack, ratioMark, percentileState, flagLabel, flagShort, flagLine, lsWords, fmtUsdCompact,
 } from "@/lib/intelTape.mjs";
 import { pressKey } from "@/utils/a11y";
 import { NOT_GRADED_CHIP } from "@/lib/notGradedChip.mjs";
@@ -23,11 +23,13 @@ type FG = { value: number; label: string } | null;
 
 const cap: React.CSSProperties = { fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.14em", textTransform: "uppercase", color: MUTED };
 
-// A rail with a dot (now) and ticks (the stated lines). Fixed scale; never fills.
-function Rail({ pos, ticks = [], dot = BRIGHT, beyond = false, height = 12 }: { pos: number | null; ticks?: number[]; dot?: string; beyond?: boolean; height?: number }) {
+// A rail with a dot (now) and ticks (the stated lines). Fixed scale; never fills. `split` = the rail is two shares of one
+// whole, divided at the dot: the left share in bone, the right one quiet.
+function Rail({ pos, ticks = [], dot = BRIGHT, beyond = false, height = 12, split = false }: { pos: number | null; ticks?: number[]; dot?: string; beyond?: boolean; height?: number; split?: boolean }) {
   return (
     <span style={{ position: "relative", display: "block", height }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: height / 2 - 1, height: 2, borderRadius: 1, background: C.border }} />
+      <span style={{ position: "absolute", left: 0, right: 0, top: height / 2 - 1, height: 2, borderRadius: 1, background: split ? C.borderStrong : C.border }} />
+      {split && pos != null && <span style={{ position: "absolute", left: 0, right: `${100 - pos}%`, top: height / 2 - 1, height: 2, borderRadius: 1, background: FOG }} />}
       {ticks.map((t, i) => <span key={i} style={{ position: "absolute", left: `${t}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: MUTED }} />)}
       {pos != null && <span style={{ position: "absolute", top: "50%", left: `${pos}%`, width: 9, height: 9, margin: "-4.5px 0 0 -4.5px", borderRadius: "50%", background: dot, boxShadow: `0 0 0 2px ${C.canvas}` }} />}
       {beyond && <span aria-hidden style={{ position: "absolute", right: -2, top: height / 2 - 7, fontFamily: MONO, fontSize: 10, color: dot }}>▸</span>}
@@ -38,9 +40,9 @@ function Rail({ pos, ticks = [], dot = BRIGHT, beyond = false, height = 12 }: { 
 // ── The strip: three visuals only, and the one line ──────────────────────────────────────────
 export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] | null; isMobile: boolean }) {
   const f = fearGreedMark(fg);
-  const marks = breadthMarks(assets ?? []) as { name: string; longsPay: boolean }[];
-  const pay = marks.filter((m) => m.longsPay).length;
+  const b = breadthSplit(assets);
   const s = stretchedCount(assets ?? []);
+  const label: React.CSSProperties = { ...cap, whiteSpace: "nowrap", ...(isMobile ? { fontSize: 8.5, letterSpacing: "0.08em" } : {}) };
   // three cells in one obsidian housing, split by hairlines on desktop (i = 0, 1, 2)
   const cell = (i: number): React.CSSProperties => ({ display: "flex", flexDirection: "column", gap: 6, minWidth: 0,
     ...(isMobile || i === 0 ? {} : { borderLeft: `1px solid ${C.border}`, paddingLeft: 20 }), ...(isMobile || i === 2 ? {} : { paddingRight: 20 }) });
@@ -53,7 +55,7 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
       <div style={{ position: "relative" }}>
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "0.95fr 1.25fr 0.85fr" : "1fr 1.2fr 0.8fr", gap: isMobile ? 8 : 0, minWidth: 0 }}>
         <div style={cell(0)} title="Market sentiment index from 0 (fear) to 100 (greed).">
-          <span style={{ ...cap, whiteSpace: "nowrap", ...(isMobile ? { fontSize: 8.5, letterSpacing: "0.08em" } : {}) }}>Fear / Greed</span>
+          <span style={label}>Fear / Greed</span>
           <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
             <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: f ? (f.extreme ? WATCH : BRIGHT) : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{f ? f.value : "—"}</span>
             <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{f ? (isMobile ? f.label : `${f.label} · alternative.me`) : "unread"}</span>
@@ -61,19 +63,17 @@ export function IntelStrip({ fg, assets, isMobile }: { fg: FG; assets: Asset[] |
           <Rail pos={f ? f.pos : null} dot={f?.extreme ? WATCH : BRIGHT} />
           <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT }}><span>fear 0</span><span>100 greed</span></span>
         </div>
-        <div style={cell(1)} title="Top markets ranked by open interest. Lit indicates long positions paying funding rate.">
-          <span style={cap}>Funding · Orderly</span>
+        <div style={cell(1)} title={`The biggest markets by open interest: on how many the longs pay the funding rate, and on how many the shorts do.${b?.flat ? ` On ${b.flat}, nobody pays right now.` : ""}`}>
+          <span style={label}>Funding · Orderly</span>
           <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
-            <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: marks.length ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{marks.length ? `${pay} of ${marks.length}` : "—"}</span>
-            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{marks.length ? "longs pay" : "unread"}</span>
+            <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: b ? BRIGHT : FAINT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{b ? `${b.longs} of ${b.total}` : "—"}</span>
+            <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{b ? "longs pay" : "unread"}</span>
           </span>
-          <span aria-hidden style={{ display: "flex", gap: 2, height: 12, alignItems: "center" }}>
-            {marks.map((m, i) => <span key={i} title={`${m.name}: ${m.longsPay ? "longs pay" : "shorts pay or flat"}`} style={{ flex: 1, height: m.longsPay ? 10 : 4, borderRadius: 1, background: m.longsPay ? C.accent : C.borderStrong }} />)}
-          </span>
-          <span style={{ fontFamily: MONO, fontSize: 9.5, color: FAINT }}>one mark per market, largest OI first</span>
+          <Rail pos={b ? b.pos : null} split />
+          <span style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: FAINT, whiteSpace: "nowrap" }}><span>{b ? b.left : "longs"}</span><span>{b ? b.right : "shorts"}</span></span>
         </div>
         <div style={cell(2)} title={`Past a stated line: funding above +${FUNDING_LONGS_PCT}% or below ${FUNDING_SHORTS_PCT}% per 8h, or open interest above ${OI_ELEV_X}× / ${OI_CONC_X}× 24h volume.`}>
-          <span style={cap}>Past a line</span>
+          <span style={label}>Past a line</span>
           <span style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "flex-start" : "baseline", gap: isMobile ? 2 : 8 }}>
             <span style={{ fontFamily: MONO, fontSize: isMobile ? 17 : 20, color: !assets ? FAINT : s.total ? WATCH : BRIGHT, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{assets ? s.total : "—"}</span>
             <span style={{ fontFamily: UI, fontSize: isMobile ? 11 : 12, color: MUTED, lineHeight: 1.25 }}>{assets ? `fund ${s.funding} · OI ${s.oi}` : "unread"}</span>
