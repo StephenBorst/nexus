@@ -9,8 +9,6 @@ import { useOverlayLock } from "@/hooks/useOverlayLock";
 import { NewsWire } from "@/pages/lab/NewsWire";
 import { CoinCrowd } from "@/components/CoinCrowd";
 import { CoinPaperRuns, CoinPaperStrip, CoinPaperHistory } from "@/components/CoinPaperRuns";
-import { postCallLabel } from "@/lib/coinCrowd.mjs";
-import { sharedJson } from "@/lib/sharedJson.mjs";
 import { PriceAlertsBox } from "@/components/PriceAlertsBox";
 import { useNavigate } from "react-router-dom";
 import { C, MONO, UI, RADIUS, SIGNAL } from "@/config/theme";
@@ -21,8 +19,7 @@ import { regimeFacts } from "@/lib/callLink.mjs";
 import { MARKET_EVENT, takePendingMarket, takePendingRead, clearPendingMarket, pinnedRead, BRACKET_EVENT, takePendingTicket, takePendingTicketSide } from "@/lib/marketDrawerEvent.mjs";
 import { BracketTicket } from "@/components/BracketTicket";
 import { InspectorSections } from "@/components/InspectorSections";
-import { MARKET_READ_FOOTER, marketCoin } from "@/lib/marketRead.mjs";
-import { wireWhen } from "@/lib/wire.mjs";
+import { marketCoin } from "@/lib/marketRead.mjs";
 import { useAccount } from "@orderly.network/hooks";
 import { useLabWallet } from "@/hooks/useLabAuth";
 import { useLiveRows, liveMark, liveChange24h } from "@/hooks/useLivePrices";
@@ -116,7 +113,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
     window.addEventListener(WATCH_EVENT, on);
     return () => window.removeEventListener(WATCH_EVENT, on);
   }, []);
-  const [pickSide, setPickSide] = useState(false); // "Post a call" asks the side here; the drawer never picks one
+  const [pickSide, setPickSide] = useState(false); // "Post call" asks the side here; the drawer never picks one
   // The Bracket Ticket (borst 2026-12-11, proposal #4): open on a Hero Table row's "Bracket" (a parked request for this
   // coin) or this panel's own button; it sits first in the scroll so it is on screen at once.
   const [ticket, setTicket] = useState(false);
@@ -139,15 +136,6 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
     return () => window.removeEventListener(BRACKET_EVENT, on);
   }, [coin]);
   useEffect(() => { if (ticket && scrollRef.current) scrollRef.current.scrollTop = 0; }, [ticket]);
-  // Open public calls on this coin (the callers section's own request, shared): "first" only when it reads 0.
-  const [callers, setCallers] = useState<unknown>(null);
-  useEffect(() => {
-    let alive = true;
-    setCallers(null);
-    sharedJson(`${AGENT_API}/theses/symbol/${encodeURIComponent(coin)}`).then((j: unknown) => { if (alive) setCallers(j); }).catch(() => { if (alive) setCallers(null); });
-    return () => { alive = false; };
-  }, [coin]);
-
 
   useEffect(() => {
     if (!coin) return;
@@ -184,7 +172,8 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
     else setAlertNote(r.error);
   };
 
-  const btn: React.CSSProperties = { flex: 1, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "11px 10px", borderRadius: RADIUS.md, cursor: "pointer", border: `1px solid ${C.borderStrong}`, background: "transparent", color: C.text.bright };
+  // Every action in the drawer's top block is one pill (borst 2026-12-24): .nx-pill-silver draws the radius, rim and sheen.
+  const pill: React.CSSProperties = { flex: 1, fontFamily: UI, fontSize: 13.5, fontWeight: 600, padding: "11px 6px", color: C.text.bright };
 
   return (
       <section role={modal ? "dialog" : "region"} aria-modal={modal ? true : undefined} aria-label={`${coin} market`} className="nx-fade-in nx-obsidian"
@@ -202,24 +191,24 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
         <div style={{ padding: "10px 18px 12px", borderBottom: `1px solid ${C.border}` }}>
           <CoinPaperStrip coin={coin} quiet target={PANEL_CARD_ID} style={{ marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="nx-pill-silver" style={{ ...btn, color: C.text.bright, borderRadius: 9999, background: undefined, border: undefined }} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
-            <button type="button" style={{ ...btn, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>{postCallLabel(callers)}</button>
-            <button type="button" aria-pressed={watchList.includes(coin)} className={watchList.includes(coin) ? "nx-pill-silver" : undefined} title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
+            <button type="button" className="nx-pill-silver" style={pill} onClick={() => { close(); navigate(`/perp/${resolvePerpSymbol(coin, Object.keys(live || {}))}`); }}>Trade</button>
+            <button type="button" className="nx-pill-silver" style={{ ...pill, color: pickSide ? C.text.muted : C.text.bright }} aria-expanded={pickSide} onClick={() => setPickSide((v) => !v)}>Post call</button>
+            <button type="button" aria-pressed={watchList.includes(coin)} className="nx-pill-silver" title={watchList.includes(coin) ? `Stop watching ${coin}` : `Watch ${coin} on Lab home`}
               onClick={() => { const r = toggleWatchCoin(coin); if (r.full) setAlertNote(`You watch ${WATCH_MAX} coins already. Unwatch one first.`); }}
-              style={{ ...btn, color: watchList.includes(coin) ? C.accent : C.text.fog, ...(watchList.includes(coin) ? { background: undefined, border: undefined } : { borderColor: C.borderStrong }) }}>
+              style={{ ...pill, color: watchList.includes(coin) ? C.accent : C.text.bright }}>
               {watchList.includes(coin) ? "★ Watching" : "☆ Watch"}
             </button>
           </div>
-          <button type="button" aria-expanded={ticket} onClick={() => { setTicketSide(null); setTicket((v) => !v); }}
-            style={{ ...btn, display: "block", width: "100%", marginTop: 8, color: ticket ? C.text.muted : C.text.bright }}>
+          <button type="button" className="nx-pill-silver" aria-expanded={ticket} onClick={() => { setTicketSide(null); setTicket((v) => !v); }}
+            style={{ ...pill, display: "block", width: "100%", marginTop: 8, color: ticket ? C.text.muted : C.text.bright }}>
             {ticket ? "Hide the bracket ticket" : "Bracket ticket · stop, target, size"}
           </button>
           {pickSide && (
             <div className="nx-fade-in" style={{ marginTop: 10 }}>
               <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, marginBottom: 8 }}>Your call on {coin}. Which way? Levels build from live price; you post it.</div>
               <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" style={btn} onClick={() => draftCall("LONG")}>↑ Long {coin}</button>
-                <button type="button" style={btn} onClick={() => draftCall("SHORT")}>↓ Short {coin}</button>
+                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("LONG")}>↑ Long {coin}</button>
+                <button type="button" className="nx-pill-silver" style={pill} onClick={() => draftCall("SHORT")}>↓ Short {coin}</button>
               </div>
             </div>
           )}
@@ -227,18 +216,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
         <div ref={scrollRef} style={{ overflowY: "auto", padding: "6px 18px 10px", flex: 1 }}>
           {ticket && <BracketTicket coin={coin} key={ticketKey} symbol={resolvePerpSymbol(coin, Object.keys(live || {}))} read={read} initialSide={ticketSide} market={data} onClose={() => setTicket(false)} />}
           <CoinPaperRuns coin={coin} hideQuiet id={PANEL_CARD_ID} style={{ background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, borderRadius: 0, padding: "12px 0", marginBottom: 0 }} />
-          {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
-          <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
-            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ fontFamily: MONO, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: C.text.bright, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 9, color: C.text.muted }}>▶</span> Paper History
-              </div>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: C.text.fog }}>Recent fills &amp; runs</span>
-            </summary>
-            <div style={{ paddingTop: 10 }}>
-              <CoinPaperHistory coin={coin} />
-            </div>
-          </details>
+          <CoinPaperHistory key={coin} coin={coin} />
 
           <details style={{ borderBottom: "1px solid " + C.border, padding: "12px 0" }}>
             <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -250,6 +228,7 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
             <div style={{ paddingTop: 10 }}>
               {state === "loading" && <div style={{ fontFamily: MONO, fontSize: 12, color: C.text.muted, padding: "18px 0" }}>Reading every board on {coin}…</div>}
               {state === "error" && <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, padding: "18px 0" }}>Couldn’t read {coin} right now. Try again in a moment.</div>}
+              {/* The Inspector (borst 2026-12-06): raw numbers, PRO presets, Advanced (collapsed), recent fills. Served lines. */}
               <InspectorSections coin={coin} pinned={read} onLeave={close} />
               {data?.lenses.map((l) => (
                 <div key={l.id} style={{ padding: "12px 0", borderBottom: "1px solid " + C.border }}>
@@ -295,14 +274,9 @@ export function MarketPanel({ coin, read = null, onClose, frame, modal = false }
             </div>
           </details>
 
-          {data && (
-            <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, padding: "12px 0 4px", lineHeight: 1.5 }}>
-              {MARKET_READ_FOOTER}{data.unread && data.unread.length ? ` Unread just now: ${data.unread.join(", ")}.` : ""}
-              {typeof data.builtAt === "number" && <> Read {wireWhen(data.builtAt, Date.now())}{wireWhen(data.builtAt, Date.now()) === "now" ? "" : " ago"}.</>}
-            </div>
-          )}
+          {!!data?.unread?.length && <div style={{ fontFamily: UI, fontSize: 12, color: C.text.muted, padding: "12px 0 0", lineHeight: 1.5 }}>Unread just now: {data.unread.join(", ")}.</div>}
           <button type="button" className="nx-text-action" onClick={ask}
-            style={{ display: "block", margin: "4px 0 calc(8px + var(--nx-safe-bottom, 0px))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
+            style={{ display: "block", margin: "12px 0 calc(8px + var(--nx-safe-bottom, 0px))", padding: 0, background: "none", border: "none", cursor: "pointer", fontFamily: UI, fontSize: 13, color: C.text.fog }}>
             Ask Nexus about {coin} <LxArrowRight size="1.05em" strokeWidth={2} aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.12em", marginLeft: 4, flexShrink: 0 }} />
           </button>
         </div>

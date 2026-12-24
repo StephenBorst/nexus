@@ -7,8 +7,9 @@ import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../components/MarketDrawer.tsx", import.meta.url), "utf8");
 const count = (s, re) => (s.match(re) || []).length;
-// Counts taken from origin/main before this PR (the tarball the branch was cut from).
-const ORIG = { hex: 0, rgba: 1, fetch: 1, effect: 9, toFixed: 1, onClick: 10, onKeyDown: 0, mono: 13, navigate: 1, handOffCall: 1, ariaExpanded: 2, escape: 1, minH: 0 };
+// Counts re-taken 2026-12-24: the first-call request left (one effect), and the PAPER HISTORY fold moved into CoinPaperRuns.tsx (one
+// mono header pair).
+const ORIG = { hex: 0, rgba: 1, fetch: 1, effect: 8, toFixed: 1, onClick: 10, onKeyDown: 0, mono: 11, navigate: 1, handOffCall: 1, ariaExpanded: 2, escape: 1, minH: 0 };
 const NOW = {
   hex: /#[0-9a-fA-F]{3,8}\b/g, rgba: /rgba?\(/g, fetch: /fetch\(/g, effect: /useEffect\(/g, toFixed: /toFixed\(/g, onClick: /onClick=/g,
   onKeyDown: /onKeyDown/g, mono: /MONO/g, navigate: /navigate\(/g, handOffCall: /handOffCall\(/g, ariaExpanded: /aria-expanded/g,
@@ -55,13 +56,14 @@ test("dialog semantics, scroll containment, scrim and Escape are untouched", () 
   assert.match(src, /marginLeft: "auto", background: "none", border: "none", color: C\.text\.muted, fontSize: 22/, "the close x keeps its look");
 });
 
-test("exact silver counts: Watch + Alert toggles (with aria-pressed) and the primary Trade CTA", () => {
-  assert.equal(count(src, /nx-pill-silver/g), 3);
+test("one pill for every top action: Trade, Post call, Watch, Bracket ticket and the two sides, plus the Alert toggle", () => {
+  assert.equal(count(src, /className="nx-pill-silver"/g), 6);
+  assert.equal(count(src, /style=\{pill\}|style=\{\{ \.\.\.pill/g), 6, "all six share one size, so the heights match");
+  assert.match(src, />Post call<\/button>/);
+  assert.doesNotMatch(src, /Post the first call|Post a call/);
   assert.equal(count(src, /aria-pressed=/g), 2);
-  assert.match(src, /aria-pressed=\{watchList\.includes\(coin\)\} className=\{watchList\.includes\(coin\) \? "nx-pill-silver" : undefined\}/);
+  assert.match(src, /aria-pressed=\{watchList\.includes\(coin\)\} className="nx-pill-silver"/);
   assert.match(src, /onClick=\{toggleAlert\} aria-pressed=\{watched\} className=\{watched \? "nx-pill-silver" : undefined\}/);
-  // The silver state drops the inline fill and border so the class can draw them; the idle state keeps its outline.
-  assert.equal(count(src, /background: undefined, border: undefined/g), 2);
   // Trade wears .nx-pill-silver as the primary CTA (no aria-pressed); Ask Nexus stays a plain text action.
   const trade = src.match(/<button[^>]*onClick=\{\(\) => \{ close\(\); navigate\(`\/perp[^>]*>/)?.[0] ?? "";
   assert.ok(trade);
@@ -76,10 +78,10 @@ test("fog on the section sub-heads and lens labels; the structural muted ink tha
   assert.equal(count(src, /color: C\.text\.fog, marginBottom: 4 \}\}>\{l\.label\}/g), 1);
   assert.equal(count(src, /color: C\.text\.fog, marginBottom: 2 \}\}>Callers on \{coin\}/g), 1);
   assert.equal(count(src, /color: C\.text\.fog, marginBottom: 2 \}\}>News on \{coin\}/g), 1);
-  assert.equal(count(src, /color: C\.text\.fog \}\}>(Recent fills &amp; runs|Funding \u00b7 Flow \u00b7 Smart Money \u00b7 Callers|Headlines &amp; triggers)/g), 3);
-  // Six muted inks moved to fog (16 -> 10): the lens label, Callers, News and the three section sub-heads. The arrows, footer, loading line, close x and lens body keep muted.
-  assert.equal(count(src, /C\.text\.muted/g), 10);
-  assert.equal(count(src, /C\.text\.fog/g), 13);
+  assert.equal(count(src, /color: C\.text\.fog \}\}>(Funding \u00b7 Flow \u00b7 Smart Money \u00b7 Callers|Headlines &amp; triggers)/g), 2);
+  // Six muted inks moved to fog (16 -> 10): the lens label, Callers, News and the three section sub-heads. The PAPER HISTORY header left for CoinPaperRuns.tsx (9 since 2026-12-24). The arrows, unread line, loading line, close x and lens body keep muted.
+  assert.equal(count(src, /C\.text\.muted/g), 9);
+  assert.equal(count(src, /C\.text\.fog/g), 11);
 });
 
 test("tabular-nums on the head price and the 24h change, and nowhere it would change layout", () => {
@@ -113,7 +115,6 @@ test("coin handoffs, bracket ticket and call drafting are byte-for-byte the same
   assert.match(src, /aria-expanded=\{pickSide\}/);
   assert.match(src, /watchCoin\(wallet, labWallet, coin, !watched\)/);
   assert.match(src, /toggleWatchCoin\(coin\)/);
-  assert.match(src, /\{MARKET_READ_FOOTER\}/);
   // The Hero Table / Bracket link inner rows stay unframed click targets.
   assert.equal(count(src, /<CoinPaperRuns coin=\{coin\} hideQuiet id=\{PANEL_CARD_ID\} style=\{\{ background: "transparent", border: "none"/g), 1);
 });

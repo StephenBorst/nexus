@@ -117,18 +117,21 @@ test("inspect fills: vol unread is named once; unread runs and cores-missing clo
   assert.deepEqual(bare.unread, []);
 });
 
-test("Wire coinHistory: each closed trade carries its own wrap, one per close, no tally", () => {
+test("Wire coinHistory: each closed trade carries its hold, and its vol only when it wasn't normal", () => {
   const runs = { alpha: closedRun([trade(), trade({ reason: "TP", r: 1.5, openedAt: iso(30), closedAt: iso(26) })]), beta: closedRun([trade({ reason: "TIMEOUT", r: -0.4, openedAt: iso(20), closedAt: iso(16) })]) };
   const ch = coinHistory(SC, runs);
-  const out = withCloseWrapsWire(ch, { paperRuns: runs, volAt: vol("NORMAL") });
-  const wraps = out.coinHistory.ARB.trades.map((t) => t.wrap).sort();
-  assert.deepEqual(wraps, [STOP4H("NORMAL"), "Target +1.50R in 4h · vol NORMAL", "Time stop −0.40R in 4h · vol NORMAL"].sort());
-  for (const w of wraps) assert.equal(w.match(/\d\.\d{2}R/g).length, 1, "never a sum of R");
-  assert.equal(out.coinHistory.ARB.total, ch.ARB.total, "the count is the board's, untouched");
-  assert.ok(!("wrap" in ch.ARB.trades[0]), "the input is not mutated");
-  assert.deepEqual(out.unread, []);
+  const rows = (o) => [...o.coinHistory.ARB.trades, ...o.coinHistory.ARB.strategies.flatMap((s) => s.trades)];
+  const at = (v) => withCloseWrapsWire(ch, { paperRuns: runs, volAt: vol(v) });
+  assert.equal(rows(at("NORMAL")).length, 6, "three in the newest list, the same three under their strategies");
+  for (const t of rows(at("NORMAL"))) assert.deepEqual([t.hold, "vol" in t, "wrap" in t], ["4h", false, false]);
+  for (const v of ["LOW", "EXTREME"]) for (const t of rows(at(v))) assert.equal(t.vol, v);
+  assert.equal(at("NORMAL").coinHistory.ARB.total, ch.ARB.total, "the count is the board's, untouched");
+  assert.ok(!("hold" in ch.ARB.trades[0]), "the input is not mutated");
+  assert.deepEqual(at("NORMAL").unread, []);
   assert.deepEqual(withCloseWrapsWire(null, { paperRuns: runs, volAt: null }), { coinHistory: null, unread: [] }, "an unread board = no history, never an empty one");
-  assert.deepEqual(withCloseWrapsWire(ch, { paperRuns: runs, volAt: null }).unread, [VOL_UNREAD_SOURCE]);
+  const blind = withCloseWrapsWire(ch, { paperRuns: runs, volAt: null });
+  assert.deepEqual(blind.unread, [VOL_UNREAD_SOURCE]);
+  assert.ok(rows(blind).every((t) => t.vol === "unread"), "an unread vol never passes for a normal one");
 });
 
 // ---- copy ----
@@ -137,14 +140,13 @@ test("every computed string passes the hero banned list (arbitrage, free include
   const strings = [];
   for (const reason of Object.keys(EXIT_WORD)) for (const v of [...VOL_WORDS, null]) for (const r of [-1, 0.4, 2]) strings.push(closeWrap(trade({ reason, r }), { volAt: vol(v) }).text);
   strings.push(withCloseWraps(build(RUNS), { paperRuns: RUNS, volAt: vol("LOW") }).inspect.ARB.fills.find((f) => f.wrap).wrap);
-  strings.push(...withCloseWrapsWire(coinHistory(SC, RUNS), { paperRuns: RUNS, volAt: vol("LOW") }).coinHistory.ARB.trades.map((t) => t.wrap));
   assert.ok(strings.length > 20 && strings.every((s) => typeof s === "string" && SHAPE.test(s)), "every wrap has the one shape");
   for (const s of strings) for (const b of HERO_BANNED) assert.doesNotMatch(s, b, s);
   for (const s of strings) assert.doesNotMatch(s, /\bedge\b|mixed|score|total|net|sum|\d+\s*\+\s*\d+|n\/a/i, s);
 });
 
-test("the renderers stay dumb: they draw f.wrap / t.wrap and compute nothing", () => {
-  for (const [file, pat] of [["../components/InspectorSections.tsx", /\{f\.wrap && /], ["../components/CoinPaperRuns.tsx", /\{t\.wrap && /]]) {
+test("the renderers stay dumb: they draw f.wrap / t.line and compute nothing", () => {
+  for (const [file, pat] of [["../components/InspectorSections.tsx", /\{f\.wrap && /], ["../components/CoinPaperRuns.tsx", /\{t\.line\}/]]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.match(src, pat, file);
     for (const line of src.split("\n").filter((l) => /\.wrap\b/.test(l))) assert.doesNotMatch(line, /Math\.|\.sort\(|\.filter\(|\.reduce\(|\.toFixed\(|\+ *"|`/, line);
