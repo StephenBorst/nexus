@@ -16,6 +16,8 @@
 // screen width. So at any desktop width the last column headers ("Reads", "OI") are never cut mid-word and OI is not hidden
 // behind a sideways scroll. A box wide enough for the full table keeps the roomy desktop layout; the phone view is
 // unchanged. Layout only: no wording, no number, no column or sort changed. The sideways scroll box stays as the safety net.
+// All black (borst 2026-12-23): the table box paints canvas, same as the sticky coin/Call columns, so the middle
+// columns no longer sit on the obsidian card's grey graphite as visible bands. Border/radius stay.
 // Phone fix (borst 2026-12-04): #502's coin cell carried overflowWrap "anywhere", which made its narrowest possible width
 // one character, so the column fell to ~32px ("HYP" / "E", vertical "Call"). The cell now breaks only between words, holds
 // a 76px floor (minWidth, not just width), Call never wraps, and on a phone the "All columns" table keeps a 560px floor
@@ -229,7 +231,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
           </div>
 
           {/* Line 2: fee (8h) · OI/Vol · 24h vol in dollars · top wallets. 24h vol took the exchange gap's place (borst 2026-12-24). */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.surface, border: `1px solid ${C.border}`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)", padding: "6px 10px", borderRadius: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, fontFamily: MONO, fontSize: 10.5, color: C.text.fog, background: C.canvas, border: `1px solid ${C.border}`, padding: "6px 10px", borderRadius: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <span style={{ fontSize: 9, color: C.text.muted, fontFamily: UI }}>Fee (8h)</span>
               <span style={{ whiteSpace: "nowrap" }}><PastPill on={!!r.fundingPast} word={fundingWord(r)}><EveryTag every={fundingEvery(r)} />{fundingCell(r)}</PastPill></span>
@@ -340,7 +342,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
       </tr>
       {asking && (
         <tr>
-          <td colSpan={cols.length + 1} style={{ padding: 0, background: C.surfaceAlt }}>
+          <td colSpan={cols.length + 1} style={{ padding: 0, background: C.canvas }}>
             <div className="nx-fade-in" style={{ position: "sticky", left: 0, display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 10px 12px", maxWidth: "min(100vw - 32px, 640px)" }}>
               <span style={{ fontFamily: UI, fontSize: 13, color: C.text.fog, flexBasis: "100%" }}>Your call on {r.coin}. Which way? Levels build from live price; you post it, and it’s settled from public price.</span>
               <button type="button" style={sideBtn("LONG")} onClick={() => callOn("LONG")}>↑ Long {r.coin}</button>
@@ -418,7 +420,7 @@ export function MarketTable({ onOpenBoard }: { onOpenBoard?: (id: string) => voi
             {shown.map(renderMobileCard)}
           </div>
         ) : (
-          <div ref={setBox} className="nx-obsidian-card" style={{ marginTop: 10, overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined }}>
+          <div ref={setBox} className="nx-obsidian-card" style={{ marginTop: 10, background: C.canvas, boxShadow: "none", overflowX: "auto", WebkitOverflowScrolling: "touch", scrollSnapType: tight ? "x proximity" : undefined, scrollPaddingLeft: tight && coinW > 0 ? coinW : undefined }}>
             <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: tab === "all" ? (tight ? undefined : 760) : undefined }}>
               <thead>
                 <tr>
