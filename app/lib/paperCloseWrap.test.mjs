@@ -2,9 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { closeWrap, withCloseWraps, withCloseWrapsWire, holdWord, exitWordOf, volWord, VOL_WORDS, VOL_UNREAD_SOURCE } from "./paperCloseWrap.mjs";
+import { closeWrap, withCloseWraps, holdWord, exitWordOf, volWord, VOL_WORDS, VOL_UNREAD_SOURCE } from "./paperCloseWrap.mjs";
 import { heroTable, HERO_BANNED, EXIT_WORD } from "./heroTable.mjs";
-import { coinHistory } from "./wirePipeline.mjs";
 
 const NOW = Date.parse("2026-12-06T18:00:00Z");
 const H = 3600_000;
@@ -117,23 +116,6 @@ test("inspect fills: vol unread is named once; unread runs and cores-missing clo
   assert.deepEqual(bare.unread, []);
 });
 
-test("Wire coinHistory: each closed trade carries its hold, and its vol only when it wasn't normal", () => {
-  const runs = { alpha: closedRun([trade(), trade({ reason: "TP", r: 1.5, openedAt: iso(30), closedAt: iso(26) })]), beta: closedRun([trade({ reason: "TIMEOUT", r: -0.4, openedAt: iso(20), closedAt: iso(16) })]) };
-  const ch = coinHistory(SC, runs);
-  const rows = (o) => [...o.coinHistory.ARB.trades, ...o.coinHistory.ARB.strategies.flatMap((s) => s.trades)];
-  const at = (v) => withCloseWrapsWire(ch, { paperRuns: runs, volAt: vol(v) });
-  assert.equal(rows(at("NORMAL")).length, 6, "three in the newest list, the same three under their strategies");
-  for (const t of rows(at("NORMAL"))) assert.deepEqual([t.hold, "vol" in t, "wrap" in t], ["4h", false, false]);
-  for (const v of ["LOW", "EXTREME"]) for (const t of rows(at(v))) assert.equal(t.vol, v);
-  assert.equal(at("NORMAL").coinHistory.ARB.total, ch.ARB.total, "the count is the board's, untouched");
-  assert.ok(!("hold" in ch.ARB.trades[0]), "the input is not mutated");
-  assert.deepEqual(at("NORMAL").unread, []);
-  assert.deepEqual(withCloseWrapsWire(null, { paperRuns: runs, volAt: null }), { coinHistory: null, unread: [] }, "an unread board = no history, never an empty one");
-  const blind = withCloseWrapsWire(ch, { paperRuns: runs, volAt: null });
-  assert.deepEqual(blind.unread, [VOL_UNREAD_SOURCE]);
-  assert.ok(rows(blind).every((t) => t.vol === "unread"), "an unread vol never passes for a normal one");
-});
-
 // ---- copy ----
 test("every computed string passes the hero banned list (arbitrage, free included) and carries no score, sum or tally", () => {
   assert.ok(HERO_BANNED.some((b) => b.test("arbitrage")) && HERO_BANNED.some((b) => b.test("free")), "the one list");
@@ -145,8 +127,8 @@ test("every computed string passes the hero banned list (arbitrage, free include
   for (const s of strings) assert.doesNotMatch(s, /\bedge\b|mixed|score|total|net|sum|\d+\s*\+\s*\d+|n\/a/i, s);
 });
 
-test("the renderers stay dumb: they draw f.wrap / t.line and compute nothing", () => {
-  for (const [file, pat] of [["../components/InspectorSections.tsx", /\{f\.wrap && /], ["../components/CoinPaperRuns.tsx", /\{t\.line\}/]]) {
+test("the renderers stay dumb: they draw f.wrap and compute nothing", () => {
+  for (const [file, pat] of [["../components/InspectorSections.tsx", /\{f\.wrap && /]]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.match(src, pat, file);
     for (const line of src.split("\n").filter((l) => /\.wrap\b/.test(l))) assert.doesNotMatch(line, /Math\.|\.sort\(|\.filter\(|\.reduce\(|\.toFixed\(|\+ *"|`/, line);

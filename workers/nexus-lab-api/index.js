@@ -155,6 +155,7 @@ import { isHousePaper } from "../../app/lib/housePaper.mjs";
 import { marketCoin } from "../../app/lib/marketRead.mjs";
 import { handlePaperRun } from "./routes-paperrun.mjs";
 import { handleStory } from "./routes-story.mjs";
+import { handlePaperHistory } from "./routes-paperhistory.mjs";
 import { gapFor } from "./routes-gap.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { handleAutopsy } from "./autopsyJob.mjs";
@@ -1651,6 +1652,9 @@ Loading the ${esc(coin)} read… <a style="color:#ededf0" href="${appUrl}">open 
         waitUntil: (p) => ctx.waitUntil(p),
       });
       if (wireRes) return wireRes;
+      // ── GET /intel/paper-history/:coin — the coin drawer's PAPER HISTORY, after costs (routes-paperhistory.mjs) ──
+      const histRes = await handlePaperHistory(parts, request, env, { waitUntil: (p) => ctx.waitUntil(p) });
+      if (histRes) return histRes;
       // ── GET /intel/table — one row per coin, every input its own column (routes-table.mjs, app/lib/marketTable.mjs) ──
       const tableRes = await handleTable(parts, request, env, {
         futures: () => fetchAllFutures(),
