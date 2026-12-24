@@ -60,6 +60,8 @@ export const LOCK_KEYS = {
   runLedger: () => "pledger:run",
   // The OKX open-interest recorder (okxOi.mjs): one writer at a time over its series and state.
   okxOi: () => "okxoi:run",
+  // The global positioning recorder (globalPositioning.mjs): one writer at a time over its series and state.
+  globalPositioning: () => "gpos:run",
   // Verified X handles (routes-xhandle.mjs): one KV value for every handle; two claims at once mustn't drop one.
   xHandles: () => "xhandles",
 };
