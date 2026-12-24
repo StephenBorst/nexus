@@ -347,6 +347,7 @@ function AgentDetail({ wallet }: { wallet: string }) {
 export default function ArenaPage() {
   const isMobile = useIsMobile();
   const [agents, setAgents] = useState<ArenaAgent[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [deployOpen, setDeployOpen] = useState(false);
   const [registerOpened, setRegisterOpened] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -355,10 +356,11 @@ export default function ArenaPage() {
   const load = useCallback(async () => {
     try {
       const res = await fetch(`${AGENT_API}/arena/agents`);
-      if (!res.ok) return;
+      if (!res.ok) { setLoadFailed(true); return; }
       const data = await res.json();
-      if (Array.isArray(data.agents)) setAgents(data.agents);
-    } catch { /* fail-soft — board just doesn't update */ }
+      if (Array.isArray(data.agents)) { setAgents(data.agents); setLoadFailed(false); }
+      else setLoadFailed(true);
+    } catch { setLoadFailed(true); }
   }, []);
 
   useEffect(() => {
@@ -432,8 +434,14 @@ export default function ArenaPage() {
         <div style={{ height: 1, background: C.border, margin: "10px 0 0" }} />
 
         <div style={{ minHeight: rankedAgents === null ? (isMobile ? 560 : 420) : undefined }}>
-        {rankedAgents === null && (
+        {rankedAgents === null && !loadFailed && (
           <div style={{ fontFamily: MONO, fontSize: 11, color: C.text.faint, padding: "26px 0" }}>loading the board…</div>
+        )}
+        {rankedAgents === null && loadFailed && (
+          <div style={{ padding: "26px 0" }}>
+            <div style={{ fontFamily: UI, fontSize: 13, color: C.text.fog }}>Could not load the board. Retrying every 30 seconds.</div>
+            <button type="button" onClick={load} style={{ marginTop: 10, minHeight: 40, padding: "0 16px", fontFamily: UI, fontSize: 12.5, color: C.text.bright, background: "none", border: `1px solid ${C.border}`, borderRadius: 20, cursor: "pointer" }}>Retry now</button>
+          </div>
         )}
         {rankedAgents !== null && rankedAgents.length === 0 && (
           <div style={{ padding: "30px 0" }}>

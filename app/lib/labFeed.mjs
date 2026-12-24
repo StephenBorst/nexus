@@ -23,6 +23,8 @@ import { readLastCopy, writeLastCopy } from "./lastCopy.mjs";
 export const WAKE_MIN_AGE_MS = 5_000;
 /** A live source with no good read for this many of its intervals is shown as not refreshing. */
 export const STALE_INTERVALS = 3;
+/** One hung read must not block every later retry: abort (and stop waiting) after this long. */
+export const FETCH_TIMEOUT_MS = 15_000;
 
 /**
  * @param {{ fetchImpl?: typeof fetch, now?: () => number, storage?: any, setTimer?: Function, clearTimer?: Function,
@@ -68,8 +70,11 @@ export function createLabFeed({
     const valid = validOf(url);
     const proto = protoOf(url);
     const held = entries.get(url)?.data ?? null;
-    const p = Promise.resolve()
-      .then(() => fetchImpl(proto ? proto.request(held) : url))
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timer = null;
+    const timedOut = new Promise((resolve) => { timer = setTimeout(() => { try { ctrl?.abort(); } catch { /* already done */ } resolve(null); }, FETCH_TIMEOUT_MS); });
+    const p = Promise.race([Promise.resolve()
+      .then(() => fetchImpl(proto ? proto.request(held) : url, ctrl ? { signal: ctrl.signal } : undefined))
       .then(async (r) => {
         if (!r) return null;
         if (!proto) return r.ok ? r.json() : null;
@@ -77,8 +82,9 @@ export function createLabFeed({
         if (!r.ok) return null;
         return proto.merge(held, r.status, await r.json());
       })
-      .catch(() => null)
+      .catch(() => null), timedOut])
       .then((body) => {
+        if (timer) clearTimeout(timer);
         inflight.delete(url);
         const prev = entries.get(url) || null;
         const t = now();
