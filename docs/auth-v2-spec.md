@@ -79,7 +79,7 @@ These steps also need the existing `AUTH_V2` challenge (`GET /auth/challenge`, 1
 action + amount; `logic.mjs verifyV2`), on top of a session:
 - withdraw;
 - registering or rotating a key;
-- arming AUTONOMOUS;
+- arming AUTONOMOUS, which includes restarting a stopped live agent with nothing changed (added 2026-12-24);
 - raising `capitalPerTrade`, leverage or a daily limit (`maxDailyLossUsdc`, `maxTradesPerDay`, `maxDailyLossR`; added 2026-12-24).
 
 The challenge already exists, flag-gated, and v2 turns it on for these steps. Withdrawal itself is unchanged: Orderly

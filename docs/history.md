@@ -3100,3 +3100,13 @@ borst: "Supabase NO_STOP persistence, fresh wallet sig to raise daily limits, lo
 - **Links:** both already asked for a token (#988). Now: 16+ characters, compared in full, tested, and the worker's preview links are off (`workers_dev` already was).
 - **Left open, on purpose:** the old walletSig path takes no confirmation (the Bankr skill), and restarting a STOPPED live agent with unchanged settings
   asks for the session + GO LIVE, not a fresh signature. Both are borst's call.
+
+## 2026-12-24 · Restarting a stopped live agent needs a fresh signature
+
+borst: "yes, restarting a stopped live agent needs a fresh signature too". Before: a stopped agent keeps its AUTONOMOUS
+config, and `configChallengeNeeded` compared the new config with the STORED one, so switching it back on with the same
+settings needed only the 24h session + GO LIVE. Now `PUT /agent` and `bankr/activate` compare with `runningConfig`
+(`agentAuth.mjs`): the config of an agent that is switched on, null when it is stopped, unread or corrupt, so a restart
+is arming. A running agent saved again unchanged, PAPER and ASSISTED still never ask. Live directives always asked. The
+Lab needed no change: `sendAgentLive` already signs one confirmation when the server asks. The old walletSig path still
+has no such step until the Bankr skill moves.

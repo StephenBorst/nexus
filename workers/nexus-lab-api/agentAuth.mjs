@@ -82,9 +82,24 @@ export function twapFitsKey({ now, durationMin, expiresAt }) {
 }
 
 /**
+ * The config an agent is running on right now, or null when it is stopped (DEACTIVATE, KILL, a forced-close pause, never
+ * started). A stopped agent keeps its AUTONOMOUS config, so its stored config alone can't tell a restart from a live agent
+ * saved again (borst 2026-12-24: a restart needs a fresh signature). Unread or corrupt = null: it asks.
+ */
+export async function runningConfig(kv, address) {
+  try {
+    const state = JSON.parse((await kv.get(`agent:state:${address}`)) || "null");
+    if (state?.active !== true) return null;
+    return JSON.parse((await kv.get(`agent:config:${address}`)) || "null");
+  } catch { return null; }
+}
+
+/**
  * Spec §C on the session path: does this config change need the per-request challenge? Arming
  * AUTONOMOUS, or raising its `capitalPerTrade`, `leverage` or a daily limit: `maxDailyLossUsdc`, `maxTradesPerDay`, and the
  * opt-in `maxDailyLossR` (where 0 or unset = no limit, so switching it off is a raise too). Lowering, PAPER and ASSISTED never do.
+ * `prev` = what is running now. A route that SWITCHES AN AGENT ON passes `runningConfig` (null for a stopped agent, so a
+ * restart is arming); one that only saves settings passes the stored config.
  * The challenge itself is routes-key.mjs `checkChallenge`, enforced always (not behind AUTH_V2).
  */
 export function configChallengeNeeded(prev, next) {
