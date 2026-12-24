@@ -36,8 +36,8 @@ test("stamps sit after each job's work, inside its try; the digest and the ops m
   }
   const dig = readFileSync(new URL("./opsDigest.mjs", import.meta.url), "utf8");
   assert.match(dig, /const beats = await readBeats\(env\); jobs = jobsLine\(beats, nowMs\)/);
-  const mon = readFileSync(new URL("../nexus-ledger-anchor/index.js", import.meta.url), "utf8");
-  assert.match(mon, /env\.NEXUS_AGENT\.get\("ops:labapi:beat:m1"\)/);
+  const mon = readFileSync(new URL("../nexus-ledger-anchor/monitor.mjs", import.meta.url), "utf8");
+  assert.match(mon, /store: "NEXUS_AGENT", key: "ops:labapi:beat:m1", label: "lab-api jobs", maxMin: 15,/);
   assert.equal(JOBS.find((j) => j.id === "m1").maxMin, 15, "the monitor's 15-min limit matches");
 });
 

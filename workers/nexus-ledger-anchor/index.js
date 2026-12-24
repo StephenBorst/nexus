@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // nexus-ledger-anchor — commits the agent trade ledger root on-chain
-// Cron: hourly. Reads the canonical SHA-256 ledgerHash from the public
+// Cron: hourly (the ops monitor below has its own, every 10 minutes). Reads the canonical SHA-256 ledgerHash from the public
 // /agents/ledger endpoint and, when it has changed, writes it to the
 // NexusLedgerAnchor contract on Arbitrum. Dedupes so it only spends gas
 // when new trades have actually settled.
@@ -13,6 +13,9 @@
 import { createWalletClient, createPublicClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { arbitrum } from "viem/chains";
+import { MONITOR_BEAT_KEY, report, runChecks } from "./monitor.mjs";
+
+const ANCHOR_CRON = "0 * * * *";
 
 const AGENT_LEDGER_URL = "https://og.nexustradinglabs.com/agents/ledger";
 const THESES_LEDGER_URL = "https://og.nexustradinglabs.com/theses/ledger";
@@ -89,126 +92,58 @@ async function runAnchor(env) {
 }
 
 // ─── Ops monitoring ────────────────────────────────────────
-// Hourly health checks → Telegram. Catches the silent failures: anchor wallet
-// out of gas, anchoring stuck, or the signal brain dying.
+// Every 10 minutes → Telegram. The rules and every word are in monitor.mjs (tested); this only connects them.
 async function sendTg(env, text) {
-  if (!env.TELEGRAM_TOKEN || !env.OPS_TELEGRAM_CHAT_ID) { console.warn("[monitor] telegram not configured"); return; }
+  if (!env.TELEGRAM_TOKEN || !env.OPS_TELEGRAM_CHAT_ID) { console.warn("[monitor] telegram not configured"); return false; }
   try {
-    await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+    const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: env.OPS_TELEGRAM_CHAT_ID, text, parse_mode: "HTML", disable_web_page_preview: true }),
     });
-  } catch (e) { console.error("[monitor] tg send failed:", e.message); }
+    if (!r.ok) console.error("[monitor] telegram refused:", r.status);
+    return r.ok;
+  } catch (e) { console.error("[monitor] tg send failed:", e.message); return false; }
 }
 
-// Debounce: an alert for `key` fires at most once per `everyMs`.
-async function shouldAlert(env, key, everyMs) {
-  try {
-    const k = `ops:alert:${key}`;
-    const last = await env.NEXUS_AGENT.get(k);
-    if (last && Date.now() - Number(last) < everyMs) return false;
-    await env.NEXUS_AGENT.put(k, String(Date.now()));
-    return true;
-  } catch { return true; }
+// The two anchoring checks. Off while anchoring is paused: nothing is spent, so low gas is not an incident.
+function anchorChecks(env) {
+  const off = (id, label) => ({ id, label, state: "off" });
+  return [
+    { id: "gas", label: "anchor gas", run: async () => {
+      if (!env.ANCHOR_PRIVATE_KEY || !anchoringLive(env)) return off("gas", "anchor gas");
+      const account = privateKeyToAccount(env.ANCHOR_PRIVATE_KEY);
+      const pub = createPublicClient({ chain: arbitrum, transport: http(env.ARBITRUM_RPC_URL || "https://arb1.arbitrum.io/rpc") });
+      const eth = Number(await pub.getBalance({ address: account.address })) / 1e18;
+      if (eth >= 0.0004) return { id: "gas", label: "anchor gas", state: "ok" };
+      return { id: "gas", label: "anchor gas", state: "bad", msg: `⛽ Anchor wallet LOW: <b>${eth.toFixed(5)} ETH</b> on Arbitrum. Top up or on-chain anchoring stops.\n<code>${account.address}</code>` };
+    } },
+    { id: "anchor", label: "on-chain anchoring", run: async () => {
+      if (!anchoringLive(env)) return off("anchor", "on-chain anchoring");
+      const oc = JSON.parse((await env.NEXUS_AGENT.get("agent:ledger:onchain")) || "null");
+      const led = await fetch(AGENT_LEDGER_URL).then((r) => r.json());
+      if (!oc?.root || !led?.ledgerHash) return { id: "anchor", label: "on-chain anchoring", state: "unread" };
+      const ageH = (Date.now() - (oc.ts || 0)) / 3600000;
+      if (`0x${led.ledgerHash}`.toLowerCase() === oc.root.toLowerCase() || ageH <= 6) return { id: "anchor", label: "on-chain anchoring", state: "ok" };
+      return { id: "anchor", label: "on-chain anchoring", state: "bad", msg: `⚓ Agent ledger has drifted from its on-chain anchor for <b>${ageH.toFixed(1)}h</b>. Anchoring may be failing.` };
+    } },
+  ];
 }
 
 async function runMonitor(env) {
-  const rpc = env.ARBITRUM_RPC_URL || "https://arb1.arbitrum.io/rpc";
-  const issues = [];
-  const HOUR = 3600000;
-
-  // 1) Anchor signer gas — the silent killer. No gas → anchoring stops.
-  // Muted while anchoring is paused: nothing is spent, so low gas is not an incident.
-  try {
-    if (env.ANCHOR_PRIVATE_KEY && anchoringLive(env)) {
-      const account = privateKeyToAccount(env.ANCHOR_PRIVATE_KEY);
-      const pub = createPublicClient({ chain: arbitrum, transport: http(rpc) });
-      const bal = await pub.getBalance({ address: account.address });
-      const eth = Number(bal) / 1e18;
-      if (eth < 0.0004) issues.push({ key: "gas", msg: `⛽ Anchor wallet LOW: <b>${eth.toFixed(5)} ETH</b> on Arbitrum — top up or on-chain anchoring stops.\n<code>${account.address}</code>` });
-    }
-  } catch (e) { console.error("[monitor] gas:", e.message); }
-
-  // 2) Anchor freshness — ledger drifted from its on-chain root for too long.
-  try {
-    const ocRaw = anchoringLive(env) ? await env.NEXUS_AGENT.get("agent:ledger:onchain") : null;
-    if (ocRaw) {
-      const oc = JSON.parse(ocRaw);
-      const ageH = (Date.now() - (oc.ts || 0)) / HOUR;
-      const led = await fetch(AGENT_LEDGER_URL).then((r) => r.json()).catch(() => null);
-      if (led?.ledgerHash && oc.root && `0x${led.ledgerHash}`.toLowerCase() !== oc.root.toLowerCase() && ageH > 6) {
-        issues.push({ key: "anchor", msg: `⚓ Agent ledger has drifted from its on-chain anchor for <b>${ageH.toFixed(1)}h</b> — anchoring may be failing.` });
-      }
-    }
-  } catch (e) { console.error("[monitor] freshness:", e.message); }
-
-  // 3) Brain liveness — via the brain's heartbeat (stamped every completed run,
-  // even when no signals are emitted). Avoids false positives when active users
-  // simply hold open positions (the brain correctly emits nothing then).
-  try {
-    const hb = await env.NEXUS_AGENT.get("ops:brain:heartbeat");
-    if (hb) {
-      const ageMin = (Date.now() - Number(hb)) / 60000;
-      if (ageMin > 15) issues.push({ key: "brain", msg: `🧠 Brain down: last run was <b>${ageMin.toFixed(0)} min</b> ago (cron runs every 5 min). Signal pipeline may be down.` });
-    }
-    // No heartbeat key yet = brain hasn't deployed the heartbeat or never ran;
-    // don't alert (avoids a false positive on first rollout).
-  } catch (e) { console.error("[monitor] brain:", e.message); }
-
-  // 3b) Exec liveness — the 1-min execution cron stamps ops:exec:heartbeat every
-  // tick (whether or not it trades). This distinguishes "agents idle by design"
-  // (heartbeat fresh, signal=NONE) from "exec cron actually stopped" (heartbeat
-  // stale) — the exact ambiguity that cost us a 27h false-alarm investigation.
-  try {
-    const hb = await env.NEXUS_AGENT.get("ops:exec:heartbeat");
-    if (hb) {
-      const ageMin = (Date.now() - Number(hb)) / 60000;
-      if (ageMin > 10) issues.push({ key: "exec", msg: `⚙️ Exec down: last tick was <b>${ageMin.toFixed(0)} min</b> ago (cron runs every 1 min). Agents are not being executed/monitored.` });
-    }
-  } catch (e) { console.error("[monitor] exec:", e.message); }
-
-  // 3b2) lab-api's scheduler — its minute grader stamps ops:labapi:beat:m1 every 5 min (lab-api jobBeats.mjs). A stale
-  // stamp means calls stop being graded and lab-api's own digest/alerts stop too, so this monitor is the one that says so.
-  try {
-    const hb = await env.NEXUS_AGENT.get("ops:labapi:beat:m1");
-    if (hb) {
-      const ageMin = (Date.now() - Number(hb)) / 60000;
-      if (ageMin > 15) issues.push({ key: "labapi", msg: `🕒 lab-api scheduler down: the minute call check last finished <b>${ageMin.toFixed(0)} min</b> ago (every minute). Calls aren't being settled and the owner digest is silent.` });
-    }
-  } catch (e) { console.error("[monitor] labapi:", e.message); }
-
-  // 3c) Carry engine liveness — the sleeve's hourly PAPER cron drives the funding-carry
-  // record; a stall means it paused. If armed live, also surface a tripped kill switch or
-  // rejected maker orders. HTTP-based (the carry KV is a separate namespace).
-  try {
-    const base = env.CARRY_HEALTH_URL || "https://nexus-carry-engine.stephenpatrick24.workers.dev";
-    const h = await fetch(`${base}/carry/health`).then((r) => r.json()).catch(() => null);
-    if (h && h.lastTickAgeSec != null && h.lastTickAgeSec > 5400) {
-      issues.push({ key: "carry", msg: `◈ Carry sleeve stalled: last paper tick <b>${(h.lastTickAgeSec / 60).toFixed(0)} min</b> ago (hourly cron). Funding-carry record paused.` });
-    }
-    const ls = await fetch(`${base}/carry/live/status`).then((r) => r.json()).catch(() => null);
-    if (ls?.armed) {
-      if (ls.killed) issues.push({ key: "carry_kill", msg: `◈ Carry LIVE kill switch is ON — the maker executor is halted.` });
-      const errs = (ls.lastLive?.results || []).filter((r) => r && r.error);
-      if (errs.length) issues.push({ key: "carry_orders", msg: `◈ Carry live orders rejected (<b>${errs.length}</b>): <code>${String(errs[0].error || "").slice(0, 80)}</code>` });
-    }
-  } catch (e) { console.error("[monitor] carry:", e.message); }
-
-  // Alert per-issue, debounced 3h so we don't spam an ongoing problem.
-  for (const { key, msg } of issues) {
-    if (await shouldAlert(env, key, 3 * HOUR)) await sendTg(env, `🚨 <b>Nexus ops alert</b>\n\n${msg}`);
-  }
-
-  // Daily heartbeat so a dead monitor isn't mistaken for "all healthy".
-  if (issues.length === 0 && await shouldAlert(env, "heartbeat", 24 * HOUR)) {
-    await sendTg(env, "✅ <b>Nexus ops</b> — all healthy. Anchoring live, brain + exec crons ticking, gas OK.");
-  }
-  return { issues: issues.map((i) => i.key) };
+  const checks = await runChecks(env, { extra: anchorChecks(env) });
+  for (const c of checks) if (c.state === "bad" || c.state === "unread") console.error(`[monitor] ${c.id}: ${c.state}`);
+  const sent = await report(env, checks, { send: (text) => sendTg(env, text) });
+  await env.NEXUS_AGENT.put(MONITOR_BEAT_KEY, String(Date.now()));
+  return { checks: checks.map((c) => ({ id: c.id, state: c.state })), sent };
 }
 
 export default {
   async scheduled(event, env) {
-    try { await runAnchor(env); } catch (e) { console.error("[anchor] fatal:", e.message); }
+    // Two crons (wrangler.toml): the hourly one anchors, the 10-minute one watches.
+    if (event.cron === ANCHOR_CRON) {
+      try { await runAnchor(env); } catch (e) { console.error("[anchor] fatal:", e.message); }
+      return;
+    }
     try { await runMonitor(env); } catch (e) { console.error("[monitor] fatal:", e.message); }
   },
   // Manual triggers for testing: GET /anchor-now , GET /monitor-now

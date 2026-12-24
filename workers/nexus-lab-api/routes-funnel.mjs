@@ -60,6 +60,7 @@ async function getReport(request, env, { now }) {
     from: records[0]?.date,
     to: records[records.length - 1]?.date,
     shards: SHARDS,
+    unread: records.reduce((n, r) => n + r.unread, 0), // counters that failed to read: above 0 the sums are low
     note: "cohort = ids first seen in the window; fromPrev / fromEntry are cohort rates and can't pass 1. landing clicks are a separate id space (landing.entriesPerClick is indicative). Counters are approximate under heavy concurrency (KV has no atomic increment).",
     segments: rollup(records),
     daily: records.map((r) => ({ date: r.date, events: Object.fromEntries(rollup([r]).all.steps.map((s) => [s.step, s.events])) })),

@@ -145,6 +145,7 @@ export function digestText(facts) {
   if (facts.watchdog) L.push("", "<b>On-chain → Lab watchdog</b>", esc(facts.watchdog));
   if (facts.jobs) L.push("", "<b>Background jobs</b>", esc(facts.jobs));
   if (facts.funnel) L.push("", "<b>Funnel (yesterday)</b>", esc(facts.funnel));
+  if (facts.crashes) L.push("", "<b>Crash screens (yesterday)</b>", esc(facts.crashes));
   if (facts.boardAsOf) L.push("", `Scoreboard as of ${esc(String(facts.boardAsOf).slice(11, 16))} UTC.`);
   return L.join("\n");
 }

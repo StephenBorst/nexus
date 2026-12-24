@@ -14,6 +14,7 @@ window.__RUNTIME_CONFIG__ = {
   "VITE_DISABLE_EVM_WALLETS": "false",
   "VITE_DISABLE_SOLANA_WALLETS": "false",
   "VITE_LAZY_WALLET": "true",
+  "VITE_CRASH_COUNTS": "false",
   "VITE_WALLETCONNECT_PROJECT_ID": "6289cbd1ecc3fe027bc0bd206b7cb86a",
   "VITE_APP_NAME": "Nexus Trading Labs",
   "VITE_APP_DESCRIPTION": "Perp and spot trading terminal with an open public paper Lab. Raw trade records, no hype.",

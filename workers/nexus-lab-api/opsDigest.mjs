@@ -19,6 +19,7 @@ import {
 } from "../../app/lib/opsDigest.mjs";
 import { readPaperClaims } from "./routes-paperclaim.mjs";
 import { funnelDigestLine } from "./funnelStore.mjs";
+import { crashDigestLine } from "./routes-crash.mjs";
 import { readTape } from "./paperTape.mjs";
 import { parityEvents } from "./parityEvents.mjs";
 import { readRevenue } from "./revenue.mjs";
@@ -102,7 +103,8 @@ export async function gatherFacts(env, { scorecardKey, nowMs = Date.now(), event
   // Wallets the sweep keeps failing to read while the rest read fine (a sweep broken as a whole is its late heartbeat).
   pending.push(...sweepItems(await readJson(env.LAB_STORE, SWEEP_LAST_KEY)));
   const funnel = await funnelDigestLine(env, nowMs); // yesterday's funnel (funnelStore.mjs); null = nothing counted
-  return { asOf: nowMs, ...(funnel ? { funnel } : {}), boardAsOf: board?.asOf || null, statuses, counts: board ? pipelineStatus(board)?.counts || null : null, paper, pending, receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
+  const crashes = await crashDigestLine(env, nowMs); // yesterday's crash screens; null = none
+  return { asOf: nowMs, ...(funnel ? { funnel } : {}), ...(crashes ? { crashes } : {}), boardAsOf: board?.asOf || null, statuses, counts: board ? pipelineStatus(board)?.counts || null : null, paper, pending, receivers, watchdog, jobs, watchedJobs, engines, ruleChecks };
 }
 
 /** Send one message to the owner's chat. Returns true only on Telegram's ok. */

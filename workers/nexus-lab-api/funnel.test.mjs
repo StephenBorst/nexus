@@ -144,7 +144,6 @@ test("the digest line: yesterday only, null when empty, never throws", async () 
   await recordFunnelEvent(env.NEXUS_AGENT, { step: "app_entry", id: ID, vp: "m", detail: "proof", src: "x" }, { now: () => T0 - 86400_000 });
   await recordFunnelEvent(env.NEXUS_AGENT, { step: "app_entry", id: ID.replace("a1", "c3"), vp: "d", detail: "lab", src: "x" }, { now: () => T0 });
   assert.equal(await funnelDigestLine(env, T0), "landing clicks 0 · entries 1 (1 mobile) → wallets 0 (0%) → keys 0 (-) → first orders 0 (-)");
-  assert.equal(await funnelDigestLine({ NEXUS_AGENT: { get: async () => { throw new Error("x"); } } }, T0), null);
   assert.equal(await funnelDigestLine({}, T0), null);
 });
 
@@ -156,4 +155,11 @@ test("claim_share_click is accepted by the ingest and booked as an event, never 
   assert.deepEqual(today.d, { "claim_share_click|m": 1 });
   assert.deepEqual(today.k, {});
   assert.equal((await send(env, { step: "claim_share_clck", id: ID, vp: "m" })).status, 400, "the enum is still closed");
+});
+
+test("a counter that can't be read is said, never shown as a quiet day", async () => {
+  const dead = { get: async () => { throw new Error("KV down"); } };
+  assert.equal((await readFunnel(dead, { days: 1, now: T0 }))[0].unread, SHARDS);
+  assert.equal(await funnelDigestLine({ NEXUS_AGENT: dead }, T0), `${SHARDS} of ${SHARDS} counters unread, so this is low`);
+  assert.equal(await funnelDigestLine({ NEXUS_AGENT: kv() }, T0), null, "read and empty = no line");
 });

@@ -15,6 +15,7 @@
  *    verification are wired (mirrors NEXUS_TREASURY_ADDRESS deferral).
  */
 
+import { SUPPORT_EMAIL } from "@/lib/siteLinks.mjs";
 import type { NexusTier } from "@/hooks/useNexusTier";
 
 // User-facing brand for the premium tier. Deliberately plain: "Nexus PRO" is what
@@ -61,7 +62,7 @@ export const PRO_FEATURES: { key: ProFeatureKey; label: string; desc: string }[]
   { key: "priorityCopy",      label: "Priority copy",        desc: "Early access to copy top traders and agents." },
   { key: "dataApi",           label: "Verified data API",    desc: "Programmatic access to the public leaderboard." },
   { key: "unlimitedTheses",   label: "Unlimited theses",     desc: "No cap on saved or published theses." },
-  { key: "prioritySupport",   label: "Priority support",     desc: "Front of the line for help and new Lab features." },
+  { key: "prioritySupport",   label: "Priority support",     desc: `Front of the line for help and new Lab features: ${SUPPORT_EMAIL}.` },
 ];
 
 export const nexusDiscountedPrice = () =>
