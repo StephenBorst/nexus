@@ -228,6 +228,8 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
   nothing while gone, and is closed at that price once exec's two witnesses hold for 10 min (`carryDelisted.test.mjs`): never mark a leg at its entry.
   **Paper record restarted 2026-12-24** (borst): a stored state from another `EPOCH` (index.js) is copied once to `carry:archive:{EPOCH}` (`GET /carry/archive`)
   before a new one starts; the old one is also in `docs/paper-archive/`. **No return figure for this sleeve, anywhere**: the backtest read every rate as 8h.
+  **A paper fill costs 1.5 bps** (borst 2026-12-24, `PAPER_COST_BPS` = `CARRY_MAKER_BPS`: 0 maker fee + 1.5 assumed slippage; it used to earn 0.1). Change it
+  only with a record reset. Never quote RV-v4's backtest return anywhere: it reads every rate as 8h and hasn't been re-run.
 - **nexus-ledger-anchor**: hourly anchor + `runMonitor` (Telegram ops alerts: signer gas, ledger drift >6h, brain down
   >15 min via `ops:brain:heartbeat`, exec down >10 min, lab-api scheduler down >15 min via `ops:labapi:beat:m1`).
   `GET /monitor-now` + `/anchor-now` need header `x-anchor-token` = secret `ANCHOR_TRIGGER_TOKEN` (16+ characters, fail closed, `manualTrigger.mjs`); the worker

@@ -1,6 +1,7 @@
 // ── RV-v5 · ROBUSTNESS STUDY (before capital) ────────────────────────────────
-// RV-v4 picked sector-neutral P1 funding carry at maker fees, on 60d (every rate read as 8h). But 60d / 59 rebalances is THIN and the in-sample slice was
-// slightly negative. Before arming real money, prove it isn't a fluke:
+// Checks RV-v4 (sector-neutral P1 funding carry). Its return is NOT to be quoted: it reads every market's
+// funding as 8h and assumes perfect fills (2026-12-24), and this file does both too. 60d / 59 rebalances
+// is THIN and the in-sample slice was slightly negative. Is it a fluke?
 //   1. LONGER WINDOW  — re-run on ~90d, does the edge survive?
 //   2. WALK-FORWARD   — split into consecutive folds; is it positive in MOST, or one lucky run?
 //   3. DROP-ONE-SECTOR — remove each sector in turn; does one sector secretly carry it all?

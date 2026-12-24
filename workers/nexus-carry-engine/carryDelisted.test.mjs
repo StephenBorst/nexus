@@ -13,8 +13,8 @@ const FUNDING = { WLD: 0.0004, FET: -0.0004, TAO: 0.0001, BTC: -0.0002, SOL: 0.0
 const MARK = { WLD: 0.25, FET: 0.08, TAO: 160, BTC: 50_000, SOL: 60 };
 const drop = (snap, coin, delisted) => ({ funding: without(snap.funding, coin), mark: without(snap.mark, coin), ...(delisted ? { delisted: [coin] } : {}) });
 /** A book short WLD at 0.25 and 10% under water on it. */
-function losing() {
-  let s = stepPaper(freshState({ capital: 1000 }), { funding: FUNDING, mark: MARK }, T0).state;
+function losing(config = {}) {
+  let s = stepPaper(freshState({ capital: 1000, ...config }), { funding: FUNDING, mark: MARK }, T0).state;
   assert.equal(s.book.legs.find((l) => l.symbol === "WLD")?.side, -1);
   const snap = { funding: FUNDING, mark: { ...MARK, WLD: 0.275 } };
   const r = stepPaper(s, snap, T0 + H);
@@ -68,7 +68,7 @@ test("a missing tick is not a delisting: the leg comes back at the live price an
 });
 
 test("a rebalance while it is missing also closes at the last price, not at entry", () => {
-  const { s, snap, equity } = losing();
+  const { s, snap, equity } = losing({ makerFeeBps: 0 });               // price only: its fills would cost 7.5 cents
   const r = stepPaper(s, drop(snap, "WLD"), T0 + 25 * H);
   assert.ok(r.tick.rebalanced && !r.state.book.legs.some((l) => l.symbol === "WLD"));
   near(r.state.cumRealizedPrice, -25, "the loss is booked");
@@ -77,7 +77,7 @@ test("a rebalance while it is missing also closes at the last price, not at entr
 
 test("a sector that drops out resizes the other legs without rescaling the P&L they already have", () => {
   const f = { WLD: 0.0004, FET: -0.0004, BTC: -0.0002, SOL: 0.0002 }, m = without(MARK, "TAO");
-  const s = stepPaper(freshState({ capital: 1000 }), { funding: f, mark: m }, T0).state;
+  const s = stepPaper(freshState({ capital: 1000, makerFeeBps: 0 }), { funding: f, mark: m }, T0).state;
   const up = { funding: f, mark: { ...m, BTC: 55_000 } };              // long BTC +10% on 250
   const before = stepPaper(s, up, T0 + H);
   const r = stepPaper(before.state, drop(up, "WLD"), T0 + 25 * H);     // AI is down to one coin: 4 legs → 2, 250 → 500 each

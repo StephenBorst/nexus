@@ -7,7 +7,7 @@
 // PAPER ONLY. There is no key, no order, no money-path here. The live maker executor
 // (Phase 3b) is a separate, security-reviewed switch that reuses the SAME engine — it
 // is intentionally NOT in this file. Do not add order placement here.
-import { freshState, stepPaper, summarize } from "./carryPaper.mjs";
+import { freshState, stepPaper, summarize, PAPER_COST_BPS } from "./carryPaper.mjs";
 import { snapshotFromFutures, coverage, fundingPeriods } from "./carryLive.mjs";
 import { runLive } from "./carryLiveExec.mjs";
 import { carryAdminOk } from "./carryAuth.mjs";
@@ -26,7 +26,7 @@ function defaultConfig(env) {
     capital: num(env.CARRY_CAPITAL, 1000),
     perSide: num(env.CARRY_PERSIDE, 1),
     rebalanceHours: num(env.CARRY_REBAL_H, 24),
-    makerFeeBps: env.CARRY_MAKER_BPS != null ? Number(env.CARRY_MAKER_BPS) : -0.1,
+    makerFeeBps: num(env.CARRY_MAKER_BPS, PAPER_COST_BPS), // paper only: the live path never reads it
     minFundingSpread: env.CARRY_MIN_SPREAD != null ? Number(env.CARRY_MIN_SPREAD) : 0,
   };
 }

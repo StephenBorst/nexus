@@ -3,7 +3,7 @@
 // stepper (and later the live executor) consume. Pure so it's unit-tested; the actual
 // fetch lives in index.js. Filters to the tagged universe.
 //
-// Orderly quotes each market's rate for that market's OWN period (8h, 4h or 1h). This is the ONE place it becomes the
+// Orderly quotes each market's rate for that market's OWN period (8h, 4h, 2h, 1h: any, the math has no list). This is the ONE place it becomes the
 // same money per 8 hours, so ranking, funding and the live executor all compare like with like. Until 2026-12-24 every
 // rate was read as 8h: a 4h market ranked, and was paid, at half of what it really pays.
 import { SECTORS, sectorMap, bareTicker } from "./carryBasket.mjs";

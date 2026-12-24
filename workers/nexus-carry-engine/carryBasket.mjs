@@ -1,16 +1,14 @@
 // ── nexus-carry-engine · PURE BASKET LOGIC ───────────────────────────────────
-// The sector-neutral funding-carry construction validated in tools/backtest/relvalue4.mjs
-// (RV-v4). This is the ONE engine — the research backtest and the paper/live executor
-// both import these pure functions, so a proven backtest == deployed behavior (same
-// discipline as deriveSignal/evaluateExit). No I/O, no keys, fully unit-tested.
+// The sector-neutral funding-carry construction from tools/backtest/relvalue4.mjs (RV-v4).
+// This is the ONE engine — the research backtest and the paper/live executor both import
+// these pure functions, so they build the same book. No I/O, no keys, fully unit-tested.
 //
-// The finding (why the construction is what it is):
+// Why the construction is what it is. RV-v4 is NOT evidence that it pays: it read every market's funding as 8h (many
+// charge every 4h or less) and assumed perfect fills, and it hasn't been re-run. The paper record is the test.
 //   • Rank funding WITHIN each sector, long the most-negative name, short the most-positive.
 //     Every sector is $-neutral → sector co-movement (the residual that swamped v2/v3) cancels.
-//   • perSide=1 is the ONLY carry-dominant setting: at P1 the price residual collapses (85%
-//     carry share, OOS+). P2/P3 dilute the funding and let dispersion back in (~30% carry).
-//   • MAKER execution is mandatory: at 24h/taker the fees eat the carry to breakeven; at
-//     maker they don't. TAKER is not deployable.
+//   • perSide=1 left the least price residual in that backtest; P2/P3 dilute the funding.
+//   • MAKER execution is mandatory: taker fees eat the carry. TAKER is not deployable.
 
 export const SECTORS = {
   L1: ["BTC","ETH","SOL","BNB","AVAX","NEAR","DOT","ADA","APT","SUI","SEI","TRX","TIA"],
@@ -31,8 +29,8 @@ export const bareTicker = (s) => String(s).replace("PERP_", "").replace("_USDC",
 
 export const DEFAULT_CARRY_CONFIG = {
   capital: 1000,        // total book notional (sum of |leg notional|)
-  perSide: 1,           // P — names per side per sector. 1 is the validated carry-dominant setting.
-  rebalanceHours: 24,   // research optimum; slower drifts the book off the funding rank
+  perSide: 1,           // P — names per side per sector. 1 is what the record runs.
+  rebalanceHours: 24,   // slower drifts the book off the funding rank
   execution: "MAKER",   // MAKER (post-only) required — TAKER eats the carry
   minFundingSpread: 0,  // optional gate: skip a sector unless |short.funding − long.funding| ≥ this (per-8h)
 };

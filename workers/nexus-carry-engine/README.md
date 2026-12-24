@@ -1,15 +1,19 @@
 # nexus-carry-engine
 
-Sector-neutral funding-carry basket, on paper.
-Long the most-negative-funding name and short the most-positive **within each sector**,
-so sector co-movement (the "alt dispersion" that swamped every prior RV attempt) cancels
-and the funding carry survives.
+Sector-neutral funding-carry basket, on PAPER. Long the most-negative-funding name and short the
+most-positive **within each sector**, so most of the sector's move cancels and funding is mostly
+what is left. Whether that pays after costs is the open question; the paper record is the test.
 
-## The backtest (RV-v4, `tools/backtest/relvalue4.mjs`)
-- Sector neutralization at **perSide=1** cut the price residual most; perSide 2/3 diluted the funding.
-- Fees decide it: taker was about breakeven. Maker (post-only) execution is mandatory.
-- **No return figure is claimed.** `relvalue4.mjs` reads every rate as 8h, so markets that fund every 4h are counted at
-  half and ranked too low. It has not been re-run since the engine was fixed.
+## Where it came from (RV-v4, `tools/backtest/relvalue4.mjs`)
+- The 60-day backtest is why it runs one name a side per sector and posts maker orders only.
+- **Don't quote that backtest's return.** It reads every market's funding as 8h, so markets that fund every
+  4h or less are paid too little and ranked too low, and it assumes perfect fills. It hasn't been re-run.
+- Taker fees eat the carry: maker (post-only) execution is mandatory.
+
+## What a paper fill costs
+**1.5 bps of its size** (`CARRY_MAKER_BPS`, = `PAPER_COST_BPS`): Orderly's 0 maker fee + 1.5 bps assumed slippage. The slippage is
+an assumption, not a measurement: the record has no real fills to measure. Change it only together with a
+reset, or one record mixes two sets of costs.
 
 ## Measurement changes to the paper record (2026-12-24)
 The first record (to 2026-12-24) was not rewritten; what it says before this change was measured the old way. It is kept at
@@ -19,6 +23,7 @@ record started again from zero on the first tick after this change (`EPOCH` in `
 - **A market that leaves Orderly** keeps its last seen price and is closed at it. Before, its leg went back to its entry price: equity
   rose $9.22 in the hour after WLD was delisted (2026-12-23 08:00 UTC). The record doesn't keep past books, so that WLD was the leg is
   inferred, not proven.
+- **Costs:** every fill used to EARN a 0.1 bps rebate and fill perfectly at the mark. It now pays 1.5 bps.
 - **A resized leg** banks its P&L at the old size first. Before, a sector dropping out rescaled P&L the other legs already had.
 
 ## Modules (one engine, shared with the backtest)

@@ -6,9 +6,9 @@
 // — those live behind an explicit CARRY_LIVE arming step. This module is unit-tested so
 // the risky arithmetic (step snapping, min-notional) can't be wrong when it's wired up.
 //
-// Why POST_ONLY: the carry sleeve is only +EV on maker fees. A POST_ONLY limit order
+// Why POST_ONLY: taker fees eat the carry. A POST_ONLY limit order
 // rests as a maker and is cancelled by the exchange if it would cross (take) — so we
-// never accidentally pay taker and eat the edge. The live loop re-quotes unfilled legs.
+// never pay taker by accident. The live loop re-quotes unfilled legs.
 
 // snapQty — step-size-safe quantity (mirrors the validated agent-exec snapQty).
 // Floor to base_tick without float artifacts, floor-guard base_min, then CEIL up to

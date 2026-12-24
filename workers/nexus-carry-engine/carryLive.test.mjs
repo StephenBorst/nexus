@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { snapshotFromFutures, coverage, fundingPeriods, PERIODS_KEY, PERIODS_FRESH_MS } from "./carryLive.mjs";
 import { buildTargetBook, legFundingPnl, sectorMap } from "./carryBasket.mjs";
+import { freshState, stepPaper } from "./carryPaper.mjs";
 
 const rows = [
   { symbol: "PERP_BTC_USDC", mark_price: "65000", last_funding_rate: "-0.00012" },
@@ -53,10 +54,26 @@ test("coverage counts names and tradable sectors (≥2 names)", () => {
 const market = (t, rate) => ({ symbol: `PERP_${t}_USDC`, mark_price: "10", last_funding_rate: String(rate) });
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-12, `${m}: ${a} vs ${b}`);
 
-test("8h, 4h and 1h markets that pay the same money a day get the same rate", () => {
-  const snap = snapshotFromFutures([market("BTC", 0.0008), market("TIA", 0.0004), market("SOL", 0.0001)],
-    { PERP_BTC_USDC: 8, PERP_TIA_USDC: 4, PERP_SOL_USDC: 1 });
-  for (const t of ["BTC", "TIA", "SOL"]) near(snap.funding[t], 0.0008, t);
+test("8h, 4h, 2h and 1h markets that pay the same money a day get the same rate", () => {
+  const snap = snapshotFromFutures([market("BTC", 0.0008), market("TIA", 0.0004), market("ETH", 0.0002), market("SOL", 0.0001)],
+    { PERP_BTC_USDC: 8, PERP_TIA_USDC: 4, PERP_ETH_USDC: 2, PERP_SOL_USDC: 1 });
+  for (const t of ["BTC", "TIA", "ETH", "SOL"]) near(snap.funding[t], 0.0008, t);
+});
+
+test("a market Orderly steps 8h → 4h → 2h → 1h while we hold it is paid each stretch at the period in force", async () => {
+  const m = {}, kv = { get: async (k) => m[k] ?? null, put: async (k, v) => { m[k] = v; } };
+  const mk = (h) => async () => ({ data: { rows: ["WIF", "DOGE", "BTC", "SOL"].map((c) => ({ symbol: `PERP_${c}_USDC`, funding_period: c === "WIF" ? h : 8 })) } });
+  const rows = [market("WIF", 0.0002), market("DOGE", -0.0002), market("BTC", 0), market("SOL", 0)];
+  const H = 3600_000, T0 = 1_798_000_000_000;
+  let now = T0, s = stepPaper(freshState({ capital: 1000 }), snapshotFromFutures(rows, await fundingPeriods(kv, mk(8), now)), now, {}).state, before = 0;
+  const wif = () => s.book.legs.find((l) => l.symbol === "WIF"), doge = () => s.book.legs.find((l) => l.symbol === "DOGE");
+  assert.equal(wif().side, -1);
+  for (const h of [8, 4, 2, 1]) {
+    now += 2 * H;                                                           // 8 hours in all: no re-rank in between
+    s = stepPaper(s, snapshotFromFutures(rows, await fundingPeriods(kv, mk(h), now)), now, {}).state;
+    const paid = s.cumFunding - before; before = s.cumFunding;
+    near(paid, (2 / h) * 0.0002 * wif().notional + (2 / 8) * 0.0002 * doge().notional, `${h}h`);
+  }
 });
 
 test("ranking: a 4h market that pays more a day beats an 8h market with the bigger printed rate", () => {
