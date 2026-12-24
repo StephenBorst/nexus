@@ -218,25 +218,27 @@ export default function ProofPage({ embedded = false }: { embedded?: boolean } =
   const record = callsRecordLine(proof?.summary);
 
   const page = (
-    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: 24 })}>
+    <div style={embedded ? { width: "100%", boxSizing: "border-box", paddingBottom: isMobile ? 96 : 40 } : readingShellClearLauncher(isMobile, { top: isMobile ? 14 : 24 })}>
       {/* 1 · THE HEADER — what this page is, in one line. Real money is a switch the owner flips by hand; none is on. */}
       {!embedded && (
-        <header style={{ marginBottom: 4 }}>
-          <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 6 }}>The proof</div>
-          <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>Strategies, on paper, in public</h1>
-          <p style={{ margin: "8px 0 0", maxWidth: 680, fontFamily: UI, fontSize: 13.5, color: FOG, lineHeight: 1.5 }}>{PROOF_LINE}</p>
-          <button type="button" onClick={openWords} style={{ background: "none", border: "none", padding: "8px 0 0", minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>What the words mean</button>
-          {shareHref && <a href={shareHref} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 16, fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "none" }}>Share</a>}
+        <header>
+          <h1 style={{ margin: 0, fontFamily: UI, fontSize: "clamp(22px, 3vw, 32px)", fontWeight: 600, color: BRIGHT, letterSpacing: "-0.02em", lineHeight: 1.15 }}>Strategies, on paper, in public</h1>
+          <p style={{ margin: "6px 0 0", maxWidth: 680, fontFamily: UI, fontSize: 13, color: FOG, lineHeight: 1.45 }}>{PROOF_LINE}</p>
         </header>
       )}
-      {/* Holds the age line's height while it reads (nothing is drawn then), so the table below doesn't drop. */}
-      <div style={{ marginTop: 18, minHeight: 24 }}>
+      {/* One quiet row: the words, Share, and how old the numbers are. It holds its height while the age reads (nothing is
+          drawn then), so the table below doesn't drop. */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 14, minHeight: 32 }}>
+        {!embedded && <>
+          <button type="button" onClick={openWords} style={{ background: "none", border: "none", padding: 0, minHeight: 32, cursor: "pointer", fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: MUTED }}>What the words mean</button>
+          {shareHref && <a href={shareHref} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 32, fontFamily: UI, fontSize: 13, color: FOG, textDecoration: "none" }}>Share</a>}
+        </>}
         <FeedAgeLine entry={boardF.entry} everyMs={PROOF_EVERY_MS} label="Scoreboard"
           unreadText="Couldn’t read the scoreboard right now. It retries every 5 minutes and when you come back to this tab." />
       </div>
 
       {/* 2 · THE TABLE — every registered strategy: running or stopped, live or not, and its raw record. */}
-      <ReadTable scorecard={scorecard} isMobile={isMobile} />
+      <ReadTable scorecard={scorecard} isMobile={isMobile} titled={embedded} />
       {!embedded && (
         <section style={{ marginTop: 18, borderBottom: `1px solid ${BORDER}` }}>
           <Fold title="Runs" note="Every open paper run, and what changed today." open={runsOpen} onToggle={() => setRunsOpen((v) => !v)}>

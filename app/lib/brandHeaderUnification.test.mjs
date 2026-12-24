@@ -23,8 +23,8 @@ const count = (s, re) => (s.match(re) || []).length;
 test("proof: the standalone headline is sans (the shared UI face), 600 weight, no SERIF import", () => {
   const src = read("pages/proof/index.tsx");
   assert.doesNotMatch(src, /SERIF/);
-  assert.match(src, /<h1 style=\{\{ margin: 0, fontFamily: UI, fontSize: "clamp\(24px, 3vw, 32px\)", fontWeight: 600, color: BRIGHT/);
-  assert.match(src, /color: FOG, marginBottom: 6 \}\}>\s*The proof/, "the eyebrow keeps its fog ink");
+  assert.match(src, /<h1 style=\{\{ margin: 0, fontFamily: UI, fontSize: "clamp\(22px, 3vw, 32px\)", fontWeight: 600, color: BRIGHT/);
+  assert.doesNotMatch(src, />\s*The proof\s*</, "no eyebrow over it: the first card sits higher (borst 2026-12-24)");
 });
 
 test("feed: the headline goes through SectionHeader without the editorial (serif) flag", () => {

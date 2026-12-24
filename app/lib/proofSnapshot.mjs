@@ -45,7 +45,6 @@ export function proofSnapshotHtml(pulse, _story = null) {
     + (h.cleared ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:${B.fog}">${escH(`${h.title} ${h.sub}`)}</p>` : "");
   const inner = `<div class="nx-proof-snapshot" style="min-height:100vh;background:${B.canvas};color:${B.bright};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">`
     + `<main style="max-width:920px;margin:0 auto;padding:28px 16px 48px">`
-    + `<div style="font:500 10px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:${B.fog};margin-bottom:12px">The proof</div>`
     + top
     + progress
     + `<p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:${B.fog};max-width:640px">${escH(PROOF_LINE)}</p>`

@@ -26,6 +26,10 @@ Page: `docs/research/open-testing-2026-12-23.md` (supersedes badge-bar-v2, pipel
 - **Instead:** every strategy runs on paper in public and shows its whole record (trades, win rate beside the rate it needed, net,
   drawdown, days, % of random entries beaten). /proof = header → `ReadTable` → Runs (folded) → In shadow → reference folds → calls (rows from `/signals/story`'s `board`,
   `readTable.mjs`; the page works nothing out).
+- **/proof's cards** (borst 2026-12-24, `heroStats` in `readTable.mjs`, tested): win rate (over the rate it needed) · expectancy in R (over the
+  realized R:R, average win ÷ average loss) · net (over drawdown), then ONE line: trades · vs random · running. All after fees + funding, from the
+  served board row; a one-sided record prints no R:R. "Win rate" sorts by the printed rate. /proof has one intro (its header); the table's own
+  title shows only in the Lab's tab (`titled`).
 - **Two hand-set switches per read** in `app/lib/readPipeline.mjs`, each its own reviewed PR: `status` (`running` / `stopped`) and `live`
   (false for all 35, pinned by `openTesting.test.mjs`). **`isLive` is the ONE gate** on the paid feed, the house caller, live-plan
   signing and every "Live now" claim; fails closed, no number opens it, and it arms no order (`GRADED_EXIT_LIVE_LIFT` stays
@@ -2729,6 +2733,10 @@ limits, EIP-712 verifyingContract: registration = the all-C sentinel, withdraw =
   **A sized TP / SL covering the whole position IS its stop** (`positionRisk`, riskDesk.mjs, every screen): Simple's own exits carry a size, and read
   as "part of the position" before; more than one resting = "several", never "no stop". The coin's name is never the part of the header that gets cut ("-PERP" goes first). Sides in ink; green / red = price
   moves and P&L. Unread, reading, not enabled and flat are four different lines, never "no positions".
+- **Perps | Spot in the Trade tab** (borst 2026-12-24, `app/lib/tradeDesk.mjs`, `TradeDeskSwitch.tsx`, tested): the phone dock's Trade tab holds both
+  desks and opens straight on the device's own pick ("Perps first" / "Spot first", `nx_trade_desk_v1`, set only by its button; switching desks never
+  changes it). `/token` lights the Trade tab. The switch sits top right and adds NO row to Trade: on a phone Simple | Pro moved beside the candle
+  sizes, because a row put the order button under the dock at 360×800 (viewport360 now fails on that). Nothing is drawn from 1024px.
 - **Pro on a laptop** (borst 2026-12-23, `.yarn/patches/@orderly.network-trading-*`, two numbers in Orderly's desktop layout): its 1,440px page floor
   is gone and the chart may narrow to 440px (was 540), so the order form fits from 1280px, with a scrollbar and with dragged columns; 1,500px and up
   is unchanged. An SDK bump must re-make the patch: viewport360 fails if a column or a control in the form is cut at 1280 or 1440 (`checkProDesktop`).

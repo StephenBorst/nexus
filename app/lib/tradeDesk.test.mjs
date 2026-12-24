@@ -1,0 +1,44 @@
+// Perps | Spot inside the Trade tab (tradeDesk.mjs, TradeDeskSwitch.tsx). Run: node --test app/lib/tradeDesk.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { TRADE_DESKS, TRADE_DESK_KEY, DEFAULT_TRADE_DESK, SPOT_HREF, otherDesk, readTradeDesk, saveTradeDesk, tradeDeskOf } from "./tradeDesk.mjs";
+
+const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+test("Perps opens first until this device picks Spot; junk and blocked storage read as Perps", () => {
+  assert.equal(DEFAULT_TRADE_DESK, "perps");
+  for (const v of [null, undefined, "", "Spot", "{}", 1]) assert.equal(tradeDeskOf(v), "perps", String(v));
+  const box = new Map(), store = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  assert.equal(readTradeDesk(store), "perps");
+  saveTradeDesk("spot", store);
+  assert.deepEqual([box.get(TRADE_DESK_KEY), readTradeDesk(store)], ["spot", "spot"]);
+  saveTradeDesk("perps", store);
+  assert.equal(readTradeDesk(store), "perps");
+  const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+  assert.equal(readTradeDesk(blocked), "perps");
+  assert.doesNotThrow(() => saveTradeDesk("spot", blocked));
+  assert.deepEqual([otherDesk("perps"), otherDesk("spot"), otherDesk("junk")], ["spot", "perps", "spot"]);
+});
+
+test("both desks carry the switch, each naming itself; the dock opens the saved one with no screen in between", () => {
+  assert.deepEqual(TRADE_DESKS.map((d) => [d.label, d.first]), [["Perps", "Perps first"], ["Spot", "Spot first"]]);
+  for (const v of ["SimpleView", "ProView"]) assert.match(src(`pages/perp/${v}.tsx`), /<TradeDeskSwitch desk="perps" \/>[\s\S]*<TradeDeskFirst|<TradeDeskFirst \/>\s*<TradeDeskSwitch desk="perps" \/>/, v);
+  assert.match(src("pages/token/Layout.tsx"), /<TradeDeskFirst \/><TradeDeskSwitch desk="spot" \/>/);
+  assert.match(src("components/PhoneBottomNav.tsx"), /navigate\(id === "trade" \? tradeHref\(getSymbol\(\), firstDesk\(\)\)/);
+  assert.match(src("main.tsx"), new RegExp(`path: ["']${SPOT_HREF.slice(1)}["']`), "Spot's address is a route");
+});
+
+test("switching desks never rewrites what opens first; Simple | Pro stays with Perps", () => {
+  const s = src("components/TradeDeskSwitch.tsx");
+  assert.equal((s.match(/setFirstDesk\(/g) || []).length, 1, "only its own button");
+  assert.match(s, /aria-pressed=\{on\}[^\n]*navigate\(tradeHref\(getSymbol\(\), d\.id\)\)/);
+  assert.doesNotMatch(s + src("pages/token/Layout.tsx") + src("pages/token/Index.tsx"), /TradeModeSwitch/);
+});
+
+test("for the dock's widths only, and Trade gains no row: the order button stays above the dock at 360x800", () => {
+  const css = src("styles/index.css");
+  assert.match(css, /@media \(min-width: 1024px\) \{ \.nx-desk-row, \.nx-desk-switch, \.nx-desk-first \{ display: none; \} \}/);
+  assert.match(src("pages/perp/SimpleView.tsx"), /<TradeModeSwitch \/>\s*<TradeDeskSwitch desk="perps" \/>\s*<\/header>/, "in the header row, not over it");
+  assert.doesNotMatch(src("pages/perp/Layout.tsx"), /TradeDesk/);
+});

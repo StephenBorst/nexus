@@ -12,6 +12,7 @@ import PositionCallButton from "@/components/PositionCallButton";
 import MarketStripBar from "@/components/MarketStripBar";
 import { TradePaperSegment } from "@/components/CoinPaperRuns";
 import PositionRiskLine from "@/components/PositionRiskLine";
+import { TradeDeskFirst, TradeDeskSwitch } from "@/components/TradeDeskSwitch";
 import { TimeStopSlot } from "./TimeStopSlot";
 import { TradeModeSwitch } from "./TradeModeSwitch";
 import { TwapPanel } from "./TwapPanel";
@@ -49,6 +50,8 @@ export default function ProView() {
           <a href="/markets" style={{ fontFamily: "var(--nx-font-ui)", fontSize: 13, color: "var(--nx-fog, #a1a1aa)", textDecoration: "none" }}>← Markets</a>
         </div>
         <TradeModeSwitch />
+        <TradeDeskFirst />
+        <TradeDeskSwitch desk="perps" />
       </div>
       {/* One Lab bar: the record, then this coin's paper line (only when a read holds / just closed a trade here), then the call button. */}
       <LabPulseChip paper={<TradePaperSegment />} trailing={<PositionCallButton />} />

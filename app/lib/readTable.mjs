@@ -2,8 +2,10 @@
 // Pure, tested (readTable.test.mjs). A row is the paper bot's WHOLE record, finished by GET /signals/story (openBoard.mjs
 // boardRow): trades, win rate beside the rate it needed, net and drawdown in dollars ($100 risked a trade, after fees and
 // funding), since when. Beside it, one plain number from the scoreboard: the share of random entries its signals beat.
+// Win rate, expectancy and the realized reward to risk lead a row (`heroStats`), worked out here from the served record.
 // `Running` / `Stopped` and `Live` are the registry's two hand-set switches (readPipeline.mjs). Nothing here grades.
 
+import { RISK_USD } from "./storyWords.mjs";
 import { sortBoard } from "./openBoardView.mjs";
 import { ownExitLine } from "./readExit.mjs";
 import { ownCoinsLine } from "./readCoins.mjs";
@@ -13,15 +15,45 @@ export const TABLE_TITLE = "Every strategy, one row";
 export const TABLE_NOTE = "Paper trades since each one started, $100 risked per trade, after fees and funding. Losers stay up.";
 
 export const COLUMNS = Object.freeze([
-  Object.freeze({ key: "closed", label: "Trades", tip: "Closed paper trades since it started." }),
-  Object.freeze({ key: "win", label: "Win rate", tip: "Share of trades that made money after costs, beside the rate it needed to break even. Sorted by the gap between the two." }),
+  Object.freeze({ key: "winPct", label: "Win rate", tip: "Share of trades that made money after costs. Under it: the rate it needed to break even." }),
+  Object.freeze({ key: "exp", label: "Expectancy", tip: `What an average trade made, in R (1R = the $${RISK_USD} risked), after fees and funding. Under it: the average win against the average loss.` }),
   Object.freeze({ key: "all", label: "Net", tip: "All its closed trades added up, $100 risked on each, after fees and funding." }),
   Object.freeze({ key: "dd", label: "Drawdown", tip: "The deepest its running total fell from its own high." }),
+  Object.freeze({ key: "closed", label: "Trades", tip: "Closed paper trades since it started." }),
   Object.freeze({ key: "random", label: "Vs random", tip: "Share of 300 random entries its signals beat: same coins, same side, random hours. 50% is a coin toss." }),
   Object.freeze({ key: "days", label: "Running" , tip: "How long its paper record has been running." }),
 ]);
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+const signedR = (v) => { const t = Math.abs(v).toFixed(2); return `${Number(t) === 0 ? "" : v > 0 ? "+" : "−"}${t}R`; };
+const RATE = /^(\d+)% won · needed (\d+)%$/;
+
+/**
+ * What leads a row: the win rate over the rate it needed, and what an average trade made over the realized reward to risk.
+ * Expectancy = net ÷ trades ÷ the $100 risked. Reward to risk = average win ÷ average loss, which the needed rate already
+ * holds: needed = loss ÷ (win + loss), so win ÷ loss = (100 − needed) ÷ needed. With no win or no loss there is no average to
+ * use, so none is printed. Too few trades = a dash and the row's own words. A lab-api from before `winPct` / `need` were
+ * served still reads, from the rounded rates in its line.
+ * @param {any} r a served board row
+ */
+export function heroStats(r) {
+  const none = { win: "—", needed: r?.unread ? "unread right now" : r?.rate || "", exp: "—", expTone: "flat", rr: null, winPct: null, expR: null };
+  const m = r?.unread ? null : RATE.exec(r?.rate || "");
+  if (!m) return none;
+  const winPct = num(r.sort?.winPct) ?? Number(m[1]), need = num(r.sort?.need) ?? Number(m[2]);
+  const net = num(r.sort?.all), n = num(r.closed), expR = net != null && n > 0 ? net / n / RISK_USD : null;
+  const text = expR == null ? "—" : signedR(expR);
+  return {
+    win: `${m[1]}%`, needed: `needed ${m[2]}%`, winPct, expR, exp: text,
+    expTone: text.startsWith("+") ? "pos" : text.startsWith("−") ? "neg" : "flat",
+    rr: winPct > 0 && winPct < 100 && need > 0 ? `${((100 - need) / need).toFixed(1)}:1 R:R` : null,
+  };
+}
+
+/** The card's last line: how many trades, vs random entries, for how long. An unread part is a dash. */
+export const footerLine = (closed, beat, days) =>
+  `${closed == null ? "— trades" : `${closed} ${closed === 1 ? "trade" : "trades"}`} · vs random ${beat == null ? "—" : `${Math.round(beat)}%`} · running ${days ?? "—"}`;
 
 /**
  * The table's rows: the story's board rows with the scoreboard's one number beside them.
@@ -34,11 +66,13 @@ export function readRows(story, sc) {
   const nums = new Map((sc?.pipeline?.reads || []).map((r) => [r.axis, r.numbers || {}]));
   return story.board.rows.map((r) => {
     const beat = num(nums.get(r.axis)?.beatsRandomPct);
+    const hero = heroStats(r);
     const stopped = r.status === "stopped", live = !stopped && r.live === true;
     return {
-      ...r, stopped, live, statusWord: stopped ? "Stopped" : "Running",
+      ...r, hero, stopped, live, statusWord: stopped ? "Stopped" : "Running",
       random: beat == null ? "—" : `${Math.round(beat)}%`,
-      sort: { ...(r.sort || {}), random: beat },
+      footer: footerLine(r.closed, beat, r.days),
+      sort: { ...(r.sort || {}), random: beat, winPct: hero.winPct, exp: hero.expR },
       notes: [
         ownCoinsLine(r.axis),
         ownExitLine(r.axis),
