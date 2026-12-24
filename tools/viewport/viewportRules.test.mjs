@@ -1,11 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { pathOf, ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES, proDesktopVerdict, PRO_LAPTOPS } from "./viewportRules.mjs";
+import { pathOf, ROUTES, STATE_ROUTES, VIEWPORT, benignConsole, overflowOf, routeVerdict, isLocal, barVerdict, headerVerdict, shellVerdict, BAR, deadGapFor, TIGHT_GAP_ROUTES, BAR_EXTRA_ROUTES, proDesktopVerdict, PRO_LAPTOPS } from "./viewportRules.mjs";
 
-test("the gate checks the 7 swept routes at 360×800, Trade in both views", () => {
+test("the gate checks the swept routes at 360×800, Trade in both views, Arena included", () => {
   assert.deepEqual(VIEWPORT, { width: 360, height: 800 });
-  assert.deepEqual(ROUTES, ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed"]);
+  assert.deepEqual(ROUTES, ["/lab", "/proof", "/intel", "/perp", "/perp pro", "/token", "/portfolio", "/feed", "/arena"]);
+  // Tab states a plain load never draws: Lab Calendar board, Feed Ranks.
+  assert.deepEqual(STATE_ROUTES, ["/lab?lens=calendar", "/feed?board=x"]);
+  assert.equal(deadGapFor("/arena"), 96, "arena clears the launcher like proof");
 });
 
 test("every gated route is a real app route", () => {

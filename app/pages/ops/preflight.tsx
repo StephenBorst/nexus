@@ -62,7 +62,7 @@ export default function PreflightPage() {
 
   const pad = isMobile ? 16 : 32;
   return (
-    <main style={{ maxWidth: 820, margin: "0 auto", padding: `${isMobile ? 24 : 40}px ${pad}px 64px`, fontFamily: UI, color: C.text.bright }}>
+    <div style={{ maxWidth: 820, margin: "0 auto", padding: `${isMobile ? 24 : 40}px ${pad}px 64px`, fontFamily: UI, color: C.text.bright }}>
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: C.text.fog, marginBottom: 12 }}>Ops · Live preflight</div>
       <h1 style={{ margin: 0, fontSize: isMobile ? 26 : 34, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
         The $10 mechanics test.
@@ -106,6 +106,6 @@ export default function PreflightPage() {
           </p>
         </>
       )}
-    </main>
+    </div>
   );
 }

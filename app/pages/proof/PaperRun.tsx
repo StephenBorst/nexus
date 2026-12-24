@@ -102,7 +102,7 @@ export default function PaperRunPage() {
   const pad = isMobile ? 16 : 32;
 
   return (
-    <main style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px ${isMobile ? `${LAUNCHER_CLEAR_PHONE}px` : `calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)`}`, fontFamily: UI, color: BRIGHT }}>
+    <div style={{ maxWidth: 920, margin: "0 auto", padding: `${isMobile ? 24 : 48}px ${pad}px ${isMobile ? `${LAUNCHER_CLEAR_PHONE}px` : `calc(var(--nx-safe-bottom, 0px) + ${LAUNCHER_CLEAR_DESKTOP}px)`}`, fontFamily: UI, color: BRIGHT }}>
       <PageMeta title={line ? `${axis} on paper` : "On paper"} description={line || "A read’s paper run, every trade in R."} />
       <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.2em", textTransform: "uppercase", color: FOG, marginBottom: 12 }}>
         <Link to="/proof" style={{ color: FOG, textDecoration: "none" }}>The proof</Link> · On paper
@@ -292,6 +292,6 @@ export default function PaperRunPage() {
           <p style={{ margin: "14px 0 0", color: MUTED, fontSize: 12 }}>{run.house ? <>House paper run {run.wallet}: an id made from the read’s name, so no key exists for it and it trades on paper only.</> : <>Paper wallet {run.wallet}.</>} Started {fmtDay(run.startedAt)}.</p>
         </>
       )}
-    </main>
+    </div>
   );
 }

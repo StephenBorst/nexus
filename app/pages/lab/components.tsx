@@ -58,14 +58,15 @@ export function SectionHeader({ eyebrow, title, note, editorial }: { eyebrow?: s
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "6px 16px", flexWrap: "wrap" }}>
         <div style={{ minWidth: 0 }}>
           {eyebrow && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: C.text.fog, marginBottom: 6 }}>{eyebrow}</div>}
-          <div style={{
+          <h2 style={{
+            margin: 0,
             fontFamily: editorial ? SERIF : "var(--nx-font-ui)",
             fontSize: editorial ? "clamp(26px, 3.2vw, 36px)" : "clamp(20px, 2.6vw, 26px)",
             fontWeight: editorial ? 400 : 600,
             color: C.text.bright,
             letterSpacing: "-0.02em",
             lineHeight: 1.15,
-          }}>{title}</div>
+          }}>{title}</h2>
         </div>
         {note && <div style={{ fontFamily: "var(--nx-font-mono)", fontSize: 11, color: C.text.fog, paddingBottom: 3 }}>{note}</div>}
       </div>

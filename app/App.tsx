@@ -164,10 +164,14 @@ export default function App() {
           behind all content, reduced-motion honored (see .nx-ambient in index.css). */}
       <AmbientTexture />
       <HttpsRequiredWarning />
+      {/* Keyboard / screen-reader way past the header nav (2026-12-23): clipped until focused. */}
+      <a className="nx-skip-link" href="#nx-main">Skip to content</a>
       <OrderlyProvider>
         <AppResumeReconnect />
         <FunnelTracker />
-        <Outlet />
+        <main id="nx-main" tabIndex={-1}>
+          <Outlet />
+        </main>
         <Suspense fallback={null}><PhoneBottomNav /></Suspense>
         {overlays && <Suspense fallback={null}><NexusAssistant /></Suspense>}
         {overlays && <Suspense fallback={null}><MarketDrawer /></Suspense>}
