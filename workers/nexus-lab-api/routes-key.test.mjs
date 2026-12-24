@@ -17,6 +17,8 @@ import { buildChallenge, orderlyAccountId, AUTH_V2_ACTIONS } from "./logic.mjs";
 import { NexusLock } from "./lock.mjs";
 import { revokedTradingRefusal } from "./revokedTrading.mjs";
 import { recoverEthAddress } from "./shared.mjs";
+import { storedKeySigner, hasV2Key } from "./tradingSigner.mjs";
+import { v2KeyPointer } from "./agentAuth.mjs";
 
 const T0 = 1_790_000_000_000;
 const DAY = 86400000;
@@ -317,4 +319,39 @@ test("status: expired keys read as expired; no record reads inactive", () => {
   const rec = { v: 2, orderlyKey: "ed25519:x", scope: "read,trading", accountId: ACCT, registeredAt: T0, expiresAt: T0 + 30 * DAY, retired: [] };
   assert.equal(publicKeyStatus(rec, T0 + 31 * DAY).expired, true);
   assert.equal(publicKeyStatus(rec, T0 + 2 * DAY).expiresInDays, 28);
+});
+
+test("a key record that can't be read is never read as \"no key\": 503, nothing changed", async () => {
+  const env = envOn(), o = fakeOrderly();
+  const { begun } = await register(env, o);
+  const real = env.NEXUS_AGENT.get;
+  let down = 0;
+  const flaky = (n) => { down = n; env.NEXUS_AGENT.get = async (k) => { if (k === V2_KEY(A) && down-- > 0) throw new Error("kv down"); return real(k); }; };
+
+  flaky(2);
+  assert.equal((await call(env, "GET", `/v2/key/${A}`, undefined, o)).status, 503);
+  flaky(1);
+  assert.equal((await (await call(env, "GET", `/v2/key/${A}`, undefined, o)).json()).active, true, "one retry");
+
+  const sess = await session(alice);
+  flaky(2);
+  const rm = await call(env, "POST", "/v2/key/remove", { wallet: A, session: sess, ...(await challenge(env, alice, "key.remove")) }, o);
+  assert.equal(rm.status, 503);
+  assert.equal((await rm.json()).error, "key_unread");
+  assert.ok(o.keys.has(begun.orderlyKey) && env.NEXUS_AGENT.m.has(V2_KEY(A)), "the key is still there, and still said to be");
+
+  // A rotation asks nothing of Orderly until it knows which key it replaces.
+  const next = await (await call(env, "POST", "/v2/key/begin", { wallet: A, session: sess }, o)).json();
+  const ch = await challenge(env, alice, "key.register");
+  flaky(2);
+  const rot = await call(env, "POST", "/v2/key/complete", { wallet: A, session: sess, pendingId: next.pendingId, ...ch, eip712Sig: await signAdd(alice, next.typedData) }, o);
+  assert.equal(rot.status, 503);
+  assert.deepEqual([...o.keys.keys()], [begun.orderlyKey]);
+
+  flaky(2);
+  assert.equal((await storedKeySigner(env, A, { now: T0 })).body.error, "key_unread");
+  flaky(2);
+  assert.equal((await v2KeyPointer(env, A, { now: T0 })).status, 503);
+  flaky(2);
+  await assert.rejects(hasV2Key(env, A));
 });

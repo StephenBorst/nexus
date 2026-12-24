@@ -3,9 +3,15 @@
 // origin, so the copy carries no caller's CORS header and each reply gets its own, on a miss and on a hit.
 import { isOgPngRoute, makeEdgeCacheKey, shouldPutEdgeCache } from "./edgeOgCache.mjs";
 import { isPublicJsonCacheEligible, getPublicJsonTtl, makeJsonCacheKey, withCorsHeaders, toStoredJson, shouldPutJsonCache, applyEdgeCacheControl } from "./edgeJsonCache.mjs";
+import { withSecurityHeaders } from "./securityHeaders.mjs";
 
 /** @param {(request: Request, env: any, ctx: any) => Promise<Response>} originalFetch */
 export function edgeCachedFetch(originalFetch) {
+  const cached = cachedFetch(originalFetch);
+  return async (request, env, ctx) => withSecurityHeaders(await cached(request, env, ctx), request.method);
+}
+
+function cachedFetch(originalFetch) {
   return async function (request, env, ctx) {
     const cache = typeof caches !== "undefined" ? caches.default : null;
     const urlObj = new URL(request.url);

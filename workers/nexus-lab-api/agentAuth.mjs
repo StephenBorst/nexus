@@ -13,7 +13,7 @@
 //    Activation never makes a key: no active key = 409 with the register step to call.
 import { checkTradingSession } from "./routes-session.mjs";
 import { wantsV2 } from "./tradingSigner.mjs";
-import { V2_KEY, publicKeyStatus } from "./v2Keys.mjs";
+import { KEY_UNREAD, readKeyRecord, publicKeyStatus } from "./v2Keys.mjs";
 
 export const V1_TRADING_MESSAGE = "nexus-trading-key-v1";
 export const KEY_POINTER_REF = "v2key";
@@ -61,8 +61,8 @@ export async function agentOwnerRefusal(env, address, body, { recover, now = Dat
  */
 export async function v2KeyPointer(env, address, { now = Date.now() } = {}) {
   const wallet = String(address || "").toLowerCase();
-  let rec = null;
-  try { rec = JSON.parse((await env.NEXUS_AGENT.get(V2_KEY(wallet))) || "null"); } catch { rec = null; }
+  let rec;
+  try { rec = await readKeyRecord(env.NEXUS_AGENT, wallet); } catch { return { ok: false, status: 503, body: KEY_UNREAD }; }
   if (!rec || rec.v !== 2) return { ok: false, status: 409, body: { error: "key_required", hint: "This wallet has no Nexus trading key yet. Register one (POST /v2/key/begin or /v2/key/bankr-register), then go live." } };
   const st = publicKeyStatus(rec, now);
   if (!st.active) return { ok: false, status: 409, body: { error: "key_expired", expiresAt: rec.expiresAt, hint: "The trading key expired at Orderly. Register a new one (POST /v2/key/begin), then go live." } };

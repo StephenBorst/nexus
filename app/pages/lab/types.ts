@@ -197,6 +197,9 @@ export interface AgentConfig {
   // must be https; webhookSecret (≥16 chars) signs the body (header X-Nexus-Signature).
   callbackUrl?: string;
   webhookSecret?: string;
+  // The server never sends those two back (lab-api agentCallback.mjs): true = both are saved. Sending it back keeps
+  // them; callbackUrl "" turns callbacks off.
+  callbackSet?: boolean;
   // ── Circuit breakers (app/lib/agentGuardrails.mjs, 2026-12-13). All optional, 0/unset = off; bounds checked by lab-api,
   // enforced by exec before any entry (open positions keep their exits). Risk limits, not market reads. ──
   // Daily stop in R: no new entries for the rest of the agent's rolling day once its closes add up to −this R.

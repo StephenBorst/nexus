@@ -85,7 +85,8 @@ export function recoverEthAddress(message, sigHex) {
   const msgBytes = utf8ToBytes(message);
   const prefix = utf8ToBytes("\x19Ethereum Signed Message:\n" + msgBytes.length);
   const digest = keccak_256(new Uint8Array([...prefix, ...msgBytes]));
-  const sb = hexToBytes(sigHex.replace(/^0x/, ""));
+  let sb;
+  try { sb = hexToBytes(sigHex.replace(/^0x/, "")); } catch { return null; } // not hex, or not a string
   if (sb.length !== 65) return null;
   const r = sb.slice(0, 32), s = sb.slice(32, 64);
   let v = sb[64]; if (v >= 27) v -= 27;
