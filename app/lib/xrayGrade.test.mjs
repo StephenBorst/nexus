@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   tradesInWindow, windowComplete, gradeWindow, gradeAllWindows, defaultWindow, decayRow,
-  edgeGate, watchedWindow, liqDistancePct, fmtPf, hlCoinToOrderly, xraySummary, fillsToClosedTrades,
+  edgeGate, copyGateProgress, watchedWindow, liqDistancePct, fmtPf, hlCoinToOrderly, xraySummary, fillsToClosedTrades,
 } from "./xrayGrade.mjs";
 
 const DAY = 86400000;
@@ -182,12 +182,20 @@ test("a partial 30D window is not a 30-day record: positive isn't evidence, nega
   assert.equal(s.gate.pass, false);
 });
 
-test("the copy lock's progress bar reads its day count from the gate's own words", () => {
+test("the copy lock's progress line: the real watched-day count, or unread, never a stand-in", () => {
+  const line = (watched) => copyGateProgress(edgeGate({ watched }));
+  assert.deepEqual(line({ netRealized: 50, netWatched: 50, gradedWindows: 13 }), { text: "13 / 20 WATCHED DAYS (65%)", pct: 65 });
+  assert.deepEqual(line({ netRealized: 50, netWatched: 50, gradedWindows: 0 }), { text: "0 / 20 WATCHED DAYS (0%)", pct: 0 }, "a real zero is a count");
+  // locked for a reason that names no day count: these used to print 5 / 20
+  assert.equal(line({ netRealized: -900, gradedWindows: 12, daysTracked: 12 }).text, "12 / 20 WATCHED DAYS (60%)");
+  assert.equal(line({ netRealized: -900, gradedWindows: 40, daysTracked: 40 }).text, "20 / 20 WATCHED DAYS (100%)");
+  // nothing to count
+  const unread = { text: "WATCHED DAYS: UNREAD", pct: null };
+  for (const w of [null, undefined, { building: true, gradedWindows: 1 }, { netRealized: 50 }]) assert.deepEqual(line(w), unread);
+  assert.deepEqual(copyGateProgress({}), unread);
+  assert.deepEqual(copyGateProgress(null), unread);
   const src = readFileSync(new URL("../pages/analyze/XrayPanels.tsx", import.meta.url), "utf8");
-  const m = src.match(/reasonText\.match\(\/(.+?)\/\)/);
-  assert.ok(m, "XrayPanels still parses the reasons");
-  const gate = edgeGate({ watched: { building: false, netRealized: 50, netWatched: 50, gradedWindows: 13, daysTracked: 13 } });
-  assert.equal(gate.reasons.join(" ").match(new RegExp(m[1]))?.[1], "13");
-  assert.doesNotMatch(src, /parseInt\(daysMatch\[1\], 10\)\) : 5\b/, "never fabricate 5 watched days");
-  assert.match(src, /currentDays == null \? "unread"/, "show unread when no watched day count is present");
+  assert.match(src, /copyGateProgress\(gate\)/);
+  assert.match(src, /progress\.pct != null && \(/, "no bar without a count");
+  assert.doesNotMatch(src, /reasonText|: 5;/, "the panel works no count out of a sentence");
 });

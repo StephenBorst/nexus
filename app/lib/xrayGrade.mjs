@@ -145,7 +145,19 @@ export function edgeGate({ hl30 = null, watched = null, hl30CoveredDays = null }
 
   if (!evidence.length && !reasons.length) reasons.push("No per-trade tape or watched record to read yet");
   const pass = !veto && evidence.length > 0;
-  return { pass, evidence, reasons: pass ? [] : reasons };
+  // The real count, or null when there is no watched record to count (never a stand-in number).
+  const watchedDays = watched && !watched.building && Number.isFinite(watched.gradedWindows) ? watched.gradedWindows : null;
+  return { pass, evidence, reasons: pass ? [] : reasons, watchedDays };
+}
+
+/** The copy lock's progress line. No count = "unread" and no bar (pct null).
+ * @param {{ watchedDays?: number | null }} gate */
+export function copyGateProgress(gate) {
+  const days = gate?.watchedDays;
+  if (days == null || !Number.isFinite(days) || days < 0) return { text: "WATCHED DAYS: UNREAD", pct: null };
+  const shown = Math.min(WATCHED_MIN_DAYS, days);
+  const pct = Math.round((shown / WATCHED_MIN_DAYS) * 100);
+  return { text: `${shown} / ${WATCHED_MIN_DAYS} WATCHED DAYS (${pct}%)`, pct };
 }
 
 export function fmtPf(pf) {
