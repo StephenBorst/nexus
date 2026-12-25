@@ -41,7 +41,7 @@ export const PROOF_EVERY_MS = 5 * 60_000;
 
 /** The market story (GET /signals/story): the Lab's status bar, /proof's headline, the family radar (marketStory.mjs). */
 export const STORY_URL = `${API}/signals/story`;
-export const STORY_COPY = "nx_story_last_v2";
+export const STORY_COPY = "nx_story_last_v3";
 export const storyOk = (b) => b?.v === 1 && Array.isArray(b.windows) && Array.isArray(b.families) && Array.isArray(b.consensus?.items);
 export const STORY_EVERY_MS = 3 * 60_000;
 

@@ -3118,3 +3118,10 @@ has no such step until the Bankr skill moves.
 - Removed from the carry files, the relvalue5 header and Ask Nexus: "~12%/yr", "Sharpe ~0.9", "validated", "the one +EV structure". RV-v4 reads every rate as 8h.
 - Tests added: 2h funding, and a market stepped 8h, 4h, 2h, 1h while held. The conversion never had a list of periods; nothing to fix there.
 - Not touched: the live path (it never reads the cost), `CARRY_LIVE`, the book, the 24h cadence, `relvalue4.mjs`, every other strategy.
+
+## 2026-12-25 · The luck line on /proof, and the spot-perp carry study
+- borst: a terse line on /proof worked out from the live strategies ("not a hardcoded string"), and the study committed. The ETH paper book: hold.
+- **Luck line:** first live reading: 32 strategies, typical best by chance about +$1,100, ours +$1,002. The formula matched 20,000 played-out runs and a resampling of the real trades.
+- **Funding kinks, killed first:** 90 days, all 137 Orderly markets, 51,188 payments: 70 reached 0.5%, none in the 41 markets with a real order book. BTC, ETH and SOL are capped under it.
+- **Study:** a first 90-day look had BTC at 9.2% a year; the full year is 4.6% before costs. The managed ETH figure was reported to borst as a pass before the
+  check that showed funding per dollar held is the same with or without the rule (9.9% / 10.0%).

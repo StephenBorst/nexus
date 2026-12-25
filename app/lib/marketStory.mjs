@@ -23,6 +23,7 @@ import { heldFundingBps } from "./funding.mjs";
 import { R_CONTRACT } from "./rContract.mjs";
 import { contractOfRead } from "./readExit.mjs";
 import { boardRow, YARDSTICK_ROWS } from "./openBoard.mjs";
+import { luckLine } from "./luckLine.mjs";
 
 const DAY = 86_400_000;
 export { RISK_USD, STORY_NOTE };
@@ -155,12 +156,13 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
   let leftOut = 0;
   const arith = { now, tally, usdText, toneOf, minTrades: STORY_MIN_TRADES };
   const holds = (b) => (b?.open ? { coin: coinOf(b.open.coin), side: b.open.side } : null);
-  const board = [];
+  const board = [], played = [];
   for (const f of FAMILIES) for (const axis of f.reads) {
     const b = byAxis.get(axis);
     const p = b && !b.unread ? priced(b.rows, { fundingBySymbol, feeBps, now }) : { trades: [], leftOut: [] };
     board.push(boardRow({ axis, name: b?.name || axis, family: f.key, style: f.name, direction: b?.direction || "BOTH", ...p, leftOut: p.leftOut.length, open: holds(b), unread: !b || !!b.unread, since: b?.since ?? null, status: b?.status, live: b?.live }, { ...arith, tally: (ts) => tally(ts, contractOfRead(axis)) }));
     if (!b || b.unread) continue;
+    played.push({ usds: p.trades.map((t) => t.usd), rMultiple: contractOfRead(axis).rMultiple });
     leftOut += p.leftOut.filter((t) => t > since).length;
     trades.push(...p.trades.filter((t) => t.closed > since).map((t) => ({ family: f.key, ...t })));
     if (b.open) open.push({ axis, family: f.key, ...holds(b) });
@@ -210,5 +212,7 @@ export function marketStory({ bots, fundingBySymbol, feeBps, pairs, btc4h = null
     consensus: { items: all.slice(0, CONSENSUS_MAX), more: all.length > CONSENSUS_MAX ? `+ ${all.length - CONSENSUS_MAX} more` : null, none: all.length ? null : CONSENSUS_NONE },
     unread: unreadBots,
     board: { rows: board, yardsticks: yard },
+    // How good the best strategy would look by chance alone, from the same trades as the board (luckLine.mjs).
+    luck: luckLine(played, { riskUsd: RISK_USD, minTrades: STORY_MIN_TRADES, unread: unreadBots.length, usdText }),
   };
 }
