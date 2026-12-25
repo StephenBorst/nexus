@@ -17,7 +17,7 @@ taken, or the minute before (exec reads the price a moment before it stamps the 
 
 | Verdict | Meaning |
 |---|---|
-| ON_TAPE | inside that minute's traded low–high |
+| ON_TAPE | inside that minute's low–high |
 | NEAR | outside it by ≤ 10 bps (`TAPE_TOL_BPS`). Paper fills at the mark, an index price, not a trade, so at a minute's extreme the mark can sit a hair past the trades. Shown with its distance. |
 | OFF | further out. Shown with its distance, never hidden. |
 | NO_TRADES | no bar printed in either minute |
@@ -28,11 +28,11 @@ taken, or the minute before (exec reads the price a moment before it stamps the 
 **Trigger check** (2026-11-13). A stop or target exit fires when the MARK crosses its level, and the mark can
 spike past a level no trade reached. For an SL or TP row carrying its level (`sl_percent`, `tp_percent`: exec
 stamps both on paper rows; a TP ladder has no single level and isn't judged), the exit check also asks whether
-any bar from 2 minutes before the exit's minute through that minute traded at or through the level:
+any bar from 2 minutes before the exit's minute through that minute reached the level:
 
 | Trigger | Meaning |
 |---|---|
-| TRADED | the tape reached the level |
+| TRADED | a bar reached the level (not proof that someone traded there, below) |
 | MARK_ONLY | no bar reached it: the exit fired on the mark alone (a phantom stop/target). Shown with the gap. |
 
 On paper a MARK_ONLY is a measurement error. Live it would be money lost to an index wick (the exchange-side
@@ -40,7 +40,12 @@ backstop triggers on the mark too). The bars judged are kept with the check.
 
 What this does NOT do: it doesn't change how paper exits. Paper still exits at the mark the way live exits
 with a market order (borst agreed: "paper exits must match live market-order execution, not fantasy wick
-fills"). It checks the price was real, not that a wick could have filled it.
+fills"). It checks the price against Orderly's own bar, not that a wick could have filled it.
+
+**A bar is not a trade** (2026-12-25, `post-only-maker-2026-12-25.md`). Orderly's 1-minute bars keep moving in minutes with zero
+volume, so a bar inside or at a level shows Orderly's price got there, not that a trade happened. Of 213 BTC / ETH / SOL exits
+marked TRADED, real prints confirm 203. The screens say what the bar shows; the stored names (ON_TAPE, TRADED, NO_TRADES) and
+every past check are unchanged.
 
 ## The checker (`workers/nexus-lab-api/paperTape.mjs`)
 

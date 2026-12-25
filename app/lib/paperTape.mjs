@@ -4,22 +4,26 @@
 //
 // A paper trade is a row our own exec wrote: an entry price, an exit price, two times. Nothing traded on an
 // exchange, so nothing outside us vouches for it. This checks each fill against Orderly's PUBLIC 1-minute
-// bars for the minute it was taken: did the market actually trade at that price then?
+// bars for the minute it was taken: was that the market's price then?
 //
-//   ON_TAPE    the price sits inside that minute's traded low–high (or the minute before: exec reads the
+// A BAR IS NOT A TRADE (2026-12-25, docs/research/post-only-maker-2026-12-25.md): Orderly's bars keep moving in minutes
+// with zero volume. "Inside the bar" / "the bar reached the level" is all this can say, never "someone traded there".
+// The names ON_TAPE / TRADED / NO_TRADES are stored on old checks and read by others, so they stay; screens use words.
+//
+//   ON_TAPE    the price sits inside that minute's low–high (or the minute before: exec reads the
 //              price a moment before it stamps the row, and a read at 12:00:59 can be stamped 12:01:00).
 //   NEAR       outside it by ≤ TAPE_TOL_BPS. Paper fills at the MARK, an index price, not a trade: at a
 //              minute's extreme the mark can sit a hair beyond the trades. Said as near, with the distance.
 //   OFF        further out. Shown with its distance; never hidden.
-//   NO_TRADES  Orderly printed no bar in either minute (no trades), so there's nothing to check against.
+//   NO_TRADES  Orderly printed no bar in either minute, so there's nothing to check against.
 //   AVERAGED   a DCA position's entry is the blended average of several adds: no single price traded. Its
 //              entry is labelled, not judged (its exit still is).
 //
 // TRIGGER CHECK (2026-11-13, borst's go). A stop or target exit fires when the MARK crosses its level. The
 // mark can spike past a level that no trade ever reached: a "phantom" stop, a measurement error on paper and
 // real money lost to an index wick live. For an SL or TP row whose level the row carries (`sl_percent`,
-// `tp_percent`: exec stamps both on paper rows, record only), the exit check also asks: did the tape trade
-// at or through that level in the minutes up to the exit?
+// `tp_percent`: exec stamps both on paper rows, record only), the exit check also asks: did a bar reach
+// that level in the minutes up to the exit?
 //   TRADED      some bar from 2 minutes before the exit's minute through that minute reached the level
 //               (exec checks once a minute, so the cross happened inside that span)
 //   MARK_ONLY   no bar reached it: the exit fired on the mark alone. Shown with how far the tape stayed off.
@@ -163,10 +167,10 @@ export function addSummaries(a, b) {
 /** The one line a page prints for a summary, or null when there's nothing judged yet. Plain words, no claim beyond the counts. */
 export function tapeLine(s) {
   if (!s || !s.judged) return null;
-  const parts = [`${s.onTape} of ${s.judged} paper fills traded inside Orderly’s public 1-minute range`];
+  const parts = [`${s.onTape} of ${s.judged} paper fills sit inside Orderly’s public 1-minute range`];
   if (s.near) parts.push(`${s.near} within ${TAPE_TOL_BPS / 100}%`);
   parts.push(`${s.off} off`);
-  if (s.triggers) parts.push(s.markOnly ? `${s.markOnly} of ${s.triggers} stop/target exits fired on the mark with no trade at the level` : `all ${s.triggers} stop/target exits traded at their level`);
+  if (s.triggers) parts.push(s.markOnly ? `${s.markOnly} of ${s.triggers} stop/target exits fired on the mark: the 1-minute bars didn’t reach the level` : `the 1-minute bars reached the level of all ${s.triggers} stop/target exits`);
   return parts.join(" · ");
 }
 
