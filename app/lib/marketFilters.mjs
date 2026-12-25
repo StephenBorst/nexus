@@ -61,9 +61,11 @@ export const MARKET_SORTS = Object.freeze([
   Object.freeze({ id: "coin", label: "Name" }),
 ]);
 
-/** The sort this device last picked on Every market. The chip is never kept: a two-row list moves what is
- *  under it as it loads (up to 0.108 of layout shift, measured 2026-12-25), and a filter left on hides coins the next day. */
+/** The sort and the chip this device last picked on Every market, both read before the first draw. A kept chip's list can be two rows,
+ *  which moved what is under it as it loaded (0.108 of layout shift, 2026-12-25): the table holds a screen's height until the next tap. */
 export const SORT_KEY = "nx_market_sort_v1";
+export const CHIP_KEY = "nx_market_chip_v1";
+export const parseChip = (raw) => (MARKET_FILTERS.some((f) => f.id === raw) ? raw : null);
 /** @returns {{ col: string, dir: string } | null} null = nothing kept, or something unknown: the table opens as it always did */
 export function parseSort(raw) {
   let v = null;

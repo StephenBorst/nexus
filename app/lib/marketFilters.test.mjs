@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MARKET_FILTERS, MARKET_SORTS, filterView, filterCounts, filterEmpty, parseSort } from "./marketFilters.mjs";
+import { MARKET_FILTERS, MARKET_SORTS, filterView, filterCounts, filterEmpty, parseChip, parseSort } from "./marketFilters.mjs";
 import { nextSort, sortTable, sortValue, yourCoinsFirst, DEFAULT_SORT } from "./marketTable.mjs";
 import { HIGH_FEE_PCT_YR, feeRow } from "./crowdBoard.mjs";
 
@@ -85,7 +85,17 @@ test("the last sort is kept on the device, never the chip; anything unknown open
   assert.deepEqual(parseSort('{"col":"vol","dir":"asc"}'), { col: "vol", dir: "asc" });
   for (const bad of [null, "", "{", "[]", '"x"', '{"col":"gone","dir":"asc"}', '{"col":"vol","dir":"up"}']) assert.equal(parseSort(bad), null, String(bad));
   const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
-  assert.match(ui, /useState<[^>]*>\(\(\) => \(byFee \? \{ \.\.\.FEE_SORT \} : keptSort\(\) \?\? /, "read before the first draw, so nothing moves");
-  assert.equal((ui.match(/localStorage\.setItem/g) || []).length, 1, "written by a tap on a sort only");
-  assert.match(ui, /useState<string>\("all"\)/, "a kept filter moved the page (0.108) and hid coins");
+  assert.match(ui, /useState<[^>]*>\(\(\) => \(byFee \? \{ \.\.\.FEE_SORT \} : kept\(SORT_KEY, parseSort\) \?\? /, "read before the first draw, so nothing moves");
+  assert.equal((ui.match(/localStorage\.setItem/g) || []).length, 1);
+  assert.equal((ui.match(/ keep\((SORT|CHIP)_KEY/g) || []).length, 2, "written by a tap on a sort or a chip only");
+});
+
+test("the last chip is kept too: read before the first draw, a link wins over it, and a short list holds its height", () => {
+  for (const f of MARKET_FILTERS) assert.equal(parseChip(f.id), f.id);
+  for (const bad of [null, "", "gone", "ALL"]) assert.equal(parseChip(bad), null);
+  const ui = readFileSync(new URL("../pages/lab/MarketTable.tsx", import.meta.url), "utf8");
+  assert.match(ui, /useState<string>\(\(\) => \(byFee \|\| params\.get\("play"\) \? null : kept\(CHIP_KEY, parseChip\)\) \?\? "all"\)/);
+  assert.match(ui, /minHeight: hold && !unread \? "100vh"/, "two rows where a screen was held moved the page 0.108");
+  assert.match(ui, /setHold\(false\); keep\(CHIP_KEY, id\)/, "a tap lets go of the space");
+  assert.match(ui, /useLayoutEffect\(\(\) => \{ const on = rail/, "the chip that is on is in view from the first paint");
 });
