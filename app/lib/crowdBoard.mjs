@@ -61,6 +61,15 @@ export const NO_READ = "The full board starts at $50k of open bets, and this coi
 /** A pull down on the sheet's top closes it: far enough, or a quick flick. */
 export const swipeCloses = (dy, ms) => dy > 90 || (dy > 28 && ms > 0 && dy / ms > 0.5);
 
+/** A horizontal swipe in the sheet steps to the next (left, +1) or previous (right, -1) coin; 0 leaves it alone. */
+export const swipeCoinStep = (dx, dy, ms) => {
+  if (Math.abs(dx) <= Math.abs(dy) * 1.4) return 0;
+  const far = Math.abs(dx) > 65;
+  const flick = Math.abs(dx) > 28 && ms > 0 && Math.abs(dx) / ms > 0.45;
+  if (!far && !flick) return 0;
+  return dx < 0 ? 1 : -1;
+};
+
 // ── The coin's own past charges ─────────────────────────────────────────────────────────────────────────────────────
 /** Orderly's funding_rate_history rows → the charges, newest first, or null when there are too few to say anything. */
 export function feeHistory(rows) {

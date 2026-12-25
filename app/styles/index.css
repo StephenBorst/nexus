@@ -692,6 +692,9 @@ html:is(.nx-lab-route, .nx-proof-route, .nx-arena-route, .nx-analyze-route, .nx-
   border-color: var(--nx-border) !important;
   background-color: var(--nx-border) !important;
 }
+.nx-vaults-shell .oui-bg-base-10 {
+  background-color: var(--nx-canvas) !important;
+}
 .nx-vaults-shell .oui-bg-base-9 {
   background: var(--nx-canvas) !important;
   border: 1px solid var(--nx-border) !important;

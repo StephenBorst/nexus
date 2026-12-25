@@ -96,3 +96,11 @@ test("the Feed list has no floating launcher on a phone or a tablet: it sat on t
   assert.match(feed, /launcherPlacement\(\{ pathname: "\/feed", isMobile, phonePage \}\) === "hidden"/, "the ◆ shows exactly where the button is off");
   assert.match(feed, /nexus:assistant-open/);
 });
+
+test("/vaults has no floating launcher on a phone or a tablet: it covered the All-time return metric (2026-12-25)", () => {
+  for (const pathname of ["/vaults", "/vaults/", "/VAULTS"]) {
+    assert.equal(launcherPlacement({ pathname, isMobile: true }), "hidden", pathname);
+    assert.equal(launcherPlacement({ pathname, isMobile: false, phonePage: true }), "hidden", `${pathname} tablet`);
+    assert.equal(launcherPlacement({ pathname, isMobile: false }), "orb", `${pathname} desktop keeps it`);
+  }
+});

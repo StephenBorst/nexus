@@ -20,7 +20,7 @@ import {
   TABLE_COLUMNS, TABLE_INTRO, DEFAULT_SORT, nextSort, usdShort, oiVolCell, volCell, smartCell, readsCell,
   yourCoinsFirst, yourMarks, openCallCoins, leanPoint, priceCell,
 } from "@/lib/marketTable.mjs";
-import { MARKET_FILTERS, MARKET_SORTS, SORT_KEY, filterCounts, filterEmpty, filterView, parseSort } from "@/lib/marketFilters.mjs";
+import { MARKET_FILTERS, MARKET_SORTS, SORT_KEY, FILTER_KEY, filterCounts, filterEmpty, filterView, parseSort, parseFilter } from "@/lib/marketFilters.mjs";
 import { feeRow, rowTag } from "@/lib/crowdBoard.mjs";
 import { SortPill } from "@/components/ui/SortPill";
 import { readWatch } from "@/lib/watchStore";
@@ -49,6 +49,7 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 type Table = { rows: Row[]; venue?: Row[]; others?: Row[]; leftOut: number; unread: string[]; builtAt: number };
 
 const keptSort = () => { try { return parseSort(localStorage.getItem(SORT_KEY)); } catch { return null; } };
+const keptFilter = () => { try { return parseFilter(localStorage.getItem(FILTER_KEY)); } catch { return null; } };
 const nameOf = (id: string) => MARKET_SORTS.find((s) => s.id === id)?.label ?? id;
 const HELP = ["coin", "funding", "oiVol", "vol", "smart", "reads", "oi"];
 const textButton: React.CSSProperties = { fontFamily: UI, fontSize: 12.5, color: FOG, background: "none", border: "none", padding: 0, minHeight: 32, cursor: "pointer" };
@@ -60,13 +61,18 @@ export function MarketTable() {
   const unread = feed.data === null; // no good read yet and the last one failed
   const [params, setParams] = useSearchParams();
   const byFee = feeFirst(params.get("lens")); // a link to the old Crowd board: this table, biggest fee first
-  // the sort this device last picked, read before the first draw so nothing moves; a link that names its own order wins and isn't kept
+  // the sort and filter this device last picked, read before the first draw so nothing moves; a link that names its own order wins and isn't kept
   const [sort, setSort] = useState<{ col: string; dir: string }>(() => (byFee ? { ...FEE_SORT } : keptSort() ?? { ...DEFAULT_SORT }));
   const pick = (next: { col: string; dir: string }) => {
     setSort(next);
     try { localStorage.setItem(SORT_KEY, JSON.stringify(next)); } catch { /* private mode: the pick lasts this visit */ }
   };
-  const [chip, setChip] = useState<string>("all");
+  const [chip, setChip] = useState<string>(() => (byFee ? "all" : keptFilter() ?? "all"));
+  const pickChip = (id: string) => {
+    setChip(id);
+    setAll(false);
+    try { localStorage.setItem(FILTER_KEY, id); } catch { /* private mode: the pick lasts this visit */ }
+  };
   const [all, setAll] = useState(false);
   const [help, setHelp] = useState(false);
   const [open, setOpen] = useState<string | null>(null); // the coin in the sheet
@@ -108,6 +114,13 @@ export function MarketTable() {
   const last = useRef<Row | null>(null);
   const picked = !open ? null : [...(table?.rows ?? []), ...(table?.venue ?? []), ...(table?.others ?? [])].find((r) => r.coin === open) ?? (last.current?.coin === open ? last.current : null);
   last.current = picked;
+  const order = useMemo(() => [...kept.pinned, ...kept.rest].map((r) => r.coin), [kept]);
+  const stepCoin = (dir: 1 | -1) => {
+    if (!open || order.length < 2) return;
+    const i = order.indexOf(open);
+    if (i < 0) return;
+    setOpen(order[(i + dir + order.length) % order.length]);
+  };
   const walletsRead = !!table && !table.unread.includes("smart");
   const liveOf = (row: Row): Row => {
     const px = liveMark(live, row.symbol ?? row.coin);
@@ -172,7 +185,7 @@ export function MarketTable() {
       </div>
       <div role="group" aria-label="Filter the markets" className="nx-chip-rail" style={{ marginTop: 8 }}>
         {MARKET_FILTERS.map((f) => (
-          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => { setChip(f.id); setAll(false); }}
+          <button key={f.id} type="button" aria-pressed={chip === f.id} className={`nx-hit ${chip === f.id ? "nx-pill-silver" : "nx-pill-dark"}`} onClick={() => pickChip(f.id)}
             style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 12px", fontFamily: UI, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: chip === f.id ? BRIGHT : FOG }}>
             {f.label}<span style={{ minWidth: "2ch", textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 400, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{counts?.[f.id] ?? "—"}</span>
           </button>
@@ -184,11 +197,11 @@ export function MarketTable() {
         {head("coin", "", true)}{head("funding")}{head("oiVol", "nx-mkt-desk")}{head("vol", "nx-mkt-desk")}{head("smart")}{head("reads", "nx-mkt-wide")}{head("oi", "nx-mkt-wide")}<span />
       </div>
       {feed.data === undefined && <div role="status" style={{ minHeight: "100vh", padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: MUTED }}>Reading the markets…</div>}
-      {unread && <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
+      {unread && <div role="status" style={{ minHeight: chip !== "all" ? "100vh" : undefined, padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>Couldn’t load the market table right now. It retries every minute and when you come back to this tab.</div>}
       {table && (empty ? (
-        <div role="status" style={{ padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>{filterEmpty(chip, table.unread)}</div>
+        <div role="status" style={{ minHeight: chip !== "all" ? "100vh" : undefined, padding: "14px 0", borderTop: `1px solid ${C.border}`, fontFamily: UI, fontSize: 13, color: FOG }}>{filterEmpty(chip, table.unread)}</div>
       ) : (
-        <div style={{ borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ minHeight: chip !== "all" ? "100vh" : undefined, borderBottom: `1px solid ${C.border}` }}>
           {kept.pinned.length > 0 && group("Your coins")}
           {kept.pinned.map(renderRow)}
           {kept.pinned.length > 0 && shown.length > 0 && group("Every other market")}
@@ -213,7 +226,7 @@ export function MarketTable() {
         </div>
       )}
 
-      {picked && <Suspense fallback={null}><CoinSheet key={picked.coin} row={picked} walletsRead={walletsRead} onClose={() => setOpen(null)} /></Suspense>}
+      {picked && <Suspense fallback={null}><CoinSheet row={picked} walletsRead={walletsRead} onClose={() => setOpen(null)} onStep={order.length > 1 ? stepCoin : undefined} /></Suspense>}
     </section>
   );
 }

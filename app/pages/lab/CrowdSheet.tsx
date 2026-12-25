@@ -20,7 +20,7 @@ import { perpSymbolOf } from "@/lib/ticker.mjs";
 import { readWatch, toggleWatchCoin } from "@/lib/watchStore";
 import { WATCH_MAX } from "@/lib/watchlist.mjs";
 import { NewsWire } from "./NewsWire";
-import { NO_READ, RANGE_NOTE, TAG_TEXT, feeSchedule, rankText, swipeCloses, tagLine } from "@/lib/crowdBoard.mjs";
+import { NO_READ, RANGE_NOTE, TAG_TEXT, feeSchedule, rankText, swipeCloses, swipeCoinStep, tagLine } from "@/lib/crowdBoard.mjs";
 
 type Side = "LONG" | "SHORT";
 /** crowdBoard.mjs feeRow: a table row's fee and wallets, worded. */
@@ -37,9 +37,9 @@ const { bright: BRIGHT, fog: FOG, muted: MUTED } = C.text;
 const head: React.CSSProperties = { fontFamily: UI, fontSize: 12, fontWeight: 600, color: FOG, margin: "0 0 8px" };
 
 /** `onCall` / `onBracket` null = a venue-only market: no call can be posted on it yet and the ticket doesn't trade it, so neither is offered. */
-export default function CrowdSheet({ r, price, change24hPct, more, isMobile, onClose, onTrade, onBracket, onCall, onSide, onOpen }: {
+export default function CrowdSheet({ r, price, change24hPct, more, isMobile, onClose, onStep, onTrade, onBracket, onCall, onSide, onOpen }: {
   r: CrowdRow; price: string; change24hPct: number | null; more: { label: string; value: string }[]; isMobile: boolean;
-  onClose: () => void; onTrade: () => void; onBracket: (() => void) | null; onCall: (() => void) | null; onSide: (side: Side) => void; onOpen: () => void;
+  onClose: () => void; onStep?: (dir: 1 | -1) => void; onTrade: () => void; onBracket: (() => void) | null; onCall: (() => void) | null; onSide: (side: Side) => void; onOpen: () => void;
 }) {
   const now = useNow(30_000);
   const live = useLiveRows()[r.symbol] ?? null;
@@ -54,33 +54,74 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, onC
   const [full10, setFull10] = useState(false);
   const star = () => { const s = toggleWatchCoin(r.key); setWatching(s.on); setFull10(s.full); };
   const [pull, setPull] = useState(0);
-  const from = useRef<{ y: number; at: number } | null>(null);
+  const [pullX, setPullX] = useState(0);
+  const from = useRef<{ x: number; y: number; at: number } | null>(null);
+  const bodyFrom = useRef<{ x: number; y: number; at: number } | null>(null);
   const sheet = useRef<HTMLDivElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   useEscapeKey(onClose);
   useOverlayLock(true);
   // focus goes into the sheet and back to the row that opened it
   useEffect(() => { const back = document.activeElement as HTMLElement | null; sheet.current?.focus({ preventScroll: true }); return () => back?.focus?.({ preventScroll: true }); }, []);
+  // keep the sheet mounted while swiping between coins so focus stays inside it
+  useEffect(() => {
+    setWatching(readWatch().coins.includes(r.key));
+    setFull10(false);
+    setAsking(false);
+    setPull(0);
+    setPullX(0);
+    if (body.current) body.current.scrollTop = 0;
+  }, [r.key]);
   const show = (v: "summary" | "board") => { setView(v); if (body.current) body.current.scrollTop = 0; };
 
   const lines = [...(feeSchedule(r, { live, history, now } as never) as { label: string; value: string }[]), ...more];
   const why = tagLine(r) as string | null;
   const pill: React.CSSProperties = { flex: "1 1 0", minWidth: 0, minHeight: 44, padding: "0 10px", fontFamily: UI, fontSize: 13.5, fontWeight: 600, color: BRIGHT, whiteSpace: "nowrap" };
   const drag = isMobile ? {
-    onPointerDown: (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest("button")) return; from.current = { y: e.clientY, at: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); },
-    onPointerMove: (e: React.PointerEvent) => { if (from.current) setPull(Math.max(0, e.clientY - from.current.y)); },
-    onPointerUp: (e: React.PointerEvent) => { const f = from.current; from.current = null; if (f && swipeCloses(e.clientY - f.y, e.timeStamp - f.at)) onClose(); else setPull(0); },
-    onPointerCancel: () => { from.current = null; setPull(0); },
+    onPointerDown: (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest("button")) return; from.current = { x: e.clientX, y: e.clientY, at: e.timeStamp }; e.currentTarget.setPointerCapture(e.pointerId); },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (!from.current) return;
+      const dx = e.clientX - from.current.x, dy = e.clientY - from.current.y;
+      if (onStep && Math.abs(dx) > Math.abs(dy) * 1.2) { setPull(0); setPullX(Math.max(-48, Math.min(48, dx * 0.45))); }
+      else { setPullX(0); setPull(Math.max(0, dy)); }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const f = from.current; from.current = null;
+      if (!f) return;
+      const dx = e.clientX - f.x, dy = e.clientY - f.y, ms = e.timeStamp - f.at;
+      const step = onStep ? swipeCoinStep(dx, dy, ms) : 0;
+      if (step && onStep) { setPull(0); setPullX(0); onStep(step as 1 | -1); return; }
+      if (dy > Math.abs(dx) && swipeCloses(dy, ms)) { onClose(); return; }
+      setPull(0); setPullX(0);
+    },
+    onPointerCancel: () => { from.current = null; setPull(0); setPullX(0); },
   } : {};
+  const bodyTouch = isMobile && onStep ? {
+    onTouchStart: (e: React.TouchEvent) => {
+      if (e.touches.length !== 1) { bodyFrom.current = null; return; }
+      if ((e.target as HTMLElement).closest("button, a, input, select, textarea, canvas, [data-no-swipe]")) { bodyFrom.current = null; return; }
+      const t = e.touches[0];
+      bodyFrom.current = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const f = bodyFrom.current; bodyFrom.current = null;
+      const t = e.changedTouches[0];
+      if (!f || !t) return;
+      const step = swipeCoinStep(t.clientX - f.x, t.clientY - f.y, e.timeStamp - f.at);
+      if (step) onStep(step as 1 | -1);
+    },
+    onTouchCancel: () => { bodyFrom.current = null; },
+  } : {};
+  const move = pull ? `translateY(${pull}px)` : pullX ? `translateX(${pullX}px)` : undefined;
   const frame: React.CSSProperties = isMobile
-    ? { left: 0, right: 0, bottom: 0, height: "86dvh", borderRadius: "18px 18px 0 0", paddingBottom: "var(--nx-safe-bottom, 0px)", transform: pull ? `translateY(${pull}px)` : undefined, transition: from.current ? "none" : "transform 160ms ease-out" }
+    ? { left: 0, right: 0, bottom: 0, height: "86dvh", borderRadius: "18px 18px 0 0", paddingBottom: "var(--nx-safe-bottom, 0px)", transform: move, transition: from.current ? "none" : "transform 160ms ease-out" }
     : { left: "50%", top: "7vh", width: "min(640px, calc(100vw - 48px))", height: "86vh", borderRadius: 18, transform: "translateX(-50%)" };
 
   // <body>: a fixed box inside a transformed parent (the Lab tab's fade-in) is pinned to that parent
   return createPortal(
     <>
       <div role="presentation" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99998, background: "rgba(0,0,0,0.6)" }} />
-      <div ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${r.label}: fee and top wallets`} className="nx-obsidian"
+      <div ref={sheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${r.label}: fee and top wallets`} data-coin-sheet={r.key} className="nx-obsidian"
         style={{ position: "fixed", zIndex: 99998, display: "flex", flexDirection: "column", overflow: "hidden", boxSizing: "border-box", outline: "none", ...frame }}>
         <div {...drag} style={{ flexShrink: 0, padding: isMobile ? "8px 16px 12px" : "16px 20px 14px", touchAction: isMobile ? "none" : undefined }}>
           {isMobile && <span aria-hidden="true" style={{ display: "block", width: 36, height: 4, borderRadius: 2, background: C.borderStrong, margin: "0 auto 10px" }} />}
@@ -113,7 +154,7 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, onC
               {(["summary", "board"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} className="nx-seg-item nx-hit" onClick={() => show(v)} style={{ flex: 1, minHeight: 32 }}>{v === "summary" ? "Summary" : "Board"}</button>)}
           </div>
         </div>
-        <div ref={body} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", borderTop: `1px solid ${C.border}`, padding: isMobile ? "14px 16px 24px" : "18px 20px 24px" }}>
+        <div ref={body} {...bodyTouch} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", touchAction: isMobile ? "pan-y" : undefined, borderTop: `1px solid ${C.border}`, padding: isMobile ? "14px 16px 24px" : "18px 20px 24px" }}>
           {view === "board" && !full ? (
             <p role="status" style={{ fontFamily: UI, fontSize: 13, color: MUTED, lineHeight: 1.5, margin: 0 }}>{fees === undefined ? "Loading the board…" : fees === null ? "Couldn’t load the board right now. Retrying." : NO_READ}</p>
           ) : view === "board" && full ? (
@@ -137,6 +178,7 @@ export default function CrowdSheet({ r, price, change24hPct, more, isMobile, onC
               <h3 style={{ ...head, margin: "18px 0 4px" }}>News</h3>
               <NewsWire coin={r.key} limit={5} compact />
               <button type="button" className="nx-text-action" onClick={onOpen} style={{ marginTop: 10, minHeight: 44, padding: 0, fontFamily: UI, fontSize: 13, color: FOG, background: "none", border: "none", cursor: "pointer" }}>Paper trades, callers and alerts on {r.label} →</button>
+              {isMobile && onStep && <p style={{ margin: "2px 0 0", fontFamily: UI, fontSize: 11, color: MUTED }}>Swipe sideways for another coin</p>}
             </>
           )}
         </div>

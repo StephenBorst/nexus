@@ -1,6 +1,6 @@
 // A coin's sheet with its buttons wired (borst 2026-12-25): one row of GET /intel/table in, CrowdSheet.tsx out. Every market and
 // /markets both open THIS, so a tap on a coin reads and does the same thing on either list. Trade is its first button.
-import { useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { handOffCall } from "@/lib/callHandoff";
 import { regimeFacts } from "@/lib/callLink.mjs";
@@ -25,14 +25,14 @@ export type MarketRow = {
   symbol?: string; // only on a coin Orderly lists under a venue name; the short name is `coin`
 };
 
-export default function CoinSheet({ row: read, walletsRead, onClose: close }: { row: MarketRow; walletsRead: boolean; onClose: () => void }) {
+export default function CoinSheet({ row: read, walletsRead, onClose: close, onStep }: { row: MarketRow; walletsRead: boolean; onClose: () => void; onStep?: (dir: 1 | -1) => void }) {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const now = useNow(30_000);
   const live = useLiveRows();
   const regimeNow = useRegime();
   // the Watching panel's baseline for this coin (price + time of your last look), READ only here: the sheet never moves it
-  const [seen] = useState(() => (readWatch().seen as Record<string, { price?: number; at?: number }>)[read.coin]);
+  const seen = useMemo(() => (readWatch().seen as Record<string, { price?: number; at?: number }>)[read.coin], [read.coin]);
   const px = liveMark(live, read.symbol ?? read.coin);
   const row: MarketRow = px == null ? read : { ...read, price: px, change24hPct: liveChange24h(live, read.symbol ?? read.coin) ?? read.change24hPct };
   const r = feeRow(row, walletsRead) as CrowdRow, offer = row.symbol ? null : bracketOffer(row.coin);
@@ -45,7 +45,7 @@ export default function CoinSheet({ row: read, walletsRead, onClose: close }: { 
     ...(look ? [{ label: "Since you last looked", value: `${look.move} · ${look.ago}` }] : []),
   ];
   return (
-    <CrowdSheet r={r} price={priceCell(row.price)} change24hPct={row.change24hPct} more={more} isMobile={isMobile} onClose={close}
+    <CrowdSheet r={r} price={priceCell(row.price)} change24hPct={row.change24hPct} more={more} isMobile={isMobile} onClose={close} onStep={onStep}
       onTrade={() => navigate(`/perp/${r.symbol}`)}
       onBracket={offer ? () => { close(); openBracket(offer.coin, offer.read); } : null}
       onCall={row.symbol ? null : () => { close(); handOffCall(r.symbol, fade, navigate, "crowd-smart", { chosen: false, facts }); }}
